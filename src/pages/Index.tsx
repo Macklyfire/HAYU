@@ -3,6 +3,7 @@ import { Plus, Trash2, ChevronDown, ChevronRight, ClipboardPaste, Download, Prin
 import * as XLSX from "xlsx";
 import "../App.css";
 import "../Executive.css";
+import { translateTextTree } from "@/lib/nepali-localization";
 
 type Res = Record<string, number>;
 type Norm = { id: string; sheet: 1 | 2; desc: string; unit: string; resources: Res };
@@ -28,6 +29,7 @@ const App = () => {
  const [data,setData]=useState<State>(readSaved); const [tab,setTab]=useState("building"); const [expanded,setExpanded]=useState<string[]>([]); const [paste,setPaste]=useState<1|2|null>(null); const [bulk,setBulk]=useState(""); const [query,setQuery]=useState(""); const [notice,setNotice]=useState(""); const [customOpen,setCustomOpen]=useState(false); const [customForm,setCustomForm]=useState({desc:"",unit:"Cum",sheet:1 as 1|2});
  const [uploadOpen,setUploadOpen]=useState(false); const [uploadSheet,setUploadSheet]=useState<1|2>(1); const [workbook,setWorkbook]=useState<XLSX.WorkBook|null>(null); const [sourceSheet,setSourceSheet]=useState(""); const [uploadItems,setUploadItems]=useState<UploadItem[]>([]); const fileInput=useRef<HTMLInputElement>(null);
  useEffect(()=>{localStorage.setItem("golanjor-estimator-v1",JSON.stringify(data));},[data]);
+ useEffect(()=>{const root=document.querySelector(".app-shell");if(!root)return;translateTextTree(root);const observer=new MutationObserver(()=>translateTextTree(root));observer.observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["placeholder","title","aria-label"]});return()=>observer.disconnect();},[]);
  const norms=useMemo(()=>[...N,...data.custom], [data.custom]);
  const update=(fn:(s:State)=>State)=>setData(s=>fn(s));
  const normById=(id:string)=>norms.find(n=>n.id===id);

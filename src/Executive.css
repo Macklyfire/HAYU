@@ -2,8 +2,8 @@
 :root{--canvas:#f7f9fc;--line:#e5eaf0;--teal:#176b63;--ink:#142c3a}
 body,.app-shell{background:#f6f8fb;color:#192b3a}
 .topbar{height:60px;background:#fff;border-bottom:1px solid #e8edf2;box-shadow:0 1px 2px #142c3a08}
-.brand-mark{display:none}.brand-name{font:700 14px Manrope,sans-serif;letter-spacing:-.02em;color:#1e3445}.brand-name span{display:none}.brand-name:after{content:"Golanjor Estimate Pro - F/Y 2083/084";font-weight:700;color:#1e3445}
-.brand-sub,.save-status{display:none}.top-actions{gap:8px}.top-actions .btn{height:34px;border-radius:7px;padding:0 12px;font-size:10px}
+.brand-mark{display:none}.brand-name{font:700 14px Manrope,sans-serif;letter-spacing:-.02em;color:#1e3445}.brand-name span{display:none}.brand-name:after{content:none}
+.brand-sub{display:block;color:#708090;font-size:9px;letter-spacing:0;margin-top:3px}.save-status{display:none}.top-actions{gap:8px}.top-actions .btn{height:34px;border-radius:7px;padding:0 12px;font-size:10px}
 .page-wrap{max-width:1440px;padding:0 32px}.hero{padding:14px 0 12px}.hero-kicker,.hero-row{display:none}.project-card,.labour-bar{display:none!important}
 .tabs{gap:4px;border:0;margin:0 0 15px;padding:4px;background:#edf1f5;border-radius:9px;width:max-content;max-width:100%}.tab{padding:10px 15px;border-radius:7px;color:#657586;font-size:11px}.tab.active{background:white;color:#1b655d;box-shadow:0 1px 3px #1b334010}.tab.active:after{display:none}
 .content-area{padding:0 0 26px}.sheet-panel,.report-panel,.rates-panel{border:1px solid #e5eaf0;border-radius:11px;padding:24px;background:#fff;box-shadow:0 2px 8px #1e354708}.panel-heading{margin-bottom:20px}.panel-heading h2{font:700 20px Manrope,sans-serif;color:#182f40;letter-spacing:-.03em}.panel-heading p{font-size:11px;color:#718094}
