@@ -1,0 +1,29 @@
+/* Executive-grade surface refinements for the estimator workbook */
+:root{--canvas:#f7f9fc;--line:#e5eaf0;--teal:#176b63;--ink:#142c3a}
+body,.app-shell{background:#f6f8fb;color:#192b3a}
+.topbar{height:60px;background:#fff;border-bottom:1px solid #e8edf2;box-shadow:0 1px 2px #142c3a08}
+.brand-mark{display:none}.brand-name{font:700 14px Manrope,sans-serif;letter-spacing:-.02em;color:#1e3445}.brand-name span{display:none}.brand-name:after{content:"Golanjor Estimate Pro - F/Y 2083/084";font-weight:700;color:#1e3445}
+.brand-sub,.save-status{display:none}.top-actions{gap:8px}.top-actions .btn{height:34px;border-radius:7px;padding:0 12px;font-size:10px}
+.page-wrap{max-width:1440px;padding:0 32px}.hero{padding:14px 0 12px}.hero-kicker,.hero-row{display:none}.project-card,.labour-bar{display:none!important}
+.tabs{gap:4px;border:0;margin:0 0 15px;padding:4px;background:#edf1f5;border-radius:9px;width:max-content;max-width:100%}.tab{padding:10px 15px;border-radius:7px;color:#657586;font-size:11px}.tab.active{background:white;color:#1b655d;box-shadow:0 1px 3px #1b334010}.tab.active:after{display:none}
+.content-area{padding:0 0 26px}.sheet-panel,.report-panel,.rates-panel{border:1px solid #e5eaf0;border-radius:11px;padding:24px;background:#fff;box-shadow:0 2px 8px #1e354708}.panel-heading{margin-bottom:20px}.panel-heading h2{font:700 20px Manrope,sans-serif;color:#182f40;letter-spacing:-.03em}.panel-heading p{font-size:11px;color:#718094}
+.btn{border-radius:7px}.btn-primary{background:#176b63}.btn-outline{border-color:#dfe6ed;color:#344b5f;background:#fff}.table-wrap{border:1px solid #e7ecf1;border-radius:8px}.boq-table thead th,.report-table thead th{position:sticky;top:0;z-index:1;background:#f6f8fa;color:#667588;padding:12px 14px;letter-spacing:.055em}.boq-table tbody td,.report-table tbody td{padding:13px 14px;color:#35485a}.boq-table tbody tr:hover,.report-table tbody tr:hover{background:#f8fafc}.report-table .num,.qty-input,.rate-inline,.metric-card b,.grand-value,.grand-bottom b{font-variant-numeric:tabular-nums lining-nums}
+.qty-input,.rate-inline,.norm-picker,.mapping-select{border-color:#dfe6ec;border-radius:6px}.empty-state{padding:30px}.metric-row{gap:14px}.metric-card{padding:17px 19px;border-color:#e5eaf0;border-radius:9px;box-shadow:0 1px 3px #20374908}.metric-card span{font-size:10px;color:#758295}.metric-card b{font-size:20px;color:#20384a}.metric-card.highlight{background:#eff8f5;border-color:#cfe3db}.metric-card.highlight b{color:#176b63}.report-project{background:#f7f9fb;border-color:#e5eaf0}.report-section{border-color:#e5eaf0;border-radius:9px}.report-title{padding:15px 16px}.report-title h3{font-size:13px}.grand-card{background:#f5f9f7;border-color:#d7e6de}.grand-bottom{background:#176b63}.modal{border-radius:12px;box-shadow:0 20px 70px #0e253333}.upload-modal{padding:24px}.upload-preview .report-table thead th{position:sticky;top:0}.app-footer{padding-bottom:20px;color:#8390a0}
+@media(max-width:760px){.page-wrap{padding:0 14px}.topbar{padding:0 14px}.top-actions .btn{width:35px;padding:0;font-size:0}.sheet-panel,.report-panel,.rates-panel{padding:15px}.tabs{width:100%;justify-content:space-between}.tab{padding:10px 9px;font-size:10px}.panel-heading h2{font-size:18px}}
+@media print{.brand-name:after{content:"Golanjor Estimate Pro - F/Y 2083/084"}.topbar{height:auto}}
+
+/* Settings entry point and dialog will remain legible at compact widths. */
+.settings-button{display:inline-flex;align-items:center;gap:7px}
+.kpi-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.kpi-strip .metric-card{min-height:94px}
+@media(max-width:820px){.kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.kpi-strip{gap:7px}.kpi-strip .metric-card{padding:12px 10px}.kpi-strip .metric-card b{font-size:15px}}
+.table-description{max-width:480px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.category-filter{display:flex;gap:5px;padding:4px;border:1px solid #e5eaf0;border-radius:8px;background:#f7f9fb}
+.category-filter button{border:0;border-radius:5px;background:transparent;padding:7px 10px;color:#617286;font-size:10px;cursor:pointer}
+.category-filter button.active{background:white;color:#176b63;box-shadow:0 1px 2px #18304412}
+.resource-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:800px){.resource-summary-grid{grid-template-columns:1fr}}
+.num{font-variant-numeric:tabular-nums lining-nums}
+.sticky-table thead th{position:sticky;top:0;z-index:1}
+@media print{.page-wrap{max-width:none;padding:0}.tabs,.hero-tools{display:none!important}}

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Trash2, ChevronDown, ChevronRight, ClipboardPaste, Download, Printer, RotateCcw, Layers, HardHat, Truck, FileSpreadsheet, Search, Check, Building2, Save, X, Upload } from "lucide-react";
 import * as XLSX from "xlsx";
 import "../App.css";
+import "../Executive.css";
 
 type Res = Record<string, number>;
 type Norm = { id: string; sheet: 1 | 2; desc: string; unit: string; resources: Res };
