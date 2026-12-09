@@ -128,6 +128,14 @@ const englishToNepali: Array<[string, string]> = [
   ["Norms number or description", "नर्म्स नं. वा विवरण"], ["नर्म्स नं. वा विवरण खोज्नुहोस्…", "Search norms number or description…"],
   ["Export Excel", "Excel डाउनलोड"], ["Amount in words", "शब्दमा रकम"], ["Amount (NRs.)", "रकम (रु.)"], ["Duplicate row", "पङ्क्ति कपी गर्नुहोस्"],
   ["BOQ & Cost Summary", "BOQ र लागत सारांश"], ["Materials", "सामग्री"], ["Manpower", "जनशक्ति"], ["Equipment", "मेसिनरी"],
+  ["Machine Made 1st Class Brick", "मेसिन निर्मित प्रथम श्रेणीको इँटा"], ["Chimney Fired 1st Class Brick", "चिम्नीबाट पकाइएको प्रथम श्रेणीको इँटा"], ["Chimney Fired 2nd Class Brick", "चिम्नीबाट पकाइएको द्वितीय श्रेणीको इँटा"],
+  ["White Cement", "सेतो सिमेन्ट"], ["Porcelain Glazed Tile", "पोर्सिलेन ग्लेज्ड टायल"], ["Glazed Ceramic Tile", "ग्लेज्ड सिरामिक टायल"],
+  ["Granite 12mm Plain", "ग्रेनाइट १२ मि.मि. सादा"], ["Marble 16mm", "मार्बल १६ मि.मि."], ["Interlocking Block 50mm Grey", "इन्टरलकिङ ब्लक ५० मि.मि. खैरो"],
+  ["Wall Putty", "वाल पुट्टी"], ["Cement / Wall Primer", "सिमेन्ट / वाल प्राइमर"], ["Enamel Primer", "इनामेल प्राइमर"],
+  ["Washable Distemper", "धुने मिल्ने डिस्टेम्पर"], ["Plastic Emulsion Paint", "प्लास्टिक इमल्सन रङ"], ["Weathercoat Exterior Paint", "वेदरकोट बाहिरी रङ"],
+  ["Enamel Paint", "इनामेल रङ"], ["Waterproof Cement Paint / Snowcem", "वाटरप्रुफ सिमेन्ट रङ / स्नोसेम"], ["Bitumen", "बिटुमेन"],
+  ["Tarfelt Sheet", "टारफेल्ट पाना"], ["Sal Wood", "साल काठ"], ["Shisham Wood", "सिसम काठ"],
+  ["Plain Glass 4mm", "सादा गिलास ४ मि.मि."], ["MS Grill / Structural Steel", "एम.एस. ग्रिल / संरचनात्मक स्टिल"], ["Stainless Steel Railing Pipe", "स्टेनलेस स्टिल रेलिङ पाइप"],
 ];
 
 const extraEnglish: Record<string,string> = {

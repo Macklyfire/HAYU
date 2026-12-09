@@ -57,35 +57,6 @@ const dudbcRaw: [string,string,string,Res][] = [
 ["DUDBC 13.01 & 13.14","MS Grill Work (12.5 kg/Sqm)","Sqm",{ms_steel_kg:12.50}]
 ];
 dudbcRaw.forEach(n=>N.push({sheet:1 as const,id:String(N.length+1),desc:`Norms ${n[0]} — ${n[1]}`,unit:n[2],resources:n[3]}));
-// DUDBC F/Y 2083/084 Golanjor building norms appended to Sheet 1 (ids 61-85)
-const dudbcBuildingNorms: Norm[] = ([
-["DUDBC 3.02","1st Class Machine Made Brick Masonry (1:4 Mortar)","Cum",{brick_machine_no:530,cement_tonne:.10,sand_cum:.27,water_kl:.12,skilled_md:1.50,unskilled_md:2.20}],
-["DUDBC 3.06","1st Class Machine Made Brick Masonry (1:6 Mortar)","Cum",{brick_machine_no:530,cement_tonne:.07,sand_cum:.30,water_kl:.10,skilled_md:1.50,unskilled_md:2.20}],
-["DUDBC 3.14","1st Class Chimney Brick Masonry (1:4 Mortar - Ground Floor)","Cum",{brick_chimney_no:560,cement_tonne:.10,sand_cum:.28,water_kl:.13,skilled_md:1.50,unskilled_md:2.40}],
-["DUDBC 3.16","1st Class Chimney Brick Masonry (1:4 Mortar - First Floor)","Cum",{brick_chimney_no:560,cement_tonne:.10,sand_cum:.28,water_kl:.13,skilled_md:1.50,unskilled_md:2.90}],
-["DUDBC 3.18","1st Class Chimney Brick Masonry (1:6 Mortar)","Cum",{brick_chimney_no:560,cement_tonne:.07,sand_cum:.30,water_kl:.10,skilled_md:1.50,unskilled_md:2.20}],
-["DUDBC 9.01","12.5mm Thick Cement Plaster (1:3 Mortar)","Sqm",{cement_tonne:.00625,sand_cum:.0128,skilled_md:.12,unskilled_md:.16}],
-["DUDBC 9.02","12.5mm Thick Cement Plaster (1:4 Mortar - Internal Wall)","Sqm",{cement_tonne:.00538,sand_cum:.0146,skilled_md:.12,unskilled_md:.16}],
-["DUDBC 9.05","20mm Thick Cement Plaster (1:4 Mortar - External Wall)","Sqm",{cement_tonne:.0081,sand_cum:.022,skilled_md:.14,unskilled_md:.19}],
-["DUDBC 9.10","12.5mm Thick Ceiling Plaster (1:4 Mortar)","Sqm",{cement_tonne:.00538,sand_cum:.0146,skilled_md:.15,unskilled_md:.20}],
-["DUDBC 9.21","2mm Thick White Wall Putty on Wall/Ceiling","Sqm",{wall_putty_kg:1.064,skilled_md:.10,unskilled_md:.10}],
-["DUDBC 8.01","38mm Thick PCC (1:2:4) Flooring with Neat Cement Finish","Sqm",{cement_tonne:.013,sand_cum:.018,broken_agg_10mm:.036,skilled_md:.125,unskilled_md:.20}],
-["DUDBC 8.17","3mm Thick Neat Cement Punning","Sqm",{cement_tonne:.00532,skilled_md:.10,unskilled_md:.10}],
-["DUDBC 8.06","Porcelain Glazed Tile Flooring/Wall (1:4 Mortar)","Sqm",{porcelain_tile_sqm:1.10,cement_tonne:.0056,sand_cum:.0152,white_cement_kg:.3228,skilled_md:1.30,unskilled_md:.45}],
-["DUDBC 8.26","Glazed Ceramic Wall/Floor Tile (1:4 Mortar)","Sqm",{ceramic_tile_sqm:1.10,cement_tonne:.013,sand_cum:.029,skilled_md:1.30,unskilled_md:.45}],
-["DUDBC 8.24","12mm Thick Plain Granite Flooring with Polishing","Sqm",{granite_12mm_sqm:1.10,cement_tonne:.0133,sand_cum:.0183,skilled_md:.20,unskilled_md:2.15}],
-["DUDBC 8.20","50mm Thick Interlocking Block Paving (Grey)","Sqm",{interlock_50mm_sqm:1.10,stone_dust:.055,fine_sand_cum:.071,skilled_md:.10,unskilled_md:1.00}],
-["DUDBC 10.06","Two Coats Washable Distemper with 1 Coat Primer","Sqm",{primer_ltr:.08,distemper_kg:.115,skilled_md:.058,unskilled_md:.058}],
-["DUDBC 10.10","Two Coats Weathercoat Exterior Paint with 1 Coat Primer","Sqm",{primer_ltr:.08,weathercoat_ltr:.16,skilled_md:.058,unskilled_md:.058}],
-["DUDBC 10.18","Two Coats Plastic Emulsion Paint with 1 Coat Primer","Sqm",{primer_ltr:.081,emulsion_ltr:.16,skilled_md:.12,unskilled_md:.08}],
-["DUDBC 10.16","Two Coats Enamel Paint on Wood/Metal with 1 Coat Primer","Sqm",{enamel_primer_ltr:.081,enamel_ltr:.16,skilled_md:.12,unskilled_md:.08}],
-["DUDBC 10.30","Two Coats Waterproof Cement Paint (Snowcem)","Sqm",{snowcem_kg:.50,skilled_md:.065,unskilled_md:.065}],
-["DUDBC 11.01","20mm Thick DPC (1:2 Mortar with Waterproofing Compound)","Sqm",{cement_tonne:.0135,sand_cum:.018,admixture_kg:.27,skilled_md:.075,unskilled_md:.08}],
-["DUDBC 7.01","Sal Wood Door/Window Chaukhat (Frame)","Cum",{sal_wood_cum:1.10,skilled_md:34.00,unskilled_md:3.40}],
-["DUDBC 7.03","38mm Thick Sal Wood Fully Paneled Door Shutter","Sqm",{sal_wood_cum:.0397,skilled_md:4.73,unskilled_md:.47}],
-["DUDBC 13.01 & 13.14","MS Grill Work (12.5 kg/Sqm)","Sqm",{ms_steel_kg:12.50}]
-] as [string,string,string,Res][]).map((n,i)=>({sheet:1 as const,id:String(61+i),desc:`Norms ${n[0]} — ${n[1]}`,unit:n[2],resources:n[3]}));
-N.push(...dudbcBuildingNorms);
 // Exact fractional coefficients (audit fix): replace rounded decimals so standard batch quantities yield exact integers.
 const exactCoefficients: Record<string, Record<string, number>> = {
  "Norms 24.2(3x1x1)": { gabion_3x1x1: 10/30, skilled_md: 8/30, unskilled_md: 34/30 },
@@ -102,7 +73,7 @@ const applyExactCoefficients = (list: Norm[]): Norm[] => {
  });
 };
 const initial: State = {project:{name:"Administrative Building & Access Road Project",location:"Gwaltar, Golanjor Rural Municipality, Sindhuli",year:"2083/084",prepared:"",title:"Material Breakdown",municipality:"Golanjor Rural Municipality",officeName:"",officeAddress:"",reportDate:""},signatures:{prepared:{name:"",designation:"Sub-Engineer / Overseer",date:""},checked:{name:"",designation:"Engineer",date:""},approved:{name:"",designation:"Chief Administrative Officer",date:""}},rates:defaultRates,rows:{building:[],road:[]},norms:applyExactCoefficients(N),custom:[],fees:{tp:true,overhead:true,vat:true},precision:DEFAULT_PRECISION};
-const readSaved = (): State => { try { const raw=localStorage.getItem("golanjor-estimator-v1"); if(raw){const parsed=JSON.parse(raw);return {...initial,...parsed,rates:{...defaultRates,...parsed.rates},project:{...initial.project,...parsed.project},rows:{...initial.rows,...parsed.rows},signatures:{prepared:{...initial.signatures.prepared,...(parsed.signatures?.prepared||{})},checked:{...initial.signatures.checked,...(parsed.signatures?.checked||{})},approved:{...initial.signatures.approved,...(parsed.signatures?.approved||{})}},norms:applyExactCoefficients(Array.isArray(parsed.norms)&&parsed.norms.length?parsed.norms:initial.norms),fees:{...initial.fees,...parsed.fees},precision:([2,3,4] as Precision[]).includes(parsed.precision)?parsed.precision:DEFAULT_PRECISION};} } catch {} return initial; };
+const readSaved = (): State => { try { const raw=localStorage.getItem("golanjor-estimator-v1"); if(raw){const parsed=JSON.parse(raw);const savedNorms=Array.isArray(parsed.norms)&&parsed.norms.length?parsed.norms:initial.norms;const have=new Set(savedNorms.map((n:Norm)=>n.desc));const mergedNorms=[...savedNorms,...initial.norms.filter(n=>!have.has(n.desc))];return {...initial,...parsed,rates:{...defaultRates,...parsed.rates},project:{...initial.project,...parsed.project},rows:{...initial.rows,...parsed.rows},signatures:{prepared:{...initial.signatures.prepared,...(parsed.signatures?.prepared||{})},checked:{...initial.signatures.checked,...(parsed.signatures?.checked||{})},approved:{...initial.signatures.approved,...(parsed.signatures?.approved||{})}},norms:applyExactCoefficients(mergedNorms),fees:{...initial.fees,...parsed.fees},precision:([2,3,4] as Precision[]).includes(parsed.precision)?parsed.precision:DEFAULT_PRECISION};} } catch {} return initial; };
 const uid=()=>`${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
 const amountInWords=(n:number):string=>{const ones=["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"];const tens=["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];const two=(x:number)=>x<20?ones[x]:`${tens[Math.floor(x/10)]}${x%10?` ${ones[x%10]}`:""}`;const three=(x:number)=>x>=100?`${ones[Math.floor(x/100)]} Hundred${x%100?` ${two(x%100)}`:""}`:two(x);const total=Math.round(Math.abs(n));if(!total)return "Zero Rupees Only";const parts:[number,string][]=[[10000000,"Crore"],[100000,"Lakh"],[1000,"Thousand"]];let rest=total;const words:string[]=[];for(const [value,label] of parts){if(rest>=value){const q=Math.floor(rest/value);words.push(`${three(q)} ${label}`);rest-=q*value;}}if(rest>0)words.push(three(rest));return `${words.join(" ")} Rupees Only`;};
 const amountInWordsNe=(n:number):string=>{const ones=["","एक","दुई","तीन","चार","पाँच","छ","सात","आठ","नौ","दश","एघार","बाह्र","तेह्र","चौध","पन्ध्र","सोह्र","सत्र","अठार","उन्नाइस"];const tens=["","","बीस","तीस","चालीस","पचास","साठी","सत्तरी","असी","नब्बे"];const two=(x:number)=>x<20?ones[x]:`${tens[Math.floor(x/10)]}${x%10?` ${ones[x%10]}`:""}`;const three=(x:number)=>x>=100?`${ones[Math.floor(x/100)]} सय${x%100?` ${two(x%100)}`:""}`:two(x);const total=Math.round(Math.abs(n));if(!total)return "शून्य रुपैयाँ मात्र";const parts:[number,string][]=[[10000000,"करोड"],[100000,"लाख"],[1000,"हजार"]];let rest=total;const words:string[]=[];for(const [value,label] of parts){if(rest>=value){const q=Math.floor(rest/value);words.push(`${three(q)} ${label}`);rest-=q*value;}}if(rest>0)words.push(three(rest));return `${words.join(" ")} रुपैयाँ मात्र`;};
