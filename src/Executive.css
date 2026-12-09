@@ -173,4 +173,10 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
  #printable-estimate-report .report-table th,#printable-estimate-report .report-table td{border:1px solid #cbd5e1!important;color:#000!important}
  #printable-estimate-report .report-project{border:1px solid #cbd5e1!important}
  #printable-estimate-report .grand-card{border:1px solid #cbd5e1!important}
+ /* Prevent blank trailing pages: hide empty app chrome and collapse empty containers */
+ html,body,.app-shell,.page-wrap,.content-area{height:auto!important;min-height:0!important;overflow:visible!important}
+ .app-shell::after,.page-wrap::after,.content-area::after{display:none!important}
+ #printable-estimate-report .report-section,#printable-estimate-report .grand-card{break-inside:avoid!important;page-break-inside:avoid!important}
+ #printable-estimate-report .report-table thead{display:table-header-group!important}
+ #printable-estimate-report .report-table tr{break-inside:avoid!important;page-break-inside:avoid!important}
 }
