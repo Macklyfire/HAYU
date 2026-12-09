@@ -3,7 +3,7 @@ import { Plus, Trash2, ChevronDown, ChevronRight, ClipboardPaste, Download, Prin
 import * as XLSX from "xlsx";
 import "../App.css";
 import "../Executive.css";
-import { translateTextTree } from "@/lib/nepali-localization";
+import { translateText, translateTextTree, type Language } from "@/lib/translations";
 import NormsManager from "@/components/NormsManager";
 
 type Res = Record<string, number>;
@@ -25,12 +25,15 @@ const initial: State = {project:{name:"Administrative Building & Access Road Pro
 const readSaved = (): State => { try { const raw=localStorage.getItem("golanjor-estimator-v1"); if(raw){const parsed=JSON.parse(raw);return {...initial,...parsed,rates:{...defaultRates,...parsed.rates},project:{...initial.project,...parsed.project},rows:{...initial.rows,...parsed.rows},fees:{...initial.fees,...parsed.fees}};} } catch {} return initial; };
 const money=(n:number)=>new Intl.NumberFormat("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}).format(n||0);
 const uid=()=>`${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
-const resourceLabel=(key:string)=>materialInfo[key]?.[0]||equipmentInfo[key]?.[0]||({skilled_md:"Skilled Labour",semiskilled_md:"Semi-skilled Labour",unskilled_md:"Unskilled Labour"}[key]||key);
+const resourceLabel=(key:string,language:Language="ne")=>translateText(materialInfo[key]?.[0]||equipmentInfo[key]?.[0]||({skilled_md:"Skilled Labour",semiskilled_md:"Semi-Skilled Labour",unskilled_md:"Unskilled Labour"}[key]||key),language);
 const App = () => {
  const [data,setData]=useState<State>(readSaved); const [tab,setTab]=useState("building"); const [expanded,setExpanded]=useState<string[]>([]); const [paste,setPaste]=useState<1|2|null>(null); const [bulk,setBulk]=useState(""); const [query,setQuery]=useState(""); const [notice,setNotice]=useState(""); const [customOpen,setCustomOpen]=useState(false); const [customForm,setCustomForm]=useState({desc:"",unit:"Cum",sheet:1 as 1|2});
+ const [language,setLanguage]=useState<Language>(()=>localStorage.getItem("golanjor-language")==="en"?"en":"ne");
  const [uploadOpen,setUploadOpen]=useState(false); const [uploadSheet,setUploadSheet]=useState<1|2>(1); const [workbook,setWorkbook]=useState<XLSX.WorkBook|null>(null); const [sourceSheet,setSourceSheet]=useState(""); const [uploadItems,setUploadItems]=useState<UploadItem[]>([]); const fileInput=useRef<HTMLInputElement>(null);
  useEffect(()=>{localStorage.setItem("golanjor-estimator-v1",JSON.stringify(data));},[data]);
- useEffect(()=>{const root=document.querySelector(".app-shell");if(!root)return;translateTextTree(root);const observer=new MutationObserver(()=>translateTextTree(root));observer.observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["placeholder","title","aria-label"]});return()=>observer.disconnect();},[]);
+ useEffect(()=>{localStorage.setItem("golanjor-language",language);const root=document.querySelector(".app-shell");if(!root)return;translateTextTree(root,language);const observer=new MutationObserver(()=>translateTextTree(root,language));observer.observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["placeholder","title","aria-label"]});return()=>observer.disconnect();},[language]);
+ useEffect(()=>{const actions=document.querySelector(".top-actions");if(!actions)return;const toggle=document.createElement("button");toggle.type="button";toggle.className="language-toggle";toggle.setAttribute("aria-label","नेपाली | English");const nepali=document.createElement("span");nepali.textContent="नेपाली";const divider=document.createElement("i");divider.textContent="|";const english=document.createElement("span");english.textContent="English";toggle.append(nepali,divider,english);toggle.addEventListener("click",()=>setLanguage(current=>current==="ne"?"en":"ne"));actions.insertBefore(toggle,actions.children[1]||null);return()=>toggle.remove();},[]);
+ useEffect(()=>{const toggle=document.querySelector<HTMLButtonElement>(".language-toggle");if(!toggle)return;toggle.dataset.language=language;toggle.setAttribute("aria-pressed",String(language==="en"));},[language]);
  const norms=useMemo(()=>[...data.norms,...data.custom], [data.norms,data.custom]);
  const update=(fn:(s:State)=>State)=>setData(s=>fn(s));
  const normById=(id:string)=>norms.find(n=>n.id===id);
