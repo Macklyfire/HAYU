@@ -80,10 +80,11 @@ const dudbcRaw: [string,string,string,Res][] = [
 ["DUDBC 11.01","20mm Thick DPC (1:2 Mortar with Waterproofing Compound)","Sqm",{cement_tonne:.0135,sand_cum:.018,admixture_kg:.27,skilled_md:.075,unskilled_md:.08}],
 ["DUDBC 7.01","Sal Wood Door/Window Chaukhat (Frame)","Cum",{sal_wood_cum:1.10,skilled_md:34.00,unskilled_md:3.40}],
 ["DUDBC 7.03","38mm Thick Sal Wood Fully Paneled Door Shutter","Sqm",{sal_wood_cum:.0397,skilled_md:4.73,unskilled_md:.47}],
-["DUDBC 13.01 & 13.14","MS Grill Work (12.5 kg/Sqm)","Sqm",{ms_steel_kg:12.50}],
+["DUDBC 13.01","MS Grill Work (12.5 kg/Sqm)","Sqm",{ms_steel_kg:12.50}],
 ["ELEC 1.01","LED Panel Light 36W Supply & Installation","Set",{led_panel_36w:1.0,skilled_md:.15,unskilled_md:.15}],
 ["ELEC 1.02","LED Panel Light 18W Supply & Installation","Set",{led_panel_18w:1.0,skilled_md:.12,unskilled_md:.12}],
-["ELEC 1.03","LED Panel Light 12W / 6W Downlight Installation","Set",{led_panel_12w:1.0,skilled_md:.10,unskilled_md:.10}],
+["ELEC 1.03","LED Panel Light 12W Downlight Installation","Set",{led_panel_12w:1.0,skilled_md:.10,unskilled_md:.10}],
+["ELEC 1.11","LED Panel Light 6W Downlight Installation","Set",{led_panel_6w:1.0,skilled_md:.10,unskilled_md:.10}],
 ["ELEC 1.04","48\" Ceiling Fan Supply & Installation","Set",{ceiling_fan_48:1.0,skilled_md:.25,unskilled_md:.25}],
 ["ELEC 1.05","15A Power Socket / Modular Switch Set Installation","Set",{socket_15a_set:1.0,skilled_md:.15,unskilled_md:.15}],
 ["ELEC 1.06","Light & Fan Point Wiring (2x2.5 sqmm Cu Wire, 10m/pt)","Point",{wire_2_5_rm:20.0,skilled_md:.35,unskilled_md:.35}],
@@ -93,8 +94,8 @@ const dudbcRaw: [string,string,string,Res][] = [
 ["SAN 2.02","Wash Basin Complete Set Installation","Set",{wash_basin_set:1.0,skilled_md:.75,unskilled_md:.75}],
 ["SAN 2.03","Male Urinal Set with Auto-Closing Valve","Set",{urinal_set:1.0,skilled_md:.75,unskilled_md:.75}],
 ["SAN 2.04","1000 Ltr Stainless Steel Water Tank Installation","No",{ss_tank_ltr:1000.0,skilled_md:1.0,unskilled_md:2.0}],
-["SAN 2.05","CPVC Water Supply Pipe Laying (15mm / 20mm SDR-11)","Rm",{cpvc_20mm_rm:1.05,skilled_md:.10,unskilled_md:.10}],
-["SAN 2.06","uPVC Soil/Waste Drainage Pipe Laying (75mm / 110mm)","Rm",{upvc_110mm_rm:1.05,skilled_md:.12,unskilled_md:.15}],
+["SAN 2.05","CPVC Water Supply Pipe Laying (20mm SDR-11)","Rm",{cpvc_20mm_rm:1.05,skilled_md:.10,unskilled_md:.10}],
+["SAN 2.06","uPVC Soil/Waste Drainage Pipe Laying (110mm)","Rm",{upvc_110mm_rm:1.05,skilled_md:.12,unskilled_md:.15}],
 ["SAN 2.07","Brick Masonry Manhole (600x600x600mm) with CI Cover","No",{brick_chimney_no:220,cement_tonne:.08,sand_cum:.20,ci_manhole_cover:1.0,skilled_md:1.50,unskilled_md:2.50}]
 ];
 dudbcRaw.forEach(n=>N.push({sheet:1 as const,id:String(N.length+1),desc:`Norms ${n[0]} — ${n[1]}`,unit:n[2],resources:n[3]}));
@@ -126,6 +127,23 @@ const dorRemainingRaw: [string,string,string,Res][] = [
 ["Norms 29.19(A)","Landslide Clearance in Soil/Ordinary Rock (Machine)","Cum",{skilled_md:0.002,unskilled_md:0.006,excavator_hr:0.012}]
 ];
 dorRemainingRaw.forEach(n=>N.push({sheet:2 as const,id:String(N.length+1),desc:`Norms ${n[0]} — ${n[1]}`,unit:n[2],resources:n[3]}));
+// Supplementary norms (items 121–132) — wire remaining master rates into standard items so every verified rate is usable from BOQ.
+// Coefficients follow the same conventions as the existing library (5% wastage on supply items, labour per unit as per DUDBC/DoR practice).
+const supplementaryRaw: [1|2,string,string,string,Res][] = [
+[1,"DUDBC 3.10","2nd Class Chimney Brick Masonry (1:4 Mortar)","Cum",{brick_2nd_no:560,cement_tonne:.10,sand_cum:.28,water_kl:.13,skilled_md:1.50,unskilled_md:2.40}],
+[1,"DUDBC 8.28","16mm Thick Marble Flooring with Polishing","Sqm",{marble_16mm_sqm:1.10,cement_tonne:.0133,sand_cum:.0183,skilled_md:.20,unskilled_md:2.15}],
+[1,"DUDBC 11.02","Bitumen Damp Proof Course (Hot Bitumen)","Sqm",{bitumen_kg:2.20,skilled_md:.06,unskilled_md:.06}],
+[1,"DUDBC 11.03","Tarfelt Sheet Damp Proofing","Sqm",{tarfelt_sqm:1.10,skilled_md:.06,unskilled_md:.06}],
+[1,"DUDBC 7.05","Shisham Wood Door Shutter (Paneled)","Sqm",{shisham_wood_cum:.0397,skilled_md:4.73,unskilled_md:.47}],
+[1,"ELEC 1.09","Modular Switch & Socket Board Set Installation","Set",{switch_board_set:1.0,skilled_md:.15,unskilled_md:.15}],
+[1,"ELEC 1.10","Manual Changeover Switch 40A Installation","Set",{changeover_40a:1.0,skilled_md:.25,unskilled_md:.25}],
+[1,"SAN 2.08","CPVC Water Supply Pipe Laying (15mm SDR-11)","Rm",{cpvc_15mm_rm:1.05,skilled_md:.10,unskilled_md:.10}],
+[1,"SAN 2.09","CPVC Water Supply Pipe Laying (25mm SDR-11)","Rm",{cpvc_25mm_rm:1.05,skilled_md:.12,unskilled_md:.12}],
+[1,"SAN 2.10","uPVC Soil/Waste Drainage Pipe Laying (75mm)","Rm",{upvc_75mm_rm:1.05,skilled_md:.12,unskilled_md:.15}],
+[1,"DUDBC 13.15","Chainlink Wiremesh Fencing (2\"x2\" Mesh)","Sqm",{chainlink_sqm:1.05,skilled_md:.08,unskilled_md:.12}],
+[2,"Norms 29.20","Landslide Clearance with Loader & Tipper (Machine)","Cum",{skilled_md:.002,unskilled_md:.006,loader_hr:.012,tipper_hr:.02}]
+];
+supplementaryRaw.forEach(n=>N.push({sheet:n[0],id:String(N.length+1),desc:`Norms ${n[1]} — ${n[2]}`,unit:n[3],resources:n[4]}));
 // Exact fractional coefficients (audit fix): replace rounded decimals so standard batch quantities yield exact integers.
 const exactCoefficients: Record<string, Record<string, number>> = {
  "Norms 24.2(3x1x1)": { gabion_3x1x1: 10/30, skilled_md: 8/30, unskilled_md: 34/30 },
