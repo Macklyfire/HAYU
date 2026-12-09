@@ -28,6 +28,31 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
 .table-description{max-width:480px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .category-filter{display:flex;gap:5px;padding:4px;border:1px solid #e5eaf0;border-radius:8px;background:#f7f9fb}
 .category-filter button{border:0;border-radius:5px;background:transparent;padding:7px 10px;color:#617286;font-size:10px;cursor:pointer}
+/* Master Rate Database (Tab 3) */
+.master-rates{margin-top:16px}
+.master-rate-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #e5eaf0;background:#fbfcfd}
+.rate-pills{display:flex;flex-wrap:wrap;gap:6px}
+.rate-pill{border:1px solid #dfe6ed;background:#fff;color:#344b5f;border-radius:999px;padding:7px 13px;font-size:11px;font-weight:600;cursor:pointer;transition:all .15s}
+.rate-pill:hover{border-color:#78a99e;color:#176b63}
+.rate-pill.active{background:#176b63;border-color:#176b63;color:#fff}
+.rate-search{flex:1;min-width:180px;max-width:320px}
+.master-rate-tools .btn-primary{margin-left:auto}
+.master-rate-table td{vertical-align:middle}
+.rate-cat-badge{display:inline-block;border-radius:999px;padding:3px 10px;font-size:10px;font-weight:700;letter-spacing:.02em}
+.rate-cat-badge.cat-material{background:#e8f3ee;color:#176b63}
+.rate-cat-badge.cat-labour{background:#fdf3e3;color:#9a6a1f}
+.rate-cat-badge.cat-equipment{background:#e9eef7;color:#33507e}
+.rate-custom-badge{display:inline-block;margin-left:6px;border-radius:999px;padding:3px 8px;font-size:9px;font-weight:700;background:#176b63;color:#fff;vertical-align:middle}
+.rate-key{display:block;color:#8a99a8;font-size:10px;font-weight:500;margin-top:2px}
+.rate-inline-wrap{display:inline-flex;align-items:center;gap:6px;justify-content:flex-end}
+.rate-inline-wrap b{color:#7a8a84;font-size:10px;font-weight:700}
+.rate-inline-wrap input{width:120px;height:32px;border:1px solid #dfe6ec;border-radius:6px;padding:0 8px;text-align:right;font-variant-numeric:tabular-nums;color:#1e3445;background:#fff;outline:none}
+.rate-inline-wrap input:focus{border-color:#78a99e;box-shadow:0 0 0 3px #e9f3ef}
+.rate-delete-btn{color:#a9443d;border-color:#ecd9d6}
+.rate-delete-btn:hover{background:#fdf1f0;border-color:#d9a49e;color:#8f2f28}
+.add-rate-modal{max-width:520px}
+@media(max-width:760px){.master-rate-tools .btn-primary{margin-left:0}.rate-search{max-width:none}.rate-inline-wrap input{width:96px}}
+@media print{.master-rate-table .rate-inline-wrap input{border:0;box-shadow:none;background:transparent}}
 .category-filter button.active{background:white;color:#176b63;box-shadow:0 1px 2px #18304412}
 .resource-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 @media(max-width:800px){.resource-summary-grid{grid-template-columns:1fr}}
