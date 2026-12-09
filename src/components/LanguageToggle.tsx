@@ -1,7 +1,7 @@
-import { useEffect } from "react";
+import { useEffect, type Dispatch, type SetStateAction } from "react";
 import { translateTextTree, type Language } from "@/lib/translations";
 
-export function LanguageToggle({ language, setLanguage }: { language: Language; setLanguage: (v: Language) => void }) {
+export function LanguageToggle({ language, setLanguage }: { language: Language; setLanguage: Dispatch<SetStateAction<Language>> }) {
   useEffect(() => {
     const root = document.querySelector(".app-shell");
     if (!root) return;
