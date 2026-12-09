@@ -94,4 +94,20 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
  .resource-detail{break-inside:avoid!important}
  .metric-row{display:none!important}
  .rate-inline{font-weight:600!important}
+ .sig-input{border:0!important;background:transparent!important;color:#000!important;box-shadow:none!important;padding:0!important;height:auto!important;width:100%!important}
+ .sig-input::placeholder{color:transparent!important}
+ .sig-name{font-weight:600!important}
+ .sig-designation{color:#222!important}
+ .sig-date{color:#222!important}
+ .print-date-input{color:#000!important;font-weight:600!important}
 }
+/* ===== Inline-editable signature block (screen) ===== */
+.signature-col{display:flex;flex-direction:column;gap:2px}
+.sig-input{width:100%;border:1px solid transparent;border-radius:4px;padding:2px 4px;font-size:12px;color:#1e3445;background:transparent;transition:background .15s ease,border-color .15s ease}
+.sig-input:hover{background:#f8fafc}
+.sig-input:focus{background:rgba(219,234,254,.5);border-color:#bfdbfe;outline:none}
+.sig-input::placeholder{color:#94a3b8}
+.sig-name{font-weight:600}
+.sig-designation{color:#475569}
+.sig-date{color:#475569;font-size:11px}
+.print-date-input{font-variant-numeric:tabular-nums}
