@@ -48,6 +48,25 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
 .rate-inline-wrap b{color:#7a8a84;font-size:10px;font-weight:700}
 .rate-inline-wrap input{width:120px;height:32px;border:1px solid #dfe6ec;border-radius:6px;padding:0 8px;text-align:right;font-variant-numeric:tabular-nums;color:#1e3445;background:#fff;outline:none}
 .rate-inline-wrap input:focus{border-color:#78a99e;box-shadow:0 0 0 3px #e9f3ef}
+.vat-toggle-badge{display:inline-block;border:1px solid transparent;border-radius:999px;padding:4px 11px;font-size:10px;font-weight:700;letter-spacing:.02em;cursor:pointer;transition:all .15s;white-space:nowrap}
+.vat-toggle-badge.vat-on{background:#fdf3e3;color:#9a6a1f;border-color:#ecd9ae}
+.vat-toggle-badge.vat-on:hover{background:#fbe9c8}
+.vat-toggle-badge.vat-off{background:#e8f3ee;color:#176b63;border-color:#bfe0d2}
+.vat-toggle-badge.vat-off:hover{background:#d7ecdf}
+.vat-tag{display:inline-block;margin-left:6px;border-radius:999px;padding:2px 8px;font-size:9px;font-weight:700;letter-spacing:.03em;vertical-align:middle}
+.vat-tag-on{background:#fdf3e3;color:#9a6a1f}
+.vat-tag-off{background:#e8f3ee;color:#176b63}
+.vat-breakdown{display:flex;flex-direction:column;gap:4px;border-top:1px dashed #dfe6ed;border-bottom:1px dashed #dfe6ed;padding:10px 0;margin:4px 0}
+.vat-breakdown>div{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:#344b5f}
+.vat-breakdown b{font-variant-numeric:tabular-nums;color:#1e3445}
+.vat-mode-selector{display:flex;flex-direction:column;gap:8px;padding:10px 0}
+.vat-mode-title{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7a8a84}
+.vat-mode-options{display:flex;flex-direction:column;gap:8px}
+.vat-mode-option{border:1px solid #dfe6ed;background:#fff;color:#344b5f;border-radius:10px;padding:9px 12px;font-size:12px;font-weight:600;text-align:left;cursor:pointer;transition:all .15s}
+.vat-mode-option:hover{border-color:#78a99e;color:#176b63}
+.vat-mode-option.active{background:#176b63;border-color:#176b63;color:#fff}
+.vat-checkbox-field{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600;color:#1e3445;margin:14px 0 4px;cursor:pointer}
+.vat-checkbox-field input{width:16px;height:16px;accent-color:#176b63;cursor:pointer}
 .rate-delete-btn{color:#a9443d;border-color:#ecd9d6}
 .rate-delete-btn:hover{background:#fdf1f0;border-color:#d9a49e;color:#8f2f28}
 .add-rate-modal{max-width:520px}
