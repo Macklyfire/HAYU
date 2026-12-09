@@ -27,3 +27,8 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
 .num{font-variant-numeric:tabular-nums lining-nums}
 .sticky-table thead th{position:sticky;top:0;z-index:1}
 @media print{.page-wrap{max-width:none;padding:0}.tabs,.hero-tools{display:none!important}}
+.report-field-input{width:100%;height:26px;border:1px solid transparent;border-radius:5px;padding:0 6px;margin-left:-6px;background:transparent;color:#20384a;font-size:13px;font-weight:700;outline:none}
+.report-field-input:hover{border-color:#d7e3dd;background:#fff}
+.report-field-input:focus{border-color:#78a99e;background:#fff;box-shadow:0 0 0 3px #e9f3ef}
+.report-field-input::placeholder{color:#9aa8b5;font-weight:600}
+@media print{.report-field-input{border:0!important;padding:0;height:auto;width:auto;box-shadow:none!important;background:transparent}}
