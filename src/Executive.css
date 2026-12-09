@@ -95,30 +95,3 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
  .metric-row{display:none!important}
  .rate-inline{font-weight:600!important}
 }
-
-/* ===== Executive typography: Plus Jakarta Sans + Noto Sans Devanagari ===== */
-body,button,input,select,textarea{font-family:'Plus Jakarta Sans','Noto Sans Devanagari',sans-serif}
-table td,table th{font-variant-numeric:tabular-nums}
-h1,h2,h3,.brand-name,.grand-value,.metric-card b{font-family:'Plus Jakarta Sans','Noto Sans Devanagari',sans-serif;letter-spacing:-.01em}
-
-/* ===== Inline-editable signature block ===== */
-.signature-row{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:28px}
-.signature-col{display:flex;flex-direction:column;gap:2px}
-.signature-col>span{font-weight:700;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#20384a;margin-bottom:26px}
-.signature-col>i{display:block;border-bottom:1px solid #20384a;margin-bottom:6px}
-.sig-input{border:0;background:transparent;border-radius:4px;padding:2px 4px;font-size:12px;color:#20384a;width:100%;transition:background .15s ease}
-.sig-input:hover{background:#f1f5f9}
-.sig-input:focus{background:rgba(219,234,254,.5);outline:none;box-shadow:0 0 0 1px #93c5fd inset}
-.sig-input::placeholder{color:#94a3b8}
-.sig-name{font-weight:600}
-.sig-date{color:#64748b;font-size:11px}
-@media print{
- .signature-row{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:24px!important;margin-top:28px!important;break-inside:avoid!important}
- .signature-col>span{color:#000!important;margin-bottom:26px!important}
- .signature-col>i{border-bottom:1px solid #000!important}
- .sig-input{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;height:auto!important;color:#000!important;font-size:11px!important}
- .sig-input::placeholder{color:transparent!important}
- .sig-input:placeholder-shown{display:none!important}
-}
-/* Norms manager headings use the executive font stack too */
-.norms-manager-head h2,.norm-preview b,.norms-manager-head h2 small{font-family:'Plus Jakarta Sans','Noto Sans Devanagari',sans-serif}
