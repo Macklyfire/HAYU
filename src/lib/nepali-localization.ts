@@ -236,6 +236,14 @@ const labels: Record<string, string> = {
   "Select Sheet": "सिट छान्नुहोस् (Select Sheet)",
   "Mapped items review": "म्याप भएका आइटमहरू रुजु गर्नुहोस्",
   "Import Selected": "छानिएका आइटमहरू आयात गर्नुहोस् (Import Selected)",
+  "Norms No.": "नर्म्स नं.",
+  "Description": "कामको विवरण",
+  "Calculated Unit Rate (NRs.)": "गणना गरिएको एकाइ दर (रु.)",
+  "Resource Summary (Materials, Labour, Equipment)": "स्रोत सारांश (सामग्री, जनशक्ति, मेसिनरी)",
+  "Edit Norms Coefficients": "नर्म्स गुणांक सम्पादन",
+  "Duplicate (कपी)": "कपी गर्नुहोस्",
+  "Add Resource to Norm": "नर्म्समा स्रोत थप्नुहोस्",
+  "Save Norm": "नर्म्स सेभ गर्नुहोस्",
   "Excavator with Breaker": "ब्रेकरसहितको एक्साभेटर",
   "Hydraulic Excavator 111–150 HP": "हाइड्रोलिक एक्साभेटर १११–१५० HP",
   "Wheel Loader up to 2.2 m³": "ह्वील लोडर २.२ घन मिटर सम्म",
@@ -270,7 +278,7 @@ const labels: Record<string, string> = {
 export function translateNepali(input: string) {
   if (/[\u0900-\u097F]/.test(input)) return input;
   const entries = Object.entries(labels).filter(([source]) => source).sort(([a], [b]) => b.length - a.length);
-  const lookup = new Map(entries.map(([source, target]) => [source.toLowerCase(), target]));
+  const lookup = new Map(entries.map(([source, target]) => [source.toLowerCase(), target] as const));
   const patterns = entries.map(([source]) => source.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   const pattern = new RegExp(`(^|[^A-Za-z0-9])(${patterns.join("|")})(?=$|[^A-Za-z0-9])`, "gi");
   return input.replace(pattern, (match, prefix: string, source: string) => `${prefix}${lookup.get(source.toLowerCase()) ?? match}`);
