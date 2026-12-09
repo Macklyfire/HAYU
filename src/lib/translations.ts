@@ -118,6 +118,8 @@ const englishToNepali: Array<[string, string]> = [
   ["क. आवश्यक निर्माण सामग्रीहरूको सूची", "A. Bill of Materials"], ["ख. आवश्यक जनशक्ति विवरण", "B. Manpower Requirement - Man-days"], ["ग. आवश्यक मेसिनरी तथा उपकरण", "C. Equipment Hours"],
   ["प्रति एकाइ दररेट", "Unit rate"], ["योजना", "Project"], ["स्थानीय सामग्री", "Materials"], ["जनशक्ति", "Labour"], ["मेसिनरी", "Equipment"],
   ["Norms number or description", "नर्म्स नं. वा विवरण"], ["नर्म्स नं. वा विवरण खोज्नुहोस्…", "Search norms number or description…"],
+  ["Export Excel", "Excel डाउनलोड"], ["Amount in words", "शब्दमा रकम"], ["Amount (NRs.)", "रकम (रु.)"], ["Duplicate row", "पङ्क्ति कपी गर्नुहोस्"],
+  ["BOQ & Cost Summary", "BOQ र लागत सारांश"], ["Materials", "सामग्री"], ["Manpower", "जनशक्ति"], ["Equipment", "मेसिनरी"],
 ];
 
 const extraEnglish: Record<string,string> = {
