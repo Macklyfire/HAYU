@@ -143,6 +143,12 @@ const englishToNepali: Array<[string, string]> = [
   ["Water Closet (Commode) Complete Set", "वाटर क्लोजेट (कमोड) पूर्ण सेट"], ["Wash Basin Complete Set", "वाश बेसिन पूर्ण सेट"], ["Urinal Set with Auto Valve", "अटो भल्भसहितको युरिनल सेट"],
   ["Stainless Steel Water Tank", "स्टेनलेस स्टिल पानी ट्याङ्की"], ["CPVC Pipe 15mm SDR-11", "CPVC पाइप १५ मि.मि. SDR-11"], ["CPVC Pipe 20mm SDR-11", "CPVC पाइप २० मि.मि. SDR-11"], ["CPVC Pipe 25mm SDR-11", "CPVC पाइप २५ मि.मि. SDR-11"],
   ["uPVC Drainage Pipe 75mm", "uPVC ड्रेनेज पाइप ७५ मि.मि."], ["uPVC Drainage Pipe 110mm", "uPVC ड्रेनेज पाइप ११० मि.मि."], ["CI Manhole Cover 600mm", "CI म्यानहोल ढकनी ६०० मि.मि."],
+  ["Gypsum Board 12mm False Ceiling", "जिप्सम बोर्ड १२ मि.मि. झुटो सिलिङ"], ["Water Resistant Gypsum Board 6mm", "पानी प्रतिरोधी जिप्सम बोर्ड ६ मि.मि."],
+  ["Aluminium Sliding Window", "एल्युमिनियम स्लाइडिङ झ्याल"], ["Colour CGI Roofing Sheet 0.40mm", "रङ्गीन CGI छाना पाना ०.४० मि.मि."],
+  ["Machine Made Roofing Clay Tile", "मेसिन निर्मित छाना माटोको टायल"], ["Rolling Shutter 16-18G", "रोलिङ सटर १६-१८ गेज"],
+  ["Collapsible Gate", "कोलाप्सिबल गेट"], ["Chainlink Wiremesh 2\"x2\"", "चेनलिङ्क तारजाली २\"x२\""],
+  ["Polythene Sheet 500 Gauge", "पोलिथिन पाना ५०० गेज"], ["Crushed Stone 150mm", "क्रसर ढुङ्गा १५० मि.मि."],
+  ["Self Tapping Screw", "सेल्फ ट्यापिङ स्क्रु"], ["Bitumen Washer", "बिटुमेन वासर"],
 ];
 
 const extraEnglish: Record<string,string> = {

@@ -28,13 +28,18 @@ const equipmentInfo: Record<string,[string,string]> = {excavator_hr:["Hydraulic 
 Object.assign(materialInfo,{brick_machine_no:["Machine Made 1st Class Brick","No"],brick_chimney_no:["Chimney Fired 1st Class Brick","No"],brick_2nd_no:["Chimney Fired 2nd Class Brick","No"],white_cement_kg:["White Cement","Kg"],porcelain_tile_sqm:["Porcelain Glazed Tile","Sqm"],ceramic_tile_sqm:["Glazed Ceramic Tile","Sqm"],granite_12mm_sqm:["Granite 12mm Plain","Sqm"],marble_16mm_sqm:["Marble 16mm","Sqm"],interlock_50mm_sqm:["Interlocking Block 50mm Grey","Sqm"],wall_putty_kg:["Wall Putty","Kg"],primer_ltr:["Cement / Wall Primer","Ltr"],enamel_primer_ltr:["Enamel Primer","Ltr"],distemper_kg:["Washable Distemper","Kg"],emulsion_ltr:["Plastic Emulsion Paint","Ltr"],weathercoat_ltr:["Weathercoat Exterior Paint","Ltr"],enamel_ltr:["Enamel Paint","Ltr"],snowcem_kg:["Waterproof Cement Paint / Snowcem","Kg"],bitumen_kg:["Bitumen","Kg"],tarfelt_sqm:["Tarfelt Sheet","Sqm"],sal_wood_cum:["Sal Wood","Cum"],shisham_wood_cum:["Shisham Wood","Cum"],glass_4mm_sqm:["Plain Glass 4mm","Sqm"],ms_steel_kg:["MS Grill / Structural Steel","Kg"],ss_railing_rm:["Stainless Steel Railing Pipe","Rm"]});
 // Electrical & Sanitary F/Y 2083/084 Golanjor materials — registered so they appear in Master Rates, resource chips and Consolidated Materials.
 Object.assign(materialInfo,{led_panel_36w:["LED Panel Light 36W","Set"],led_panel_18w:["LED Panel Light 18W","Set"],led_panel_12w:["LED Panel Light 12W","Set"],led_panel_6w:["LED Panel Light 6W","Set"],ceiling_fan_48:["Ceiling Fan 48\"","Set"],socket_15a_set:["15A Modular Power Socket Set","Set"],switch_board_set:["Modular Switch & Socket Board Set","Set"],wire_2_5_rm:["Multi-strand Flexible Cu Wire 2.5 sqmm","Rm"],wire_4_0_rm:["Multi-strand Flexible Cu Wire 4.0 sqmm","Rm"],cable_4c_4mm_rm:["4 Core 4 sqmm Copper Cable","Rm"],earth_wire_8swg_rm:["8 SWG Bare Copper Earth Wire","Rm"],changeover_40a:["Manual Changeover Switch 40A","Set"],wc_commode_set:["Water Closet (Commode) Complete Set","Set"],wash_basin_set:["Wash Basin Complete Set","Set"],urinal_set:["Urinal Set with Auto Valve","Set"],ss_tank_ltr:["Stainless Steel Water Tank","Ltr"],cpvc_15mm_rm:["CPVC Pipe 15mm SDR-11","Rm"],cpvc_20mm_rm:["CPVC Pipe 20mm SDR-11","Rm"],cpvc_25mm_rm:["CPVC Pipe 25mm SDR-11","Rm"],upvc_75mm_rm:["uPVC Drainage Pipe 75mm","Rm"],upvc_110mm_rm:["uPVC Drainage Pipe 110mm","Rm"],ci_manhole_cover:["CI Manhole Cover 600mm","No"]});
+// DUDBC/DoR F/Y 2083/084 remaining materials (items 101–120) — registered so they appear in Master Rates, resource chips and Consolidated Materials.
+Object.assign(defaultRates,{gypsum_12mm_sqm:879.00,gypsum_wr_sqm:373.00,alu_window_sqm:6145.00,cgi_color_sqm:648.00,clay_roof_tile_no:21.90,rolling_shutter_sqm:4595.00,collapsible_gate_sqm:6651.00,chainlink_sqm:615.60,polythene_500g_sqm:43.90,crushed_stone_cum:1539.00,roof_screw_no:4.20,bitumen_washer_no:3.80});
+Object.assign(materialInfo,{gypsum_12mm_sqm:["Gypsum Board 12mm False Ceiling","Sqm"],gypsum_wr_sqm:["Water Resistant Gypsum Board 6mm","Sqm"],alu_window_sqm:["Aluminium Sliding Window","Sqm"],cgi_color_sqm:["Colour CGI Roofing Sheet 0.40mm","Sqm"],clay_roof_tile_no:["Machine Made Roofing Clay Tile","No"],rolling_shutter_sqm:["Rolling Shutter 16-18G","Sqm"],collapsible_gate_sqm:["Collapsible Gate","Sqm"],chainlink_sqm:["Chainlink Wiremesh 2\"x2\"","Sqm"],polythene_500g_sqm:["Polythene Sheet 500 Gauge","Sqm"],crushed_stone_cum:["Crushed Stone 150mm","Cum"],roof_screw_no:["Self Tapping Screw","No"],bitumen_washer_no:["Bitumen Washer","No"]});
 const LABOUR_LABELS: Record<string,[string,string]> = { skilled_md:["दक्ष श्रमिक","Skilled Labour"], semiskilled_md:["अर्ध-दक्ष श्रमिक","Semi-Skilled Labour"], unskilled_md:["अदक्ष श्रमिक","Unskilled Labour"] };
 const buildDefaultRates = (): RateItem[] => {
  const items: RateItem[] = [];
  Object.keys(defaultRates).forEach(key => {
   const category: RateCategory = key.endsWith("_md") ? "labour" : equipmentInfo[key] ? "equipment" : "material";
   const info = materialInfo[key] || equipmentInfo[key] || LABOUR_LABELS[key];
-  items.push({ key, category, name_ne: info ? info[0] : key, name_en: info ? info[0] : key, unit: info ? info[1] : (category === "labour" ? "md" : category === "equipment" ? "Hour" : "No"), rate: defaultRates[key] || 0, isDefault: true });
+  const englishName = info ? info[0] : key;
+  const nepaliName = key === "skilled_md" ? "दक्ष श्रमिक" : key === "semiskilled_md" ? "अर्ध-दक्ष श्रमिक" : key === "unskilled_md" ? "अदक्ष श्रमिक" : translateText(englishName, "ne");
+  items.push({ key, category, name_ne: nepaliName, name_en: englishName, unit: info ? info[1] : (category === "labour" ? "md" : category === "equipment" ? "Hour" : "No"), rate: defaultRates[key] || 0, isDefault: true });
  });
  return items;
 };
@@ -93,6 +98,34 @@ const dudbcRaw: [string,string,string,Res][] = [
 ["SAN 2.07","Brick Masonry Manhole (600x600x600mm) with CI Cover","No",{brick_chimney_no:220,cement_tonne:.08,sand_cum:.20,ci_manhole_cover:1.0,skilled_md:1.50,unskilled_md:2.50}]
 ];
 dudbcRaw.forEach(n=>N.push({sheet:1 as const,id:String(N.length+1),desc:`Norms ${n[0]} — ${n[1]}`,unit:n[2],resources:n[3]}));
+// DUDBC F/Y 2083/084 remaining building items 101–112 (Sheet 1) — appended with sequential ids.
+const dudbcRemainingRaw: [string,string,string,Res][] = [
+["DUDBC 14.11","12mm Gypsum Board False Ceiling in GI Frame","Sqm",{gypsum_12mm_sqm:1.0}],
+["DUDBC 14.12","6mm Water Resistant Gypsum False Ceiling","Sqm",{gypsum_wr_sqm:1.0}],
+["DUDBC 7.14","4mm Plain Glass Fixing with Wooden Listy","Sqm",{glass_4mm_sqm:1.0,skilled_md:0.06,unskilled_md:0.006}],
+["ALU 1.01","Aluminium Sliding Window (5mm Glass with Fly Mesh)","Sqm",{alu_window_sqm:1.0,skilled_md:0.25,unskilled_md:0.25}],
+["DUDBC 6.04","Colour CGI Sheet Roofing (0.40mm BMT)","Sqm",{cgi_color_sqm:1.20,roof_screw_no:5.5,bitumen_washer_no:5.5,skilled_md:0.11,unskilled_md:0.125}],
+["DUDBC 6.12","Machine Made Clay Tile Roofing","Sqm",{clay_roof_tile_no:12.5,skilled_md:0.05,unskilled_md:0.15}],
+["DUDBC 13.06","MS Rolling Shutter (16-18 Gauge) Supply & Fixing","Sqm",{rolling_shutter_sqm:1.0}],
+["DUDBC 13.07","MS Collapsible Gate Supply & Fixing","Sqm",{collapsible_gate_sqm:1.0}],
+["DUDBC 13.11","MS Black Pipe Tubular Truss Fabrication & Fixing","Kg",{ms_steel_kg:1.0,primer_ltr:0.013,skilled_md:0.0363,unskilled_md:0.0412}],
+["DUDBC 13.14","Stainless Steel Railing (50mm Handrail & Post)","Rm",{ss_railing_rm:1.0}],
+["DUDBC 11.04","500 Gauge Polythene Sheet Laying (Damp Proofing)","Sqm",{polythene_500g_sqm:1.10,skilled_md:0.06,unskilled_md:0.06}],
+["DUDBC 12.02 & 12.03","Dismantling Cement Masonry / PCC Structures","Cum",{unskilled_md:3.00}]
+];
+dudbcRemainingRaw.forEach(n=>N.push({sheet:1 as const,id:String(N.length+1),desc:`Norms ${n[0]} — ${n[1]}`,unit:n[2],resources:n[3]}));
+// DoR F/Y 2083/084 remaining road, drainage & maintenance items 113–120 (Sheet 2) — appended with sequential ids.
+const dorRemainingRaw: [string,string,string,Res][] = [
+["Norms 9.1(IV-B)","Roadway Excavation Hard Rock (Manual Chiseling)","Cum",{skilled_md:0.125,unskilled_md:3.625}],
+["Norms 9.4(IV-A)","Foundation Excavation in Hard Rock (Blasting Prohibited)","Cum",{skilled_md:0.10,unskilled_md:1.00}],
+["Norms 9.4(V-B)","Foundation Excavation in Marshy Soil (Machine)","Cum",{skilled_md:0.008,unskilled_md:0.40,excavator_hr:0.03,tipper_hr:0.10}],
+["Norms 10.9","Hand Pack Cobble Stone Paving (10x9x9cm)","Sqm",{boulder_cum:0.12,skilled_md:0.02,unskilled_md:0.40}],
+["Norms 24.23","Aggregate Sub-Surface Drain (300mm x 450mm)","Rm",{crushed_stone_cum:0.135,skilled_md:0.10,unskilled_md:0.30}],
+["Norms 24.21(A-II)","Plum Concrete (60% M15 + 40% Stone - Manual)","Cum",{cement_tonne:0.185,sand_cum:0.299,broken_agg_40mm:0.156,broken_agg_20mm:0.072,broken_agg_10mm:0.299,boulder_cum:0.44,skilled_md:1.00,unskilled_md:4.00}],
+["Norms 29.18","Hill Side Drain Clearance (Manual)","Rm",{skilled_md:0.10,unskilled_md:0.10}],
+["Norms 29.19(A)","Landslide Clearance in Soil/Ordinary Rock (Machine)","Cum",{skilled_md:0.002,unskilled_md:0.006,excavator_hr:0.012}]
+];
+dorRemainingRaw.forEach(n=>N.push({sheet:2 as const,id:String(N.length+1),desc:`Norms ${n[0]} — ${n[1]}`,unit:n[2],resources:n[3]}));
 // Exact fractional coefficients (audit fix): replace rounded decimals so standard batch quantities yield exact integers.
 const exactCoefficients: Record<string, Record<string, number>> = {
  "Norms 24.2(3x1x1)": { gabion_3x1x1: 10/30, skilled_md: 8/30, unskilled_md: 34/30 },
