@@ -136,6 +136,13 @@ const englishToNepali: Array<[string, string]> = [
   ["Enamel Paint", "इनामेल रङ"], ["Waterproof Cement Paint / Snowcem", "वाटरप्रुफ सिमेन्ट रङ / स्नोसेम"], ["Bitumen", "बिटुमेन"],
   ["Tarfelt Sheet", "टारफेल्ट पाना"], ["Sal Wood", "साल काठ"], ["Shisham Wood", "सिसम काठ"],
   ["Plain Glass 4mm", "सादा गिलास ४ मि.मि."], ["MS Grill / Structural Steel", "एम.एस. ग्रिल / संरचनात्मक स्टिल"], ["Stainless Steel Railing Pipe", "स्टेनलेस स्टिल रेलिङ पाइप"],
+  ["LED Panel Light 36W", "LED प्यानल बत्ती ३६W"], ["LED Panel Light 18W", "LED प्यानल बत्ती १८W"], ["LED Panel Light 12W", "LED प्यानल बत्ती १२W"], ["LED Panel Light 6W", "LED प्यानल बत्ती ६W"],
+  ["Ceiling Fan 48\"", "सिलिङ फ्यान ४८\""], ["15A Modular Power Socket Set", "१५A मोडुलर पावर सकेट सेट"], ["Modular Switch & Socket Board Set", "मोडुलर स्विच र सकेट बोर्ड सेट"],
+  ["Multi-strand Flexible Cu Wire 2.5 sqmm", "मल्टी-स्ट्र्यान्ड फ्लेक्सिबल तामाको तार २.५ वर्ग मि.मि."], ["Multi-strand Flexible Cu Wire 4.0 sqmm", "मल्टी-स्ट्र्यान्ड फ्लेक्सिबल तामाको तार ४.० वर्ग मि.मि."],
+  ["4 Core 4 sqmm Copper Cable", "४ कोर ४ वर्ग मि.मि. तामाको केबल"], ["8 SWG Bare Copper Earth Wire", "८ SWG नाङ्गो तामाको अर्थ तार"], ["Manual Changeover Switch 40A", "म्यानुअल चेन्जओभर स्विच ४०A"],
+  ["Water Closet (Commode) Complete Set", "वाटर क्लोजेट (कमोड) पूर्ण सेट"], ["Wash Basin Complete Set", "वाश बेसिन पूर्ण सेट"], ["Urinal Set with Auto Valve", "अटो भल्भसहितको युरिनल सेट"],
+  ["Stainless Steel Water Tank", "स्टेनलेस स्टिल पानी ट्याङ्की"], ["CPVC Pipe 15mm SDR-11", "CPVC पाइप १५ मि.मि. SDR-11"], ["CPVC Pipe 20mm SDR-11", "CPVC पाइप २० मि.मि. SDR-11"], ["CPVC Pipe 25mm SDR-11", "CPVC पाइप २५ मि.मि. SDR-11"],
+  ["uPVC Drainage Pipe 75mm", "uPVC ड्रेनेज पाइप ७५ मि.मि."], ["uPVC Drainage Pipe 110mm", "uPVC ड्रेनेज पाइप ११० मि.मि."], ["CI Manhole Cover 600mm", "CI म्यानहोल ढकनी ६०० मि.मि."],
 ];
 
 const extraEnglish: Record<string,string> = {
