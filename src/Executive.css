@@ -111,3 +111,15 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
 .sig-designation{color:#475569}
 .sig-date{color:#475569;font-size:11px}
 .print-date-input{font-variant-numeric:tabular-nums}
+/* ===== Always-mounted print report (screen: hidden unless Cost Report tab active) ===== */
+.report-screen-hidden{display:none}
+@media print{
+ @page{size:A4 portrait;margin:12mm}
+ #printable-estimate-report{display:block!important;visibility:visible!important;position:static!important;width:100%!important;margin:0!important;padding:0!important;background:#fff!important;color:#000!important}
+ .report-screen-hidden{display:block!important}
+ .sheet-panel,.rates-panel,.norms-manager{display:none!important}
+ .topbar,.hero,.tabs,.app-footer,.modal-backdrop,.toast-notice,.metric-row{display:none!important}
+ #printable-estimate-report .report-table th,#printable-estimate-report .report-table td{border:1px solid #cbd5e1!important;color:#000!important}
+ #printable-estimate-report .report-project{border:1px solid #cbd5e1!important}
+ #printable-estimate-report .grand-card{border:1px solid #cbd5e1!important}
+}
