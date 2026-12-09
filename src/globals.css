@@ -97,5 +97,12 @@
 
   body {
     @apply bg-background text-foreground;
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif;
+  }
+
+  /* Align decimal points neatly in all table columns */
+  table td,
+  table th {
+    font-variant-numeric: tabular-nums;
   }
 }
