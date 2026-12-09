@@ -4,6 +4,7 @@ const englishToNepali: Array<[string, string]> = [
   ["MATERIAL", "गोलन्जोर लागत अनुमान तथा सामग्री विश्लेषण प्रणाली (आ.व. ०८३/०८४)"],
   ["BREAKDOWN", ""],
   ["GOLANJOR RURAL MUNICIPALITY · ESTIMATING WORKBOOK", "गोलन्जोर गाउँपालिका, गाउँ कार्यपालिकाको कार्यालय, ग्वालटार, सिन्धुली"],
+  [" · Estimating Workbook", " · लागत अनुमान कार्यपुस्तिका"], ["Material Breakdown", "सामग्री विवरण"], ["Golanjor Rural Municipality", "गोलन्जोर गाउँपालिका"],
   ["Saved locally", "ब्राउजरमा सुरक्षित"], ["Upload BOQ", "Excel अपलोड"], ["Print report", "प्रिन्ट / PDF"],
   ["Export CSV", "Excel / CSV डाउनलोड"], ["Export Full Report (CSV)", "Excel / CSV डाउनलोड"],
   ["Load sample", "नमूना डाटा"], ["Clear all", "सबै हटाउनुहोस्"],
@@ -147,7 +148,7 @@ export function translateText(value:string,language:Language){
 }
 export function translateTextTree(root:ParentNode,language:Language="ne"){
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node:Node|null;
-  while((node=walker.nextNode())){const current=node.nodeValue;if(current===null)continue;const prior=sourceByNode.get(node);const source=prior&&current===prior.rendered?prior.source:current;const rendered=translateText(source,language);if(current!==rendered)node.nodeValue=rendered;sourceByNode.set(node,{source,rendered});}
+  while((node=walker.nextNode())){const current=node.nodeValue;if(current===null)continue;if(node.parentElement?.closest("input,textarea,select"))continue;const prior=sourceByNode.get(node);const source=prior&&current===prior.rendered?prior.source:current;const rendered=translateText(source,language);if(current!==rendered)node.nodeValue=rendered;sourceByNode.set(node,{source,rendered});}
   const elements=root instanceof Element?[root,...root.querySelectorAll("*")]:root.querySelectorAll("*");
   elements.forEach(element=>["placeholder","title","aria-label"].forEach(attribute=>{const current=element.getAttribute(attribute);if(!current)return;const states=sourceByAttribute.get(element)||new Map<string,{source:string;rendered:string}>();const prior=states.get(attribute);const source=prior&&current===prior.rendered?prior.source:current;const rendered=translateText(source,language);if(current!==rendered)element.setAttribute(attribute,rendered);states.set(attribute,{source,rendered});sourceByAttribute.set(element,states);}));
 }
