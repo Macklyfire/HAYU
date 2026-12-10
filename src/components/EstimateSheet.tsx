@@ -145,9 +145,19 @@ export default function EstimateSheet({
     const text = e.clipboardData?.getData("text") || "";
     if (!text.includes("\t") && !text.includes("\n")) return;
     const parsed = parsePastedMeasurements(text);
-    if (!parsed.length || !onPasteRows) return;
+    if (!parsed.length) return;
     e.preventDefault();
-    onPasteRows(item.sheet, item.rowId, parsed);
+    if (onPasteRows) {
+      onPasteRows(item.sheet, item.rowId, parsed);
+    } else {
+      // Fallback bridge: Index.tsx listens for this event and applies the rows
+      // (the <EstimateSheet> usage lives on a giant single-line JSX block).
+      window.dispatchEvent(
+        new CustomEvent("estimate-sheet-paste", {
+          detail: { sheet: item.sheet, rowId: item.rowId, rows: parsed },
+        }),
+      );
+    }
     setPasteMsg(`Pasted ${parsed.length} row${parsed.length > 1 ? "s" : ""} from Excel into “${item.normDesc.slice(0, 48)}…” — Excel बाट ${parsed.length} लाइन टाँसियो`);
     window.setTimeout(() => setPasteMsg(""), 3200);
   };
