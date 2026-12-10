@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Printer, Package, Users, Cog, FileSpreadsheet } from "lucide-react";
 import type { IpcBoqItem } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
@@ -45,6 +45,13 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
     document.body.dataset.printTab = "resources";
     window.setTimeout(() => window.print(), 60);
   };
+
+  /* Reset the single-item print filter after printing so later prints show all items. */
+  useEffect(() => {
+    const reset = () => setPrintItemId(null);
+    window.addEventListener("afterprint", reset);
+    return () => window.removeEventListener("afterprint", reset);
+  }, []);
 
   const resourceSection = (
     title: string,

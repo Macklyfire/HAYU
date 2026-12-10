@@ -81,8 +81,8 @@
 .sticky-top-shell{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid #e2e8f0;box-shadow:0 1px 3px rgba(15,23,42,.06)}
 .sticky-top-shell .topbar{border-bottom:0;box-shadow:none}
 .sticky-budget-row{max-width:1440px;margin:0 auto;padding:6px 32px 8px}
-/* Second freeze row: sheet tabs pin directly under the sticky shell (offset measured in Index.tsx) */
-.tabs{position:sticky;top:var(--sticky-shell-h,104px);z-index:39;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 1px 3px rgba(15,23,42,.05)}
+/* Second freeze row: sheet tabs pin directly under the sticky shell + project ribbon (offsets measured in Index.tsx) */
+.tabs{position:sticky;top:calc(var(--sticky-shell-h,104px) + var(--sticky-ribbon-h,0px));z-index:38;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 1px 3px rgba(15,23,42,.05)}
 /* Page-scroll tables: pin thead below shell + tabs instead of sliding underneath them */
 .page-wrap .report-table thead th,.page-wrap .boq-table thead th{top:var(--sticky-freeze-h,150px)}
 /* Inner-scroll tables (own scroll box): keep thead at the top of their box */
@@ -345,7 +345,7 @@
 
 /* ---------- Print: landing prints as a clean A4 list ---------- */
 @media print{
-  .sticky-top-shell,.sticky-budget-row,.pf-budget-compact,.tabs{position:static!important;top:auto!important}
+  .sticky-top-shell,.sticky-budget-row,.pf-budget-compact,.tabs,.gov-ribbon{position:static!important;top:auto!important}
   .page-wrap .report-table thead th,.page-wrap .boq-table thead th{position:static!important;top:auto!important}
   .pf-toolbar,.pf-row-actions,.pf-back-btn,.pf-workspace-head-actions,.gov-backup-dropdown{display:none!important}
   .pf-landing{gap:10px}

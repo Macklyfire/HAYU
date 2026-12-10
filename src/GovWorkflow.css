@@ -5,10 +5,12 @@
 /* ================================================================== */
 
 /* ---------- Sticky Workspace Ribbon ---------- */
+/* Pins directly below the sticky top shell (navbar + budget bar).
+   --sticky-shell-h is measured in Index.tsx (ResizeObserver). */
 .gov-ribbon {
   position: sticky;
-  top: 0;
-  z-index: 40;
+  top: var(--sticky-shell-h, 104px);
+  z-index: 39;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
