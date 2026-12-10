@@ -297,6 +297,18 @@
 }
 .gov-funding-note { margin: 6px 0 0; font-size: 12px; color: #73817c; }
 
+/* ---------- Execution-Mode language lock ---------- */
+/* Inside an open project the language is forced by the execution mode
+   (contract = English, user committee = Nepali). The free नेपाली | English
+   toggle is hidden in the workspace header + ribbon; it remains available
+   on the Dashboard / login screens. */
+.gov-workspace .language-toggle { display: none !important; }
+.exec-lang-lock {
+  display: inline-flex; align-items: center; height: 32px; padding: 0 10px;
+  border: 1px solid #dbe5e0; border-radius: 999px; background: #f1f8f4;
+  color: #176b63; font: 600 11px 'DM Sans', sans-serif; white-space: nowrap;
+}
+
 /* ---------- Print: single-item rate analysis ---------- */
 @media print {
   .gov-rate-item-hidden { display: none !important; }

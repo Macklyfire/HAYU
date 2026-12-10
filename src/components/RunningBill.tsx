@@ -69,7 +69,7 @@ type Props = {
   executionMode?: "user_committee" | "contract";
   /** Public Contribution % (जनसहभागिता) — user_committee mode only. */
   publicContributionPct?: number;
-  /** Editable public contribution % (AOC input lives in Module 2; IPC shows it read-only). */
+  /** Editable public contribution % (AOC input lives in Module 5; IPC shows it read-only). */
   onChangePublicContributionPct?: (pct: number) => void;
   /** Print header particulars (office/project/contractor) — shown only when printing. */
   printHeader?: {
@@ -294,7 +294,7 @@ export default function RunningBill({
       )}
       <div className="panel-heading">
         <div>
-          <div className="section-eyebrow">{isUserCommittee ? "मोड्युल ४ · रनिङ बिल (IPC)" : "MODULE 4 · RUNNING & THEKKA BILL (IPC)"}</div>
+          <div className="section-eyebrow">{isUserCommittee ? "मोड्युल ६ · रनिङ बिल (IPC)" : "MODULE 6 · RUNNING & THEKKA BILL (IPC)"}</div>
           <h2>{isUserCommittee ? "रनिङ बिल (IPC)" : "Running & Thekka Bill (IPC)"}</h2>
           <p>
             {isUserCommittee
@@ -678,7 +678,7 @@ export default function RunningBill({
                   {!safeItems.length && (
                     <tr>
                       <td colSpan={11} className="muted-cell">
-                        Add BOQ items in Module 1 / 2 first — they appear here automatically.
+                        Add BOQ items in Module 2 / 3 first — they appear here automatically.
                       </td>
                     </tr>
                   )}

@@ -6,9 +6,12 @@ type Props = {
   items: IpcBoqItem[];
   precision: Precision;
   onOpenUpload: () => void;
+  /** Execution mode — drives pure-language headings. */
+  executionMode?: "user_committee" | "contract";
 };
 
-export default function BoqRates({ items, precision, onOpenUpload }: Props) {
+export default function BoqRates({ items, precision, onOpenUpload, executionMode }: Props) {
+  const isUC = executionMode === "user_committee";
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
   const safeItems = Array.isArray(items) ? items.filter((it) => !!it && typeof it === "object") : [];
@@ -18,9 +21,9 @@ export default function BoqRates({ items, precision, onOpenUpload }: Props) {
     <div className="suite-panel print-area" data-print-area="boq">
       <div className="panel-heading">
         <div>
-          <div className="section-eyebrow">DEPARTMENTAL BOQ · ESTIMATE RATES</div>
-          <h2>BOQ र दररेट (Bill of Quantities & Rates)</h2>
-          <p>Departmental estimate quantities (linked from the measurement sheet), estimate rates and estimated amounts. Contractor Quoted Rates are entered in Module 3 (ठेक्का BOQ).</p>
+          <div className="section-eyebrow">{isUC ? "२. BOQ र दररेट" : "2. BOQ & RATES"}</div>
+          <h2>{isUC ? "BOQ र दररेट" : "BOQ & Rates"}</h2>
+          <p>{isUC ? "विभागीय लागत अनुमान परिमाण (नापी खाताबाट लिङ्क), अनुमान दर र अनुमानित रकम।" : "Departmental estimate quantities (linked from the measurement sheet), estimate rates and estimated amounts."}</p>
         </div>
         <div className="heading-actions print:hidden">
           <button className="btn btn-outline" onClick={onOpenUpload}>
@@ -35,7 +38,7 @@ export default function BoqRates({ items, precision, onOpenUpload }: Props) {
             <span className="report-letter print:hidden">BOQ</span>
             <div>
               <h3>Itemized BOQ & Unit Rate Analysis</h3>
-              <p className="print:hidden">Quantities auto-link from Module 0 (नापी खाता). Edit quantities in the measurement sheet or the building/road sheets.</p>
+              <p className="print:hidden">Quantities auto-link from Module 3 (नापी खाता). Edit quantities in the measurement sheet or the building/road sheets.</p>
             </div>
           </div>
           <span className="row-count print:hidden">{safeItems.length} items</span>
@@ -66,7 +69,7 @@ export default function BoqRates({ items, precision, onOpenUpload }: Props) {
               {!safeItems.length && (
                 <tr>
                   <td colSpan={6} className="muted-cell">
-                    No BOQ items yet — add items in the Estimate Measurement sheet (Module 0) or upload an Excel BOQ.
+                    No BOQ items yet — add items in the Estimate Measurement sheet (Module 3) or upload an Excel BOQ.
                   </td>
                 </tr>
               )}

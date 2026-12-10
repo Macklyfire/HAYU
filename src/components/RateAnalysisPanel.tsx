@@ -126,7 +126,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
     <div className="suite-panel print-area" data-print-area="resources">
       <div className="panel-heading">
         <div>
-          <div className="section-eyebrow">{L("३. दर विश्लेषण र सामग्री", "3. Rate Analysis & Materials")}</div>
+          <div className="section-eyebrow">{L("४. दर विश्लेषण र सामग्री", "4. Rate Analysis & Materials")}</div>
           <h2>{L("दर विश्लेषण र सामग्री", "Rate Analysis & Materials")}</h2>
           <p>
             {L(

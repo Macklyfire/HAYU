@@ -56,6 +56,8 @@ type Props = {
   items: EstimateItem[];
   norms: NormOption[];
   precision: Precision;
+  /** Execution mode — drives pure-language headings (contract = English, UC = Nepali). */
+  executionMode?: "user_committee" | "contract";
   onAddItem: (sheet: 1 | 2, normId: string) => void;
   onRemoveItem: (sheet: 1 | 2, rowId: string) => void;
   onChangeNorm: (sheet: 1 | 2, rowId: string, normId: string) => void;
@@ -91,6 +93,7 @@ export default function EstimateSheet({
   items,
   norms,
   precision,
+  executionMode,
   onAddItem,
   onRemoveItem,
   onChangeNorm,
@@ -429,11 +432,12 @@ export default function EstimateSheet({
       <OfficialLetterhead letterhead={letterhead} />
       <div className="panel-heading">
         <div>
-          <div className="section-eyebrow">०. नापी खाता · DETAILED MEASUREMENT SHEET</div>
-          <h2>Estimate / Measurement Sheet (नापी खाता)</h2>
+          <div className="section-eyebrow">{executionMode === "user_committee" ? "३. परिमाण अनुमान" : "3. QUANTITY ESTIMATE"}</div>
+          <h2>{executionMode === "user_committee" ? "परिमाण अनुमान (नापी खाता)" : "Quantity Estimate — Detailed Measurement Sheet"}</h2>
           <p>
-            Excel-style grid — type No × L × B × H, use <b>Enter / Tab / Arrow keys</b> to move, type expressions like{" "}
-            <code>=2*4.5+0.6</code>, or press <b>Ctrl+V</b> to paste rows straight from Excel. Totals sync to the BOQ quantity.
+            {executionMode === "user_committee"
+              ? "Excel शैलीको तालिका — No × L × B × H लेख्नुहोस्, Enter / Tab / Arrow कुञ्जीले सार्नुहोस्, =2*4.5+0.6 जस्ता अभिव्यक्ति लेख्नुहोस्, वा Ctrl+V ले Excel बाट पङ्क्ति टाँस्नुहोस्। जम्मा BOQ परिमाणमा सिङ्क हुन्छ।"
+              : "Excel-style grid — type No × L × B × H, use Enter / Tab / Arrow keys to move, type expressions like =2*4.5+0.6, or press Ctrl+V to paste rows straight from Excel. Totals sync to the BOQ quantity."}
           </p>
         </div>
         <div className="heading-actions print:hidden">
@@ -854,7 +858,7 @@ export function PrintMeasurementSheet({
         <div>
           <span className="report-letter print:hidden">M</span>
           <div>
-            <h3>Detailed Measurement Sheet (नापी खाता)</h3>
+            <h3>Detailed Measurement Sheet</h3>
             <p className="print:hidden">No × L × B × H measurements linked to BOQ quantities</p>
           </div>
         </div>

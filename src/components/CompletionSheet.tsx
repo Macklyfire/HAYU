@@ -104,7 +104,7 @@ export default function CompletionSheet({
       )}
       <div className="panel-heading">
         <div>
-          <div className="section-eyebrow">{isUserCommittee ? "मोड्युल ५ · कार्य सम्पन्न र सारांश" : "MODULE 5 · COMPLETION & SUMMARY"}</div>
+          <div className="section-eyebrow">{isUserCommittee ? "मोड्युल ८ · कार्य सम्पन्न र सारांश" : "MODULE 8 · COMPLETION & SUMMARY"}</div>
           <h2>{isUserCommittee ? "कार्य सम्पन्न र सारांश" : "Work Completion & Summary"}</h2>
           <p>{isUserCommittee ? "सम्झौता र कार्यान्वयन बीचको भिन्नता विवरण, कार्य सम्पन्न प्रमाणपत्र शीर्षक र मुख्य कार्यकारी सारांश।" : "Agreement vs as-executed variation statement, completion certificate header and the master executive summary. All amounts value at the Contractor Quoted Rates."}</p>
         </div>
@@ -346,15 +346,15 @@ export default function CompletionSheet({
             <b>NRs. {money(fb.totalVat)}</b>
           </div>
           <div className="thekka-line">
-            <span>Less: Total Retention Deducted (धरौटी)</span>
+            <span>{isUserCommittee ? "घटाउनुहोस्: कुल धरौटी कट्टी" : "Less: Total Retention Deducted"}</span>
             <b>NRs. {money(fb.totalRetention)}</b>
           </div>
           <div className="thekka-line">
-            <span>Less: Total TDS Deducted (अग्रिम आयकर)</span>
+            <span>{isUserCommittee ? "घटाउनुहोस्: कुल अग्रिम आयकर (TDS) कट्टी" : "Less: Total TDS Deducted"}</span>
             <b>NRs. {money(fb.totalTds)}</b>
           </div>
           <div className="thekka-line">
-            <span>Less: Total Mobilization Advance Recovered (पेश्की फर्छ्यौट)</span>
+            <span>{isUserCommittee ? "घटाउनुहोस्: कुल पेश्की फर्छ्यौट" : "Less: Total Mobilization Advance Recovered"}</span>
             <b>NRs. {money(fb.totalMobRecovery)}</b>
           </div>
           <div className="thekka-line thekka-subtotal">
@@ -364,25 +364,25 @@ export default function CompletionSheet({
           {isUserCommittee && (
             <>
               <div className="thekka-line">
-                <span>Less: Total Public Contribution (जनसहभागिता) {fmt(publicContributionPct ?? 10)}%</span>
+                <span>घटाउनुहोस्: कुल जनसहभागिता {fmt(publicContributionPct ?? 10)}%</span>
                 <b>NRs. {money(fb.totalPublicContribution)}</b>
               </div>
               <div className="thekka-line thekka-subtotal">
-                <span>Net Municipality Payable (गाउँपालिकाले भुक्तानी गर्ने खुद रकम)</span>
+                <span>गाउँपालिकाले भुक्तानी गर्ने खुद रकम</span>
                 <b>NRs. {money(fb.netMunicipalityPayable)}</b>
               </div>
             </>
           )}
           <div className="thekka-line">
-            <span>Add: Retention Money Released with Final Bill (धरौटी फिर्ता)</span>
+            <span>{isUserCommittee ? "थप्नुहोस्: अन्तिम बिलसँग फिर्ता धरौटी रकम" : "Add: Retention Money Released with Final Bill"}</span>
             <b>NRs. {money(fb.retentionRelease)}</b>
           </div>
           <div className="thekka-line">
-            <span>Add / Less: Other Final Adjustments (अन्य समायोजन)</span>
+            <span>{isUserCommittee ? "थप्नुहोस् / घटाउनुहोस्: अन्य अन्तिम समायोजन" : "Add / Less: Other Final Adjustments"}</span>
             <b>NRs. {money(fb.otherAdjustments)}</b>
           </div>
           <div className="thekka-net">
-            <span>Final Payable Amount (अन्तिम भुक्तानी योग्य रकम)</span>
+            <span>{isUserCommittee ? "अन्तिम भुक्तानी योग्य रकम" : "Final Payable Amount"}</span>
             <b>NRs. {money(fb.finalPayable)}</b>
           </div>
           <div className="thekka-words">
@@ -394,12 +394,12 @@ export default function CompletionSheet({
             <b>NRs. {money(fb.totalSettled)}</b>
           </div>
           <div className="thekka-line">
-            <span>Retention Still Held (DLP सम्म रोक्का)</span>
+            <span>{isUserCommittee ? "रोक्का धरौटी (DLP सम्म)" : "Retention Still Held"}</span>
             <b>NRs. {money(fb.retentionHeld)}</b>
           </div>
           <div className="thekka-line">
-            <span>Defect Liability Period (त्रुटि दायित्व अवधि)</span>
-            <b>{fb.dlpMonths} months</b>
+            <span>{isUserCommittee ? "त्रुटि दायित्व अवधि" : "Defect Liability Period"}</span>
+            <b>{fb.dlpMonths} {isUserCommittee ? "महिना" : "months"}</b>
           </div>
         </div>
         <div className="final-bill-fields print:hidden">
@@ -444,7 +444,7 @@ export default function CompletionSheet({
                 <Camera size={14} />
               </span>
               <div>
-                <h3>प्रगति फोटोहरू (Progress Photos)</h3>
+                <h3>{isUserCommittee ? "प्रगति फोटोहरू" : "Progress Photos"}</h3>
               </div>
             </div>
           </div>
