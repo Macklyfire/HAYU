@@ -995,7 +995,7 @@ const App = () => {
      live UCP% (Summary of Cost) · Language toggle. */
   /* Bridge: read-only Execution Mode badge in the Project Header (mode is set on the Dashboard only) */
   useEffect(()=>{if(!activeProject)return;const host=document.querySelector(".content-area");if(!host)return;let div=document.getElementById("exec-mode-host") as HTMLDivElement|null;if(!div){div=document.createElement("div");div.id="exec-mode-host";host.prepend(div);}const root=(div as any).__root||((div as any).__root=createRoot(div));const isUC=executionMode==="user_committee";root.render(<div className="exec-mode-header print:hidden"><div className="exec-mode-header-title">{isUC?<Users size={18}/>:<FileSignature size={18}/>}<div>Execution Mode (कार्यान्वयन विधि)<small>{isUC?"उपभोक्ता समिति — Overhead 0% · Selective VAT · जनसहभागिता · Retention/TDS 0%":"ठेक्का — Overhead 15% · Full VAT · Retention 5% · TDS 1.5%"}</small></div></div><span className={`exec-mode-badge exec-mode-header-badge ${isUC?"exec-mode-uc":"exec-mode-contract"}`}>मोड: {EXECUTION_MODE_LABELS[executionMode].ne}</span><p className="exec-mode-note">{isUC?<><b>उपभोक्ता समिति नियम:</b> Contractor Overhead 0% · VAT 13% only on VAT-applicable purchased materials (Selective) · Public Contribution (जनसहभागिता) {fmt(publicContributionPct)}% deducted in AOC & IPC · Contract BOQ auto-syncs to Estimate Rates · Retention 0% · TDS 0%.</>:<><b>ठेक्का नियम:</b> Contractor Overhead 15% on Direct Cost + T&P · VAT 13% on the full total (Full) · Contractor Quoted Rates in Module 3 · Retention 5% · TDS 1.5%.</>}</p><p className="exec-mode-note">Mode is set once on the Project List Dashboard — go back to the list to change it. (मोड ड्यासबोर्डबाट मात्र परिवर्तन हुन्छ)</p></div>);},[executionMode,publicContributionPct,precision,activeProject]);
-  /* Freeze Panes: measure the sticky shell + ribbon + tabs and expose them as CSS vars so the ribbon pins below the shell, the tabs pin below the ribbon, and table headers pin exactly below all three */
+  /* Freeze Panes: measure the sticky shell + ribbon + tabs and expose them as CSS vars so the ribbon pins below the shell and the tabs pin below the ribbon. Table headers intentionally pin at top:0 inside their own .table-wrap scroll container (see Portfolio.css) — they must never use a freeze offset, which shoved the thead down over the first body rows. */
   useEffect(()=>{
     const shell=document.querySelector<HTMLElement>(".sticky-top-shell");
     const ribbon=document.querySelector<HTMLElement>(".gov-ribbon");
@@ -1008,7 +1008,6 @@ const App = () => {
       root.style.setProperty("--sticky-shell-h",`${Math.round(shellH)}px`);
       root.style.setProperty("--sticky-ribbon-h",`${Math.round(ribbonH)}px`);
       root.style.setProperty("--sticky-tabs-h",`${Math.round(tabsH)}px`);
-      root.style.setProperty("--sticky-freeze-h",`${Math.round(shellH+ribbonH+tabsH)}px`);
     };
     apply();
     const ro=new ResizeObserver(apply);

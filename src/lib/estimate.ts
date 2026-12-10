@@ -879,6 +879,117 @@ export const syncBillFromEstimate = (
   return { bill: { ...bill, measurements, quantities, measurementMode, syncedRowIds: [...synced] }, added };
 };
 
+/**
+ * Stable content signature of a measurement row (everything except its id).
+ * Used to detect which Estimate rows are already present in an IPC bill so
+ * a pull can append only genuinely new rows without duplicating edited ones.
+ */
+export const measureRowSignature = (r: MeasureRow): string =>
+  [
+    String(r.description ?? "").trim(),
+    Number(r.no) || 0,
+    Number(r.length) || 0,
+    Number(r.breadth) || 0,
+    Number(r.height) || 0,
+    r.deduction ? 1 : 0,
+    String(r.remarks ?? "").trim(),
+    r.rebar ? 1 : 0,
+    Number(r.dia) || 0,
+    Number(r.bars) || 0,
+    Number(r.cutLength) || 0,
+  ].join("|");
+
+/**
+ * Pull Estimate sub-measurement rows into ONE IPC item.
+ * - mode "add": appends only Estimate rows whose content signature is not
+ *   already present in the IPC rows — edited IPC rows are never overwritten
+ *   or duplicated. Ideal when new rows were added to the Estimate later.
+ * - mode "replace": discards the IPC rows and installs a fresh deep clone
+ *   of the Estimate rows (caller must confirm with the user first).
+ * Either way the item switches to "rows" mode and its lump quantity is
+ * refreshed to the row total.
+ */
+export const pullEstimateRowsIntoBill = (
+  bill: IpcBill,
+  rowId: string,
+  estimateRows: MeasureRow[] | undefined,
+  makeId: () => string,
+  mode: "add" | "replace",
+): { bill: IpcBill; added: number } => {
+  const incoming = (Array.isArray(estimateRows) ? estimateRows : []).filter(
+    (r) => !!r && typeof r === "object",
+  );
+  if (!incoming.length) return { bill, added: 0 };
+  const existing = Array.isArray(bill.measurements?.[rowId]) ? bill.measurements[rowId] : [];
+  let nextRows: MeasureRow[];
+  let added = 0;
+  if (mode === "replace") {
+    nextRows = cloneMeasureRows(incoming, makeId);
+    added = nextRows.length;
+  } else {
+    const seen = new Set(existing.map(measureRowSignature));
+    const fresh = incoming.filter((r) => {
+      const sig = measureRowSignature(r);
+      if (seen.has(sig)) return false;
+      seen.add(sig);
+      return true;
+    });
+    if (!fresh.length) return { bill, added: 0 };
+    nextRows = [...existing, ...cloneMeasureRows(fresh, makeId)];
+    added = fresh.length;
+  }
+  const synced = new Set(bill.syncedRowIds || []);
+  synced.add(rowId);
+  return {
+    bill: {
+      ...bill,
+      measurements: { ...(bill.measurements || {}), [rowId]: nextRows },
+      quantities: { ...(bill.quantities || {}), [rowId]: measuredTotal(nextRows) },
+      measurementMode: { ...(bill.measurementMode || {}), [rowId]: "rows" as IpcMeasureMode },
+      syncedRowIds: [...synced],
+    },
+    added,
+  };
+};
+
+/**
+ * Auto-populate an IPC bill: for every item whose IPC sub-measurements are
+ * empty/uninitialized, deep-clone the Estimate Measurement Sheet rows.
+ * Items that already have IPC rows (or a typed lump quantity) are left
+ * untouched. Returns the (possibly unchanged) bill and how many items were
+ * auto-cloned.
+ */
+export const autoCloneMissingIpcRows = (
+  bill: IpcBill,
+  estimateMeasurements: Record<string, MeasureRow[]>,
+  makeId: () => string,
+): { bill: IpcBill; added: number } => {
+  const measurements = { ...(bill.measurements || {}) };
+  const quantities = { ...(bill.quantities || {}) };
+  const measurementMode = { ...(bill.measurementMode || {}) };
+  const synced = new Set(bill.syncedRowIds || []);
+  let added = 0;
+  Object.entries(estimateMeasurements || {}).forEach(([rowId, rows]) => {
+    if (!Array.isArray(rows) || !rows.length) return;
+    const existing = bill.measurements?.[rowId];
+    const hasRows = Array.isArray(existing) && existing.length > 0;
+    const hasLumpQty = Number(bill.quantities?.[rowId]) > 0;
+    if (hasRows || hasLumpQty) return;
+    const cloned = cloneMeasureRows(rows, makeId);
+    if (!cloned.length) return;
+    measurements[rowId] = cloned;
+    quantities[rowId] = measuredTotal(cloned);
+    measurementMode[rowId] = "rows";
+    synced.add(rowId);
+    added += 1;
+  });
+  if (added === 0) return { bill, added: 0 };
+  return {
+    bill: { ...bill, measurements, quantities, measurementMode, syncedRowIds: [...synced] },
+    added,
+  };
+};
+
 /** Sum of quantities for a row id across all bills before `beforeIndex`. */
 export const ipcPreviousQty = (bills: IpcBill[], beforeIndex: number, rowId: string): number => {
   const list = Array.isArray(bills) ? bills : [];

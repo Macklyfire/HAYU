@@ -83,8 +83,14 @@
 .sticky-budget-row{max-width:1440px;margin:0 auto;padding:6px 32px 8px}
 /* Second freeze row: sheet tabs pin directly under the sticky shell + project ribbon (offsets measured in Index.tsx) */
 .tabs{position:sticky;top:calc(var(--sticky-shell-h,104px) + var(--sticky-ribbon-h,0px));z-index:38;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 1px 3px rgba(15,23,42,.05)}
-/* Page-scroll tables: pin thead below shell + tabs instead of sliding underneath them */
-.page-wrap .report-table thead th,.page-wrap .boq-table thead th{top:var(--sticky-freeze-h,150px)}
+/* Table headers: pin at the very top of their scroll container (top:0).
+   The generic .table-wrap is itself a scroll container (overflow:auto from
+   App.css), so an oversized top offset (e.g. the old --sticky-freeze-h
+   ~150px) shoved the thead down over the first body rows — the header
+   floated mid-table over rows 5-6 instead of sitting at the table top.
+   Keep every thead at top:0 inside its wrapper; the sticky shell/ribbon/
+   tabs above the table are separate elements and never overlap it. */
+.page-wrap .report-table thead th,.page-wrap .boq-table thead th{top:0}
 /* Inner-scroll tables (own scroll box): keep thead at the top of their box */
 .xl-wrap .xl-grid thead th,.norms-table-wrap .norms-table thead th,.master-rates .master-rate-table thead th{top:0}
 .pf-budget-compact{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;padding:2px 0 0}

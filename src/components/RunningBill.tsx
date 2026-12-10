@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Plus,
   Trash2,
@@ -10,7 +10,7 @@ import {
   Link2,
   Ruler,
   ListOrdered,
-  Minus,
+  Download,
 } from "lucide-react";
 import {
   type IpcBill,
@@ -49,6 +49,12 @@ type Props = {
   onAddSubRow: (billIndex: number, rowId: string) => void;
   onDeleteSubRow: (billIndex: number, rowId: string, mId: string) => void;
   onSyncFromEstimate: (billIndex: number) => void;
+  /** Estimate Measurement Sheet rows per BOQ row id — powers the per-item
+      "Pull from Estimate" button and its new-row count. */
+  estimateMeasurements?: Record<string, MeasureRow[]>;
+  /** Pull Estimate rows into ONE IPC item. "add" appends only new rows
+      (never overwrites edited IPC rows); "replace" swaps in a fresh clone. */
+  onPullItemFromEstimate?: (billIndex: number, rowId: string, mode: "add" | "replace") => void;
   vatMode: "selective" | "full";
   vatableShare: number;
   precision: Precision;
@@ -93,6 +99,8 @@ export default function RunningBill({
   onAddSubRow,
   onDeleteSubRow,
   onSyncFromEstimate,
+  estimateMeasurements,
+  onPullItemFromEstimate,
   vatMode,
   vatableShare,
   precision,
@@ -120,6 +128,59 @@ export default function RunningBill({
 
   const toggleExpand = (rowId: string) =>
     setExpanded((x) => (x.includes(rowId) ? x.filter((v) => v !== rowId) : [...x, rowId]));
+
+  /* Items that already carry sub-measurement rows start expanded so the
+     field measurements are immediately visible/editable. Seeded once per
+     bill (keyed by bill id) — user toggles afterwards are respected. */
+  const [expandedSeedBillId, setExpandedSeedBillId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!bill || expandedSeedBillId === bill.id) return;
+    setExpandedSeedBillId(bill.id);
+    const withRows = safeItems
+      .filter((it) => (bill.measurements?.[it.rowId] || []).length > 0)
+      .map((it) => it.rowId);
+    if (withRows.length) setExpanded((x) => Array.from(new Set([...x, ...withRows])));
+  }, [bill, safeItems, expandedSeedBillId]);
+
+  /* How many Estimate rows are NOT yet in this IPC item (by content) —
+     drives the per-item pull button label. */
+  const newEstimateRowCount = (rowId: string): number => {
+    const est = estimateMeasurements?.[rowId];
+    if (!Array.isArray(est) || !est.length) return 0;
+    const ipcRows = bill?.measurements?.[rowId] || [];
+    const sig = (r: MeasureRow) =>
+      [
+        String(r.description ?? "").trim(),
+        Number(r.no) || 0,
+        Number(r.length) || 0,
+        Number(r.breadth) || 0,
+        Number(r.height) || 0,
+        r.deduction ? 1 : 0,
+        String(r.remarks ?? "").trim(),
+        r.rebar ? 1 : 0,
+        Number(r.dia) || 0,
+        Number(r.bars) || 0,
+        Number(r.cutLength) || 0,
+      ].join("|");
+    const seen = new Set(ipcRows.map(sig));
+    return est.filter((r) => !seen.has(sig(r))).length;
+  };
+
+  const handlePullItem = (rowId: string, mode: "add" | "replace") => {
+    if (!onPullItemFromEstimate) return;
+    if (mode === "replace") {
+      const ipcCount = (bill?.measurements?.[rowId] || []).length;
+      if (
+        ipcCount > 0 &&
+        !confirm(
+          `Replace all ${ipcCount} IPC measurement row(s) for this item with the Estimate Sheet rows? Your edited IPC rows will be discarded. (IPC नापीहरू मेटिएर इस्टिमेटका नापीहरू आउनेछन् — निश्चित हुनुहुन्छ?)`,
+        )
+      )
+        return;
+    }
+    onPullItemFromEstimate(activeIndex, rowId, mode);
+    setExpanded((x) => (x.includes(rowId) ? x : [...x, rowId]));
+  };
 
   const setMode = (rowId: string, mode: IpcMeasureMode) => {
     if (!bill) return;
@@ -212,8 +273,8 @@ export default function RunningBill({
           </p>
         </div>
         <div className="heading-actions print:hidden">
-          <button className="btn btn-outline" onClick={() => onSyncFromEstimate(activeIndex)} title="Pull Estimate sub-measurements into this bill (untouched items only)">
-            <RefreshCw size={15} /> Sync from Estimate
+          <button className="btn btn-outline" onClick={() => onSyncFromEstimate(activeIndex)} title="Pull Estimate sub-measurements into this bill — untouched items are auto-filled, already-edited IPC rows are never overwritten">
+            <Download size={15} /> इस्टिमेटबाट नापी तान्नुहोस् (Pull / Sync from Estimate)
           </button>
           <button className="btn btn-primary" onClick={onAddBill}>
             <Plus size={15} /> Add Running Bill
@@ -353,7 +414,18 @@ export default function RunningBill({
                     const thisQty = ipcEffectiveQty(bill, c.item.rowId);
                     return (
                       <>
-                        <tr key={c.item.rowId} className={c.remainingQty < -1e-9 ? "ipc-over-row" : ""}>
+                        <tr
+                          key={c.item.rowId}
+                          className={`${c.remainingQty < -1e-9 ? "ipc-over-row" : ""} ipc-item-row`}
+                          onClick={(e) => {
+                            /* Clicking anywhere on the item row (except an
+                               interactive control) expands/collapses its
+                               sub-measurement table. */
+                            const t = e.target as HTMLElement;
+                            if (t.closest("button, input, select, textarea, a, label")) return;
+                            toggleExpand(c.item.rowId);
+                          }}
+                        >
                           <td className="print:hidden">
                             <button type="button" className="icon-btn" title="Sub-measurements" onClick={() => toggleExpand(c.item.rowId)}>
                               {isOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
