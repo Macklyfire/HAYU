@@ -196,6 +196,7 @@ export default function EstimateSheet({
 
   const fmt = (n: number) => formatNum(n, precision);
   const toggle = (id: string) => setOpen((o) => ({ ...o, [id]: !(o[id] ?? true) }));
+  const safeItems = (Array.isArray(items) ? items : []).filter((it) => !!it && typeof it === "object");
   const safeNorms = (Array.isArray(norms) ? norms : []).filter((n) => !!n && typeof n === "object");
   const sheetNorms = safeNorms.filter((n) => n.sheet === pickSheet);
 
@@ -276,7 +277,7 @@ export default function EstimateSheet({
         }),
       );
     }
-    setPasteMsg(`Pasted ${parsed.length} row${parsed.length > 1 ? "s" : ""} from Excel into “${item.normDesc.slice(0, 48)}…” — Excel बाट ${parsed.length} लाइन टाँसियो`);
+    setPasteMsg(`Pasted ${parsed.length} row${parsed.length > 1 ? "s" : ""} from Excel into “${String(item.normDesc ?? "").slice(0, 48)}…” — Excel बाट ${parsed.length} लाइन टाँसियो`);
     window.setTimeout(() => setPasteMsg(""), 3200);
   };
 
@@ -468,7 +469,7 @@ export default function EstimateSheet({
         </div>
       </div>
 
-      {!items.length && (
+      {!safeItems.length && (
         <div className="empty-state">
           <div className="empty-icon"><Ruler size={26} /></div>
           <b>No BOQ items yet — नापी खाता खाली छ</b>
@@ -476,7 +477,7 @@ export default function EstimateSheet({
         </div>
       )}
 
-      {(Array.isArray(items) ? items : []).filter((it) => !!it && typeof it === "object").map((item, idx) => {
+      {safeItems.map((item, idx) => {
         const isOpen = open[item.rowId] ?? true;
         const safeMeasurements = Array.isArray(item.measurements) ? item.measurements : [];
         const total = measuredTotal(safeMeasurements);

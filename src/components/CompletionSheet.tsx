@@ -275,7 +275,7 @@ export default function CompletionSheet({
           <div className="exec-card">
             <span>Total Billed (Gross Work Done)</span>
             <b>NRs. {money(exec.totalBilledGross)}</b>
-            <small>Across {bills.length} running bill{bills.length === 1 ? "" : "s"}</small>
+            <small>Across {safeBills.length} running bill{safeBills.length === 1 ? "" : "s"}</small>
           </div>
           <div className="exec-card">
             <span>Total VAT Paid</span>

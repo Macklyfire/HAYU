@@ -306,9 +306,9 @@ export function ProjectPortfolio({
     const q = search.trim().toLowerCase();
     const matchesSearch =
       !q ||
-      (project.projectName || "").toLowerCase().includes(q) ||
-      (project.projectCode || "").toLowerCase().includes(q) ||
-      (project.wardLocation || "").toLowerCase().includes(q);
+      String(project.projectName ?? "").toLowerCase().includes(q) ||
+      String(project.projectCode ?? "").toLowerCase().includes(q) ||
+      String(project.wardLocation ?? "").toLowerCase().includes(q);
     const matchesWard = wardFilter === "all" || project.wardLocation === wardFilter;
     const matchesStatus = statusFilter === "all" || project.status === statusFilter;
     const matchesMode = modeFilter === "all" || project.workspaceState.executionMode === modeFilter;

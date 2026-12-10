@@ -59,6 +59,7 @@ export default function ContractBoq({
 
   const safeDeptItems = Array.isArray(deptItems) ? deptItems.filter((it) => !!it && typeof it === "object") : [];
   const safeQuotedRates = quotedRates && typeof quotedRates === "object" ? quotedRates : {};
+  const safeCompletion = completion && typeof completion === "object" ? completion : ({} as CompletionSettings);
   const calc: ContractBoqCalc = computeContractBoq(safeDeptItems, safeQuotedRates, { executionMode, publicContributionPct, vatableShare });
   const items = Array.isArray(calc.items) ? calc.items : [];
 
@@ -148,18 +149,18 @@ export default function ContractBoq({
         <div className="completion-fields">
           <label className="field wide">
             <span>Contractor Name (ठेकेदारको नाम)</span>
-            <input className="print:hidden" value={completion.contractorName} onChange={(e) => onChangeCompletion({ contractorName: e.target.value })} placeholder="Contractor / firm name" />
-            <span className="contractboq-detail-print">{completion.contractorName || "—"}</span>
+            <input className="print:hidden" value={safeCompletion.contractorName ?? ""} onChange={(e) => onChangeCompletion({ contractorName: e.target.value })} placeholder="Contractor / firm name" />
+            <span className="contractboq-detail-print">{safeCompletion.contractorName || "—"}</span>
           </label>
           <label className="field">
             <span>Agreement No. (सम्झौता नं.)</span>
-            <input className="print:hidden" value={completion.agreementNo} onChange={(e) => onChangeCompletion({ agreementNo: e.target.value })} placeholder="e.g. GRM/2083/084/12" />
-            <span className="contractboq-detail-print">{completion.agreementNo || "—"}</span>
+            <input className="print:hidden" value={safeCompletion.agreementNo ?? ""} onChange={(e) => onChangeCompletion({ agreementNo: e.target.value })} placeholder="e.g. GRM/2083/084/12" />
+            <span className="contractboq-detail-print">{safeCompletion.agreementNo || "—"}</span>
           </label>
           <label className="field">
             <span>Agreement Date (सम्झौता मिति)</span>
-            <input className="print:hidden" value={completion.agreementDate} onChange={(e) => onChangeCompletion({ agreementDate: e.target.value })} placeholder="DD/MM/YYYY" />
-            <span className="contractboq-detail-print">{completion.agreementDate || "—"}</span>
+            <input className="print:hidden" value={safeCompletion.agreementDate ?? ""} onChange={(e) => onChangeCompletion({ agreementDate: e.target.value })} placeholder="DD/MM/YYYY" />
+            <span className="contractboq-detail-print">{safeCompletion.agreementDate || "—"}</span>
           </label>
           <label className="field">
             <span>Work Order No. (कार्य आदेश नं.)</span>

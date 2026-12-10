@@ -55,7 +55,7 @@ export const backupUid = (): string => `${Date.now()}-${Math.random().toString(3
 
 /** Filesystem-safe slug for download filenames. */
 export const slugifyFileName = (s: string): string =>
-  (s || "")
+  String(s ?? "")
     .trim()
     .replace(/[\\/:*?"<>|]+/g, " ")
     .replace(/\s+/g, "_")
@@ -63,8 +63,10 @@ export const slugifyFileName = (s: string): string =>
     .slice(0, 80) || "Project";
 
 /** `Golanjor_Projects_Backup_YYYY-MM-DD.json` */
-export const fullBackupFileName = (date = new Date()): string =>
-  `Golanjor_Projects_Backup_${date.toISOString().slice(0, 10)}.json`;
+export const fullBackupFileName = (date = new Date()): string => {
+  const safeDate = date instanceof Date && Number.isFinite(date.getTime()) ? date : new Date();
+  return `Golanjor_Projects_Backup_${safeDate.toISOString().slice(0, 10)}.json`;
+};
 
 /** `[ProjectCode]_[ProjectName].json` (code omitted when blank). */
 export const singleProjectFileName = (p: ProjectRecord): string => {
@@ -189,27 +191,33 @@ export const mergeProjects = (
   current: ProjectRecord[],
   incoming: ProjectRecord[],
 ): { projectsList: ProjectRecord[]; added: number; reIdded: number } => {
-  const usedIds = new Set(current.map((p) => p.id));
-  const usedNames = new Set(current.map((p) => (p.projectName || "").trim().toLowerCase()));
+  const safeCurrent = (Array.isArray(current) ? current : []).filter(
+    (p) => !!p && typeof p === "object",
+  ) as ProjectRecord[];
+  const safeIncoming = (Array.isArray(incoming) ? incoming : []).filter(
+    (p) => !!p && typeof p === "object",
+  ) as ProjectRecord[];
+  const usedIds = new Set(safeCurrent.map((p) => p.id));
+  const usedNames = new Set(safeCurrent.map((p) => String(p.projectName ?? "").trim().toLowerCase()));
   let reIdded = 0;
-  const prepared = incoming.map((raw) => {
-    const copy: ProjectRecord = JSON.parse(JSON.stringify(raw)) as ProjectRecord;
+  const prepared = safeIncoming.map((raw) => {
+    const copy: ProjectRecord = JSON.parse(JSON.stringify(raw ?? {})) as ProjectRecord;
     if (usedIds.has(copy.id)) {
       copy.id = backupUid();
       reIdded += 1;
     }
     usedIds.add(copy.id);
-    const nameKey = (copy.projectName || "").trim().toLowerCase();
+    const nameKey = String(copy.projectName ?? "").trim().toLowerCase();
     if (nameKey && usedNames.has(nameKey)) {
       copy.projectName = `${copy.projectName} (Imported)`;
     }
-    usedNames.add((copy.projectName || "").trim().toLowerCase());
+    usedNames.add(String(copy.projectName ?? "").trim().toLowerCase());
     copy.workspaceState = normalizeWorkspaceMode(copy.workspaceState);
     copy.status = deriveStatus(copy.workspaceState);
     copy.workflowStatus = workflowStatusOf(copy.workspaceState);
     return copy;
   });
-  return { projectsList: [...current, ...prepared], added: prepared.length, reIdded };
+  return { projectsList: [...safeCurrent, ...prepared], added: prepared.length, reIdded };
 };
 
 /**
@@ -273,10 +281,13 @@ export const applyBackup = (
   makeId: () => string = backupUid,
 ): { portfolio: PortfolioData; summary: RestoreSummary } => {
   if (parsed.type === "full" && mode === "replace") {
-    const cloned = JSON.parse(JSON.stringify(parsed.portfolio)) as PortfolioData;
+    const cloned = JSON.parse(JSON.stringify(parsed.portfolio ?? {})) as PortfolioData;
     const portfolio: PortfolioData = normalizePortfolioData(cloned) ?? cloned;
     portfolio.globalData = { ...portfolio.globalData, totalWards: normalizeTotalWards(portfolio.globalData?.totalWards) };
-    portfolio.projectsList = portfolio.projectsList.map((p) => {
+    const safeList = (Array.isArray(portfolio.projectsList) ? portfolio.projectsList : []).filter(
+      (p) => !!p && typeof p === "object",
+    ) as ProjectRecord[];
+    portfolio.projectsList = safeList.map((p) => {
       const workspaceState = normalizeWorkspaceMode(p.workspaceState);
       return { ...p, workspaceState, status: deriveStatus(workspaceState), workflowStatus: workflowStatusOf(workspaceState) };
     });
@@ -294,15 +305,18 @@ export const applyBackup = (
     parsed.type === "full" ? parsed.portfolio.globalData : parsed.globalData;
 
   // Ensure every incoming project has a usable, unique id before merging.
-  const seen = new Set(current.projectsList.map((p) => p.id));
-  const normalized = incomingProjects.map((raw) => {
-    const copy: ProjectRecord = JSON.parse(JSON.stringify(raw)) as ProjectRecord;
+  const safeCurrentList = (Array.isArray(current.projectsList) ? current.projectsList : []).filter(
+    (p) => !!p && typeof p === "object",
+  ) as ProjectRecord[];
+  const seen = new Set(safeCurrentList.map((p) => p.id));
+  const normalized = (Array.isArray(incomingProjects) ? incomingProjects : []).map((raw) => {
+    const copy: ProjectRecord = JSON.parse(JSON.stringify(raw ?? {})) as ProjectRecord;
     if (!copy.id || seen.has(copy.id)) copy.id = makeId();
     seen.add(copy.id);
     return copy;
   });
 
-  const { projectsList, added, reIdded } = mergeProjects(current.projectsList, normalized);
+  const { projectsList, added, reIdded } = mergeProjects(safeCurrentList, normalized);
   const globalData = mergeGlobalData(current.globalData, incomingGlobal);
   return {
     portfolio: { ...current, globalData, projectsList },

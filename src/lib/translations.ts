@@ -208,11 +208,11 @@ const sourceByNode = new WeakMap<Node,{source:string;rendered:string}>();
 const sourceByAttribute = new WeakMap<Element,Map<string,{source:string;rendered:string}>>();
 const escapeRegExp=(value:string)=>value.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
 export function translateText(value:string,language:Language){
-  const dictionary=translations[language];
+  const dictionary=translations[language]??translations.ne;
   const entries=Object.entries(dictionary).filter(([source,target])=>source&&target).sort(([a],[b])=>b.length-a.length);
   const lookup=new Map(entries.map(([source,target])=>[source.toLowerCase(),target] as const));
   const matcher=new RegExp(`(^|[^\\p{L}\\p{N}])(${entries.map(([source])=>escapeRegExp(source)).join("|")})(?=$|[^\\p{L}\\p{N}])`,"giu");
-  return value.replace(matcher,(match,prefix:string,source:string)=>`${prefix}${lookup.get(source.toLowerCase())??match}`);
+  return String(value??"").replace(matcher,(match,prefix:string,source:string)=>`${prefix}${lookup.get(source.toLowerCase())??match}`);
 }
 export function translateTextTree(root:ParentNode,language:Language="ne"){
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node:Node|null;
@@ -220,7 +220,7 @@ export function translateTextTree(root:ParentNode,language:Language="ne"){
   const elements=root instanceof Element?[root,...root.querySelectorAll("*")]:root.querySelectorAll("*");
   elements.forEach(element=>["placeholder","title","aria-label"].forEach(attribute=>{const current=element.getAttribute(attribute);if(!current)return;const states=sourceByAttribute.get(element)||new Map<string,{source:string;rendered:string}>();const prior=states.get(attribute);const source=prior&&current===prior.rendered?prior.source:current;const rendered=translateText(source,language);if(current!==rendered)element.setAttribute(attribute,rendered);states.set(attribute,{source,rendered});sourceByAttribute.set(element,states);}));
 }
-export function t(key:string,language:Language){return translations[language][key]??key;}
+export function t(key:string,language:Language){return (translations[language]??translations.ne)[key]??key;}
 /** Interface language matching an execution mode: Contract (ठेक्का) → English, User Committee (उपभोक्ता समिति) → Nepali. */
 export function languageForExecutionMode(mode:"user_committee"|"contract"):Language{
   return mode==="contract"?"en":"ne";
