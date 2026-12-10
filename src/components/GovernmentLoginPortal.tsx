@@ -14,6 +14,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { LanguageToggle } from "@/components/LanguageToggle";
+import SecurityCaptcha, { CAPTCHA_ERROR_MESSAGE, isCaptchaValid } from "@/components/SecurityCaptcha";
 import type { Language } from "@/lib/translations";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import type { Dispatch, SetStateAction } from "react";
@@ -46,6 +47,12 @@ export type LoginPortalProps = {
   setShowPassword: (v: boolean | ((prev: boolean) => boolean)) => void;
   loginError: string;
   loginBusy: boolean;
+  /** Canvas captcha: typed value + expected code + refresh signal (parent-owned). */
+  loginCaptcha: string;
+  setLoginCaptcha: (v: string) => void;
+  loginCaptchaCode: string;
+  setLoginCaptchaCode: (v: string) => void;
+  loginCaptchaRefresh: number;
   onSubmitLogin: () => void;
   onForgotPassword: () => void;
   signupForm: { fullName: string; designation: string; email: string; password: string };
@@ -53,6 +60,12 @@ export type LoginPortalProps = {
   signupError: string;
   signupMsg: string;
   signupBusy: boolean;
+  /** Canvas captcha: typed value + expected code + refresh signal (parent-owned). */
+  signupCaptcha: string;
+  setSignupCaptcha: (v: string) => void;
+  signupCaptchaCode: string;
+  setSignupCaptchaCode: (v: string) => void;
+  signupCaptchaRefresh: number;
   onSubmitSignup: () => void;
   resetBusy: boolean;
   resetMsg: string;
@@ -106,6 +119,11 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
     setShowPassword,
     loginError,
     loginBusy,
+    loginCaptcha,
+    setLoginCaptcha,
+    loginCaptchaCode,
+    setLoginCaptchaCode,
+    loginCaptchaRefresh,
     onSubmitLogin,
     onForgotPassword,
     signupForm,

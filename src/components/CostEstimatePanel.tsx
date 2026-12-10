@@ -1,4 +1,4 @@
-import { FileSpreadsheet, Users } from "lucide-react";
+import { FileSpreadsheet, Package, Printer, Users } from "lucide-react";
 import {
   type AocSettings,
   type AocTotals,
@@ -46,6 +46,10 @@ type Props = {
     approved: { name: string; designation: string; date: string };
   };
   letterhead?: LetterheadSettings | null;
+  /** Jump to the Resource Breakdown (सामग्री परिमाण) module. */
+  onGenerateMaterialEstimate?: () => void;
+  /** Print this report (सिंगल / फुल प्रिन्ट). */
+  onPrintReport?: () => void;
 };
 
 const num = (v: string): number => {
@@ -75,6 +79,8 @@ export default function CostEstimatePanel({
   workflow,
   signatures,
   letterhead,
+  onGenerateMaterialEstimate,
+  onPrintReport,
 }: Props) {
   const ne = language === "ne";
   const L = (neText: string, enText: string) => (ne ? neText : enText);

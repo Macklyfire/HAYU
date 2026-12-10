@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { Camera, Trash2, ImagePlus } from "lucide-react";
-import type { ProjectDetail } from "@/lib/estimate";
-import { formatMoney, type Precision } from "@/lib/format";
+import { clampContingencyPct, type ProjectDetail, type SummaryOfCost } from "@/lib/estimate";
+import { formatMoney, formatNum, type Precision } from "@/lib/format";
 import { buildWardOptions, normalizeTotalWards } from "@/lib/projects";
 import type { Language } from "@/lib/translations";
 import { resizeImageToDataUrl } from "@/lib/letterhead";
@@ -19,6 +19,11 @@ type Props = {
   precision: Precision;
   language: Language;
   onNotify: (msg: string) => void;
+  /** Contingency % (synced with Tab 4 AOC) — editable here, default 4%. */
+  contingencyPct: number;
+  onContingencyChange: (pct: number) => void;
+  /** Live Summary of Cost figures for the auto-calculated public contribution. */
+  summary?: SummaryOfCost;
 };
 
 const PHOTO_SLOTS: Array<{ key: "pre" | "mid" | "final"; ne: string; en: string }> = [
@@ -44,6 +49,9 @@ export default function ProjectDetailPanel({
   precision,
   language,
   onNotify,
+  contingencyPct,
+  onContingencyChange,
+  summary,
 }: Props) {
   const ne = language === "ne";
   const L = (neText: string, enText: string) => (ne ? neText : enText);
@@ -69,7 +77,7 @@ export default function ProjectDetailPanel({
         <h3>{L("बजेट तथा कोष विभाजन", "Budget & Funding Split")}</h3>
         <div className="gov-detail-grid">
           <label className="field">
-            <span>{L("कुल विनियोजित बजेट (रु.)", "Total Allocated Budget (NRs.)")}</span>
+            <span>{L("सरकार/पालिका अनुदान (रु.)", "Government / Municipality Grant (NRs.)")}</span>
             <input
               type="number"
               min="0"
@@ -78,10 +86,39 @@ export default function ProjectDetailPanel({
               placeholder="0"
               onChange={(e) => onBudgetChange(Number(String(e.target.value).replace(/,/g, "")) || 0)}
             />
-            <small className="gov-field-hint">रु. {money(allocatedBudget)}</small>
+            <small className="gov-field-hint">
+              {L("कुल विनियोजित बजेट", "Total Allocated Budget")}: रु. {money(allocatedBudget)}
+            </small>
           </label>
           <label className="field">
-            <span>{L("बजेट शीर्षक र खर्च कोड", "Budget Head & Expense Code")}</span>
+            <span>{L("जनसहभागिता / उपभोक्ता समितिबाट (रु.)", "Public Contribution / User Committee (NRs.)")}</span>
+            <input
+              type="text"
+              readOnly
+              value={`NRs. ${money(summary?.publicParticipation ?? 0)}`}
+              aria-label={L("जनसहभागिता रकम (स्वतः गणना)", "Public contribution amount (auto-calculated)")}
+            />
+            <small className="gov-field-hint">
+              {L("स्वतः गणना: कुल लागत − खुद गाउँपालिका अनुदान", "Auto-calculated: Total Cost − Net Municipality Grant")} ={" "}
+              <b>{formatNum(summary?.publicParticipationPct ?? 0, 2)}%</b>
+            </small>
+          </label>
+          <label className="field">
+            <span>{L("कन्टिन्जेन्सी %", "Contingency %")}</span>
+            <input
+              type="number"
+              min="0"
+              max="20"
+              step="any"
+              value={contingencyPct}
+              onChange={(e) => onContingencyChange(clampContingencyPct(Number(String(e.target.value).replace(/,/g, "")) || 0))}
+            />
+            <small className="gov-field-hint">
+              {L("पूर्वनिर्धारित ४% — Tab 4 (लागत अनुमान) सँग सिङ्क हुन्छ।", "Default 4% — synced with Tab 4 (Cost Estimate).")}
+            </small>
+          </label>
+          <label className="field">
+            <span>{L("बजेट शीर्षक / खर्च कोड", "Budget Head & Expense Code")}</span>
             <input
               value={detail.budgetHead}
               placeholder="e.g. 31112 — Building Construction"
@@ -89,12 +126,6 @@ export default function ProjectDetailPanel({
             />
           </label>
         </div>
-        <p className="gov-detail-note">
-          {L(
-            "कन्टिन्जेन्सी प्रतिशत लागत अनुमान (Tab 4) मा सम्पादन गर्नुहोस् — पूर्वनिर्धारित ४%।",
-            "Edit the contingency percentage in Tab 4 (Cost Estimate) — default 4%.",
-          )}
-        </p>
       </section>
 
       {/* ---- Location, Committee/Contractor & Dates ---- */}

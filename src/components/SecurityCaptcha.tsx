@@ -1,0 +1,238 @@
+import { useEffect, useRef, useState } from "react";
+import { RefreshCw } from "lucide-react";
+
+/* ------------------------------------------------------------------ */
+/* Canvas Security Captcha (सुरक्षा कोड)                                */
+/*                                                                     */
+/* Renders a randomly generated 5-character code on a 150×42 canvas  */
+/* with slight per-character rotation, random noise dots and         */
+/* criss-crossing background lines so automated bots cannot read it. */
+/* The code exists only as canvas pixels (never as DOM text) and is  */
+/* reported to the parent via `onCodeChange` for strict validation   */
+/* before any Supabase auth call.                                    */
+/* ------------------------------------------------------------------ */
+
+export const CAPTCHA_ERROR_MESSAGE =
+  "सुरक्षा कोड (Captcha) मिलेन! कृपया पुनः प्रयास गर्नुहोस्। (Invalid Captcha code! Please try again.)";
+
+/** Alphabet excludes confusing characters: 0/O and 1/I/l. */
+const CAPTCHA_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const CAPTCHA_LENGTH = 5;
+const CANVAS_WIDTH = 150;
+const CANVAS_HEIGHT = 42;
+
+/** Generate a fresh random 5-character security code. */
+export const generateCaptchaCode = (): string => {
+  const arr = new Uint32Array(CAPTCHA_LENGTH);
+  try {
+    crypto.getRandomValues(arr);
+  } catch {
+    for (let i = 0; i < CAPTCHA_LENGTH; i++) {
+      arr[i] = Math.floor(Math.random() * 0xffffffff);
+    }
+  }
+  let code = "";
+  for (let i = 0; i < CAPTCHA_LENGTH; i++) {
+    code += CAPTCHA_CHARS[arr[i] % CAPTCHA_CHARS.length];
+  }
+  return code;
+};
+
+/** Case-insensitive, trimmed captcha comparison. */
+export const isCaptchaValid = (input: string, expected: string): boolean =>
+  !!expected && input.trim().toLowerCase() === expected.trim().toLowerCase();
+
+const randomBetween = (min: number, max: number): number =>
+  min + Math.random() * (max - min);
+
+function pick<T>(items: readonly T[]): T {
+  return items[Math.floor(Math.random() * items.length)];
+}
+
+const CHAR_COLORS = ["#0f3d3a", "#7f1d1d", "#1e3a5f", "#14532d", "#581c87", "#9a3412"];
+const CHAR_FONTS = [
+  "bold 25px Arial, sans-serif",
+  "bold 23px Georgia, serif",
+  "bold 24px 'Courier New', monospace",
+  "bold 26px Verdana, sans-serif",
+];
+const LINE_COLORS = [
+  "rgba(15,61,58,0.35)",
+  "rgba(148,163,184,0.55)",
+  "rgba(185,28,28,0.28)",
+  "rgba(30,58,95,0.35)",
+];
+
+/** Draw the code with rotation, noise dots and criss-crossing lines. */
+function drawCaptcha(canvas: HTMLCanvasElement, code: string): void {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+  // Light background
+  ctx.fillStyle = "#eef4f1";
+  ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+  // Criss-crossing background lines
+  for (let i = 0; i < 6; i++) {
+    ctx.strokeStyle = pick(LINE_COLORS);
+    ctx.lineWidth = randomBetween(0.8, 1.8);
+    ctx.beginPath();
+    ctx.moveTo(randomBetween(-10, CANVAS_WIDTH * 0.4), randomBetween(0, CANVAS_HEIGHT));
+    ctx.lineTo(
+      randomBetween(CANVAS_WIDTH * 0.6, CANVAS_WIDTH + 10),
+      randomBetween(0, CANVAS_HEIGHT),
+    );
+    ctx.stroke();
+  }
+
+  // Random noise dots
+  for (let i = 0; i < 70; i++) {
+    ctx.fillStyle = pick(LINE_COLORS);
+    ctx.beginPath();
+    ctx.arc(
+      randomBetween(0, CANVAS_WIDTH),
+      randomBetween(0, CANVAS_HEIGHT),
+      randomBetween(0.6, 1.8),
+      0,
+      Math.PI * 2,
+    );
+    ctx.fill();
+  }
+
+  // Characters with slight individual rotation
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const slot = CANVAS_WIDTH / (code.length + 0.6);
+  code.split("").forEach((ch, i) => {
+    const x = slot * (i + 0.8);
+    const y = CANVAS_HEIGHT / 2 + randomBetween(-4, 4);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(randomBetween(-0.35, 0.35));
+    ctx.font = pick(CHAR_FONTS);
+    ctx.fillStyle = pick(CHAR_COLORS);
+    ctx.fillText(ch, 0, 0);
+    ctx.restore();
+  });
+
+  // One wavy foreground line across the text
+  ctx.strokeStyle = "rgba(15,61,58,0.25)";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(0, randomBetween(8, CANVAS_HEIGHT - 8));
+  ctx.bezierCurveTo(
+    CANVAS_WIDTH * 0.3,
+    randomBetween(0, CANVAS_HEIGHT),
+    CANVAS_WIDTH * 0.7,
+    randomBetween(0, CANVAS_HEIGHT),
+    CANVAS_WIDTH,
+    randomBetween(8, CANVAS_HEIGHT - 8),
+  );
+  ctx.stroke();
+}
+
+export type SecurityCaptchaProps = {
+  /** Current user-typed captcha value (controlled by the parent form). */
+  value: string;
+  onChange: (value: string) => void;
+  /** Reports the current expected code to the parent for validation. */
+  onCodeChange?: (code: string) => void;
+  /**
+   * Increment this number from the parent to force a fresh code
+   * (e.g. on tab switch or after a failed login/signup attempt).
+   */
+  refreshSignal?: number;
+  disabled?: boolean;
+  id?: string;
+};
+
+export default function SecurityCaptcha({
+  value,
+  onChange,
+  onCodeChange,
+  refreshSignal = 0,
+  disabled,
+  id,
+}: SecurityCaptchaProps) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [code, setCode] = useState<string>(() => generateCaptchaCode());
+  const prevSignalRef = useRef(refreshSignal);
+
+  const regenerate = () => {
+    setCode(generateCaptchaCode());
+    onChange("");
+  };
+
+  // Keep the parent's expected code in sync for pre-submit validation.
+  useEffect(() => {
+    onCodeChange?.(code);
+  }, [code, onCodeChange]);
+
+  // External refresh requests (tab switch / failed attempt).
+  useEffect(() => {
+    if (refreshSignal !== prevSignalRef.current) {
+      prevSignalRef.current = refreshSignal;
+      regenerate();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refreshSignal]);
+
+  // Redraw whenever a new code is generated.
+  useEffect(() => {
+    if (canvasRef.current) drawCaptcha(canvasRef.current, code);
+  }, [code]);
+
+  const inputId = id || "security-captcha-input";
+
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="block text-[13px] font-bold text-slate-700" id={`${inputId}-label`}>
+        सुरक्षा कोड (Security Captcha) <span className="text-red-600">*</span>
+      </span>
+      <div className="flex items-center gap-2">
+        <canvas
+          ref={canvasRef}
+          width={CANVAS_WIDTH}
+          height={CANVAS_HEIGHT}
+          style={{ width: "150px", height: "42px" }}
+          className="shrink-0 rounded-[10px] border border-slate-300 bg-[#eef4f1] shadow-sm"
+          role="img"
+          aria-label="Security captcha code image — type the characters shown in the box"
+        />
+        <button
+          type="button"
+          onClick={() => {
+            regenerate();
+            inputRef.current?.focus();
+          }}
+          disabled={disabled}
+          title="Refresh Captcha — नयाँ कोड बनाउनुहोस् (Generate a new code)"
+          aria-label="Refresh Captcha"
+          className="inline-flex h-[42px] shrink-0 items-center gap-1.5 rounded-[10px] border border-slate-300 bg-white px-3 text-[11px] font-bold text-teal-800 shadow-sm transition hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700/40 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <RefreshCw size={15} aria-hidden />
+          Refresh Captcha
+        </button>
+      </div>
+      <input
+        ref={inputRef}
+        id={inputId}
+        type="text"
+        value={value}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="माथिको कोड टाइप गर्नुहोस् / Enter Captcha"
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="off"
+        spellCheck={false}
+        maxLength={10}
+        aria-labelledby={`${inputId}-label`}
+        className="h-[42px] w-full rounded-[10px] border border-slate-300 bg-[#fbfdfc] px-3.5 text-[15px] font-semibold tracking-widest text-slate-900 shadow-sm outline-none transition placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 focus:border-teal-700 focus:bg-white focus:ring-2 focus:ring-teal-700/20 disabled:opacity-60"
+      />
+    </div>
+  );
+}
