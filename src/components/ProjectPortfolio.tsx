@@ -359,10 +359,13 @@ export function ProjectPortfolio({
     );
 
   const makeRecord = (row: ImportRow): ProjectRecord => {
+    // Defensive: baseState may be a raw/partial workspace — never read
+    // `.project.year` off a possibly-missing `project` object.
+    const fallbackYear = baseState?.project?.year || "2083/084";
     const base = emptyWorkspace(baseState, {
       name: row.projectName,
       location: row.wardLocation,
-      year: row.fiscalYear || baseState.project.year,
+      year: row.fiscalYear || fallbackYear,
     });
     const ded = ipcDeductionsForMode(row.executionMode);
     const workspaceState = {
@@ -376,7 +379,7 @@ export function ProjectPortfolio({
       projectCode: row.projectCode,
       projectName: row.projectName,
       wardLocation: row.wardLocation,
-      fiscalYear: row.fiscalYear || baseState.project.year,
+      fiscalYear: row.fiscalYear || fallbackYear,
       allocatedBudget: row.allocatedBudget || 0,
       status: deriveStatus(workspaceState),
       workspaceState,

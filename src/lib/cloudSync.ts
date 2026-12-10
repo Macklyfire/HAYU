@@ -86,26 +86,34 @@ export const sendPasswordResetEmail = async (
   email: string,
 ): Promise<{ ok: boolean; error?: string; rateLimited?: boolean }> => {
   if (!supabase) return { ok: false, error: "Supabase not configured" };
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: window.location.origin,
-  });
-  if (!error) return { ok: true };
-  const status = (error as { status?: number }).status;
-  const msg = error.message || "";
-  const rateLimited =
-    status === 429 || /rate limit|too many|over_email_send_rate_limit/i.test(msg);
-  return {
-    ok: false,
-    rateLimited,
-    error: rateLimited ? PASSWORD_RESET_RATE_LIMIT_MESSAGE : msg,
-  };
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin,
+    });
+    if (!error) return { ok: true };
+    const status = (error as { status?: number }).status;
+    const msg = error.message || "";
+    const rateLimited =
+      status === 429 || /rate limit|too many|over_email_send_rate_limit/i.test(msg);
+    return {
+      ok: false,
+      rateLimited,
+      error: rateLimited ? PASSWORD_RESET_RATE_LIMIT_MESSAGE : msg,
+    };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Network error" };
+  }
 };
 
 /** Set a new password for the currently signed-in (recovery) session. */
 export const updatePassword = async (password: string): Promise<{ ok: boolean; error?: string }> => {
   if (!supabase) return { ok: false, error: "Supabase not configured" };
-  const { error } = await supabase.auth.updateUser({ password });
-  return error ? { ok: false, error: error.message } : { ok: true };
+  try {
+    const { error } = await supabase.auth.updateUser({ password });
+    return error ? { ok: false, error: error.message } : { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Network error" };
+  }
 };
 
 /**
@@ -119,11 +127,15 @@ export const adminResetUserPassword = async (
   newPassword: string,
 ): Promise<{ ok: boolean; error?: string }> => {
   if (!supabase) return { ok: false, error: "Supabase not configured" };
-  const { error } = await supabase.rpc("admin_reset_user_password", {
-    target_user_id: targetUserId,
-    new_password: newPassword,
-  });
-  return error ? { ok: false, error: error.message } : { ok: true };
+  try {
+    const { error } = await supabase.rpc("admin_reset_user_password", {
+      target_user_id: targetUserId,
+      new_password: newPassword,
+    });
+    return error ? { ok: false, error: error.message } : { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Network error" };
+  }
 };
 
 /* ------------------------------------------------------------------ */
@@ -192,35 +204,43 @@ export const ensureUserProfile = async (
   designation: string,
 ): Promise<UserProfile | null> => {
   if (!supabase) return null;
-  const { data, error } = await supabase
-    .from("user_profiles")
-    .upsert(
-      {
-        id: userId,
-        email,
-        role,
-        full_name: fullName,
-        designation,
-        is_active: true,
-      },
-      { onConflict: "id" },
-    )
-    .select("id, email, role, full_name, designation, is_active")
-    .maybeSingle();
+  try {
+    const { data, error } = await supabase
+      .from("user_profiles")
+      .upsert(
+        {
+          id: userId,
+          email,
+          role,
+          full_name: fullName,
+          designation,
+          is_active: true,
+        },
+        { onConflict: "id" },
+      )
+      .select("id, email, role, full_name, designation, is_active")
+      .maybeSingle();
 
-  if (error || !data) return null;
-  return rowToProfile(data as Record<string, unknown>);
+    if (error || !data) return null;
+    return rowToProfile(data as Record<string, unknown>);
+  } catch {
+    return null;
+  }
 };
 
 /** All staff profiles (Engineer Admin can manage them; everyone can read). */
 export const fetchAllUserProfiles = async (): Promise<UserProfile[]> => {
   if (!supabase) return [];
-  const { data, error } = await supabase
-    .from("user_profiles")
-    .select("id, email, role, full_name, designation, is_active")
-    .order("created_at", { ascending: true });
-  if (error || !data) return [];
-  return (data as Record<string, unknown>[]).map(rowToProfile);
+  try {
+    const { data, error } = await supabase
+      .from("user_profiles")
+      .select("id, email, role, full_name, designation, is_active")
+      .order("created_at", { ascending: true });
+    if (error || !data) return [];
+    return (data as Record<string, unknown>[]).map(rowToProfile);
+  } catch {
+    return [];
+  }
 };
 
 /** Update a staff profile (Engineer Admin only, enforced by RLS). */
@@ -234,15 +254,23 @@ export const updateUserProfile = async (
   if (patch.fullName !== undefined) payload.full_name = patch.fullName;
   if (patch.designation !== undefined) payload.designation = patch.designation;
   if (patch.isActive !== undefined) payload.is_active = patch.isActive;
-  const { error } = await supabase.from("user_profiles").update(payload).eq("id", id);
-  return !error;
+  try {
+    const { error } = await supabase.from("user_profiles").update(payload).eq("id", id);
+    return !error;
+  } catch {
+    return false;
+  }
 };
 
 /** Delete a staff profile row (Engineer Admin only, enforced by RLS). */
 export const deleteUserProfile = async (id: string): Promise<boolean> => {
   if (!supabase) return false;
-  const { error } = await supabase.from("user_profiles").delete().eq("id", id);
-  return !error;
+  try {
+    const { error } = await supabase.from("user_profiles").delete().eq("id", id);
+    return !error;
+  } catch {
+    return false;
+  }
 };
 
 /* ------------------------------------------------------------------ */
@@ -300,13 +328,17 @@ const rowToMasterSettings = (row: Record<string, unknown>): CloudMasterSettings 
 /** Read the shared master settings row (null when not seeded yet). */
 export const fetchMasterSettings = async (): Promise<CloudMasterSettings | null> => {
   if (!supabase) return null;
-  const { data, error } = await supabase
-    .from("master_settings")
-    .select("rates, norms, vat_overrides, updated_at, updated_by")
-    .eq("id", MASTER_ID)
-    .maybeSingle();
-  if (error || !data) return null;
-  return rowToMasterSettings(data as Record<string, unknown>);
+  try {
+    const { data, error } = await supabase
+      .from("master_settings")
+      .select("rates, norms, vat_overrides, updated_at, updated_by")
+      .eq("id", MASTER_ID)
+      .maybeSingle();
+    if (error || !data) return null;
+    return rowToMasterSettings(data as Record<string, unknown>);
+  } catch {
+    return null;
+  }
 };
 
 /**
@@ -320,28 +352,33 @@ export const pushMasterSettings = async (
   userId: string | null,
 ): Promise<boolean> => {
   if (!supabase) return false;
-  const { error } = await supabase.from("master_settings").upsert(
-    {
-      id: MASTER_ID,
-      rates: globalData.rates,
-      norms: {
-        norms: globalData.norms,
-        custom: globalData.custom,
-        customRates: globalData.customRates,
-        removedRateKeys: globalData.removedRateKeys,
-        vatMode: globalData.vatMode,
-        fees: globalData.fees,
-        precision: globalData.precision,
-        totalWards: normalizeTotalWards(globalData.totalWards),
-        letterhead: normalizeLetterhead(globalData.letterhead),
+  try {
+    const { error } = await supabase.from("master_settings").upsert(
+      {
+        id: MASTER_ID,
+        rates: globalData.rates,
+        norms: {
+          norms: globalData.norms,
+          custom: globalData.custom,
+          customRates: globalData.customRates,
+          removedRateKeys: globalData.removedRateKeys,
+          vatMode: globalData.vatMode,
+          fees: globalData.fees,
+          precision: globalData.precision,
+          totalWards: normalizeTotalWards(globalData.totalWards),
+          letterhead: normalizeLetterhead(globalData.letterhead),
+        },
+        vat_overrides: globalData.vatOverrides,
+        updated_by: userId,
       },
-      vat_overrides: globalData.vatOverrides,
-      updated_by: userId,
-    },
-    { onConflict: "id" },
-  );
-  if (error) console.warn("[cloudSync] pushMasterSettings failed", error.message);
-  return !error;
+      { onConflict: "id" },
+    );
+    if (error) console.warn("[cloudSync] pushMasterSettings failed", error.message);
+    return !error;
+  } catch (e) {
+    console.warn("[cloudSync] pushMasterSettings threw", e instanceof Error ? e.message : e);
+    return false;
+  }
 };
 
 /* ------------------------------------------------------------------ */
@@ -386,14 +423,18 @@ const rowToProjectRecord = (row: CloudProjectRow): ProjectRecord => {
 /** Load every project row from the cloud portfolio. */
 export const fetchCloudProjects = async (): Promise<ProjectRecord[]> => {
   if (!supabase) return [];
-  const { data, error } = await supabase
-    .from("projects")
-    .select(
-      "id, project_code, project_name, ward_location, fiscal_year, allocated_budget, execution_mode, workflow_status, workspace_state, signatures, created_by, updated_at",
-    )
-    .order("updated_at", { ascending: false });
-  if (error || !data) return [];
-  return (data as unknown as CloudProjectRow[]).map(rowToProjectRecord);
+  try {
+    const { data, error } = await supabase
+      .from("projects")
+      .select(
+        "id, project_code, project_name, ward_location, fiscal_year, allocated_budget, execution_mode, workflow_status, workspace_state, signatures, created_by, updated_at",
+      )
+      .order("updated_at", { ascending: false });
+    if (error || !data) return [];
+    return (data as unknown as CloudProjectRow[]).map(rowToProjectRecord);
+  } catch {
+    return [];
+  }
 };
 
 /** Upsert a single project row (create or update). */
@@ -420,20 +461,29 @@ export const pushCloudProject = async (
   // (Column added by the live schema; harmless if an older DB lacks it —
   //  the upsert is retried without it below.)
   if (userId) payload.updated_by = userId;
-  let { error } = await supabase.from("projects").upsert(payload, { onConflict: "id" });
-  if (error && "updated_by" in payload) {
-    delete payload.updated_by;
-    ({ error } = await supabase.from("projects").upsert(payload, { onConflict: "id" }));
+  try {
+    let { error } = await supabase.from("projects").upsert(payload, { onConflict: "id" });
+    if (error && "updated_by" in payload) {
+      delete payload.updated_by;
+      ({ error } = await supabase.from("projects").upsert(payload, { onConflict: "id" }));
+    }
+    if (error) console.warn("[cloudSync] pushCloudProject failed", error.message);
+    return !error;
+  } catch (e) {
+    console.warn("[cloudSync] pushCloudProject threw", e instanceof Error ? e.message : e);
+    return false;
   }
-  if (error) console.warn("[cloudSync] pushCloudProject failed", error.message);
-  return !error;
 };
 
 /** Delete a project row (Engineer Admin only, enforced by RLS). */
 export const deleteCloudProject = async (id: string): Promise<boolean> => {
   if (!supabase) return false;
-  const { error } = await supabase.from("projects").delete().eq("id", id);
-  return !error;
+  try {
+    const { error } = await supabase.from("projects").delete().eq("id", id);
+    return !error;
+  } catch {
+    return false;
+  }
 };
 
 /* ------------------------------------------------------------------ */
