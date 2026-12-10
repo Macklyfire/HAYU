@@ -59,23 +59,57 @@ export type CloudSyncStatus = "local" | "syncing" | "synced" | "error" | "offlin
 /* Password reset (Supabase Auth)                                      */
 /* ------------------------------------------------------------------ */
 
+/** Exact Nepali message shown when Supabase's free email rate limit (2/hour) is hit. */
+export const PASSWORD_RESET_RATE_LIMIT_MESSAGE =
+  "इमेल पठाउने सीमा (२ इमेल/घण्टा) पूरा भयो। कृपया १ घण्टा पर्खनुहोस् वा Engineer (Admin) मार्फत तुरुन्तै पासवर्ड रिसेट गराउनुहोस्।";
+
 /**
  * Send a password-reset email. The link returns to the app with a
  * recovery session in the URL (detectSessionInUrl), after which the
  * user sets a new password via `updatePassword`.
+ * A 429 / rate-limit error is mapped to the helpful Nepali message above.
  */
-export const sendPasswordResetEmail = async (email: string): Promise<{ ok: boolean; error?: string }> => {
+export const sendPasswordResetEmail = async (
+  email: string,
+): Promise<{ ok: boolean; error?: string; rateLimited?: boolean }> => {
   if (!supabase) return { ok: false, error: "Supabase not configured" };
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: window.location.origin + window.location.pathname,
+    redirectTo: window.location.origin,
   });
-  return error ? { ok: false, error: error.message } : { ok: true };
+  if (!error) return { ok: true };
+  const status = (error as { status?: number }).status;
+  const msg = error.message || "";
+  const rateLimited =
+    status === 429 || /rate limit|too many|over_email_send_rate_limit/i.test(msg);
+  return {
+    ok: false,
+    rateLimited,
+    error: rateLimited ? PASSWORD_RESET_RATE_LIMIT_MESSAGE : msg,
+  };
 };
 
 /** Set a new password for the currently signed-in (recovery) session. */
 export const updatePassword = async (password: string): Promise<{ ok: boolean; error?: string }> => {
   if (!supabase) return { ok: false, error: "Supabase not configured" };
   const { error } = await supabase.auth.updateUser({ password });
+  return error ? { ok: false, error: error.message } : { ok: true };
+};
+
+/**
+ * Admin Instant Password Reset (no email, no rate limit): the Engineer
+ * (Admin) sets any staff member's password directly via the
+ * `admin_reset_user_password` RPC, which verifies the caller is an
+ * active engineer_admin server-side before updating auth.users.
+ */
+export const adminResetUserPassword = async (
+  targetUserId: string,
+  newPassword: string,
+): Promise<{ ok: boolean; error?: string }> => {
+  if (!supabase) return { ok: false, error: "Supabase not configured" };
+  const { error } = await supabase.rpc("admin_reset_user_password", {
+    target_user_id: targetUserId,
+    new_password: newPassword,
+  });
   return error ? { ok: false, error: error.message } : { ok: true };
 };
 
@@ -131,8 +165,9 @@ export const fetchUserProfileDetailed = async (userId: string): Promise<FetchPro
  * Create (or update) a `user_profiles` row for a staff account, seeding
  * role / full_name / designation from the supplied values.
  *
- * NOTE: Login itself is strict — `submitLogin` uses `fetchUserProfile`
- * and rejects users without a `user_profiles` row. This helper is only
+ * NOTE: Login uses `fetchUserProfileDetailed` and only signs out when the
+ * DB explicitly confirms `is_active === false`; transient failures fall
+ * back to user_metadata and retry in the background. This helper is only
  * for the Engineer (Admin) staff-creation flow in Settings.
  */
 export const ensureUserProfile = async (

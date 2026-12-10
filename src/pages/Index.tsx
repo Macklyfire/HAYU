@@ -14,7 +14,7 @@ import NormsManager from "@/components/NormsManager";
 import WorkflowBar from "@/components/WorkflowBar";
 import { ROLE_META, ROLE_ORDER, canEditMasterRates, isProjectLocked, makeWorkflowEvent, normalizeStaffDirectory, normalizeWorkflow, readStaffDirectory, writeStaffDirectory, workflowAuditTrail, MASTER_LOCK_TOOLTIP, supabaseRoleToAppRole, APP_ROLE_TO_SUPABASE, staffProfileFromUserProfile, type RoleId, type StaffDirectory, type WorkflowState, type UserProfile, type SupabaseRole } from "@/lib/auth";
 import { supabase, isSupabaseConfigured, createSecondarySupabaseClient } from "@/lib/supabase";
-import { fetchUserProfile, fetchUserProfileDetailed, ensureUserProfile, fetchAllUserProfiles, fetchCloudProjects, fetchMasterSettings, pushCloudProject, pushMasterSettings, deleteCloudProject, subscribeToCloud, updateUserProfile, deleteUserProfile, sendPasswordResetEmail, updatePassword, type CloudSyncStatus } from "@/lib/cloudSync";
+import { fetchUserProfileDetailed, ensureUserProfile, fetchAllUserProfiles, fetchCloudProjects, fetchMasterSettings, pushCloudProject, pushMasterSettings, deleteCloudProject, subscribeToCloud, updateUserProfile, deleteUserProfile, sendPasswordResetEmail, updatePassword, type CloudSyncStatus } from "@/lib/cloudSync";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import EstimateSheet, { PrintMeasurementSheet, type EstimateItem } from "@/components/EstimateSheet";
 import AbstractOfCost from "@/components/AbstractOfCost";
@@ -321,8 +321,11 @@ const App = () => {
     re-render, flicker, or reset the workspace. */
  const authHydratedRef=useRef(false);
  /* Guards against duplicate profile fetches for the same user while one is
-    already in flight (boot + listener can race on first load). */
- const profileFetchInFlightRef=useRef<string|null>(null);
+    already in flight (boot + listener can race on first load). Stores the
+    in-flight promise so concurrent callers SHARE the result instead of
+    receiving a spurious null (which would trigger a metadata fallback and
+    a visible role flicker). */
+ const profileFetchInFlightRef=useRef<{userId:string;promise:Promise<UserProfile|null>}|null>(null);
  const portfolioRef=useRef(portfolio);
  portfolioRef.current=portfolio;
  const dataRef=useRef(data);
@@ -372,12 +375,16 @@ const App = () => {
  /* Fetch the DB profile with in-flight de-duplication. Returns the profile,
     or null on transient error (caller decides: fallback + background retry).
     An explicit is_active === false is returned as-is so callers can sign out. */
- const fetchProfileSafe=async(userId:string):Promise<UserProfile|null>=>{
-   if(profileFetchInFlightRef.current===userId)return null;
-   profileFetchInFlightRef.current=userId;
-   try{const res=await fetchUserProfileDetailed(userId);return res.profile;}
-   catch{return null;}
-   finally{if(profileFetchInFlightRef.current===userId)profileFetchInFlightRef.current=null;}
+ const fetchProfileSafe=(userId:string):Promise<UserProfile|null>=>{
+   const inFlight=profileFetchInFlightRef.current;
+   if(inFlight&&inFlight.userId===userId)return inFlight.promise;
+   const promise=(async():Promise<UserProfile|null>=>{
+     try{const res=await fetchUserProfileDetailed(userId);return res.profile;}
+     catch{return null;}
+   })();
+   profileFetchInFlightRef.current={userId,promise};
+   void promise.finally(()=>{if(profileFetchInFlightRef.current?.promise===promise)profileFetchInFlightRef.current=null;});
+   return promise;
  };
  /* Background retry: keep trying to load the real DB profile (e.g. after a
     transient failure at boot/login) without disturbing the UI. Stops when
@@ -505,10 +512,14 @@ const App = () => {
          const byId=new Map<string,ProjectRecord>();
          cloudProjects.forEach(r=>byId.set(r.id,r));
          const localOnly=p.projectsList.filter(r=>!byId.has(r.id));
-         const projectsList=[...cloudProjects,...localOnly];
-         const activeId=projectsList.some(x=>x.id===p.activeProjectId)?p.activeProjectId:null;
-         const active=activeId?projectsList.find(x=>x.id===activeId):null;
-         const merged={...mergedGlobal,projects:syncRegistry(projectsList)};
+           const projectsList=[...cloudProjects,...localOnly];
+           /* Preserve the open project across cloud loads: prefer the current
+              active id, else the sessionStorage mirror (covers cloud-only
+              projects that were open before a reload). */
+           let savedActiveId:string|null=null;try{savedActiveId=sessionStorage.getItem("golanjor-active-project");}catch{}
+           const activeId=projectsList.some(x=>x.id===p.activeProjectId)?p.activeProjectId:(savedActiveId&&projectsList.some(x=>x.id===savedActiveId)?savedActiveId:null);
+           const active=activeId?projectsList.find(x=>x.id===activeId):null;
+           const merged={...mergedGlobal,projects:syncRegistry(projectsList)};
          cloudProjects.forEach(r=>{lastProjectPushRef.current[r.id]=JSON.stringify(r);});
          if(active)setData(normalizeModeState(mergeState(merged,active.workspaceState)));
          return {...p,globalData:merged,projectsList,activeProjectId:activeId};
@@ -522,7 +533,8 @@ const App = () => {
        cloudProjects.forEach(r=>byId.set(r.id,r));
        const localOnly=p.projectsList.filter(r=>!byId.has(r.id));
        const projectsList=[...cloudProjects,...localOnly];
-       const activeId=projectsList.some(x=>x.id===p.activeProjectId)?p.activeProjectId:null;
+       let savedActiveId:string|null=null;try{savedActiveId=sessionStorage.getItem("golanjor-active-project");}catch{}
+       const activeId=projectsList.some(x=>x.id===p.activeProjectId)?p.activeProjectId:(savedActiveId&&projectsList.some(x=>x.id===savedActiveId)?savedActiveId:null);
        const active=activeId?projectsList.find(x=>x.id===activeId):null;
        const merged={...p.globalData,projects:syncRegistry(projectsList)};
        cloudProjects.forEach(r=>{lastProjectPushRef.current[r.id]=JSON.stringify(r);});
@@ -533,7 +545,13 @@ const App = () => {
    window.setTimeout(()=>{cloudApplyingRef.current=false;},50);
  };
  useEffect(()=>{if(!supabase||!isSupabaseConfigured){setAuthLoading(false);return;}let cancelled=false;let unsubscribe:(()=>void)|null=null;
-   const boot=async()=>{try{const {data:sessionData}=await supabase.auth.getSession();const user=sessionData.session?.user||null;if(cancelled)return;
+   const boot=async()=>{try{/* Hard timeout: if getSession() hangs (locked storage,
+          stalled network), never leave authLoading stuck — fall through to
+          the anonymous UI and let onAuthStateChange hydrate later. */
+     const sessionPromise=supabase.auth.getSession();
+     const timeoutPromise=new Promise<null>(resolve=>window.setTimeout(()=>resolve(null),8000));
+     const sessionData=await Promise.race([sessionPromise,timeoutPromise]);
+     const user=sessionData?.session?.user||null;if(cancelled)return;
      if(user){
        /* Hydrate the profile BEFORE revealing auth UI (authLoading gate).
           Transient fetch failure → metadata fallback + background retry;
