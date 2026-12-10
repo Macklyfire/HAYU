@@ -500,7 +500,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                         <span>{signupMsg}</span>
                       </div>
                     )}
-                    <button type="submit" className={primaryBtn} disabled={signupBusy}>
+                    <button type="submit" className={primaryBtn} disabled={signupBusy || signupCaptchaLocked}>
                       {signupBusy ? <Loader2 size={17} className="animate-spin" /> : <UserPlus size={17} />}
                       {signupBusy ? L("दर्ता हुँदैछ…", "Signing up…") : L("नयाँ कर्मचारी दर्ता", "Sign Up")}
                     </button>
@@ -567,8 +567,16 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                           }}
                           onCodeChange={setLoginCaptchaCode}
                           refreshSignal={loginCaptchaRefresh}
+                          failedSignal={loginCaptchaFailed}
+                          onExpired={() => setLoginCaptchaError(CAPTCHA_EXPIRED_MESSAGE)}
+                          onLockedChange={setLoginCaptchaLocked}
                           disabled={loginBusy}
                           invalid={!!loginCaptchaError}
+                        />
+                        <TurnstileCaptcha
+                          onTokenChange={setLoginTurnstileToken}
+                          resetSignal={loginCaptchaRefresh}
+                          disabled={loginBusy}
                         />
                         {loginCaptchaError && (
                           <p className={errorCls} role="alert">
@@ -646,7 +654,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                         </button>
                       </div>
                     ) : (
-                      <button type="submit" className={primaryBtn} disabled={loginBusy}>
+                      <button type="submit" className={primaryBtn} disabled={loginBusy || loginCaptchaLocked}>
                         {loginBusy ? <Loader2 size={17} className="animate-spin" /> : <Lock size={17} />}
                         {loginBusy ? L("लगइन हुँदैछ…", "Signing in…") : L("लगइन गर्नुहोस्", "Sign In")}
                       </button>
