@@ -353,16 +353,7 @@
 .cloud-profile-who small{font-size:10px;color:#73817c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cloud-profile-row select,.cloud-profile-row input{border:1px solid #dbe5e0;border-radius:8px;padding:6px 8px;font-size:11.5px;background:#fff;min-width:0}
 @media(max-width:640px){.cloud-profile-row{grid-template-columns:1fr 1fr}.staff-create-form{grid-template-columns:1fr}}
-/* Login modal role picker */
-.login-role-picker{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 22px}
-.login-role-btn{display:flex;flex-direction:column;align-items:center;gap:3px;border:1.5px solid #dbe5e0;border-radius:12px;background:#fbfdfc;padding:12px 8px;cursor:pointer;text-align:center;transition:all .15s}
-.login-role-btn b{font-size:12px;color:#1e3445}
-.login-role-btn small{font-size:10px;color:#7d8983;line-height:1.35}
-.login-role-btn:hover{border-color:#78a99e}
-.login-role-btn.active{border-color:#176b63;background:#eef6f3;box-shadow:0 0 0 3px #176b6324}
-.login-role-btn.active b{color:#176b63}
-.login-role-icon{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:#eef6f3;color:#176b63}
-.login-role-btn.active .login-role-icon{background:#176b63;color:#fff}
+/* Login modal hint */
 .login-role-hint{margin:10px 22px 0;font-size:11px;color:#7d8983;line-height:1.5}
 .login-role-hint b{color:#176b63}
 /* Workflow action bar */
@@ -473,3 +464,18 @@
 .cloud-staff-create h5{margin:0;font-size:12.5px;color:#176b63}
 @media(max-width:760px){.cloud-staff-row{grid-template-columns:1fr}}
 @media print{.cloud-status{display:none!important}}
+
+/* Cloud sync: manual Sync Now button + spinner + pending badge (header) */
+.cloud-status-wrap{display:inline-flex;align-items:center;gap:6px}
+.cloud-sync-now{display:inline-flex;align-items:center;gap:5px;border:1px solid #bfdbfe;background:#eef4ff;color:#1e40af;border-radius:999px;padding:5px 11px;font-size:10.5px;font-weight:700;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s}
+.cloud-sync-now:hover:not(:disabled){background:#dbeafe;border-color:#93c5fd}
+.cloud-sync-now:disabled{opacity:.55;cursor:wait}
+.cloud-sync-now .spin-once{animation:cloud-spin .9s linear infinite}
+@keyframes cloud-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.cloud-pending-badge{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:#b91c1c;color:#fff;font-size:9.5px;font-weight:800;line-height:1}
+/* Login modal: success message + forgot-password link */
+.login-success-msg{display:flex;align-items:flex-start;gap:7px;margin:10px 22px 0;font-size:12px;font-weight:600;color:#137333;background:#e8f7ee;border:1px solid #bfe6cd;border-radius:10px;padding:9px 12px}
+.login-success-msg svg{flex-shrink:0;margin-top:1px}
+.forgot-password-link{display:block;margin:12px auto 0;background:none;border:0;color:#176b63;font-size:12px;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.forgot-password-link:hover{color:#0f4c45}
+@media print{.cloud-status-wrap,.cloud-sync-now{display:none!important}}
