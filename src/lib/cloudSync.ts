@@ -89,6 +89,8 @@ const rowToProfile = (row: Record<string, unknown>): UserProfile => ({
   role: normalizeSupabaseRole(row.role),
   fullName: String(row.full_name ?? ""),
   designation: String(row.designation ?? ""),
+  // Missing column (older DB) → treat as active so nobody is locked out.
+  isActive: row.is_active === false ? false : true,
 });
 
 /** Read the signed-in user's profile row (null when unavailable). */
@@ -96,7 +98,7 @@ export const fetchUserProfile = async (userId: string): Promise<UserProfile | nu
   if (!supabase) return null;
   const { data, error } = await supabase
     .from("user_profiles")
-    .select("id, email, role, full_name, designation")
+    .select("id, email, role, full_name, designation, is_active")
     .eq("id", userId)
     .maybeSingle();
   if (error || !data) return null;
@@ -131,7 +133,7 @@ export const ensureUserProfile = async (
       },
       { onConflict: "id" },
     )
-    .select("id, email, role, full_name, designation")
+    .select("id, email, role, full_name, designation, is_active")
     .maybeSingle();
 
   if (error || !data) return null;
@@ -143,7 +145,7 @@ export const fetchAllUserProfiles = async (): Promise<UserProfile[]> => {
   if (!supabase) return [];
   const { data, error } = await supabase
     .from("user_profiles")
-    .select("id, email, role, full_name, designation")
+    .select("id, email, role, full_name, designation, is_active")
     .order("created_at", { ascending: true });
   if (error || !data) return [];
   return (data as Record<string, unknown>[]).map(rowToProfile);
@@ -152,14 +154,22 @@ export const fetchAllUserProfiles = async (): Promise<UserProfile[]> => {
 /** Update a staff profile (Engineer Admin only, enforced by RLS). */
 export const updateUserProfile = async (
   id: string,
-  patch: Partial<Pick<UserProfile, "role" | "fullName" | "designation">>,
+  patch: Partial<Pick<UserProfile, "role" | "fullName" | "designation" | "isActive">>,
 ): Promise<boolean> => {
   if (!supabase) return false;
   const payload: Record<string, unknown> = {};
   if (patch.role !== undefined) payload.role = patch.role;
   if (patch.fullName !== undefined) payload.full_name = patch.fullName;
   if (patch.designation !== undefined) payload.designation = patch.designation;
+  if (patch.isActive !== undefined) payload.is_active = patch.isActive;
   const { error } = await supabase.from("user_profiles").update(payload).eq("id", id);
+  return !error;
+};
+
+/** Delete a staff profile row (Engineer Admin only, enforced by RLS). */
+export const deleteUserProfile = async (id: string): Promise<boolean> => {
+  if (!supabase) return false;
+  const { error } = await supabase.from("user_profiles").delete().eq("id", id);
   return !error;
 };
 

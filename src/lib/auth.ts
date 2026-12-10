@@ -310,6 +310,8 @@ export type UserProfile = {
   role: SupabaseRole;
   fullName: string;
   designation: string;
+  /** Account active flag — inactive users are signed out at login. */
+  isActive: boolean;
 };
 
 /** Build the StaffDirectory entries implied by a cloud profile. */

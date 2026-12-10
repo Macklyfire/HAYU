@@ -200,6 +200,35 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
 .auth-tab.active{background:#176b63;color:#fff;box-shadow:0 4px 12px #176b6333}
 .auth-role-select{width:100%;height:42px;padding:0 12px;border:1.5px solid #dbe5e0;border-radius:10px;background:#fbfdfc;font-size:13px;color:#1e3445;transition:border-color .15s ease,box-shadow .15s ease,background .15s ease}
 .auth-role-select:focus{border-color:#176b63;background:#fff;box-shadow:0 0 0 3px #176b6324;outline:none}
+/* Green email-confirmation box shown after Sign Up when confirmation is required */
+.signup-confirm-box{display:flex;align-items:flex-start;gap:9px;background:#e9f7ee;border:1.5px solid #7fc79a;border-radius:12px;padding:12px 14px;color:#14532d;font-size:12.5px;font-weight:700;line-height:1.55}
+.signup-confirm-box svg{flex-shrink:0;color:#15803d;margin-top:1px}
+/* Red alert variant for the inactive-account login error */
+.login-error-alert{background:#fdf0ef;border:1.5px solid #e5736b;color:#8f1d17;font-weight:700}
+/* ===== Admin User Management modal (कर्मचारी व्यवस्थापन) ===== */
+.users-modal{width:min(980px,94vw)}
+.users-table-wrap{margin:4px 22px 0;max-height:52vh;overflow:auto}
+.users-table{min-width:760px}
+.users-table td{vertical-align:middle}
+.user-row-inactive td{opacity:.62}
+.user-self-badge{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:#eef6f3;border:1px solid #bfe0d2;color:#176b63;font-size:10px;font-weight:700;vertical-align:middle}
+.user-role-select{height:34px;padding:0 8px;border:1.5px solid #dbe5e0;border-radius:8px;background:#fbfdfc;font-size:12px;color:#1e3445;cursor:pointer}
+.user-role-select:focus{border-color:#176b63;background:#fff;box-shadow:0 0 0 3px #176b6324;outline:none}
+.user-role-select:disabled{opacity:.55;cursor:not-allowed}
+.user-status-badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+.user-status-badge.status-active{background:#e9f7ee;border:1px solid #7fc79a;color:#14532d}
+.user-status-badge.status-inactive{background:#fdf0ef;border:1px solid #e5736b;color:#8f1d17}
+.user-row-actions{display:flex;gap:6px;flex-wrap:wrap}
+.user-toggle-btn.is-active{color:#8f1d17;border-color:#e5736b}
+.user-toggle-btn.is-inactive{color:#14532d;border-color:#7fc79a}
+.user-delete-btn{color:#a9443d;border-color:#e5b3ae}
+.user-delete-btn:hover{background:#fdf0ef}
+.user-toggle-btn:disabled,.user-delete-btn:disabled{opacity:.45;cursor:not-allowed}
+/* ===== Settings lock (non-admin read-only) ===== */
+.settings-lock-banner{margin:14px 22px 0}
+.settings-modal input:disabled,.settings-modal select:disabled,.settings-modal textarea:disabled{background:#f6f8fa;color:#7a8a84;cursor:not-allowed}
+.precision-locked{opacity:.55;cursor:not-allowed}
+.precision-locked input{cursor:not-allowed}
 .login-hero{position:relative;display:flex;align-items:flex-start;gap:14px;padding:22px 22px 18px;background:linear-gradient(135deg,#176b63,#104f49);color:#fff}
 .login-hero-icon{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;flex-shrink:0;border-radius:14px;background:#ffffff26;border:1px solid #ffffff40;color:#fff}
 .login-hero-text{flex:1;min-width:0}
