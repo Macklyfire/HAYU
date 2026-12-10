@@ -27,6 +27,7 @@ import {
   evalExpression,
   parseCellNumber,
   formatCellValue,
+  formatCellValueBlank,
 } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import PrintHeader from "@/components/PrintHeader";
@@ -132,7 +133,10 @@ export default function RunningBill({
     const expr = r[`${field}Expr` as const];
     const key = cellKey(rowId, r.id, field);
     const isEditing = editing === key;
-    const value = isEditing ? (draft[key] ?? (expr || formatCellValue(r[field] || 0))) : formatCellValue(r[field] || 0);
+    // Excel-like: blank/0 dimensions render empty (with a "—" placeholder);
+    // No. keeps its default "1" until cleared. While editing, show the draft.
+    const display = expr || formatCellValueBlank(r[field] || 0);
+    const value = isEditing ? (draft[key] ?? display) : display;
     const apply = (raw: string) => {
       const trimmed = raw.trim();
       if (isExpression(trimmed)) {
@@ -148,11 +152,13 @@ export default function RunningBill({
       <input
         className="measure-input measure-num xl-cell ipc-num-input"
         value={value}
+        placeholder="—"
         title={expr ? `${expr} = ${formatCellValue(r[field] || 0)}` : "Type a number or expression, e.g. =2*5.4"}
         disabled={r.rebar}
-        onFocus={() => {
+        onFocus={(e) => {
           setEditing(key);
-          setDraft((d) => ({ ...d, [key]: expr || formatCellValue(r[field] || 0) }));
+          setDraft((d) => ({ ...d, [key]: display }));
+          e.target.select();
         }}
         onBlur={(e) => {
           setEditing(null);
@@ -253,15 +259,15 @@ export default function RunningBill({
             <div className="ipc-deductions print:hidden">
               <label className="field">
                 <span>Retention % (धरौटी){isUserCommittee ? " — 0% (User Committee)" : ""}</span>
-                <input type="number" min="0" step="any" value={bill.retentionPct} disabled={isUserCommittee} title={isUserCommittee ? "User Committee mode — Retention Money is 0%" : undefined} onChange={(e) => onUpdateBill(activeIndex, { retentionPct: num(e.target.value) })} />
+                <input type="number" min="0" step="any" value={bill.retentionPct || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} disabled={isUserCommittee} title={isUserCommittee ? "User Committee mode — Retention Money is 0%" : undefined} onChange={(e) => onUpdateBill(activeIndex, { retentionPct: num(e.target.value) })} />
               </label>
               <label className="field">
                 <span>TDS % (अग्रिम आयकर){isUserCommittee ? " — 0% (User Committee)" : ""}</span>
-                <input type="number" min="0" step="any" value={bill.tdsPct} disabled={isUserCommittee} title={isUserCommittee ? "User Committee mode — Advance Tax (TDS) is 0%" : undefined} onChange={(e) => onUpdateBill(activeIndex, { tdsPct: num(e.target.value) })} />
+                <input type="number" min="0" step="any" value={bill.tdsPct || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} disabled={isUserCommittee} title={isUserCommittee ? "User Committee mode — Advance Tax (TDS) is 0%" : undefined} onChange={(e) => onUpdateBill(activeIndex, { tdsPct: num(e.target.value) })} />
               </label>
               <label className="field">
                 <span>Mob. Advance Recovery (NRs.)</span>
-                <input type="number" min="0" step="any" value={bill.mobAdvanceRecovery} onChange={(e) => onUpdateBill(activeIndex, { mobAdvanceRecovery: num(e.target.value) })} />
+                <input type="number" min="0" step="any" value={bill.mobAdvanceRecovery || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onUpdateBill(activeIndex, { mobAdvanceRecovery: num(e.target.value) })} />
               </label>
               {isUserCommittee && (
                 <label className="field">

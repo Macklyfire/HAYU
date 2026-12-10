@@ -13,6 +13,7 @@ import {
   evalExpression,
   parseCellNumber,
   formatCellValue,
+  formatCellValueBlank,
   parsePastedMeasurements,
   type PastedMeasureRow,
   type CrossSectionData,
@@ -289,17 +290,20 @@ export default function EstimateSheet({
     const expr = r[`${field}Expr` as const];
     const key = cellKey(item.rowId, r.id, col);
     const isEditing = editing === key;
-    // While editing, show the local draft (or the stored expression); otherwise show the evaluated result.
-    const value = isEditing ? (draft[key] ?? (expr || formatCellValue(r[field] || 0))) : formatCellValue(r[field] || 0);
+    // Excel-like: blank/0 dimensions render empty (with a "—" placeholder);
+    // No. keeps its default "1" until cleared. While editing, show the draft.
+    const display = expr || formatCellValueBlank(r[field] || 0);
+    const value = isEditing ? (draft[key] ?? display) : display;
     return (
       <input
         className="measure-input measure-num xl-cell"
         data-cell={key}
         data-rowid={item.rowId}
         value={value}
+        placeholder="—"
         title={expr ? `${expr} = ${formatCellValue(r[field] || 0)}` : "Type a number or expression, e.g. =2*4.5+0.6"}
         disabled={r.rebar}
-        onFocus={() => { setEditing(key); setDraft((d) => ({ ...d, [key]: expr || formatCellValue(r[field] || 0) })); }}
+        onFocus={(e) => { setEditing(key); setDraft((d) => ({ ...d, [key]: display })); e.target.select(); }}
         onBlur={(e) => {
           setEditing(null);
           setDraft((d) => { const next = { ...d }; delete next[key]; return next; });
@@ -371,7 +375,7 @@ export default function EstimateSheet({
         value={value}
         placeholder={opts?.placeholder}
         title={opts?.title || (expr ? `${expr} = ${formatCellValue(Number(r[field]) || 0)}` : "Type a number or expression, e.g. =0.5*(2.4+1.2)*1.5")}
-        onFocus={() => { setEditing(key); setDraft((d) => ({ ...d, [key]: expr || rawValue })); }}
+        onFocus={(e) => { setEditing(key); setDraft((d) => ({ ...d, [key]: expr || rawValue })); e.target.select(); }}
         onBlur={(e) => {
           setEditing(null);
           setDraft((d) => { const next = { ...d }; delete next[key]; return next; });
@@ -714,11 +718,11 @@ export default function EstimateSheet({
                                 </label>
                                 <label>
                                   <span>No. of Bars</span>
-                                  <input type="number" min="0" step="any" value={r.bars ?? 0} onChange={(e) => onUpdateRow(item.sheet, item.rowId, r.id, { bars: num(e.target.value) })} />
+                                  <input type="number" min="0" step="any" value={r.bars || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onUpdateRow(item.sheet, item.rowId, r.id, { bars: num(e.target.value) })} />
                                 </label>
                                 <label>
                                   <span>Cutting Length (m)</span>
-                                  <input type="number" min="0" step="any" value={r.cutLength ?? 0} onChange={(e) => onUpdateRow(item.sheet, item.rowId, r.id, { cutLength: num(e.target.value) })} />
+                                  <input type="number" min="0" step="any" value={r.cutLength || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onUpdateRow(item.sheet, item.rowId, r.id, { cutLength: num(e.target.value) })} />
                                 </label>
                                 <span className="rebar-weight">
                                   = {fmt(rebarWeight(r.dia || 0, r.bars || 0, r.cutLength || 0))} Tonne
@@ -892,10 +896,10 @@ export function PrintMeasurementSheet({
                       {r.rebar && <small className="rebar-note"> · Ø{r.dia || 12}mm × {r.bars || 0} bars × {r.cutLength || 0} m</small>}
                       {r.deduction && <small className="deduction-note"> (Deduction)</small>}
                     </td>
-                    <td className="num">{r.rebar ? "—" : fmt(r.no)}</td>
-                    <td className="num">{r.rebar ? "—" : fmt(r.length)}</td>
-                    <td className="num">{r.rebar ? "—" : fmt(r.breadth)}</td>
-                    <td className="num">{r.rebar ? "—" : fmt(r.height)}</td>
+                    <td className="num">{r.rebar ? "—" : (Number(r.no) || 0) === 0 ? "—" : fmt(r.no)}</td>
+                    <td className="num">{r.rebar ? "—" : (Number(r.length) || 0) === 0 ? "—" : fmt(r.length)}</td>
+                    <td className="num">{r.rebar ? "—" : (Number(r.breadth) || 0) === 0 ? "—" : fmt(r.breadth)}</td>
+                    <td className="num">{r.rebar ? "—" : (Number(r.height) || 0) === 0 ? "—" : fmt(r.height)}</td>
                     <td className="num">{r.deduction ? "−" : ""}{fmt(rowQtyAbs(r))}{r.rebar ? " T" : ""}</td>
                     <td>{r.remarks || "—"}</td>
                   </tr>

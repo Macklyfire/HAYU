@@ -412,7 +412,7 @@ export default function CompletionSheet({
           </label>
           <label className="field">
             <span>DLP (months)</span>
-            <input type="number" min="0" step="any" value={finalBill.dlpMonths} onChange={(e) => onChangeFinalBill({ dlpMonths: num(e.target.value) })} />
+            <input type="number" min="0" step="any" value={finalBill.dlpMonths || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onChangeFinalBill({ dlpMonths: num(e.target.value) })} />
           </label>
           <label className="field">
             <span>Final Bill Date</span>

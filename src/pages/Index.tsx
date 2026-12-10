@@ -1069,7 +1069,7 @@ const App = () => {
    lines.push([""],[L("Execution Mode (कार्यान्वयन विधि)"),EXECUTION_MODE_LABELS[executionMode].full]);
    if(executionMode==="user_committee")lines.push([L("Total Cost incl. Material VAT"),money(aocTotals.grand)],[`Less: User Committee Public Contribution (जनसहभागिता) (${fmt(publicContributionPct)}%)`,money(aocTotals.publicContribution)],[L("Net Municipality Payable Amount (गाउँपालिकाले भुक्तानी गर्ने खुद रकम)"),money(aocTotals.netPayable)]);
    lines.push([""],["Detailed Measurement Sheet (नापी खाता)"],["S.N.","Norms No. & Work Description","Unit","Sub-Description / Location","No.","Length (L)","Breadth (B)","Height / Depth (H)","Deduction","Row Qty","Total Measured Qty"]);
-   estimateItems.forEach((item,idx)=>{const rows=item.measurements;if(!rows.length){lines.push([String(idx+1),item.normDesc,item.unit,"","","","","","","",fmt(item.quantity)]);return;}rows.forEach((m,mi)=>{const q=measuredTotal(rows);lines.push([mi===0?String(idx+1):"",mi===0?item.normDesc:"",mi===0?item.unit:"",m.description,m.rebar?"":fmt(m.no),m.rebar?"":fmt(m.length),m.rebar?"":fmt(m.breadth),m.rebar?"":fmt(m.height),m.deduction?"Yes":"",fmt(Math.abs((()=>{if(m.rebar)return (m.bars||0)*(m.cutLength||0)*(((m.dia||0)*(m.dia||0))/162)/1000;const L=m.length||0,B=m.breadth||0,H=m.height||0;return (L===0&&B===0&&H===0)?0:(m.no||0)*(L||1)*(B||1)*(H||1);})())),mi===rows.length-1?fmt(q):""]);});});
+   estimateItems.forEach((item,idx)=>{const rows=item.measurements;if(!rows.length){lines.push([String(idx+1),item.normDesc,item.unit,"","","","","","","",fmt(item.quantity)]);return;}rows.forEach((m,mi)=>{const q=measuredTotal(rows);lines.push([mi===0?String(idx+1):"",mi===0?item.normDesc:"",mi===0?item.unit:"",m.description,m.rebar?"":((Number(m.no)||0)===0?"":fmt(m.no)),m.rebar?"":((Number(m.length)||0)===0?"":fmt(m.length)),m.rebar?"":((Number(m.breadth)||0)===0?"":fmt(m.breadth)),m.rebar?"":((Number(m.height)||0)===0?"":fmt(m.height)),m.deduction?"Yes":"",fmt(Math.abs((()=>{if(m.rebar)return (m.bars||0)*(m.cutLength||0)*(((m.dia||0)*(m.dia||0))/162)/1000;const L=m.length||0,B=m.breadth||0,H=m.height||0;return (L===0&&B===0&&H===0)?0:(m.no||1)*(L||1)*(B||1)*(H||1);})())),mi===rows.length-1?fmt(q):""]);});});
    lines.push([""],["Abstract of Cost (AOC) — लागत सारांश"],["Sub-Head No.","Description of Work Head","Amount (NRs.)","% of Total Cost"]);
    aocLines.forEach(l=>lines.push([l.head.no,`${l.head.titleEn} · ${l.head.titleNe}`,money(l.amount),`${fmt(l.pct)}%`]));
    lines.push([L("Total Civil / Direct Cost (A)"),money(aocTotals.direct)],[L("Tools & Plants (T&P - 3% on Labour)"),money(aocTotals.tp)],[L("Contractor Overhead & Profit (15%)"),money(aocTotals.overhead)],[`Physical Contingency (${fmt(data.aoc.contingencyPct)}%)`,money(aocTotals.contingency)],[`Provisional Sum (PS)${data.aoc.provisionalNote?` — ${data.aoc.provisionalNote}`:""}`,money(aocTotals.provisionalSum)],[L("Value Added Tax (VAT - 13%)"),money(aocTotals.vat)],["GRAND TOTAL COST AS PER AOC (NRs.)",money(aocTotals.grand)],[L("Amount in words (English)"),amountInWords(aocTotals.grand)],[L("Amount in words (Nepali)"),amountInWordsNe(aocTotals.grand)]);
@@ -1139,9 +1139,9 @@ const App = () => {
      rows.forEach((m,mi)=>{
        const r=measRowIdx;
        const isDed=!!m.deduction;
-       const qtyFormula=m.rebar?`IF(OR(E${r}="",F${r}=""),0,E${r}*F${r}*(G${r}^2/162)/1000)`:`IF(AND(E${r}="",F${r}="",G${r}="",H${r}=""),0,E${r}*IF(F${r}="",1,F${r})*IF(G${r}="",1,G${r})*IF(H${r}="",1,H${r}))`;
+       const qtyFormula=m.rebar?`IF(OR(E${r}="",F${r}=""),0,E${r}*F${r}*(G${r}^2/162)/1000)`:`IF(AND(E${r}="",F${r}="",G${r}="",H${r}=""),0,IF(E${r}="",1,E${r})*IF(F${r}="",1,F${r})*IF(G${r}="",1,G${r})*IF(H${r}="",1,H${r}))`;
        const signedQty=isDed?`-${qtyFormula}`:qtyFormula;
-       measRows.push([mi===0?idx+1:"",mi===0?item.normDesc:"",mi===0?item.unit:"",m.description+(m.rebar?` (Ø${m.dia||12}mm × ${m.bars||0} bars × ${m.cutLength||0} m)`:""),m.rebar?"":m.no,m.rebar?"":m.length,m.rebar?"":m.breadth,m.rebar?"":m.height,isDed?"Yes":"",{f:signedQty} as unknown as number,mi===rows.length-1?{f:`SUM(J${firstRow}:J${r})`} as unknown as number:"",m.remarks||""]);
+       measRows.push([mi===0?idx+1:"",mi===0?item.normDesc:"",mi===0?item.unit:"",m.description+(m.rebar?` (Ø${m.dia||12}mm × ${m.bars||0} bars × ${m.cutLength||0} m)`:""),m.rebar?"":((Number(m.no)||0)===0?"":m.no),m.rebar?"":((Number(m.length)||0)===0?"":m.length),m.rebar?"":((Number(m.breadth)||0)===0?"":m.breadth),m.rebar?"":((Number(m.height)||0)===0?"":m.height),isDed?"Yes":"",{f:signedQty} as unknown as number,mi===rows.length-1?{f:`SUM(J${firstRow}:J${r})`} as unknown as number:"",m.remarks||""]);
        measRowIdx+=1;
      });
      measTotalCellByRowId[item.rowId]=`K${measRowIdx-1}`;
@@ -1225,9 +1225,9 @@ const App = () => {
          subRows.forEach((m,mi)=>{
            const r=ipcMeasRowIdx;
            const isDed=!!m.deduction;
-           const qtyFormula=m.rebar?`IF(OR(E${r}="",F${r}=""),0,E${r}*F${r}*(G${r}^2/162)/1000)`:`IF(AND(E${r}="",F${r}="",G${r}="",H${r}=""),0,E${r}*IF(F${r}="",1,F${r})*IF(G${r}="",1,G${r})*IF(H${r}="",1,H${r}))`;
+           const qtyFormula=m.rebar?`IF(OR(E${r}="",F${r}=""),0,E${r}*F${r}*(G${r}^2/162)/1000)`:`IF(AND(E${r}="",F${r}="",G${r}="",H${r}=""),0,IF(E${r}="",1,E${r})*IF(F${r}="",1,F${r})*IF(G${r}="",1,G${r})*IF(H${r}="",1,H${r}))`;
            const signedQty=isDed?`-${qtyFormula}`:qtyFormula;
-           ipcMeasRows.push([mi===0?ci+1:"",mi===0?item.desc:"",mi===0?item.unit:"",m.description+(m.rebar?` (Ø${m.dia||12}mm × ${m.bars||0} bars × ${m.cutLength||0} m)`:""),m.rebar?"":m.no,m.rebar?"":m.length,m.rebar?"":m.breadth,m.rebar?"":m.height,isDed?"Yes":"",{f:signedQty} as unknown as number,mi===subRows.length-1?{f:`SUM(J${firstRow}:J${r})`} as unknown as number:"",m.remarks||""]);
+           ipcMeasRows.push([mi===0?ci+1:"",mi===0?item.desc:"",mi===0?item.unit:"",m.description+(m.rebar?` (Ø${m.dia||12}mm × ${m.bars||0} bars × ${m.cutLength||0} m)`:""),m.rebar?"":((Number(m.no)||0)===0?"":m.no),m.rebar?"":((Number(m.length)||0)===0?"":m.length),m.rebar?"":((Number(m.breadth)||0)===0?"":m.breadth),m.rebar?"":((Number(m.height)||0)===0?"":m.height),isDed?"Yes":"",{f:signedQty} as unknown as number,mi===subRows.length-1?{f:`SUM(J${firstRow}:J${r})`} as unknown as number:"",m.remarks||""]);
            ipcMeasRowIdx+=1;
          });
          ipcThisQtyCell[`${bi}:${item.rowId}`]=`K${ipcMeasRowIdx-1}`;

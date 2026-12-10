@@ -361,7 +361,9 @@ export const rowQty = (r: MeasureRow): number => {
   const B = Number(r.breadth) || 0;
   const H = Number(r.height) || 0;
   if (L === 0 && B === 0 && H === 0) return 0;
-  const q = (Number(r.no) || 0) * (L || 1) * (B || 1) * (H || 1);
+  // Blank/0 dimensions count as 1 (Sqm = L×B, Rm = L, Cum = L×B×H) and a
+  // blank No. also counts as 1 — so clearing No. never zeroes the row.
+  const q = (Number(r.no) || 1) * (L || 1) * (B || 1) * (H || 1);
   return r.deduction ? -q : q;
 };
 
@@ -464,6 +466,17 @@ export const formatCellValue = (n: number): string => {
   if (!Number.isFinite(n)) return "0";
   const r = Math.round(n * 10000) / 10000;
   return String(r);
+};
+
+/**
+ * Excel-like display for a No/L/B/H cell: a blank (0/unset) value renders as
+ * "" (shown with a light placeholder) instead of a forced "0" users must
+ * backspace over. The stored value stays numeric (0) — rowQty treats blank
+ * dimensions and a blank No. as 1 whenever any dimension is entered.
+ */
+export const formatCellValueBlank = (n: number): string => {
+  const v = Number(n) || 0;
+  return v === 0 ? "" : formatCellValue(v);
 };
 
 /* ------------------------------------------------------------------ */
