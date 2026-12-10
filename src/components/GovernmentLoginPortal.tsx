@@ -1,0 +1,505 @@
+import {
+  Building2,
+  Briefcase,
+  CircleAlert,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Loader2,
+  Lock,
+  LogIn,
+  Mail,
+  ShieldCheck,
+  UserPlus,
+  UserRound,
+} from "lucide-react";
+import { LanguageToggle } from "@/components/LanguageToggle";
+import type { Language } from "@/lib/translations";
+import type { LetterheadSettings } from "@/lib/letterhead";
+import type { Dispatch, SetStateAction } from "react";
+
+/* ------------------------------------------------------------------ */
+/* Government Portal Login & Sign Up Screen                            */
+/*                                                                     */
+/* Full-screen entry gate rendered whenever the user is logged out     */
+/* (`!authLoading && !user`). The Project Portfolio Dashboard only     */
+/* opens after successful Supabase authentication (and the profile's   */
+/* `is_active === true` check in Index.tsx).                           */
+/* ------------------------------------------------------------------ */
+
+export type AuthTab = "login" | "signup";
+export type ResetMode = "login" | "forgot" | "setnew";
+
+export type LoginPortalProps = {
+  language: Language;
+  setLanguage: Dispatch<SetStateAction<Language>>;
+  letterhead?: LetterheadSettings | null;
+  authTab: AuthTab;
+  setAuthTab: (tab: AuthTab) => void;
+  resetMode: ResetMode;
+  setResetMode: (mode: ResetMode) => void;
+  loginId: string;
+  setLoginId: (v: string) => void;
+  loginPassword: string;
+  setLoginPassword: (v: string) => void;
+  showPassword: boolean;
+  setShowPassword: (v: boolean | ((prev: boolean) => boolean)) => void;
+  loginError: string;
+  loginBusy: boolean;
+  onSubmitLogin: () => void;
+  onForgotPassword: () => void;
+  signupForm: { fullName: string; designation: string; email: string; password: string };
+  setSignupForm: (form: { fullName: string; designation: string; email: string; password: string }) => void;
+  signupError: string;
+  signupMsg: string;
+  signupBusy: boolean;
+  onSubmitSignup: () => void;
+  resetBusy: boolean;
+  resetMsg: string;
+  resetError: string;
+  newPassword: string;
+  setNewPassword: (v: string) => void;
+  confirmPassword: string;
+  setConfirmPassword: (v: string) => void;
+  onSetNewPassword: () => void;
+  isSupabaseConfigured: boolean;
+};
+
+/** Centered loading screen shown while the initial session hydrates. */
+export function PortalLoadingScreen() {
+  return (
+    <div className="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+      <div className="flex flex-col items-center gap-4 text-center" role="status" aria-busy="true">
+        <Loader2 size={44} className="animate-spin text-teal-800" aria-hidden />
+        <p className="text-base font-semibold text-slate-800">प्रणाली खुल्दैछ... / Loading Portal...</p>
+        <p className="text-sm text-slate-500">सत्र जाँच हुँदैछ — कृपया पर्खनुहोस् (Checking your session…)</p>
+      </div>
+    </div>
+  );
+}
+
+const inputWrap =
+  "flex items-center gap-2.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 shadow-sm transition focus-within:border-teal-700 focus-within:ring-2 focus-within:ring-teal-700/20";
+const inputCls =
+  "w-full bg-transparent text-[15px] text-slate-900 placeholder:text-slate-400 outline-none";
+const labelCls = "block text-sm font-semibold text-slate-800";
+const fieldCls = "flex flex-col gap-1.5";
+const primaryBtn =
+  "inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-800 px-5 py-3 text-[15px] font-bold text-white shadow-sm transition hover:bg-teal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60";
+const errorCls =
+  "flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-800";
+
+export default function GovernmentLoginPortal(props: LoginPortalProps) {
+  const {
+    language,
+    setLanguage,
+    letterhead,
+    authTab,
+    setAuthTab,
+    resetMode,
+    setResetMode,
+    loginId,
+    setLoginId,
+    loginPassword,
+    setLoginPassword,
+    showPassword,
+    setShowPassword,
+    loginError,
+    loginBusy,
+    onSubmitLogin,
+    onForgotPassword,
+    signupForm,
+    setSignupForm,
+    signupError,
+    signupMsg,
+    signupBusy,
+    onSubmitSignup,
+    resetBusy,
+    resetMsg,
+    resetError,
+    newPassword,
+    setNewPassword,
+    confirmPassword,
+    setConfirmPassword,
+    onSetNewPassword,
+    isSupabaseConfigured,
+  } = props;
+
+  const lh = letterhead;
+  const emblemSrc = lh?.leftLogo || lh?.rightLogo || "";
+  const officeLine1 = lh?.line1?.trim() || "";
+  const officeLine2 = lh?.line2?.trim() || "";
+
+  const switchTab = (tab: AuthTab) => {
+    setAuthTab(tab);
+    setResetMode("login");
+  };
+
+  const eyeBtn = (
+    <button
+      type="button"
+      className="shrink-0 rounded-md p-1 text-slate-500 transition hover:text-slate-800"
+      onClick={() => setShowPassword((v) => !v)}
+      title={showPassword ? "Password लुकाउनुहोस् (Hide password)" : "Password देखाउनुहोस् (Show password)"}
+      aria-label={showPassword ? "Hide password" : "Show password"}
+    >
+      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+    </button>
+  );
+
+  return (
+    <div className="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+      <main className="app-shell w-full max-w-md">
+        <div className="relative overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-900/5">
+          {/* Language toggle — top-right corner of the card */}
+          <div className="absolute right-4 top-4 z-10">
+            <LanguageToggle language={language} setLanguage={setLanguage} />
+          </div>
+
+          {/* Portal branding header */}
+          <div className="flex flex-col items-center px-6 pb-2 pt-8 text-center sm:px-8">
+            {emblemSrc ? (
+              <img src={emblemSrc} alt="" className="mb-3 h-16 w-auto max-w-[120px] object-contain" />
+            ) : (
+              <span className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-teal-800 text-white shadow-sm">
+                <Building2 size={32} aria-hidden />
+              </span>
+            )}
+            <h1 className="text-xl font-extrabold leading-snug text-slate-900 sm:text-[22px]">
+              योजना तथा लागत अनुमान व्यवस्थापन प्रणाली
+            </h1>
+            <p className="mt-1 text-sm font-semibold text-slate-600">
+              Project &amp; Cost Estimate Management Portal
+            </p>
+            {(officeLine1 || officeLine2) && (
+              <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                {officeLine1}
+                {officeLine1 && officeLine2 ? <br /> : null}
+                {officeLine2}
+              </p>
+            )}
+          </div>
+
+          <div className="px-6 pb-6 pt-4 sm:px-8 sm:pb-8">
+            {resetMode === "setnew" ? (
+              /* ---- Set new password (recovery link) ---- */
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onSetNewPassword();
+                }}
+                className="flex flex-col gap-4"
+              >
+                <div className="text-center">
+                  <h2 className="text-lg font-bold text-slate-900">नयाँ पासवर्ड सेट गर्नुहोस् (Set New Password)</h2>
+                  <p className="mt-1 text-sm text-slate-500">नयाँ Password राख्नुहोस्। (Enter your new password.)</p>
+                </div>
+                <label className={fieldCls}>
+                  <span className={labelCls}>New Password (नयाँ पासवर्ड)</span>
+                  <span className={inputWrap}>
+                    <KeyRound size={17} className="shrink-0 text-slate-400" />
+                    <input
+                      autoFocus
+                      type={showPassword ? "text" : "password"}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="••••••••"
+                      autoComplete="new-password"
+                      className={inputCls}
+                    />
+                    {eyeBtn}
+                  </span>
+                </label>
+                <label className={fieldCls}>
+                  <span className={labelCls}>Confirm Password (पासवर्ड पुष्टि)</span>
+                  <span className={inputWrap}>
+                    <KeyRound size={17} className="shrink-0 text-slate-400" />
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="••••••••"
+                      autoComplete="new-password"
+                      className={inputCls}
+                    />
+                  </span>
+                </label>
+                {resetError && (
+                  <p className={errorCls} role="alert">
+                    <CircleAlert size={16} className="mt-0.5 shrink-0" />
+                    <span>{resetError}</span>
+                  </p>
+                )}
+                <button type="submit" className={primaryBtn} disabled={resetBusy}>
+                  {resetBusy ? <Loader2 size={17} className="animate-spin" /> : <KeyRound size={17} />}
+                  {resetBusy ? "सेभ हुँदैछ… (Saving…)" : "Set New Password"}
+                </button>
+              </form>
+            ) : (
+              <>
+                {/* ---- Two clean tabs ---- */}
+                <div
+                  className="mb-5 grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1"
+                  role="tablist"
+                  aria-label="Login or Sign Up"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={authTab === "login"}
+                    className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold transition ${
+                      authTab === "login"
+                        ? "bg-white text-teal-900 shadow-sm"
+                        : "text-slate-500 hover:text-slate-800"
+                    }`}
+                    onClick={() => switchTab("login")}
+                  >
+                    <LogIn size={16} /> लगइन (Sign In)
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={authTab === "signup"}
+                    className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold transition ${
+                      authTab === "signup"
+                        ? "bg-white text-teal-900 shadow-sm"
+                        : "text-slate-500 hover:text-slate-800"
+                    }`}
+                    onClick={() => switchTab("signup")}
+                  >
+                    <UserPlus size={16} /> नयाँ कर्मचारी दर्ता (Sign Up)
+                  </button>
+                </div>
+
+                {authTab === "signup" ? (
+                  /* ---- Sign Up tab ---- */
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onSubmitSignup();
+                    }}
+                    className="flex flex-col gap-4"
+                  >
+                    <label className={fieldCls}>
+                      <span className={labelCls}>Full Name (पूरा नाम)</span>
+                      <span className={inputWrap}>
+                        <UserRound size={17} className="shrink-0 text-slate-400" />
+                        <input
+                          autoFocus
+                          value={signupForm.fullName}
+                          onChange={(e) => setSignupForm({ ...signupForm, fullName: e.target.value })}
+                          placeholder="e.g. Er. Ram Bahadur Thapa"
+                          autoComplete="name"
+                          className={inputCls}
+                        />
+                      </span>
+                    </label>
+                    <label className={fieldCls}>
+                      <span className={labelCls}>Designation (पद)</span>
+                      <span className={inputWrap}>
+                        <Briefcase size={17} className="shrink-0 text-slate-400" />
+                        <input
+                          value={signupForm.designation}
+                          onChange={(e) => setSignupForm({ ...signupForm, designation: e.target.value })}
+                          placeholder="e.g. Sub-Engineer / Computer Operator"
+                          autoComplete="organization-title"
+                          className={inputCls}
+                        />
+                      </span>
+                    </label>
+                    <label className={fieldCls}>
+                      <span className={labelCls}>Email (इमेल)</span>
+                      <span className={inputWrap}>
+                        <Mail size={17} className="shrink-0 text-slate-400" />
+                        <input
+                          value={signupForm.email}
+                          onChange={(e) => setSignupForm({ ...signupForm, email: e.target.value })}
+                          placeholder="you@gmail.com"
+                          autoComplete="email"
+                          inputMode="email"
+                          className={inputCls}
+                        />
+                      </span>
+                    </label>
+                    <label className={fieldCls}>
+                      <span className={labelCls}>Password (पासवर्ड)</span>
+                      <span className={inputWrap}>
+                        <KeyRound size={17} className="shrink-0 text-slate-400" />
+                        <input
+                          type={showPassword ? "text" : "password"}
+                          value={signupForm.password}
+                          onChange={(e) => setSignupForm({ ...signupForm, password: e.target.value })}
+                          placeholder="•••••••• (min. 6 characters)"
+                          autoComplete="new-password"
+                          className={inputCls}
+                        />
+                        {eyeBtn}
+                      </span>
+                    </label>
+                    <p className="text-xs leading-relaxed text-slate-500">
+                      नयाँ दर्ता स्वतः <b className="text-slate-700">Sub-Engineer / Operator (sub_engineer)</b> का रूपमा
+                      हुन्छ। Engineer (Admin) ले पछि भूमिका परिवर्तन गर्न सक्नुहुन्छ। (New accounts always start as
+                      Sub-Engineer / Operator — the Engineer Admin can change roles later.)
+                    </p>
+                    {signupError && (
+                      <p className={errorCls} role="alert">
+                        <CircleAlert size={16} className="mt-0.5 shrink-0" />
+                        <span>{signupError}</span>
+                      </p>
+                    )}
+                    {signupMsg && (
+                      <div
+                        className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-sm font-medium text-emerald-900"
+                        role="status"
+                      >
+                        <Mail size={17} className="mt-0.5 shrink-0" />
+                        <span>{signupMsg}</span>
+                      </div>
+                    )}
+                    <button type="submit" className={primaryBtn} disabled={signupBusy}>
+                      {signupBusy ? <Loader2 size={17} className="animate-spin" /> : <UserPlus size={17} />}
+                      {signupBusy ? "दर्ता हुँदैछ… (Signing up…)" : "नयाँ कर्मचारी दर्ता (Sign Up)"}
+                    </button>
+                  </form>
+                ) : (
+                  /* ---- Sign In tab ---- */
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (resetMode === "forgot") onForgotPassword();
+                      else onSubmitLogin();
+                    }}
+                    className="flex flex-col gap-4"
+                  >
+                    <label className={fieldCls}>
+                      <span className={labelCls}>Email (इमेल)</span>
+                      <span className={inputWrap}>
+                        <UserRound size={17} className="shrink-0 text-slate-400" />
+                        <input
+                          autoFocus
+                          value={loginId}
+                          onChange={(e) => setLoginId(e.target.value)}
+                          placeholder="you@golanjor.gov.np"
+                          autoComplete="username"
+                          inputMode="email"
+                          className={inputCls}
+                        />
+                      </span>
+                    </label>
+
+                    {resetMode === "login" && (
+                      <>
+                        <label className={fieldCls}>
+                          <span className={labelCls}>Password (पासवर्ड)</span>
+                          <span className={inputWrap}>
+                            <KeyRound size={17} className="shrink-0 text-slate-400" />
+                            <input
+                              type={showPassword ? "text" : "password"}
+                              value={loginPassword}
+                              onChange={(e) => setLoginPassword(e.target.value)}
+                              placeholder="••••••••"
+                              autoComplete="current-password"
+                              className={inputCls}
+                            />
+                            {eyeBtn}
+                          </span>
+                        </label>
+                        <div className="flex justify-end">
+                          <button
+                            type="button"
+                            className="text-sm font-semibold text-teal-800 underline-offset-2 transition hover:text-teal-900 hover:underline"
+                            onClick={() => setResetMode("forgot")}
+                          >
+                            पासवर्ड बिर्सनुभयो? (Forgot Password)
+                          </button>
+                        </div>
+                      </>
+                    )}
+
+                    {resetMode === "forgot" && (
+                      <p className="text-sm leading-relaxed text-slate-500">
+                        Email लेखेर <b className="text-slate-700">Send Reset Link</b> थिच्नुहोस् — Supabase बाट reset
+                        link आउँछ। (Enter your email and tap Send Reset Link — Supabase will email you a reset link.)
+                      </p>
+                    )}
+
+                    {loginError && (
+                      <p className={errorCls} role="alert">
+                        <CircleAlert size={16} className="mt-0.5 shrink-0" />
+                        <span>{loginError}</span>
+                      </p>
+                    )}
+                    {resetError && (
+                      <p className={errorCls} role="alert">
+                        <CircleAlert size={16} className="mt-0.5 shrink-0" />
+                        <span>{resetError}</span>
+                      </p>
+                    )}
+                    {resetMsg && (
+                      <p
+                        className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-medium text-emerald-900"
+                        role="status"
+                      >
+                        <Mail size={16} className="mt-0.5 shrink-0" />
+                        <span>{resetMsg}</span>
+                      </p>
+                    )}
+                    {signupMsg && (
+                      <div
+                        className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-sm font-medium text-emerald-900"
+                        role="status"
+                      >
+                        <Mail size={17} className="mt-0.5 shrink-0" />
+                        <span>{signupMsg}</span>
+                      </div>
+                    )}
+
+                    {!isSupabaseConfigured && (
+                      <p className={errorCls} role="alert">
+                        <CircleAlert size={16} className="mt-0.5 shrink-0" />
+                        <span>
+                          Supabase कन्फिगर गरिएको छैन — .env मा VITE_SUPABASE_URL र VITE_SUPABASE_ANON_KEY राख्नुहोस्।
+                          (Supabase is not configured.)
+                        </span>
+                      </p>
+                    )}
+
+                    {resetMode === "forgot" ? (
+                      <div className="flex flex-col gap-2.5">
+                        <button type="submit" className={primaryBtn} disabled={resetBusy}>
+                          {resetBusy ? <Loader2 size={17} className="animate-spin" /> : <Mail size={17} />}
+                          {resetBusy ? "पठाउँदैछ… (Sending…)" : "Send Reset Link"}
+                        </button>
+                        <button
+                          type="button"
+                          className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-[15px] font-bold text-slate-700 transition hover:bg-slate-50"
+                          onClick={() => setResetMode("login")}
+                        >
+                          ← Back to Login
+                        </button>
+                      </div>
+                    ) : (
+                      <button type="submit" className={primaryBtn} disabled={loginBusy}>
+                        {loginBusy ? <Loader2 size={17} className="animate-spin" /> : <Lock size={17} />}
+                        {loginBusy ? "लगइन हुँदैछ… / Signing in…" : "लगइन गर्नुहोस् (Sign In)"}
+                      </button>
+                    )}
+                  </form>
+                )}
+              </>
+            )}
+
+            {/* Security note */}
+            <p className="mt-6 flex items-center justify-center gap-1.5 border-t border-slate-100 pt-4 text-center text-xs font-medium text-slate-500">
+              <ShieldCheck size={14} className="shrink-0 text-teal-800" />
+              प्राविधिक तथा प्रशासनिक कर्मचारीहरूका लागि मात्र (Authorized Technical &amp; Administrative Staff Only)
+            </p>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

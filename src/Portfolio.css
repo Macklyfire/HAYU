@@ -196,6 +196,24 @@
 .gov-open-btn{background:#1e3a5f!important;border-color:#1e3a5f!important;color:#fff!important}
 .gov-open-btn:hover{background:#162c49!important}
 
+/* ---------- Landing modals: formal register style ---------- */
+.gov-modal{border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 18px 44px rgba(15,23,42,.22)}
+.gov-modal-head{border-bottom:2px solid #1e3a5f;padding-bottom:12px;margin-bottom:14px}
+.gov-modal-head h3{font-size:18px;font-weight:800;color:#1e293b}
+.gov-modal-head p{font-size:13px;color:#64748b}
+.gov-eyebrow{font-size:11px;font-weight:800;letter-spacing:.08em;color:#1e3a5f;text-transform:none}
+.gov-modal .field span{font-size:13px;font-weight:700;color:#334155;letter-spacing:0;text-transform:none}
+.gov-modal .field input,.gov-modal .field select{border:1px solid #cbd5e1;border-radius:6px;font-size:13.5px;height:40px}
+.gov-modal .field input:focus,.gov-modal .field select:focus{border-color:#1e3a5f;outline:2px solid rgba(30,58,95,.18);outline-offset:0}
+.gov-modal .new-project-mode-btn{border:1px solid #cbd5e1;border-radius:6px;background:#fff}
+.gov-modal .new-project-mode-btn.active-uc{border-color:#1e3a5f;background:#eff6ff}
+.gov-modal .new-project-mode-btn.active-contract{border-color:#b45309;background:#fffbeb}
+.gov-modal .btn-primary{background:#1e3a5f;border-color:#1e3a5f}
+.gov-modal .btn-primary:hover{background:#162c49}
+.gov-modal .report-table thead th{background:#1e293b;color:#fff;font-size:13px;font-weight:700;letter-spacing:0;text-transform:none;border:1px solid #334155}
+.gov-modal .report-table tbody td{border:1px solid #e2e8f0;font-size:13.5px;color:#1e293b}
+.gov-modal .report-table tbody tr:nth-child(even){background:#f8fafc}
+
 /* ---------- Print: landing prints as a clean A4 list ---------- */
 @media print{
   .sticky-top-shell,.sticky-budget-row,.pf-budget-compact,.tabs{position:static!important;top:auto!important}

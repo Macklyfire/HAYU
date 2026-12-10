@@ -900,10 +900,10 @@ export function ProjectPortfolio({
       {/* ---------- Add Project modal ---------- */}
       {addOpen && (
         <div className="modal-backdrop print:hidden" onClick={() => setAddOpen(false)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-head">
+          <div className="modal gov-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head gov-modal-head">
               <div>
-                <span className="section-eyebrow">NEW PROJECT</span>
+                <span className="section-eyebrow gov-eyebrow">{L("नयाँ योजना दर्ता", "New Project Registration")}</span>
                 <h3>{L("+ नयाँ योजना थप्नुहोस्", "+ Add New Project")}</h3>
                 <p>{L("योजनाको विवरण भर्नुहोस् — खाली लागत अनुमान कार्यक्षेत्र तयार हुनेछ।", "Enter the project details — a blank estimate workspace will be created.")}</p>
               </div>
@@ -948,7 +948,7 @@ export function ProjectPortfolio({
               </button>
             </div>
             <div className="modal-actions">
-              <button type="button" className="btn btn-outline" onClick={() => setAddOpen(false)}>रद्द गर्नुहोस् (Cancel)</button>
+              <button type="button" className="btn btn-outline" onClick={() => setAddOpen(false)}>{L("रद्द गर्नुहोस्", "Cancel")}</button>
               <button type="button" className="btn btn-primary" onClick={submitAdd}><Plus size={15} /> योजना थप्नुहोस् (Add Project)</button>
             </div>
           </div>
@@ -958,10 +958,10 @@ export function ProjectPortfolio({
       {/* ---------- Edit Project modal ---------- */}
       {editTarget && (
         <div className="modal-backdrop print:hidden" onClick={() => setEditTarget(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-head">
+          <div className="modal gov-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head gov-modal-head">
               <div>
-                <span className="section-eyebrow">EDIT PROJECT</span>
+                <span className="section-eyebrow gov-eyebrow">{L("योजना विवरण सम्पादन", "Edit Project Details")}</span>
                 <h3>{L("योजना सम्पादन", "Edit Project")}</h3>
                 <p>{L("योजनाको विवरण र विनियोजित बजेट अद्यावधिक गर्नुहोस्।", "Update the project details and allocated budget.")}</p>
               </div>
@@ -1006,7 +1006,7 @@ export function ProjectPortfolio({
               </button>
             </div>
             <div className="modal-actions">
-              <button type="button" className="btn btn-outline" onClick={() => setEditTarget(null)}>रद्द गर्नुहोस् (Cancel)</button>
+              <button type="button" className="btn btn-outline" onClick={() => setEditTarget(null)}>{L("रद्द गर्नुहोस्", "Cancel")}</button>
               <button type="button" className="btn btn-primary" onClick={submitEdit}><Check size={15} /> अद्यावधिक गर्नुहोस् (Update Project)</button>
             </div>
           </div>
@@ -1016,12 +1016,12 @@ export function ProjectPortfolio({
       {/* ---------- Excel import preview modal ---------- */}
       {importOpen && (
         <div className="modal-backdrop print:hidden" onClick={() => setImportOpen(false)}>
-          <div className="modal pf-import-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-head">
+          <div className="modal pf-import-modal gov-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head gov-modal-head">
               <div>
-                <span className="section-eyebrow">EXCEL IMPORT PREVIEW</span>
-                <h3>योजना सूची पूर्वावलोकन (Project List Preview)</h3>
-                <p>{importFileName} — आयात गर्नु अघि विवरण जाँच गर्नुहोस्।</p>
+                <span className="section-eyebrow gov-eyebrow">{L("Excel आयात पूर्वावलोकन", "Excel Import Preview")}</span>
+                <h3>{L("योजना सूची पूर्वावलोकन", "Project List Preview")}</h3>
+                <p>{importFileName} — {L("आयात गर्नु अघि विवरण जाँच गर्नुहोस्।", "Please verify the details before importing.")}</p>
               </div>
               <button type="button" className="icon-btn" onClick={() => setImportOpen(false)}><X size={18} /></button>
             </div>
@@ -1079,15 +1079,15 @@ export function ProjectPortfolio({
                     </tr>
                   ))}
                   {!importRows.length && (
-                    <tr><td colSpan={7} className="muted-cell">No project rows found in this file.</td></tr>
+                    <tr><td colSpan={7} className="muted-cell">{L("यस फाइलमा कुनै योजना पङ्क्ति भेटिएन।", "No project rows found in this file.")}</td></tr>
                   )}
                 </tbody>
               </table>
             </div>
             <div className="upload-footer">
-              <span>{importRows.filter((r) => r.selected).length} योजना आयात गर्न तयार (projects ready to import)</span>
-              <button type="button" className="btn btn-primary" onClick={confirmImport}>
-                <Check size={15} /> सबै आयात गर्नुहोस् (Import All)
+              <span>{importRows.filter((r) => r.selected).length} {L("योजना आयात गर्न तयार", "projects ready to import")}</span>
+              <button type="button" className="btn btn-primary gov-btn-primary" onClick={confirmImport}>
+                <Check size={15} /> {L("सबै आयात गर्नुहोस्", "Import All")}
               </button>
             </div>
           </div>

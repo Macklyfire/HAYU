@@ -180,7 +180,134 @@ export type AocSettings = {
   publicContributionPct: number;
 };
 
-export const DEFAULT_AOC: AocSettings = { contingencyPct: 0, provisionalSum: 0, provisionalNote: "", publicContributionPct: 10 };
+export const DEFAULT_AOC: AocSettings = { contingencyPct: 4, provisionalSum: 0, provisionalNote: "", publicContributionPct: 10 };
+
+/* ------------------------------------------------------------------ */
+/* Project Detail (Tab 1 — योजना विवरण)                                */
+/* ------------------------------------------------------------------ */
+
+/** Editable project-detail fields shown in Tab 1 (Project Detail). */
+export type ProjectDetail = {
+  /** Budget head & expense code (बजेट शीर्षक र खर्च कोड), e.g. "31112 — Building Construction". */
+  budgetHead: string;
+  /** Tole / settlement name (टोल/बस्ती). */
+  tole: string;
+  /** User Committee / Contractor name (उपभोक्ता समिति / निर्माण व्यवसायीको नाम). */
+  committeeOrContractor: string;
+  /** Agreement date (सम्झौता मिति), DD/MM/YYYY free text. */
+  agreementDate: string;
+  /** Start date (सुरु मिति), DD/MM/YYYY free text. */
+  startDate: string;
+  /** Completion date (सम्पन्न मिति), DD/MM/YYYY free text. */
+  completionDate: string;
+  /** Project scope / work description (कार्य विवरण). */
+  scope: string;
+  /** Progress photos as Base64 data URLs ("" = none). */
+  photos: { pre: string; mid: string; final: string };
+};
+
+export const DEFAULT_PROJECT_DETAIL: ProjectDetail = {
+  budgetHead: "",
+  tole: "",
+  committeeOrContractor: "",
+  agreementDate: "",
+  startDate: "",
+  completionDate: "",
+  scope: "",
+  photos: { pre: "", mid: "", final: "" },
+};
+
+/** Coerce any persisted/cloud payload into a safe ProjectDetail. */
+export const normalizeProjectDetail = (v: unknown): ProjectDetail => {
+  const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
+  const ph = o.photos && typeof o.photos === "object" ? (o.photos as Record<string, unknown>) : {};
+  const str = (x: unknown): string => (typeof x === "string" ? x : "");
+  return {
+    budgetHead: str(o.budgetHead),
+    tole: str(o.tole),
+    committeeOrContractor: str(o.committeeOrContractor),
+    agreementDate: str(o.agreementDate),
+    startDate: str(o.startDate),
+    completionDate: str(o.completionDate),
+    scope: str(o.scope),
+    photos: { pre: str(ph.pre), mid: str(ph.mid), final: str(ph.final) },
+  };
+};
+
+/** Clamp a contingency percentage to a sane 0–20% band. */
+export const clampContingencyPct = (pct: number): number => {
+  const n = Number.isFinite(pct) ? pct : 4;
+  return Math.min(20, Math.max(0, n));
+};
+
+/* ------------------------------------------------------------------ */
+/* Summary of Cost (लागत सारांश) — Grant vs Public Participation split */
+/* ------------------------------------------------------------------ */
+
+export type SummaryOfCost = {
+  /** Total Direct Estimate Cost (Sub-Total) (NRs.). */
+  directSubtotal: number;
+  /** Contingency % applied (editable, e.g. 4%). */
+  contingencyPct: number;
+  /** Contingency amount (NRs.) — from the AOC engine (on Direct + T&P + Overhead). */
+  contingencyAmount: number;
+  /** Total Project Abstract of Cost (100.00%) (NRs.). */
+  totalProjectCost: number;
+  /** Allocated Budget (विनियोजित बजेट) effectively used (NRs.). */
+  allocatedBudget: number;
+  /** Net Rural Municipality Grant (गाउँपालिका अनुदान) = Allocated − Contingency (NRs.). */
+  netGrant: number;
+  /** Net Grant share of Total Project Cost (%). */
+  netGrantPct: number;
+  /** Public Participation / UCP (जनसहभागिता) = Total − Net Grant (NRs.). */
+  publicParticipation: number;
+  /** Public Participation share of Total Project Cost (%) — shown live in the sticky ribbon. */
+  publicParticipationPct: number;
+};
+
+/**
+ * Official Summary of Cost funding split.
+ * - Total Project Cost = AOC grand total (Direct + T&P + Overhead + Contingency + PS + VAT).
+ * - Allocated Budget = project allocated budget when set, otherwise the Total Project Cost.
+ * - User Committee: Net Grant = Allocated − Contingency; Public = Total − Net Grant.
+ * - Contract (ठेक्का): the municipality bears the full cost — Net Grant = Total, Public = 0.
+ */
+export const computeSummaryOfCost = (args: {
+  direct: number;
+  contingencyAmount: number;
+  contingencyPct: number;
+  totalProjectCost: number;
+  allocatedBudget: number;
+  executionMode?: ExecutionMode;
+}): SummaryOfCost => {
+  const directSubtotal = Number.isFinite(args.direct) ? args.direct : 0;
+  const contingencyPct = clampContingencyPct(args.contingencyPct);
+  const contingencyAmount = Number.isFinite(args.contingencyAmount) ? args.contingencyAmount : 0;
+  const totalProjectCost = Number.isFinite(args.totalProjectCost) ? args.totalProjectCost : 0;
+  const rawAllocated = Number.isFinite(args.allocatedBudget) ? args.allocatedBudget : 0;
+  const allocatedBudget = rawAllocated > 0 ? rawAllocated : totalProjectCost;
+  let netGrant: number;
+  let publicParticipation: number;
+  if (args.executionMode === "contract") {
+    netGrant = totalProjectCost;
+    publicParticipation = 0;
+  } else {
+    netGrant = Math.max(0, allocatedBudget - contingencyAmount);
+    publicParticipation = Math.max(0, totalProjectCost - netGrant);
+  }
+  const pctOf = (n: number): number => (totalProjectCost > 0 ? (n / totalProjectCost) * 100 : 0);
+  return {
+    directSubtotal,
+    contingencyPct,
+    contingencyAmount,
+    totalProjectCost,
+    allocatedBudget,
+    netGrant,
+    netGrantPct: pctOf(netGrant),
+    publicParticipation,
+    publicParticipationPct: pctOf(publicParticipation),
+  };
+};
 
 /* ------------------------------------------------------------------ */
 /* Execution Mode (कार्यान्वयन विधि) — User Committee vs Contract       */

@@ -1,5 +1,5 @@
-import { FileSpreadsheet, Users } from "lucide-react";
-import { type AocSettings, type AocTotals, AOC_HEADS, type ExecutionMode, EXECUTION_MODE_LABELS, clampPublicContributionPct } from "@/lib/estimate";
+import { FileSpreadsheet, Package, Printer, Users } from "lucide-react";
+import { type AocSettings, type AocTotals, type SummaryOfCost, AOC_HEADS, type ExecutionMode, EXECUTION_MODE_LABELS, clampPublicContributionPct } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import { EstimateSignatureBlock, WorkflowStamp } from "@/components/SignatureBlocks";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
@@ -27,6 +27,12 @@ type Props = {
   };
   /** Official print letterhead (आधिकारिक लेटरप्याड) — shown at the top of the A4 printout. */
   letterhead?: LetterheadSettings | null;
+  /** Summary of Cost funding split (Grant vs Public Participation) — rendered bottom-right. */
+  summaryOfCost?: SummaryOfCost;
+  /** Jump to the Resource Breakdown (सामग्री परिमाण) module. */
+  onGenerateMaterialEstimate?: () => void;
+  /** Print this report (सिंगल / फुल प्रिन्ट). */
+  onPrintReport?: () => void;
 };
 
 const num = (v: string): number => {
@@ -48,6 +54,9 @@ export default function AbstractOfCost({
   workflow,
   signatures,
   letterhead,
+  summaryOfCost,
+  onGenerateMaterialEstimate,
+  onPrintReport,
 }: Props) {
   const money = (n: number) => formatMoney(n, precision);
   const pct = (n: number) => `${formatNum(n, 2)}%`;

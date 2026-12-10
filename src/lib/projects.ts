@@ -11,6 +11,9 @@ import {
   type CompletionSettings,
   type FinalBillSettings,
   type ExecutionMode,
+  type ProjectDetail,
+  DEFAULT_PROJECT_DETAIL,
+  normalizeProjectDetail,
 } from "@/lib/estimate";
 import type { Precision } from "@/lib/format";
 import {
@@ -84,6 +87,8 @@ export type State = {
   executionMode: ExecutionMode;
   /** Approval workflow (Sub-Engineer -> Engineer -> CAO). Optional for legacy saves. */
   workflow?: WorkflowState;
+  /** Tab 1 project-detail fields (budget head, dates, scope, photos). Optional for legacy saves. */
+  detail?: ProjectDetail;
   /** Total number of wards (कुल वडा संख्या) — Admin-configurable, 1–35. Optional for legacy saves. */
   totalWards?: number;
   projects: Array<{ id: string; name: string; location: string; year: string; executionMode: ExecutionMode }>;
@@ -128,6 +133,8 @@ export type WorkspaceState = {
   executionMode: State["executionMode"];
   /** Approval workflow state for this project (Draft -> Submitted -> Checked -> Approved). */
   workflow: WorkflowState;
+  /** Tab 1 project-detail fields (budget head, dates, scope, photos). */
+  detail: ProjectDetail;
 };
 
 export type ProjectStatus = "Not Started" | "Estimate Ready" | "Ongoing (IPC)" | "Completed";
@@ -181,6 +188,7 @@ export const WORKSPACE_KEYS: (keyof State)[] = [
   "quotedRates",
   "executionMode",
   "workflow",
+  "detail",
 ];
 
 /* ------------------------------------------------------------------ */
@@ -250,6 +258,7 @@ export const splitState = (s: State): { globalData: GlobalData; workspaceState: 
     quotedRates: s.quotedRates,
     executionMode: s.executionMode,
     workflow: normalizeWorkflow(s.workflow),
+    detail: normalizeProjectDetail(s.detail),
   };
   return { globalData, workspaceState };
 };
@@ -257,6 +266,7 @@ export const splitState = (s: State): { globalData: GlobalData; workspaceState: 
 /** Reassemble the full State the workspace engine expects. */
 export const mergeState = (g: GlobalData, w: WorkspaceState): State => ({
   ...w,
+  detail: normalizeProjectDetail(w.detail),
   rates: g.rates,
   customRates: g.customRates,
   removedRateKeys: g.removedRateKeys,
@@ -286,6 +296,7 @@ export const emptyWorkspace = (base: State, meta: { name: string; location: stri
   quotedRates: {},
   executionMode: base.executionMode,
   workflow: { ...DEFAULT_WORKFLOW },
+  detail: { ...DEFAULT_PROJECT_DETAIL, photos: { ...DEFAULT_PROJECT_DETAIL.photos } },
 });
 
 /* ------------------------------------------------------------------ */

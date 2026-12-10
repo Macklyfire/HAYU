@@ -1,0 +1,211 @@
+/* ===== Nepal Municipal 6-Step Project Workspace =====
+   Sticky project ribbon, sequential step tabs, Project Detail form,
+   and the Summary of Cost (Grant vs Public Participation) box. */
+
+/* ---------- Sticky project ribbon ---------- */
+.project-ribbon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  background: var(--paper, #fff);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  box-shadow: 0 8px 24px rgba(23, 107, 99, 0.08);
+}
+.project-ribbon-back { white-space: nowrap; }
+.project-ribbon-title { display: flex; flex-direction: column; min-width: 0; }
+.project-ribbon-title b {
+  font-size: 16px;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 340px;
+}
+.project-ribbon-title small { font-size: 11px; color: var(--muted); font-weight: 600; }
+.project-ribbon-mode { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.project-ribbon-stats { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-left: auto; }
+.project-ribbon-stat { display: flex; flex-direction: column; }
+.project-ribbon-stat small { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.project-ribbon-stat b { font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.project-ribbon-ucp b { color: var(--teal-dark, #176b63); }
+
+/* ---------- 6-step tab bar ---------- */
+.step-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.step-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  padding: 9px 16px;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+.step-tab:hover { border-color: var(--teal); }
+.step-tab.active {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #fff;
+  box-shadow: 0 0 0 2px rgba(23, 107, 99, 0.18);
+}
+.step-tab em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(23, 107, 99, 0.12);
+  color: var(--teal-dark, #176b63);
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-variant-numeric: tabular-nums;
+}
+.step-tab.active em { background: rgba(255, 255, 255, 0.25); color: #fff; }
+
+/* ---------- Project Detail form ---------- */
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+.detail-grid .field.wide { grid-column: 1 / -1; }
+.detail-grid .field input,
+.detail-grid .field select,
+.detail-grid .field textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 12px;
+  background: #fff;
+  font: inherit;
+  color: var(--ink);
+}
+.detail-grid .field input:focus,
+.detail-grid .field select:focus,
+.detail-grid .field textarea:focus {
+  outline: 2px solid rgba(23, 107, 99, 0.35);
+  border-color: var(--teal);
+}
+.field-hint { display: block; margin-top: 5px; font-size: 11px; color: var(--muted); }
+
+/* ---------- Progress photos ---------- */
+.detail-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+.detail-photo-card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  background: #fbfdfc;
+}
+.detail-photo-head { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; color: var(--ink); }
+.detail-photo-head small { color: var(--muted); font-weight: 600; }
+.detail-photo-preview img {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  display: block;
+}
+.detail-photo-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.detail-photo-remove { color: var(--red); }
+.detail-photo-empty {
+  width: 100%;
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1.5px dashed var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+.detail-photo-empty:hover { border-color: var(--teal); color: var(--teal-dark, #176b63); }
+.detail-photo-empty small { font-weight: 500; font-size: 11px; }
+.detail-photo-print-only { display: none; }
+
+/* ---------- Summary of Cost box (Tab 4, bottom-right) ---------- */
+.aoc-summary-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 14px;
+}
+.summary-of-cost {
+  width: min(520px, 100%);
+  border: 2px solid var(--teal);
+  border-radius: 16px;
+  background: #fff;
+  overflow: hidden;
+  box-shadow: 0 10px 28px rgba(23, 107, 99, 0.10);
+}
+.summary-of-cost-head {
+  background: var(--teal);
+  color: #fff;
+  padding: 12px 16px;
+}
+.summary-of-cost-head h4 { margin: 0; font-size: 16px; }
+.summary-of-cost-head small { opacity: 0.85; font-weight: 600; }
+.summary-of-cost table { width: 100%; border-collapse: collapse; }
+.summary-of-cost th,
+.summary-of-cost td {
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  vertical-align: middle;
+}
+.summary-of-cost th { text-align: left; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+.summary-of-cost td.num,
+.summary-of-cost th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.summary-of-cost .soc-total td { background: var(--teal-pale); font-weight: 800; color: var(--ink); }
+.summary-of-cost .soc-section td {
+  background: #f2f7f5;
+  font-weight: 800;
+  color: var(--teal-dark, #176b63);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.summary-of-cost .soc-net td { font-weight: 800; }
+.summary-of-cost .soc-public td { background: #fdf6ec; font-weight: 800; }
+.summary-of-cost .soc-pct { font-weight: 800; color: var(--teal-dark, #176b63); white-space: nowrap; }
+.summary-of-cost .soc-inline-input {
+  width: 64px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px 8px;
+  text-align: right;
+  font: inherit;
+  font-weight: 700;
+  background: #fff;
+}
+.summary-of-cost .soc-inline-input:focus { outline: 2px solid rgba(23, 107, 99, 0.35); border-color: var(--teal); }
+.aoc-quick-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+
+/* ---------- Print: detail photos + summary box ---------- */
+@media print {
+  .detail-photo-print-only { display: block; }
+  .detail-photo-print-only img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 8px; }
+  .detail-photo-preview, .detail-photo-empty { display: none !important; }
+  .summary-of-cost { box-shadow: none; }
+  .soc-inline-input { display: none !important; }
+}
