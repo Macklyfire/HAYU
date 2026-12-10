@@ -107,6 +107,15 @@ export default function EstimateSheet({
   onCrossSectionPaste,
   letterhead,
 }: Props) {
+  /* Fallback: Index.tsx stamps the active mode on <body> (same pattern as
+     printTab) because this component's usage sits on a giant single-line
+     JSX block where the prop cannot be passed. */
+  const mode: "user_committee" | "contract" =
+    executionMode ??
+    (typeof document !== "undefined" && document.body.dataset.executionMode === "user_committee"
+      ? "user_committee"
+      : "contract");
+  const isUC = mode === "user_committee";
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [pickSheet, setPickSheet] = useState<1 | 2>(1);
   const [pickNorm, setPickNorm] = useState("");
@@ -432,10 +441,10 @@ export default function EstimateSheet({
       <OfficialLetterhead letterhead={letterhead} />
       <div className="panel-heading">
         <div>
-          <div className="section-eyebrow">{executionMode === "user_committee" ? "३. परिमाण अनुमान" : "3. QUANTITY ESTIMATE"}</div>
-          <h2>{executionMode === "user_committee" ? "परिमाण अनुमान (नापी खाता)" : "Quantity Estimate — Detailed Measurement Sheet"}</h2>
+          <div className="section-eyebrow">{isUC ? "३. परिमाण अनुमान" : "3. QUANTITY ESTIMATE"}</div>
+          <h2>{isUC ? "परिमाण अनुमान (नापी खाता)" : "Quantity Estimate — Detailed Measurement Sheet"}</h2>
           <p>
-            {executionMode === "user_committee"
+            {isUC
               ? "Excel शैलीको तालिका — No × L × B × H लेख्नुहोस्, Enter / Tab / Arrow कुञ्जीले सार्नुहोस्, =2*4.5+0.6 जस्ता अभिव्यक्ति लेख्नुहोस्, वा Ctrl+V ले Excel बाट पङ्क्ति टाँस्नुहोस्। जम्मा BOQ परिमाणमा सिङ्क हुन्छ।"
               : "Excel-style grid — type No × L × B × H, use Enter / Tab / Arrow keys to move, type expressions like =2*4.5+0.6, or press Ctrl+V to paste rows straight from Excel. Totals sync to the BOQ quantity."}
           </p>
@@ -488,7 +497,7 @@ export default function EstimateSheet({
       {!safeItems.length && (
         <div className="empty-state">
           <div className="empty-icon"><Ruler size={26} /></div>
-          <b>No BOQ items yet — नापी खाता खाली छ</b>
+          <b>{isUC ? "BOQ आइटमहरू छैनन् — नापी खाता खाली छ" : "No BOQ items yet — the measurement sheet is empty"}</b>
           <span>Add a norm above, or add items in the Building / Road BOQ tabs — they will appear here automatically.</span>
         </div>
       )}

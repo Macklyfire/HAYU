@@ -296,9 +296,9 @@ export default function CompletionSheet({
           </div>
           {isUserCommittee && (
             <div className="exec-card">
-              <span>Public Contribution (जनसहभागिता)</span>
-              <b>NRs. {money(exec.totalPublicContribution)}</b>
-              <small>{fmt(publicContributionPct ?? 10)}% of billed amount — borne by the user committee</small>
+              <span>जनसहभागिता</span>
+              <b>रु. {money(exec.totalPublicContribution)}</b>
+              <small>बिल गरिएको रकमको {fmt(publicContributionPct ?? 10)}% — उपभोक्ता समितिले व्यहोर्ने</small>
             </div>
           )}
           <div className="exec-card">

@@ -246,12 +246,12 @@ export default function Dashboard({
             <table className="report-table dash-project-table">
               <thead>
                 <tr>
-                  <th>Project Name (परियोजनाको नाम)</th>
-                  <th>Location (स्थान)</th>
-                  <th>F/Y</th>
-                  <th>Execution Mode (कार्यान्वयन विधि)</th>
-                  <th>Approval Status (स्वीकृति अवस्था)</th>
-                  {onShareProject && <th className="print:hidden">Share (साझा)</th>}
+                  <th>{isUserCommittee ? "परियोजनाको नाम" : "Project Name"}</th>
+                  <th>{isUserCommittee ? "स्थान" : "Location"}</th>
+                  <th>{isUserCommittee ? "आ.व." : "F/Y"}</th>
+                  <th>{isUserCommittee ? "कार्यान्वयन विधि" : "Execution Mode"}</th>
+                  <th>{isUserCommittee ? "स्वीकृति अवस्था" : "Approval Status"}</th>
+                  {onShareProject && <th className="print:hidden">{isUserCommittee ? "साझा" : "Share"}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -517,22 +517,22 @@ export default function Dashboard({
               {isUserCommittee && (
                 <>
                   <tr>
-                    <td>Less: User Committee Public Contribution (जनसहभागिता) {fmt(safePublicPct ?? 10)}%</td>
-                    <td className="num">NRs. {money(exec.totalPublicContribution)}</td>
+                    <td>घटाउनुहोस्: जनसहभागिता {fmt(safePublicPct ?? 10)}%</td>
+                    <td className="num">रु. {money(exec.totalPublicContribution)}</td>
                   </tr>
                   <tr>
                     <td>
-                      <b>Net Municipality Payable Amount (गाउँपालिकाले भुक्तानी गर्ने खुद रकम)</b>
+                      <b>गाउँपालिकाले भुक्तानी गर्ने खुद रकम</b>
                     </td>
-                    <td className="num strong">NRs. {money(exec.netMunicipalityPayable)}</td>
+                    <td className="num strong">रु. {money(exec.netMunicipalityPayable)}</td>
                   </tr>
                 </>
               )}
               <tr>
                 <td>
-                  <b>{isUserCommittee ? "Net Paid (before public contribution)" : "Net Paid to Contractor"}</b>
+                  <b>{isUserCommittee ? "जनसहभागिता कट्टी हुनु अघिको खुद भुक्तानी" : "Net Paid to Contractor"}</b>
                 </td>
-                <td className="num strong">NRs. {money(exec.netPaid)}</td>
+                <td className="num strong">{isUserCommittee ? "रु." : "NRs."} {money(exec.netPaid)}</td>
               </tr>
               <tr>
                 <td>Variation (Executed − Agreement)</td>

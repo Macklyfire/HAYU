@@ -11,7 +11,15 @@ type Props = {
 };
 
 export default function BoqRates({ items, precision, onOpenUpload, executionMode }: Props) {
-  const isUC = executionMode === "user_committee";
+  /* Fallback: Index.tsx stamps the active mode on <body> (same pattern as
+     printTab) because this component's usage sits on a giant single-line
+     JSX block where the prop cannot be passed. */
+  const mode: "user_committee" | "contract" =
+    executionMode ??
+    (typeof document !== "undefined" && document.body.dataset.executionMode === "user_committee"
+      ? "user_committee"
+      : "contract");
+  const isUC = mode === "user_committee";
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
   const safeItems = Array.isArray(items) ? items.filter((it) => !!it && typeof it === "object") : [];
@@ -37,22 +45,22 @@ export default function BoqRates({ items, precision, onOpenUpload, executionMode
           <div>
             <span className="report-letter print:hidden">BOQ</span>
             <div>
-              <h3>Itemized BOQ & Unit Rate Analysis</h3>
-              <p className="print:hidden">Quantities auto-link from Module 3 (नापी खाता). Edit quantities in the measurement sheet or the building/road sheets.</p>
+              <h3>{isUC ? "विस्तृत BOQ र एकाइ दर विश्लेषण" : "Itemized BOQ & Unit Rate Analysis"}</h3>
+              <p className="print:hidden">{isUC ? "परिमाणहरू मोड्युल ३ (नापी खाता) बाट स्वतः लिङ्क हुन्छन्। परिमाणहरू नापी खाता वा भवन/सडक सिटहरूमा सम्पादन गर्नुहोस्।" : "Quantities auto-link from Module 3 (Measurement Sheet). Edit quantities in the measurement sheet or the building/road sheets."}</p>
             </div>
           </div>
-          <span className="row-count print:hidden">{safeItems.length} items</span>
+          <span className="row-count print:hidden">{safeItems.length} {isUC ? "आइटमहरू" : "items"}</span>
         </div>
         <div className="table-wrap">
           <table className="report-table">
             <thead>
               <tr>
-                <th>S.N.</th>
-                <th>Norms No. & Work Description</th>
-                <th>Unit</th>
-                <th className="num">Estimated Qty</th>
-                <th className="num">Unit Rate (NRs.)</th>
-                <th className="num">Estimated Amount (NRs.)</th>
+                <th>{isUC ? "क्र.सं." : "S.N."}</th>
+                <th>{isUC ? "नर्म नं. र कार्य विवरण" : "Norms No. & Work Description"}</th>
+                <th>{isUC ? "एकाइ" : "Unit"}</th>
+                <th className="num">{isUC ? "अनुमानित परिमाण" : "Estimated Qty"}</th>
+                <th className="num">{isUC ? "एकाइ दर (रु.)" : "Unit Rate (NRs.)"}</th>
+                <th className="num">{isUC ? "अनुमानित रकम (रु.)" : "Estimated Amount (NRs.)"}</th>
               </tr>
             </thead>
             <tbody>
@@ -69,7 +77,7 @@ export default function BoqRates({ items, precision, onOpenUpload, executionMode
               {!safeItems.length && (
                 <tr>
                   <td colSpan={6} className="muted-cell">
-                    No BOQ items yet — add items in the Estimate Measurement sheet (Module 3) or upload an Excel BOQ.
+                    {isUC ? "BOQ आइटमहरू छैनन् — नापी खाता (मोड्युल ३) मा आइटमहरू थप्नुहोस् वा Excel BOQ अपलोड गर्नुहोस्।" : "No BOQ items yet — add items in the Estimate Measurement sheet (Module 3) or upload an Excel BOQ."}
                   </td>
                 </tr>
               )}
@@ -77,7 +85,7 @@ export default function BoqRates({ items, precision, onOpenUpload, executionMode
             {safeItems.length > 0 && (
               <tfoot>
                 <tr>
-                  <td colSpan={5}>Total Estimated Amount (Direct Cost)</td>
+                  <td colSpan={5}>{isUC ? "कुल अनुमानित रकम (प्रत्यक्ष लागत)" : "Total Estimated Amount (Direct Cost)"}</td>
                   <td className="num strong">{money(total)}</td>
                 </tr>
               </tfoot>

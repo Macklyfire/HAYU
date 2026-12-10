@@ -302,23 +302,23 @@ export default function ContractBoq({
                   <td className="num strong">{money(calc.subtotal)}</td>
                 </tr>
                 <tr>
-                  <td colSpan={7}>Add: VAT 13% (मूल्य अभिवृद्धि कर) — {isUserCommittee ? "Selective (VAT-applicable items only)" : "Full Contract"}</td>
+                  <td colSpan={7}>{isUserCommittee ? "थप्नुहोस्: VAT १३% (छनोट विधि — VAT लाग्ने आइटमहरूमा मात्र)" : "Add: VAT 13% — Full Contract"}</td>
                   <td className="num">{money(calc.vat)}</td>
                 </tr>
                 <tr className="contractboq-grand">
-                  <td colSpan={7}>Total Contract Agreement Amount (कुल ठेक्का रकम)</td>
+                  <td colSpan={7}>{isUserCommittee ? "कुल लागत अनुमान (किन्ने सामानमा मात्र १३% VAT सहित)" : "Total Contract Agreement Amount"}</td>
                   <td className="num strong">{money(calc.grandTotal)}</td>
                 </tr>
                 {isUserCommittee && (
                   <>
                     <tr>
                       <td colSpan={7}>
-                        Less: User Committee Public Contribution (जनसहभागिता) — {fmt(publicContributionPct ?? 10)}%
+                        घटाउनुहोस्: जनसहभागिता — {fmt(publicContributionPct ?? 10)}%
                       </td>
                       <td className="num">{money(calc.publicContribution)}</td>
                     </tr>
                     <tr className="contractboq-grand">
-                      <td colSpan={7}>Net Municipality Payable Amount (गाउँपालिकाले भुक्तानी गर्ने खुद रकम)</td>
+                      <td colSpan={7}>गाउँपालिकाले भुक्तानी गर्ने खुद रकम</td>
                       <td className="num strong">{money(calc.netPayable)}</td>
                     </tr>
                   </>
@@ -346,18 +346,18 @@ export default function ContractBoq({
               </b>
             </div>
             <div className="contractboq-summary-grand">
-              <span>Total Contract Agreement Amount (incl. 13% VAT)</span>
-              <b>NRs. {money(calc.grandTotal)}</b>
+              <span>{isUserCommittee ? "कुल लागत अनुमान (किन्ने सामानमा मात्र १३% VAT सहित)" : "Total Contract Agreement Amount (incl. 13% VAT)"}</span>
+              <b>{isUserCommittee ? "रु." : "NRs."} {money(calc.grandTotal)}</b>
             </div>
             {isUserCommittee && (
               <>
                 <div>
-                  <span>Less: Public Contribution (जनसहभागिता) — {fmt(publicContributionPct ?? 10)}%</span>
-                  <b>NRs. {money(calc.publicContribution)}</b>
+                  <span>घटाउनुहोस्: जनसहभागिता — {fmt(publicContributionPct ?? 10)}%</span>
+                  <b>रु. {money(calc.publicContribution)}</b>
                 </div>
                 <div className="contractboq-summary-grand">
-                  <span>Net Municipality Payable (गाउँपालिकाले भुक्तानी गर्ने खुद रकम)</span>
-                  <b>NRs. {money(calc.netPayable)}</b>
+                  <span>गाउँपालिकाले भुक्तानी गर्ने खुद रकम</span>
+                  <b>रु. {money(calc.netPayable)}</b>
                 </div>
               </>
             )}

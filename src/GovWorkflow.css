@@ -316,6 +316,8 @@
      never splits across pages. */
   .gov-rate-item-print-target { break-before: page; break-inside: avoid; }
   .gov-ribbon, .gov-steps { display: none !important; }
+  /* Language toggle + mode pill are screen-only chrome — never print. */
+  .language-toggle, .exec-lang-lock { display: none !important; }
   .gov-photo-empty { display: none !important; }
   .gov-summary-box { border: 1px solid #000; box-shadow: none; }
   /* Tab 3: print BOTH sub-tab sections (rate analysis + consolidated
