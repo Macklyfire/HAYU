@@ -260,7 +260,7 @@ export default function ContractBoq({
                           auto
                         </span>
                       ) : (() => {
-                        const q = quotedRates[it.rowId];
+                        const q = safeQuotedRates[it.rowId];
                         const entered = Number.isFinite(q) && (q as number) > 0;
                         return entered ? (
                           <button
