@@ -1,10 +1,19 @@
 /* ------------------------------------------------------------------ */
 /* Multi-Role Authentication & Approval Workflow                       */
 /*                                                                     */
-/* Three login roles (Sub-Engineer -> Engineer -> CAO). Credentials    */
-/* come from Vercel Environment Variables with sensible defaults;      */
-/* real names & designations live in an editable Staff Directory       */
-/* (Settings) so they print automatically on every document.           */
+/* Three login roles (Sub-Engineer -> Engineer -> CAO):                */
+/*  - Sub-Engineer / Operator: prepares estimates, checks IPCs,        */
+/*    submits to Engineer.                                             */
+/*  - Engineer / System Admin: full Master Rates & Norms editing       */
+/*    rights PLUS engineering check/review (Verify & Forward to CAO /  */
+/*    Return to Sub-Engineer). The legacy single Admin login is        */
+/*    merged into this role — no second login is needed.               */
+/*  - CAO / Chief Administrative Officer: final approving authority    */
+/*    only (Approve Estimate / Bill, unlock for revision). CAO cannot  */
+/*    edit Master Rates & Norms.                                       */
+/* Credentials come from Vercel Environment Variables with sensible    */
+/* defaults; real names & designations live in an editable Staff       */
+/* Directory (Settings) so they print automatically on every document. */
 /* ------------------------------------------------------------------ */
 
 export type RoleId = "subeng" | "engineer" | "cao";
@@ -102,18 +111,18 @@ export const ROLE_META: Record<RoleId, RoleMeta> = {
   },
   engineer: {
     id: "engineer",
-    badge: "Engineer",
-    title: "Engineer",
-    defaultId: "engineer",
-    defaultPass: "eng123",
+    badge: "Engineer (Admin)",
+    title: "Engineer / System Admin",
+    defaultId: "admin",
+    defaultPass: "Golanjor@2083",
     defaultProfile: { name: "Engineer", designation: "Engineer (6th/7th Level)" },
   },
   cao: {
     id: "cao",
     badge: "CAO",
-    title: "CAO / Admin",
-    defaultId: "admin",
-    defaultPass: "Golanjor@2083",
+    title: "CAO / Chief Administrative Officer",
+    defaultId: "cao",
+    defaultPass: "cao123",
     defaultProfile: { name: "Chief Administrative Officer", designation: "Chief Administrative Officer (CAO)" },
   },
 };
@@ -144,8 +153,10 @@ export const getRoleCredentials = (): RoleCredentials => ({
     pass: env("VITE_SUBENG_PASS") || ROLE_META.subeng.defaultPass,
   },
   engineer: {
-    id: env("VITE_ENG_ID") || ROLE_META.engineer.defaultId,
-    pass: env("VITE_ENG_PASS") || ROLE_META.engineer.defaultPass,
+    // Engineer is the System Admin: VITE_ADMIN_* takes precedence, with
+    // VITE_ENG_* kept as a fallback for existing deployments.
+    id: env("VITE_ADMIN_ID") || env("VITE_ENG_ID") || ROLE_META.engineer.defaultId,
+    pass: env("VITE_ADMIN_PASSWORD") || env("VITE_ENG_PASS") || ROLE_META.engineer.defaultPass,
   },
   cao: {
     id: env("VITE_CAO_ID") || ROLE_META.cao.defaultId,
@@ -156,13 +167,14 @@ export const getRoleCredentials = (): RoleCredentials => ({
 /** Legacy single-admin credentials (kept so old VITE_ADMIN_* deployments still work). */
 export const getLegacyAdminCredentials = (): { id: string; pass: string } => ({
   id: env("VITE_ADMIN_ID") || "admin",
-  pass: env("VITE_ADMIN_PASSWORD") || "golanjor@2083",
+  pass: env("VITE_ADMIN_PASSWORD") || "Golanjor@2083",
 });
 
 /**
  * Authenticate a login attempt. Returns the matched role, or null.
  * The legacy admin ID/password (VITE_ADMIN_ID / VITE_ADMIN_PASSWORD) is
- * accepted as the CAO role for backward compatibility.
+ * accepted as the Engineer (System Admin) role — Admin is merged into
+ * Engineer, so the old admin login now also unlocks engineering review.
  */
 export const authenticate = (id: string, pass: string): RoleId | null => {
   const cleanId = id.trim();
@@ -172,7 +184,8 @@ export const authenticate = (id: string, pass: string): RoleId | null => {
     if (cleanId === creds[role].id && pass === creds[role].pass) return role;
   }
   const legacy = getLegacyAdminCredentials();
-  if (cleanId === legacy.id && pass === legacy.pass) return "cao";
+  // Also accept the old lowercase default password when no env password is set.
+  if (cleanId === legacy.id && (pass === legacy.pass || (!env("VITE_ADMIN_PASSWORD") && pass === "golanjor@2083"))) return "engineer";
   return null;
 };
 
@@ -235,8 +248,8 @@ export const readSessionRole = (): RoleId | null => {
   try {
     const v = sessionStorage.getItem(SESSION_KEY);
     if (v === "subeng" || v === "engineer" || v === "cao") return v;
-    // Legacy single-admin session flag → CAO.
-    if (sessionStorage.getItem("golanjor-admin") === "1") return "cao";
+    // Legacy single-admin session flag → Engineer (System Admin).
+    if (sessionStorage.getItem("golanjor-admin") === "1") return "engineer";
   } catch {
     /* ignore */
   }
@@ -247,7 +260,7 @@ export const writeSessionRole = (role: RoleId | null): void => {
   try {
     if (role) {
       sessionStorage.setItem(SESSION_KEY, role);
-      if (role === "cao") sessionStorage.setItem("golanjor-admin", "1");
+      if (role === "engineer") sessionStorage.setItem("golanjor-admin", "1");
       else sessionStorage.removeItem("golanjor-admin");
     } else {
       sessionStorage.removeItem(SESSION_KEY);
@@ -262,8 +275,15 @@ export const writeSessionRole = (role: RoleId | null): void => {
 /* Permissions                                                         */
 /* ------------------------------------------------------------------ */
 
-/** CAO unlocks Master Rates & Norms editing. */
-export const canEditMasterRates = (role: RoleId | null): boolean => role === "cao";
+/** Tooltip shown on locked Master Rate & Norms controls. */
+export const MASTER_LOCK_TOOLTIP = "दररेट र नर्म्स सच्याउन Engineer (Admin) लगइन आवश्यक छ";
+
+/**
+ * Engineer (System Admin) unlocks Master Rates & Norms editing.
+ * Sub-Engineer, CAO and logged-out users are strictly Read-Only here;
+ * CAO is the final approving authority only.
+ */
+export const canEditMasterRates = (role: RoleId | null): boolean => role === "engineer";
 
 /**
  * Editing lock: once a project is Approved by CAO it is locked for everyone

@@ -136,14 +136,69 @@
   .print-header-sub{font-size:11px;margin-top:2px}
 }
 
-/* Print signature block for suite modules (Prepared / Checked / Approved) */
+/* Completion signature block — screen preview (3-column office staff + office stamp).
+   No contractor column. Print rules below force clean black-on-white. */
+.completion-signatures{margin-top:28px;border-top:2px solid #1e293b;padding-top:18px;break-inside:avoid}
+.completion-sig-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.completion-sig-col{display:flex;flex-direction:column;gap:2px;text-align:center}
+.completion-sig-label{font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.05em;color:#1e293b}
+.completion-sig-line{border-bottom:1px solid #1e293b;height:36px;margin-bottom:6px}
+.completion-sig-name{font-size:13px;color:#0f172a}
+.completion-sig-desig{font-size:11px;color:#334155}
+.completion-sig-date{font-size:10px;color:#475569}
+.completion-office-block{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-top:22px;border-top:1px solid #cbd5e1;padding-top:14px}
+.completion-office-details{text-align:left}
+.completion-office-name{display:block;font-size:15px;font-weight:800;letter-spacing:.03em;color:#0f172a}
+.completion-office-address{font-size:12px;color:#334155;margin-top:2px}
+.completion-office-approval{font-size:12px;color:#0f172a;margin-top:6px}
+.completion-office-stamp{flex-shrink:0;width:190px;height:110px;border:2px dashed #334155;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;color:#1e293b;background:#f8fafc}
+.completion-office-stamp span{font-weight:800;font-size:14px}
+.completion-office-stamp small{font-size:10px;text-transform:uppercase;letter-spacing:.05em}
+@media(max-width:640px){
+  .completion-sig-grid{grid-template-columns:1fr;gap:18px}
+  .completion-office-block{flex-direction:column}
+  .completion-office-stamp{width:100%}
+}
+
+/* Print signature blocks — document-specific (see SignatureBlocks.tsx):
+   Estimate/AOC = 3 columns · IPC = 4 columns (contractor blank) ·
+   Completion = 3-column office staff block + office stamp (no contractor) */
 .print-signatures-suite{display:none}
+.print-office-block{display:none}
 @media print{
   .print-signatures-suite{display:grid!important;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:28px;break-inside:avoid}
+  .print-signatures-suite.print-signatures-4{grid-template-columns:repeat(4,1fr);gap:18px}
   .print-signatures-suite .sig-col{display:flex;flex-direction:column;gap:2px;text-align:center}
   .print-signatures-suite .sig-col span{font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.05em}
   .print-signatures-suite .sig-line{border-bottom:1px solid #000;height:36px;margin-bottom:6px}
   .print-signatures-suite .sig-col small{color:#000;font-size:11px}
+  .print-signatures-suite .sig-name-print{font-size:12px;color:#000}
+  .print-signatures-suite .sig-date-print{font-size:10px}
+  /* Completion: 3-column office staff block + official office stamp — no contractor signature */
+  .completion-signatures{margin-top:28px!important;border-top:2px solid #000!important;padding-top:14px!important;break-inside:avoid!important}
+  .completion-sig-grid{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:24px!important}
+  .completion-sig-col{display:flex!important;flex-direction:column!important;gap:2px!important;text-align:center!important}
+  .completion-sig-label{font-weight:700!important;text-transform:uppercase!important;font-size:11px!important;letter-spacing:.05em!important;color:#000!important}
+  .completion-sig-line{border-bottom:1px solid #000!important;height:36px!important;margin-bottom:6px!important}
+  .completion-sig-name{font-size:12px!important;color:#000!important}
+  .completion-sig-desig{font-size:11px!important;color:#000!important}
+  .completion-sig-date{font-size:10px!important;color:#000!important}
+  .completion-office-block{display:flex!important;justify-content:space-between!important;align-items:flex-start!important;gap:24px!important;margin-top:22px!important;border-top:1px solid #000!important;padding-top:14px!important;break-inside:avoid!important}
+  .completion-office-details{text-align:left!important}
+  .completion-office-name{display:block!important;font-size:15px!important;font-weight:800!important;letter-spacing:.03em!important;color:#000!important}
+  .completion-office-address{font-size:12px!important;color:#000!important;margin-top:2px!important}
+  .completion-office-approval{font-size:12px!important;color:#000!important;margin-top:6px!important}
+  .completion-office-stamp{flex-shrink:0!important;width:190px!important;height:110px!important;border:2px dashed #000!important;border-radius:8px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;text-align:center!important;color:#000!important;background:#fff!important}
+  .completion-office-stamp span{font-weight:800!important;font-size:14px!important}
+  .completion-office-stamp small{font-size:10px!important;text-transform:uppercase!important;letter-spacing:.05em!important}
+  .print-office-block{display:flex!important;justify-content:space-between;align-items:flex-start;gap:24px;margin-top:28px;border-top:2px solid #000;padding-top:14px;break-inside:avoid}
+  .print-office-details{text-align:left}
+  .print-office-name{display:block;font-size:15px;font-weight:800;letter-spacing:.03em;color:#000}
+  .print-office-address{font-size:12px;color:#222;margin-top:2px}
+  .print-office-approval{font-size:12px;color:#000;margin-top:6px}
+  .print-office-stamp{flex-shrink:0;width:190px;height:110px;border:2px dashed #000;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;color:#000}
+  .print-office-stamp span{font-weight:800;font-size:14px}
+  .print-office-stamp small{font-size:10px;text-transform:uppercase;letter-spacing:.05em}
 }
 /* Print: only the active module prints, A4 clean */
 @media print{
@@ -259,4 +314,94 @@
   .suite-panel{padding:14px}
   .thekka-line,.thekka-net{flex-direction:column;gap:2px}
   .ipc-qty-input{width:88px}
+}
+
+/* ===== Multi-Role Login & Approval Workflow (Sub-Engineer -> Engineer -> CAO) ===== */
+/* Header role pill */
+.role-pill{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:6px 14px 6px 8px;font-size:11px;font-weight:700;cursor:pointer;transition:all .15s;border:1px solid transparent;white-space:nowrap;text-align:left}
+.role-pill-avatar{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#176b63;color:#fff;flex-shrink:0}
+.role-pill-text{display:flex;flex-direction:column;line-height:1.2}
+.role-pill-text b{font-size:11px}
+.role-pill-text small{font-size:9.5px;font-weight:600;opacity:.75}
+.role-pill-badge{font-size:9px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-radius:999px;padding:2px 8px;background:#176b63;color:#fff}
+.role-pill-subeng{background:#eef4ff;color:#1e40af;border-color:#bfdbfe}
+.role-pill-subeng .role-pill-avatar{background:#2563eb}
+.role-pill-subeng .role-pill-badge{background:#2563eb}
+.role-pill-engineer{background:#fdf3e3;color:#9a6a1f;border-color:#ecd9ae}
+.role-pill-engineer .role-pill-avatar{background:#d97706}
+.role-pill-engineer .role-pill-badge{background:#d97706}
+.role-pill-cao{background:#e8f3ee;color:#176b63;border-color:#bfe0d2}
+.role-pill-cao .role-pill-avatar{background:#176b63}
+.role-pill-cao .role-pill-badge{background:#176b63}
+.role-pill-guest{background:#f1f5f9;color:#475569;border-color:#dbe4ec}
+.role-pill-guest .role-pill-avatar{background:#64748b}
+.role-pill:hover{filter:brightness(.97)}
+/* Login modal role picker */
+.login-role-picker{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 22px}
+.login-role-btn{display:flex;flex-direction:column;align-items:center;gap:3px;border:1.5px solid #dbe5e0;border-radius:12px;background:#fbfdfc;padding:12px 8px;cursor:pointer;text-align:center;transition:all .15s}
+.login-role-btn b{font-size:12px;color:#1e3445}
+.login-role-btn small{font-size:10px;color:#7d8983;line-height:1.35}
+.login-role-btn:hover{border-color:#78a99e}
+.login-role-btn.active{border-color:#176b63;background:#eef6f3;box-shadow:0 0 0 3px #176b6324}
+.login-role-btn.active b{color:#176b63}
+.login-role-icon{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:#eef6f3;color:#176b63}
+.login-role-btn.active .login-role-icon{background:#176b63;color:#fff}
+.login-role-hint{margin:10px 22px 0;font-size:11px;color:#7d8983;line-height:1.5}
+.login-role-hint b{color:#176b63}
+/* Workflow action bar */
+.workflow-bar{margin:0 0 16px;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 3px 12px rgba(23,107,99,.05)}
+.workflow-bar-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.workflow-bar-title h3{margin:2px 0 0;font:700 16px Manrope,sans-serif;color:#182f40}
+.workflow-steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:14px 0 0;padding:0}
+.workflow-step{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;padding:5px 12px 5px 6px;font-size:11px;font-weight:700;color:var(--muted);background:#fbfdfc}
+.workflow-step-dot{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#e6efec;color:#176b63;font-size:10px;font-weight:800}
+.workflow-step.done{color:#176b63;border-color:#bfe0d8;background:#eef6f3}
+.workflow-step.done .workflow-step-dot{background:#176b63;color:#fff}
+.workflow-step.current{color:#fff;border-color:#176b63;background:#176b63}
+.workflow-step.current .workflow-step-dot{background:#fff;color:#176b63}
+.workflow-trail{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:14px}
+.workflow-trail-item{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fbfdfc;display:flex;flex-direction:column;gap:3px}
+.workflow-trail-label{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.workflow-trail-who{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:12px;color:var(--ink)}
+.workflow-trail-who small{color:var(--muted);font-size:11px}
+.workflow-trail-pending{font-size:12px;color:var(--muted);font-style:italic}
+.workflow-remarks{display:flex;align-items:flex-start;gap:7px;margin:12px 0 0;font-size:12.5px;color:var(--ink);background:#fdf6ec;border:1px solid #ecd9b8;border-radius:10px;padding:9px 12px}
+.workflow-remarks svg{flex-shrink:0;margin-top:1px;color:#9a6a1f}
+.workflow-lock-note{display:flex;align-items:center;gap:7px;margin:12px 0 0;font-size:12px;font-weight:600;color:#7a5510;background:#fdf3e3;border:1px solid #ecd9ae;border-radius:10px;padding:9px 12px}
+.workflow-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}
+.workflow-actor{font-size:12px;color:var(--muted)}
+.workflow-actor b{color:var(--ink)}
+.workflow-role-badge{display:inline-block;font-size:9px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-radius:999px;padding:2px 8px;background:#176b63;color:#fff;vertical-align:middle}
+.workflow-btn{height:40px;padding:0 18px;font-size:12.5px;border-radius:10px}
+.workflow-btn-approve{background:#15803d!important;border-color:#15803d!important;color:#fff!important}
+.workflow-btn-approve:hover{background:#166534!important}
+.workflow-btn-return{color:#a9443d;border-color:#ecd9d6}
+.workflow-btn-return:hover{background:#fdf1f0}
+.workflow-remarks-field{display:flex;flex-direction:column;gap:4px;flex:1;min-width:220px}
+.workflow-remarks-field span{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.workflow-remarks-field input{height:38px;border:1.5px solid #dbe5e0;border-radius:9px;padding:0 12px;background:#fbfdfc;font-size:12.5px}
+.workflow-remarks-field input:focus{border-color:#176b63;background:#fff;box-shadow:0 0 0 3px #176b6324;outline:none}
+.workflow-login-hint{font-size:12px;color:var(--muted)}
+/* Approval status badges (Project List Dashboard + Portfolio) */
+.wf-badge{display:inline-block;font-size:10.5px;font-weight:800;border-radius:999px;padding:3px 10px;white-space:nowrap;border:1px solid transparent}
+.wf-badge-draft{background:#f1f5f9;color:#475569;border-color:#dbe4ec}
+.wf-badge-submitted{background:#eef4ff;color:#1e40af;border-color:#bfdbfe}
+.wf-badge-checked{background:#fdf3e3;color:#9a6a1f;border-color:#ecd9ae}
+.wf-badge-approved{background:#dcfce7;color:#166534;border-color:#86efac}
+.pf-workflow-cell{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+/* Staff Directory (Settings) */
+.staff-directory{display:grid;gap:10px;margin-top:10px}
+.staff-row{display:grid;grid-template-columns:150px 1fr 1fr;gap:10px;align-items:end;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fbfdfc}
+.staff-row-role{display:flex;flex-direction:column;gap:2px}
+.staff-row-role b{font-size:12.5px;color:var(--ink)}
+.staff-row-role small{font-size:10.5px;color:var(--muted)}
+.staff-row .field input{width:100%}
+@media(max-width:760px){
+  .staff-row{grid-template-columns:1fr}
+  .login-role-picker{grid-template-columns:1fr}
+  .role-pill-text small{display:none}
+}
+@media print{
+  .workflow-bar,.role-pill{display:none!important}
+  .wf-badge{border:1px solid #000!important;background:#fff!important;color:#000!important}
 }

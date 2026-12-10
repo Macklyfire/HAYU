@@ -107,9 +107,72 @@ export function IpcSignatureBlock({ directory, workflow }: Props) {
 }
 
 /**
- * Work Completion & Summary print block — NO individual staff/contractor
- * signatures. Only the Official Office Block: office name, address,
- * approval date and the official office stamp box.
+ * Work Completion & Summary signature block — NO contractor signature.
+ * Clean 3-column Official Office Staff block:
+ *   Checked by (Sub-Engineer / Estimate Preparer) · Reviewed by (Engineer) ·
+ *   Approved by (CAO / Chief Administrative Officer)
+ * with the Official Office Name, Address and Office Stamp alongside.
+ * Names come from the recorded workflow events first, then the legacy
+ * editable signature fields, then the Staff Directory.
+ * Renders on screen (preview) and in print.
+ */
+export function CompletionSignatureBlock({ directory, workflow, signatures, officeName, officeAddress, approvalDate }: Props) {
+  const sub = person(
+    workflow?.submittedBy ?? signatures?.prepared,
+    directory.subeng.name,
+    directory.subeng.designation,
+  );
+  const eng = person(
+    workflow?.checkedBy ?? signatures?.checked,
+    directory.engineer.name,
+    directory.engineer.designation,
+  );
+  const cao = person(
+    workflow?.approvedBy ?? signatures?.approved,
+    directory.cao.name,
+    directory.cao.designation,
+  );
+  const cols: Array<{ label: string; p: SigPerson }> = [
+    { label: "Checked by", p: sub },
+    { label: "Reviewed by", p: eng },
+    { label: "Approved by", p: cao },
+  ];
+  const approval = approvalDate?.trim() || cao.date;
+  return (
+    <div className="completion-signatures">
+      <div className="completion-sig-grid">
+        {cols.map(({ label, p }) => (
+          <div className="completion-sig-col" key={label}>
+            <span className="completion-sig-label">{label}:</span>
+            <div className="completion-sig-line" />
+            <b className="completion-sig-name">{p.name}</b>
+            <small className="completion-sig-desig">{p.designation}</small>
+            {p.date ? <small className="completion-sig-date">Date: {p.date}</small> : null}
+          </div>
+        ))}
+      </div>
+      <div className="completion-office-block">
+        <div className="completion-office-details">
+          <b className="completion-office-name">{(officeName || "Golanjor Rural Municipality").toUpperCase()}</b>
+          {officeAddress ? <div className="completion-office-address">{officeAddress}</div> : null}
+          {approval ? (
+            <div className="completion-office-approval">
+              Approval Date (स्वीकृति मिति): <b>{approval}</b>
+            </div>
+          ) : null}
+        </div>
+        <div className="completion-office-stamp">
+          <span>कार्यालयको छाप</span>
+          <small>(Official Office Stamp)</small>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * @deprecated Kept for backward compatibility — CompletionSheet now uses
+ * CompletionSignatureBlock (3-column staff block + office stamp).
  */
 export function CompletionOfficeBlock({ officeName, officeAddress, approvalDate }: Props) {
   return (

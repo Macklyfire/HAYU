@@ -25,6 +25,8 @@
 .norm-actions{display:flex;align-items:center;gap:5px}
 .norm-actions .btn{padding:6px 8px;font-size:9px}
 .norms-count{padding-top:10px;text-align:right;color:#7e8c99;font-size:9px}
+.norms-locked-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:#fdf3e3;border:1px solid #ecd9ae;color:#9a6a1f;font-size:9px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;cursor:not-allowed}
+.norms-locked-note{display:inline-flex;align-items:center;gap:4px;color:#9a6a1f;font-weight:600;cursor:not-allowed}
 .norm-editor-backdrop{z-index:40}
 .norm-editor-modal{width:min(780px,100%);max-height:92vh;overflow-y:auto;padding:23px}
 .norm-form-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;padding:13px;border:1px solid #e7ecf0;border-radius:8px;background:#fafbfd}

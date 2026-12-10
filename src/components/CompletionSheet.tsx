@@ -11,6 +11,8 @@ import {
 } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import PrintHeader from "@/components/PrintHeader";
+import { CompletionSignatureBlock } from "@/components/SignatureBlocks";
+import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 
 type Props = {
   items: IpcBoqItem[];
@@ -30,9 +32,19 @@ type Props = {
   /** Print header particulars (office/project) — shown only when printing. */
   printHeader?: {
     officeName?: string;
+    officeAddress?: string;
     projectName?: string;
     location?: string;
     fiscalYear?: string;
+  };
+  /** Staff directory + workflow trail for the 3-column office signature block. */
+  staffDirectory?: StaffDirectory;
+  workflow?: WorkflowState;
+  /** Legacy editable signature fields (fallback names/designations). */
+  signatures?: {
+    prepared: { name: string; designation: string; date: string };
+    checked: { name: string; designation: string; date: string };
+    approved: { name: string; designation: string; date: string };
   };
 };
 
@@ -50,6 +62,9 @@ export default function CompletionSheet({
   executionMode,
   publicContributionPct,
   printHeader,
+  staffDirectory,
+  workflow,
+  signatures,
 }: Props) {
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
@@ -409,11 +424,19 @@ export default function CompletionSheet({
           </p>
         )}
       </div>
-      <div className="print-signatures-suite">
-        <div className="sig-col"><span>Prepared by</span><div className="sig-line" /><small>Sub-Engineer / Overseer</small></div>
-        <div className="sig-col"><span>Checked by</span><div className="sig-line" /><small>Engineer</small></div>
-        <div className="sig-col"><span>Approved by</span><div className="sig-line" /><small>Chief Administrative Officer</small></div>
-      </div>
+      {/* Completion sign-off: NO contractor signature — 3-column office staff
+          block (Checked / Reviewed / Approved) + official office stamp.
+          Shown on screen as a preview and in print. */}
+      {staffDirectory && (
+        <CompletionSignatureBlock
+          directory={staffDirectory}
+          workflow={workflow}
+          signatures={signatures}
+          officeName={printHeader?.officeName}
+          officeAddress={printHeader?.officeAddress}
+          approvalDate={workflow?.approvedBy?.date}
+        />
+      )}
     </div>
   );
 }

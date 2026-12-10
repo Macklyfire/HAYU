@@ -38,6 +38,8 @@ import {
   type State,
 } from "@/lib/projects";
 import { EXECUTION_MODE_LABELS, detectExecutionMode, ipcDeductionsForMode, type ExecutionMode } from "@/lib/estimate";
+import { workflowBadgeClass } from "@/lib/auth";
+import { workflowStatusOf } from "@/lib/projects";
 import {
   buildFullBackup,
   buildSingleProjectFile,
@@ -614,6 +616,7 @@ export function ProjectPortfolio({
                 <th className="num pf-sortable" onClick={() => toggleSort("contract")} title="Sort by estimate / contract amount">इस्टिमेट / ठेक्का रकम {sortIcon("contract")}</th>
                 <th className="pf-sortable" onClick={() => toggleSort("progress")} title="Sort by payment progress">भुक्तानी प्रगति (Progress) {sortIcon("progress")}</th>
                 <th className="pf-sortable" onClick={() => toggleSort("status")} title="Sort by status">अवस्था (Status) {sortIcon("status")}</th>
+                <th>स्वीकृति अवस्था (Approval)</th>
                 <th className="print:hidden">कार्य (Open / Delete)</th>
               </tr>
             </thead>
@@ -661,6 +664,11 @@ export function ProjectPortfolio({
                       <small className="pf-progress-sub">भुक्तानी NRs. {money(fin.netPaid)}</small>
                     </td>
                     <td><span className={statusBadgeClass(p.status)}>{p.status}</span></td>
+                    <td>
+                      <span className={workflowBadgeClass(workflowStatusOf(p.workspaceState))}>
+                        {workflowStatusOf(p.workspaceState)}
+                      </span>
+                    </td>
                     <td className="print:hidden">
                       <div className="pf-row-actions">
                         <button
@@ -725,7 +733,7 @@ export function ProjectPortfolio({
               })}
               {!filtered.length && (
                 <tr>
-                  <td colSpan={10} className="muted-cell">
+                  <td colSpan={11} className="muted-cell">
                     {projects.length
                       ? "मिल्ने योजना भेटिएन। (No projects match this filter.)"
                       : "अहिलेसम्म कुनै योजना छैन। नयाँ योजना थप्नुहोस् वा Excel बाट अपलोड गर्नुहोस्। (No projects yet — add one or upload from Excel.)"}

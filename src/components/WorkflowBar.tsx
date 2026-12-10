@@ -1,0 +1,235 @@
+import { useState } from "react";
+import {
+  Send,
+  Undo2,
+  BadgeCheck,
+  LockOpen,
+  Lock,
+  MessageSquareText,
+  UserRound,
+  CalendarDays,
+} from "lucide-react";
+import {
+  ROLE_META,
+  workflowBadgeClass,
+  type RoleId,
+  type StaffDirectory,
+  type WorkflowState,
+} from "@/lib/auth";
+
+type Props = {
+  workflow: WorkflowState;
+  /** Currently logged-in role (null = not logged in). */
+  role: RoleId | null;
+  /** Staff directory (for showing who will sign). */
+  directory: StaffDirectory;
+  /** True when the project is locked for the current role. */
+  locked: boolean;
+  onSubmitToEngineer: () => void;
+  onVerifyForward: (remarks: string) => void;
+  onReturnToSubEngineer: (remarks: string) => void;
+  onApprove: () => void;
+  onUnlock: () => void;
+};
+
+const STEPS: Array<{ status: WorkflowState["status"]; label: string }> = [
+  { status: "Draft (Sub-Engineer)", label: "Draft (Sub-Engineer)" },
+  { status: "Submitted to Engineer", label: "Submitted to Engineer" },
+  { status: "Checked by Engineer (Sent to CAO)", label: "Checked by Engineer (Sent to CAO)" },
+  { status: "Approved by CAO", label: "Approved by CAO" },
+];
+
+const stepIndex = (status: WorkflowState["status"]): number =>
+  Math.max(0, STEPS.findIndex((s) => s.status === status));
+
+/**
+ * Approval workflow action bar shown at the top of every opened project.
+ * Buttons appear according to the logged-in role and the current status:
+ *  - Sub-Engineer: Submit to Engineer
+ *  - Engineer: Verify & Forward to CAO / Return to Sub-Engineer (+ remarks)
+ *  - CAO: Approve (green) / Unlock for revision
+ */
+export default function WorkflowBar({
+  workflow,
+  role,
+  directory,
+  locked,
+  onSubmitToEngineer,
+  onVerifyForward,
+  onReturnToSubEngineer,
+  onApprove,
+  onUnlock,
+}: Props) {
+  const [remarks, setRemarks] = useState("");
+  const status = workflow.status;
+  const current = stepIndex(status);
+  const profile = role ? directory[role] : null;
+
+  const showRemarks = role === "engineer" && status === "Submitted to Engineer";
+  const canSubmit = role === "subeng" && (status === "Draft (Sub-Engineer)" || status === "Submitted to Engineer");
+  const canVerify = role === "engineer" && status === "Submitted to Engineer";
+  const canApprove = role === "cao" && status === "Checked by Engineer (Sent to CAO)";
+  const canUnlock = role === "cao" && status === "Approved by CAO";
+
+  const trail: Array<{ label: string; name?: string; designation?: string; date?: string }> = [
+    {
+      label: "Prepared / Submitted by (Sub-Engineer)",
+      name: workflow.submittedBy?.name,
+      designation: workflow.submittedBy?.designation,
+      date: workflow.submittedBy?.date,
+    },
+    {
+      label: "Checked / Reviewed by (Engineer)",
+      name: workflow.checkedBy?.name,
+      designation: workflow.checkedBy?.designation,
+      date: workflow.checkedBy?.date,
+    },
+    {
+      label: "Approved by (CAO)",
+      name: workflow.approvedBy?.name,
+      designation: workflow.approvedBy?.designation,
+      date: workflow.approvedBy?.date,
+    },
+  ];
+
+  return (
+    <section className="workflow-bar print:hidden" aria-label="Approval workflow">
+      <div className="workflow-bar-head">
+        <div className="workflow-bar-title">
+          <span className="section-eyebrow">APPROVAL WORKFLOW · स्वीकृति प्रक्रिया</span>
+          <h3>Sub-Engineer → Engineer → CAO</h3>
+        </div>
+        <span className={workflowBadgeClass(status)}>{status}</span>
+      </div>
+
+      {/* Stepper */}
+      <ol className="workflow-steps">
+        {STEPS.map((s, i) => (
+          <li
+            key={s.status}
+            className={`workflow-step ${i < current ? "done" : ""} ${i === current ? "current" : ""}`}
+          >
+            <span className="workflow-step-dot">{i + 1}</span>
+            <span className="workflow-step-label">{s.label}</span>
+          </li>
+        ))}
+      </ol>
+
+      {/* Who signed what */}
+      <div className="workflow-trail">
+        {trail.map((t) => (
+          <div className="workflow-trail-item" key={t.label}>
+            <span className="workflow-trail-label">{t.label}</span>
+            {t.name ? (
+              <span className="workflow-trail-who">
+                <UserRound size={12} /> <b>{t.name}</b>
+                {t.designation ? <small>{t.designation}</small> : null}
+                {t.date ? (
+                  <small>
+                    <CalendarDays size={11} /> {t.date}
+                  </small>
+                ) : null}
+              </span>
+            ) : (
+              <span className="workflow-trail-pending">Pending…</span>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {workflow.reviewRemarks && (
+        <p className="workflow-remarks">
+          <MessageSquareText size={14} /> <b>Engineer Remarks:</b> {workflow.reviewRemarks}
+        </p>
+      )}
+
+      {locked && (
+        <p className="workflow-lock-note">
+          <Lock size={14} /> यो परियोजना हाल <b>{status}</b> अवस्थामा छ — सम्पादन लक गरिएको छ। (This project is locked at “{status}” for your role.)
+        </p>
+      )}
+
+      {/* Role actions */}
+      <div className="workflow-actions">
+        {role && profile && (
+          <span className="workflow-actor">
+            Logged in as <b>{profile.name}</b> · {profile.designation} ·{" "}
+            <span className="workflow-role-badge">{ROLE_META[role].badge}</span>
+          </span>
+        )}
+
+        {showRemarks && (
+          <label className="workflow-remarks-field">
+            <span>Review Remarks (रिभ्यु टिप्पणी)</span>
+            <input
+              value={remarks}
+              onChange={(e) => setRemarks(e.target.value)}
+              placeholder="e.g. Measurements verified — OK / Correction needed…"
+            />
+          </label>
+        )}
+
+        {canSubmit && (
+          <button type="button" className="btn btn-primary workflow-btn" onClick={onSubmitToEngineer}>
+            <Send size={15} /> जाँचको लागि Engineer लाई पठाउनुहोस् (Submit to Engineer)
+          </button>
+        )}
+
+        {canVerify && (
+          <>
+            <button
+              type="button"
+              className="btn btn-primary workflow-btn"
+              onClick={() => {
+                onVerifyForward(remarks);
+                setRemarks("");
+              }}
+            >
+              <BadgeCheck size={15} /> जाँच/रिभ्यु गरी CAO लाई पठाउनुहोस् (Verify &amp; Forward to CAO)
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline workflow-btn workflow-btn-return"
+              onClick={() => {
+                onReturnToSubEngineer(remarks);
+                setRemarks("");
+              }}
+            >
+              <Undo2 size={15} /> फिर्ता पठाउनुहोस् (Return to Sub-Engineer)
+            </button>
+          </>
+        )}
+
+        {canApprove && (
+          <button type="button" className="btn workflow-btn workflow-btn-approve" onClick={onApprove}>
+            <BadgeCheck size={15} /> स्वीकृत गर्नुहोस् (Approve Estimate / Bill)
+          </button>
+        )}
+
+        {canUnlock && (
+          <button type="button" className="btn btn-outline workflow-btn" onClick={onUnlock}>
+            <LockOpen size={15} /> Unlock for Revision (पुनरावलोकनको लागि अनलक गर्नुहोस्)
+          </button>
+        )}
+
+        {!role && (
+          <span className="workflow-login-hint">
+            कार्य गर्न माथिको <b>Login / Switch Role</b> बटनबाट लगइन गर्नुहोस्। (Log in with the Login / Switch Role button above to act on this project.)
+          </span>
+        )}
+        {role === "subeng" && status === "Checked by Engineer (Sent to CAO)" && (
+          <span className="workflow-login-hint">Engineer ले जाँच गरी CAO लाई पठाइसक्नुभएको छ — CAO को स्वीकृतिको प्रतीक्षा गर्नुहोस्। (Checked by Engineer and sent to CAO — awaiting CAO approval.)</span>
+        )}
+        {role === "engineer" && status === "Draft (Sub-Engineer)" && (
+          <span className="workflow-login-hint">Sub-Engineer ले Engineer लाई पठाएपछि यहाँ जाँच/रिभ्यु गर्न सकिन्छ। (Available after the Sub-Engineer submits it to the Engineer.)</span>
+        )}
+        {role === "cao" && status === "Submitted to Engineer" && (
+          <span className="workflow-login-hint">Engineer को जाँच बाँकी छ — Engineer ले CAO लाई पठाएपछि स्वीकृत गर्न सकिन्छ। (Awaiting Engineer verification before CAO approval.)</span>
+        )}
+        {role === "cao" && status === "Draft (Sub-Engineer)" && (
+          <span className="workflow-login-hint">यो परियोजना अझै Draft अवस्थामा छ। (This project is still in Draft.)</span>
+        )}
+      </div>
+    </section>
+  );
+}

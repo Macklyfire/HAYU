@@ -30,6 +30,8 @@ import {
 } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import PrintHeader from "@/components/PrintHeader";
+import { IpcSignatureBlock } from "@/components/SignatureBlocks";
+import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import type { CompletionSettings } from "@/lib/estimate";
 
 type Props = {
@@ -63,6 +65,9 @@ type Props = {
     fiscalYear?: string;
     completion?: CompletionSettings;
   };
+  /** Staff directory + workflow trail for the 4-column IPC print signatures. */
+  staffDirectory?: StaffDirectory;
+  workflow?: WorkflowState;
 };
 
 const num = (v: string): number => {
@@ -93,6 +98,8 @@ export default function RunningBill({
   publicContributionPct,
   onChangePublicContributionPct,
   printHeader,
+  staffDirectory,
+  workflow,
 }: Props) {
   const [expanded, setExpanded] = useState<string[]>([]);
   const [subView, setSubView] = useState<SubView>("measure");
@@ -606,11 +613,9 @@ export default function RunningBill({
               </div>
             </div>
           </div>
-          <div className="print-signatures-suite">
-            <div className="sig-col"><span>Prepared by</span><div className="sig-line" /><small>Sub-Engineer / Overseer</small></div>
-            <div className="sig-col"><span>Checked by</span><div className="sig-line" /><small>Engineer</small></div>
-            <div className="sig-col"><span>Approved by</span><div className="sig-line" /><small>Chief Administrative Officer</small></div>
-          </div>
+          {staffDirectory && (
+            <IpcSignatureBlock directory={staffDirectory} workflow={workflow} />
+          )}
         </>
       ) : (
         <div className="empty-state">

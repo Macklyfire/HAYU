@@ -1,6 +1,8 @@
 import { FileSpreadsheet, Users } from "lucide-react";
 import { type AocSettings, type AocTotals, AOC_HEADS, type ExecutionMode, EXECUTION_MODE_LABELS, clampPublicContributionPct } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
+import { EstimateSignatureBlock } from "@/components/SignatureBlocks";
+import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 
 type Props = {
   lines: Array<{ head: (typeof AOC_HEADS)[number]; amount: number; pct: number }>;
@@ -13,6 +15,14 @@ type Props = {
   precision: Precision;
   /** Execution mode — public contribution block shows only for user_committee. */
   executionMode?: ExecutionMode;
+  /** Staff directory + workflow trail for the 3-column Estimate/AOC print signatures. */
+  staffDirectory?: StaffDirectory;
+  workflow?: WorkflowState;
+  signatures?: {
+    prepared: { name: string; designation: string; date: string };
+    checked: { name: string; designation: string; date: string };
+    approved: { name: string; designation: string; date: string };
+  };
 };
 
 const num = (v: string): number => {
@@ -30,6 +40,9 @@ export default function AbstractOfCost({
   amountWordsNe,
   precision,
   executionMode,
+  staffDirectory,
+  workflow,
+  signatures,
 }: Props) {
   const money = (n: number) => formatMoney(n, precision);
   const pct = (n: number) => `${formatNum(n, 2)}%`;
@@ -184,6 +197,9 @@ export default function AbstractOfCost({
           <div><span>शब्दमा रकम (नेपाली)</span><b>{amountWordsNe}</b></div>
         </div>
       </div>
+      {staffDirectory && (
+        <EstimateSignatureBlock directory={staffDirectory} workflow={workflow} signatures={signatures} />
+      )}
     </div>
   );
 }

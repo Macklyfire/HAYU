@@ -37,6 +37,7 @@ import {
   computeIpcSummary,
 } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
+import { workflowBadgeClass, type WorkflowStatus } from "@/lib/auth";
 
 type Props = {
   items: IpcBoqItem[];
@@ -54,7 +55,7 @@ type Props = {
   /** Public Contribution % (जनसहभागिता) — user_committee mode only. */
   publicContributionPct?: number;
   /** Project list (current project first) — rendered with execution-mode badges. */
-  projects?: Array<{ id: string; name: string; location: string; year: string; executionMode: ExecutionMode; isActive: boolean }>;
+  projects?: Array<{ id: string; name: string; location: string; year: string; executionMode: ExecutionMode; isActive: boolean; workflowStatus?: WorkflowStatus }>;
   /** Open the "Add New Project" modal. */
   onAddProject?: () => void;
   /** Switch the active project. */
@@ -242,6 +243,7 @@ export default function Dashboard({
                   <th>Location (स्थान)</th>
                   <th>F/Y</th>
                   <th>Execution Mode (कार्यान्वयन विधि)</th>
+                  <th>Approval Status (स्वीकृति अवस्था)</th>
                   {onShareProject && <th className="print:hidden">Share (साझा)</th>}
                 </tr>
               </thead>
@@ -278,6 +280,11 @@ export default function Dashboard({
                       ) : null}
                       <span className={`exec-mode-badge ${p.executionMode === "user_committee" ? "exec-mode-uc" : "exec-mode-contract"}`}>
                         {EXECUTION_MODE_LABELS[p.executionMode].ne}
+                      </span>
+                    </td>
+                    <td>
+                      <span className={workflowBadgeClass(p.workflowStatus ?? "Draft (Sub-Engineer)")}>
+                        {p.workflowStatus ?? "Draft (Sub-Engineer)"}
                       </span>
                     </td>
                     {onShareProject && (
