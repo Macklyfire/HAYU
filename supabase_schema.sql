@@ -1,0 +1,292 @@
+-- =====================================================================
+-- Golanjor Cost Estimate & Rate Analysis System — Supabase Schema
+-- =====================================================================
+-- HOW TO RUN (one click):
+--   1. Open your Supabase project → SQL Editor → New query
+--   2. Paste this ENTIRE file and click Run.
+--   3. Set VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY in Vercel (or .env)
+--      and redeploy. The app then syncs to the cloud automatically.
+--
+-- Tables created:
+--   • user_profiles   — staff role + name/designation per auth user
+--   • projects        — one row per project (workspace_state JSONB)
+--   • master_settings — shared rates / norms / vat_overrides (JSONB)
+-- Roles (user_profiles.role):
+--   • sub_engineer   — create/edit projects, submit to Engineer
+--   • engineer_admin — full admin (rates & norms) + Verify & Forward
+--   • cao            — final approval (Approve Estimate / Bill)
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- 1. Extensions & helper functions
+-- ---------------------------------------------------------------------
+create extension if not exists "pgcrypto";
+
+-- Returns the app role of the currently authenticated user (or null).
+create or replace function public.current_app_role()
+returns text
+language sql
+stable
+as $$
+  select role from public.user_profiles where id = auth.uid();
+$$;
+
+-- True when the current user is an Engineer (Admin).
+create or replace function public.is_engineer_admin()
+returns boolean
+language sql
+stable
+as $$
+  select coalesce(public.current_app_role() = 'engineer_admin', false);
+$$;
+
+-- Keep updated_at fresh on every row change.
+create or replace function public.touch_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+-- ---------------------------------------------------------------------
+-- 2. user_profiles — staff profiles linked to Supabase Auth users
+-- ---------------------------------------------------------------------
+create table if not exists public.user_profiles (
+  id          uuid primary key references auth.users (id) on delete cascade,
+  email       text,
+  role        text not null check (role in ('sub_engineer', 'engineer_admin', 'cao')),
+  full_name   text not null default '',
+  designation text not null default '',
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+comment on table public.user_profiles is
+  'Staff profiles: role (sub_engineer | engineer_admin | cao), full_name, designation.';
+
+-- Auto-create a profile row from auth metadata on signup.
+-- (The app also upserts the profile right after sign-in, so this is a safety net.)
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.user_profiles (id, email, role, full_name, designation)
+  values (
+    new.id,
+    new.email,
+    coalesce(new.raw_user_meta_data ->> 'role', 'sub_engineer'),
+    coalesce(new.raw_user_meta_data ->> 'full_name', ''),
+    coalesce(new.raw_user_meta_data ->> 'designation', '')
+  )
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- ---------------------------------------------------------------------
+-- 3. projects — one row per project (full workspace snapshot as JSONB)
+-- ---------------------------------------------------------------------
+create table if not exists public.projects (
+  id              text primary key,               -- app-generated project id
+  project_code    text not null default '',
+  project_name    text not null default '',
+  ward_location   text not null default '',
+  fiscal_year     text not null default '',
+  allocated_budget numeric not null default 0,
+  execution_mode  text not null default 'contract'
+                    check (execution_mode in ('contract', 'user_committee')),
+  workflow_status text not null default 'Draft (Sub-Engineer)',
+  workspace_state jsonb not null default '{}'::jsonb,  -- BOQ, measurements, IPC bills…
+  signatures      jsonb not null default '{}'::jsonb,  -- prepared / checked / approved
+  created_by      uuid references auth.users (id) on delete set null,
+  created_at      timestamptz not null default now(),
+  updated_at      timestamptz not null default now()
+);
+
+comment on table public.projects is
+  'Project portfolio rows. workspace_state holds the full per-project workbook JSON.';
+
+create index if not exists projects_updated_at_idx on public.projects (updated_at desc);
+create index if not exists projects_workflow_status_idx on public.projects (workflow_status);
+
+drop trigger if exists projects_touch_updated_at on public.projects;
+create trigger projects_touch_updated_at
+  before update on public.projects
+  for each row execute function public.touch_updated_at();
+
+-- ---------------------------------------------------------------------
+-- 4. master_settings — shared Master Rates & Norms (single row, id = 1)
+--    When the Engineer (Admin) updates a rate/norm here, every
+--    Sub-Engineer and CAO receives it instantly via Realtime.
+-- ---------------------------------------------------------------------
+create table if not exists public.master_settings (
+  id            int primary key check (id = 1),
+  rates         jsonb not null default '{}'::jsonb,
+  norms         jsonb not null default '{}'::jsonb,
+  vat_overrides jsonb not null default '{}'::jsonb,
+  updated_by    uuid references auth.users (id) on delete set null,
+  updated_at    timestamptz not null default now()
+);
+
+comment on table public.master_settings is
+  'Shared master data: rates, norms (incl. custom rates/norms), vat_overrides. Single row id=1.';
+
+insert into public.master_settings (id) values (1) on conflict (id) do nothing;
+
+drop trigger if exists master_settings_touch_updated_at on public.master_settings;
+create trigger master_settings_touch_updated_at
+  before update on public.master_settings
+  for each row execute function public.touch_updated_at();
+
+-- ---------------------------------------------------------------------
+-- 5. Row Level Security
+-- ---------------------------------------------------------------------
+alter table public.user_profiles   enable row level security;
+alter table public.projects        enable row level security;
+alter table public.master_settings enable row level security;
+
+-- user_profiles --------------------------------------------------------
+-- Everyone signed in can read the staff directory (names print on bills).
+drop policy if exists "profiles readable by signed-in staff" on public.user_profiles;
+create policy "profiles readable by signed-in staff"
+  on public.user_profiles for select
+  to authenticated
+  using (true);
+
+-- A user may insert/update their own profile (first sign-in bootstrap).
+drop policy if exists "users can create own profile" on public.user_profiles;
+create policy "users can create own profile"
+  on public.user_profiles for insert
+  to authenticated
+  with check (id = auth.uid());
+
+drop policy if exists "users can update own profile" on public.user_profiles;
+create policy "users can update own profile"
+  on public.user_profiles for update
+  to authenticated
+  using (id = auth.uid())
+  with check (id = auth.uid());
+
+-- Engineer (Admin) manages every profile (create staff, fix roles).
+drop policy if exists "engineer admin manages all profiles" on public.user_profiles;
+create policy "engineer admin manages all profiles"
+  on public.user_profiles for all
+  to authenticated
+  using (public.is_engineer_admin())
+  with check (public.is_engineer_admin());
+
+-- projects -------------------------------------------------------------
+-- All signed-in staff share the same project portfolio (office-wide).
+drop policy if exists "staff can read projects" on public.projects;
+create policy "staff can read projects"
+  on public.projects for select
+  to authenticated
+  using (true);
+
+drop policy if exists "staff can create projects" on public.projects;
+create policy "staff can create projects"
+  on public.projects for insert
+  to authenticated
+  with check (auth.uid() is not null);
+
+drop policy if exists "staff can update projects" on public.projects;
+create policy "staff can update projects"
+  on public.projects for update
+  to authenticated
+  using (true)
+  with check (auth.uid() is not null);
+
+drop policy if exists "engineer admin can delete projects" on public.projects;
+create policy "engineer admin can delete projects"
+  on public.projects for delete
+  to authenticated
+  using (public.is_engineer_admin());
+
+-- master_settings ------------------------------------------------------
+-- Everyone signed in reads the shared rates/norms instantly…
+drop policy if exists "staff can read master settings" on public.master_settings;
+create policy "staff can read master settings"
+  on public.master_settings for select
+  to authenticated
+  using (true);
+
+-- …but only the Engineer (Admin) may change them.
+drop policy if exists "engineer admin can update master settings" on public.master_settings;
+create policy "engineer admin can update master settings"
+  on public.master_settings for update
+  to authenticated
+  using (public.is_engineer_admin())
+  with check (public.is_engineer_admin());
+
+drop policy if exists "engineer admin can insert master settings" on public.master_settings;
+create policy "engineer admin can insert master settings"
+  on public.master_settings for insert
+  to authenticated
+  with check (public.is_engineer_admin());
+
+-- ---------------------------------------------------------------------
+-- 6. Realtime — broadcast project & master-data changes to all clients
+-- ---------------------------------------------------------------------
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'projects'
+  ) then
+    alter publication supabase_realtime add table public.projects;
+  end if;
+
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'master_settings'
+  ) then
+    alter publication supabase_realtime add table public.master_settings;
+  end if;
+
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'user_profiles'
+  ) then
+    alter publication supabase_realtime add table public.user_profiles;
+  end if;
+end $$;
+
+-- =====================================================================
+-- OPTIONAL: seed the first Engineer (Admin) account
+-- =====================================================================
+-- 1) Supabase Dashboard → Authentication → Users → Add user
+--    (email + password, "Auto Confirm User" ON).
+-- 2) Run ONE of the statements below with that user's email:
+--
+--    update public.user_profiles
+--       set role = 'engineer_admin', full_name = 'Engineer', designation = 'Engineer (6th/7th Level)'
+--     where email = 'engineer@golanjor.gov.np';
+--
+--    update public.user_profiles
+--       set role = 'cao', full_name = 'Chief Administrative Officer', designation = 'Chief Administrative Officer (CAO)'
+--     where email = 'cao@golanjor.gov.np';
+--
+--    update public.user_profiles
+--       set role = 'sub_engineer', full_name = 'Sub-Engineer', designation = 'Sub-Engineer (5th Level)'
+--     where email = 'subeng@golanjor.gov.np';
+--
+-- After that, the Engineer (Admin) can create further staff accounts
+-- directly from the app: Settings → Staff Accounts (Supabase).
+-- =====================================================================
