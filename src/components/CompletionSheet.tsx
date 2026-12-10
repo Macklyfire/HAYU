@@ -74,10 +74,14 @@ export default function CompletionSheet({
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
   const isUserCommittee = executionMode === "user_committee";
-  const rows = computeCompletionItems(items, bills);
+  const safeItems = Array.isArray(items) ? items.filter((it) => !!it && typeof it === "object") : [];
+  const safeBills = Array.isArray(bills) ? bills : [];
+  const safeCompletion = completion && typeof completion === "object" ? completion : ({} as CompletionSettings);
+  const safeFinalBill = finalBill && typeof finalBill === "object" ? finalBill : ({} as FinalBillSettings);
+  const rows = computeCompletionItems(safeItems, safeBills);
   const totals = computeCompletionTotals(rows);
-  const exec = computeExecutiveSummary({ items, bills, vatMode, vatableShare, executionMode, publicContributionPct });
-  const fb = computeFinalBill({ items, bills, vatMode, vatableShare, settings: finalBill, executionMode, publicContributionPct });
+  const exec = computeExecutiveSummary({ items: safeItems, bills: safeBills, vatMode, vatableShare, executionMode, publicContributionPct });
+  const fb = computeFinalBill({ items: safeItems, bills: safeBills, vatMode, vatableShare, settings: safeFinalBill, executionMode, publicContributionPct });
   const num = (v: string): number => {
     const n = Number(String(v).replace(/,/g, ""));
     return Number.isFinite(n) ? n : 0;
@@ -117,7 +121,7 @@ export default function CompletionSheet({
               <h3>
                 <input
                   className="completion-title-input"
-                  value={completion.certificateTitle}
+                  value={safeCompletion.certificateTitle ?? ""}
                   onChange={(e) => onChangeCompletion({ certificateTitle: e.target.value })}
                   aria-label="Work completion certificate title"
                 />
@@ -129,27 +133,27 @@ export default function CompletionSheet({
         <div className="completion-fields">
           <label className="field wide">
             <span>Contractor Name (ठेकेदारको नाम)</span>
-            <input value={completion.contractorName} onChange={(e) => onChangeCompletion({ contractorName: e.target.value })} placeholder="Contractor / firm name" />
+            <input value={safeCompletion.contractorName ?? ""} onChange={(e) => onChangeCompletion({ contractorName: e.target.value })} placeholder="Contractor / firm name" />
           </label>
           <label className="field">
             <span>Agreement No. (सम्झौता नं.)</span>
-            <input value={completion.agreementNo} onChange={(e) => onChangeCompletion({ agreementNo: e.target.value })} placeholder="e.g. GRM/2083/084/12" />
+            <input value={safeCompletion.agreementNo ?? ""} onChange={(e) => onChangeCompletion({ agreementNo: e.target.value })} placeholder="e.g. GRM/2083/084/12" />
           </label>
           <label className="field">
             <span>Agreement Date (सम्झौता मिति)</span>
-            <input value={completion.agreementDate} onChange={(e) => onChangeCompletion({ agreementDate: e.target.value })} placeholder="DD/MM/YYYY" />
+            <input value={safeCompletion.agreementDate ?? ""} onChange={(e) => onChangeCompletion({ agreementDate: e.target.value })} placeholder="DD/MM/YYYY" />
           </label>
           <label className="field">
             <span>Work Order No. (कार्य आदेश नं.)</span>
-            <input value={completion.workOrderNo} onChange={(e) => onChangeCompletion({ workOrderNo: e.target.value })} placeholder="Work order reference" />
+            <input value={safeCompletion.workOrderNo ?? ""} onChange={(e) => onChangeCompletion({ workOrderNo: e.target.value })} placeholder="Work order reference" />
           </label>
           <label className="field">
             <span>Completion Date (सम्पन्न मिति)</span>
-            <input value={completion.completionDate} onChange={(e) => onChangeCompletion({ completionDate: e.target.value })} placeholder="DD/MM/YYYY" />
+            <input value={safeCompletion.completionDate ?? ""} onChange={(e) => onChangeCompletion({ completionDate: e.target.value })} placeholder="DD/MM/YYYY" />
           </label>
           <label className="field wide">
             <span>Remarks (कैफियत)</span>
-            <input value={completion.remarks} onChange={(e) => onChangeCompletion({ remarks: e.target.value })} placeholder="Completion remarks…" />
+            <input value={safeCompletion.remarks ?? ""} onChange={(e) => onChangeCompletion({ remarks: e.target.value })} placeholder="Completion remarks…" />
           </label>
         </div>
       </div>
@@ -400,33 +404,33 @@ export default function CompletionSheet({
         <div className="final-bill-fields print:hidden">
           <label className="field">
             <span>Retention Release (NRs.)</span>
-            <input type="number" min="0" step="any" value={finalBill.retentionRelease || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onChangeFinalBill({ retentionRelease: num(e.target.value) })} />
+            <input type="number" min="0" step="any" value={safeFinalBill.retentionRelease || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onChangeFinalBill({ retentionRelease: num(e.target.value) })} />
           </label>
           <label className="field">
             <span>Retention Held (NRs.)</span>
-            <input type="number" min="0" step="any" value={finalBill.retentionHeld || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onChangeFinalBill({ retentionHeld: num(e.target.value) })} />
+            <input type="number" min="0" step="any" value={safeFinalBill.retentionHeld || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onChangeFinalBill({ retentionHeld: num(e.target.value) })} />
           </label>
           <label className="field">
             <span>Other Adjustments (NRs., +/−)</span>
-            <input type="number" step="any" value={finalBill.otherAdjustments || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onChangeFinalBill({ otherAdjustments: num(e.target.value) })} />
+            <input type="number" step="any" value={safeFinalBill.otherAdjustments || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onChangeFinalBill({ otherAdjustments: num(e.target.value) })} />
           </label>
           <label className="field">
             <span>DLP (months)</span>
-            <input type="number" min="0" step="any" value={finalBill.dlpMonths || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onChangeFinalBill({ dlpMonths: num(e.target.value) })} />
+            <input type="number" min="0" step="any" value={safeFinalBill.dlpMonths || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onChangeFinalBill({ dlpMonths: num(e.target.value) })} />
           </label>
           <label className="field">
             <span>Final Bill Date</span>
-            <input value={finalBill.finalBillDate} placeholder="DD/MM/YYYY" onChange={(e) => onChangeFinalBill({ finalBillDate: e.target.value })} />
+            <input value={safeFinalBill.finalBillDate ?? ""} placeholder="DD/MM/YYYY" onChange={(e) => onChangeFinalBill({ finalBillDate: e.target.value })} />
           </label>
           <label className="field wide">
             <span>Final Bill Remarks</span>
-            <input value={finalBill.finalBillRemarks} placeholder="e.g. Retention released after satisfactory completion" onChange={(e) => onChangeFinalBill({ finalBillRemarks: e.target.value })} />
+            <input value={safeFinalBill.finalBillRemarks ?? ""} placeholder="e.g. Retention released after satisfactory completion" onChange={(e) => onChangeFinalBill({ finalBillRemarks: e.target.value })} />
           </label>
         </div>
-        {finalBill.finalBillRemarks && (
+        {safeFinalBill.finalBillRemarks && (
           <p className="final-bill-remarks">
-            <b>Remarks:</b> {finalBill.finalBillRemarks}
-            {finalBill.finalBillDate ? ` · Date: ${finalBill.finalBillDate}` : ""}
+            <b>Remarks:</b> {safeFinalBill.finalBillRemarks}
+            {safeFinalBill.finalBillDate ? ` · Date: ${safeFinalBill.finalBillDate}` : ""}
           </p>
         )}
       </div>

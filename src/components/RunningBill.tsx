@@ -110,10 +110,13 @@ export default function RunningBill({
   const [draft, setDraft] = useState<Record<string, string>>({});
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
-  const bill = bills[activeIndex];
+  const safeItems = Array.isArray(items) ? items.filter((it) => !!it && typeof it === "object") : [];
+  const safeBills = Array.isArray(bills) ? bills : [];
+  const safeActiveIndex = Math.min(Math.max(0, Number(activeIndex) || 0), Math.max(0, safeBills.length - 1));
+  const bill = safeBills[safeActiveIndex];
   const isUserCommittee = executionMode === "user_committee";
-  const calcs = computeIpcItems(items, bills, activeIndex);
-  const summary = computeIpcSummary({ items: calcs, bills, billIndex: activeIndex, vatMode, vatableShare, executionMode, publicContributionPct });
+  const calcs = computeIpcItems(safeItems, safeBills, safeActiveIndex);
+  const summary = computeIpcSummary({ items: calcs, bills: safeBills, billIndex: safeActiveIndex, vatMode, vatableShare, executionMode, publicContributionPct });
 
   const toggleExpand = (rowId: string) =>
     setExpanded((x) => (x.includes(rowId) ? x.filter((v) => v !== rowId) : [...x, rowId]));
@@ -220,13 +223,13 @@ export default function RunningBill({
 
       {/* Bill selector */}
       <div className="ipc-selector print:hidden">
-        {bills.map((b, i) => (
-          <div key={b.id} className={`ipc-chip ${i === activeIndex ? "active" : ""}`}>
+        {safeBills.map((b, i) => (
+          <div key={b.id} className={`ipc-chip ${i === safeActiveIndex ? "active" : ""}`}>
             <button type="button" onClick={() => onSelectBill(i)}>
               {b.label}
               {b.date ? <small>{b.date}</small> : null}
             </button>
-            {bills.length > 1 && (
+            {safeBills.length > 1 && (
               <button type="button" className="ipc-chip-delete" title="Delete this bill" onClick={() => onDeleteBill(i)}>
                 <Trash2 size={12} />
               </button>
@@ -322,7 +325,7 @@ export default function RunningBill({
                   </p>
                 </div>
               </div>
-              <span className="row-count print:hidden">{items.length} items</span>
+              <span className="row-count print:hidden">{safeItems.length} items</span>
             </div>
             <div className="table-wrap">
               <table className="report-table ipc-table">
@@ -467,7 +470,7 @@ export default function RunningBill({
                                       </tr>
                                     </thead>
                                     <tbody>
-                                      {subRows.map((m) => (
+                                      {(Array.isArray(subRows) ? subRows : []).map((m) => (
                                         <tr key={m.id} className={m.deduction ? "row-deduction" : ""}>
                                           <td>
                                             <input
@@ -523,7 +526,7 @@ export default function RunningBill({
                       </>
                     );
                   })}
-                  {!items.length && (
+                  {!safeItems.length && (
                     <tr>
                       <td colSpan={11} className="muted-cell">
                         Add BOQ items in Module 1 / 2 first — they appear here automatically.

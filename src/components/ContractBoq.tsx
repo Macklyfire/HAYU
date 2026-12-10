@@ -57,15 +57,17 @@ export default function ContractBoq({
   const fmt = (n: number) => formatNum(n, precision);
   const isUserCommittee = executionMode === "user_committee";
 
-  const calc: ContractBoqCalc = computeContractBoq(deptItems, quotedRates, { executionMode, publicContributionPct, vatableShare });
-  const items = calc.items;
+  const safeDeptItems = Array.isArray(deptItems) ? deptItems.filter((it) => !!it && typeof it === "object") : [];
+  const safeQuotedRates = quotedRates && typeof quotedRates === "object" ? quotedRates : {};
+  const calc: ContractBoqCalc = computeContractBoq(safeDeptItems, safeQuotedRates, { executionMode, publicContributionPct, vatableShare });
+  const items = Array.isArray(calc.items) ? calc.items : [];
 
   const setRate = (rowId: string, value: number) =>
-    onChangeQuotedRates({ ...quotedRates, [rowId]: value });
+    onChangeQuotedRates({ ...safeQuotedRates, [rowId]: value });
 
   /** Remove one item's quoted rate — it falls back to the departmental rate. */
   const resetRate = (rowId: string) => {
-    const next = { ...quotedRates };
+    const next = { ...safeQuotedRates };
     delete next[rowId];
     onChangeQuotedRates(next);
   };
@@ -74,14 +76,14 @@ export default function ContractBoq({
   const clearAllRates = () => onChangeQuotedRates({});
 
   const enteredCount = items.filter((it) => {
-    const q = quotedRates[it.rowId];
-    return Number.isFinite(q) && (q as number) > 0;
+    const q = safeQuotedRates[it.rowId];
+    return Number.isFinite(Number(q)) && Number(q) > 0;
   }).length;
 
   const copyEstimateRates = () => {
     const next: Record<string, number> = {};
-    deptItems.forEach((it) => {
-      next[it.rowId] = it.deptRate;
+    safeDeptItems.forEach((it) => {
+      next[it.rowId] = Number(it.deptRate) || 0;
     });
     onChangeQuotedRates(next);
   };
@@ -89,11 +91,14 @@ export default function ContractBoq({
   const applyTender = () => {
     const pct = num(tenderPct);
     if (!tenderPct.trim() || !Number.isFinite(pct)) return;
-    onChangeQuotedRates(applyTenderAdjustment(deptItems, pct));
+    onChangeQuotedRates(applyTenderAdjustment(safeDeptItems, pct));
   };
 
-  const variance = (it: ContractBoqItem): number =>
-    it.deptRate !== 0 ? ((it.rate - it.deptRate) / it.deptRate) * 100 : 0;
+  const variance = (it: ContractBoqItem): number => {
+    const dept = Number(it?.deptRate) || 0;
+    const rate = Number(it?.rate) || 0;
+    return dept !== 0 ? ((rate - dept) / dept) * 100 : 0;
+  };
 
   return (
     <div className="suite-panel print-area" data-print-area="contractboq">

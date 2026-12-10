@@ -1,5 +1,5 @@
 import { ArrowLeft, Users, FileSignature } from "lucide-react";
-import { formatMoney, type Precision } from "@/lib/format";
+import { formatMoney, safeNumber, type Precision } from "@/lib/format";
 import { EXECUTION_MODE_LABELS, type ExecutionMode } from "@/lib/estimate";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import type { Language } from "@/lib/translations";
@@ -38,9 +38,13 @@ export default function ProjectRibbon({
 }: Props) {
   const ne = language === "ne";
   const L = (neText: string, enText: string) => (ne ? neText : enText);
-  const money = (n: number) => formatMoney(n, precision);
-  const isUC = executionMode === "user_committee";
-  const overBudget = allocatedBudget > 0 && estimatedCost > allocatedBudget;
+  const money = (n: number) => formatMoney(safeNumber(n), precision);
+  const safeAllocated = safeNumber(allocatedBudget);
+  const safeEstimated = safeNumber(estimatedCost);
+  const safeUcp = safeNumber(publicParticipationPct);
+  const safeMode: ExecutionMode = executionMode === "user_committee" ? "user_committee" : "contract";
+  const isUC = safeMode === "user_committee";
+  const overBudget = safeAllocated > 0 && safeEstimated > safeAllocated;
 
   return (
     <div className="gov-ribbon print:hidden">
@@ -51,21 +55,21 @@ export default function ProjectRibbon({
       {projectId && <span className="gov-ribbon-code">{projectId}</span>}
       <span className={`gov-ribbon-badge ${isUC ? "gov-ribbon-badge-uc" : "gov-ribbon-badge-contract"}`}>
         {isUC ? <Users size={13} /> : <FileSignature size={13} />}
-        {EXECUTION_MODE_LABELS[executionMode].full}
+        {(EXECUTION_MODE_LABELS[safeMode] || EXECUTION_MODE_LABELS.contract).full}
       </span>
       <span className="gov-ribbon-stat">
-        {L("विनियोजित बजेट", "Allocated Budget")} <b>NRs. {money(allocatedBudget)}</b>
+        {L("विनियोजित बजेट", "Allocated Budget")} <b>NRs. {money(safeAllocated)}</b>
       </span>
       <span className="gov-ribbon-stat">
-        {L("अनुमानित लागत", "Estimated Cost")} <b>NRs. {money(estimatedCost)}</b>
+        {L("अनुमानित लागत", "Estimated Cost")} <b>NRs. {money(safeEstimated)}</b>
       </span>
       {isUC ? (
         <span className="gov-ribbon-stat">
-          {L("जनसहभागिता (UCP)", "Public Participation (UCP)")} <b>{publicParticipationPct.toFixed(2)}%</b>
+          {L("जनसहभागिता (UCP)", "Public Participation (UCP)")} <b>{safeUcp.toFixed(2)}%</b>
         </span>
       ) : (
         <span className="gov-ribbon-stat">
-          {allocatedBudget > 0 ? (
+          {safeAllocated > 0 ? (
             overBudget ? (
               <b className="gov-ribbon-over">{L("बजेटभन्दा बढी", "Over Budget")}</b>
             ) : (

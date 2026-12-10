@@ -36,7 +36,7 @@ import {
   computeIpcItems,
   computeIpcSummary,
 } from "@/lib/estimate";
-import { formatNum, formatMoney, type Precision } from "@/lib/format";
+import { formatNum, formatMoney, safeNumber, type Precision } from "@/lib/format";
 import { workflowBadgeClass, type WorkflowStatus } from "@/lib/auth";
 
 type Props = {
@@ -96,41 +96,47 @@ export default function Dashboard({
   onRestoreClick,
   onShareProject,
 }: Props) {
-  const money = (n: number) => formatMoney(n, precision);
-  const fmt = (n: number) => formatNum(n, precision);
+  const money = (n: number) => formatMoney(safeNumber(n), precision);
+  const fmt = (n: number) => formatNum(safeNumber(n), precision);
+  const safeItems = (Array.isArray(items) ? items : []).filter((it) => !!it && typeof it === "object").map((it) => ({ ...it, qty: safeNumber(it.qty), rate: safeNumber(it.rate) }));
+  const safeBills = Array.isArray(bills) ? bills : [];
+  const safeAgreement = safeNumber(agreementGrandTotal);
+  const safeDirect = safeNumber(directSubtotal);
+  const safeVatableShare = Math.min(1, Math.max(0, safeNumber(vatableShare) || 1));
+  const safePublicPct = publicContributionPct !== undefined ? safeNumber(publicContributionPct) : undefined;
   const isUserCommittee = executionMode === "user_committee";
-  const exec = computeExecutiveSummary({ items, bills, vatMode, vatableShare, executionMode, publicContributionPct });
-  const completionRows = computeCompletionItems(items, bills);
+  const exec = computeExecutiveSummary({ items: safeItems, bills: safeBills, vatMode, vatableShare: safeVatableShare, executionMode, publicContributionPct: safePublicPct });
+  const completionRows = computeCompletionItems(safeItems, safeBills);
   const completionTotals = computeCompletionTotals(completionRows);
 
   /* Per-bill chart series: current gross + net payable per IPC */
-  const billSeries = bills.map((b, i) => {
-    const calcs = computeIpcItems(items, bills, i);
-    const sum = computeIpcSummary({ items: calcs, bills, billIndex: i, vatMode, vatableShare, executionMode, publicContributionPct });
+  const billSeries = safeBills.map((b, i) => {
+    const calcs = computeIpcItems(safeItems, safeBills, i);
+    const sum = computeIpcSummary({ items: calcs, bills: safeBills, billIndex: i, vatMode, vatableShare: safeVatableShare, executionMode, publicContributionPct: safePublicPct });
     return {
-      name: b.label,
-      gross: Math.round(sum.currentGross),
-      net: Math.round(sum.netPayable),
-      vat: Math.round(sum.vat),
-      retention: Math.round(sum.retention),
-      tds: Math.round(sum.tds),
+      name: b?.label || `IPC-${i + 1}`,
+      gross: Math.round(safeNumber(sum.currentGross)),
+      net: Math.round(safeNumber(sum.netPayable)),
+      vat: Math.round(safeNumber(sum.vat)),
+      retention: Math.round(safeNumber(sum.retention)),
+      tds: Math.round(safeNumber(sum.tds)),
     };
   });
 
   /* Top executed items by amount */
   const topItems = [...completionRows]
-    .sort((a, b) => b.executedAmount - a.executedAmount)
+    .sort((a, b) => safeNumber(b.executedAmount) - safeNumber(a.executedAmount))
     .slice(0, 8)
     .map((r) => ({
-      name: r.item.desc.length > 34 ? `${r.item.desc.slice(0, 34)}…` : r.item.desc,
-      executed: Math.round(r.executedAmount),
-      agreement: Math.round(r.agreementAmount),
+      name: String(r.item?.desc ?? "").length > 34 ? `${String(r.item?.desc ?? "").slice(0, 34)}…` : String(r.item?.desc ?? ""),
+      executed: Math.round(safeNumber(r.executedAmount)),
+      agreement: Math.round(safeNumber(r.agreementAmount)),
     }));
 
   /* Cost composition pie (agreement side) */
   const composition = [
-    { name: "Direct Cost", value: Math.round(directSubtotal) },
-    { name: "Statutory Additions", value: Math.round(Math.max(0, agreementGrandTotal - directSubtotal)) },
+    { name: "Direct Cost", value: Math.round(safeDirect) },
+    { name: "Statutory Additions", value: Math.round(Math.max(0, safeAgreement - safeDirect)) },
   ].filter((d) => d.value > 0);
 
   const kpis = [
@@ -145,7 +151,7 @@ export default function Dashboard({
       icon: ReceiptText,
       label: "Total Billed (Gross)",
       value: `NRs. ${money(exec.totalBilledGross)}`,
-      sub: `Across ${bills.length} running bill${bills.length === 1 ? "" : "s"}`,
+      sub: `Across ${safeBills.length} running bill${safeBills.length === 1 ? "" : "s"}`,
       tab: "ipc",
     },
     {
@@ -174,7 +180,7 @@ export default function Dashboard({
     {
       icon: ClipboardList,
       label: "BOQ Items",
-      value: `${items.length}`,
+      value: `${safeItems.length}`,
       sub: "Contract BOQ line items",
       tab: "contractboq",
     },

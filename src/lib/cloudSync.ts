@@ -16,11 +16,20 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import {
   normalizeSupabaseRole,
+  normalizeUserProfile,
   type SupabaseRole,
   type UserProfile,
 } from "@/lib/auth";
 import type { GlobalData, ProjectRecord, WorkspaceState } from "@/lib/projects";
-import { deriveStatus, normalizeTotalWards, workflowStatusOf } from "@/lib/projects";
+import {
+  deriveStatus,
+  normalizeGlobalData,
+  normalizeProjectRecord,
+  normalizeTotalWards,
+  normalizeWorkspaceState,
+  workflowStatusOf,
+} from "@/lib/projects";
+import { safeNumber } from "@/lib/format";
 import { normalizeLetterhead, type LetterheadSettings } from "@/lib/letterhead";
 
 export { isSupabaseConfigured };
@@ -122,15 +131,16 @@ export const adminResetUserPassword = async (
 /* user_profiles                                                       */
 /* ------------------------------------------------------------------ */
 
-const rowToProfile = (row: Record<string, unknown>): UserProfile => ({
-  id: String(row.id ?? ""),
-  email: String(row.email ?? ""),
-  role: normalizeSupabaseRole(row.role),
-  fullName: String(row.full_name ?? ""),
-  designation: String(row.designation ?? ""),
-  // Missing column (older DB) → treat as active so nobody is locked out.
-  isActive: row.is_active === false ? false : true,
-});
+const rowToProfile = (row: Record<string, unknown>): UserProfile => {
+  // Defensive: fullName falls back to email || "User", designation to "",
+  // role to "sub_engineer" — header badges/Admin panels never see nulls.
+  const profile = normalizeUserProfile(row);
+  return {
+    ...profile,
+    // Missing column (older DB) → treat as active so nobody is locked out.
+    isActive: row.is_active === false ? false : true,
+  };
+};
 
 /**
  * Result of a profile fetch. `error` distinguishes a transient failure
@@ -243,6 +253,73 @@ export const deleteUserProfile = async (id: string): Promise<boolean> => {
 /** Single shared row key (matches the live `master_settings.id` text PK). */
 const MASTER_ID = "global_config";
 
+/** Coerce a rates JSONB value into a safe Record<string, number> (null → {}). */
+const normalizeRatesJson = (v: unknown): Record<string, number> => {
+  const out: Record<string, number> = {};
+  if (v && typeof v === "object" && !Array.isArray(v)) {
+    Object.entries(v as Record<string, unknown>).forEach(([k, val]) => {
+      out[k] = safeNumber(val);
+    });
+  }
+  return out;
+};
+
+/** Coerce a vat_overrides JSONB value into a safe Record<string, boolean> (null → {}). */
+const normalizeVatOverridesJson = (v: unknown): Record<string, boolean> => {
+  const out: Record<string, boolean> = {};
+  if (v && typeof v === "object" && !Array.isArray(v)) {
+    Object.entries(v as Record<string, unknown>).forEach(([k, val]) => {
+      if (typeof val === "boolean") out[k] = val;
+    });
+  }
+  return out;
+};
+
+/**
+ * Normalize a raw master_settings row (REST fetch or Realtime payload) into
+ * CloudMasterSettings. `norms` is sanitized through normalizeGlobalData so
+ * missing/null JSONB sections (norms, custom, customRates, vat_overrides,
+ * fees …) default to [] / {} instead of null.
+ */
+const rowToMasterSettings = (row: Record<string, unknown>): CloudMasterSettings => {
+  const normsPayload =
+    row.norms && typeof row.norms === "object" && !Array.isArray(row.norms)
+      ? (row.norms as Record<string, unknown>)
+      : {};
+  const sanitized = normalizeGlobalData({
+    rates: row.rates,
+    norms: normsPayload.norms,
+    custom: normsPayload.custom,
+    customRates: normsPayload.customRates,
+    removedRateKeys: normsPayload.removedRateKeys,
+    vatOverrides: row.vat_overrides,
+    vatMode: normsPayload.vatMode,
+    fees: normsPayload.fees,
+    precision: normsPayload.precision,
+    totalWards: normsPayload.totalWards,
+    letterhead: normsPayload.letterhead,
+  });
+  return {
+    rates: sanitized.rates,
+    norms: {
+      norms: sanitized.norms,
+      custom: sanitized.custom,
+      customRates: sanitized.customRates,
+      removedRateKeys: sanitized.removedRateKeys,
+      vatMode: sanitized.vatMode,
+      fees: sanitized.fees,
+      precision: sanitized.precision,
+      totalWards: sanitized.totalWards,
+      letterhead: sanitized.letterhead,
+    },
+    vatOverrides: sanitized.vatOverrides,
+    totalWards: sanitized.totalWards,
+    letterhead: sanitized.letterhead,
+    updatedAt: typeof row.updated_at === "string" ? row.updated_at : null,
+    updatedBy: typeof row.updated_by === "string" ? row.updated_by : null,
+  };
+};
+
 /** Read the shared master settings row (null when not seeded yet). */
 export const fetchMasterSettings = async (): Promise<CloudMasterSettings | null> => {
   if (!supabase) return null;
@@ -252,17 +329,7 @@ export const fetchMasterSettings = async (): Promise<CloudMasterSettings | null>
     .eq("id", MASTER_ID)
     .maybeSingle();
   if (error || !data) return null;
-  const row = data as Record<string, unknown>;
-  const normsPayload = (row.norms && typeof row.norms === "object" ? row.norms : {}) as Record<string, unknown>;
-  return {
-    rates: (row.rates as Record<string, number>) ?? {},
-    norms: row.norms ?? null,
-    vatOverrides: (row.vat_overrides as Record<string, boolean>) ?? {},
-    totalWards: normalizeTotalWards(normsPayload.totalWards),
-    letterhead: normsPayload.letterhead ? normalizeLetterhead(normsPayload.letterhead) : null,
-    updatedAt: typeof row.updated_at === "string" ? row.updated_at : null,
-    updatedBy: typeof row.updated_by === "string" ? row.updated_by : null,
-  };
+  return rowToMasterSettings(data as Record<string, unknown>);
 };
 
 /**
@@ -305,17 +372,37 @@ export const pushMasterSettings = async (
 /* ------------------------------------------------------------------ */
 
 const rowToProjectRecord = (row: CloudProjectRow): ProjectRecord => {
-  const workspace = (row.workspace_state ?? {}) as WorkspaceState;
-  return {
+  // Defensive normalization: null/missing workspace_state JSONB becomes a
+  // complete empty workspace; signatures (separate column) are merged in
+  // when the workspace copy is empty; every numeric field is coerced.
+  const rawWorkspace = (row.workspace_state ?? {}) as unknown;
+  const workspace = normalizeWorkspaceState(rawWorkspace);
+  const sigRaw = row.signatures as unknown;
+  const hasSig =
+    sigRaw &&
+    typeof sigRaw === "object" &&
+    !Array.isArray(sigRaw) &&
+    Object.keys(sigRaw as Record<string, unknown>).length > 0;
+  const sigEmpty =
+    !workspace.signatures.prepared.name &&
+    !workspace.signatures.checked.name &&
+    !workspace.signatures.approved.name;
+  if (hasSig && sigEmpty) {
+    workspace.signatures = normalizeWorkspaceState({ signatures: sigRaw }).signatures;
+  }
+  const record = normalizeProjectRecord({
     id: row.id,
     projectCode: row.project_code ?? "",
     projectName: row.project_name ?? "",
     wardLocation: row.ward_location ?? "",
     fiscalYear: row.fiscal_year ?? "",
-    allocatedBudget: Number(row.allocated_budget ?? 0) || 0,
+    allocatedBudget: safeNumber(row.allocated_budget),
+    workspaceState: workspace,
+  });
+  return {
+    ...record,
     status: deriveStatus(workspace),
     workflowStatus: workflowStatusOf(workspace),
-    workspaceState: workspace,
   };
 };
 
@@ -338,14 +425,14 @@ export const pushCloudProject = async (
   userId: string | null,
 ): Promise<boolean> => {
   if (!supabase) return false;
-  const ws = record.workspaceState;
+  const ws = normalizeWorkspaceState(record.workspaceState);
   const payload: Record<string, unknown> = {
     id: record.id,
     project_code: record.projectCode,
     project_name: record.projectName,
     ward_location: record.wardLocation,
     fiscal_year: record.fiscalYear,
-    allocated_budget: record.allocatedBudget,
+    allocated_budget: safeNumber(record.allocatedBudget),
     execution_mode: ws.executionMode,
     workflow_status: workflowStatusOf(ws),
     workspace_state: ws,
@@ -413,16 +500,7 @@ export const subscribeToCloud = (
       (payload) => {
         const row = payload.new as Record<string, unknown>;
         if (!row) return;
-        const normsPayload = (row.norms && typeof row.norms === "object" ? row.norms : {}) as Record<string, unknown>;
-        handlers.onMasterChange({
-          rates: (row.rates as Record<string, number>) ?? {},
-          norms: row.norms ?? null,
-          vatOverrides: (row.vat_overrides as Record<string, boolean>) ?? {},
-          totalWards: normalizeTotalWards(normsPayload.totalWards),
-          letterhead: normsPayload.letterhead ? normalizeLetterhead(normsPayload.letterhead) : null,
-          updatedAt: typeof row.updated_at === "string" ? row.updated_at : null,
-          updatedBy: typeof row.updated_by === "string" ? row.updated_by : null,
-        });
+        handlers.onMasterChange(rowToMasterSettings(row));
       },
     )
     .on(

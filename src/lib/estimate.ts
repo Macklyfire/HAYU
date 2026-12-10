@@ -69,7 +69,8 @@ export type CrossSectionComputedRow = {
 
 /** Format a chainage in metres as 0+000 style (e.g. 20 → "0+020", 1234.5 → "1+234.5"). */
 export const formatChainage = (m: number): string => {
-  const v = Number.isFinite(m) ? m : 0;
+  const n = Number(m);
+  const v = Number.isFinite(n) ? n : 0;
   const km = Math.floor(Math.abs(v) / 1000);
   const rem = Math.abs(v) - km * 1000;
   const remStr = Number.isInteger(rem) ? String(rem).padStart(3, "0") : rem.toFixed(1).padStart(5, "0");
@@ -92,7 +93,7 @@ export const parseChainage = (raw: string): number => {
  * Interval = row.interval override when set, else chainage − prev chainage.
  */
 export const computeCrossSection = (rows: CrossSectionRow[] | undefined): CrossSectionComputedRow[] => {
-  const list = rows || [];
+  const list = Array.isArray(rows) ? rows.filter((r) => !!r && typeof r === "object") : [];
   return list.map((row, i) => {
     if (i === 0) return { row, interval: 0, meanCut: 0, cutVol: 0, meanFill: 0, fillVol: 0 };
     const prev = list[i - 1];
@@ -115,32 +116,37 @@ export const crossSectionTotals = (rows: CrossSectionRow[] | undefined): { cut: 
 
 /** The volume (Cum) that should feed the BOQ quantity for a cross-section block. */
 export const crossSectionLinkedQty = (data: CrossSectionData | undefined): number => {
-  if (!data || !data.rows?.length) return 0;
+  if (!data || !Array.isArray(data.rows) || !data.rows.length) return 0;
   const t = crossSectionTotals(data.rows);
   return data.linkTo === "fill" ? t.fill : t.cut;
 };
 
 /** True when a cross-section has at least one non-zero volume. */
 export const hasCrossSection = (data: CrossSectionData | undefined): boolean => {
-  if (!data || !data.rows?.length) return false;
+  if (!data || !Array.isArray(data.rows) || !data.rows.length) return false;
   const t = crossSectionTotals(data.rows);
   return t.cut !== 0 || t.fill !== 0;
 };
 
 /** Generate chainage stations from start to end at a fixed interval (inclusive). */
 export const generateChainages = (start: number, end: number, interval: number): number[] => {
-  const step = Number.isFinite(interval) && interval > 0 ? interval : 20;
+  const s0 = Number(start);
+  const e0 = Number(end);
+  const iv = Number(interval);
+  const step = Number.isFinite(iv) && iv > 0 ? iv : 20;
   const out: number[] = [];
-  if (!Number.isFinite(start) || !Number.isFinite(end)) return out;
-  const dir = end >= start ? 1 : -1;
-  let v = start;
+  if (!Number.isFinite(s0) || !Number.isFinite(e0)) return out;
+  const startN = s0;
+  const endN = e0;
+  const dir = endN >= startN ? 1 : -1;
+  let v = startN;
   let guard = 0;
   while (guard++ < 10000) {
     out.push(Math.round(v * 1000) / 1000);
-    if (dir > 0 ? v >= end : v <= end) break;
+    if (dir > 0 ? v >= endN : v <= endN) break;
     v += step * dir;
-    if (dir > 0 ? v > end + 1e-9 : v < end - 1e-9) {
-      out.push(end);
+    if (dir > 0 ? v > endN + 1e-9 : v < endN - 1e-9) {
+      out.push(endN);
       break;
     }
   }
@@ -236,7 +242,8 @@ export const normalizeProjectDetail = (v: unknown): ProjectDetail => {
 
 /** Clamp a contingency percentage to a sane 0–20% band. */
 export const clampContingencyPct = (pct: number): number => {
-  const n = Number.isFinite(pct) ? pct : 4;
+  const v = Number(pct);
+  const n = Number.isFinite(v) ? v : 4;
   return Math.min(20, Math.max(0, n));
 };
 
@@ -280,15 +287,16 @@ export const computeSummaryOfCost = (args: {
   allocatedBudget: number;
   executionMode?: ExecutionMode;
 }): SummaryOfCost => {
-  const directSubtotal = Number.isFinite(args.direct) ? args.direct : 0;
-  const contingencyPct = clampContingencyPct(args.contingencyPct);
-  const contingencyAmount = Number.isFinite(args.contingencyAmount) ? args.contingencyAmount : 0;
-  const totalProjectCost = Number.isFinite(args.totalProjectCost) ? args.totalProjectCost : 0;
-  const rawAllocated = Number.isFinite(args.allocatedBudget) ? args.allocatedBudget : 0;
+  const a = args || ({} as typeof args);
+  const directSubtotal = Number.isFinite(Number(a.direct)) ? Number(a.direct) : 0;
+  const contingencyPct = clampContingencyPct(a.contingencyPct);
+  const contingencyAmount = Number.isFinite(Number(a.contingencyAmount)) ? Number(a.contingencyAmount) : 0;
+  const totalProjectCost = Number.isFinite(Number(a.totalProjectCost)) ? Number(a.totalProjectCost) : 0;
+  const rawAllocated = Number.isFinite(Number(a.allocatedBudget)) ? Number(a.allocatedBudget) : 0;
   const allocatedBudget = rawAllocated > 0 ? rawAllocated : totalProjectCost;
   let netGrant: number;
   let publicParticipation: number;
-  if (args.executionMode === "contract") {
+  if (a.executionMode === "contract") {
     netGrant = totalProjectCost;
     publicParticipation = 0;
   } else {
@@ -323,7 +331,8 @@ export const EXECUTION_MODE_LABELS: Record<ExecutionMode, { en: string; ne: stri
 
 /** Clamp a public-contribution percentage to the statutory 0–30% band. */
 export const clampPublicContributionPct = (pct: number): number => {
-  const n = Number.isFinite(pct) ? pct : 10;
+  const v = Number(pct);
+  const n = Number.isFinite(v) ? v : 10;
   return Math.min(30, Math.max(0, n));
 };
 
@@ -350,6 +359,7 @@ export const isRebarNorm = (desc: string | undefined | null): boolean =>
 
 /** Quantity contributed by a single measurement row (signed: deductions are negative). */
 export const rowQty = (r: MeasureRow): number => {
+  if (!r || typeof r !== "object") return 0;
   if (r.rebar) {
     const dia = Number(r.dia) || 0;
     const bars = Number(r.bars) || 0;
@@ -372,15 +382,19 @@ export const rowQtyAbs = (r: MeasureRow): number => Math.abs(rowQty(r));
 
 /** Total measured quantity for one BOQ item (sum of signed row quantities). */
 export const measuredTotal = (rows: MeasureRow[] | undefined): number =>
-  (rows || []).reduce((sum, r) => sum + rowQty(r), 0);
+  (Array.isArray(rows) ? rows : []).reduce((sum, r) => sum + rowQty(r), 0);
 
 /** True when an item has at least one measurement row with a non-zero quantity. */
 export const hasMeasurements = (rows: MeasureRow[] | undefined): boolean =>
-  !!rows && rows.some((r) => rowQty(r) !== 0);
+  Array.isArray(rows) && rows.some((r) => rowQty(r) !== 0);
 
 /** Weight in tonnes for one rebar row: (No × Length × (Dia²/162)) / 1000. */
-export const rebarWeight = (dia: number, bars: number, cutLength: number): number =>
-  (bars * cutLength * ((dia * dia) / 162)) / 1000;
+export const rebarWeight = (dia: number, bars: number, cutLength: number): number => {
+  const d = Number(dia) || 0;
+  const b = Number(bars) || 0;
+  const l = Number(cutLength) || 0;
+  return (b * l * ((d * d) / 162)) / 1000;
+};
 
 /* ------------------------------------------------------------------ */
 /* Inline math expressions in No / L / B / H cells                     */
@@ -463,8 +477,9 @@ export const parseCellNumber = (raw: string): number => {
 
 /** Display value for a numeric cell: trims trailing zeros, max 4 decimals. */
 export const formatCellValue = (n: number): string => {
-  if (!Number.isFinite(n)) return "0";
-  const r = Math.round(n * 10000) / 10000;
+  const v = Number(n);
+  if (!Number.isFinite(v)) return "0";
+  const r = Math.round(v * 10000) / 10000;
   return String(r);
 };
 
@@ -557,7 +572,7 @@ export const AOC_HEADS: AocHead[] = [
  * only when they are clearly finishing-type, otherwise head 3/2 by keyword.
  */
 export const classifyAocHead = (desc: string, sheet: 1 | 2): AocHeadId => {
-  const d = (desc || "").toLowerCase();
+  const d = String(desc ?? "").toLowerCase();
 
   // Head 5 — road sub-base / base / gabion / culverts / drainage / roadworks
   if (
@@ -606,13 +621,16 @@ export const groupAoc = (
   directCost: number,
 ): AocLine[] => {
   const sums: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-  items.forEach((it) => {
-    sums[classifyAocHead(it.desc, it.sheet)] += Number.isFinite(it.amount) ? it.amount : 0;
+  const dc = Number(directCost) || 0;
+  (Array.isArray(items) ? items : []).forEach((it) => {
+    if (!it || typeof it !== "object") return;
+    const amt = Number(it.amount);
+    sums[classifyAocHead(it.desc, it.sheet)] += Number.isFinite(amt) ? amt : 0;
   });
   return AOC_HEADS.map((head) => ({
     head,
     amount: sums[head.id] || 0,
-    pct: directCost > 0 ? ((sums[head.id] || 0) / directCost) * 100 : 0,
+    pct: dc > 0 ? ((sums[head.id] || 0) / dc) * 100 : 0,
   }));
 };
 
@@ -650,18 +668,21 @@ export const computeAocTotals = (args: {
   /** Execution mode — public contribution applies only in user_committee mode. */
   executionMode?: ExecutionMode;
 }): AocTotals => {
-  const direct = Number.isFinite(args.direct) ? args.direct : 0;
-  const tp = Number.isFinite(args.tp) ? args.tp : 0;
-  const overhead = Number.isFinite(args.overhead) ? args.overhead : 0;
-  const contingencyPct = Number.isFinite(args.aoc.contingencyPct) ? args.aoc.contingencyPct : 0;
-  const provisionalSum = Number.isFinite(args.aoc.provisionalSum) ? args.aoc.provisionalSum : 0;
+  const a = args || ({} as typeof args);
+  const aoc = a.aoc && typeof a.aoc === "object" ? a.aoc : DEFAULT_AOC;
+  const direct = Number.isFinite(Number(a.direct)) ? Number(a.direct) : 0;
+  const tp = Number.isFinite(Number(a.tp)) ? Number(a.tp) : 0;
+  const overhead = Number.isFinite(Number(a.overhead)) ? Number(a.overhead) : 0;
+  const contingencyPct = Number.isFinite(Number(aoc.contingencyPct)) ? Number(aoc.contingencyPct) : 0;
+  const provisionalSum = Number.isFinite(Number(aoc.provisionalSum)) ? Number(aoc.provisionalSum) : 0;
   const contingency = ((direct + tp + overhead) * contingencyPct) / 100;
-  const vat = Number.isFinite(args.vat) ? args.vat : 0;
+  const vat = Number.isFinite(Number(a.vat)) ? Number(a.vat) : 0;
+  const vatBase = Number.isFinite(Number(a.vatBase)) ? Number(a.vatBase) : 0;
   const grand = direct + tp + overhead + contingency + provisionalSum + vat;
-  const publicContributionPct = clampPublicContributionPct(args.aoc.publicContributionPct);
-  const publicContribution = args.executionMode === "user_committee" ? (grand * publicContributionPct) / 100 : 0;
+  const publicContributionPct = clampPublicContributionPct(aoc.publicContributionPct);
+  const publicContribution = a.executionMode === "user_committee" ? (grand * publicContributionPct) / 100 : 0;
   const netPayable = grand - publicContribution;
-  return { direct, tp, overhead, contingency, provisionalSum, vatBase: args.vatBase, vat, grand, publicContribution, netPayable };
+  return { direct, tp, overhead, contingency, provisionalSum, vatBase, vat, grand, publicContribution, netPayable };
 };
 
 /* ------------------------------------------------------------------ */
@@ -771,7 +792,8 @@ export type IpcMeasureMode = "rows" | "lump";
 export const ipcItemMode = (bill: IpcBill | undefined, rowId: string): IpcMeasureMode => {
   const m = bill?.measurementMode?.[rowId];
   if (m === "rows" || m === "lump") return m;
-  return (bill?.measurements?.[rowId]?.length || 0) > 0 ? "rows" : "lump";
+  const rows = bill?.measurements?.[rowId];
+  return Array.isArray(rows) && rows.length > 0 ? "rows" : "lump";
 };
 
 /**
@@ -787,7 +809,9 @@ export const ipcEffectiveQty = (bill: IpcBill | undefined, rowId: string): numbe
 
 /** Deep-clone Estimate measurement rows with fresh ids (the IPC starting template). */
 export const cloneMeasureRows = (rows: MeasureRow[] | undefined, makeId: () => string): MeasureRow[] =>
-  (rows || []).map((r) => ({ ...r, id: makeId() }));
+  (Array.isArray(rows) ? rows : [])
+    .filter((r) => !!r && typeof r === "object")
+    .map((r) => ({ ...r, id: makeId() }));
 
 /** Create a new IPC bill pre-filled with cloned Estimate sub-measurements. */
 export const buildIpcBillFromEstimate = (args: {
@@ -801,7 +825,7 @@ export const buildIpcBillFromEstimate = (args: {
   const measurementMode: Record<string, IpcMeasureMode> = {};
   const syncedRowIds: string[] = [];
   Object.entries(args.estimateMeasurements || {}).forEach(([rowId, rows]) => {
-    if (!rows?.length) return;
+    if (!Array.isArray(rows) || !rows.length) return;
     const cloned = cloneMeasureRows(rows, args.makeId);
     measurements[rowId] = cloned;
     quantities[rowId] = measuredTotal(cloned);
@@ -841,9 +865,10 @@ export const syncBillFromEstimate = (
   Object.entries(estimateMeasurements || {}).forEach(([rowId, rows]) => {
     if (synced.has(rowId)) return;
     synced.add(rowId);
-    const hasRows = (bill.measurements?.[rowId]?.length || 0) > 0;
+    const existingRows = bill.measurements?.[rowId];
+    const hasRows = Array.isArray(existingRows) && existingRows.length > 0;
     const hasLumpQty = Number(bill.quantities?.[rowId]) > 0;
-    if (hasRows || hasLumpQty || !rows?.length) return;
+    if (hasRows || hasLumpQty || !Array.isArray(rows) || !rows.length) return;
     const cloned = cloneMeasureRows(rows, makeId);
     measurements[rowId] = cloned;
     quantities[rowId] = measuredTotal(cloned);
@@ -856,23 +881,27 @@ export const syncBillFromEstimate = (
 
 /** Sum of quantities for a row id across all bills before `beforeIndex`. */
 export const ipcPreviousQty = (bills: IpcBill[], beforeIndex: number, rowId: string): number => {
+  const list = Array.isArray(bills) ? bills : [];
+  const idx = Number(beforeIndex) || 0;
   let s = 0;
-  for (let i = 0; i < beforeIndex && i < bills.length; i++) {
-    s += ipcEffectiveQty(bills[i], rowId);
+  for (let i = 0; i < idx && i < list.length; i++) {
+    s += ipcEffectiveQty(list[i], rowId);
   }
   return s;
 };
 
 /** Per-item IPC calculation for the bill at `billIndex`. */
 export const computeIpcItems = (items: IpcBoqItem[], bills: IpcBill[], billIndex: number): IpcItemCalc[] => {
-  const bill = bills[billIndex];
-  return items.map((item) => {
-    const agreementQty = Number.isFinite(item.qty) ? item.qty : 0;
-    const previousQty = ipcPreviousQty(bills, billIndex, item.rowId);
+  const list = Array.isArray(items) ? items.filter((it) => !!it && typeof it === "object") : [];
+  const billList = Array.isArray(bills) ? bills : [];
+  const bill = billList[billIndex];
+  return list.map((item) => {
+    const agreementQty = Number.isFinite(Number(item.qty)) ? Number(item.qty) : 0;
+    const previousQty = ipcPreviousQty(billList, billIndex, item.rowId);
     const currentQty = ipcEffectiveQty(bill, item.rowId);
     const upToDateQty = previousQty + currentQty;
     const remainingQty = agreementQty - upToDateQty;
-    const rate = Number.isFinite(item.rate) ? item.rate : 0;
+    const rate = Number.isFinite(Number(item.rate)) ? Number(item.rate) : 0;
     return {
       item,
       agreementQty,
@@ -927,30 +956,37 @@ export const computeIpcSummary = (args: {
   /** Public Contribution % (जनसहभागिता) — user_committee mode only, clamped 0–30. */
   publicContributionPct?: number;
 }): IpcSummary => {
-  const { items, bills, billIndex } = args;
+  const a = args || ({} as typeof args);
+  const items = Array.isArray(a.items) ? a.items : [];
+  const bills = Array.isArray(a.bills) ? a.bills : [];
+  const billIndex = Number(a.billIndex) || 0;
   // Execution mode (chosen on the Dashboard) is authoritative for VAT: User Committee -> Selective, Contract -> Full.
-  const vatMode = args.executionMode ? (args.executionMode === "user_committee" ? "selective" : "full") : args.vatMode;
+  const vatMode = a.executionMode ? (a.executionMode === "user_committee" ? "selective" : "full") : a.vatMode;
   const bill = bills[billIndex];
-  const agreementTotal = items.reduce((s, c) => s + c.agreementAmount, 0);
-  const upToDateGross = items.reduce((s, c) => s + c.upToDateAmount, 0);
-  const currentGross = items.reduce((s, c) => s + c.currentAmount, 0);
+  const num = (v: unknown): number => {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : 0;
+  };
+  const agreementTotal = items.reduce((s, c) => s + num(c?.agreementAmount), 0);
+  const upToDateGross = items.reduce((s, c) => s + num(c?.upToDateAmount), 0);
+  const currentGross = items.reduce((s, c) => s + num(c?.currentAmount), 0);
   let previousCertified = 0;
   for (let i = 0; i < billIndex && i < bills.length; i++) {
     previousCertified += items.reduce((s, c) => {
-      const q = ipcEffectiveQty(bills[i], c.item.rowId);
-      return s + q * (Number.isFinite(c.item.rate) ? c.item.rate : 0);
+      const q = ipcEffectiveQty(bills[i], c?.item?.rowId);
+      return s + q * num(c?.item?.rate);
     }, 0);
   }
-  const share = vatMode === "full" ? 1 : Math.min(1, Math.max(0, Number.isFinite(args.vatableShare) ? (args.vatableShare as number) : 1));
+  const share = vatMode === "full" ? 1 : Math.min(1, Math.max(0, Number.isFinite(Number(a.vatableShare)) ? Number(a.vatableShare) : 1));
   const vat = currentGross * share * 0.13;
-  const retentionPct = Number.isFinite(bill?.retentionPct) ? (bill!.retentionPct as number) : DEFAULT_IPC_SETTINGS.retentionPct;
-  const tdsPct = Number.isFinite(bill?.tdsPct) ? (bill!.tdsPct as number) : DEFAULT_IPC_SETTINGS.tdsPct;
-  const mobAdvanceRecovery = Number.isFinite(bill?.mobAdvanceRecovery) ? (bill!.mobAdvanceRecovery as number) : 0;
+  const retentionPct = Number.isFinite(Number(bill?.retentionPct)) ? Number(bill!.retentionPct) : DEFAULT_IPC_SETTINGS.retentionPct;
+  const tdsPct = Number.isFinite(Number(bill?.tdsPct)) ? Number(bill!.tdsPct) : DEFAULT_IPC_SETTINGS.tdsPct;
+  const mobAdvanceRecovery = Number.isFinite(Number(bill?.mobAdvanceRecovery)) ? Number(bill!.mobAdvanceRecovery) : 0;
   const retention = (currentGross * retentionPct) / 100;
   const tds = (currentGross * tdsPct) / 100;
   const netPayable = currentGross + vat - retention - tds - mobAdvanceRecovery;
-  const publicContributionPct = clampPublicContributionPct(args.publicContributionPct ?? 10);
-  const publicContribution = args.executionMode === "user_committee" ? (netPayable * publicContributionPct) / 100 : 0;
+  const publicContributionPct = clampPublicContributionPct(a.publicContributionPct ?? 10);
+  const publicContribution = a.executionMode === "user_committee" ? (netPayable * publicContributionPct) / 100 : 0;
   const netMunicipalityPayable = netPayable - publicContribution;
   return {
     agreementTotal,
@@ -981,11 +1017,13 @@ export type CompletionItemCalc = {
 
 /** Work Completion / Variation comparison: Agreement vs As-Executed (up-to-date of last bill). */
 export const computeCompletionItems = (items: IpcBoqItem[], bills: IpcBill[]): CompletionItemCalc[] => {
-  const lastIndex = bills.length - 1;
-  return items.map((item) => {
-    const agreementQty = Number.isFinite(item.qty) ? item.qty : 0;
-    const executedQty = lastIndex >= 0 ? ipcPreviousQty(bills, bills.length, item.rowId) : 0;
-    const rate = Number.isFinite(item.rate) ? item.rate : 0;
+  const list = Array.isArray(items) ? items.filter((it) => !!it && typeof it === "object") : [];
+  const billList = Array.isArray(bills) ? bills : [];
+  const lastIndex = billList.length - 1;
+  return list.map((item) => {
+    const agreementQty = Number.isFinite(Number(item.qty)) ? Number(item.qty) : 0;
+    const executedQty = lastIndex >= 0 ? ipcPreviousQty(billList, billList.length, item.rowId) : 0;
+    const rate = Number.isFinite(Number(item.rate)) ? Number(item.rate) : 0;
     const agreementAmount = agreementQty * rate;
     const executedAmount = executedQty * rate;
     const variationQty = executedQty - agreementQty;
@@ -1005,11 +1043,16 @@ export type CompletionTotals = {
 };
 
 export const computeCompletionTotals = (rows: CompletionItemCalc[]): CompletionTotals => {
-  const agreementTotal = rows.reduce((s, r) => s + r.agreementAmount, 0);
-  const executedTotal = rows.reduce((s, r) => s + r.executedAmount, 0);
+  const list = Array.isArray(rows) ? rows : [];
+  const num = (v: unknown): number => {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : 0;
+  };
+  const agreementTotal = list.reduce((s, r) => s + num(r?.agreementAmount), 0);
+  const executedTotal = list.reduce((s, r) => s + num(r?.executedAmount), 0);
   const variationTotal = executedTotal - agreementTotal;
-  const excessTotal = rows.reduce((s, r) => s + (r.variationAmount > 0 ? r.variationAmount : 0), 0);
-  const savingTotal = rows.reduce((s, r) => s + (r.variationAmount < 0 ? r.variationAmount : 0), 0);
+  const excessTotal = list.reduce((s, r) => s + (num(r?.variationAmount) > 0 ? num(r?.variationAmount) : 0), 0);
+  const savingTotal = list.reduce((s, r) => s + (num(r?.variationAmount) < 0 ? num(r?.variationAmount) : 0), 0);
   return {
     agreementTotal,
     executedTotal,
@@ -1045,8 +1088,15 @@ export const computeExecutiveSummary = (args: {
   executionMode?: ExecutionMode;
   publicContributionPct?: number;
 }): ExecutiveSummary => {
-  const { items, bills, vatMode, vatableShare, executionMode, publicContributionPct } = args;
-  const agreementAmount = items.reduce((s, it) => s + (Number.isFinite(it.qty) ? it.qty : 0) * (Number.isFinite(it.rate) ? it.rate : 0), 0);
+  const a = args || ({} as typeof args);
+  const items = Array.isArray(a.items) ? a.items.filter((it) => !!it && typeof it === "object") : [];
+  const bills = Array.isArray(a.bills) ? a.bills : [];
+  const { vatMode, vatableShare, executionMode, publicContributionPct } = a;
+  const num = (v: unknown): number => {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : 0;
+  };
+  const agreementAmount = items.reduce((s, it) => s + num(it.qty) * num(it.rate), 0);
   let totalBilledGross = 0;
   let totalVat = 0;
   let totalRetention = 0;
@@ -1068,9 +1118,9 @@ export const computeExecutiveSummary = (args: {
     netMunicipalityPayable += sum.netMunicipalityPayable;
   });
   const executed = computeCompletionItems(items, bills);
-  const executedTotal = executed.reduce((s, r) => s + r.executedAmount, 0);
-  const totalAgreementQty = items.reduce((s, it) => s + (Number.isFinite(it.qty) ? it.qty : 0), 0);
-  const totalExecutedQty = executed.reduce((s, r) => s + r.executedQty, 0);
+  const executedTotal = executed.reduce((s, r) => s + num(r?.executedAmount), 0);
+  const totalAgreementQty = items.reduce((s, it) => s + num(it.qty), 0);
+  const totalExecutedQty = executed.reduce((s, r) => s + num(r?.executedQty), 0);
   return {
     agreementAmount,
     totalBilledGross,
@@ -1136,11 +1186,15 @@ export const computeFinalBill = (args: {
   executionMode?: ExecutionMode;
   publicContributionPct?: number;
 }): FinalBillCalc => {
-  const { items, bills, vatMode, vatableShare, settings, executionMode, publicContributionPct } = args;
+  const a = args || ({} as typeof args);
+  const items = Array.isArray(a.items) ? a.items : [];
+  const bills = Array.isArray(a.bills) ? a.bills : [];
+  const settings = a.settings && typeof a.settings === "object" ? a.settings : DEFAULT_FINAL_BILL;
+  const { vatMode, vatableShare, executionMode, publicContributionPct } = a;
   const exec = computeExecutiveSummary({ items, bills, vatMode, vatableShare, executionMode, publicContributionPct });
-  const retentionRelease = Number.isFinite(settings.retentionRelease) ? settings.retentionRelease : 0;
-  const retentionHeld = Number.isFinite(settings.retentionHeld) ? settings.retentionHeld : 0;
-  const otherAdjustments = Number.isFinite(settings.otherAdjustments) ? settings.otherAdjustments : 0;
+  const retentionRelease = Number.isFinite(Number(settings.retentionRelease)) ? Number(settings.retentionRelease) : 0;
+  const retentionHeld = Number.isFinite(Number(settings.retentionHeld)) ? Number(settings.retentionHeld) : 0;
+  const otherAdjustments = Number.isFinite(Number(settings.otherAdjustments)) ? Number(settings.otherAdjustments) : 0;
   const finalPayable = retentionRelease + otherAdjustments;
   return {
     totalGross: exec.totalBilledGross,
@@ -1154,7 +1208,7 @@ export const computeFinalBill = (args: {
     otherAdjustments,
     finalPayable,
     totalSettled: exec.netPaid + finalPayable,
-    dlpMonths: Number.isFinite(settings.dlpMonths) ? settings.dlpMonths : 12,
+    dlpMonths: Number.isFinite(Number(settings.dlpMonths)) ? Number(settings.dlpMonths) : 12,
     totalPublicContribution: exec.totalPublicContribution,
     netMunicipalityPayable: exec.netMunicipalityPayable,
     };
@@ -1199,21 +1253,26 @@ export const computeFinalBill = (args: {
     quotedRates: Record<string, number> | undefined,
     opts?: { executionMode?: ExecutionMode; publicContributionPct?: number; vatableShare?: number },
   ): ContractBoqCalc => {
-    const items: ContractBoqItem[] = deptItems.map((it) => {
+    const num = (v: unknown): number => {
+      const n = Number(v);
+      return Number.isFinite(n) ? n : 0;
+    };
+    const source = Array.isArray(deptItems) ? deptItems.filter((it) => !!it && typeof it === "object") : [];
+    const items: ContractBoqItem[] = source.map((it) => {
       // Idempotent: if the input already carries a departmental rate (e.g. a
       // previous ContractBoqItem whose `rate` is the quoted rate), prefer it.
       const carried = (it as ContractBoqItem).deptRate;
-      const deptRate = Number.isFinite(carried) ? (carried as number) : Number.isFinite(it.rate) ? it.rate : 0;
+      const deptRate = Number.isFinite(Number(carried)) ? Number(carried) : num(it.rate);
       const q = quotedRates?.[it.rowId];
       // A stored 0 means "cleared" — fall back to the departmental rate.
-      const quoted = Number.isFinite(q) && (q as number) > 0 ? (q as number) : deptRate;
-      return { ...it, rate: quoted, deptRate };
+      const quoted = Number.isFinite(Number(q)) && Number(q) > 0 ? Number(q) : deptRate;
+      return { ...it, qty: num(it.qty), rate: quoted, deptRate };
     });
-    const subtotal = items.reduce((s, it) => s + it.qty * it.rate, 0);
-    const deptSubtotal = items.reduce((s, it) => s + it.qty * it.deptRate, 0);
+    const subtotal = items.reduce((s, it) => s + num(it.qty) * num(it.rate), 0);
+    const deptSubtotal = items.reduce((s, it) => s + num(it.qty) * num(it.deptRate), 0);
     // VAT follows the Dashboard-chosen execution mode: Contract -> Full 13% on subtotal;
     // User Committee -> Selective 13% on the vatable share only (mirrors computeIpcSummary).
-    const vatableShare = Math.min(1, Math.max(0, Number.isFinite(opts?.vatableShare) ? (opts?.vatableShare as number) : 1));
+    const vatableShare = Math.min(1, Math.max(0, Number.isFinite(Number(opts?.vatableShare)) ? Number(opts?.vatableShare) : 1));
     const vat = opts?.executionMode === "user_committee" ? subtotal * vatableShare * 0.13 : subtotal * 0.13;
     const grandTotal = subtotal + vat;
     const publicContributionPct = clampPublicContributionPct(opts?.publicContributionPct ?? 10);
@@ -1235,11 +1294,13 @@ export const computeFinalBill = (args: {
     deptItems: IpcBoqItem[],
     pct: number,
   ): Record<string, number> => {
-    const factor = 1 + (Number.isFinite(pct) ? pct : 0) / 100;
+    const p = Number(pct);
+    const factor = 1 + (Number.isFinite(p) ? p : 0) / 100;
     const out: Record<string, number> = {};
-    deptItems.forEach((it) => {
+    (Array.isArray(deptItems) ? deptItems : []).forEach((it) => {
+      if (!it || typeof it !== "object") return;
       const carried = (it as ContractBoqItem).deptRate;
-      const r = Number.isFinite(carried) ? (carried as number) : Number.isFinite(it.rate) ? it.rate : 0;
+      const r = Number.isFinite(Number(carried)) ? Number(carried) : Number.isFinite(Number(it.rate)) ? Number(it.rate) : 0;
       out[it.rowId] = Math.max(0, r * factor);
     });
     return out;

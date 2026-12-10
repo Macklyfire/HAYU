@@ -1,5 +1,5 @@
 import type { GlobalData, PortfolioData, ProjectRecord, WorkspaceState } from "@/lib/projects";
-import { deriveStatus, normalizeTotalWards, workflowStatusOf } from "@/lib/projects";
+import { deriveStatus, normalizeTotalWards, workflowStatusOf, normalizeWorkspaceState, normalizeGlobalData, normalizePortfolioData, normalizeProjectRecord } from "@/lib/projects";
 import { normalizeWorkflow } from "@/lib/auth";
 import { ipcDeductionsForMode, type ExecutionMode } from "@/lib/estimate";
 
@@ -116,16 +116,19 @@ const isPortfolio = (v: unknown): v is PortfolioData =>
   isObj(v) && isObj(v.globalData) && Array.isArray(v.projectsList);
 
 /* Force a restored workspace to obey its Dashboard-chosen execution mode:
-   User Committee -> no quoted rates, Retention/TDS 0%; Contract -> 5% / 1.5%. */
+   User Committee -> no quoted rates, Retention/TDS 0%; Contract -> 5% / 1.5%.
+   The workspace is fully sanitized first so legacy/partial backup files
+   can never crash the render tree. */
 const normalizeWorkspaceMode = (w: WorkspaceState): WorkspaceState => {
-  const mode: ExecutionMode = w.executionMode === "user_committee" ? "user_committee" : "contract";
+  const safe = normalizeWorkspaceState(w);
+  const mode: ExecutionMode = safe.executionMode === "user_committee" ? "user_committee" : "contract";
   const ded = ipcDeductionsForMode(mode);
   return {
-    ...w,
+    ...safe,
     executionMode: mode,
-    workflow: normalizeWorkflow(w.workflow),
-    quotedRates: mode === "user_committee" ? {} : w.quotedRates || {},
-    ipcBills: (Array.isArray(w.ipcBills) ? w.ipcBills : []).map((b) => ({ ...b, retentionPct: ded.retentionPct, tdsPct: ded.tdsPct })),
+    workflow: normalizeWorkflow(safe.workflow),
+    quotedRates: mode === "user_committee" ? {} : safe.quotedRates || {},
+    ipcBills: safe.ipcBills.map((b) => ({ ...b, retentionPct: ded.retentionPct, tdsPct: ded.tdsPct })),
   };
 };
 
@@ -148,24 +151,26 @@ export const parseBackupText = (text: string): ParsedBackup | null => {
 
   // New full backup
   if (parsed.kind === "full" && isPortfolio(parsed.portfolio)) {
-    return { type: "full", portfolio: parsed.portfolio, exportedAt: String(parsed.exportedAt ?? "") || undefined };
+    const portfolio = normalizePortfolioData(parsed.portfolio);
+    if (portfolio) return { type: "full", portfolio, exportedAt: String(parsed.exportedAt ?? "") || undefined };
   }
   // New single-project share
   if (parsed.kind === "single" && isProjectRecord(parsed.project)) {
     return {
       type: "single",
-      project: parsed.project,
-      globalData: isObj(parsed.globalData) ? (parsed.globalData as unknown as GlobalData) : undefined,
+      project: normalizeProjectRecord(parsed.project),
+      globalData: isObj(parsed.globalData) ? normalizeGlobalData(parsed.globalData) : undefined,
       exportedAt: String(parsed.exportedAt ?? "") || undefined,
     };
   }
   // Legacy full backup ({ app, version:2, data, portfolio })
   if (isPortfolio(parsed.portfolio)) {
-    return { type: "full", portfolio: parsed.portfolio, exportedAt: String(parsed.exportedAt ?? "") || undefined };
+    const portfolio = normalizePortfolioData(parsed.portfolio);
+    if (portfolio) return { type: "full", portfolio, exportedAt: String(parsed.exportedAt ?? "") || undefined };
   }
   // Bare single project record (defensive)
   if (isProjectRecord(parsed)) {
-    return { type: "single", project: parsed };
+    return { type: "single", project: normalizeProjectRecord(parsed) };
   }
   return null;
 };
@@ -215,7 +220,11 @@ export const mergeProjects = (
  * local rates are never overwritten in merge mode.
  */
 export const mergeGlobalData = (current: GlobalData, incoming?: GlobalData): GlobalData => {
-  if (!incoming) return current;
+  if (!incoming) return normalizeGlobalData(current);
+  const safeCurrent = normalizeGlobalData(current);
+  const safeIncoming = normalizeGlobalData(incoming);
+  current = safeCurrent;
+  incoming = safeIncoming;
   const rates: Record<string, number> = { ...(incoming.rates || {}), ...(current.rates || {}) };
   const existingRateKeys = new Set([
     ...Object.keys(current.rates || {}),
@@ -264,7 +273,8 @@ export const applyBackup = (
   makeId: () => string = backupUid,
 ): { portfolio: PortfolioData; summary: RestoreSummary } => {
   if (parsed.type === "full" && mode === "replace") {
-    const portfolio: PortfolioData = JSON.parse(JSON.stringify(parsed.portfolio)) as PortfolioData;
+    const cloned = JSON.parse(JSON.stringify(parsed.portfolio)) as PortfolioData;
+    const portfolio: PortfolioData = normalizePortfolioData(cloned) ?? cloned;
     portfolio.globalData = { ...portfolio.globalData, totalWards: normalizeTotalWards(portfolio.globalData?.totalWards) };
     portfolio.projectsList = portfolio.projectsList.map((p) => {
       const workspaceState = normalizeWorkspaceMode(p.workspaceState);

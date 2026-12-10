@@ -249,8 +249,8 @@ export const makeWorkflowEvent = (
 ): WorkflowEvent => ({
   role,
   action,
-  name: directory[role]?.name || ROLE_META[role].defaultProfile.name,
-  designation: directory[role]?.designation || ROLE_META[role].defaultProfile.designation,
+  name: directory?.[role]?.name || ROLE_META[role]?.defaultProfile?.name || "",
+  designation: directory?.[role]?.designation || ROLE_META[role]?.defaultProfile?.designation || "",
   date: todayDateString(),
   remarks: remarks?.trim() ? remarks.trim() : undefined,
 });
@@ -316,6 +316,32 @@ export type UserProfile = {
 
 /** Build the StaffDirectory entries implied by a cloud profile. */
 export const staffProfileFromUserProfile = (p: UserProfile): StaffProfile => ({
-  name: p.fullName || ROLE_META[SUPABASE_ROLE_TO_APP[p.role]].defaultProfile.name,
-  designation: p.designation || ROLE_META[SUPABASE_ROLE_TO_APP[p.role]].defaultProfile.designation,
+  name: p.fullName || ROLE_META[SUPABASE_ROLE_TO_APP[p.role] ?? "subeng"]?.defaultProfile?.name || "",
+  designation: p.designation || ROLE_META[SUPABASE_ROLE_TO_APP[p.role] ?? "subeng"]?.defaultProfile?.designation || "",
 });
+
+/**
+ * Coerce any profile-shaped value (Supabase row, auth metadata fallback,
+ * legacy cache) into a safe UserProfile so header badges and Admin panels
+ * never crash on null fields:
+ *  - fullName  → full_name || email || "User"
+ *  - designation → designation || ""
+ *  - role      → role || "sub_engineer" (via normalizeSupabaseRole)
+ * Accepts both camelCase (UserProfile) and snake_case (DB row) keys.
+ */
+export const normalizeUserProfile = (v: unknown): UserProfile => {
+  const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
+  const email = typeof o.email === "string" ? o.email : "";
+  const rawName = o.fullName ?? o.full_name ?? o.name;
+  const fullName =
+    typeof rawName === "string" && rawName.trim() ? rawName : email || "User";
+  const rawDesignation = o.designation;
+  return {
+    id: typeof o.id === "string" ? o.id : String(o.id ?? ""),
+    email,
+    role: normalizeSupabaseRole(o.role),
+    fullName,
+    designation: typeof rawDesignation === "string" ? rawDesignation : "",
+    isActive: o.isActive === false || o.is_active === false ? false : true,
+  };
+};

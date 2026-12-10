@@ -23,12 +23,14 @@ import {
   DatabaseZap,
   ChevronDown,
 } from "lucide-react";
-import { formatMoney, type Precision } from "@/lib/format";
+import { formatMoney, safeNumber, type Precision } from "@/lib/format";
 import {
   buildWardOptions,
   computeProjectFinancials,
   deriveStatus,
   emptyWorkspace,
+  normalizeGlobalData,
+  normalizeProjectRecord,
   normalizeTotalWards,
   parseMoney,
   type GlobalData,
@@ -231,15 +233,21 @@ export function ProjectPortfolio({
     };
   }, [backupMenuOpen]);
 
-  const money = (n: number) => formatMoney(n, precision);
+  const money = (n: number) => formatMoney(safeNumber(n), precision);
+
+  const safeProjects = useMemo(
+    () => (Array.isArray(projects) ? projects : []).map((p) => normalizeProjectRecord(p)),
+    [projects],
+  );
+  const safeGlobalData = useMemo(() => normalizeGlobalData(globalData), [globalData]);
 
   const enriched = useMemo(
     () =>
-      projects.map((p) => ({
+      safeProjects.map((p) => ({
         project: p,
-        fin: computeProjectFinancials(globalData, p.workspaceState, p.allocatedBudget),
+        fin: computeProjectFinancials(safeGlobalData, p.workspaceState, safeNumber(p.allocatedBudget)),
       })),
-    [projects, globalData],
+    [safeProjects, safeGlobalData],
   );
 
   const totals = useMemo(() => {
@@ -247,9 +255,9 @@ export function ProjectPortfolio({
     let contract = 0;
     let paid = 0;
     enriched.forEach(({ project, fin }) => {
-      budget += project.allocatedBudget || 0;
-      contract += fin.contractGrand > 0 ? fin.contractGrand : fin.estimateGrand;
-      paid += fin.netPaid;
+      budget += safeNumber(project.allocatedBudget);
+      contract += safeNumber(fin.contractGrand) > 0 ? safeNumber(fin.contractGrand) : safeNumber(fin.estimateGrand);
+      paid += safeNumber(fin.netPaid);
     });
     return { budget, contract, paid };
   }, [enriched]);
@@ -258,23 +266,23 @@ export function ProjectPortfolio({
      (वडा नं. १ … वडा नं. {totalWards} + Municipal Level). Legacy free-text
      ward values already stored on projects are appended so existing
      records stay filterable/editable. */
-  const totalWards = normalizeTotalWards(globalData.totalWards);
+  const totalWards = normalizeTotalWards(safeGlobalData.totalWards);
   const wardOptions = useMemo(() => {
     const standard = buildWardOptions(totalWards);
-    const legacy = Array.from(new Set(projects.map((p) => p.wardLocation).filter(Boolean)))
+    const legacy = Array.from(new Set(safeProjects.map((p) => p.wardLocation).filter(Boolean)))
       .filter((w) => !standard.includes(w))
       .sort();
     return [...standard, ...legacy];
-  }, [totalWards, projects]);
+  }, [totalWards, safeProjects]);
 
   const fiscalYears = useMemo(
-    () => Array.from(new Set(projects.map((p) => p.fiscalYear).filter(Boolean))).sort(),
-    [projects],
+    () => Array.from(new Set(safeProjects.map((p) => p.fiscalYear).filter(Boolean))).sort(),
+    [safeProjects],
   );
 
   const approvalStatuses = useMemo(
-    () => Array.from(new Set(projects.map((p) => workflowStatusOf(p.workspaceState)))).sort(),
-    [projects],
+    () => Array.from(new Set(safeProjects.map((p) => workflowStatusOf(p.workspaceState)))).sort(),
+    [safeProjects],
   );
 
   const hasActiveFilters =
@@ -298,9 +306,9 @@ export function ProjectPortfolio({
     const q = search.trim().toLowerCase();
     const matchesSearch =
       !q ||
-      project.projectName.toLowerCase().includes(q) ||
-      project.projectCode.toLowerCase().includes(q) ||
-      project.wardLocation.toLowerCase().includes(q);
+      (project.projectName || "").toLowerCase().includes(q) ||
+      (project.projectCode || "").toLowerCase().includes(q) ||
+      (project.wardLocation || "").toLowerCase().includes(q);
     const matchesWard = wardFilter === "all" || project.wardLocation === wardFilter;
     const matchesStatus = statusFilter === "all" || project.status === statusFilter;
     const matchesMode = modeFilter === "all" || project.workspaceState.executionMode === modeFilter;
@@ -317,9 +325,9 @@ export function ProjectPortfolio({
       switch (sortKey) {
         case "code": return p.projectCode || "";
         case "name": return p.projectName || "";
-        case "budget": return p.allocatedBudget || 0;
-        case "contract": return fin.contractGrand > 0 ? fin.contractGrand : fin.estimateGrand;
-        case "progress": return fin.financialProgressPct;
+        case "budget": return safeNumber(p.allocatedBudget);
+        case "contract": return safeNumber(fin.contractGrand) > 0 ? safeNumber(fin.contractGrand) : safeNumber(fin.estimateGrand);
+        case "progress": return safeNumber(fin.financialProgressPct);
         case "status": return p.status || "";
         default: return "";
       }
@@ -488,23 +496,23 @@ export function ProjectPortfolio({
     let totContract = 0;
     let totPaid = 0;
     filtered.forEach(({ project: p, fin }, i) => {
-      const contractRef = fin.contractGrand > 0 ? fin.contractGrand : fin.estimateGrand;
-      totBudget += p.allocatedBudget || 0;
+      const contractRef = safeNumber(fin.contractGrand) > 0 ? safeNumber(fin.contractGrand) : safeNumber(fin.estimateGrand);
+      totBudget += safeNumber(p.allocatedBudget);
       totContract += contractRef;
-      totPaid += fin.netPaid;
+      totPaid += safeNumber(fin.netPaid);
       rows.push([
         i + 1,
         p.projectCode || "",
-        p.projectName,
+        p.projectName || "",
         p.wardLocation || "",
         p.fiscalYear || "",
-        EXECUTION_MODE_LABELS[p.workspaceState.executionMode].en,
-        p.allocatedBudget || 0,
+        (EXECUTION_MODE_LABELS[p.workspaceState.executionMode] || EXECUTION_MODE_LABELS.contract).en,
+        safeNumber(p.allocatedBudget),
         contractRef,
-        fin.netPaid,
-        Number(fin.financialProgressPct.toFixed(2)),
-        (p.allocatedBudget || 0) - contractRef,
-        p.status,
+        safeNumber(fin.netPaid),
+        Number(safeNumber(fin.financialProgressPct).toFixed(2)),
+        safeNumber(p.allocatedBudget) - contractRef,
+        p.status || "",
       ]);
     });
     rows.push(["", "", L("जम्मा", "Total"), "", "", "", totBudget, totContract, totPaid, "", totBudget - totContract, ""]);
@@ -519,27 +527,29 @@ export function ProjectPortfolio({
   };
 
   const changeRowMode = (p: ProjectRecord, mode: ExecutionMode) => {
-    if (mode === p.workspaceState.executionMode) return;
+    const safeP = normalizeProjectRecord(p);
+    if (mode === safeP.workspaceState.executionMode) return;
     const ded = ipcDeductionsForMode(mode);
     const workspaceState = {
-      ...p.workspaceState,
+      ...safeP.workspaceState,
       executionMode: mode,
-      quotedRates: mode === "user_committee" ? {} : p.workspaceState.quotedRates,
-      ipcBills: p.workspaceState.ipcBills.map((b) => ({ ...b, retentionPct: ded.retentionPct, tdsPct: ded.tdsPct })),
+      quotedRates: mode === "user_committee" ? {} : safeP.workspaceState.quotedRates,
+      ipcBills: (safeP.workspaceState.ipcBills || []).map((b) => ({ ...b, retentionPct: ded.retentionPct, tdsPct: ded.tdsPct })),
     };
-    onUpdateProject(p.id, { workspaceState, status: deriveStatus(workspaceState) });
-    onNotify(`Execution Mode: ${EXECUTION_MODE_LABELS[mode].full} — ${p.projectName}`);
+    onUpdateProject(safeP.id, { workspaceState, status: deriveStatus(workspaceState) });
+    onNotify(`Execution Mode: ${(EXECUTION_MODE_LABELS[mode] || EXECUTION_MODE_LABELS.contract).full} — ${safeP.projectName}`);
   };
 
   const openEdit = (p: ProjectRecord) => {
-    setEditTarget(p);
+    const safeP = normalizeProjectRecord(p);
+    setEditTarget(safeP);
     setEditForm({
-      code: p.projectCode || "",
-      name: p.projectName || "",
-      ward: p.wardLocation || "",
-      fy: p.fiscalYear || "2083/084",
-      budget: p.allocatedBudget ? String(p.allocatedBudget) : "",
-      executionMode: p.workspaceState.executionMode,
+      code: safeP.projectCode || "",
+      name: safeP.projectName || "",
+      ward: safeP.wardLocation || "",
+      fy: safeP.fiscalYear || "2083/084",
+      budget: safeNumber(safeP.allocatedBudget) ? String(safeNumber(safeP.allocatedBudget)) : "",
+      executionMode: safeP.workspaceState.executionMode,
     });
   };
 
@@ -550,18 +560,18 @@ export function ProjectPortfolio({
       return;
     }
     const ded = ipcDeductionsForMode(editForm.executionMode);
-    const ws = editTarget.workspaceState;
+    const ws = normalizeProjectRecord(editTarget).workspaceState;
     onUpdateProject(editTarget.id, {
       projectCode: editForm.code.trim(),
       projectName: editForm.name.trim(),
       wardLocation: editForm.ward.trim(),
       fiscalYear: editForm.fy.trim() || "2083/084",
-      allocatedBudget: parseMoney(editForm.budget),
+      allocatedBudget: safeNumber(parseMoney(editForm.budget)),
       workspaceState: {
         ...ws,
         executionMode: editForm.executionMode,
         quotedRates: editForm.executionMode === "user_committee" ? {} : ws.quotedRates,
-        ipcBills: ws.ipcBills.map((b) => ({ ...b, retentionPct: ded.retentionPct, tdsPct: ded.tdsPct })),
+        ipcBills: (ws.ipcBills || []).map((b) => ({ ...b, retentionPct: ded.retentionPct, tdsPct: ded.tdsPct })),
       },
     });
     setEditTarget(null);
@@ -793,9 +803,9 @@ export function ProjectPortfolio({
                         <option value="contract">{EXECUTION_MODE_LABELS.contract.full}</option>
                       </select>
                     </td>
-                    <td className="num gov-num">{money(p.allocatedBudget)}</td>
+                    <td className="num gov-num">{money(safeNumber(p.allocatedBudget))}</td>
                     <td className="num strong gov-num">
-                      {money(contractRef)}
+                      {money(safeNumber(contractRef))}
                       {fin.overBudget && (
                         <span className="pf-over-badge" title={L("विनियोजित बजेटभन्दा बढी", "Over Budget")}>
                           <AlertTriangle size={12} /> {L("बजेटभन्दा बढी", "Over Budget")}
@@ -807,9 +817,9 @@ export function ProjectPortfolio({
                         <div className="pf-progress-bar">
                           <i style={{ width: `${pct}%` }} />
                         </div>
-                        <span>{fin.financialProgressPct.toFixed(1)}%</span>
+                        <span>{safeNumber(fin.financialProgressPct).toFixed(1)}%</span>
                       </div>
-                      <small className="pf-progress-sub">{L("भुक्तानी रु.", "Paid NRs.")} {money(fin.netPaid)}</small>
+                      <small className="pf-progress-sub">{L("भुक्तानी रु.", "Paid NRs.")} {money(safeNumber(fin.netPaid))}</small>
                     </td>
                     <td><span className={statusBadgeClass(p.status)}>{p.status}</span></td>
                     <td>
@@ -1115,27 +1125,30 @@ export function BudgetBar({
   /** Slim single-row live tracker for the sticky header (same data + edit flow). */
   compact?: boolean;
 }) {
-  const money = (n: number) => formatMoney(n, precision);
-  const reference = contractGrand > 0 ? contractGrand : estimateGrand;
-  const balance = allocatedBudget - reference;
+  const money = (n: number) => formatMoney(safeNumber(n), precision);
+  const safeAllocated = safeNumber(allocatedBudget);
+  const safeEstimate = safeNumber(estimateGrand);
+  const safeContract = safeNumber(contractGrand);
+  const reference = safeContract > 0 ? safeContract : safeEstimate;
+  const balance = safeAllocated - reference;
   /* Over budget whenever the balance is negative (estimate/contract exceeds
      the allocated budget) — including when no budget has been allocated yet. */
   const over = balance < 0;
-  const pct = allocatedBudget > 0 ? Math.min(100, (reference / allocatedBudget) * 100) : 0;
+  const pct = safeAllocated > 0 ? Math.min(100, (reference / safeAllocated) * 100) : 0;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
 
   // Keep the draft in sync if the budget changes externally (e.g. Edit Project modal).
   useEffect(() => {
-    if (!editing) setDraft(allocatedBudget ? String(allocatedBudget) : "");
-  }, [allocatedBudget, editing]);
+    if (!editing) setDraft(safeAllocated ? String(safeAllocated) : "");
+  }, [safeAllocated, editing]);
 
   const startEdit = () => {
-    setDraft(allocatedBudget ? String(allocatedBudget) : "");
+    setDraft(safeAllocated ? String(safeAllocated) : "");
     setEditing(true);
   };
   const commitEdit = () => {
-    onBudgetChange?.(parseMoney(draft));
+    onBudgetChange?.(safeNumber(parseMoney(draft)));
     setEditing(false);
   };
 
@@ -1166,7 +1179,7 @@ export function BudgetBar({
             </span>
           ) : (
             <b>
-              NRs. {money(allocatedBudget)}
+              NRs. {money(safeAllocated)}
               {onBudgetChange && (
                 <button type="button" className="icon-btn pf-budget-pencil" title="विनियोजित बजेट सम्पादन (Edit allocated budget)" onClick={startEdit}>
                   <Pencil size={12} />
@@ -1177,11 +1190,11 @@ export function BudgetBar({
         </span>
         <span className="pf-budget-compact-item">
           <span className="pf-budget-compact-label">हालको इस्टिमेट / ठेक्का (Estimate / Contract)</span>
-          <b>NRs. {money(reference)}</b>
+          <b>NRs. {money(safeNumber(reference))}</b>
         </span>
         <span className="pf-budget-compact-item">
           <span className="pf-budget-compact-label">{balance < 0 ? "बजेटभन्दा बढी (Over by)" : "बाँकी / बचत (Remaining)"}</span>
-          <b className={balance < 0 ? "pf-neg" : "pf-pos"}>NRs. {money(balance)}</b>
+          <b className={balance < 0 ? "pf-neg" : "pf-pos"}>NRs. {money(safeNumber(balance))}</b>
         </span>
         {over ? (
           <span className="pf-over-warning pf-budget-compact-badge"><AlertTriangle size={12} /> ⚠️ बजेटभन्दा बढी (Over Budget)</span>
@@ -1227,7 +1240,7 @@ export function BudgetBar({
             </span>
           ) : (
             <b>
-              NRs. {money(allocatedBudget)}
+              NRs. {money(safeAllocated)}
               {onBudgetChange && (
                 <button type="button" className="icon-btn pf-budget-pencil" title="विनियोजित बजेट सम्पादन (Edit allocated budget)" onClick={startEdit}>
                   <Pencil size={13} />
@@ -1238,12 +1251,12 @@ export function BudgetBar({
         </div>
         <div>
           <span>हालको इस्टिमेट / सम्झौता रकम</span>
-          <b>NRs. {money(reference)}</b>
-          <small>इस्टिमेट NRs. {money(estimateGrand)} · ठेक्का NRs. {money(contractGrand)}</small>
+          <b>NRs. {money(safeNumber(reference))}</b>
+          <small>इस्टिमेट NRs. {money(safeEstimate)} · ठेक्का NRs. {money(safeContract)}</small>
         </div>
         <div>
           <span>बाँकी / बचत बजेट (Balance)</span>
-          <b className={balance < 0 ? "pf-neg" : "pf-pos"}>NRs. {money(balance)}</b>
+          <b className={balance < 0 ? "pf-neg" : "pf-pos"}>NRs. {money(safeNumber(balance))}</b>
           <small>{balance < 0 ? "बजेटभन्दा बढी (Over by)" : "बचत (Remaining)"}</small>
         </div>
       </div>

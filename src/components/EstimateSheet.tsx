@@ -111,7 +111,7 @@ export default function EstimateSheet({
     const m = mode[item.rowId];
     if (m) return m;
     // Default: items that already carry cross-section data open in cross mode.
-    return item.crossSection && item.crossSection.rows.length ? "cross" : "standard";
+    return item.crossSection && Array.isArray(item.crossSection.rows) && item.crossSection.rows.length ? "cross" : "standard";
   };
 
   /** Apply a cross-section change (prop callback, or event bridge to Index.tsx). */
@@ -207,7 +207,7 @@ export default function EstimateSheet({
    * Enter → cell below · Tab / Shift+Tab → right / left · ↑ ↓ ← → move between cells.
    */
   const handleGridKeyDown = (e: React.KeyboardEvent, item: EstimateItem, rowIdx: number, col: GridCol) => {
-    const rows = item.measurements;
+    const rows = Array.isArray(item.measurements) ? item.measurements : [];
     const colIdx = GRID_COLS.indexOf(col);
     const move = (r: number, c: number) => {
       const targetRow = rows[Math.min(Math.max(r, 0), rows.length - 1)];
@@ -468,10 +468,11 @@ export default function EstimateSheet({
         </div>
       )}
 
-      {items.map((item, idx) => {
+      {(Array.isArray(items) ? items : []).filter((it) => !!it && typeof it === "object").map((item, idx) => {
         const isOpen = open[item.rowId] ?? true;
-        const total = measuredTotal(item.measurements);
-        const linked = hasMeasurements(item.measurements);
+        const safeMeasurements = Array.isArray(item.measurements) ? item.measurements : [];
+        const total = measuredTotal(safeMeasurements);
+        const linked = hasMeasurements(safeMeasurements);
         const rebarItem = isRebarNorm(item.normDesc);
         const isRoad = item.sheet === 2;
         const csMode = isRoad && itemMode(item) === "cross";
@@ -682,7 +683,7 @@ export default function EstimateSheet({
                     </tr>
                   </thead>
                   <tbody>
-                    {item.measurements.map((r, rowIdx) => {
+                    {safeMeasurements.map((r, rowIdx) => {
                       const q = rowQty(r);
                       const abs = rowQtyAbs(r);
                       return (
@@ -765,7 +766,7 @@ export default function EstimateSheet({
                         </tr>
                       );
                     })}
-                    {!item.measurements.length && (
+                    {!safeMeasurements.length && (
                       <tr>
                         <td colSpan={10} className="muted-cell">
                           No measurements yet — quantity is entered manually in the BOQ tab. Add a measurement row, or paste rows from Excel with Ctrl+V.
@@ -889,7 +890,7 @@ export function PrintMeasurementSheet({
                 </tr>
               </thead>
               <tbody>
-                {item.measurements.map((r) => (
+                {(Array.isArray(item.measurements) ? item.measurements : []).map((r) => (
                   <tr key={r.id}>
                     <td>
                       {r.description || "—"}
@@ -908,7 +909,7 @@ export function PrintMeasurementSheet({
               <tfoot>
                 <tr>
                   <td colSpan={6}>Total Measured Qty</td>
-                  <td className="num strong">{fmt(measuredTotal(item.measurements))} {item.unit}</td>
+                  <td className="num strong">{fmt(measuredTotal(Array.isArray(item.measurements) ? item.measurements : []))} {item.unit}</td>
                 </tr>
               </tfoot>
             </table>

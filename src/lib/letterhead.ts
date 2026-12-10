@@ -54,14 +54,18 @@ export const normalizeLetterhead = (v: unknown): LetterheadSettings => {
 };
 
 /** True when at least one logo or text line is set. */
-export const hasLetterheadContent = (l: LetterheadSettings | null | undefined): boolean =>
-  !!l &&
-  (!!l.leftLogo ||
-    !!l.rightLogo ||
-    !!l.line1.trim() ||
-    !!l.line2.trim() ||
-    !!l.line3.trim() ||
-    !!l.line4.trim());
+export const hasLetterheadContent = (l: LetterheadSettings | null | undefined): boolean => {
+  if (!l || typeof l !== "object") return false;
+  const s = (v: unknown): string => (typeof v === "string" ? v : "");
+  return (
+    !!s(l.leftLogo) ||
+    !!s(l.rightLogo) ||
+    !!s(l.line1).trim() ||
+    !!s(l.line2).trim() ||
+    !!s(l.line3).trim() ||
+    !!s(l.line4).trim()
+  );
+};
 
 /** True when the letterhead should actually render on a printout. */
 export const isLetterheadActive = (l: LetterheadSettings | null | undefined): boolean =>

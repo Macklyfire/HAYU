@@ -85,7 +85,10 @@ export default function CostEstimatePanel({
   const ne = language === "ne";
   const L = (neText: string, enText: string) => (ne ? neText : enText);
   const money = (n: number) => formatMoney(n, precision);
-  const pctOf = (n: number) => (totals.grand > 0 ? `${formatNum((n / totals.grand) * 100, 2)}%` : "—");
+  const safeItems = Array.isArray(items) ? items.filter((it) => !!it && typeof it === "object") : [];
+  const safeTotals = totals && typeof totals === "object" ? totals : ({} as AocTotals);
+  const safeAoc = aoc && typeof aoc === "object" ? aoc : ({} as AocSettings);
+  const pctOf = (n: number) => (Number(safeTotals.grand) > 0 ? `${formatNum(((Number(n) || 0) / Number(safeTotals.grand)) * 100, 2)}%` : "—");
   const isContract = executionMode === "contract";
 
   /* Funding breakdown (with % column):
@@ -94,13 +97,13 @@ export default function CostEstimatePanel({
      Contract (ठेक्का) mode: the municipality bears the full cost, so the
      Net Grant equals the Total Project Cost and UCP is 0 (mirrors
      computeSummaryOfCost in lib/estimate). */
-  const contingencyAmt = totals.contingency;
+  const contingencyAmt = Number(safeTotals.contingency) || 0;
   /* Allocated Budget falls back to the Total Project Cost when unset (0),
      matching computeSummaryOfCost — so UCP = Contingency in that case. */
-  const effectiveAllocated = allocatedBudget > 0 ? allocatedBudget : totals.grand;
-  const netGrant = isContract ? totals.grand : Math.max(0, effectiveAllocated - contingencyAmt);
-  const ucpAmt = isContract ? 0 : Math.max(0, totals.grand - netGrant);
-  const ucpPct = totals.grand > 0 ? (ucpAmt / totals.grand) * 100 : 0;
+  const effectiveAllocated = Number(allocatedBudget) > 0 ? Number(allocatedBudget) : Number(safeTotals.grand) || 0;
+  const netGrant = isContract ? Number(safeTotals.grand) || 0 : Math.max(0, effectiveAllocated - contingencyAmt);
+  const ucpAmt = isContract ? 0 : Math.max(0, (Number(safeTotals.grand) || 0) - netGrant);
+  const ucpPct = Number(safeTotals.grand) > 0 ? (ucpAmt / Number(safeTotals.grand)) * 100 : 0;
 
   return (
     <div className="suite-panel print-area" data-print-area="aoc">
@@ -130,7 +133,7 @@ export default function CostEstimatePanel({
               <h3>{L("आइटम अनुसार लागत अनुमान", "Itemized Cost Estimate")}</h3>
             </div>
           </div>
-          <span className="row-count print:hidden">{items.length} items</span>
+          <span className="row-count print:hidden">{safeItems.length} items</span>
         </div>
         <div className="table-wrap">
           <table className="report-table">
@@ -146,7 +149,7 @@ export default function CostEstimatePanel({
               </tr>
             </thead>
             <tbody>
-              {items.map((it, i) => (
+              {safeItems.map((it, i) => (
                 <tr key={it.rowId}>
                   <td>{i + 1}</td>
                   <td>{it.desc}</td>
@@ -157,7 +160,7 @@ export default function CostEstimatePanel({
                   <td className="num strong">{money(it.amount)}</td>
                 </tr>
               ))}
-              {!items.length && (
+              {!safeItems.length && (
                 <tr>
                   <td colSpan={isContract ? 7 : 6} className="muted-cell">
                     {L("BOQ आइटमहरू थप्नुहोस् — लागत अनुमान यहाँ देखिनेछ।", "Add BOQ items — the cost estimate will appear here.")}
@@ -168,7 +171,7 @@ export default function CostEstimatePanel({
             <tfoot>
               <tr>
                 <td colSpan={isContract ? 6 : 5}>{L("प्रत्यक्ष लागत जम्मा (Sub-Total)", "Total Direct Estimate Cost (Sub-Total)")}</td>
-                <td className="num strong">{money(totals.direct)}</td>
+                <td className="num strong">{money(safeTotals.direct)}</td>
               </tr>
             </tfoot>
           </table>
@@ -182,8 +185,8 @@ export default function CostEstimatePanel({
 
           <div className="aoc-line aoc-total-line">
             <span>{L("कुल प्रत्यक्ष लागत अनुमान (Sub-Total)", "Total Direct Estimate Cost (Sub-Total)")}</span>
-            <b>NRs. {money(totals.direct)}</b>
-            <span className="gov-summary-pct">{pctOf(totals.direct)}</span>
+            <b>NRs. {money(safeTotals.direct)}</b>
+            <span className="gov-summary-pct">{pctOf(safeTotals.direct)}</span>
           </div>
           <div className="aoc-line">
             <span>
@@ -193,37 +196,37 @@ export default function CostEstimatePanel({
                 type="number"
                 min="0"
                 step="any"
-                value={aoc.contingencyPct || ""}
+                value={safeAoc.contingencyPct || ""}
                 placeholder="—"
                 onFocus={(e) => e.currentTarget.select()}
                 onChange={(e) => onChange({ contingencyPct: num(e.target.value) })}
                 aria-label={L("कन्टिन्जेन्सी प्रतिशत", "Contingency percent")}
               />
-              <span className="aoc-inline-print">{formatNum(aoc.contingencyPct, 2)}%</span>)
+              <span className="aoc-inline-print">{formatNum(safeAoc.contingencyPct, 2)}%</span>)
             </span>
-            <b>NRs. {money(totals.contingency)}</b>
-            <span className="gov-summary-pct">{pctOf(totals.contingency)}</span>
+            <b>NRs. {money(safeTotals.contingency)}</b>
+            <span className="gov-summary-pct">{pctOf(safeTotals.contingency)}</span>
           </div>
           <div className="aoc-line">
             <span>
               {L("निर्माण व्यवसायी ओभरहेड", "Contractor Overhead")} (
               {isContract ? "15%" : L("०% — उपभोक्ता समिति", "0% — User Committee")})
             </span>
-            <b>NRs. {money(totals.overhead)}</b>
-            <span className="gov-summary-pct">{pctOf(totals.overhead)}</span>
+            <b>NRs. {money(safeTotals.overhead)}</b>
+            <span className="gov-summary-pct">{pctOf(safeTotals.overhead)}</span>
           </div>
-          {totals.tp > 0 && (
+          {Number(safeTotals.tp) > 0 && (
             <div className="aoc-line">
               <span>{L("औजार तथा प्लान्ट (T&P)", "Tools & Plants (T&P)")} — 3%</span>
-              <b>NRs. {money(totals.tp)}</b>
-              <span className="gov-summary-pct">{pctOf(totals.tp)}</span>
+              <b>NRs. {money(safeTotals.tp)}</b>
+              <span className="gov-summary-pct">{pctOf(safeTotals.tp)}</span>
             </div>
           )}
-          {totals.provisionalSum > 0 && (
+          {Number(safeTotals.provisionalSum) > 0 && (
             <div className="aoc-line">
               <span>{L("प्रोभिजनल रकम (PS)", "Provisional Sum (PS)")}</span>
-              <b>NRs. {money(totals.provisionalSum)}</b>
-              <span className="gov-summary-pct">{pctOf(totals.provisionalSum)}</span>
+              <b>NRs. {money(safeTotals.provisionalSum)}</b>
+              <span className="gov-summary-pct">{pctOf(safeTotals.provisionalSum)}</span>
             </div>
           )}
           <div className="aoc-line">
@@ -233,12 +236,12 @@ export default function CostEstimatePanel({
                 ? L("(पूर्ण)", "(Full)")
                 : L("(खरिद गरिएका सामग्रीमा मात्र)", "(Selective on purchased materials)")}
             </span>
-            <b>NRs. {money(totals.vat)}</b>
-            <span className="gov-summary-pct">{pctOf(totals.vat)}</span>
+            <b>NRs. {money(safeTotals.vat)}</b>
+            <span className="gov-summary-pct">{pctOf(safeTotals.vat)}</span>
           </div>
           <div className="aoc-grand">
             <span>{L("कुल लागत सारांश (Abstract of Cost)", "Total Project Abstract of Cost")}</span>
-            <b>NRs. {money(totals.grand)}</b>
+            <b>NRs. {money(safeTotals.grand)}</b>
             <span className="gov-summary-pct">100.00%</span>
           </div>
 
@@ -251,7 +254,7 @@ export default function CostEstimatePanel({
           </div>
           <div className="aoc-line">
             <span>
-              {L("घटाउनुहोस्: कन्टिन्जेन्सी", "Less: Contingencies")} ({formatNum(aoc.contingencyPct, 2)}%)
+              {L("घटाउनुहोस्: कन्टिन्जेन्सी", "Less: Contingencies")} ({formatNum(safeAoc.contingencyPct, 2)}%)
             </span>
             <b>NRs. {money(contingencyAmt)}</b>
             <span className="gov-summary-pct">{pctOf(contingencyAmt)}</span>
@@ -302,16 +305,16 @@ export default function CostEstimatePanel({
                   min="0"
                   max="30"
                   step="any"
-                  value={aoc.publicContributionPct || ""}
+                  value={safeAoc.publicContributionPct || ""}
                   placeholder="—"
                   onFocus={(e) => e.currentTarget.select()}
                   onChange={(e) => onChange({ publicContributionPct: clampPublicContributionPct(num(e.target.value)) })}
                   aria-label={L("जनसहभागिता प्रतिशत", "Public contribution percent")}
                 />
-                <span className="aoc-inline-print">{formatNum(aoc.publicContributionPct, 2)}%</span>)
+                <span className="aoc-inline-print">{formatNum(safeAoc.publicContributionPct, 2)}%</span>)
               </span>
-              <b>NRs. {money(totals.publicContribution)}</b>
-              <span className="gov-summary-pct">{pctOf(totals.publicContribution)}</span>
+              <b>NRs. {money(safeTotals.publicContribution)}</b>
+              <span className="gov-summary-pct">{pctOf(safeTotals.publicContribution)}</span>
             </div>
           )}
 

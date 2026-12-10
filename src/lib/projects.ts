@@ -3,6 +3,10 @@ import {
   computeExecutiveSummary,
   computeAocTotals,
   clampPublicContributionPct,
+  clampContingencyPct,
+  DEFAULT_AOC,
+  DEFAULT_COMPLETION,
+  DEFAULT_FINAL_BILL,
   type IpcBill,
   type IpcBoqItem,
   type MeasureRow,
@@ -15,7 +19,7 @@ import {
   DEFAULT_PROJECT_DETAIL,
   normalizeProjectDetail,
 } from "@/lib/estimate";
-import type { Precision } from "@/lib/format";
+import { safeNumber, type Precision } from "@/lib/format";
 import {
   DEFAULT_WORKFLOW,
   normalizeWorkflow,
@@ -228,91 +232,466 @@ export const buildWardOptions = (totalWards: number): string[] => {
   return options;
 };
 
+/* ------------------------------------------------------------------ */
+/* Defensive normalization (Supabase JSONB + legacy localStorage)      */
+/*                                                                     */
+/* Cloud rows and old caches can carry `null` / missing JSONB columns  */
+/* (workspace_state, signatures, rates, norms, vat_overrides …). Every */
+/* value that crosses into the dashboard passes through these helpers  */
+/* so the render tree always sees objects/arrays/numbers — never null. */
+/* ------------------------------------------------------------------ */
+
+const isPlainObj = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+const asObj = (v: unknown): Record<string, unknown> => (isPlainObj(v) ? v : {});
+
+const asArr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
+
+const asStr = (v: unknown): string => (typeof v === "string" ? v : v == null ? "" : String(v));
+
+/** Coerce a rates map: every value becomes a finite number (null → 0). */
+const normalizeRatesMap = (v: unknown): Record<string, number> => {
+  const out: Record<string, number> = {};
+  Object.entries(asObj(v)).forEach(([k, val]) => {
+    out[k] = safeNumber(val);
+  });
+  return out;
+};
+
+/** Coerce a boolean map (vat_overrides): non-boolean values are dropped. */
+const normalizeBoolMap = (v: unknown): Record<string, boolean> => {
+  const out: Record<string, boolean> = {};
+  Object.entries(asObj(v)).forEach(([k, val]) => {
+    if (typeof val === "boolean") out[k] = val;
+  });
+  return out;
+};
+
+/** Coerce a number map (quotedRates): every value becomes a finite number. */
+const normalizeNumberMap = (v: unknown): Record<string, number> => {
+  const out: Record<string, number> = {};
+  Object.entries(asObj(v)).forEach(([k, val]) => {
+    out[k] = safeNumber(val);
+  });
+  return out;
+};
+
+const normalizeSignature = (v: unknown): Signature => {
+  const o = asObj(v);
+  return { name: asStr(o.name), designation: asStr(o.designation), date: asStr(o.date) };
+};
+
+const normalizeSignatures = (v: unknown): State["signatures"] => {
+  const o = asObj(v);
+  return {
+    prepared: normalizeSignature(o.prepared),
+    checked: normalizeSignature(o.checked),
+    approved: normalizeSignature(o.approved),
+  };
+};
+
+const normalizeNorm = (v: unknown): Norm | null => {
+  const o = asObj(v);
+  if (!o.id && !o.desc) return null;
+  return {
+    id: asStr(o.id),
+    sheet: o.sheet === 2 ? 2 : 1,
+    desc: asStr(o.desc),
+    unit: asStr(o.unit),
+    resources: normalizeNumberMap(o.resources),
+  };
+};
+
+const normalizeNorms = (v: unknown): Norm[] =>
+  asArr<unknown>(v)
+    .map(normalizeNorm)
+    .filter((n): n is Norm => n !== null);
+
+const normalizeRateItem = (v: unknown): RateItem | null => {
+  const o = asObj(v);
+  const key = asStr(o.key);
+  if (!key) return null;
+  const category: RateCategory =
+    o.category === "labour" || o.category === "equipment" ? o.category : "material";
+  return {
+    key,
+    category,
+    name_ne: asStr(o.name_ne),
+    name_en: asStr(o.name_en),
+    unit: asStr(o.unit),
+    rate: safeNumber(o.rate),
+    isDefault: o.isDefault === true,
+    isVatable: typeof o.isVatable === "boolean" ? o.isVatable : true,
+  };
+};
+
+const normalizeRateItems = (v: unknown): RateItem[] =>
+  asArr<unknown>(v)
+    .map(normalizeRateItem)
+    .filter((r): r is RateItem => r !== null);
+
+const normalizeRows = (v: unknown): State["rows"] => {
+  const o = asObj(v);
+  const list = (arr: unknown): Row[] =>
+    asArr<unknown>(arr)
+      .filter((r) => isPlainObj(r))
+      .map((r) => {
+        const ro = r as Record<string, unknown>;
+        return { id: asStr(ro.id), normId: asStr(ro.normId), quantity: safeNumber(ro.quantity) };
+      });
+  return { building: list(o.building), road: list(o.road) };
+};
+
+const normalizeMeasureRowsMap = (v: unknown): Record<string, MeasureRow[]> => {
+  const out: Record<string, MeasureRow[]> = {};
+  Object.entries(asObj(v)).forEach(([k, val]) => {
+    out[k] = asArr<unknown>(val)
+      .filter((r) => isPlainObj(r))
+      .map((r) => {
+        const ro = r as Record<string, unknown>;
+        return {
+          id: asStr(ro.id),
+          description: asStr(ro.description),
+          no: safeNumber(ro.no),
+          length: safeNumber(ro.length),
+          breadth: safeNumber(ro.breadth),
+          height: safeNumber(ro.height),
+          deduction: ro.deduction === true,
+          remarks: typeof ro.remarks === "string" ? ro.remarks : undefined,
+          noExpr: typeof ro.noExpr === "string" ? ro.noExpr : undefined,
+          lengthExpr: typeof ro.lengthExpr === "string" ? ro.lengthExpr : undefined,
+          breadthExpr: typeof ro.breadthExpr === "string" ? ro.breadthExpr : undefined,
+          heightExpr: typeof ro.heightExpr === "string" ? ro.heightExpr : undefined,
+          rebar: ro.rebar === true ? true : undefined,
+          dia: ro.dia !== undefined ? safeNumber(ro.dia) : undefined,
+          bars: ro.bars !== undefined ? safeNumber(ro.bars) : undefined,
+          cutLength: ro.cutLength !== undefined ? safeNumber(ro.cutLength) : undefined,
+        } as MeasureRow;
+      });
+  });
+  return out;
+};
+
+const normalizeCrossSectionsMap = (v: unknown): Record<string, CrossSectionData> => {
+  const out: Record<string, CrossSectionData> = {};
+  Object.entries(asObj(v)).forEach(([k, val]) => {
+    const o = asObj(val);
+    out[k] = {
+      linkTo: o.linkTo === "fill" ? "fill" : "cut",
+      rows: asArr<unknown>(o.rows)
+        .filter((r) => isPlainObj(r))
+        .map((r) => {
+          const ro = r as Record<string, unknown>;
+          return {
+            id: asStr(ro.id),
+            chainage: safeNumber(ro.chainage),
+            cutArea: safeNumber(ro.cutArea),
+            fillArea: safeNumber(ro.fillArea),
+            interval: ro.interval !== undefined && ro.interval !== null ? safeNumber(ro.interval) : undefined,
+            cutExpr: typeof ro.cutExpr === "string" ? ro.cutExpr : undefined,
+            fillExpr: typeof ro.fillExpr === "string" ? ro.fillExpr : undefined,
+          };
+        }),
+    };
+  });
+  return out;
+};
+
+const normalizeIpcBills = (v: unknown): IpcBill[] =>
+  asArr<unknown>(v)
+    .filter((b) => isPlainObj(b))
+    .map((b) => {
+      const bo = b as Record<string, unknown>;
+      return {
+        id: asStr(bo.id),
+        label: asStr(bo.label),
+        date: asStr(bo.date),
+        quantities: normalizeNumberMap(bo.quantities),
+        measurements: normalizeMeasureRowsMap(bo.measurements),
+        measurementMode: asObj(bo.measurementMode) as IpcBill["measurementMode"],
+        syncedRowIds: asArr<unknown>(bo.syncedRowIds).map((x) => asStr(x)),
+        retentionPct: safeNumber(bo.retentionPct),
+        tdsPct: safeNumber(bo.tdsPct),
+        mobAdvanceRecovery: safeNumber(bo.mobAdvanceRecovery),
+        note: typeof bo.note === "string" ? bo.note : undefined,
+      } as IpcBill;
+    });
+
+const normalizeAoc = (v: unknown): AocSettings => {
+  const o = asObj(v);
+  return {
+    contingencyPct: clampContingencyPct(safeNumber(o.contingencyPct ?? DEFAULT_AOC.contingencyPct)),
+    provisionalSum: safeNumber(o.provisionalSum),
+    provisionalNote: asStr(o.provisionalNote),
+    publicContributionPct: clampPublicContributionPct(safeNumber(o.publicContributionPct ?? DEFAULT_AOC.publicContributionPct)),
+  };
+};
+
+const normalizeCompletion = (v: unknown): CompletionSettings => {
+  const o = asObj(v);
+  return {
+    certificateTitle: asStr(o.certificateTitle) || DEFAULT_COMPLETION.certificateTitle,
+    contractorName: asStr(o.contractorName),
+    agreementNo: asStr(o.agreementNo),
+    agreementDate: asStr(o.agreementDate),
+    workOrderNo: asStr(o.workOrderNo),
+    completionDate: asStr(o.completionDate),
+    remarks: asStr(o.remarks),
+  };
+};
+
+const normalizeFinalBill = (v: unknown): FinalBillSettings => {
+  const o = asObj(v);
+  return {
+    retentionRelease: safeNumber(o.retentionRelease),
+    retentionHeld: safeNumber(o.retentionHeld),
+    dlpMonths: safeNumber(o.dlpMonths ?? DEFAULT_FINAL_BILL.dlpMonths),
+    otherAdjustments: safeNumber(o.otherAdjustments),
+    finalBillDate: asStr(o.finalBillDate),
+    finalBillRemarks: asStr(o.finalBillRemarks),
+  };
+};
+
+/**
+ * Coerce any workspace-shaped value (Supabase `workspace_state` JSONB,
+ * legacy localStorage, backup file) into a complete WorkspaceState.
+ * Missing/null sections default to empty objects/arrays — never null.
+ */
+export const normalizeWorkspaceState = (v: unknown): WorkspaceState => {
+  const o = asObj(v);
+  const p = asObj(o.project);
+  const bills = normalizeIpcBills(o.ipcBills);
+  return {
+    project: {
+      name: asStr(p.name),
+      location: asStr(p.location),
+      year: asStr(p.year),
+      prepared: asStr(p.prepared),
+      title: asStr(p.title),
+      municipality: asStr(p.municipality),
+      officeName: asStr(p.officeName),
+      officeAddress: asStr(p.officeAddress),
+      reportDate: asStr(p.reportDate),
+    },
+    signatures: normalizeSignatures(o.signatures),
+    rows: normalizeRows(o.rows),
+    measurements: normalizeMeasureRowsMap(o.measurements),
+    crossSections: normalizeCrossSectionsMap(o.crossSections),
+    aoc: normalizeAoc(o.aoc),
+    ipcBills: bills,
+    activeIpcIndex: Math.min(
+      Math.max(0, Math.trunc(safeNumber(o.activeIpcIndex))),
+      Math.max(0, bills.length - 1),
+    ),
+    completion: normalizeCompletion(o.completion),
+    finalBill: normalizeFinalBill(o.finalBill),
+    quotedRates: normalizeNumberMap(o.quotedRates),
+    executionMode: o.executionMode === "user_committee" ? "user_committee" : "contract",
+    workflow: normalizeWorkflow(o.workflow),
+    detail: normalizeProjectDetail(o.detail),
+  };
+};
+
+/**
+ * Coerce any global-shaped value (Supabase `master_settings`, legacy
+ * localStorage, backup file) into a complete GlobalData. Missing/null
+ * sections default to empty objects/arrays — never null.
+ */
+export const normalizeGlobalData = (v: unknown): GlobalData => {
+  const o = asObj(v);
+  const fees = asObj(o.fees);
+  return {
+    rates: normalizeRatesMap(o.rates),
+    customRates: normalizeRateItems(o.customRates),
+    removedRateKeys: asArr<unknown>(o.removedRateKeys).map((x) => asStr(x)),
+    vatOverrides: normalizeBoolMap(o.vatOverrides),
+    vatMode: o.vatMode === "full" ? "full" : "selective",
+    norms: normalizeNorms(o.norms),
+    custom: normalizeNorms(o.custom),
+    fees: {
+      tp: fees.tp !== false,
+      overhead: fees.overhead !== false,
+      vat: fees.vat !== false,
+    },
+    precision: ([2, 3, 4] as Precision[]).includes(o.precision as Precision)
+      ? (o.precision as Precision)
+      : 2,
+    totalWards: normalizeTotalWards(o.totalWards),
+    letterhead: normalizeLetterhead(o.letterhead),
+    projects: asArr<unknown>(o.projects)
+      .filter((p) => isPlainObj(p))
+      .map((p) => {
+        const po = p as Record<string, unknown>;
+        return {
+          id: asStr(po.id),
+          name: asStr(po.name),
+          location: asStr(po.location),
+          year: asStr(po.year),
+          executionMode: (po.executionMode === "user_committee" ? "user_committee" : "contract") as ExecutionMode,
+        };
+      }),
+  };
+};
+
+/**
+ * Coerce any project-record-shaped value into a safe ProjectRecord:
+ * strings default to "", allocatedBudget via Number(val) || 0, and the
+ * workspace is fully normalized. Accepts both camelCase (app) and
+ * snake_case (Supabase row) keys.
+ */
+export const normalizeProjectRecord = (v: unknown): ProjectRecord => {
+  const o = asObj(v);
+  const workspaceState = normalizeWorkspaceState(o.workspaceState ?? o.workspace_state);
+  const allocatedBudget = safeNumber(o.allocatedBudget ?? o.allocated_budget);
+  const statusRaw = o.status;
+  const status: ProjectStatus =
+    statusRaw === "Estimate Ready" || statusRaw === "Ongoing (IPC)" || statusRaw === "Completed"
+      ? statusRaw
+      : "Not Started";
+  return {
+    id: asStr(o.id),
+    projectCode: asStr(o.projectCode ?? o.project_code),
+    projectName: asStr(o.projectName ?? o.project_name) || workspaceState.project.name,
+    wardLocation: asStr(o.wardLocation ?? o.ward_location) || workspaceState.project.location,
+    fiscalYear: asStr(o.fiscalYear ?? o.fiscal_year) || workspaceState.project.year,
+    allocatedBudget,
+    status,
+    workflowStatus: workflowStatusOf(workspaceState),
+    workspaceState,
+  };
+};
+
+/**
+ * Coerce any portfolio-shaped value (localStorage `golanjor-portfolio-v1`,
+ * backup file) into a safe PortfolioData. Returns null when the shape is
+ * unusable (no globalData object / projectsList array) so callers can fall
+ * back to legacy migration. Always lands on the Project List (activeProjectId
+ * preserved only when it still exists).
+ */
+export const normalizePortfolioData = (v: unknown): PortfolioData | null => {
+  if (!isPlainObj(v) || !isPlainObj(v.globalData) || !Array.isArray(v.projectsList)) return null;
+  const projectsList = (v.projectsList as unknown[])
+    .map(normalizeProjectRecord)
+    .filter((p) => p.id !== "");
+  const activeRaw = typeof v.activeProjectId === "string" ? v.activeProjectId : null;
+  return {
+    version: 1,
+    globalData: normalizeGlobalData(v.globalData),
+    projectsList,
+    activeProjectId: activeRaw && projectsList.some((p) => p.id === activeRaw) ? activeRaw : null,
+  };
+};
+
 /** Split a full State into its global part (shared) and workspace part (per project). */
 export const splitState = (s: State): { globalData: GlobalData; workspaceState: WorkspaceState } => {
+  const safe = (s ?? {}) as State;
   const globalData: GlobalData = {
-    rates: s.rates,
-    customRates: s.customRates,
-    removedRateKeys: s.removedRateKeys,
-    vatOverrides: s.vatOverrides,
-    vatMode: s.vatMode,
-    norms: s.norms,
-    custom: s.custom,
-    fees: s.fees,
-    precision: s.precision,
-    totalWards: normalizeTotalWards(s.totalWards),
-    letterhead: normalizeLetterhead(s.letterhead),
-    projects: s.projects,
+    rates: normalizeRatesMap(safe.rates),
+    customRates: normalizeRateItems(safe.customRates),
+    removedRateKeys: asArr<unknown>(safe.removedRateKeys).map((x) => asStr(x)),
+    vatOverrides: normalizeBoolMap(safe.vatOverrides),
+    vatMode: safe.vatMode === "full" ? "full" : "selective",
+    norms: normalizeNorms(safe.norms),
+    custom: normalizeNorms(safe.custom),
+    fees: {
+      tp: safe.fees?.tp !== false,
+      overhead: safe.fees?.overhead !== false,
+      vat: safe.fees?.vat !== false,
+    },
+    precision: ([2, 3, 4] as Precision[]).includes(safe.precision) ? safe.precision : 2,
+    totalWards: normalizeTotalWards(safe.totalWards),
+    letterhead: normalizeLetterhead(safe.letterhead),
+    projects: asArr<unknown>(safe.projects)
+      .filter((p) => isPlainObj(p))
+      .map((p) => {
+        const po = p as Record<string, unknown>;
+        return {
+          id: asStr(po.id),
+          name: asStr(po.name),
+          location: asStr(po.location),
+          year: asStr(po.year),
+          executionMode: (po.executionMode === "user_committee" ? "user_committee" : "contract") as ExecutionMode,
+        };
+      }),
   };
-  const workspaceState: WorkspaceState = {
-    project: s.project,
-    signatures: s.signatures,
-    rows: s.rows,
-    measurements: s.measurements,
-    crossSections: s.crossSections,
-    aoc: s.aoc,
-    ipcBills: s.ipcBills,
-    activeIpcIndex: s.activeIpcIndex,
-    completion: s.completion,
-    finalBill: s.finalBill,
-    quotedRates: s.quotedRates,
-    executionMode: s.executionMode,
-    workflow: normalizeWorkflow(s.workflow),
-    detail: normalizeProjectDetail(s.detail),
-  };
+  const workspaceState: WorkspaceState = normalizeWorkspaceState({
+    project: safe.project,
+    signatures: safe.signatures,
+    rows: safe.rows,
+    measurements: safe.measurements,
+    crossSections: safe.crossSections,
+    aoc: safe.aoc,
+    ipcBills: safe.ipcBills,
+    activeIpcIndex: safe.activeIpcIndex,
+    completion: safe.completion,
+    finalBill: safe.finalBill,
+    quotedRates: safe.quotedRates,
+    executionMode: safe.executionMode,
+    workflow: safe.workflow,
+    detail: safe.detail,
+  });
   return { globalData, workspaceState };
 };
 
 /** Reassemble the full State the workspace engine expects. */
-export const mergeState = (g: GlobalData, w: WorkspaceState): State => ({
-  ...w,
-  detail: normalizeProjectDetail(w.detail),
-  rates: g.rates,
-  customRates: g.customRates,
-  removedRateKeys: g.removedRateKeys,
-  vatOverrides: g.vatOverrides,
-  vatMode: g.vatMode,
-  norms: g.norms,
-  custom: g.custom,
-  fees: g.fees,
-  precision: g.precision,
-  totalWards: normalizeTotalWards(g.totalWards),
-  letterhead: normalizeLetterhead(g.letterhead),
-  projects: g.projects,
-});
+export const mergeState = (g: GlobalData, w: WorkspaceState): State => {
+  const globalData = normalizeGlobalData(g);
+  const workspace = normalizeWorkspaceState(w);
+  return {
+    ...workspace,
+    detail: normalizeProjectDetail(workspace.detail),
+    rates: globalData.rates,
+    customRates: globalData.customRates,
+    removedRateKeys: globalData.removedRateKeys,
+    vatOverrides: globalData.vatOverrides,
+    vatMode: globalData.vatMode,
+    norms: globalData.norms,
+    custom: globalData.custom,
+    fees: globalData.fees,
+    precision: globalData.precision,
+    totalWards: normalizeTotalWards(globalData.totalWards),
+    letterhead: normalizeLetterhead(globalData.letterhead),
+    projects: globalData.projects,
+  };
+};
 
 /** A blank workspace for a brand-new project (project particulars pre-filled). */
-export const emptyWorkspace = (base: State, meta: { name: string; location: string; year: string }): WorkspaceState => ({
-  project: { ...base.project, name: meta.name, location: meta.location, year: meta.year || base.project.year },
-  signatures: base.signatures,
-  rows: { building: [], road: [] },
-  measurements: {},
-  crossSections: {},
-  aoc: base.aoc,
-  ipcBills: [],
-  activeIpcIndex: 0,
-  completion: base.completion,
-  finalBill: base.finalBill,
-  quotedRates: {},
-  executionMode: base.executionMode,
-  workflow: { ...DEFAULT_WORKFLOW },
-  detail: { ...DEFAULT_PROJECT_DETAIL, photos: { ...DEFAULT_PROJECT_DETAIL.photos } },
-});
+export const emptyWorkspace = (base: State, meta: { name: string; location: string; year: string }): WorkspaceState => {
+  const safeBase = normalizeWorkspaceState(base as unknown);
+  return {
+    project: { ...safeBase.project, name: meta.name, location: meta.location, year: meta.year || safeBase.project.year },
+    signatures: safeBase.signatures,
+    rows: { building: [], road: [] },
+    measurements: {},
+    crossSections: {},
+    aoc: safeBase.aoc,
+    ipcBills: [],
+    activeIpcIndex: 0,
+    completion: safeBase.completion,
+    finalBill: safeBase.finalBill,
+    quotedRates: {},
+    executionMode: safeBase.executionMode,
+    workflow: { ...DEFAULT_WORKFLOW },
+    detail: { ...DEFAULT_PROJECT_DETAIL, photos: { ...DEFAULT_PROJECT_DETAIL.photos } },
+  };
+};
 
 /* ------------------------------------------------------------------ */
 /* Status derivation                                                   */
 /* ------------------------------------------------------------------ */
 
 /** Approval workflow status of a workspace (defaults to Draft for legacy saves). */
-export const workflowStatusOf = (w: WorkspaceState): WorkflowStatus =>
-  normalizeWorkflow(w.workflow).status;
+export const workflowStatusOf = (w: WorkspaceState | null | undefined): WorkflowStatus =>
+  normalizeWorkflow(w?.workflow).status;
 
 /** Derive the portfolio status from a workspace snapshot. */
-export const deriveStatus = (w: WorkspaceState): ProjectStatus => {
-  const hasRows = w.rows.building.length > 0 || w.rows.road.length > 0;
+export const deriveStatus = (w: WorkspaceState | null | undefined): ProjectStatus => {
+  const ws = normalizeWorkspaceState(w);
+  const hasRows = ws.rows.building.length > 0 || ws.rows.road.length > 0;
   if (!hasRows) return "Not Started";
-  if (w.completion.completionDate) return "Completed";
-  if (w.ipcBills.length > 0) return "Ongoing (IPC)";
+  if (ws.completion.completionDate) return "Completed";
+  if (ws.ipcBills.length > 0) return "Ongoing (IPC)";
   return "Estimate Ready";
 };
 
@@ -350,36 +729,38 @@ export const computeProjectFinancials = (
   workspace: WorkspaceState,
   allocatedBudget: number,
 ): ProjectFinancials => {
-  const rates = globalData.rates || {};
+  const safeGlobal = normalizeGlobalData(globalData);
+  const safeWorkspace = normalizeWorkspaceState(workspace);
+  const rates = safeGlobal.rates;
   const normById = new Map<string, Norm>();
-  [...(globalData.norms || []), ...(globalData.custom || [])].forEach((n) => normById.set(n.id, n));
+  [...safeGlobal.norms, ...safeGlobal.custom].forEach((n) => normById.set(n.id, n));
 
   const unitCost = (norm: Norm): number =>
-    Object.entries(norm.resources).reduce((sum, [k, v]) => {
-      const c = v * (rates[k] || 0);
+    Object.entries(norm.resources || {}).reduce((sum, [k, v]) => {
+      const c = safeNumber(v) * safeNumber(rates[k]);
       return sum + (Number.isFinite(c) ? c : 0);
     }, 0);
 
   const flat = [
-    ...workspace.rows.building.map((r) => ({ ...r, sheet: 1 as const })),
-    ...workspace.rows.road.map((r) => ({ ...r, sheet: 2 as const })),
+    ...safeWorkspace.rows.building.map((r) => ({ ...r, sheet: 1 as const })),
+    ...safeWorkspace.rows.road.map((r) => ({ ...r, sheet: 2 as const })),
   ]
     .map((r) => ({ ...r, norm: normById.get(r.normId) }))
     .filter((r) => r.norm);
 
   const totals: Record<string, number> = {};
   flat.forEach((r) =>
-    Object.entries(r.norm!.resources).forEach(([k, v]) => {
-      const qty = v * r.quantity;
+    Object.entries(r.norm!.resources || {}).forEach(([k, v]) => {
+      const qty = safeNumber(v) * safeNumber(r.quantity);
       if (Number.isFinite(qty) && qty !== 0) totals[k] = (totals[k] || 0) + qty;
     }),
   );
 
   const isLabour = (k: string) => k.endsWith("_md");
   const isVatable = (k: string) => {
-    const ov = globalData.vatOverrides?.[k];
+    const ov = safeGlobal.vatOverrides?.[k];
     if (typeof ov === "boolean") return ov;
-    const custom = (globalData.customRates || []).find((r) => r.key === k);
+    const custom = safeGlobal.customRates.find((r) => r.key === k);
     if (custom) return custom.isVatable;
     // Mirror Index.tsx defaultIsVatable: local natural materials & labour are exempt.
     const LOCAL = new Set([
@@ -391,27 +772,27 @@ export const computeProjectFinancials = (
     return !LOCAL.has(k);
   };
 
-  const executionMode = workspace.executionMode === "user_committee" ? "user_committee" : "contract";
+  const executionMode = safeWorkspace.executionMode === "user_committee" ? "user_committee" : "contract";
   // VAT mode derives from the project's execution mode - the shared global vatMode must never leak across projects.
   const effectiveVatMode = executionMode === "user_committee" ? "selective" : "full";
-  const publicContributionPct = clampPublicContributionPct(workspace.aoc?.publicContributionPct ?? 10);
+  const publicContributionPct = clampPublicContributionPct(safeWorkspace.aoc?.publicContributionPct ?? 10);
 
-  const subTotal = flat.reduce((s, r) => s + r.quantity * unitCost(r.norm!), 0);
+  const subTotal = flat.reduce((s, r) => s + safeNumber(r.quantity) * unitCost(r.norm!), 0);
   const labour = Object.entries(totals)
     .filter(([k]) => isLabour(k))
-    .reduce((s, [k, v]) => s + v * (rates[k] || 0), 0);
-  const tp = globalData.fees?.tp ? labour * 0.03 : 0;
+    .reduce((s, [k, v]) => s + safeNumber(v) * safeNumber(rates[k]), 0);
+  const tp = safeGlobal.fees?.tp ? labour * 0.03 : 0;
   // User Committee: contractor overhead is 0% (mirrors the workspace engine).
   const overhead = executionMode === "user_committee" ? 0 : (subTotal + tp) * 0.15;
   const localCost = Object.entries(totals)
     .filter(([k]) => !isVatable(k))
-    .reduce((s, [k, v]) => s + v * (rates[k] || 0), 0);
+    .reduce((s, [k, v]) => s + safeNumber(v) * safeNumber(rates[k]), 0);
   const vatableCost = subTotal - localCost;
   const vatBase =
     effectiveVatMode === "full"
       ? subTotal + tp + overhead
       : vatableCost + tp + overhead * (subTotal > 0 ? vatableCost / subTotal : 0);
-  const vat = globalData.fees?.vat ? vatBase * 0.13 : 0;
+  const vat = safeGlobal.fees?.vat ? vatBase * 0.13 : 0;
   // Route through the workspace AOC engine so contingency + provisional sum
   // (and the user-committee public contribution) match the Estimate tab exactly.
   const aocTotals = computeAocTotals({
@@ -420,7 +801,7 @@ export const computeProjectFinancials = (
     overhead,
     vatBase,
     vat,
-    aoc: workspace.aoc,
+    aoc: safeWorkspace.aoc,
     executionMode,
   });
   const estimateGrand = aocTotals.grand;
@@ -429,22 +810,22 @@ export const computeProjectFinancials = (
     rowId: r.id,
     desc: r.norm!.desc,
     unit: r.norm!.unit,
-    qty: r.quantity,
+    qty: safeNumber(r.quantity),
     rate: unitCost(r.norm!),
   }));
   const vatableShare = subTotal > 0 ? vatableCost / subTotal : 1;
-  const contract = computeContractBoq(deptItems, workspace.quotedRates, { executionMode, publicContributionPct, vatableShare });
+  const contract = computeContractBoq(deptItems, safeWorkspace.quotedRates, { executionMode, publicContributionPct, vatableShare });
   const contractGrand = contract.grandTotal;
   const exec = computeExecutiveSummary({
     items: contract.items,
-    bills: workspace.ipcBills || [],
+    bills: safeWorkspace.ipcBills || [],
     vatMode: effectiveVatMode,
     vatableShare,
     executionMode,
     publicContributionPct,
   });
 
-  const budget = Number.isFinite(allocatedBudget) ? allocatedBudget : 0;
+  const budget = safeNumber(allocatedBudget);
   const reference = contractGrand > 0 ? contractGrand : estimateGrand;
   return {
     estimateGrand,

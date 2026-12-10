@@ -245,13 +245,13 @@ export default function ProjectDetailPanel({
                     <span
                       className="media-size-badge gov-photo-size"
                       title={
-                        src.startsWith("data:")
+                        String(src ?? "").startsWith("data:")
                           ? L("यसै डिभाइसमा सुरक्षित (compressed)", "Stored on this device (compressed)")
                           : L("Supabase Storage मा सुरक्षित", "Stored in Supabase Storage")
                       }
                     >
                       {formatFileSize(sizeBytes)}
-                      {src.startsWith("data:") ? "" : " · Cloud"}
+                      {String(src ?? "").startsWith("data:") ? "" : " · Cloud"}
                     </span>
                     <div className="gov-photo-actions print:hidden">
                       <button

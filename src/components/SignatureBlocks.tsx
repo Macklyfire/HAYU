@@ -18,10 +18,20 @@ type Props = {
 };
 
 const person = (p?: SigPerson, fallbackName = "", fallbackDesig = ""): SigPerson => ({
-  name: p?.name?.trim() || fallbackName,
-  designation: p?.designation?.trim() || fallbackDesig,
-  date: p?.date?.trim() || "",
+  name: (typeof p?.name === "string" ? p.name.trim() : "") || fallbackName,
+  designation: (typeof p?.designation === "string" ? p.designation.trim() : "") || fallbackDesig,
+  date: (typeof p?.date === "string" ? p.date.trim() : "") || "",
 });
+
+const dirPerson = (directory: StaffDirectory | undefined, role: "subeng" | "engineer" | "cao"): SigPerson => {
+  const entry = directory?.[role];
+  const meta = ROLE_META[role];
+  return {
+    name: (typeof entry?.name === "string" ? entry.name : "") || meta?.defaultProfile?.name || "",
+    designation: (typeof entry?.designation === "string" ? entry.designation : "") || meta?.defaultProfile?.designation || "",
+    date: "",
+  };
+};
 
 /**
  * Estimate / Measurement / AOC print signature block (3 columns):
@@ -30,20 +40,23 @@ const person = (p?: SigPerson, fallbackName = "", fallbackDesig = ""): SigPerson
  * editable signature fields, then the Staff Directory.
  */
 export function EstimateSignatureBlock({ directory, workflow, signatures }: Props) {
+  const subD = dirPerson(directory, "subeng");
+  const engD = dirPerson(directory, "engineer");
+  const caoD = dirPerson(directory, "cao");
   const sub = person(
     workflow?.submittedBy ?? signatures?.prepared,
-    directory.subeng.name,
-    directory.subeng.designation,
+    subD.name,
+    subD.designation,
   );
   const eng = person(
     workflow?.checkedBy ?? signatures?.checked,
-    directory.engineer.name,
-    directory.engineer.designation,
+    engD.name,
+    engD.designation,
   );
   const cao = person(
     workflow?.approvedBy ?? signatures?.approved,
-    directory.cao.name,
-    directory.cao.designation,
+    caoD.name,
+    caoD.designation,
   );
   const cols: Array<{ label: string; p: SigPerson }> = [
     { label: "Prepared by", p: sub },
@@ -71,9 +84,12 @@ export function EstimateSignatureBlock({ directory, workflow, signatures }: Prop
  * Reviewed by (Engineer) · Approved by (CAO).
  */
 export function IpcSignatureBlock({ directory, workflow }: Props) {
-  const sub = person(workflow?.submittedBy, directory.subeng.name, directory.subeng.designation);
-  const eng = person(workflow?.checkedBy, directory.engineer.name, directory.engineer.designation);
-  const cao = person(workflow?.approvedBy, directory.cao.name, directory.cao.designation);
+  const subD = dirPerson(directory, "subeng");
+  const engD = dirPerson(directory, "engineer");
+  const caoD = dirPerson(directory, "cao");
+  const sub = person(workflow?.submittedBy, subD.name, subD.designation);
+  const eng = person(workflow?.checkedBy, engD.name, engD.designation);
+  const cao = person(workflow?.approvedBy, caoD.name, caoD.designation);
   return (
     <div className="print-signatures-suite print-signatures-4">
       <div className="sig-col">
@@ -117,27 +133,30 @@ export function IpcSignatureBlock({ directory, workflow }: Props) {
  * Renders on screen (preview) and in print.
  */
 export function CompletionSignatureBlock({ directory, workflow, signatures, officeName, officeAddress, approvalDate }: Props) {
+  const subD = dirPerson(directory, "subeng");
+  const engD = dirPerson(directory, "engineer");
+  const caoD = dirPerson(directory, "cao");
   const sub = person(
     workflow?.submittedBy ?? signatures?.prepared,
-    directory.subeng.name,
-    directory.subeng.designation,
+    subD.name,
+    subD.designation,
   );
   const eng = person(
     workflow?.checkedBy ?? signatures?.checked,
-    directory.engineer.name,
-    directory.engineer.designation,
+    engD.name,
+    engD.designation,
   );
   const cao = person(
     workflow?.approvedBy ?? signatures?.approved,
-    directory.cao.name,
-    directory.cao.designation,
+    caoD.name,
+    caoD.designation,
   );
   const cols: Array<{ label: string; p: SigPerson }> = [
     { label: "Checked by", p: sub },
     { label: "Reviewed by", p: eng },
     { label: "Approved by", p: cao },
   ];
-  const approval = approvalDate?.trim() || cao.date;
+  const approval = (typeof approvalDate === "string" ? approvalDate.trim() : "") || cao.date;
   return (
     <div className="completion-signatures">
       <div className="completion-sig-grid">
@@ -153,7 +172,7 @@ export function CompletionSignatureBlock({ directory, workflow, signatures, offi
       </div>
       <div className="completion-office-block">
         <div className="completion-office-details">
-          <b className="completion-office-name">{(officeName || "Golanjor Rural Municipality").toUpperCase()}</b>
+          <b className="completion-office-name">{String(officeName || "Golanjor Rural Municipality").toUpperCase()}</b>
           {officeAddress ? <div className="completion-office-address">{officeAddress}</div> : null}
           {approval ? (
             <div className="completion-office-approval">
@@ -178,7 +197,7 @@ export function CompletionOfficeBlock({ officeName, officeAddress, approvalDate 
   return (
     <div className="print-office-block">
       <div className="print-office-details">
-        <b className="print-office-name">{(officeName || "Golanjor Rural Municipality").toUpperCase()}</b>
+        <b className="print-office-name">{String(officeName || "Golanjor Rural Municipality").toUpperCase()}</b>
         {officeAddress ? <div className="print-office-address">{officeAddress}</div> : null}
         {approvalDate ? (
           <div className="print-office-approval">
@@ -195,7 +214,7 @@ export function CompletionOfficeBlock({ officeName, officeAddress, approvalDate 
 }
 
 /** Role badge label helper (re-exported for convenience). */
-export const roleBadgeLabel = (role: keyof typeof ROLE_META): string => ROLE_META[role].badge;
+export const roleBadgeLabel = (role: keyof typeof ROLE_META): string => ROLE_META[role]?.badge ?? String(role ?? "");
 
 /**
  * Print status stamp — a rubber-stamp style marker showing the project's

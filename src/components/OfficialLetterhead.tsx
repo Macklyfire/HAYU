@@ -1,4 +1,4 @@
-import { isLetterheadActive, type LetterheadSettings } from "@/lib/letterhead";
+import { isLetterheadActive, normalizeLetterhead, type LetterheadSettings } from "@/lib/letterhead";
 
 type Props = {
   letterhead?: LetterheadSettings | null;
@@ -18,7 +18,7 @@ type Props = {
  */
 export default function OfficialLetterhead({ letterhead, variant = "print" }: Props) {
   if (!isLetterheadActive(letterhead)) return null;
-  const lh = letterhead!;
+  const lh = normalizeLetterhead(letterhead);
   const cls = variant === "preview" ? "official-letterhead official-letterhead-preview" : "official-letterhead";
   return (
     <div className={cls} aria-hidden={variant === "print" ? true : undefined}>

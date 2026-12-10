@@ -11,7 +11,8 @@ type Props = {
 export default function BoqRates({ items, precision, onOpenUpload }: Props) {
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
-  const total = items.reduce((s, it) => s + it.qty * it.rate, 0);
+  const safeItems = Array.isArray(items) ? items.filter((it) => !!it && typeof it === "object") : [];
+  const total = safeItems.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.rate) || 0), 0);
 
   return (
     <div className="suite-panel print-area" data-print-area="boq">
@@ -37,7 +38,7 @@ export default function BoqRates({ items, precision, onOpenUpload }: Props) {
               <p className="print:hidden">Quantities auto-link from Module 0 (नापी खाता). Edit quantities in the measurement sheet or the building/road sheets.</p>
             </div>
           </div>
-          <span className="row-count print:hidden">{items.length} items</span>
+          <span className="row-count print:hidden">{safeItems.length} items</span>
         </div>
         <div className="table-wrap">
           <table className="report-table">
@@ -52,17 +53,17 @@ export default function BoqRates({ items, precision, onOpenUpload }: Props) {
               </tr>
             </thead>
             <tbody>
-              {items.map((it, i) => (
+              {safeItems.map((it, i) => (
                 <tr key={it.rowId}>
                   <td>{i + 1}</td>
                   <td>{it.desc}</td>
                   <td>{it.unit}</td>
                   <td className="num">{fmt(it.qty)}</td>
                   <td className="num">{money(it.rate)}</td>
-                  <td className="num strong">{money(it.qty * it.rate)}</td>
+                  <td className="num strong">{money((Number(it.qty) || 0) * (Number(it.rate) || 0))}</td>
                 </tr>
               ))}
-              {!items.length && (
+              {!safeItems.length && (
                 <tr>
                   <td colSpan={6} className="muted-cell">
                     No BOQ items yet — add items in the Estimate Measurement sheet (Module 0) or upload an Excel BOQ.
@@ -70,7 +71,7 @@ export default function BoqRates({ items, precision, onOpenUpload }: Props) {
                 </tr>
               )}
             </tbody>
-            {items.length > 0 && (
+            {safeItems.length > 0 && (
               <tfoot>
                 <tr>
                   <td colSpan={5}>Total Estimated Amount (Direct Cost)</td>
