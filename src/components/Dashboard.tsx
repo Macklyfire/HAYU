@@ -285,7 +285,7 @@ export default function Dashboard({
                         </select>
                       ) : null}
                       <span className={`exec-mode-badge ${p.executionMode === "user_committee" ? "exec-mode-uc" : "exec-mode-contract"}`}>
-                        {EXECUTION_MODE_LABELS[p.executionMode].ne}
+                        {(EXECUTION_MODE_LABELS[p.executionMode] || EXECUTION_MODE_LABELS.contract).ne}
                       </span>
                     </td>
                     <td>
@@ -451,7 +451,7 @@ export default function Dashboard({
                   outerRadius={95}
                   innerRadius={55}
                   paddingAngle={2}
-                  label={({ name, percent }: { name?: string; percent?: number }) => `${name ?? ""} ${percent ? `${(percent * 100).toFixed(1)}%` : ""}`}
+                  label={({ name, percent }: { name?: string; percent?: number }) => `${name ?? ""} ${percent ? `${(safeNumber(percent) * 100).toFixed(1)}%` : ""}`}
                 >
                   {composition.map((d, i) => (
                     <Cell key={d.name} fill={PIE_COLORS[i % PIE_COLORS.length]} />
@@ -466,7 +466,7 @@ export default function Dashboard({
           )}
           <div className="dash-composition-note">
             <span>Grand Total (incl. additions)</span>
-            <b>NRs. {money(agreementGrandTotal)}</b>
+            <b>NRs. {money(safeAgreement)}</b>
           </div>
         </div>
       </div>
@@ -491,7 +491,7 @@ export default function Dashboard({
               </tr>
               <tr>
                 <td>Estimate Grand Total (incl. T&P, Overhead, VAT)</td>
-                <td className="num">NRs. {money(agreementGrandTotal)}</td>
+                <td className="num">NRs. {money(safeAgreement)}</td>
               </tr>
               <tr>
                 <td>Total Billed — Gross Work Done</td>
@@ -516,7 +516,7 @@ export default function Dashboard({
               {isUserCommittee && (
                 <>
                   <tr>
-                    <td>Less: User Committee Public Contribution (जनसहभागिता) {fmt(publicContributionPct ?? 10)}%</td>
+                    <td>Less: User Committee Public Contribution (जनसहभागिता) {fmt(safePublicPct ?? 10)}%</td>
                     <td className="num">NRs. {money(exec.totalPublicContribution)}</td>
                   </tr>
                   <tr>

@@ -38,7 +38,7 @@ export default function PrintHeader({ officeName, projectName, location, fiscalY
         {location ? <span> · Location: {location}</span> : null}
         {fiscalYear ? <span> · F/Y: {fiscalYear}</span> : null}
       </div>
-      {executionMode && <div className="print-header-sub">{EXECUTION_MODE_LABELS[executionMode].full}</div>}
+      {executionMode && <div className="print-header-sub">{(EXECUTION_MODE_LABELS[executionMode] || EXECUTION_MODE_LABELS.contract).full}</div>}
       {hasContract && (
         <div className="print-header-sub">
           {completion!.contractorName ? <span>Contractor: {completion!.contractorName}</span> : null}
