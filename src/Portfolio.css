@@ -357,6 +357,10 @@
 @media print{
   .sticky-top-shell,.sticky-budget-row,.pf-budget-compact,.tabs,.gov-ribbon{position:static!important;top:auto!important}
   .page-wrap .report-table thead th,.page-wrap .boq-table thead th{position:static!important;top:auto!important}
+  /* Every other sticky thead must also go static in print so no header
+     floats over body rows on paper (master rates, norms, xl grids,
+     upload previews, generic sticky tables). */
+  .master-rate-table thead th,.norms-table thead th,.xl-grid thead th,.estimate-table thead th,.upload-preview .report-table thead th,.sticky-table thead th{position:static!important;top:auto!important}
   .pf-toolbar,.pf-row-actions,.pf-back-btn,.pf-workspace-head-actions,.gov-backup-dropdown{display:none!important}
   .pf-landing{gap:10px}
   .pf-card,.pf-table-card,.pf-budget-bar{box-shadow:none;border-color:#bbb}
