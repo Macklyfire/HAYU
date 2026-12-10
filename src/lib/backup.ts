@@ -1,5 +1,6 @@
 import type { GlobalData, PortfolioData, ProjectRecord, WorkspaceState } from "@/lib/projects";
-import { deriveStatus } from "@/lib/projects";
+import { deriveStatus, workflowStatusOf } from "@/lib/projects";
+import { normalizeWorkflow } from "@/lib/auth";
 import { ipcDeductionsForMode, type ExecutionMode } from "@/lib/estimate";
 
 /* ------------------------------------------------------------------ */
@@ -122,6 +123,7 @@ const normalizeWorkspaceMode = (w: WorkspaceState): WorkspaceState => {
   return {
     ...w,
     executionMode: mode,
+    workflow: normalizeWorkflow(w.workflow),
     quotedRates: mode === "user_committee" ? {} : w.quotedRates || {},
     ipcBills: (Array.isArray(w.ipcBills) ? w.ipcBills : []).map((b) => ({ ...b, retentionPct: ded.retentionPct, tdsPct: ded.tdsPct })),
   };

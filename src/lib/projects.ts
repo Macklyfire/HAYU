@@ -13,6 +13,12 @@ import {
   type ExecutionMode,
 } from "@/lib/estimate";
 import type { Precision } from "@/lib/format";
+import {
+  DEFAULT_WORKFLOW,
+  normalizeWorkflow,
+  type WorkflowState,
+  type WorkflowStatus,
+} from "@/lib/auth";
 
 /* ------------------------------------------------------------------ */
 /* Shared types (mirrored from Index.tsx so the portfolio layer can   */
@@ -69,6 +75,8 @@ export type State = {
   finalBill: FinalBillSettings;
   quotedRates: Record<string, number>;
   executionMode: ExecutionMode;
+  /** Approval workflow (Sub-Engineer -> Engineer -> CAO). Optional for legacy saves. */
+  workflow?: WorkflowState;
   projects: Array<{ id: string; name: string; location: string; year: string; executionMode: ExecutionMode }>;
 };
 
@@ -105,6 +113,8 @@ export type WorkspaceState = {
   finalBill: State["finalBill"];
   quotedRates: State["quotedRates"];
   executionMode: State["executionMode"];
+  /** Approval workflow state for this project (Draft -> Submitted -> Checked -> Approved). */
+  workflow: WorkflowState;
 };
 
 export type ProjectStatus = "Not Started" | "Estimate Ready" | "Ongoing (IPC)" | "Completed";
@@ -117,6 +127,8 @@ export type ProjectRecord = {
   fiscalYear: string;
   allocatedBudget: number;
   status: ProjectStatus;
+  /** Approval workflow status (mirrors workspaceState.workflow.status). */
+  workflowStatus?: WorkflowStatus;
   workspaceState: WorkspaceState;
 };
 
@@ -153,6 +165,7 @@ export const WORKSPACE_KEYS: (keyof State)[] = [
   "finalBill",
   "quotedRates",
   "executionMode",
+  "workflow",
 ];
 
 /** Split a full State into its global part (shared) and workspace part (per project). */
@@ -182,6 +195,7 @@ export const splitState = (s: State): { globalData: GlobalData; workspaceState: 
     finalBill: s.finalBill,
     quotedRates: s.quotedRates,
     executionMode: s.executionMode,
+    workflow: normalizeWorkflow(s.workflow),
   };
   return { globalData, workspaceState };
 };
@@ -215,11 +229,16 @@ export const emptyWorkspace = (base: State, meta: { name: string; location: stri
   finalBill: base.finalBill,
   quotedRates: {},
   executionMode: base.executionMode,
+  workflow: { ...DEFAULT_WORKFLOW },
 });
 
 /* ------------------------------------------------------------------ */
 /* Status derivation                                                   */
 /* ------------------------------------------------------------------ */
+
+/** Approval workflow status of a workspace (defaults to Draft for legacy saves). */
+export const workflowStatusOf = (w: WorkspaceState): WorkflowStatus =>
+  normalizeWorkflow(w.workflow).status;
 
 /** Derive the portfolio status from a workspace snapshot. */
 export const deriveStatus = (w: WorkspaceState): ProjectStatus => {

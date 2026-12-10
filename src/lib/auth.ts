@@ -1,0 +1,316 @@
+/* ------------------------------------------------------------------ */
+/* Multi-Role Authentication & Approval Workflow                       */
+/*                                                                     */
+/* Three login roles (Sub-Engineer -> Engineer -> CAO). Credentials    */
+/* come from Vercel Environment Variables with sensible defaults;      */
+/* real names & designations live in an editable Staff Directory       */
+/* (Settings) so they print automatically on every document.           */
+/* ------------------------------------------------------------------ */
+
+export type RoleId = "subeng" | "engineer" | "cao";
+
+export type StaffProfile = {
+  name: string;
+  designation: string;
+};
+
+export type StaffDirectory = Record<RoleId, StaffProfile>;
+
+export type WorkflowStatus =
+  | "Draft (Sub-Engineer)"
+  | "Submitted to Engineer"
+  | "Checked by Engineer (Sent to CAO)"
+  | "Approved by CAO";
+
+export const WORKFLOW_STATUSES: WorkflowStatus[] = [
+  "Draft (Sub-Engineer)",
+  "Submitted to Engineer",
+  "Checked by Engineer (Sent to CAO)",
+  "Approved by CAO",
+];
+
+export const DEFAULT_WORKFLOW_STATUS: WorkflowStatus = "Draft (Sub-Engineer)";
+
+/** One recorded workflow action (who did what, when). */
+export type WorkflowEvent = {
+  role: RoleId;
+  action: string;
+  name: string;
+  designation: string;
+  date: string;
+  remarks?: string;
+};
+
+/** Per-project approval trail stored inside the workspace. */
+export type WorkflowState = {
+  status: WorkflowStatus;
+  submittedBy?: WorkflowEvent;
+  checkedBy?: WorkflowEvent;
+  approvedBy?: WorkflowEvent;
+  returnedBy?: WorkflowEvent;
+  unlockedBy?: WorkflowEvent;
+  /** Latest Engineer review remarks (shown in the workflow bar). */
+  reviewRemarks?: string;
+};
+
+export const DEFAULT_WORKFLOW: WorkflowState = { status: DEFAULT_WORKFLOW_STATUS };
+
+export const isWorkflowStatus = (v: unknown): v is WorkflowStatus =>
+  typeof v === "string" && (WORKFLOW_STATUSES as string[]).includes(v);
+
+/** Normalize any persisted/restored workflow value into a safe WorkflowState. */
+export const normalizeWorkflow = (v: unknown): WorkflowState => {
+  if (!v || typeof v !== "object") return { ...DEFAULT_WORKFLOW };
+  const w = v as Partial<WorkflowState>;
+  return {
+    status: isWorkflowStatus(w.status) ? w.status : DEFAULT_WORKFLOW_STATUS,
+    submittedBy: w.submittedBy,
+    checkedBy: w.checkedBy,
+    approvedBy: w.approvedBy,
+    returnedBy: w.returnedBy,
+    unlockedBy: w.unlockedBy,
+    reviewRemarks: typeof w.reviewRemarks === "string" ? w.reviewRemarks : undefined,
+  };
+};
+
+/* ------------------------------------------------------------------ */
+/* Role metadata                                                       */
+/* ------------------------------------------------------------------ */
+
+export type RoleMeta = {
+  id: RoleId;
+  /** Short badge label shown in the header. */
+  badge: string;
+  /** Full role title. */
+  title: string;
+  /** Default login ID (overridable via Vercel env vars). */
+  defaultId: string;
+  /** Default password (overridable via Vercel env vars). */
+  defaultPass: string;
+  /** Default staff profile (editable in Settings → Staff Directory). */
+  defaultProfile: StaffProfile;
+};
+
+export const ROLE_META: Record<RoleId, RoleMeta> = {
+  subeng: {
+    id: "subeng",
+    badge: "Sub-Engineer",
+    title: "Sub-Engineer / Operator",
+    defaultId: "subeng",
+    defaultPass: "subeng123",
+    defaultProfile: { name: "Sub-Engineer", designation: "Sub-Engineer (5th Level)" },
+  },
+  engineer: {
+    id: "engineer",
+    badge: "Engineer",
+    title: "Engineer",
+    defaultId: "engineer",
+    defaultPass: "eng123",
+    defaultProfile: { name: "Engineer", designation: "Engineer (6th/7th Level)" },
+  },
+  cao: {
+    id: "cao",
+    badge: "CAO",
+    title: "CAO / Admin",
+    defaultId: "admin",
+    defaultPass: "Golanjor@2083",
+    defaultProfile: { name: "Chief Administrative Officer", designation: "Chief Administrative Officer (CAO)" },
+  },
+};
+
+export const ROLE_ORDER: RoleId[] = ["subeng", "engineer", "cao"];
+
+/** Numeric seniority — used for permission checks (cao > engineer > subeng). */
+export const ROLE_LEVEL: Record<RoleId, number> = { subeng: 1, engineer: 2, cao: 3 };
+
+/* ------------------------------------------------------------------ */
+/* Credentials (Vercel env vars with sensible defaults)                */
+/* ------------------------------------------------------------------ */
+
+const env = (key: string): string | undefined => {
+  try {
+    const v = (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.[key];
+    return v && v.trim() ? v : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+export type RoleCredentials = Record<RoleId, { id: string; pass: string }>;
+
+export const getRoleCredentials = (): RoleCredentials => ({
+  subeng: {
+    id: env("VITE_SUBENG_ID") || ROLE_META.subeng.defaultId,
+    pass: env("VITE_SUBENG_PASS") || ROLE_META.subeng.defaultPass,
+  },
+  engineer: {
+    id: env("VITE_ENG_ID") || ROLE_META.engineer.defaultId,
+    pass: env("VITE_ENG_PASS") || ROLE_META.engineer.defaultPass,
+  },
+  cao: {
+    id: env("VITE_CAO_ID") || ROLE_META.cao.defaultId,
+    pass: env("VITE_CAO_PASS") || ROLE_META.cao.defaultPass,
+  },
+});
+
+/** Legacy single-admin credentials (kept so old VITE_ADMIN_* deployments still work). */
+export const getLegacyAdminCredentials = (): { id: string; pass: string } => ({
+  id: env("VITE_ADMIN_ID") || "admin",
+  pass: env("VITE_ADMIN_PASSWORD") || "golanjor@2083",
+});
+
+/**
+ * Authenticate a login attempt. Returns the matched role, or null.
+ * The legacy admin ID/password (VITE_ADMIN_ID / VITE_ADMIN_PASSWORD) is
+ * accepted as the CAO role for backward compatibility.
+ */
+export const authenticate = (id: string, pass: string): RoleId | null => {
+  const cleanId = id.trim();
+  if (!cleanId || !pass) return null;
+  const creds = getRoleCredentials();
+  for (const role of ROLE_ORDER) {
+    if (cleanId === creds[role].id && pass === creds[role].pass) return role;
+  }
+  const legacy = getLegacyAdminCredentials();
+  if (cleanId === legacy.id && pass === legacy.pass) return "cao";
+  return null;
+};
+
+/* ------------------------------------------------------------------ */
+/* Staff Directory (editable in Settings, persisted locally)           */
+/* ------------------------------------------------------------------ */
+
+export const STAFF_DIRECTORY_KEY = "golanjor-staff-directory-v1";
+
+export const DEFAULT_STAFF_DIRECTORY: StaffDirectory = {
+  subeng: { ...ROLE_META.subeng.defaultProfile },
+  engineer: { ...ROLE_META.engineer.defaultProfile },
+  cao: { ...ROLE_META.cao.defaultProfile },
+};
+
+export const normalizeStaffDirectory = (v: unknown): StaffDirectory => {
+  const out: StaffDirectory = {
+    subeng: { ...DEFAULT_STAFF_DIRECTORY.subeng },
+    engineer: { ...DEFAULT_STAFF_DIRECTORY.engineer },
+    cao: { ...DEFAULT_STAFF_DIRECTORY.cao },
+  };
+  if (!v || typeof v !== "object") return out;
+  const rec = v as Record<string, unknown>;
+  ROLE_ORDER.forEach((role) => {
+    const p = rec[role];
+    if (p && typeof p === "object") {
+      const prof = p as Partial<StaffProfile>;
+      if (typeof prof.name === "string" && prof.name.trim()) out[role].name = prof.name;
+      if (typeof prof.designation === "string" && prof.designation.trim()) out[role].designation = prof.designation;
+    }
+  });
+  return out;
+};
+
+export const readStaffDirectory = (): StaffDirectory => {
+  try {
+    const raw = localStorage.getItem(STAFF_DIRECTORY_KEY);
+    if (raw) return normalizeStaffDirectory(JSON.parse(raw));
+  } catch {
+    /* fall through to defaults */
+  }
+  return { subeng: { ...DEFAULT_STAFF_DIRECTORY.subeng }, engineer: { ...DEFAULT_STAFF_DIRECTORY.engineer }, cao: { ...DEFAULT_STAFF_DIRECTORY.cao } };
+};
+
+export const writeStaffDirectory = (dir: StaffDirectory): void => {
+  try {
+    localStorage.setItem(STAFF_DIRECTORY_KEY, JSON.stringify(normalizeStaffDirectory(dir)));
+  } catch {
+    /* storage unavailable — directory simply won't persist */
+  }
+};
+
+/* ------------------------------------------------------------------ */
+/* Session (who is logged in right now)                                */
+/* ------------------------------------------------------------------ */
+
+export const SESSION_KEY = "golanjor-session-role";
+
+export const readSessionRole = (): RoleId | null => {
+  try {
+    const v = sessionStorage.getItem(SESSION_KEY);
+    if (v === "subeng" || v === "engineer" || v === "cao") return v;
+    // Legacy single-admin session flag → CAO.
+    if (sessionStorage.getItem("golanjor-admin") === "1") return "cao";
+  } catch {
+    /* ignore */
+  }
+  return null;
+};
+
+export const writeSessionRole = (role: RoleId | null): void => {
+  try {
+    if (role) {
+      sessionStorage.setItem(SESSION_KEY, role);
+      if (role === "cao") sessionStorage.setItem("golanjor-admin", "1");
+      else sessionStorage.removeItem("golanjor-admin");
+    } else {
+      sessionStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem("golanjor-admin");
+    }
+  } catch {
+    /* ignore */
+  }
+};
+
+/* ------------------------------------------------------------------ */
+/* Permissions                                                         */
+/* ------------------------------------------------------------------ */
+
+/** CAO unlocks Master Rates & Norms editing. */
+export const canEditMasterRates = (role: RoleId | null): boolean => role === "cao";
+
+/**
+ * Editing lock: once a project is Approved by CAO it is locked for everyone
+ * except the CAO (who may unlock it for revision). While a project sits with
+ * the Engineer or CAO for review, the Sub-Engineer can no longer edit it.
+ */
+export const isProjectLocked = (workflow: WorkflowState | undefined, role: RoleId | null): boolean => {
+  const status = workflow?.status ?? DEFAULT_WORKFLOW_STATUS;
+  if (status === "Approved by CAO") return role !== "cao";
+  if (status === "Checked by Engineer (Sent to CAO)") return role === "subeng";
+  if (status === "Submitted to Engineer") return role === "subeng";
+  return false;
+};
+
+/** Today's date as DD/MM/YYYY (matches the app's other date fields). */
+export const todayDateString = (): string => {
+  const d = new Date();
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  return `${dd}/${mm}/${d.getFullYear()}`;
+};
+
+/** Build a workflow event from the logged-in user's staff profile. */
+export const makeWorkflowEvent = (
+  role: RoleId,
+  action: string,
+  directory: StaffDirectory,
+  remarks?: string,
+): WorkflowEvent => ({
+  role,
+  action,
+  name: directory[role]?.name || ROLE_META[role].defaultProfile.name,
+  designation: directory[role]?.designation || ROLE_META[role].defaultProfile.designation,
+  date: todayDateString(),
+  remarks: remarks?.trim() ? remarks.trim() : undefined,
+});
+
+/** CSS modifier for the approval status badge. */
+export const workflowBadgeClass = (status: WorkflowStatus): string => {
+  switch (status) {
+    case "Approved by CAO":
+      return "wf-badge wf-badge-approved";
+    case "Checked by Engineer (Sent to CAO)":
+      return "wf-badge wf-badge-checked";
+    case "Submitted to Engineer":
+      return "wf-badge wf-badge-submitted";
+    default:
+      return "wf-badge wf-badge-draft";
+  }
+};
