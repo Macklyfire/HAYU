@@ -372,6 +372,41 @@ alter table public.projects        replica identity full;
 alter table public.master_settings replica identity full;
 alter table public.user_profiles   replica identity full;
 
+-- ---------------------------------------------------------------------
+-- 7. Storage — `project-media` bucket (progress photos + letterhead logos)
+--    The app compresses images client-side (compressImage) and uploads
+--    here; only the public URL is stored. Public read + authenticated
+--    write. Safe to re-run (idempotent).
+-- ---------------------------------------------------------------------
+insert into storage.buckets (id, name, public)
+values ('project-media', 'project-media', true)
+on conflict (id) do nothing;
+
+drop policy if exists "project-media public read" on storage.objects;
+create policy "project-media public read"
+  on storage.objects for select
+  to public
+  using (bucket_id = 'project-media');
+
+drop policy if exists "project-media authenticated insert" on storage.objects;
+create policy "project-media authenticated insert"
+  on storage.objects for insert
+  to authenticated
+  with check (bucket_id = 'project-media');
+
+drop policy if exists "project-media authenticated update" on storage.objects;
+create policy "project-media authenticated update"
+  on storage.objects for update
+  to authenticated
+  using (bucket_id = 'project-media')
+  with check (bucket_id = 'project-media');
+
+drop policy if exists "project-media authenticated delete" on storage.objects;
+create policy "project-media authenticated delete"
+  on storage.objects for delete
+  to authenticated
+  using (bucket_id = 'project-media');
+
 -- =====================================================================
 -- OPTIONAL: seed the first Engineer (Admin) account
 -- =====================================================================

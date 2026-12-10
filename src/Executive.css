@@ -12,6 +12,11 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
 .topbar-right .btn{height:32px;border-radius:7px;padding:0 11px;font-size:11px;white-space:nowrap}
 .topbar-right .btn svg{flex-shrink:0}
 .topbar-right .header-auth{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+/* Workspace header actions: never overlap — wrap to a second row on narrow screens */
+.top-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;min-width:0}
+.top-actions .header-auth{flex-wrap:wrap}
+.top-actions .role-pill-text{min-width:0}
+.top-actions .role-pill-text b,.top-actions .role-pill-text small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
 @media(max-width:760px){.topbar{padding:8px 14px}.topbar-title{font-size:13px}.topbar-right .btn{width:auto;padding:0 9px;font-size:11px}}
 .brand-mark{display:none}.brand{min-width:0}.brand>div{min-width:0}.brand-name{font:600 16px/1.25 Manrope,sans-serif;letter-spacing:-.02em;color:#1e3445;white-space:nowrap}.brand-title-input{width:440px;max-width:36vw;min-width:0;height:26px;border:1px solid transparent;border-radius:6px;padding:0 6px;background:transparent;outline:none;font-size:16px;font-weight:600}.brand-title-input:hover{border-color:#d7e3dd}.brand-title-input:focus{border-color:#78a99e;background:#fff;box-shadow:0 0 0 3px #e9f3ef}.brand-name span{display:none}.brand-name:after{content:none}
 .brand-sub{display:flex;align-items:center;gap:2px;color:#64748b;font-size:11px;letter-spacing:0;margin-top:1px;white-space:nowrap}.brand-sub-input{width:200px;max-width:22vw;min-width:0;height:18px;border:1px solid transparent;border-radius:4px;padding:0 4px;background:transparent;color:#64748b;font-size:11px;font-weight:500;outline:none}.brand-sub-input:hover{border-color:#d7e3dd}.brand-sub-input:focus{border-color:#78a99e;background:#fff;color:#1e3445;box-shadow:0 0 0 3px #e9f3ef}.save-status{display:none}.top-actions{gap:6px;flex-shrink:0;align-items:center}.top-actions .btn{height:32px;border-radius:7px;padding:0 11px;font-size:11px;white-space:nowrap}.top-actions .btn svg{flex-shrink:0}
@@ -145,6 +150,8 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
 .letterhead-preview-label{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#176b63;margin-bottom:8px}
 @media print{
  html,body,.app-shell{background:#fff!important;color:#000!important}
+ .print\:hidden{display:none!important}
+ /* Tailwind print:hidden utility (class name contains a colon) — belt & braces */
  .print\:hidden{display:none!important}
  .topbar,.hero,.tabs,.app-footer,.modal-backdrop,.toast-notice,.norms-manager-head,.norms-tools,.norms-count,.heading-actions,.sheet-footer,.row-actions,.norm-actions,.icon-btn,.btn,.text-action,.category-filter,.norm-search,.norm-picker svg,.save-status,.language-toggle,.top-actions{display:none!important}
  .page-wrap{max-width:none!important;padding:0!important}
@@ -327,6 +334,16 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
  #printable-estimate-report .grand-card{border:1px solid #cbd5e1!important}
  /* Prevent blank trailing pages: hide empty app chrome and collapse empty containers */
  html,body,.app-shell,.page-wrap,.content-area{height:auto!important;min-height:0!important;overflow:visible!important}
+ /* The always-mounted summary report carries its own letterhead + signature
+    block (inside AbstractOfCost). Hide the duplicate legacy ones so the
+    printed Estimate/AOC shows exactly ONE letterhead and ONE signature row. */
+ #printable-estimate-report .print-letterhead .official-letterhead{display:none!important}
+ #printable-estimate-report .signature-row{display:none!important}
+ /* Suite modules (detail/estimate/resources/aoc/ipc/completion/…) are mounted
+    via a separate React root inside .content-area. When printing the summary
+    report, hide any suite module so it cannot add a blank trailing page. */
+ body[data-print-tab="summary"] #suite-modules-host{display:none!important}
+ body[data-print-tab="summary"] #exec-mode-host{display:none!important}
  .app-shell::after,.page-wrap::after,.content-area::after{display:none!important}
  #printable-estimate-report .report-section,#printable-estimate-report .grand-card{break-inside:avoid!important;page-break-inside:avoid!important}
  #printable-estimate-report .report-table thead{display:table-header-group!important}
