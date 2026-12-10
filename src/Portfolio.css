@@ -65,6 +65,10 @@
 .pf-budget-grid small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
 .pf-budget-grid .pf-neg{color:#c0392b}
 .pf-budget-grid .pf-pos{color:#1e7d46}
+.pf-budget-pencil{margin-left:6px;vertical-align:middle}
+.pf-budget-edit{display:flex;align-items:center;gap:6px;margin-top:4px}
+.pf-budget-edit input{width:150px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;font-size:15px;font-weight:700;color:var(--ink);background:#fff;font-variant-numeric:tabular-nums}
+.pf-budget-edit input:focus{outline:2px solid var(--teal);outline-offset:1px}
 .pf-budget-track{height:10px;border-radius:999px;background:#e6efec;overflow:hidden;margin-top:14px}
 .pf-budget-track i{display:block;height:100%;background:var(--teal);border-radius:999px;transition:width .3s ease}
 .pf-budget-over .pf-budget-track i{background:#c0392b}

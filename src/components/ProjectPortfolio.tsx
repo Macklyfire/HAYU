@@ -11,6 +11,7 @@ import {
   Download,
   Trash2,
   FolderOpen,
+  Pencil,
   X,
   Check,
   AlertTriangle,
@@ -149,6 +150,7 @@ export function ProjectPortfolio({
   onAddProject,
   onImportProjects,
   onDeleteProject,
+  onUpdateProject,
   onNotify,
 }: {
   projects: ProjectRecord[];
@@ -159,6 +161,7 @@ export function ProjectPortfolio({
   onAddProject: (p: ProjectRecord) => void;
   onImportProjects: (ps: ProjectRecord[]) => void;
   onDeleteProject: (id: string) => void;
+  onUpdateProject: (id: string, patch: Partial<ProjectRecord>) => void;
   onNotify: (msg: string) => void;
 }) {
   const [search, setSearch] = useState("");
@@ -166,6 +169,8 @@ export function ProjectPortfolio({
   const [statusFilter, setStatusFilter] = useState<"all" | ProjectStatus>("all");
   const [addOpen, setAddOpen] = useState(false);
   const [form, setForm] = useState({ code: "", name: "", ward: "", fy: "2083/084", budget: "", executionMode: "user_committee" as ExecutionMode });
+  const [editTarget, setEditTarget] = useState<ProjectRecord | null>(null);
+  const [editForm, setEditForm] = useState({ code: "", name: "", ward: "", fy: "2083/084", budget: "" });
   const [importOpen, setImportOpen] = useState(false);
   const [importRows, setImportRows] = useState<ImportRow[]>([]);
   const [importFileName, setImportFileName] = useState("");
@@ -247,11 +252,12 @@ export function ProjectPortfolio({
       wardLocation: form.ward.trim(),
       fiscalYear: form.fy.trim() || "2083/084",
       allocatedBudget: parseMoney(form.budget),
+      executionMode: form.executionMode,
       selected: true,
     });
     onAddProject(record);
     setAddOpen(false);
-    setForm({ code: "", name: "", ward: "", fy: "2083/084", budget: "" });
+    setForm({ code: "", name: "", ward: "", fy: "2083/084", budget: "", executionMode: "user_committee" });
     onNotify(`योजना थपियो: ${record.projectName} (Project added)`);
   };
 
@@ -302,6 +308,34 @@ export function ProjectPortfolio({
     if (!confirm(`"${p.projectName}" हटाउनुहोस्? यो योजनाको सम्पूर्ण डाटा मेटिनेछ। (Delete this project and all its data?)`)) return;
     onDeleteProject(p.id);
     onNotify(`योजना हटाइयो: ${p.projectName} (Project deleted)`);
+  };
+
+  const openEdit = (p: ProjectRecord) => {
+    setEditTarget(p);
+    setEditForm({
+      code: p.projectCode || "",
+      name: p.projectName || "",
+      ward: p.wardLocation || "",
+      fy: p.fiscalYear || "2083/084",
+      budget: p.allocatedBudget ? String(p.allocatedBudget) : "",
+    });
+  };
+
+  const submitEdit = () => {
+    if (!editTarget) return;
+    if (!editForm.name.trim()) {
+      onNotify("योजनाको नाम आवश्यक छ (Project name is required)");
+      return;
+    }
+    onUpdateProject(editTarget.id, {
+      projectCode: editForm.code.trim(),
+      projectName: editForm.name.trim(),
+      wardLocation: editForm.ward.trim(),
+      fiscalYear: editForm.fy.trim() || "2083/084",
+      allocatedBudget: parseMoney(editForm.budget),
+    });
+    setEditTarget(null);
+    onNotify(`योजना अद्यावधिक भयो: ${editForm.name.trim()} (Project updated)`);
   };
 
   return (
@@ -404,6 +438,7 @@ export function ProjectPortfolio({
                 <th>योजना कोड</th>
                 <th>योजनाको नाम (Project Name)</th>
                 <th>वडा / स्थान</th>
+                <th>कार्यान्वयन विधि (Execution Mode)</th>
                 <th className="num">विनियोजित बजेट (Allocated Budget)</th>
                 <th className="num">इस्टिमेट / ठेक्का रकम</th>
                 <th>भुक्तानी प्रगति (Progress)</th>
@@ -424,6 +459,11 @@ export function ProjectPortfolio({
                       {p.fiscalYear && <small className="pf-fy">आ.व. {p.fiscalYear}</small>}
                     </td>
                     <td>{p.wardLocation || "—"}</td>
+                    <td>
+                      <span className={`exec-mode-badge ${p.workspaceState.executionMode === "user_committee" ? "exec-mode-uc" : "exec-mode-contract"}`}>
+                        {EXECUTION_MODE_LABELS[p.workspaceState.executionMode].ne}
+                      </span>
+                    </td>
                     <td className="num">{money(p.allocatedBudget)}</td>
                     <td className="num strong">
                       {money(contractRef)}
@@ -457,6 +497,17 @@ export function ProjectPortfolio({
                         </button>
                         <button
                           type="button"
+                          className="icon-btn"
+                          title="Edit project (सम्पादन)"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openEdit(p);
+                          }}
+                        >
+                          <Pencil size={15} />
+                        </button>
+                        <button
+                          type="button"
                           className="icon-btn delete"
                           title="Delete project"
                           onClick={(e) => {
@@ -473,7 +524,7 @@ export function ProjectPortfolio({
               })}
               {!filtered.length && (
                 <tr>
-                  <td colSpan={9} className="muted-cell">
+                  <td colSpan={10} className="muted-cell">
                     {projects.length
                       ? "मिल्ने योजना भेटिएन। (No projects match this filter.)"
                       : "अहिलेसम्म कुनै योजना छैन। नयाँ योजना थप्नुहोस् वा Excel बाट अपलोड गर्नुहोस्। (No projects yet — add one or upload from Excel.)"}
@@ -519,9 +570,62 @@ export function ProjectPortfolio({
                 <input type="number" min="0" step="any" value={form.budget} onChange={(e) => setForm({ ...form, budget: e.target.value })} placeholder="0" />
               </label>
             </div>
+            <span className="field modal-field"><span>कार्यान्वयन विधि (Execution Mode)</span></span>
+            <div className="new-project-mode">
+              <button type="button" className={`new-project-mode-btn ${form.executionMode === "user_committee" ? "active-uc" : ""}`} onClick={() => setForm({ ...form, executionMode: "user_committee" })}>
+                <b>उपभोक्ता समिति (User Committee)</b>
+                <small>Overhead 0% · Selective VAT on purchased materials · जनसहभागिता 10% · Retention/TDS 0%</small>
+              </button>
+              <button type="button" className={`new-project-mode-btn ${form.executionMode === "contract" ? "active-contract" : ""}`} onClick={() => setForm({ ...form, executionMode: "contract" })}>
+                <b>ठेक्का (Contract / Tender)</b>
+                <small>Overhead 15% · Full 13% VAT · Contractor Quoted Rates · Retention 5% · TDS 1.5%</small>
+              </button>
+            </div>
             <div className="modal-actions">
               <button type="button" className="btn btn-outline" onClick={() => setAddOpen(false)}>रद्द गर्नुहोस् (Cancel)</button>
               <button type="button" className="btn btn-primary" onClick={submitAdd}><Plus size={15} /> योजना थप्नुहोस् (Add Project)</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ---------- Edit Project modal ---------- */}
+      {editTarget && (
+        <div className="modal-backdrop print:hidden" onClick={() => setEditTarget(null)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head">
+              <div>
+                <span className="section-eyebrow">EDIT PROJECT</span>
+                <h3>योजना सम्पादन (Edit Project)</h3>
+                <p>योजनाको विवरण र विनियोजित बजेट अद्यावधिक गर्नुहोस्।</p>
+              </div>
+              <button type="button" className="icon-btn" onClick={() => setEditTarget(null)}><X size={18} /></button>
+            </div>
+            <label className="field modal-field">
+              <span>योजना कोड (Project Code)</span>
+              <input autoFocus value={editForm.code} onChange={(e) => setEditForm({ ...editForm, code: e.target.value })} placeholder="GRM-083/84-01" />
+            </label>
+            <label className="field modal-field">
+              <span>योजनाको नाम (Project Name)</span>
+              <input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} placeholder="Golanjor Administrative Building Construction" />
+            </label>
+            <label className="field modal-field">
+              <span>वडा / स्थान (Ward / Location)</span>
+              <input value={editForm.ward} onChange={(e) => setEditForm({ ...editForm, ward: e.target.value })} placeholder="Ward No. 3, Gwaltar" />
+            </label>
+            <div className="modal-fields">
+              <label className="field">
+                <span>आर्थिक वर्ष (Fiscal Year)</span>
+                <input value={editForm.fy} onChange={(e) => setEditForm({ ...editForm, fy: e.target.value })} placeholder="2083/084" />
+              </label>
+              <label className="field">
+                <span>विनियोजित बजेट NRs. (Allocated Budget)</span>
+                <input type="number" min="0" step="any" value={editForm.budget} onChange={(e) => setEditForm({ ...editForm, budget: e.target.value })} placeholder="0" />
+              </label>
+            </div>
+            <div className="modal-actions">
+              <button type="button" className="btn btn-outline" onClick={() => setEditTarget(null)}>रद्द गर्नुहोस् (Cancel)</button>
+              <button type="button" className="btn btn-primary" onClick={submitEdit}><Check size={15} /> अद्यावधिक गर्नुहोस् (Update Project)</button>
             </div>
           </div>
         </div>
@@ -554,6 +658,7 @@ export function ProjectPortfolio({
                     <th>योजनाको नाम (Project Name)</th>
                     <th>वडा / स्थान</th>
                     <th>आ.व.</th>
+                    <th>कार्यान्वयन विधि</th>
                     <th className="num">विनियोजित बजेट (NRs.)</th>
                   </tr>
                 </thead>
@@ -573,11 +678,16 @@ export function ProjectPortfolio({
                       <td>{r.projectName}</td>
                       <td>{r.wardLocation || "—"}</td>
                       <td>{r.fiscalYear || "—"}</td>
+                      <td>
+                        <span className={`exec-mode-badge ${r.executionMode === "user_committee" ? "exec-mode-uc" : "exec-mode-contract"}`}>
+                          {EXECUTION_MODE_LABELS[r.executionMode].ne}
+                        </span>
+                      </td>
                       <td className="num">{money(r.allocatedBudget)}</td>
                     </tr>
                   ))}
                   {!importRows.length && (
-                    <tr><td colSpan={6} className="muted-cell">No project rows found in this file.</td></tr>
+                    <tr><td colSpan={7} className="muted-cell">No project rows found in this file.</td></tr>
                   )}
                 </tbody>
               </table>
@@ -604,17 +714,30 @@ export function BudgetBar({
   estimateGrand,
   contractGrand,
   precision,
+  onBudgetChange,
 }: {
   allocatedBudget: number;
   estimateGrand: number;
   contractGrand: number;
   precision: Precision;
+  onBudgetChange?: (value: number) => void;
 }) {
   const money = (n: number) => formatMoney(n, precision);
   const reference = contractGrand > 0 ? contractGrand : estimateGrand;
   const balance = allocatedBudget - reference;
   const over = allocatedBudget > 0 && reference > allocatedBudget;
   const pct = allocatedBudget > 0 ? Math.min(100, (reference / allocatedBudget) * 100) : 0;
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+
+  const startEdit = () => {
+    setDraft(allocatedBudget ? String(allocatedBudget) : "");
+    setEditing(true);
+  };
+  const commitEdit = () => {
+    onBudgetChange?.(parseMoney(draft));
+    setEditing(false);
+  };
 
   return (
     <div className={`pf-budget-bar ${over ? "pf-budget-over" : "pf-budget-ok"}`}>
@@ -629,7 +752,34 @@ export function BudgetBar({
       <div className="pf-budget-grid">
         <div>
           <span>विनियोजित बजेट (Allocated Budget)</span>
-          <b>NRs. {money(allocatedBudget)}</b>
+          {editing ? (
+            <span className="pf-budget-edit">
+              <input
+                autoFocus
+                type="number"
+                min="0"
+                step="any"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") commitEdit();
+                  if (e.key === "Escape") setEditing(false);
+                }}
+                placeholder="0"
+              />
+              <button type="button" className="icon-btn" title="Save (Enter)" onClick={commitEdit}><Check size={14} /></button>
+              <button type="button" className="icon-btn" title="Cancel (Esc)" onClick={() => setEditing(false)}><X size={14} /></button>
+            </span>
+          ) : (
+            <b>
+              NRs. {money(allocatedBudget)}
+              {onBudgetChange && (
+                <button type="button" className="icon-btn pf-budget-pencil" title="विनियोजित बजेट सम्पादन (Edit allocated budget)" onClick={startEdit}>
+                  <Pencil size={13} />
+                </button>
+              )}
+            </b>
+          )}
         </div>
         <div>
           <span>हालको इस्टिमेट / सम्झौता रकम</span>

@@ -1,6 +1,7 @@
 import {
   computeContractBoq,
   computeExecutiveSummary,
+  computeAocTotals,
   clampPublicContributionPct,
   type IpcBill,
   type IpcBoqItem,
@@ -323,7 +324,18 @@ export const computeProjectFinancials = (
       ? subTotal + tp + overhead
       : vatableCost + tp + overhead * (subTotal > 0 ? vatableCost / subTotal : 0);
   const vat = globalData.fees?.vat ? vatBase * 0.13 : 0;
-  const estimateGrand = subTotal + tp + overhead + vat;
+  // Route through the workspace AOC engine so contingency + provisional sum
+  // (and the user-committee public contribution) match the Estimate tab exactly.
+  const aocTotals = computeAocTotals({
+    direct: subTotal,
+    tp,
+    overhead,
+    vatBase,
+    vat,
+    aoc: workspace.aoc,
+    executionMode,
+  });
+  const estimateGrand = aocTotals.grand;
 
   const deptItems: IpcBoqItem[] = flat.map((r) => ({
     rowId: r.id,
