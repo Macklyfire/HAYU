@@ -19,7 +19,7 @@ type Props = {
   /** Persisted Contractor Quoted Rates keyed by BOQ row id. */
   quotedRates: Record<string, number>;
   onChangeQuotedRates: (rates: Record<string, number>) => void;
-  /** Shared contract details (contractor, agreement no./date) — same fields as Module 5. */
+  /** Shared contract details (contractor, agreement no./date) — same fields as Module 8. */
   completion: CompletionSettings;
   onChangeCompletion: (patch: Partial<CompletionSettings>) => void;
   precision: Precision;
@@ -133,7 +133,7 @@ export default function ContractBoq({
         </div>
       </div>
 
-      {/* Contract details — shared with Module 5 (Completion) */}
+      {/* Contract details — shared with Module 8 (Completion) */}
       <div className="report-section print-section">
         <div className="report-title">
           <div>
@@ -142,7 +142,7 @@ export default function ContractBoq({
             </span>
             <div>
               <h3>Contract Details (ठेक्का विवरण)</h3>
-              <p className="print:hidden">Same contractor / agreement details used in the Work Completion certificate (Module 5).</p>
+              <p className="print:hidden">Same contractor / agreement details used in the Work Completion certificate (Module 8).</p>
             </div>
           </div>
         </div>
@@ -289,7 +289,7 @@ export default function ContractBoq({
               {!items.length && (
                 <tr>
                   <td colSpan={8} className="muted-cell">
-                    No BOQ items yet — add items in the Estimate Measurement sheet (Module 0). Quantities, units and
+                    No BOQ items yet — add items in the Estimate Measurement sheet (Module 3). Quantities, units and
                     descriptions will appear here automatically.
                   </td>
                 </tr>

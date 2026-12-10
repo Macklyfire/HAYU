@@ -395,7 +395,7 @@ export default function Dashboard({
               </BarChart>
             </ResponsiveContainer>
           ) : (
-            <p className="muted-cell">Create a running bill in Module 4 to see the billing chart.</p>
+            <p className="muted-cell">Create a running bill in Module 6 to see the billing chart.</p>
           )}
         </div>
 
