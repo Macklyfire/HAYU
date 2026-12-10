@@ -40,6 +40,36 @@ as $$
   select coalesce(public.current_app_role() = 'engineer_admin', false);
 $$;
 
+-- Admin Instant Password Reset (no email — bypasses Supabase's
+-- 2-email/hour free rate limit). Only an ACTIVE engineer_admin may call
+-- it; the function then sets the target user's password directly in
+-- auth.users. Called from the app via:
+--   supabase.rpc('admin_reset_user_password', { target_user_id, new_password })
+create or replace function public.admin_reset_user_password(target_user_id uuid, new_password text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not exists (
+    select 1 from public.user_profiles
+    where id = auth.uid() and role = 'engineer_admin' and is_active = true
+  ) then
+    raise exception 'Only Engineer (Admin) can reset passwords';
+  end if;
+
+  if new_password is null or length(new_password) < 6 then
+    raise exception 'Password must be at least 6 characters';
+  end if;
+
+  update auth.users
+  set encrypted_password = crypt(new_password, gen_salt('bf')),
+      updated_at = now()
+  where id = target_user_id;
+end;
+$$;
+
 -- Keep updated_at fresh on every row change.
 create or replace function public.touch_updated_at()
 returns trigger
@@ -167,6 +197,10 @@ create trigger master_settings_touch_updated_at
 grant select, insert, update, delete on table public.user_profiles   to authenticated, service_role;
 grant select, insert, update, delete on table public.projects        to authenticated, service_role;
 grant select, insert, update, delete on table public.master_settings to authenticated, service_role;
+
+-- Admin Instant Password Reset RPC: callable by signed-in users only
+-- (the function itself verifies the caller is an active engineer_admin).
+grant execute on function public.admin_reset_user_password(uuid, text) to authenticated;
 
 alter table public.user_profiles   enable row level security;
 alter table public.projects        enable row level security;

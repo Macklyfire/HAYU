@@ -224,6 +224,14 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
 .user-delete-btn{color:#a9443d;border-color:#e5b3ae}
 .user-delete-btn:hover{background:#fdf0ef}
 .user-toggle-btn:disabled,.user-delete-btn:disabled{opacity:.45;cursor:not-allowed}
+/* Admin Instant Password Reset (no email — bypasses the 2/hour limit) */
+.user-reset-btn{color:#176b63;border-color:#9fd3c3;background:#eef6f3;font-weight:700}
+.user-reset-btn:hover{background:#dff0e8}
+.user-reset-btn:disabled{opacity:.45;cursor:not-allowed}
+.admin-reset-backdrop{z-index:80}
+.admin-reset-modal{width:min(460px,94vw)}
+.admin-reset-modal form{display:flex;flex-direction:column;gap:14px;padding:20px 22px 6px}
+.admin-reset-modal .modal-actions{margin-top:4px}
 /* ===== Settings lock (non-admin read-only) ===== */
 .settings-lock-banner{margin:14px 22px 0}
 .settings-modal input:disabled,.settings-modal select:disabled,.settings-modal textarea:disabled{background:#f6f8fa;color:#7a8a84;cursor:not-allowed}
