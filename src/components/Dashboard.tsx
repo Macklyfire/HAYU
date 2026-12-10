@@ -104,8 +104,8 @@ export default function Dashboard({
       icon: FileSpreadsheet,
       label: "Agreement Amount",
       value: `NRs. ${money(exec.agreementAmount)}`,
-      sub: "As per agreement BOQ",
-      tab: "boq",
+      sub: "As per Contract BOQ (quoted rates)",
+      tab: "contractboq",
     },
     {
       icon: ReceiptText,
@@ -139,8 +139,8 @@ export default function Dashboard({
       icon: ClipboardList,
       label: "BOQ Items",
       value: `${items.length}`,
-      sub: "Agreement line items",
-      tab: "boq",
+      sub: "Contract BOQ line items",
+      tab: "contractboq",
     },
   ];
 

@@ -17,9 +17,9 @@ export default function BoqRates({ items, precision, onOpenUpload }: Props) {
     <div className="suite-panel print-area" data-print-area="boq">
       <div className="panel-heading">
         <div>
-          <div className="section-eyebrow">MODULE 1 · BOQ & RATES</div>
+          <div className="section-eyebrow">DEPARTMENTAL BOQ · ESTIMATE RATES</div>
           <h2>BOQ र दररेट (Bill of Quantities & Rates)</h2>
-          <p>Estimated quantities (linked from the measurement sheet), unit rates and estimated amounts for every item.</p>
+          <p>Departmental estimate quantities (linked from the measurement sheet), estimate rates and estimated amounts. Contractor Quoted Rates are entered in Module 3 (ठेक्का BOQ).</p>
         </div>
         <div className="heading-actions print:hidden">
           <button className="btn btn-outline" onClick={onOpenUpload}>

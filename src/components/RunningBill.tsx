@@ -153,10 +153,11 @@ export default function RunningBill({
       <div className="panel-heading">
         <div>
           <div className="section-eyebrow">MODULE 4 · RUNNING & THEKKA BILL (IPC)</div>
-          <h2>रनिङ र ठेक्का बिल (Running Bill — IPC)</h2>
+          <h2>रनिङ र ठेक्का बिल (Running & Thekka Bill — IPC)</h2>
           <p>
-            Interactive IPC measurement sheet auto-linked from the Estimate (नापी खाता). Edit No × L × B × H rows — the
-            Thekka Bill summary, Work Completion and Excel export update instantly.
+            Interactive IPC measurement sheet auto-linked from the Estimate (नापी खाता). All amounts are valued at the
+            Contractor Quoted Rates from Module 3 (ठेक्का BOQ). Edit No × L × B × H rows — the Thekka Bill summary,
+            Work Completion and Excel export update instantly.
           </p>
         </div>
         <div className="heading-actions print:hidden">

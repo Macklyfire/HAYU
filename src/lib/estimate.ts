@@ -938,5 +938,72 @@ export const computeFinalBill = (args: {
     finalPayable,
     totalSettled: exec.netPaid + finalPayable,
     dlpMonths: Number.isFinite(settings.dlpMonths) ? settings.dlpMonths : 12,
+    };
   };
-};
+  
+  /* ------------------------------------------------------------------ */
+  /* Contract BOQ (ठेक्का BOQ) — Contractor Quoted Rates                  */
+  /* ------------------------------------------------------------------ */
+  
+  /** A BOQ line in the Contract BOQ: departmental rate kept for reference,
+   *  `rate` carries the Contractor Quoted Rate that drives all billing. */
+  export type ContractBoqItem = IpcBoqItem & {
+    /** Departmental Estimate Rate (NRs.) — read-only reference. */
+    deptRate: number;
+  };
+  
+  export type ContractBoqCalc = {
+    items: ContractBoqItem[];
+    /** Σ Agreement Qty × Quoted Rate (NRs.). */
+    subtotal: number;
+    /** 13% VAT on the agreement subtotal (NRs.). */
+    vat: number;
+    /** Total Contract Agreement Amount incl. VAT (NRs.). */
+    grandTotal: number;
+    /** Σ Agreement Qty × Departmental Rate (NRs.) — for variance display. */
+    deptSubtotal: number;
+    /** Quoted vs departmental variance (%). */
+    variancePct: number;
+  };
+  
+  /**
+   * Build the Contract BOQ from departmental estimate items + quoted rates.
+   * Items without an explicit quoted rate fall back to the departmental rate,
+   * so existing workbooks bill exactly as before until rates are entered.
+   */
+  export const computeContractBoq = (
+    deptItems: IpcBoqItem[],
+    quotedRates: Record<string, number> | undefined,
+  ): ContractBoqCalc => {
+    const items: ContractBoqItem[] = deptItems.map((it) => {
+      const deptRate = Number.isFinite(it.rate) ? it.rate : 0;
+      const q = quotedRates?.[it.rowId];
+      const quoted = Number.isFinite(q) ? (q as number) : deptRate;
+      return { ...it, rate: quoted, deptRate };
+    });
+    const subtotal = items.reduce((s, it) => s + it.qty * it.rate, 0);
+    const deptSubtotal = items.reduce((s, it) => s + it.qty * it.deptRate, 0);
+    const vat = subtotal * 0.13;
+    return {
+      items,
+      subtotal,
+      vat,
+      grandTotal: subtotal + vat,
+      deptSubtotal,
+      variancePct: deptSubtotal !== 0 ? ((subtotal - deptSubtotal) / deptSubtotal) * 100 : 0,
+    };
+  };
+  
+  /** Quoted-rate map = departmental rates adjusted by a tender % (e.g. -12.5 or +5). */
+  export const applyTenderAdjustment = (
+    deptItems: IpcBoqItem[],
+    pct: number,
+  ): Record<string, number> => {
+    const factor = 1 + (Number.isFinite(pct) ? pct : 0) / 100;
+    const out: Record<string, number> = {};
+    deptItems.forEach((it) => {
+      const r = Number.isFinite(it.rate) ? it.rate : 0;
+      out[it.rowId] = Math.max(0, r * factor);
+    });
+    return out;
+  };

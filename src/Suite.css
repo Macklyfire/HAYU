@@ -146,6 +146,11 @@
   body[data-print-tab="ipc"] .print-area[data-print-area="ipc"],
   body[data-print-tab="completion"] .print-area[data-print-area="completion"]{display:block!important}
   body[data-print-tab="dashboard"] .print-area[data-print-area="dashboard"]{display:block!important}
+  body[data-print-tab="contractboq"] .print-area[data-print-area="contractboq"]{display:block!important}
+  .contractboq-rate-print{display:none}
+  .contractboq-rate-input{display:inline-block}
+  body[data-print-tab="contractboq"] .contractboq-rate-input{display:none!important}
+  body[data-print-tab="contractboq"] .contractboq-rate-print{display:inline!important}
   .ipc-qty-input{display:none!important}
   .ipc-qty-print{display:inline!important}
   .ipc-sub-row{display:none!important}
@@ -165,6 +170,29 @@
   .suite-panel .report-table thead{display:table-header-group!important}
   .suite-panel .report-table tr{break-inside:avoid!important;page-break-inside:avoid!important}
 }
+/* Contract BOQ (ठेक्का BOQ) */
+.contractboq-tools{display:flex;flex-direction:column;gap:8px;margin:0 0 16px;padding:14px 16px;border:1px solid #dbe4e0;border-radius:14px;background:#f4f8f6}
+.contractboq-tender{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;color:#176b63}
+.contractboq-tender label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:#334155}
+.contractboq-tender input{width:150px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px}
+.contractboq-hint{margin:0;font-size:12.5px;color:#64748b;line-height:1.5}
+.contractboq-rate-input{width:130px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:8px;text-align:right;font-size:13px}
+.contractboq-rate-input:focus{outline:2px solid #176b63;border-color:#176b63}
+.contractboq-table .var-neg{color:#b91c1c;font-weight:700}
+.contractboq-table .var-pos{color:#b45309;font-weight:700}
+.contractboq-grand td{background:#eef6f3;font-weight:800}
+.contractboq-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:16px}
+.contractboq-summary>div{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid #dbe4e0;border-radius:12px;background:#fff}
+.contractboq-summary span{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#64748b}
+.contractboq-summary b{font-size:16px;color:#0f172a}
+.contractboq-summary .var-neg{color:#b91c1c}
+.contractboq-summary .var-pos{color:#b45309}
+.contractboq-summary-grand{background:#176b63!important;border-color:#176b63!important}
+.contractboq-summary-grand span{color:#cfe8e2!important}
+.contractboq-summary-grand b{color:#fff!important}
+.contractboq-words{grid-column:1/-1;font-size:13px;color:#334155}
+.contractboq-words span{display:block;margin-bottom:2px}
+.contractboq-words b{font-size:14px}
 @media(max-width:760px){
   .suite-panel{padding:14px}
   .thekka-line,.thekka-net{flex-direction:column;gap:2px}

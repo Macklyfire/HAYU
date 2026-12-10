@@ -1,0 +1,220 @@
+import { useState } from "react";
+import { Copy, Percent, FileSignature, Link2 } from "lucide-react";
+import {
+  type ContractBoqItem,
+  type ContractBoqCalc,
+  computeContractBoq,
+  applyTenderAdjustment,
+} from "@/lib/estimate";
+import { formatNum, formatMoney, type Precision } from "@/lib/format";
+
+type Props = {
+  /** Departmental estimate items (qty/unit/desc auto-pulled from Estimate/AOC). */
+  deptItems: ContractBoqItem[];
+  /** Persisted Contractor Quoted Rates keyed by BOQ row id. */
+  quotedRates: Record<string, number>;
+  onChangeQuotedRates: (rates: Record<string, number>) => void;
+  precision: Precision;
+  amountWords: (n: number) => string;
+};
+
+const num = (v: string): number => {
+  const n = Number(String(v).replace(/,/g, ""));
+  return Number.isFinite(n) ? n : 0;
+};
+
+export default function ContractBoq({
+  deptItems,
+  quotedRates,
+  onChangeQuotedRates,
+  precision,
+  amountWords,
+}: Props) {
+  const [tenderPct, setTenderPct] = useState<string>("");
+  const money = (n: number) => formatMoney(n, precision);
+  const fmt = (n: number) => formatNum(n, precision);
+
+  const calc: ContractBoqCalc = computeContractBoq(deptItems, quotedRates);
+  const items = calc.items;
+
+  const setRate = (rowId: string, value: number) =>
+    onChangeQuotedRates({ ...quotedRates, [rowId]: value });
+
+  const copyEstimateRates = () => {
+    const next: Record<string, number> = {};
+    deptItems.forEach((it) => {
+      next[it.rowId] = it.deptRate;
+    });
+    onChangeQuotedRates(next);
+  };
+
+  const applyTender = () => {
+    const pct = num(tenderPct);
+    if (!tenderPct.trim() || !Number.isFinite(pct)) return;
+    onChangeQuotedRates(applyTenderAdjustment(deptItems, pct));
+  };
+
+  const variance = (it: ContractBoqItem): number =>
+    it.deptRate !== 0 ? ((it.rate - it.deptRate) / it.deptRate) * 100 : 0;
+
+  return (
+    <div className="suite-panel print-area" data-print-area="contractboq">
+      <div className="panel-heading">
+        <div>
+          <div className="section-eyebrow">MODULE 3 · CONTRACT BOQ (PRE-BILLING)</div>
+          <h2>ठेक्का BOQ (Contract BOQ — Pre-Billing)</h2>
+          <p>
+            Agreement quantities auto-pull from the Estimate / AOC. Enter the Contractor Quoted Rates here — every
+            Running Bill (IPC), the Work Completion statement and the Excel export value work at these rates.
+          </p>
+        </div>
+        <div className="heading-actions print:hidden">
+          <button className="btn btn-outline" onClick={copyEstimateRates} title="Copy all Departmental Estimate Rates into Contractor Quoted Rates">
+            <Copy size={15} /> Copy Estimate Rates
+          </button>
+        </div>
+      </div>
+
+      {/* Tender % helper */}
+      <div className="contractboq-tools print:hidden">
+        <div className="contractboq-tender">
+          <Percent size={16} />
+          <label>
+            <span>Apply Tender % Adjustment (टेन्डर % समायोजन)</span>
+            <input
+              type="text"
+              inputMode="decimal"
+              value={tenderPct}
+              onChange={(e) => setTenderPct(e.target.value)}
+              placeholder="-12.5 or +5"
+              aria-label="Tender percentage adjustment"
+            />
+          </label>
+          <button className="btn btn-primary" onClick={applyTender} disabled={!tenderPct.trim()}>
+            Apply to All Items
+          </button>
+        </div>
+        <p className="contractboq-hint">
+          Enter <b>-12.5</b> for 12.5% below estimate or <b>+5</b> for 5% above — Quoted Rates are recalculated from the
+          Departmental Estimate Rates across all items. Individual rates can still be fine-tuned in the table below.
+        </p>
+      </div>
+
+      <div className="report-section print-section">
+        <div className="report-title">
+          <div>
+            <span className="report-letter print:hidden">
+              <FileSignature size={14} />
+            </span>
+            <div>
+              <h3>Contract BOQ — Agreement Quantities & Contractor Quoted Rates</h3>
+              <p className="print:hidden">
+                <Link2 size={12} /> S.N., description, unit and quantity auto-link from the Estimate / AOC. The
+                Departmental Rate is a read-only reference; edit the Quoted Rate column.
+              </p>
+            </div>
+          </div>
+          <span className="row-count print:hidden">{items.length} items</span>
+        </div>
+        <div className="table-wrap">
+          <table className="report-table contractboq-table">
+            <thead>
+              <tr>
+                <th>S.N.</th>
+                <th>Norms No. & Work Description</th>
+                <th>Unit</th>
+                <th className="num">Agreement Qty</th>
+                <th className="num">Departmental Estimate Rate (NRs.)</th>
+                <th className="num">Contractor Quoted Rate (NRs.)</th>
+                <th className="num">Variance %</th>
+                <th className="num">Agreement Amount (NRs.)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((it, i) => {
+                const v = variance(it);
+                return (
+                  <tr key={it.rowId}>
+                    <td>{i + 1}</td>
+                    <td>{it.desc}</td>
+                    <td>{it.unit}</td>
+                    <td className="num">{fmt(it.qty)}</td>
+                    <td className="num muted-cell">{money(it.deptRate)}</td>
+                    <td className="num">
+                      <input
+                        className="contractboq-rate-input print:hidden"
+                        type="text"
+                        inputMode="decimal"
+                        value={it.rate ? String(it.rate) : ""}
+                        placeholder={money(it.deptRate)}
+                        aria-label={`Contractor quoted rate for ${it.desc}`}
+                        onChange={(e) => setRate(it.rowId, num(e.target.value))}
+                      />
+                      <span className="contractboq-rate-print">{money(it.rate)}</span>
+                    </td>
+                    <td className={`num ${v < 0 ? "var-neg" : v > 0 ? "var-pos" : ""}`}>
+                      {it.deptRate === 0 ? "—" : `${v > 0 ? "+" : ""}${fmt(v)}%`}
+                    </td>
+                    <td className="num strong">{money(it.qty * it.rate)}</td>
+                  </tr>
+                );
+              })}
+              {!items.length && (
+                <tr>
+                  <td colSpan={8} className="muted-cell">
+                    No BOQ items yet — add items in the Estimate Measurement sheet (Module 0). Quantities, units and
+                    descriptions will appear here automatically.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+            {items.length > 0 && (
+              <tfoot>
+                <tr>
+                  <td colSpan={7}>Agreement Subtotal (Qty × Quoted Rate)</td>
+                  <td className="num strong">{money(calc.subtotal)}</td>
+                </tr>
+                <tr>
+                  <td colSpan={7}>Add: VAT 13% (मूल्य अभिवृद्धि कर)</td>
+                  <td className="num">{money(calc.vat)}</td>
+                </tr>
+                <tr className="contractboq-grand">
+                  <td colSpan={7}>Total Contract Agreement Amount (कुल ठेक्का रकम)</td>
+                  <td className="num strong">{money(calc.grandTotal)}</td>
+                </tr>
+              </tfoot>
+            )}
+          </table>
+        </div>
+
+        {items.length > 0 && (
+          <div className="contractboq-summary print:hidden">
+            <div>
+              <span>Departmental Estimate (Direct)</span>
+              <b>NRs. {money(calc.deptSubtotal)}</b>
+            </div>
+            <div>
+              <span>Contract Agreement (Direct)</span>
+              <b>NRs. {money(calc.subtotal)}</b>
+            </div>
+            <div>
+              <span>Variance vs Estimate</span>
+              <b className={calc.variancePct < 0 ? "var-neg" : calc.variancePct > 0 ? "var-pos" : ""}>
+                {calc.variancePct > 0 ? "+" : ""}
+                {fmt(calc.variancePct)}%
+              </b>
+            </div>
+            <div className="contractboq-summary-grand">
+              <span>Total Contract Agreement Amount (incl. 13% VAT)</span>
+              <b>NRs. {money(calc.grandTotal)}</b>
+            </div>
+            <p className="contractboq-words">
+              <span>Amount in words</span>
+              <b>{amountWords(calc.grandTotal)}</b>
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
