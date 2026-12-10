@@ -210,6 +210,22 @@ export type ProjectDetail = {
   scope: string;
   /** Progress photos as Base64 data URLs ("" = none). */
   photos: { pre: string; mid: string; final: string };
+  /* ---- Contract (ठेक्का) mode fields — shown only in contract mode ---- */
+  /** Name of Contractor / Construction Firm (निर्माण व्यवसायीको नाम). */
+  contractorName: string;
+  /** Contract / Agreement No. (सम्झौता नं.). */
+  contractAgreementNo: string;
+  /** Agreement Amount in NRs. (सम्झौता रकम). */
+  agreementAmount: number;
+  /** Intended Completion Date (सम्पन्न गर्नुपर्ने मिति), DD/MM/YYYY free text. */
+  intendedCompletionDate: string;
+  /** Performance Bond / Insurance Info (जमानत / बीमा विवरण). */
+  performanceBondInfo: string;
+  /* ---- User Committee (उपभोक्ता समिति) mode fields — shown only in UC mode ---- */
+  /** User Committee name (उपभोक्ता समितिको नाम). */
+  ucName: string;
+  /** Chairperson / Treasurer name (अध्यक्ष / कोषाध्यक्षको नाम). */
+  ucChairTreasurer: string;
 };
 
 export const DEFAULT_PROJECT_DETAIL: ProjectDetail = {
@@ -221,6 +237,13 @@ export const DEFAULT_PROJECT_DETAIL: ProjectDetail = {
   completionDate: "",
   scope: "",
   photos: { pre: "", mid: "", final: "" },
+  contractorName: "",
+  contractAgreementNo: "",
+  agreementAmount: 0,
+  intendedCompletionDate: "",
+  performanceBondInfo: "",
+  ucName: "",
+  ucChairTreasurer: "",
 };
 
 /** Coerce any persisted/cloud payload into a safe ProjectDetail. */
@@ -228,6 +251,10 @@ export const normalizeProjectDetail = (v: unknown): ProjectDetail => {
   const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
   const ph = o.photos && typeof o.photos === "object" ? (o.photos as Record<string, unknown>) : {};
   const str = (x: unknown): string => (typeof x === "string" ? x : "");
+  const num = (x: unknown): number => {
+    const n = Number(x);
+    return Number.isFinite(n) ? n : 0;
+  };
   return {
     budgetHead: str(o.budgetHead),
     tole: str(o.tole),
@@ -237,6 +264,13 @@ export const normalizeProjectDetail = (v: unknown): ProjectDetail => {
     completionDate: str(o.completionDate),
     scope: str(o.scope),
     photos: { pre: str(ph.pre), mid: str(ph.mid), final: str(ph.final) },
+    contractorName: str(o.contractorName),
+    contractAgreementNo: str(o.contractAgreementNo),
+    agreementAmount: num(o.agreementAmount),
+    intendedCompletionDate: str(o.intendedCompletionDate),
+    performanceBondInfo: str(o.performanceBondInfo),
+    ucName: str(o.ucName),
+    ucChairTreasurer: str(o.ucChairTreasurer),
   };
 };
 

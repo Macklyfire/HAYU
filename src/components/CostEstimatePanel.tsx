@@ -84,6 +84,8 @@ export default function CostEstimatePanel({
 }: Props) {
   const ne = language === "ne";
   const L = (neText: string, enText: string) => (ne ? neText : enText);
+  /* Pure-language labels: contract = clean English, UC = clean Nepali (no mixed bilingual). */
+  const PL = (neText: string, enText: string) => (ne ? neText : enText);
   const money = (n: number) => formatMoney(n, precision);
   const safeItems = Array.isArray(items) ? items.filter((it) => !!it && typeof it === "object") : [];
   const safeTotals = totals && typeof totals === "object" ? totals : ({} as AocTotals);
@@ -110,11 +112,11 @@ export default function CostEstimatePanel({
       <OfficialLetterhead letterhead={letterhead} />
       <div className="panel-heading">
         <div>
-          <div className="section-eyebrow">{L("४. लागत अनुमान", "4. Cost Estimate & AOC")}</div>
-          <h2>{L("लागत अनुमान (Cost Estimate & AOC)", "Cost Estimate & Abstract of Cost")}</h2>
+          <div className="section-eyebrow">{PL("५. लागत सारांश", "5. AoC")}</div>
+          <h2>{PL("लागत सारांश", "AoC — Abstract of Cost")}</h2>
           <p>
-            {L(
-              "आइटम अनुसार लागत अनुमान तालिका र आधिकारिक लागत सारांश (Summary of Cost)।",
+            {PL(
+              "आइटम अनुसार लागत अनुमान तालिका र आधिकारिक लागत सारांश।",
               "Itemized cost estimate table and the official Summary of Cost.",
             )}
           </p>
@@ -181,16 +183,16 @@ export default function CostEstimatePanel({
       {/* Official Summary of Cost — bottom right */}
       <div className="gov-summary-wrap">
         <div className="gov-summary-box">
-          <h3 className="gov-summary-title">{L("लागत सारांश (Summary of Cost)", "Summary of Cost")}</h3>
+          <h3 className="gov-summary-title">{PL("लागत सारांश", "Summary of Cost")}</h3>
 
           <div className="aoc-line aoc-total-line">
-            <span>{L("कुल प्रत्यक्ष लागत अनुमान (Sub-Total)", "Total Direct Estimate Cost (Sub-Total)")}</span>
+            <span>{PL("कुल प्रत्यक्ष लागत अनुमान", isContract ? "Direct Civil Cost" : "Total Direct Estimate Cost (Sub-Total)")}</span>
             <b>NRs. {money(safeTotals.direct)}</b>
             <span className="gov-summary-pct">{pctOf(safeTotals.direct)}</span>
           </div>
           <div className="aoc-line">
             <span>
-              {L("कन्टिन्जेन्सी", "Contingencies")} (
+              {PL("कन्टिन्जेन्सी", "Contingencies")} (
               <input
                 className="aoc-inline-input print:hidden"
                 type="number"
@@ -209,74 +211,78 @@ export default function CostEstimatePanel({
           </div>
           <div className="aoc-line">
             <span>
-              {L("निर्माण व्यवसायी ओभरहेड", "Contractor Overhead")} (
-              {isContract ? "15%" : L("०% — उपभोक्ता समिति", "0% — User Committee")})
+              {PL("निर्माण व्यवसायी ओभरहेड तथा नाफा", "Contractor Overhead & Profit")} (
+              {isContract ? "15%" : PL("०%", "0%")})
             </span>
             <b>NRs. {money(safeTotals.overhead)}</b>
             <span className="gov-summary-pct">{pctOf(safeTotals.overhead)}</span>
           </div>
           {Number(safeTotals.tp) > 0 && (
             <div className="aoc-line">
-              <span>{L("औजार तथा प्लान्ट (T&P)", "Tools & Plants (T&P)")} — 3%</span>
+              <span>{PL("औजार तथा प्लान्ट (T&P)", "Tools & Plants (T&P)")} — 3%</span>
               <b>NRs. {money(safeTotals.tp)}</b>
               <span className="gov-summary-pct">{pctOf(safeTotals.tp)}</span>
             </div>
           )}
-          {Number(safeTotals.provisionalSum) > 0 && (
-            <div className="aoc-line">
-              <span>{L("प्रोभिजनल रकम (PS)", "Provisional Sum (PS)")}</span>
-              <b>NRs. {money(safeTotals.provisionalSum)}</b>
-              <span className="gov-summary-pct">{pctOf(safeTotals.provisionalSum)}</span>
-            </div>
-          )}
+          <div className="aoc-line">
+            <span>{PL("प्रोभिजनल रकम", "Provisional Sum")}</span>
+            <b>NRs. {money(safeTotals.provisionalSum)}</b>
+            <span className="gov-summary-pct">{pctOf(safeTotals.provisionalSum)}</span>
+          </div>
           <div className="aoc-line">
             <span>
-              {L("मूल्य अभिवृद्धि कर (VAT)", "VAT")} — 13%{" "}
+              {PL("मूल्य अभिवृद्धि कर (VAT)", "VAT")} — 13%{" "}
               {isContract
-                ? L("(पूर्ण)", "(Full)")
-                : L("(खरिद गरिएका सामग्रीमा मात्र)", "(Selective on purchased materials)")}
+                ? PL("(पूर्ण)", "(Full)")
+                : PL("(खरिद गरिएका सामग्रीमा मात्र)", "(Selective on purchased materials)")}
             </span>
             <b>NRs. {money(safeTotals.vat)}</b>
             <span className="gov-summary-pct">{pctOf(safeTotals.vat)}</span>
           </div>
           <div className="aoc-grand">
-            <span>{L("कुल लागत सारांश (Abstract of Cost)", "Total Project Abstract of Cost")}</span>
+            <span>{PL("कुल लागत अनुमान (किन्ने सामानमा मात्र १३% VAT सहित)", isContract ? "Total Estimated / Contract Cost" : "Total Project Abstract of Cost")}</span>
             <b>NRs. {money(safeTotals.grand)}</b>
             <span className="gov-summary-pct">100.00%</span>
           </div>
 
-          {/* Funding Breakdown (with % column) */}
-          <h4 className="gov-funding-title">{L("कोष विभाजन (Funding Breakdown)", "Funding Breakdown")}</h4>
-          <div className="aoc-line">
-            <span>{L("विनियोजित बजेट", "Allocated Budget")}</span>
-            <b>NRs. {money(effectiveAllocated)}</b>
-            <span className="gov-summary-pct">{pctOf(effectiveAllocated)}</span>
-          </div>
-          <div className="aoc-line">
-            <span>
-              {L("घटाउनुहोस्: कन्टिन्जेन्सी", "Less: Contingencies")} ({formatNum(safeAoc.contingencyPct, 2)}%)
-            </span>
-            <b>NRs. {money(contingencyAmt)}</b>
-            <span className="gov-summary-pct">{pctOf(contingencyAmt)}</span>
-          </div>
-          <div className="aoc-line aoc-total-line">
-            <span>{L("खुद गाउँपालिका अनुदान", "Net Rural Municipality Grant")}</span>
-            <b>NRs. {money(netGrant)}</b>
-            <span className="gov-summary-pct">{pctOf(netGrant)}</span>
-          </div>
-          <div className="aoc-line">
-            <span>
-              <Users size={13} /> {L("जनसहभागिता (UCP)", "Public Participation / UCP")} ({formatNum(ucpPct, 2)}%)
-            </span>
-            <b>NRs. {money(ucpAmt)}</b>
-            <span className="gov-summary-pct">{formatNum(ucpPct, 2)}%</span>
-          </div>
-          <p className="gov-funding-note">
-            {L(
-              "जनसहभागिता = कुल लागत − खुद गाउँपालिका अनुदान।",
-              "Public Participation = Total Cost − Net Rural Municipality Grant.",
-            )}
-          </p>
+          {/* Funding Breakdown — User Committee mode ONLY. In Contract mode
+              People's Participation is completely hidden (municipality bears
+              the full contract cost). */}
+          {!isContract && (
+            <>
+              <h4 className="gov-funding-title">{PL("कोष विभाजन", "Funding Breakdown")}</h4>
+              <div className="aoc-line">
+                <span>{PL("विनियोजित बजेट", "Allocated Budget")}</span>
+                <b>NRs. {money(effectiveAllocated)}</b>
+                <span className="gov-summary-pct">{pctOf(effectiveAllocated)}</span>
+              </div>
+              <div className="aoc-line">
+                <span>
+                  {PL("घटाउनुहोस्: कन्टिन्जेन्सी", "Less: Contingencies")} ({formatNum(safeAoc.contingencyPct, 2)}%)
+                </span>
+                <b>NRs. {money(contingencyAmt)}</b>
+                <span className="gov-summary-pct">{pctOf(contingencyAmt)}</span>
+              </div>
+              <div className="aoc-line aoc-total-line">
+                <span>{PL("खुद गाउँपालिका अनुदान", "Net Rural Municipality Grant")}</span>
+                <b>NRs. {money(netGrant)}</b>
+                <span className="gov-summary-pct">{pctOf(netGrant)}</span>
+              </div>
+              <div className="aoc-line">
+                <span>
+                  <Users size={13} /> {PL("जनसहभागिता व्यहोर्ने रकम", "Public Participation")} ({formatNum(ucpPct, 2)}%)
+                </span>
+                <b>NRs. {money(ucpAmt)}</b>
+                <span className="gov-summary-pct">{formatNum(ucpPct, 2)}%</span>
+              </div>
+              <p className="gov-funding-note">
+                {PL(
+                  "जनसहभागिता = कुल लागत − खुद गाउँपालिका अनुदान।",
+                  "Public Participation = Total Cost − Net Rural Municipality Grant.",
+                )}
+              </p>
+            </>
+          )}
 
           {(onGenerateMaterialEstimate || onPrintReport) && (
             <div className="aoc-quick-actions print:hidden">
@@ -296,9 +302,9 @@ export default function CostEstimatePanel({
           {executionMode === "user_committee" && (
             <div className="aoc-line aoc-mode-line">
               <span>
-                {L("कार्यान्वयन विधि", "Execution Mode")}: <b>{EXECUTION_MODE_LABELS.user_committee.full}</b>
+                {PL("कार्यान्वयन विधि", "Execution Mode")}: <b>{EXECUTION_MODE_LABELS.user_committee.ne}</b>
                 {" · "}
-                {L("जनसहभागिता", "Public Contribution")} (
+                {PL("जनसहभागिता", "Public Contribution")} (
                 <input
                   className="aoc-inline-input print:hidden"
                   type="number"
@@ -319,14 +325,17 @@ export default function CostEstimatePanel({
           )}
 
           <div className="aoc-words">
-            <div>
-              <span>{L("शब्दमा रकम (English)", "Amount in words (English)")}</span>
-              <b>{amountWordsEn}</b>
-            </div>
-            <div>
-              <span>{L("शब्दमा रकम (नेपाली)", "Amount in words (Nepali)")}</span>
-              <b>{amountWordsNe}</b>
-            </div>
+            {isContract ? (
+              <div>
+                <span>Amount in words</span>
+                <b>{amountWordsEn}</b>
+              </div>
+            ) : (
+              <div>
+                <span>शब्दमा रकम</span>
+                <b>{amountWordsNe}</b>
+              </div>
+            )}
           </div>
         </div>
       </div>

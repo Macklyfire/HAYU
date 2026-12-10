@@ -60,6 +60,7 @@ export default function AbstractOfCost({
 }: Props) {
   const money = (n: number) => formatMoney(n, precision);
   const pct = (n: number) => `${formatNum(n, 2)}%`;
+  const isContract = executionMode !== "user_committee";
   const safeLines = (Array.isArray(lines) ? lines : []).filter(
     (l) => !!l && typeof l === "object" && !!l.head && typeof l.head === "object",
   );
@@ -73,8 +74,8 @@ export default function AbstractOfCost({
         <div>
           <span className="report-letter print:hidden">AOC</span>
           <div>
-            <h3>Abstract of Cost (AOC) — लागत सारांश</h3>
-            <p className="print:hidden">BOQ grouped by work head with statutory additions</p>
+            <h3>{isContract ? "AoC — Abstract of Cost" : "लागत सारांश"}</h3>
+            <p className="print:hidden">{isContract ? "BOQ grouped by work head with statutory additions" : "कामको शीर्षक अनुसार BOQ र लागू थप खर्च"}</p>
           </div>
         </div>
         <span className="row-count print:hidden"><FileSpreadsheet size={13} /> AOC</span>
@@ -96,8 +97,7 @@ export default function AbstractOfCost({
               <tr key={l.head.id}>
                 <td>{l.head.no}</td>
                 <td>
-                  {l.head.titleEn}
-                  <small className="aoc-head-ne"> · {l.head.titleNe}</small>
+                  {isContract ? l.head.titleEn : l.head.titleNe}
                 </td>
                 <td className="num">{money(l.amount)}</td>
                 <td className="num">{pct(l.pct)}</td>
@@ -109,16 +109,16 @@ export default function AbstractOfCost({
 
       <div className="aoc-summary">
         <div className="aoc-line aoc-total-line">
-          <span>Total Civil / Direct Cost (A)</span>
+          <span>{isContract ? "Direct Civil Cost" : "कुल प्रत्यक्ष लागत"}</span>
           <b>NRs. {money(safeTotals.direct)}</b>
         </div>
         <div className="aoc-line">
-          <span>Tools &amp; Plants (T&amp;P — 3% on Labour)</span>
+          <span>{isContract ? "Tools & Plants (T&P — 3% on Labour)" : "औजार तथा प्लान्ट (T&P — ज्यालाको ३%)"}</span>
           <b>NRs. {money(safeTotals.tp)}</b>
         </div>
         <div className="aoc-line">
           <span>
-            Contractor Overhead &amp; Profit ({executionMode === "user_committee" ? "0% — User Committee" : "15%"})
+            {isContract ? "Contractor Overhead & Profit (15%)" : "निर्माण व्यवसायी ओभरहेड तथा नाफा (०%)"}
           </span>
           <b>NRs. {money(safeTotals.overhead)}</b>
         </div>
@@ -171,31 +171,33 @@ export default function AbstractOfCost({
         </div>
         <div className="aoc-line">
           <span>
-            Value Added Tax (VAT — 13%{vatMode === "full" ? ", Full Contract" : ", Selective"})
+            {isContract
+              ? `Value Added Tax (VAT — 13%${vatMode === "full" ? ", Full Contract" : ", Selective"})`
+              : "मूल्य अभिवृद्धि कर (VAT — १३%, छनौट)"}
           </span>
           <b>NRs. {money(safeTotals.vat)}</b>
         </div>
         <div className="aoc-grand">
-          <span>GRAND TOTAL COST AS PER AOC (NRs.)</span>
+          <span>{isContract ? "TOTAL ESTIMATED / CONTRACT COST (NRs.)" : "कुल लागत अनुमान (किन्ने सामानमा मात्र १३% VAT सहित)"}</span>
           <b>NRs. {money(safeTotals.grand)}</b>
         </div>
         {executionMode === "user_committee" && (
           <>
             <div className="aoc-line aoc-mode-line">
               <span>
-                <Users size={13} /> Execution Mode (कार्यान्वयन विधि): <b>{EXECUTION_MODE_LABELS.user_committee.full}</b>
+                <Users size={13} /> कार्यान्वयन विधि: <b>{EXECUTION_MODE_LABELS.user_committee.ne}</b>
               </span>
               <b>—</b>
             </div>
             <div className="aoc-line">
               <span>
-                Total Cost incl. Material VAT (कुल लागत — सामग्री VAT सहित)
+                कुल लागत अनुमान (किन्ने सामानमा मात्र १३% VAT सहित)
               </span>
               <b>NRs. {money(safeTotals.grand)}</b>
             </div>
             <div className="aoc-line">
               <span>
-                Less: User Committee Public Contribution (जनसहभागिता) (
+                घटाउनुहोस्: जनसहभागिता व्यहोर्ने रकम (
                 <input
                   className="aoc-inline-input print:hidden"
                   type="number"
@@ -214,14 +216,17 @@ export default function AbstractOfCost({
               <b>NRs. {money(safeTotals.publicContribution)}</b>
             </div>
             <div className="aoc-net">
-              <span>Net Municipality Payable Amount (गाउँपालिकाले भुक्तानी गर्ने खुद रकम)</span>
+              <span>गाउँपालिकाले भुक्तानी गर्ने खुद रकम</span>
               <b>NRs. {money(safeTotals.netPayable)}</b>
             </div>
           </>
         )}
         <div className="aoc-words">
-          <div><span>Amount in words (English)</span><b>{amountWordsEn}</b></div>
-          <div><span>शब्दमा रकम (नेपाली)</span><b>{amountWordsNe}</b></div>
+          {isContract ? (
+            <div><span>Amount in words</span><b>{amountWordsEn}</b></div>
+          ) : (
+            <div><span>शब्दमा रकम</span><b>{amountWordsNe}</b></div>
+          )}
         </div>
       </div>
 
@@ -229,14 +234,14 @@ export default function AbstractOfCost({
         <div className="aoc-summary-wrap">
           <div className="summary-of-cost">
             <div className="summary-of-cost-head">
-              <h4>Summary of Cost (लागत सारांश)</h4>
-              <small>Grant vs Public Participation — अनुदान र जनसहभागिता विभाजन</small>
+              <h4>{isContract ? "Summary of Cost" : "लागत सारांश"}</h4>
+              <small>{isContract ? "Contract cost summary" : "अनुदान र जनसहभागिता विभाजन"}</small>
             </div>
             <table>
               <thead>
                 <tr>
-                  <th>विवरण (Particulars)</th>
-                  <th className="num">रकम (NRs.)</th>
+                  <th>{isContract ? "Particulars" : "विवरण"}</th>
+                  <th className="num">{isContract ? "Amount (NRs.)" : "रकम (रु.)"}</th>
                   <th className="num">%</th>
                 </tr>
               </thead>
@@ -272,29 +277,33 @@ export default function AbstractOfCost({
                   <td className="num">{money(summaryOfCost.totalProjectCost)}</td>
                   <td className="num">100.00%</td>
                 </tr>
-                <tr className="soc-section">
-                  <td colSpan={3}>Funding Split Breakdown (कोष विभाजन)</td>
-                </tr>
-                <tr>
-                  <td>Allocated Budget (विनियोजित बजेट)</td>
-                  <td className="num">{money(summaryOfCost.allocatedBudget)}</td>
-                  <td className="num">—</td>
-                </tr>
-                <tr>
-                  <td>Less: Contingencies</td>
-                  <td className="num">({money(summaryOfCost.contingencyAmount)})</td>
-                  <td className="num">—</td>
-                </tr>
-                <tr className="soc-net">
-                  <td>Net Rural Municipality Grant (गाउँपालिका अनुदान)</td>
-                  <td className="num">{money(summaryOfCost.netGrant)}</td>
-                  <td className="num soc-pct">{pct(summaryOfCost.netGrantPct)}</td>
-                </tr>
-                <tr className="soc-public">
-                  <td>Public Participation / UCP (जनसहभागिता व्यहोर्ने रकम)</td>
-                  <td className="num">{money(summaryOfCost.publicParticipation)}</td>
-                  <td className="num soc-pct">{pct(summaryOfCost.publicParticipationPct)}</td>
-                </tr>
+                {!isContract && (
+                  <>
+                    <tr className="soc-section">
+                      <td colSpan={3}>कोष विभाजन</td>
+                    </tr>
+                    <tr>
+                      <td>विनियोजित बजेट</td>
+                      <td className="num">{money(summaryOfCost.allocatedBudget)}</td>
+                      <td className="num">—</td>
+                    </tr>
+                    <tr>
+                      <td>घटाउनुहोस्: कन्टिन्जेन्सी</td>
+                      <td className="num">({money(summaryOfCost.contingencyAmount)})</td>
+                      <td className="num">—</td>
+                    </tr>
+                    <tr className="soc-net">
+                      <td>खुद गाउँपालिका अनुदान</td>
+                      <td className="num">{money(summaryOfCost.netGrant)}</td>
+                      <td className="num soc-pct">{pct(summaryOfCost.netGrantPct)}</td>
+                    </tr>
+                    <tr className="soc-public">
+                      <td>जनसहभागिता व्यहोर्ने रकम</td>
+                      <td className="num">{money(summaryOfCost.publicParticipation)}</td>
+                      <td className="num soc-pct">{pct(summaryOfCost.publicParticipationPct)}</td>
+                    </tr>
+                  </>
+                )}
               </tbody>
             </table>
           </div>

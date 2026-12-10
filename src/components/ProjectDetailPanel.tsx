@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Camera, Trash2, ImagePlus, RefreshCw } from "lucide-react";
-import { clampContingencyPct, normalizeProjectDetail, type ProjectDetail, type SummaryOfCost } from "@/lib/estimate";
+import { clampContingencyPct, normalizeProjectDetail, type ProjectDetail, type SummaryOfCost, type ExecutionMode } from "@/lib/estimate";
 import { formatMoney, formatNum, type Precision } from "@/lib/format";
 import { buildWardOptions, normalizeTotalWards } from "@/lib/projects";
 import type { Language } from "@/lib/translations";
@@ -26,6 +26,9 @@ type Props = {
   summary?: SummaryOfCost;
   /** Active project id — used to build the Supabase Storage path for photos. */
   projectId?: string;
+  /** Execution mode — contract hides People's Participation and shows contractor
+      fields; user_committee shows जनसहभागिता and UC fields. Defaults from language. */
+  executionMode?: ExecutionMode;
 };
 
 const PHOTO_SLOTS: Array<{ key: "pre" | "mid" | "final"; ne: string; en: string }> = [
@@ -55,9 +58,11 @@ export default function ProjectDetailPanel({
   onContingencyChange,
   summary,
   projectId,
+  executionMode,
 }: Props) {
   const ne = language === "ne";
   const L = (neText: string, enText: string) => (ne ? neText : enText);
+  const isContract = (executionMode ?? (ne ? "user_committee" : "contract")) === "contract";
   const money = (n: number) => formatMoney(n, precision);
   const safeDetail = normalizeProjectDetail(detail);
   const wardOptions = buildWardOptions(normalizeTotalWards(totalWards));
@@ -113,6 +118,7 @@ export default function ProjectDetailPanel({
               {L("कुल विनियोजित बजेट", "Total Allocated Budget")}: रु. {money(allocatedBudget)}
             </small>
           </label>
+          {!isContract && (
           <label className="field">
             <span>{L("जनसहभागिता / उपभोक्ता समितिबाट (रु.)", "Public Contribution / User Committee (NRs.)")}</span>
             <input
@@ -126,6 +132,7 @@ export default function ProjectDetailPanel({
               <b>{formatNum(summary?.publicParticipationPct ?? 0, 2)}%</b>
             </small>
           </label>
+          )}
           <label className="field">
             <span>{L("कन्टिन्जेन्सी %", "Contingency %")}</span>
             <input
@@ -177,14 +184,73 @@ export default function ProjectDetailPanel({
               onChange={(e) => onChange({ tole: e.target.value })}
             />
           </label>
-          <label className="field wide">
-            <span>{L("उपभोक्ता समिति / निर्माण व्यवसायीको नाम", "User Committee / Contractor Name")}</span>
-            <input
-              value={safeDetail.committeeOrContractor}
-              placeholder={L("समिति वा व्यवसायीको नाम", "Committee or contractor name")}
-              onChange={(e) => onChange({ committeeOrContractor: e.target.value })}
-            />
-          </label>
+          {isContract ? (
+            <>
+              <label className="field wide">
+                <span>{L("निर्माण व्यवसायी / निर्माण कम्पनीको नाम", "Name of Contractor / Construction Firm")}</span>
+                <input
+                  value={safeDetail.contractorName || safeDetail.committeeOrContractor}
+                  placeholder={L("निर्माण व्यवसायीको नाम", "Contractor / firm name")}
+                  onChange={(e) => onChange({ contractorName: e.target.value, committeeOrContractor: e.target.value })}
+                />
+              </label>
+              <label className="field">
+                <span>{L("सम्झौता नं.", "Contract / Agreement No.")}</span>
+                <input
+                  value={safeDetail.contractAgreementNo}
+                  placeholder="e.g. GRM/2083/084/12"
+                  onChange={(e) => onChange({ contractAgreementNo: e.target.value })}
+                />
+              </label>
+              <label className="field">
+                <span>{L("सम्झौता रकम (रु.)", "Agreement Amount (NRs.)")}</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={safeDetail.agreementAmount || ""}
+                  placeholder="—"
+                  onFocus={(e) => e.currentTarget.select()}
+                  onChange={(e) => onChange({ agreementAmount: Number(String(e.target.value).replace(/,/g, "")) || 0 })}
+                />
+              </label>
+              <label className="field">
+                <span>{L("सम्पन्न गर्नुपर्ने मिति", "Intended Completion Date")}</span>
+                <input
+                  value={safeDetail.intendedCompletionDate}
+                  placeholder="DD/MM/YYYY"
+                  onChange={(e) => onChange({ intendedCompletionDate: e.target.value })}
+                />
+              </label>
+              <label className="field wide">
+                <span>{L("जमानत / बीमा विवरण", "Performance Bond / Insurance Info")}</span>
+                <input
+                  value={safeDetail.performanceBondInfo}
+                  placeholder={L("जमानत नं. / बीमा कम्पनी", "Bond No. / Insurance company")}
+                  onChange={(e) => onChange({ performanceBondInfo: e.target.value })}
+                />
+              </label>
+            </>
+          ) : (
+            <>
+              <label className="field wide">
+                <span>{L("उपभोक्ता समितिको नाम", "User Committee Name")}</span>
+                <input
+                  value={safeDetail.ucName || safeDetail.committeeOrContractor}
+                  placeholder={L("उपभोक्ता समितिको नाम", "User committee name")}
+                  onChange={(e) => onChange({ ucName: e.target.value, committeeOrContractor: e.target.value })}
+                />
+              </label>
+              <label className="field wide">
+                <span>{L("अध्यक्ष / कोषाध्यक्षको नाम", "Chairperson / Treasurer Name")}</span>
+                <input
+                  value={safeDetail.ucChairTreasurer}
+                  placeholder={L("अध्यक्ष / कोषाध्यक्षको नाम", "Chairperson / Treasurer name")}
+                  onChange={(e) => onChange({ ucChairTreasurer: e.target.value })}
+                />
+              </label>
+            </>
+          )}
           <label className="field">
             <span>{L("सम्झौता मिति", "Agreement Date")}</span>
             <input

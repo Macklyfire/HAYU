@@ -137,6 +137,9 @@ export default function RunningBill({
   const safeActiveIndex = Math.min(Math.max(0, Number(activeIndex) || 0), Math.max(0, safeBills.length - 1));
   const bill = safeBills[safeActiveIndex];
   const isUserCommittee = executionMode === "user_committee";
+  /* Pure-language headings by execution mode (no mixed bilingual labels). */
+  const billTitle = isUserCommittee ? "उपभोक्ता समिति बिल" : "Thekka Bill";
+  const measureTitle = isUserCommittee ? "रनिङ बिल नापी खाता" : "Running Bill — IPC Measurement Sheet";
   const calcs = computeIpcItems(safeItems, safeBills, safeActiveIndex);
   const summary = computeIpcSummary({ items: calcs, bills: safeBills, billIndex: safeActiveIndex, vatMode, vatableShare, executionMode, publicContributionPct });
 
@@ -291,18 +294,18 @@ export default function RunningBill({
       )}
       <div className="panel-heading">
         <div>
-          <div className="section-eyebrow">MODULE 4 · RUNNING & THEKKA BILL (IPC)</div>
-          <h2>रनिङ र ठेक्का बिल (Running & Thekka Bill — IPC)</h2>
+          <div className="section-eyebrow">{isUserCommittee ? "मोड्युल ४ · रनिङ बिल (IPC)" : "MODULE 4 · RUNNING & THEKKA BILL (IPC)"}</div>
+          <h2>{isUserCommittee ? "रनिङ बिल (IPC)" : "Running & Thekka Bill (IPC)"}</h2>
           <p>
-            Interactive IPC measurement sheet auto-linked from the Estimate (नापी खाता). All amounts are valued at the
-            Contractor Quoted Rates from Module 3 (ठेक्का BOQ). Edit No × L × B × H rows — the Thekka Bill summary,
-            Work Completion and Excel export update instantly.
+            {isUserCommittee
+              ? "नापी खाताबाट स्वतः लिङ्क गरिएको अन्तरक्रियात्मक IPC नापी खाता। सम्पादन गर्नुहोस् — उपभोक्ता समिति बिल सारांश, कार्य सम्पन्न र Excel निर्यात तुरुन्तै अद्यावधिक हुन्छ।"
+              : "Interactive IPC measurement sheet auto-linked from the Estimate. All amounts are valued at the Contractor Quoted Rates. Edit No × L × B × H rows — the Thekka Bill summary, Work Completion and Excel export update instantly."}
           </p>
         </div>
         <div className="heading-actions print:hidden">
           <button className="btn btn-outline" onClick={() => onSyncFromEstimate(activeIndex)} title="Pull Estimate sub-measurements into this bill — untouched items are auto-filled, already-edited IPC rows are never overwritten">
-            <Download size={15} /> इस्टिमेटबाट नापी तान्नुहोस् (Pull / Sync from Estimate)
-          </button>
+          <Download size={15} /> {isUserCommittee ? "इस्टिमेटबाट नापी तान्नुहोस्" : "Pull / Sync from Estimate"}
+        </button>
           <button className="btn btn-primary" onClick={onAddBill}>
             <Plus size={15} /> Add Running Bill
           </button>
@@ -335,34 +338,34 @@ export default function RunningBill({
           <div className="ipc-header-card">
             <div className="ipc-header-fields">
               <label className="field">
-                <span>Bill Label (बिल नं.)</span>
+                <span>{isUserCommittee ? "बिल नं." : "Bill Label"}</span>
                 <input value={bill.label ?? ""} onChange={(e) => onUpdateBill(activeIndex, { label: e.target.value })} />
               </label>
               <label className="field">
-                <span>Bill Date (मिति)</span>
+                <span>{isUserCommittee ? "मिति" : "Bill Date"}</span>
                 <input value={bill.date ?? ""} placeholder="DD/MM/YYYY" onChange={(e) => onUpdateBill(activeIndex, { date: e.target.value })} />
               </label>
               <label className="field wide">
-                <span>Note / Work Done Up To (टिप्पणी)</span>
-                <input value={bill.note || ""} placeholder="e.g. Work done up to chainage 0+120" onChange={(e) => onUpdateBill(activeIndex, { note: e.target.value })} />
+                <span>{isUserCommittee ? "टिप्पणी / सम्पन्न कार्य" : "Note / Work Done Up To"}</span>
+                <input value={bill.note || ""} placeholder={isUserCommittee ? "उदा. चेनेज ०+१२० सम्मको कार्य" : "e.g. Work done up to chainage 0+120"} onChange={(e) => onUpdateBill(activeIndex, { note: e.target.value })} />
               </label>
             </div>
             <div className="ipc-deductions print:hidden">
               <label className="field">
-                <span>Retention % (धरौटी){isUserCommittee ? " — 0% (User Committee)" : ""}</span>
-                <input type="number" min="0" step="any" value={bill.retentionPct || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} disabled={isUserCommittee} title={isUserCommittee ? "User Committee mode — Retention Money is 0%" : undefined} onChange={(e) => onUpdateBill(activeIndex, { retentionPct: num(e.target.value) })} />
+                <span>{isUserCommittee ? "धरौटी % — ०% (उपभोक्ता समिति)" : "Retention %"}</span>
+                <input type="number" min="0" step="any" value={bill.retentionPct || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} disabled={isUserCommittee} title={isUserCommittee ? "उपभोक्ता समिति मोड — धरौटी रकम ०%" : undefined} onChange={(e) => onUpdateBill(activeIndex, { retentionPct: num(e.target.value) })} />
               </label>
               <label className="field">
-                <span>TDS % (अग्रिम आयकर){isUserCommittee ? " — 0% (User Committee)" : ""}</span>
-                <input type="number" min="0" step="any" value={bill.tdsPct || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} disabled={isUserCommittee} title={isUserCommittee ? "User Committee mode — Advance Tax (TDS) is 0%" : undefined} onChange={(e) => onUpdateBill(activeIndex, { tdsPct: num(e.target.value) })} />
+                <span>{isUserCommittee ? "अग्रिम आयकर (TDS) % — ०% (उपभोक्ता समिति)" : "TDS %"}</span>
+                <input type="number" min="0" step="any" value={bill.tdsPct || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} disabled={isUserCommittee} title={isUserCommittee ? "उपभोक्ता समिति मोड — अग्रिम आयकर (TDS) ०%" : undefined} onChange={(e) => onUpdateBill(activeIndex, { tdsPct: num(e.target.value) })} />
               </label>
               <label className="field">
-                <span>Mob. Advance Recovery (NRs.)</span>
+                <span>{isUserCommittee ? "पेश्की फर्छ्यौट (रु.)" : "Mob. Advance Recovery (NRs.)"}</span>
                 <input type="number" min="0" step="any" value={bill.mobAdvanceRecovery || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onUpdateBill(activeIndex, { mobAdvanceRecovery: num(e.target.value) })} />
               </label>
               {isUserCommittee && (
                 <label className="field">
-                  <span>Public Contribution % (जनसहभागिता प्रतिशत)</span>
+                  <span>जनसहभागिता प्रतिशत</span>
                   <input
                     type="number"
                     min="0"
@@ -388,7 +391,7 @@ export default function RunningBill({
               className={`ipc-subtab ${subView === "measure" ? "active" : ""}`}
               onClick={() => setSubView("measure")}
             >
-              <Ruler size={15} /> १) रनिङ बिल नापी खाता (IPC Measurement Sheet)
+              <Ruler size={15} /> {isUserCommittee ? "१) रनिङ बिल नापी खाता" : "1) Running Bill — IPC Measurement Sheet"}
             </button>
             <button
               type="button"
@@ -397,7 +400,7 @@ export default function RunningBill({
               className={`ipc-subtab ${subView === "summary" ? "active" : ""}`}
               onClick={() => setSubView("summary")}
             >
-              <ListOrdered size={15} /> २) ठेक्का बिल तथा भुक्तानी सारांश (Thekka Bill Summary)
+              <ListOrdered size={15} /> {isUserCommittee ? "२) उपभोक्ता समिति बिल तथा भुक्तानी सारांश" : "2) Thekka Bill Summary"}
             </button>
           </div>
           )}
@@ -408,10 +411,11 @@ export default function RunningBill({
               <div>
                 <span className="report-letter print:hidden">IPC</span>
                 <div>
-                  <h3>रनिङ बिल नापी खाता — {bill.label} (IPC Measurement Sheet)</h3>
+                  <h3>{measureTitle} — {bill.label}</h3>
                   <p className="print:hidden">
-                    Sub-measurements are auto-pulled from the Estimate Sheet. Edit No × L × B × H (expressions like{" "}
-                    <code>=2*5.4</code> work), toggle Deduction, or switch an item to a lump-sum quantity.
+                    {isUserCommittee
+                      ? "उप-नापीहरू नापी खाताबाट स्वतः तानिन्छन्। No × L × B × H सम्पादन गर्नुहोस्, कटौती टगल गर्नुहोस्, वा एकमुष्ट परिमाणमा बदल्नुहोस्।"
+                      : "Sub-measurements are auto-pulled from the Estimate Sheet. Edit No × L × B × H (expressions like =2*5.4 work), toggle Deduction, or switch an item to a lump-sum quantity."}
                   </p>
                 </div>
               </div>
@@ -692,9 +696,9 @@ export default function RunningBill({
           {/* Cross-link: Tab 6 (Running Bill) → Tab 7 (Thekka Bill) */}
           {initialSubView === "measure" && onNavigateTab && (
             <div className="ipc-crosslink print:hidden">
-              <span>नापी सकिएपछि भुक्तानी सारांश हेर्नुहोस् — (Measurements done? Open the payment summary:)</span>
+              <span>{isUserCommittee ? "नापी सकिएपछि भुक्तानी सारांश हेर्नुहोस्:" : "Measurements done? Open the payment summary:"}</span>
               <button type="button" className="btn btn-primary" onClick={() => onNavigateTab("thekkabill")}>
-                <ListOrdered size={15} /> 7. ठेक्का बिल (Thekka Bill) →
+                <ListOrdered size={15} /> {isUserCommittee ? "७. उपभोक्ता समिति बिल (UC Bill) →" : "7. Thekka Bill →"}
               </button>
             </div>
           )}
@@ -703,9 +707,9 @@ export default function RunningBill({
           <div className={`report-section print-section ${subView === "summary" ? "" : "ipc-view-hidden"}`}>
             {initialSubView === "summary" && onNavigateTab && (
               <div className="ipc-crosslink print:hidden">
-                <span>क्षेत्र नापी सम्पादन गर्न — (Edit field measurements:)</span>
+                <span>{isUserCommittee ? "क्षेत्र नापी सम्पादन गर्न:" : "Edit field measurements:"}</span>
                 <button type="button" className="btn btn-outline" onClick={() => onNavigateTab("runningbill")}>
-                  <Ruler size={15} /> ← 6. रनिङ बिल (Running Bill)
+                  <Ruler size={15} /> {isUserCommittee ? "← ६. रनिङ बिल" : "← 6. Running Bill"}
                 </button>
               </div>
             )}
@@ -715,66 +719,67 @@ export default function RunningBill({
                   <ReceiptText size={14} />
                 </span>
                 <div>
-                  <h3>ठेक्का बिल तथा भुक्तानी सारांश — {bill.label} (Thekka Bill / IPC Summary)</h3>
+                  <h3>{billTitle} — {bill.label}</h3>
                   <p className="print:hidden">
-                    Auto-calculated live from the measurement sheet — Current Gross, VAT 13% (
-                    {vatMode === "full" ? "Full Contract" : "Selective"}), Retention, TDS & Advance Recovery.
+                    {isUserCommittee
+                      ? `नापी खाताबाट स्वतः गणना — हालको कुल रकम, VAT १३% (छनौट), धरौटी ०%, TDS ०% र जनसहभागिता कट्टी।`
+                      : `Auto-calculated live from the measurement sheet — Current Gross, VAT 13% (${vatMode === "full" ? "Full Contract" : "Selective"}), Retention, TDS & Advance Recovery.`}
                   </p>
                 </div>
               </div>
             </div>
             <div className="thekka-card">
               <div className="thekka-line">
-                <span>Gross Work Done Value (Up-to-Date)</span>
+                <span>{isUserCommittee ? "कुल कार्य सम्पन्न मूल्य (हालसम्म)" : "Gross IPC Work Done (Up-to-Date)"}</span>
                 <b>NRs. {money(summary.upToDateGross)}</b>
               </div>
               <div className="thekka-line">
-                <span>Less: Previous Certified Amount</span>
+                <span>{isUserCommittee ? "घटाउनुहोस्: अघिल्लो प्रमाणित रकम" : "Less: Previous Certified Amount"}</span>
                 <b>NRs. {money(summary.previousCertified)}</b>
               </div>
               <div className="thekka-line thekka-subtotal">
-                <span>Current Gross Bill Amount (This IPC)</span>
+                <span>{isUserCommittee ? "हालको कुल बिल रकम (यो IPC)" : "Current Gross Bill Amount (This IPC)"}</span>
                 <b>NRs. {money(summary.currentGross)}</b>
               </div>
               <div className="thekka-line">
-                <span>Add: VAT 13% ({vatMode === "full" ? "Full Contract VAT" : "Selective VAT"})</span>
+                <span>{isUserCommittee ? `थप्नुहोस्: VAT १३% (छनौट)` : `Add: VAT 13% (${vatMode === "full" ? "Full Contract VAT" : "Selective VAT"})`}</span>
                 <b>NRs. {money(summary.vat)}</b>
               </div>
               <div className="thekka-line">
-                <span>Less: Retention Money {fmt(bill.retentionPct)}% (धरौटी कट्टी)</span>
+                <span>{isUserCommittee ? `घटाउनुहोस्: धरौटी रकम ${fmt(bill.retentionPct)}%` : `Less: Retention Money ${fmt(bill.retentionPct)}%`}</span>
                 <b>NRs. {money(summary.retention)}</b>
               </div>
               <div className="thekka-line">
-                <span>Less: Advance Income Tax / TDS {fmt(bill.tdsPct)}% (अग्रिम आयकर कट्टी)</span>
+                <span>{isUserCommittee ? `घटाउनुहोस्: अग्रिम आयकर (TDS) ${fmt(bill.tdsPct)}%` : `Less: Advance Tax (TDS) ${fmt(bill.tdsPct)}%`}</span>
                 <b>NRs. {money(summary.tds)}</b>
               </div>
               <div className="thekka-line">
-                <span>Less: Mobilization Advance Recovery (पेश्की फर्छ्यौट)</span>
+                <span>{isUserCommittee ? "घटाउनुहोस्: पेश्की फर्छ्यौट" : "Less: Mobilization Advance Recovery"}</span>
                 <b>NRs. {money(summary.mobAdvanceRecovery)}</b>
               </div>
               {isUserCommittee ? (
                 <>
                   <div className="thekka-line thekka-subtotal">
-                    <span>Total Cost incl. Material VAT (कुल लागत — सामग्री VAT सहित)</span>
+                    <span>कुल लागत (सामग्री VAT सहित)</span>
                     <b>NRs. {money(summary.netPayable)}</b>
                   </div>
                   <div className="thekka-line">
-                    <span>Less: User Committee Public Contribution (जनसहभागिता) {fmt(publicContributionPct ?? 10)}%</span>
+                    <span>घटाउनुहोस्: जनसहभागिता {fmt(publicContributionPct ?? 10)}%</span>
                     <b>NRs. {money(summary.publicContribution)}</b>
                   </div>
                   <div className="thekka-net">
-                    <span>Net Municipality Payable Amount (गाउँपालिकाले भुक्तानी गर्ने खुद रकम)</span>
+                    <span>गाउँपालिकाले भुक्तानी गर्ने खुद रकम</span>
                     <b>NRs. {money(summary.netMunicipalityPayable)}</b>
                   </div>
                   <div className="thekka-words">
-                    <span>Amount in words</span>
+                    <span>शब्दमा रकम</span>
                     <b>{amountWords(summary.netMunicipalityPayable)}</b>
                   </div>
                 </>
               ) : (
                 <>
                   <div className="thekka-net">
-                    <span>Net Payable Amount to Contractor (खुद भुक्तानी योग्य रकम)</span>
+                    <span>Net Payable to Contractor</span>
                     <b>NRs. {money(summary.netPayable)}</b>
                   </div>
                   <div className="thekka-words">
@@ -786,9 +791,8 @@ export default function RunningBill({
               <div className="thekka-note print:hidden">
                 <Calculator size={13} />{" "}
                 {isUserCommittee
-                  ? "User Committee mode: Retention & TDS are 0%; the Public Contribution (जनसहभागिता) is deducted from this bill."
-                  : "Retention, TDS % and advance recovery are editable above and saved with this bill."}{" "}
-                Every quantity edited in the measurement sheet flows here instantly.
+                  ? "उपभोक्ता समिति मोड: धरौटी र TDS ०% छन्; जनसहभागिता यो बिलबाट कट्टी हुन्छ। नापी खातामा सम्पादन गरिएको प्रत्येक परिमाण यहाँ तुरुन्तै आउँछ।"
+                  : "Retention, TDS % and advance recovery are editable above and saved with this bill. Every quantity edited in the measurement sheet flows here instantly."}
               </div>
             </div>
           </div>

@@ -186,6 +186,36 @@ const englishToNepali: Array<[string, string]> = [
   ["Detailed Measurement Sheet (नापी खाता)", "विस्तृत नापी खाता"], ["Earthwork & Site Clearance", "माटो खन्ने तथा साइट सफाइ"],
   ["Stone / Brick Masonry & Soling", "ढुङ्गा / इँटा गाह्रो तथा सोलिङ"], ["Plain & Reinforced Concrete (PCC / RCC / Rebar / Formwork)", "सादा तथा आर.सी.सी. कंक्रिट (PCC / RCC / रिबार / फर्मवर्क)"],
   ["Finishing, Wood, Metal, Electrical & Sanitary", "फिनिसिङ, काठ, मेटल, विद्युत तथा सरसफाइ"], ["Road Sub-base, Base, Gabion & Culverts", "सडक सब-बेस, बेस, ग्याबियन तथा कल्भर्ट"],
+  /* ---- Execution-Mode pure language (contract = pure English, UC = pure Nepali) ---- */
+  ["Project Details", "योजना विवरण"], ["Quantity Estimate", "परिमाण अनुमान"], ["Rate Analysis", "दर विश्लेषण"],
+  ["Running Bill", "रनिङ बिल"], ["Work Completion", "कार्य सम्पन्न"], ["Thekka Bill", "ठेक्का बिल"],
+  ["BOQ & Rates", "BOQ र दररेट"], ["AoC", "लागत सारांश"],
+  ["Project Details (योजना विवरण)", "योजना विवरण"], ["BOQ & Rates (BOQ र दररेट)", "BOQ र दररेट"],
+  ["Quantity Estimate (परिमाण अनुमान)", "परिमाण अनुमान"], ["Rate Analysis (दर विश्लेषण)", "दर विश्लेषण"],
+  ["AoC (लागत सारांश)", "लागत सारांश"], ["Running Bill (रनिङ बिल - IPC)", "रनिङ बिल (IPC)"],
+  ["Thekka Bill (ठेक्का बिल / भुक्तानी सारांश)", "ठेक्का बिल"], ["Work Completion (कार्य सम्पन्न प्रमाणपत्र)", "कार्य सम्पन्न प्रमाणपत्र"],
+  ["ड्यासबोर्ड (Dashboard)", "ड्यासबोर्ड"],
+  ["Estimate / Measurement Sheet (नापी खाता)", "नापी खाता"], ["Detailed Measurement Sheet (नापी खाता)", "विस्तृत नापी खाता"],
+  ["Abstract of Cost (AOC) — लागत सारांश", "लागत सारांश (AOC)"],
+  ["BOQ र दररेट (Bill of Quantities & Rates)", "BOQ र दररेट"],
+  ["रनिङ र ठेक्का बिल (Running & Thekka Bill — IPC)", "रनिङ बिल (IPC)"],
+  ["कार्य सम्पन्न र सारांश (Work Completion & Summary)", "कार्य सम्पन्न र सारांश"],
+  ["अन्तिम बिल विवरण (Final Bill Statement)", "अन्तिम बिल विवरण"],
+  ["प्रगति फोटोहरू (Progress Photos)", "प्रगति फोटोहरू"],
+  ["योजना विवरण (Project Detail)", "योजना विवरण"],
+  ["लागत अनुमान (Cost Estimate & AOC)", "लागत अनुमान"],
+  ["Cost Estimate & Abstract of Cost", "लागत अनुमान तथा लागत सारांश"],
+  ["Itemized Cost Estimate", "आइटम अनुसार लागत अनुमान"],
+  ["Summary of Cost", "लागत सारांश"], ["Funding Breakdown", "कोष विभाजन"],
+  ["कोष विभाजन (Funding Breakdown)", "कोष विभाजन"], ["लागत सारांश (Summary of Cost)", "लागत सारांश"],
+  ["Direct Civil Cost", "प्रत्यक्ष निर्माण लागत"], ["Total Estimated / Contract Cost", "कुल अनुमानित / सम्झौता लागत"],
+  ["Gross IPC Work Done", "कुल IPC कार्य सम्पन्न"], ["Net Payable to Contractor", "निर्माण व्यवसायीलाई खुद भुक्तानी"],
+  ["Retention Money", "धरौटी रकम"], ["Advance Tax (TDS)", "अग्रिम आयकर (TDS)"],
+  ["Mobilization Advance Recovery", "पेश्की फर्छ्यौट"],
+  ["Name of Contractor / Construction Firm", "निर्माण व्यवसायी / निर्माण कम्पनीको नाम"],
+  ["Contract / Agreement No.", "सम्झौता नं."], ["Agreement Amount", "सम्झौता रकम"],
+  ["Intended Completion Date", "सम्पन्न गर्नुपर्ने मिति"], ["Performance Bond / Insurance Info", "जमानत / बीमा विवरण"],
+  ["User Committee Name", "उपभोक्ता समितिको नाम"], ["Chairperson / Treasurer Name", "अध्यक्ष / कोषाध्यक्षको नाम"],
 ];
 
 const extraEnglish: Record<string,string> = {
@@ -197,6 +227,23 @@ const extraEnglish: Record<string,string> = {
   "सबै": "All", "भवन निर्माण": "Building Works", "सडक तथा संरक्षण": "Road & Protection", "क्र.सं.": "S.N.", "नर्म्स नं. र कामको विवरण": "Norms & Description", "क्षेत्र": "Category", "एकाइ": "Unit", "परिमाण": "Quantity", "प्रति एकाइ दर (रु.)": "Unit Rate (NRs.)", "जम्मा रकम (रु.)": "Total Amount (NRs.)",
   "सिमेन्ट (OPC)": "OPC Cement", "खस्रो बालुवा": "Coarse Sand", "मसिनो बालुवा": "Fine Sand", "गोलो गिट्टी ४० मि.मि.": "Round Aggregate 40mm", "गोलो गिट्टी २० मि.मि.": "Round Aggregate 20mm", "गोलो गिट्टी १० मि.मि.": "Round Aggregate 10mm", "क्रसर गिट्टी ४० मि.मि.": "Broken Aggregate 40mm", "क्रसर гिट्टी २० मि.मि.": "Broken Aggregate 20mm", "क्रसर गिट्टी १० मि.मि.": "Broken Aggregate 10mm", "खोलाको बोल्डर ढुङ्गा": "River Boulder Stone", "खानीको ढुङ्गा": "Quarry Rubble Stone", "फलामे छड / डण्डी": "HYSD Rebar Steel", "बाइन्डिङ तार": "Binding Wire", "दक्ष कामदार": "Skilled Labour", "अर्धदक्ष कामदार": "Semi-Skilled Labour", "अदक्ष कामदार (ज्यामी)": "Unskilled Labour (Helper)",
   "आयोजनाको नाम": "Project Name", "ठेगाना / स्थान": "Location", "आर्थिक वर्ष": "Fiscal Year", "तयार गर्ने (प्राविधिक)": "Prepared By (Technical Staff)", "मुख्य दररेट तालिका तथा नर्म्स तालिका": "Master Rates & Norms Database", "मुख्य दररेट तथा नर्म्स तालिका": "Master Rates & Norms Database", "नर्म्स परिमार्जन / सम्पादन": "Edit Norms Coefficients", "नर्म्स गुणांक सम्पादन": "Edit Norms Coefficients", "गणना गरिएको एकाइ दर (रु.)": "Calculated Unit Rate (NRs.)", "स्रोत सारांश (सामग्री, जनशक्ति, मेसिनरी)": "Resource Summary (Materials, Labour, Equipment)", "ग्याबियन जाली बक्स (3x1x1m)": "Gabion Box (3x1x1m)", "ग्याबियन जाली बक्स (2x1x1m)": "Gabion Box (2x1x1m)", "ग्याबियन जाली बक्स (1.5x1x1m)": "Gabion Box (1.5x1x1m)", "जियोटेक्सटाइल कपडा": "Geotextile Filter", "सब-बेस ग्राभेल": "Sub-base Gravel", "सब-ग्रेड माटो": "Capping Soil", "पानी": "Water",
+  /* Execution-Mode pure English: collapse mixed bilingual labels to clean English */
+  "योजना विवरण": "Project Details", "परिमाण अनुमान": "Quantity Estimate", "दर विश्लेषण": "Rate Analysis",
+  "रनिङ बिल": "Running Bill", "कार्य सम्पन्न": "Work Completion", "ठेक्का बिल": "Thekka Bill",
+  "BOQ र दररेट": "BOQ & Rates", "लागत सारांश": "AoC", "ड्यासबोर्ड": "Dashboard",
+  "नापी खाता": "Estimate / Measurement Sheet", "विस्तृत नापी खाता": "Detailed Measurement Sheet",
+  "लागत सारांश (AOC)": "Abstract of Cost (AOC)", "रनिङ बिल (IPC)": "Running Bill (IPC)",
+  "कार्य सम्पन्न र सारांश": "Work Completion & Summary", "अन्तिम बिल विवरण": "Final Bill Statement",
+  "प्रगति फोटोहरू": "Progress Photos", "लागत अनुमान": "Cost Estimate & Abstract of Cost",
+  "लागत अनुमान तथा लागत सारांश": "Cost Estimate & Abstract of Cost",
+  "आइटम अनुसार लागत अनुमान": "Itemized Cost Estimate", "कोष विभाजन": "Funding Breakdown",
+  "प्रत्यक्ष निर्माण लागत": "Direct Civil Cost", "कुल अनुमानित / सम्झौता लागत": "Total Estimated / Contract Cost",
+  "कुल IPC कार्य सम्पन्न": "Gross IPC Work Done", "निर्माण व्यवसायीलाई खुद भुक्तानी": "Net Payable to Contractor",
+  "धरौटी रकम": "Retention Money", "अग्रिम आयकर (TDS)": "Advance Tax (TDS)", "पेश्की फर्छ्यौट": "Mobilization Advance Recovery",
+  "निर्माण व्यवसायी / निर्माण कम्पनीको नाम": "Name of Contractor / Construction Firm",
+  "सम्झौता नं.": "Contract / Agreement No.", "सम्झौता रकम": "Agreement Amount",
+  "सम्पन्न गर्नुपर्ने मिति": "Intended Completion Date", "जमानत / बीमा विवरण": "Performance Bond / Insurance Info",
+  "उपभोक्ता समितिको नाम": "User Committee Name", "अध्यक्ष / कोषाध्यक्षको नाम": "Chairperson / Treasurer Name",
 };
 
 export const translations: Record<Language, Record<string,string>> = {
@@ -225,5 +272,56 @@ export function t(key:string,language:Language){return (translations[language]??
 /** Interface language matching an execution mode: Contract (ठेक्का) → English, User Committee (उपभोक्ता समिति) → Nepali. */
 export function languageForExecutionMode(mode:"user_committee"|"contract"):Language{
   return mode==="contract"?"en":"ne";
+}
+
+/**
+ * Pure-language enforcement for Execution Mode.
+ * - contract (en): strip every Nepali parenthetical / Devanagari fragment so
+ *   labels read as a clean English NCB/Tender document.
+ * - user_committee (ne): strip every English parenthetical so labels read as
+ *   clean pure Nepali.
+ * Applied to tab labels, ribbon text and print headings at render time.
+ */
+export function pureLabel(text: string, language: Language): string {
+  const s = String(text ?? "");
+  if (language === "en") {
+    return s
+      .replace(/\s*\([^)]*[\u0900-\u097F][^)]*\)/g, "")
+      .replace(/[\u0900-\u097F][\u0900-\u097F\s·—–-]*/g, "")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+  }
+  return s
+    .replace(/\s*\([^)]*[A-Za-z][^)]*\)/g, (m) => (/[\u0900-\u097F]/.test(m) ? m : ""))
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+/** The 9 workspace tab labels in the pure language of the execution mode. */
+export function workspaceTabLabels(mode: "user_committee" | "contract"): Record<string, string> {
+  if (mode === "contract") {
+    return {
+      dashboard: "Dashboard",
+      detail: "1. Project Details",
+      boq: "2. BOQ & Rates",
+      estimate: "3. Quantity Estimate",
+      resources: "4. Rate Analysis",
+      aoc: "5. AoC",
+      runningbill: "6. Running Bill",
+      thekkabill: "7. Thekka Bill",
+      completion: "8. Work Completion",
+    };
+  }
+  return {
+    dashboard: "ड्यासबोर्ड",
+    detail: "१. योजना विवरण",
+    boq: "२. BOQ र दररेट",
+    estimate: "३. परिमाण अनुमान",
+    resources: "४. दर विश्लेषण",
+    aoc: "५. लागत सारांश",
+    runningbill: "६. रनिङ बिल",
+    thekkabill: "७. उपभोक्ता समिति बिल (UC Bill)",
+    completion: "८. कार्य सम्पन्न",
+  };
 }
 export default translateTextTree;

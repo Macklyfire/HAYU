@@ -10,7 +10,7 @@ import "../Suite.css";
 import "../Portfolio.css";
 import "../GovWorkflow.css";
 import "../Workspace.css";
-import { translateText, type Language, t, languageForExecutionMode } from "@/lib/translations";
+import { translateText, type Language, t, languageForExecutionMode, workspaceTabLabels, pureLabel } from "@/lib/translations";
 import { formatNum, formatMoney, safeNumber, DEFAULT_PRECISION, type Precision } from "@/lib/format";
 import NormsManager from "@/components/NormsManager";
 import WorkflowBar from "@/components/WorkflowBar";
@@ -392,11 +392,12 @@ const App = () => {
  const syncRegistry=(list:ProjectRecord[]):State["projects"]=>list.map(p=>{const safe=normalizeProjectRecord(p);return {id:safe.id,name:safe.projectName,location:safe.wardLocation,year:safe.fiscalYear,executionMode:safe.workspaceState.executionMode};});
  useEffect(()=>{try{localStorage.setItem("customRates",JSON.stringify(data.customRates));}catch{}},[data.customRates]);
  useEffect(()=>{try{localStorage.setItem("golanjor-language",language);}catch{}},[language]);
- /* Auto-switch language by Execution Mode: opening a project (or changing its
-    mode on the Dashboard) sets the interface language — Contract (ठेक्का) →
-    English, User Committee (उपभोक्ता समिति) → Nepali. Keyed by project id +
-    mode only, so the header नेपाली | English toggle remains a free manual
-    override at any time inside the project. */
+ /* Execution Mode LANGUAGE LOCK: the moment a project is selected or created
+    on the Dashboard, the whole workspace language is forced by its mode —
+    Contract (ठेक्का) → pure English (lang='en'), User Committee (उपभोक्ता
+    समिति) → pure Nepali (lang='ne'). Inside the workspace the language is
+    LOCKED to the mode (the header toggle is hidden there); the free toggle
+    remains available on the Dashboard / login screens only. */
  const autoLangKeyRef=useRef<string|null>(null);
  useEffect(()=>{
    if(!activeProject)return;
@@ -406,6 +407,14 @@ const App = () => {
    autoLangKeyRef.current=key;
    setLanguage(languageForExecutionMode(mode));
  },[activeProject?.id,activeProject?.workspaceState.executionMode]);
+ /* Hard lock: while a project is open, any stray language change (e.g. a
+    persisted toggle) is immediately re-forced to the mode language. */
+ useEffect(()=>{
+   if(!activeProject)return;
+   const mode:ExecutionMode=activeProject.workspaceState.executionMode==="user_committee"?"user_committee":"contract";
+   const forced=languageForExecutionMode(mode);
+   if(language!==forced)setLanguage(forced);
+ },[activeProject?.id,activeProject?.workspaceState.executionMode,language]);
  useEffect(()=>{writeStaffDirectory(staffDirectory);},[staffDirectory]);
  const openLoginModal=(tab:"login"|"signup"="login")=>{setLoginId("");setLoginPassword("");setLoginError("");setShowPassword(false);setResetMode("login");setResetMsg("");setResetError("");setNewPassword("");setConfirmPassword("");setAuthTab(tab);setSignupError("");setSignupMsg("");setLoginCaptcha("");setLoginCaptchaError("");setSignupCaptcha("");setSignupCaptchaError("");setLoginTurnstileToken("");setSignupTurnstileToken("");setLoginCaptchaRefresh(n=>n+1);setSignupCaptchaRefresh(n=>n+1);setLoginOpen(true);};
  /* --- Authentication gate (Login Gate on Entry) ---
@@ -922,6 +931,7 @@ const App = () => {
  const estimateCrossSectionChange=(sheet:1|2,rowId:string,cs:CrossSectionData)=>update(s=>{const crossSections={...s.crossSections,[rowId]:cs};return syncCrossQty({...s,crossSections},sheet,rowId,crossSections);});
  const estimateCrossSectionPaste=(sheet:1|2,rowId:string,pasted:PastedCrossSectionRow[])=>update(s=>{const existing=s.crossSections[rowId]||{rows:[],linkTo:"cut" as const};const newRows=pasted.map(p=>({id:uid(),chainage:p.chainage,cutArea:p.cutArea,fillArea:p.fillArea}));const crossSections={...s.crossSections,[rowId]:{...existing,rows:[...(Array.isArray(existing.rows)?existing.rows:[]),...newRows]}};return syncCrossQty({...s,crossSections},sheet,rowId,crossSections);});
  useEffect(()=>{const h1=(e:Event)=>{const d=(e as CustomEvent<{sheet:1|2;rowId:string;data:CrossSectionData}>).detail;if(d?.rowId&&d.data)estimateCrossSectionChange(d.sheet,d.rowId,d.data);};const h2=(e:Event)=>{const d=(e as CustomEvent<{sheet:1|2;rowId:string;rows:PastedCrossSectionRow[]}>).detail;if(d?.rowId&&d.rows?.length)estimateCrossSectionPaste(d.sheet,d.rowId,d.rows);};window.addEventListener("estimate-cross-section-change",h1);window.addEventListener("estimate-cross-section-paste",h2);return ()=>{window.removeEventListener("estimate-cross-section-change",h1);window.removeEventListener("estimate-cross-section-paste",h2);};},[]);
+ const unitCost=(norm:Norm)=>Object.entries(norm.resources).reduce((sum,[k,v])=>{const c=v*(data.rates[k]||0);return sum+(Number.isFinite(c)?c:0);},0);
  const estimateItems:EstimateItem[]=[...data.rows.building.map(r=>({rowId:r.id,sheet:1 as const,normId:r.normId,normDesc:normById(r.normId)?.desc||"",unit:normById(r.normId)?.unit||"",quantity:r.quantity,measurements:data.measurements[r.id]||[],crossSection:data.crossSections[r.id],deptRate:normById(r.normId)?unitCost(normById(r.normId)!):0})),...data.rows.road.map(r=>({rowId:r.id,sheet:2 as const,normId:r.normId,normDesc:normById(r.normId)?.desc||"",unit:normById(r.normId)?.unit||"",quantity:r.quantity,measurements:data.measurements[r.id]||[],crossSection:data.crossSections[r.id],deptRate:normById(r.normId)?unitCost(normById(r.normId)!):0}))];
  const flat=[...data.rows.building.map(r=>({...r,sheet:1 as const})),...data.rows.road.map(r=>({...r,sheet:2 as const}))].map(r=>({...r,norm:normById(r.normId)})).filter(r=>r.norm);
  const totals=useMemo(()=>{const m:Record<string,number>={};flat.forEach(r=>Object.entries(r.norm!.resources).forEach(([k,v])=>{const qty=v*r.quantity;if(Number.isFinite(qty)&&qty!==0)m[k]=(m[k]||0)+qty;})); return m;},[data.rows,data.norms,data.custom]);
@@ -1002,7 +1012,7 @@ const App = () => {
      workspace JSX below — Back · Name · ID · Mode · Budget · Estimate ·
      live UCP% (Summary of Cost) · Language toggle. */
   /* Bridge: read-only Execution Mode badge in the Project Header (mode is set on the Dashboard only) */
-  useEffect(()=>{if(!activeProject)return;const host=document.querySelector(".content-area");if(!host)return;let div=document.getElementById("exec-mode-host") as HTMLDivElement|null;if(!div){div=document.createElement("div");div.id="exec-mode-host";host.prepend(div);}const root=(div as any).__root||((div as any).__root=createRoot(div));const isUC=executionMode==="user_committee";root.render(<div className="exec-mode-header print:hidden"><div className="exec-mode-header-title">{isUC?<Users size={18}/>:<FileSignature size={18}/>}<div>Execution Mode (कार्यान्वयन विधि)<small>{isUC?"उपभोक्ता समिति — Overhead 0% · Selective VAT · जनसहभागिता · Retention/TDS 0%":"ठेक्का — Overhead 15% · Full VAT · Retention 5% · TDS 1.5%"}</small></div></div><span className={`exec-mode-badge exec-mode-header-badge ${isUC?"exec-mode-uc":"exec-mode-contract"}`}>मोड: {EXECUTION_MODE_LABELS[executionMode].ne}</span><p className="exec-mode-note">{isUC?<><b>उपभोक्ता समिति नियम:</b> Contractor Overhead 0% · VAT 13% only on VAT-applicable purchased materials (Selective) · Public Contribution (जनसहभागिता) {fmt(publicContributionPct)}% deducted in AOC & IPC · Contract BOQ auto-syncs to Estimate Rates · Retention 0% · TDS 0%.</>:<><b>ठेक्का नियम:</b> Contractor Overhead 15% on Direct Cost + T&P · VAT 13% on the full total (Full) · Contractor Quoted Rates in Module 3 · Retention 5% · TDS 1.5%.</>}</p><p className="exec-mode-note">Mode is set once on the Project List Dashboard — go back to the list to change it. (मोड ड्यासबोर्डबाट मात्र परिवर्तन हुन्छ)</p></div>);},[executionMode,publicContributionPct,precision,activeProject]);
+  useEffect(()=>{if(!activeProject)return;const host=document.querySelector(".content-area");if(!host)return;let div=document.getElementById("exec-mode-host") as HTMLDivElement|null;if(!div){div=document.createElement("div");div.id="exec-mode-host";host.prepend(div);}const root=(div as any).__root||((div as any).__root=createRoot(div));const isUC=executionMode==="user_committee";const modeLabel=isUC?EXECUTION_MODE_LABELS.user_committee.ne:EXECUTION_MODE_LABELS.contract.en;root.render(<div className="exec-mode-header print:hidden"><div className="exec-mode-header-title">{isUC?<Users size={18}/>:<FileSignature size={18}/>}<div>{isUC?"कार्यान्वयन विधि":"Execution Mode"}<small>{isUC?"उपभोक्ता समिति — ओभरहेड ०% · छनौट VAT · जनसहभागिता · धरौटी/TDS ०%":"Contract — Overhead 15% · Full VAT · Retention 5% · TDS 1.5%"}</small></div></div><span className={`exec-mode-badge exec-mode-header-badge ${isUC?"exec-mode-uc":"exec-mode-contract"}`}>{isUC?"मोड: ":"Mode: "}{modeLabel}</span><p className="exec-mode-note">{isUC?<><b>उपभोक्ता समिति नियम:</b> निर्माण व्यवसायी ओभरहेड ०% · खरिद गरिएका सामग्रीमा मात्र १३% VAT (छनौट) · जनसहभागिता {fmt(publicContributionPct)}% लागत सारांश र बिलबाट कट्टी · धरौटी ०% · TDS ०%।</>:<><b>Contract Rules:</b> Contractor Overhead 15% on Direct Cost + T&P · VAT 13% on the full total (Full) · Contractor Quoted Rates · Retention 5% · TDS 1.5%.</>}</p><p className="exec-mode-note">{isUC?"मोड परियोजना सूची ड्यासबोर्डबाट मात्र परिवर्तन हुन्छ — सूचीमा फर्कनुहोस्।":"Mode is set once on the Project List Dashboard — go back to the list to change it."}</p></div>);},[executionMode,publicContributionPct,precision,activeProject]);
   /* Freeze Panes: measure the sticky shell + ribbon + tabs and expose them as CSS vars so the ribbon pins below the shell and the tabs pin below the ribbon. Table headers intentionally pin at top:0 inside their own .table-wrap scroll container (see Portfolio.css) — they must never use a freeze offset, which shoved the thead down over the first body rows. */
   useEffect(()=>{
     const shell=document.querySelector<HTMLElement>(".sticky-top-shell");
@@ -1403,12 +1413,15 @@ const App = () => {
  const bulkAdd=()=>{if(!paste)return; const sheet=paste; const items=bulk.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map(line=>{const [label,q]=line.split(/[\t,;]/).map(v=>v.trim());const n=norms.find(x=>x.sheet===sheet&&(x.desc.toLowerCase().includes(label.toLowerCase())||label.toLowerCase()===x.id.toLowerCase()||x.desc.toLowerCase().includes(`norms ${label.toLowerCase()}`)));const qty=Number(String(q??"").replace(/,/g,""));return n&&Number.isFinite(qty)&&qty>0?{id:uid(),normId:n.id,quantity:qty}:null;}).filter(Boolean) as Row[];if(items.length)update(s=>({...s,rows:sheet===1?{...s.rows,building:[...s.rows.building,...items]}:{...s.rows,road:[...s.rows.road,...items]}}));setBulk("");setPaste(null);showNotice(`${items.length} BOQ rows imported`);};
  const createCustom=()=>{if(!isAdmin){showNotice(MASTER_LOCK_TOOLTIP);return;}if(!customForm.desc.trim())return;const norm:Norm={id:`custom-${uid()}`,sheet:customForm.sheet,desc:customForm.desc.trim(),unit:customForm.unit,resources:{skilled_md:0,semiskilled_md:0,unskilled_md:0}};update(s=>({...s,custom:[...s.custom,norm]}));setCustomOpen(false);setCustomForm({...customForm,desc:""});showNotice("Custom norm created. Edit its resources below.");};
  /* Exact 9-tab sequential workspace navigation (left → right):
-    ← Dashboard · 1 Project Details · 2 Quantity Estimate · 3 Rate Analysis ·
-    4 AoC · 5 BoQ · 6 Running Bill (IPC) · 7 Thekka Bill · 8 Work Completion.
+    Dashboard · 1 Project Details · 2 BOQ & Rates · 3 Quantity Estimate ·
+    4 Rate Analysis · 5 AoC · 6 Running Bill (IPC) · 7 Thekka Bill ·
+    8 Work Completion. BOQ & Rates sits BEFORE the Detail Quantity
+    Estimate so the measurement sheet links straight into it.
     Legacy ids (contractboq / building / road / summary / rates) stay routable
     via setTab() from in-page buttons but are intentionally NOT rendered here. */
- const tabOptions=[{id:"dashboard",label:"← Dashboard (ड्यासबोर्ड)",icon:Gauge},{id:"detail",label:"1. Project Details (योजना विवरण)",icon:ClipboardList},{id:"estimate",label:"2. Quantity Estimate (परिमाण अनुमान)",icon:Ruler},{id:"resources",label:"3. Rate Analysis (दर विश्लेषण)",icon:Package},{id:"aoc",label:"4. AoC (लागत सारांश)",icon:FileSpreadsheet},{id:"boq",label:"5. BoQ (बिल अफ क्वान्टिटिज)",icon:ClipboardList},{id:"runningbill",label:"6. Running Bill (रनिङ बिल - IPC)",icon:ReceiptText},{id:"thekkabill",label:"7. Thekka Bill (ठेक्का बिल / भुक्तानी सारांश)",icon:ListOrdered},{id:"completion",label:"8. Work Completion (कार्य सम्पन्न प्रमाणपत्र)",icon:BadgeCheck}];
- const stepTabIds=["detail","estimate","resources","aoc","boq","runningbill","thekkabill","completion"];
+ const tabLabels=workspaceTabLabels(executionMode);
+ const tabOptions=[{id:"dashboard",label:tabLabels.dashboard,icon:Gauge},{id:"detail",label:tabLabels.detail,icon:ClipboardList},{id:"boq",label:tabLabels.boq,icon:ClipboardList},{id:"estimate",label:tabLabels.estimate,icon:Ruler},{id:"resources",label:tabLabels.resources,icon:Package},{id:"aoc",label:tabLabels.aoc,icon:FileSpreadsheet},{id:"runningbill",label:tabLabels.runningbill,icon:ReceiptText},{id:"thekkabill",label:tabLabels.thekkabill,icon:ListOrdered},{id:"completion",label:tabLabels.completion,icon:BadgeCheck}];
+ const stepTabIds=["detail","boq","estimate","resources","aoc","runningbill","thekkabill","completion"];
  const settingsModal=<SettingsModal open={settingsOpen} onClose={()=>setSettingsOpen(false)} data={data} update={update} ratesEdit={ratesEdit} precision={precision} isAdmin={isAdmin} onDownloadBackup={downloadBackup} onRestoreClick={()=>backupInputRef.current?.click()} staffDirectory={staffDirectory} onStaffDirectoryChange={setStaffDirectory} cloudProfiles={cloudProfiles} staffForm={staffForm} setStaffForm={setStaffForm} staffBusy={staffBusy} staffError={staffError} onCreateStaff={createStaffAccount} onUpdateCloudProfile={updateCloudProfile} cloudStatus={cloudStatus}/>;
  /* --- Admin User Management modal (Engineer Admin only): list every
         registered user with role dropdown, activate/deactivate toggle and
