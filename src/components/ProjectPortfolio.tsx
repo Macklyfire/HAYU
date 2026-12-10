@@ -465,7 +465,7 @@ export function ProjectPortfolio({
   const handleBackupAll = () => {
     if (!portfolio) return;
     downloadJson(buildFullBackup(portfolio), fullBackupFileName());
-    onNotify(`ब्याकअप डाउनलोड भयो: ${projects.length} योजना (Backup downloaded — ${projects.length} projects)`);
+    onNotify(`ब्याकअप डाउनलोड भयो: ${safeProjects.length} योजना (Backup downloaded — ${safeProjects.length} projects)`);
   };
 
   /** Download one project's complete state as a shareable .json file. */
@@ -584,7 +584,7 @@ export function ProjectPortfolio({
       <div className="pf-cards gov-kpis">
         <div className="pf-card gov-kpi">
           <span className="gov-kpi-label">{L("कुल दर्ता योजना संख्या", "Total Registered Projects")}</span>
-          <b className="gov-kpi-value">{projects.length}</b>
+          <b className="gov-kpi-value">{safeProjects.length}</b>
           <small className="gov-kpi-sub">{L("दर्ता भएका योजनाहरू", "Registered projects")}</small>
         </div>
         <div className="pf-card gov-kpi">
@@ -892,7 +892,7 @@ export function ProjectPortfolio({
               {!filtered.length && (
                 <tr>
                   <td colSpan={12} className="muted-cell">
-                    {projects.length
+                    {safeProjects.length
                       ? hasActiveFilters
                         ? L("मिल्ने योजना भेटिएन। फिल्टर परिवर्तन गर्नुहोस् वा हटाउनुहोस्।", "No projects match these filters — adjust or clear them.")
                         : L("मिल्ने योजना भेटिएन।", "No projects match this filter.")
