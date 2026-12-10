@@ -172,6 +172,20 @@ const englishToNepali: Array<[string, string]> = [
   ["जम्मा रकम (रु.)", "Total Amount (NRs.)"], ["आर्थिक वर्ष", "Fiscal Year"], ["तयार गर्ने", "Prepared By"],
   ["निर्माण व्यवसायी ओभरहेड", "Contractor overhead"], ["कुल जनशक्ति ज्याला खर्च", "Total labour cost"],
   ["एम.एस. पाना १४ गेज", "MS Sheet 14G"], ["एम.एस. पाइप ४० मि.मि.", "MS Pipe 40mm"], ["नट र बोल्ट ६ मि.मि.", "Nuts & Bolts 6mm"],
+  ["०. नापी खाता (Estimate Sheet)", "0. Estimate Sheet (नापी खाता)"], ["Estimate / Measurement Sheet (नापी खाता)", "Estimate / Measurement Sheet (नापी खाता)"],
+  ["Linked from Estimate Sheet", "नापी खाताबाट लिङ्क गरिएको"], ["Synced to BOQ", "BOQ मा सिङ्क गरिएको"], ["Manual in BOQ", "BOQ मा म्यानुअल"],
+  ["Sub-Description / Location", "उप-विवरण / स्थान"], ["Length (L)", "लम्बाइ (L)"], ["Breadth (B)", "चौडाइ (B)"], ["Height / Depth (H)", "उचाइ / गहिराइ (H)"],
+  ["Row Qty", "पङ्क्ति परिमाण"], ["Deduction", "कटौती"], ["Total Measured Qty", "कुल नापिएको परिमाण"],
+  ["Bar Dia (mm)", "बार डिया (मि.मि.)"], ["No. of Bars", "बार संख्या"], ["Cutting Length (m)", "काट्ने लम्बाइ (मि.)"],
+  ["Bar-bending helper (Rebar)", "बार-बेन्डिङ हेल्पर (रिबार)"], ["Add measurement row", "नापी पङ्क्ति थप्नुहोस्"], ["Add rebar row", "रिबार पङ्क्ति थप्नुहोस्"],
+  ["Abstract of Cost (AOC) — लागत सारांश", "लागत सारांश (AOC)"], ["Sub-Head No.", "उप-शीर्षक नं."], ["Description of Work Head", "कामको शीर्षक विवरण"],
+  ["% of Total Cost", "कुल लागतको %"], ["Total Civil / Direct Cost (A)", "कुल प्रत्यक्ष लागत (A)"],
+  ["Tools & Plants (T&P - 3% on Labour)", "औजार तथा प्लान्ट (T&P - ज्यालाको ३%)"], ["Contractor Overhead & Profit (15%)", "निर्माण व्यवसायी ओभरहेड तथा नाफा (१५%)"],
+  ["Value Added Tax (VAT - 13%)", "मूल्य अभिवृद्धि कर (VAT - १३%)"], ["GRAND TOTAL COST AS PER AOC (NRs.)", "AOC अनुसार कुल जम्मा लागत (रु.)"],
+  ["Amount in words (English)", "शब्दमा रकम (English)"], ["Amount in words (Nepali)", "शब्दमा रकम (नेपाली)"],
+  ["Detailed Measurement Sheet (नापी खाता)", "विस्तृत नापी खाता"], ["Earthwork & Site Clearance", "माटो खन्ने तथा साइट सफाइ"],
+  ["Stone / Brick Masonry & Soling", "ढुङ्गा / इँटा गाह्रो तथा सोलिङ"], ["Plain & Reinforced Concrete (PCC / RCC / Rebar / Formwork)", "सादा तथा आर.सी.सी. कंक्रिट (PCC / RCC / रिबार / फर्मवर्क)"],
+  ["Finishing, Wood, Metal, Electrical & Sanitary", "फिनिसिङ, काठ, मेटल, विद्युत तथा सरसफाइ"], ["Road Sub-base, Base, Gabion & Culverts", "सडक सब-बेस, बेस, ग्याबियन तथा कल्भर्ट"],
 ];
 
 const extraEnglish: Record<string,string> = {

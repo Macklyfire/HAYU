@@ -1,0 +1,146 @@
+import { FileSpreadsheet } from "lucide-react";
+import { type AocSettings, type AocTotals, AOC_HEADS } from "@/lib/estimate";
+import { formatNum, formatMoney, type Precision } from "@/lib/format";
+
+type Props = {
+  lines: Array<{ head: (typeof AOC_HEADS)[number]; amount: number; pct: number }>;
+  totals: AocTotals;
+  aoc: AocSettings;
+  onChange: (patch: Partial<AocSettings>) => void;
+  vatMode: "selective" | "full";
+  amountWordsEn: string;
+  amountWordsNe: string;
+  precision: Precision;
+};
+
+const num = (v: string): number => {
+  const n = Number(String(v).replace(/,/g, ""));
+  return Number.isFinite(n) ? n : 0;
+};
+
+export default function AbstractOfCost({
+  lines,
+  totals,
+  aoc,
+  onChange,
+  vatMode,
+  amountWordsEn,
+  amountWordsNe,
+  precision,
+}: Props) {
+  const money = (n: number) => formatMoney(n, precision);
+  const pct = (n: number) => `${formatNum(n, 2)}%`;
+
+  return (
+    <div className="report-section print-section aoc-section">
+      <div className="report-title">
+        <div>
+          <span className="report-letter print:hidden">AOC</span>
+          <div>
+            <h3>Abstract of Cost (AOC) — लागत सारांश</h3>
+            <p className="print:hidden">BOQ grouped by work head with statutory additions</p>
+          </div>
+        </div>
+        <span className="row-count print:hidden"><FileSpreadsheet size={13} /> AOC</span>
+      </div>
+
+      <div className="table-wrap">
+        <table className="report-table aoc-table">
+          <thead>
+            <tr>
+              <th>Sub-Head No.</th>
+              <th>Description of Work Head</th>
+              <th className="num">Amount (NRs.)</th>
+              <th className="num">% of Total Cost</th>
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((l) => (
+              <tr key={l.head.id}>
+                <td>{l.head.no}</td>
+                <td>
+                  {l.head.titleEn}
+                  <small className="aoc-head-ne"> · {l.head.titleNe}</small>
+                </td>
+                <td className="num">{money(l.amount)}</td>
+                <td className="num">{pct(l.pct)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="aoc-summary">
+        <div className="aoc-line aoc-total-line">
+          <span>Total Civil / Direct Cost (A)</span>
+          <b>NRs. {money(totals.direct)}</b>
+        </div>
+        <div className="aoc-line">
+          <span>Tools &amp; Plants (T&amp;P — 3% on Labour)</span>
+          <b>NRs. {money(totals.tp)}</b>
+        </div>
+        <div className="aoc-line">
+          <span>Contractor Overhead &amp; Profit (15%)</span>
+          <b>NRs. {money(totals.overhead)}</b>
+        </div>
+        <div className="aoc-line">
+          <span>
+            Physical Contingency (
+            <input
+              className="aoc-inline-input print:hidden"
+              type="number"
+              min="0"
+              step="any"
+              value={aoc.contingencyPct}
+              onChange={(e) => onChange({ contingencyPct: num(e.target.value) })}
+              aria-label="Physical contingency percent"
+            />
+            <span className="aoc-inline-print">{formatNum(aoc.contingencyPct, 2)}%</span>
+            )
+          </span>
+          <b>NRs. {money(totals.contingency)}</b>
+        </div>
+        <div className="aoc-line">
+          <span>
+            Provisional Sum (PS)
+            <input
+              className="aoc-ps-note print:hidden"
+              value={aoc.provisionalNote}
+              placeholder="Insurance / Lab Test / Signboard…"
+              onChange={(e) => onChange({ provisionalNote: e.target.value })}
+              aria-label="Provisional sum note"
+            />
+            <span className="aoc-inline-print">{aoc.provisionalNote ? ` — ${aoc.provisionalNote}` : ""}</span>
+          </span>
+          <span className="aoc-ps-amount">
+            <span className="print:hidden">NRs. </span>
+            <input
+              className="aoc-inline-input aoc-ps-input print:hidden"
+              type="number"
+              min="0"
+              step="any"
+              value={aoc.provisionalSum}
+              onChange={(e) => onChange({ provisionalSum: num(e.target.value) })}
+              aria-label="Provisional sum amount"
+            />
+            <b className="aoc-inline-print">{money(aoc.provisionalSum)}</b>
+          </span>
+        </div>
+        <div className="aoc-line">
+          <span>
+            Value Added Tax (VAT — 13%{vatMode === "full" ? ", Full Contract" : ", Selective"})
+          </span>
+          <b>NRs. {money(totals.vat)}</b>
+        </div>
+        <div className="aoc-grand">
+          <span>GRAND TOTAL COST AS PER AOC (NRs.)</span>
+          <b>NRs. {money(totals.grand)}</b>
+        </div>
+        <div className="aoc-words">
+          <div><span>Amount in words (English)</span><b>{amountWordsEn}</b></div>
+          <div><span>शब्दमा रकम (नेपाली)</span><b>{amountWordsNe}</b></div>
+        </div>
+      </div>
+    </div>
+  );
+}
