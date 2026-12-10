@@ -282,9 +282,9 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
     For every other module (IPC, Completion, Contract BOQ, Dashboard, BOQ,
     Resources) it stays hidden so its signature block can never leak into
     those documents and no blank trailing pages are produced. */
- body[data-print-tab="aoc"] #printable-estimate-report{display:block!important;visibility:visible!important;position:static!important;width:100%!important;margin:0!important;padding:0!important;background:#fff!important;color:#000!important}
- body[data-print-tab="aoc"] .report-screen-hidden{display:block!important}
- body:not([data-print-tab="aoc"]) #printable-estimate-report{display:none!important}
+ body[data-print-tab="summary"] #printable-estimate-report{display:block!important;visibility:visible!important;position:static!important;width:100%!important;margin:0!important;padding:0!important;background:#fff!important;color:#000!important}
+ body[data-print-tab="summary"] .report-screen-hidden{display:block!important}
+ body:not([data-print-tab="summary"]) #printable-estimate-report{display:none!important}
  .sheet-panel,.rates-panel,.norms-manager{display:none!important}
  .topbar,.hero,.tabs,.app-footer,.modal-backdrop,.toast-notice,.metric-row{display:none!important}
  #printable-estimate-report .report-table th,#printable-estimate-report .report-table td{border:1px solid #cbd5e1!important;color:#000!important}

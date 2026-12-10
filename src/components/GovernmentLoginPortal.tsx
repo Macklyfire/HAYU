@@ -14,7 +14,8 @@ import {
   UserRound,
 } from "lucide-react";
 import { LanguageToggle } from "@/components/LanguageToggle";
-import SecurityCaptcha, { CAPTCHA_ERROR_MESSAGE, isCaptchaValid } from "@/components/SecurityCaptcha";
+import SecurityCaptcha, { CAPTCHA_ERROR_MESSAGE, CAPTCHA_EXPIRED_MESSAGE, isCaptchaValid } from "@/components/SecurityCaptcha";
+import TurnstileCaptcha, { isTurnstileEnabled, TURNSTILE_ERROR_MESSAGE } from "@/components/TurnstileCaptcha";
 import type { Language } from "@/lib/translations";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import { useState, type Dispatch, type SetStateAction } from "react";
