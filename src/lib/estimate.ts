@@ -31,6 +31,144 @@ export type MeasureRow = {
   cutLength?: number;
 };
 
+/* ------------------------------------------------------------------ */
+/* Road Cross-Section (Average End Area Method)                        */
+/* ------------------------------------------------------------------ */
+
+/** One chainage station of a road cross-section calculation. */
+export type CrossSectionRow = {
+  id: string;
+  /** Chainage in metres (e.g. 0, 20, 40 …). Displayed as 0+000 style. */
+  chainage: number;
+  /** Cutting area at this station (Sqm). */
+  cutArea: number;
+  /** Filling area at this station (Sqm). */
+  fillArea: number;
+  /** Interval length to the previous station (m). Auto = chainage − prev chainage; editable override. */
+  interval?: number;
+  /** Raw expressions typed into the area cells (e.g. "=0.5*(2.4+1.2)*1.5"). */
+  cutExpr?: string;
+  fillExpr?: string;
+};
+
+/** Per-BOQ-item cross-section data (road items only). */
+export type CrossSectionData = {
+  rows: CrossSectionRow[];
+  /** Which volume feeds the BOQ quantity: "cut" | "fill". */
+  linkTo: "cut" | "fill";
+};
+
+export type CrossSectionComputedRow = {
+  row: CrossSectionRow;
+  interval: number;
+  meanCut: number;
+  cutVol: number;
+  meanFill: number;
+  fillVol: number;
+};
+
+/** Format a chainage in metres as 0+000 style (e.g. 20 → "0+020", 1234.5 → "1+234.5"). */
+export const formatChainage = (m: number): string => {
+  const v = Number.isFinite(m) ? m : 0;
+  const km = Math.floor(Math.abs(v) / 1000);
+  const rem = Math.abs(v) - km * 1000;
+  const remStr = Number.isInteger(rem) ? String(rem).padStart(3, "0") : rem.toFixed(1).padStart(5, "0");
+  return `${v < 0 ? "-" : ""}${km}+${remStr}`;
+};
+
+/** Parse a chainage typed as "0+020", "1+234.5" or plain metres "20". Returns NaN when invalid. */
+export const parseChainage = (raw: string): number => {
+  const s = String(raw ?? "").trim().replace(/,/g, "");
+  if (!s) return NaN;
+  const m = s.match(/^(\d+)\s*\+\s*(\d+(?:\.\d+)?)$/);
+  if (m) return Number(m[1]) * 1000 + Number(m[2]);
+  const n = Number(s);
+  return Number.isFinite(n) ? n : NaN;
+};
+
+/**
+ * Compute interval / mean areas / volumes for every station using the
+ * Average End Area method. First row: interval 0, means 0, volumes 0.
+ * Interval = row.interval override when set, else chainage − prev chainage.
+ */
+export const computeCrossSection = (rows: CrossSectionRow[] | undefined): CrossSectionComputedRow[] => {
+  const list = rows || [];
+  return list.map((row, i) => {
+    if (i === 0) return { row, interval: 0, meanCut: 0, cutVol: 0, meanFill: 0, fillVol: 0 };
+    const prev = list[i - 1];
+    const auto = (Number(row.chainage) || 0) - (Number(prev.chainage) || 0);
+    const interval = row.interval !== undefined && row.interval !== null && Number.isFinite(Number(row.interval)) ? Number(row.interval) : auto;
+    const meanCut = ((Number(prev.cutArea) || 0) + (Number(row.cutArea) || 0)) / 2;
+    const meanFill = ((Number(prev.fillArea) || 0) + (Number(row.fillArea) || 0)) / 2;
+    return { row, interval, meanCut, cutVol: meanCut * interval, meanFill, fillVol: meanFill * interval };
+  });
+};
+
+/** Total cutting / filling volumes (Cum) for a cross-section. */
+export const crossSectionTotals = (rows: CrossSectionRow[] | undefined): { cut: number; fill: number } => {
+  const computed = computeCrossSection(rows);
+  return {
+    cut: computed.reduce((s, c) => s + c.cutVol, 0),
+    fill: computed.reduce((s, c) => s + c.fillVol, 0),
+  };
+};
+
+/** The volume (Cum) that should feed the BOQ quantity for a cross-section block. */
+export const crossSectionLinkedQty = (data: CrossSectionData | undefined): number => {
+  if (!data || !data.rows?.length) return 0;
+  const t = crossSectionTotals(data.rows);
+  return data.linkTo === "fill" ? t.fill : t.cut;
+};
+
+/** True when a cross-section has at least one non-zero volume. */
+export const hasCrossSection = (data: CrossSectionData | undefined): boolean => {
+  if (!data || !data.rows?.length) return false;
+  const t = crossSectionTotals(data.rows);
+  return t.cut !== 0 || t.fill !== 0;
+};
+
+/** Generate chainage stations from start to end at a fixed interval (inclusive). */
+export const generateChainages = (start: number, end: number, interval: number): number[] => {
+  const step = Number.isFinite(interval) && interval > 0 ? interval : 20;
+  const out: number[] = [];
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return out;
+  const dir = end >= start ? 1 : -1;
+  let v = start;
+  let guard = 0;
+  while (guard++ < 10000) {
+    out.push(Math.round(v * 1000) / 1000);
+    if (dir > 0 ? v >= end : v <= end) break;
+    v += step * dir;
+    if (dir > 0 ? v > end + 1e-9 : v < end - 1e-9) {
+      out.push(end);
+      break;
+    }
+  }
+  return out;
+};
+
+export type PastedCrossSectionRow = { chainage: number; cutArea: number; fillArea: number };
+
+/**
+ * Parse tab-separated text copied from Excel / Google Sheets.
+ * Expected columns: Chainage | Cutting Area | Filling Area (header row tolerated).
+ */
+export const parsePastedCrossSections = (text: string): PastedCrossSectionRow[] => {
+  const lines = String(text ?? "").split(/\r?\n/).filter((l) => l.trim() !== "");
+  const out: PastedCrossSectionRow[] = [];
+  for (const line of lines) {
+    const cells = line.includes("\t") ? line.split("\t") : line.split(/[,;]/);
+    const trimmed = cells.map((c) => String(c ?? "").trim());
+    const joined = trimmed.join(" ").toLowerCase();
+    if (/chainage/.test(joined) && /(cut|fill)/.test(joined)) continue;
+    const [chRaw = "", cutRaw = "", fillRaw = ""] = trimmed;
+    const chainage = parseChainage(chRaw);
+    if (!Number.isFinite(chainage)) continue;
+    out.push({ chainage, cutArea: parseCellNumber(cutRaw), fillArea: parseCellNumber(fillRaw) });
+  }
+  return out;
+};
+
 export type AocSettings = {
   /** Physical contingency percentage (editable, default 0). */
   contingencyPct: number;

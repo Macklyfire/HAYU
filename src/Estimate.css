@@ -107,6 +107,35 @@
 .xl-grid .row-deduction td{background:#fff7ed}
 .xl-grid .row-deduction .xl-cell{background:transparent}
 
+/* --- Road Cross-Section (Average End Area) --- */
+.cs-mode-toggle{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;background:#fff7ed;border-bottom:1px solid #fed7aa}
+.cs-mode-label{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.03em;color:#9a3412;text-transform:uppercase}
+.cs-mode-btns{display:inline-flex;gap:6px;flex-wrap:wrap}
+.cs-mode-btn{height:32px;border:1px solid #fdba74;background:#fff;color:#7c2d12;border-radius:999px;padding:0 14px;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s}
+.cs-mode-btn:hover{border-color:#ea580c;color:#9a3412}
+.cs-mode-btn.active{background:#ea580c;border-color:#ea580c;color:#fff;box-shadow:0 2px 8px rgba(234,88,12,.35)}
+.cs-wrap{display:flex;flex-direction:column}
+.cs-toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;padding:12px 14px;background:#fffbeb;border-bottom:1px solid #fde68a}
+.cs-generator{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px}
+.cs-gen-title{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.03em;color:#92400e;text-transform:uppercase;padding-bottom:8px}
+.cs-generator label{display:flex;flex-direction:column;gap:3px;font-size:10px;font-weight:700;color:#92400e;letter-spacing:.03em}
+.cs-generator input{height:32px;width:104px;border:1px solid #fcd34d;border-radius:6px;padding:0 8px;background:#fff;color:#1e3445;font-size:12px;outline:none;font-variant-numeric:tabular-nums}
+.cs-generator input:focus{border-color:#d97706;box-shadow:0 0 0 3px #fef3c7}
+.cs-link-selector{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.cs-link-selector label{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;color:#92400e}
+.cs-link-selector select{height:32px;border:1px solid #fcd34d;border-radius:6px;padding:0 8px;background:#fff;color:#1e3445;font-size:12px;font-weight:600;outline:none;cursor:pointer}
+.cs-link-selector select:focus{border-color:#d97706;box-shadow:0 0 0 3px #fef3c7}
+.cs-hint{font-size:10px;color:#b45309;font-weight:600}
+.cs-table{min-width:980px}
+.cs-table thead th{background:#fff7ed;color:#7c2d12}
+.cs-computed{padding:6px 10px!important;font-variant-numeric:tabular-nums;color:#475569;background:#f8fafc}
+.cs-auto-cell{display:block;padding:6px 10px;text-align:right;color:#94a3b8;font-variant-numeric:tabular-nums}
+.cs-table tfoot td{background:#fff7ed}
+@media(max-width:760px){
+  .cs-link-selector{align-items:flex-start}
+  .cs-generator input{width:88px}
+}
+
 /* --- Print: measurement sheet + AOC --- */
 @media print{
   .estimate-panel{display:none!important}

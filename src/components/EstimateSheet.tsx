@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Plus, Trash2, ChevronDown, ChevronRight, Ruler, Link2, Search, ClipboardPaste, Keyboard } from "lucide-react";
+import { Plus, Trash2, ChevronDown, ChevronRight, Ruler, Link2, Search, ClipboardPaste, Keyboard, Route, Wand2 } from "lucide-react";
 import {
   type MeasureRow,
   REBAR_DIAS,
@@ -15,6 +15,17 @@ import {
   formatCellValue,
   parsePastedMeasurements,
   type PastedMeasureRow,
+  type CrossSectionData,
+  type CrossSectionRow,
+  computeCrossSection,
+  crossSectionTotals,
+  crossSectionLinkedQty,
+  hasCrossSection,
+  formatChainage,
+  parseChainage,
+  generateChainages,
+  parsePastedCrossSections,
+  type PastedCrossSectionRow,
 } from "@/lib/estimate";
 import { formatNum, type Precision } from "@/lib/format";
 
@@ -26,6 +37,8 @@ export type EstimateItem = {
   unit: string;
   quantity: number;
   measurements: MeasureRow[];
+  /** Road cross-section (Average End Area) data — road items only. */
+  crossSection?: CrossSectionData;
 };
 
 type NormOption = { id: string; desc: string; unit: string; sheet: 1 | 2 };
@@ -43,6 +56,9 @@ type Props = {
   onToggleRebar: (sheet: 1 | 2, rowId: string, mId: string, on: boolean) => void;
   onPasteRows?: (sheet: 1 | 2, rowId: string, rows: PastedMeasureRow[]) => void;
   onGoBoq: (sheet: 1 | 2) => void;
+  /** Road cross-section handlers (optional — event bridge used when absent). */
+  onCrossSectionChange?: (sheet: 1 | 2, rowId: string, data: CrossSectionData) => void;
+  onCrossSectionPaste?: (sheet: 1 | 2, rowId: string, rows: PastedCrossSectionRow[]) => void;
 };
 
 /** Grid columns in keyboard-navigation order. */
@@ -67,6 +83,8 @@ export default function EstimateSheet({
   onToggleRebar,
   onPasteRows,
   onGoBoq,
+  onCrossSectionChange,
+  onCrossSectionPaste,
 }: Props) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [pickSheet, setPickSheet] = useState<1 | 2>(1);
@@ -77,7 +95,91 @@ export default function EstimateSheet({
   const [draft, setDraft] = useState<Record<string, string>>({});
   /** Last pasted block info, shown as a small toast inside the panel. */
   const [pasteMsg, setPasteMsg] = useState("");
+  /** Per-item measurement mode: "standard" (No×L×B×H) or "cross" (Road Cross-Section). */
+  const [mode, setMode] = useState<Record<string, "standard" | "cross">>({});
+  /** Quick chainage generator inputs, keyed by BOQ rowId. */
+  const [gen, setGen] = useState<Record<string, { start: string; end: string; interval: string }>>({});
   const gridRef = useRef<HTMLDivElement>(null);
+
+  const itemMode = (item: EstimateItem): "standard" | "cross" => {
+    const m = mode[item.rowId];
+    if (m) return m;
+    // Default: items that already carry cross-section data open in cross mode.
+    return item.crossSection && item.crossSection.rows.length ? "cross" : "standard";
+  };
+
+  /** Apply a cross-section change (prop callback, or event bridge to Index.tsx). */
+  const applyCrossSection = (item: EstimateItem, data: CrossSectionData) => {
+    if (onCrossSectionChange) {
+      onCrossSectionChange(item.sheet, item.rowId, data);
+    } else {
+      window.dispatchEvent(
+        new CustomEvent("estimate-cross-section-change", {
+          detail: { sheet: item.sheet, rowId: item.rowId, data },
+        }),
+      );
+    }
+  };
+
+  const updateCrossRow = (item: EstimateItem, csId: string, patch: Partial<CrossSectionRow>) => {
+    const cs = item.crossSection || { rows: [], linkTo: "cut" as const };
+    applyCrossSection(item, { ...cs, rows: cs.rows.map((r) => (r.id === csId ? { ...r, ...patch } : r)) });
+  };
+
+  const addCrossRow = (item: EstimateItem) => {
+    const cs = item.crossSection || { rows: [], linkTo: "cut" as const };
+    const last = cs.rows[cs.rows.length - 1];
+    const nextChainage = last ? (Number(last.chainage) || 0) + 20 : 0;
+    const row: CrossSectionRow = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, chainage: nextChainage, cutArea: 0, fillArea: 0 };
+    applyCrossSection(item, { ...cs, rows: [...cs.rows, row] });
+  };
+
+  const deleteCrossRow = (item: EstimateItem, csId: string) => {
+    const cs = item.crossSection || { rows: [], linkTo: "cut" as const };
+    applyCrossSection(item, { ...cs, rows: cs.rows.filter((r) => r.id !== csId) });
+  };
+
+  const generateForItem = (item: EstimateItem) => {
+    const g = gen[item.rowId] || { start: "0", end: "100", interval: "20" };
+    const start = parseChainage(g.start);
+    const end = parseChainage(g.end);
+    const step = parseCellNumber(g.interval) || 20;
+    if (!Number.isFinite(start) || !Number.isFinite(end)) {
+      setPasteMsg("Chainage generator: enter valid Start / End chainages (e.g. 0+000 → 0+100).");
+      window.setTimeout(() => setPasteMsg(""), 3200);
+      return;
+    }
+    const chainages = generateChainages(start, end, step);
+    const cs = item.crossSection || { rows: [], linkTo: "cut" as const };
+    const existing = new Map(cs.rows.map((r) => [Number(r.chainage), r]));
+    const rows: CrossSectionRow[] = chainages.map((ch) => {
+      const prev = existing.get(ch);
+      return prev ? { ...prev } : { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${ch}`, chainage: ch, cutArea: 0, fillArea: 0 };
+    });
+    applyCrossSection(item, { ...cs, rows });
+    setPasteMsg(`Generated ${rows.length} chainages (${formatChainage(start)} → ${formatChainage(end)} @ ${step} m) — ${rows.length} स्टेशन बनाइयो`);
+    window.setTimeout(() => setPasteMsg(""), 3200);
+  };
+
+  /** Ctrl+V inside a cross-section table: Chainage | Cutting Area | Filling Area. */
+  const handleCrossPaste = (e: React.ClipboardEvent, item: EstimateItem) => {
+    const text = e.clipboardData?.getData("text") || "";
+    if (!text.includes("\t") && !text.includes("\n")) return;
+    const parsed = parsePastedCrossSections(text);
+    if (!parsed.length) return;
+    e.preventDefault();
+    if (onCrossSectionPaste) {
+      onCrossSectionPaste(item.sheet, item.rowId, parsed);
+    } else {
+      window.dispatchEvent(
+        new CustomEvent("estimate-cross-section-paste", {
+          detail: { sheet: item.sheet, rowId: item.rowId, rows: parsed },
+        }),
+      );
+    }
+    setPasteMsg(`Pasted ${parsed.length} chainage rows from Excel — Excel बाट ${parsed.length} स्टेशन टाँसियो`);
+    window.setTimeout(() => setPasteMsg(""), 3200);
+  };
 
   const fmt = (n: number) => formatNum(n, precision);
   const toggle = (id: string) => setOpen((o) => ({ ...o, [id]: !(o[id] ?? true) }));
@@ -142,6 +244,8 @@ export default function EstimateSheet({
 
   /** Ctrl+V: paste tab-separated rows copied from Excel / Google Sheets. */
   const handlePaste = (e: React.ClipboardEvent, item: EstimateItem) => {
+    // In Road Cross-Section mode the chainage table handles paste itself.
+    if (item.sheet === 2 && itemMode(item) === "cross") return;
     const text = e.clipboardData?.getData("text") || "";
     if (!text.includes("\t") && !text.includes("\n")) return;
     const parsed = parsePastedMeasurements(text);
@@ -212,6 +316,84 @@ export default function EstimateSheet({
     );
   };
 
+  /** Editable cell inside the Road Cross-Section chainage table (chainage / areas / interval). */
+  const crossCell = (
+    item: EstimateItem,
+    r: CrossSectionRow,
+    field: "chainage" | "cutArea" | "fillArea" | "interval",
+    opts?: { placeholder?: string; title?: string },
+  ) => {
+    const key = `cs:${item.rowId}:${r.id}:${field}`;
+    const isEditing = editing === key;
+    const expr = field === "cutArea" ? r.cutExpr : field === "fillArea" ? r.fillExpr : undefined;
+    const rawValue =
+      field === "chainage"
+        ? formatChainage(Number(r.chainage) || 0)
+        : field === "interval"
+          ? r.interval !== undefined && r.interval !== null
+            ? formatCellValue(Number(r.interval) || 0)
+            : ""
+          : formatCellValue(Number(r[field]) || 0);
+    const value = isEditing ? (draft[key] ?? (expr || rawValue)) : rawValue;
+    const commit = (raw: string) => {
+      const trimmed = raw.trim();
+      if (field === "chainage") {
+        const ch = parseChainage(trimmed);
+        if (Number.isFinite(ch)) updateCrossRow(item, r.id, { chainage: ch });
+        return;
+      }
+      if (field === "interval") {
+        if (!trimmed) {
+          updateCrossRow(item, r.id, { interval: undefined });
+          return;
+        }
+        updateCrossRow(item, r.id, { interval: parseCellNumber(trimmed) });
+        return;
+      }
+      const exprKey = field === "cutArea" ? "cutExpr" : "fillExpr";
+      if (isExpression(trimmed)) {
+        const ev = evalExpression(trimmed);
+        if (ev !== null) {
+          updateCrossRow(item, r.id, { [field]: ev, [exprKey]: trimmed } as Partial<CrossSectionRow>);
+          return;
+        }
+      }
+      updateCrossRow(item, r.id, { [field]: parseCellNumber(trimmed), [exprKey]: undefined } as Partial<CrossSectionRow>);
+    };
+    return (
+      <input
+        className="measure-input measure-num xl-cell"
+        value={value}
+        placeholder={opts?.placeholder}
+        title={opts?.title || (expr ? `${expr} = ${formatCellValue(Number(r[field]) || 0)}` : "Type a number or expression, e.g. =0.5*(2.4+1.2)*1.5")}
+        onFocus={() => { setEditing(key); setDraft((d) => ({ ...d, [key]: expr || rawValue })); }}
+        onBlur={(e) => {
+          setEditing(null);
+          setDraft((d) => { const next = { ...d }; delete next[key]; return next; });
+          commit(e.target.value);
+        }}
+        onChange={(e) => {
+          const raw = e.target.value;
+          setDraft((d) => ({ ...d, [key]: raw }));
+          if (field === "chainage" || field === "interval") return;
+          const exprKey = field === "cutArea" ? "cutExpr" : "fillExpr";
+          if (isExpression(raw)) {
+            const ev = evalExpression(raw);
+            if (ev !== null) updateCrossRow(item, r.id, { [field]: ev, [exprKey]: raw.trim() } as Partial<CrossSectionRow>);
+          } else {
+            updateCrossRow(item, r.id, { [field]: parseCellNumber(raw), [exprKey]: undefined } as Partial<CrossSectionRow>);
+          }
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            (e.target as HTMLInputElement).blur();
+          }
+        }}
+      />
+    );
+  };
+
   return (
     <div className="sheet-panel estimate-panel" ref={gridRef}>
       <div className="panel-heading">
@@ -234,6 +416,7 @@ export default function EstimateSheet({
         <span><Keyboard size={13} /> Enter ↓ · Tab → · Shift+Tab ← · ↑ ↓ arrows move between cells</span>
         <span><ClipboardPaste size={13} /> Ctrl+V paste from Excel (Description | No | L | B | H)</span>
         <span>Expressions: <code>=2*4.5+0.6</code> → <b>9.6</b> · hover a cell to see its formula</span>
+        <span><Route size={13} /> Road items: switch to <b>Road Cross-Section</b> for chainage-wise earthwork (Average End Area)</span>
       </div>
       {pasteMsg && <div className="xl-paste-toast print:hidden">{pasteMsg}</div>}
 
@@ -280,6 +463,13 @@ export default function EstimateSheet({
         const total = measuredTotal(item.measurements);
         const linked = hasMeasurements(item.measurements);
         const rebarItem = isRebarNorm(item.normDesc);
+        const isRoad = item.sheet === 2;
+        const csMode = isRoad && itemMode(item) === "cross";
+        const csTotals = crossSectionTotals(item.crossSection?.rows);
+        const csLinkedQty = crossSectionLinkedQty(item.crossSection);
+        const csLinked = hasCrossSection(item.crossSection);
+        const displayTotal = csMode ? csLinkedQty : total;
+        const displayLinked = csMode ? csLinked : linked;
         return (
           <div className="estimate-block xl-block" key={item.rowId} onPaste={(e) => handlePaste(e, item)}>
             <div className="estimate-block-head">
@@ -299,12 +489,12 @@ export default function EstimateSheet({
                 </div>
                 <span className="estimate-desc-print">{item.normDesc || "— Select a norm —"}</span>
                 <span className={`category ${item.sheet === 1 ? "building" : "road"}`}>{item.sheet === 1 ? "Building" : "Road"}</span>
-                {linked && <span className="linked-badge"><Link2 size={11} /> Linked from Estimate Sheet</span>}
+                {displayLinked && <span className="linked-badge"><Link2 size={11} /> Linked from Estimate Sheet</span>}
               </div>
               <div className="estimate-block-meta">
                 <span className="estimate-unit">{item.unit || "—"}</span>
                 <span className="estimate-total">
-                  Total Measured Qty: <b>{fmt(total)}</b> {item.unit}
+                  {csMode ? "Cross-Section Volume: " : "Total Measured Qty: "}<b>{fmt(displayTotal)}</b> {item.unit}
                 </span>
                 <button type="button" className="icon-btn delete print:hidden" title="Remove item from BOQ" onClick={() => onRemoveItem(item.sheet, item.rowId)}>
                   <Trash2 size={15} />
@@ -312,7 +502,159 @@ export default function EstimateSheet({
               </div>
             </div>
 
-            {isOpen && (
+            {isOpen && isRoad && (
+              <div className="cs-mode-toggle print:hidden">
+                <span className="cs-mode-label"><Route size={13} /> Measurement mode:</span>
+                <div className="cs-mode-btns" role="tablist" aria-label="Measurement mode">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={!csMode}
+                    className={`cs-mode-btn ${!csMode ? "active" : ""}`}
+                    onClick={() => setMode((m) => ({ ...m, [item.rowId]: "standard" }))}
+                  >
+                    Standard (No × L × B × H)
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={csMode}
+                    className={`cs-mode-btn ${csMode ? "active" : ""}`}
+                    onClick={() => setMode((m) => ({ ...m, [item.rowId]: "cross" }))}
+                  >
+                    Road Cross-Section (Chainage & Area)
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {isOpen && csMode && (
+              <div className="cs-wrap" onPaste={(e) => handleCrossPaste(e, item)}>
+                <div className="cs-toolbar print:hidden">
+                  <div className="cs-generator">
+                    <span className="cs-gen-title"><Wand2 size={13} /> Generate Chainages</span>
+                    <label>
+                      <span>Start Chainage</span>
+                      <input
+                        value={(gen[item.rowId] || { start: "0", end: "100", interval: "20" }).start}
+                        placeholder="0+000"
+                        onChange={(e) => setGen((g) => ({ ...g, [item.rowId]: { ...(g[item.rowId] || { start: "0", end: "100", interval: "20" }), start: e.target.value } }))}
+                      />
+                    </label>
+                    <label>
+                      <span>End Chainage</span>
+                      <input
+                        value={(gen[item.rowId] || { start: "0", end: "100", interval: "20" }).end}
+                        placeholder="0+100"
+                        onChange={(e) => setGen((g) => ({ ...g, [item.rowId]: { ...(g[item.rowId] || { start: "0", end: "100", interval: "20" }), end: e.target.value } }))}
+                      />
+                    </label>
+                    <label>
+                      <span>Interval (m)</span>
+                      <input
+                        value={(gen[item.rowId] || { start: "0", end: "100", interval: "20" }).interval}
+                        placeholder="20"
+                        onChange={(e) => setGen((g) => ({ ...g, [item.rowId]: { ...(g[item.rowId] || { start: "0", end: "100", interval: "20" }), interval: e.target.value } }))}
+                      />
+                    </label>
+                    <button type="button" className="btn btn-outline" onClick={() => generateForItem(item)}>
+                      <Wand2 size={14} /> Generate
+                    </button>
+                  </div>
+                  <div className="cs-link-selector">
+                    <label>
+                      <span>Sync to BOQ quantity:</span>
+                      <select
+                        value={item.crossSection?.linkTo || "cut"}
+                        onChange={(e) => applyCrossSection(item, { rows: item.crossSection?.rows || [], linkTo: e.target.value as "cut" | "fill" })}
+                      >
+                        <option value="cut">Cutting Volume (Cum)</option>
+                        <option value="fill">Filling Volume (Cum)</option>
+                      </select>
+                    </label>
+                    <span className="cs-hint">Ctrl+V paste from Excel: Chainage | Cutting Area | Filling Area</span>
+                  </div>
+                </div>
+
+                <div className="estimate-rows-wrap xl-wrap">
+                  <table className="report-table estimate-table xl-grid cs-table">
+                    <thead>
+                      <tr>
+                        <th className="xl-sn">S.N.</th>
+                        <th className="num">Chainage (m)</th>
+                        <th className="num">Cutting Area A1/A2 (Sqm)</th>
+                        <th className="num">Filling Area A1/A2 (Sqm)</th>
+                        <th className="num">Interval Length L (m)</th>
+                        <th className="num">Mean Cutting Area (Sqm)</th>
+                        <th className="num">Cutting Volume (Cum)</th>
+                        <th className="num">Mean Filling Area (Sqm)</th>
+                        <th className="num">Filling Volume (Cum)</th>
+                        <th className="print:hidden">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {computeCrossSection(item.crossSection?.rows).map((c, rowIdx) => (
+                        <tr key={c.row.id}>
+                          <td className="xl-sn-cell">{rowIdx + 1}</td>
+                          <td className="num">{crossCell(item, c.row, "chainage", { placeholder: "0+000", title: "Chainage — type 0+020 or plain metres (20)" })}</td>
+                          <td className="num">{crossCell(item, c.row, "cutArea", { placeholder: "0.00" })}</td>
+                          <td className="num">{crossCell(item, c.row, "fillArea", { placeholder: "0.00" })}</td>
+                          <td className="num">
+                            {rowIdx === 0 ? (
+                              <span className="cs-auto-cell">—</span>
+                            ) : (
+                              crossCell(item, c.row, "interval", { placeholder: fmt(c.interval), title: `Auto: ${formatChainage(Number(c.row.chainage) || 0)} − ${formatChainage(Number(item.crossSection?.rows[rowIdx - 1]?.chainage) || 0)} = ${fmt(c.interval)} m — type to override, clear to auto` })
+                            )}
+                          </td>
+                          <td className="num cs-computed">{fmt(c.meanCut)}</td>
+                          <td className="num strong cs-computed">{fmt(c.cutVol)}</td>
+                          <td className="num cs-computed">{fmt(c.meanFill)}</td>
+                          <td className="num strong cs-computed">{fmt(c.fillVol)}</td>
+                          <td className="print:hidden">
+                            <button type="button" className="icon-btn delete" title="Delete chainage row" onClick={() => deleteCrossRow(item, c.row.id)}>
+                              <Trash2 size={14} />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                      {!(item.crossSection?.rows?.length) && (
+                        <tr>
+                          <td colSpan={10} className="muted-cell">
+                            No chainages yet — use <b>Generate Chainages</b> above, add a row, or paste <b>Chainage | Cutting Area | Filling Area</b> from Excel with Ctrl+V.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                    <tfoot>
+                      <tr>
+                        <td colSpan={6}>Total Cutting Volume (Cum)</td>
+                        <td className="num strong">{fmt(csTotals.cut)}</td>
+                        <td colSpan={3} className="print:hidden">
+                          {(item.crossSection?.linkTo || "cut") === "cut" ? <span className="linked-badge"><Link2 size={11} /> Synced to BOQ</span> : <span className="muted-cell">Not linked</span>}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td colSpan={6}>Total Filling Volume (Cum)</td>
+                        <td className="num strong">{fmt(csTotals.fill)}</td>
+                        <td colSpan={3} className="print:hidden">
+                          {(item.crossSection?.linkTo || "cut") === "fill" ? <span className="linked-badge"><Link2 size={11} /> Synced to BOQ</span> : <span className="muted-cell">Not linked</span>}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+                <div className="estimate-row-actions print:hidden">
+                  <button type="button" className="btn btn-outline" onClick={() => addCrossRow(item)}>
+                    <Plus size={14} /> Add chainage row
+                  </button>
+                  <button type="button" className="text-action" onClick={() => onGoBoq(item.sheet)}>
+                    Open in BOQ <ChevronRight size={14} />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {isOpen && !csMode && (
               <div className="estimate-rows-wrap xl-wrap">
                 <table className="report-table estimate-table xl-grid">
                   <thead>
@@ -462,7 +804,7 @@ export function PrintMeasurementSheet({
   precision: Precision;
 }) {
   const fmt = (n: number) => formatNum(n, precision);
-  const withRows = items.filter((i) => i.measurements.length > 0);
+  const withRows = items.filter((i) => i.measurements.length > 0 || hasCrossSection(i.crossSection));
   if (!withRows.length) return null;
   return (
     <div className="report-section print-section print-measurement">
@@ -481,42 +823,86 @@ export function PrintMeasurementSheet({
             <b>{idx + 1}. {item.normDesc}</b>
             <span>{item.sheet === 1 ? "Building" : "Road"} · {item.unit}</span>
           </div>
-          <table className="report-table">
-            <thead>
-              <tr>
-                <th>Sub-Description / Location</th>
-                <th className="num">No.</th>
-                <th className="num">L</th>
-                <th className="num">B</th>
-                <th className="num">H</th>
-                <th className="num">Row Qty</th>
-                <th>Remarks</th>
-              </tr>
-            </thead>
-            <tbody>
-              {item.measurements.map((r) => (
-                <tr key={r.id}>
-                  <td>
-                    {r.description || "—"}
-                    {r.rebar && <small className="rebar-note"> · Ø{r.dia || 12}mm × {r.bars || 0} bars × {r.cutLength || 0} m</small>}
-                    {r.deduction && <small className="deduction-note"> (Deduction)</small>}
-                  </td>
-                  <td className="num">{r.rebar ? "—" : fmt(r.no)}</td>
-                  <td className="num">{r.rebar ? "—" : fmt(r.length)}</td>
-                  <td className="num">{r.rebar ? "—" : fmt(r.breadth)}</td>
-                  <td className="num">{r.rebar ? "—" : fmt(r.height)}</td>
-                  <td className="num">{r.deduction ? "−" : ""}{fmt(rowQtyAbs(r))}{r.rebar ? " T" : ""}</td>
-                  <td>{r.remarks || "—"}</td>
+          {hasCrossSection(item.crossSection) ? (
+            <table className="report-table">
+              <thead>
+                <tr>
+                  <th className="num">Chainage (m)</th>
+                  <th className="num">Cutting Area (Sqm)</th>
+                  <th className="num">Filling Area (Sqm)</th>
+                  <th className="num">Interval L (m)</th>
+                  <th className="num">Mean Cutting Area</th>
+                  <th className="num">Cutting Volume (Cum)</th>
+                  <th className="num">Mean Filling Area</th>
+                  <th className="num">Filling Volume (Cum)</th>
                 </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr>
-                <td colSpan={6}>Total Measured Qty</td>
-                <td className="num strong">{fmt(measuredTotal(item.measurements))} {item.unit}</td>
-              </tr>
-            </tfoot>
-          </table>
+              </thead>
+              <tbody>
+                {computeCrossSection(item.crossSection?.rows).map((c) => (
+                  <tr key={c.row.id}>
+                    <td className="num">{formatChainage(Number(c.row.chainage) || 0)}</td>
+                    <td className="num">{fmt(Number(c.row.cutArea) || 0)}</td>
+                    <td className="num">{fmt(Number(c.row.fillArea) || 0)}</td>
+                    <td className="num">{fmt(c.interval)}</td>
+                    <td className="num">{fmt(c.meanCut)}</td>
+                    <td className="num">{fmt(c.cutVol)}</td>
+                    <td className="num">{fmt(c.meanFill)}</td>
+                    <td className="num">{fmt(c.fillVol)}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colSpan={5}>Total Cutting Volume (Cum)</td>
+                  <td className="num strong">{fmt(crossSectionTotals(item.crossSection?.rows).cut)}</td>
+                  <td colSpan={1}>Total Filling Volume (Cum)</td>
+                  <td className="num strong">{fmt(crossSectionTotals(item.crossSection?.rows).fill)}</td>
+                </tr>
+                <tr>
+                  <td colSpan={8}>
+                    Synced to BOQ ({item.crossSection?.linkTo === "fill" ? "Filling" : "Cutting"}): {fmt(crossSectionLinkedQty(item.crossSection))} {item.unit}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          ) : (
+            <table className="report-table">
+              <thead>
+                <tr>
+                  <th>Sub-Description / Location</th>
+                  <th className="num">No.</th>
+                  <th className="num">L</th>
+                  <th className="num">B</th>
+                  <th className="num">H</th>
+                  <th className="num">Row Qty</th>
+                  <th>Remarks</th>
+                </tr>
+              </thead>
+              <tbody>
+                {item.measurements.map((r) => (
+                  <tr key={r.id}>
+                    <td>
+                      {r.description || "—"}
+                      {r.rebar && <small className="rebar-note"> · Ø{r.dia || 12}mm × {r.bars || 0} bars × {r.cutLength || 0} m</small>}
+                      {r.deduction && <small className="deduction-note"> (Deduction)</small>}
+                    </td>
+                    <td className="num">{r.rebar ? "—" : fmt(r.no)}</td>
+                    <td className="num">{r.rebar ? "—" : fmt(r.length)}</td>
+                    <td className="num">{r.rebar ? "—" : fmt(r.breadth)}</td>
+                    <td className="num">{r.rebar ? "—" : fmt(r.height)}</td>
+                    <td className="num">{r.deduction ? "−" : ""}{fmt(rowQtyAbs(r))}{r.rebar ? " T" : ""}</td>
+                    <td>{r.remarks || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colSpan={6}>Total Measured Qty</td>
+                  <td className="num strong">{fmt(measuredTotal(item.measurements))} {item.unit}</td>
+                </tr>
+              </tfoot>
+            </table>
+          )}
         </div>
       ))}
     </div>
