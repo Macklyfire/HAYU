@@ -931,7 +931,7 @@ export function ProjectPortfolio({
               </label>
               <label className="field">
                 <span>विनियोजित बजेट NRs. (Allocated Budget)</span>
-                <input type="number" min="0" step="any" value={form.budget} onChange={(e) => setForm({ ...form, budget: e.target.value })} placeholder="0" />
+                <input type="number" min="0" step="any" value={form.budget} onFocus={(e) => e.currentTarget.select()} onChange={(e) => setForm({ ...form, budget: e.target.value })} placeholder="—" />
               </label>
             </div>
             <span className="field modal-field"><span>कार्यान्वयन विधि (Execution Mode)</span></span>
@@ -989,7 +989,7 @@ export function ProjectPortfolio({
               </label>
               <label className="field">
                 <span>विनियोजित बजेट NRs. (Allocated Budget)</span>
-                <input type="number" min="0" step="any" value={editForm.budget} onChange={(e) => setEditForm({ ...editForm, budget: e.target.value })} placeholder="0" />
+                <input type="number" min="0" step="any" value={editForm.budget} onFocus={(e) => e.currentTarget.select()} onChange={(e) => setEditForm({ ...editForm, budget: e.target.value })} placeholder="—" />
               </label>
             </div>
             <span className="field modal-field"><span>कार्यान्वयन विधि (Execution Mode)</span></span>
