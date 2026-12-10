@@ -140,11 +140,7 @@
 /* ---------- Portal header ---------- */
 .gov-topbar{border-bottom:2px solid #1e3a5f;background:#fff}
 .gov-brand-mark{background:#1e3a5f;color:#fff;border-radius:6px}
-.gov-brand-name{font-size:19px;font-weight:800;color:#1e293b;letter-spacing:.01em}
-.gov-brand-sub{font-size:12.5px;color:#64748b;font-weight:600}
-.gov-portal-head{text-align:center;padding:6px 0 2px}
-.gov-portal-title{font-size:26px;font-weight:800;color:#1e293b;margin:0;letter-spacing:.01em}
-.gov-portal-sub{font-size:13.5px;color:#64748b;font-weight:600;margin:4px 0 0}
+.gov-topbar .topbar-title{font-size:15px;font-weight:800;color:#1e293b;letter-spacing:.01em}
 
 /* ---------- KPI cards: flat, 1px #cbd5e1, subtle top accent ---------- */
 .gov-kpis{gap:12px}

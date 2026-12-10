@@ -566,12 +566,6 @@ export function ProjectPortfolio({
 
   return (
     <div className="pf-landing gov-landing">
-      {/* ---------- Portal heading ---------- */}
-      <div className="gov-portal-head">
-        <h1 className="gov-portal-title">{L("योजना तथा लागत अनुमान व्यवस्थापन प्रणाली", "Project & Cost Estimate Management System")}</h1>
-        <p className="gov-portal-sub">{L("गोलन्जोर गाउँपालिका · गाउँ कार्यपालिकाको कार्यालय · ग्वालटार, सिन्धुली", "Golanjor Rural Municipality · Office of the Rural Municipal Executive · Gwaltar, Sindhuli")}</p>
-      </div>
-
       {/* ---------- Summary cards (flat, formal) ---------- */}
       <div className="pf-cards gov-kpis">
         <div className="pf-card gov-kpi">
