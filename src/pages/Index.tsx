@@ -700,8 +700,11 @@ const App = () => {
    if(!cloudUserIdRef.current){setPendingSyncCount(0);return;}
    if(!navigator.onLine){setCloudStatus("offline");return;}
    const p=portfolioRef.current;const g=p.globalData;
-   const masterKey=JSON.stringify({rates:g.rates,norms:g.norms,custom:g.custom,customRates:g.customRates,removedRateKeys:g.removedRateKeys,vatOverrides:g.vatOverrides,vatMode:g.vatMode,fees:g.fees,precision:g.precision,totalWards:g.totalWards,letterhead:g.letterhead});
-   const changedProjects=p.projectsList.filter(rec=>lastProjectPushRef.current[rec.id]!==JSON.stringify(rec));
+   /* Defensive: a malformed record (e.g. circular ref from a bad import)
+      must never reject this fire-and-forget sync — treat as "changed". */
+   const safeStringify=(v:unknown):string=>{try{return JSON.stringify(v);}catch{return "__unstringifiable__";}};
+   const masterKey=safeStringify({rates:g.rates,norms:g.norms,custom:g.custom,customRates:g.customRates,removedRateKeys:g.removedRateKeys,vatOverrides:g.vatOverrides,vatMode:g.vatMode,fees:g.fees,precision:g.precision,totalWards:g.totalWards,letterhead:g.letterhead});
+   const changedProjects=p.projectsList.filter(rec=>lastProjectPushRef.current[rec.id]!==safeStringify(rec));
    const masterChanged=masterKey!==lastMasterPushRef.current;
    const pendingCount=changedProjects.length+(masterChanged&&currentRoleRef.current==="engineer"?1:0);
    setPendingSyncCount(pendingCount);
@@ -955,7 +958,7 @@ const App = () => {
   const updateIpcSubRow=(billIndex:number,rowId:string,mId:string,patch:Partial<MeasureRow>)=>update(s=>({...s,ipcBills:s.ipcBills.map((b,i)=>{if(i!==billIndex)return b;const rows=(b.measurements?.[rowId]||[]).map(m=>m.id===mId?{...m,...patch}:m);const total=measuredTotal(rows);return {...b,measurements:{...(b.measurements||{}),[rowId]:rows},quantities:{...b.quantities,[rowId]:total},measurementMode:{...(b.measurementMode||{}),[rowId]:"rows" as const}};})}));
   const addIpcSubRow=(billIndex:number,rowId:string)=>update(s=>({...s,ipcBills:s.ipcBills.map((b,i)=>i===billIndex?{...b,measurements:{...(b.measurements||{}),[rowId]:[...(b.measurements?.[rowId]||[]),{id:uid(),description:"",no:1,length:0,breadth:0,height:0,deduction:false}]},measurementMode:{...(b.measurementMode||{}),[rowId]:"rows" as const}}:b)}));
   const deleteIpcSubRow=(billIndex:number,rowId:string,mId:string)=>update(s=>({...s,ipcBills:s.ipcBills.map((b,i)=>{if(i!==billIndex)return b;const rows=(b.measurements?.[rowId]||[]).filter(m=>m.id!==mId);return {...b,measurements:{...(b.measurements||{}),[rowId]:rows},quantities:{...b.quantities,[rowId]:measuredTotal(rows)}};})}));
-  const printActiveReport=()=>{const map:Record<string,string>={detail:"detail",dashboard:"dashboard",estimate:"estimate",boq:"boq",resources:"resources",aoc:"aoc",contractboq:"contractboq",ipc:"ipc",completion:"completion",summary:"summary",building:"building",road:"road",rates:"rates"};document.body.dataset.printTab=map[tab]||"aoc";window.print();delete document.body.dataset.printTab;};
+  const printActiveReport=()=>{const map:Record<string,string>={detail:"detail",dashboard:"dashboard",estimate:"estimate",boq:"boq",resources:"resources",aoc:"aoc",contractboq:"contractboq",ipc:"ipc",completion:"completion",summary:"summary",building:"building",road:"road",rates:"rates"};document.body.dataset.printTab=map[tab]||"aoc";try{window.print();}catch{/* print dialog unavailable — ignore */}finally{delete document.body.dataset.printTab;}};
   /* Clear the print-tab marker after each print so a stale value never leaks into the next print. */
   useEffect(()=>{const clear=()=>{delete document.body.dataset.printTab;};window.addEventListener("afterprint",clear);return ()=>window.removeEventListener("afterprint",clear);},[]);
   /* Browser Ctrl+P / menu Print (no button click): stamp the active tab onto
