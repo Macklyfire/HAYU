@@ -1011,12 +1011,15 @@ export function BudgetBar({
   contractGrand,
   precision,
   onBudgetChange,
+  compact = false,
 }: {
   allocatedBudget: number;
   estimateGrand: number;
   contractGrand: number;
   precision: Precision;
   onBudgetChange?: (value: number) => void;
+  /** Slim single-row live tracker for the sticky header (same data + edit flow). */
+  compact?: boolean;
 }) {
   const money = (n: number) => formatMoney(n, precision);
   const reference = contractGrand > 0 ? contractGrand : estimateGrand;
@@ -1041,6 +1044,59 @@ export function BudgetBar({
     onBudgetChange?.(parseMoney(draft));
     setEditing(false);
   };
+
+  if (compact) {
+    return (
+      <div className={`pf-budget-compact ${over ? "pf-budget-over" : "pf-budget-ok"}`} role="status" aria-label="Live budget tracker">
+        <span className="pf-budget-compact-title"><Scale size={13} /> बजेट (Budget)</span>
+        <span className="pf-budget-compact-item">
+          <span className="pf-budget-compact-label">विनियोजित (Allocated)</span>
+          {editing ? (
+            <span className="pf-budget-edit pf-budget-compact-edit">
+              <input
+                autoFocus
+                type="number"
+                min="0"
+                step="any"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") commitEdit();
+                  if (e.key === "Escape") setEditing(false);
+                }}
+                placeholder="0"
+              />
+              <button type="button" className="icon-btn" title="Save (Enter)" onClick={commitEdit}><Check size={13} /></button>
+              <button type="button" className="icon-btn" title="Cancel (Esc)" onClick={() => setEditing(false)}><X size={13} /></button>
+            </span>
+          ) : (
+            <b>
+              NRs. {money(allocatedBudget)}
+              {onBudgetChange && (
+                <button type="button" className="icon-btn pf-budget-pencil" title="विनियोजित बजेट सम्पादन (Edit allocated budget)" onClick={startEdit}>
+                  <Pencil size={12} />
+                </button>
+              )}
+            </b>
+          )}
+        </span>
+        <span className="pf-budget-compact-item">
+          <span className="pf-budget-compact-label">हालको इस्टिमेट / ठेक्का (Estimate / Contract)</span>
+          <b>NRs. {money(reference)}</b>
+        </span>
+        <span className="pf-budget-compact-item">
+          <span className="pf-budget-compact-label">{balance < 0 ? "बजेटभन्दा बढी (Over by)" : "बाँकी / बचत (Remaining)"}</span>
+          <b className={balance < 0 ? "pf-neg" : "pf-pos"}>NRs. {money(balance)}</b>
+        </span>
+        {over ? (
+          <span className="pf-over-warning pf-budget-compact-badge"><AlertTriangle size={12} /> ⚠️ बजेटभन्दा बढी (Over Budget)</span>
+        ) : (
+          <span className="pf-ok-badge pf-budget-compact-badge"><Check size={12} /> बजेटभित्र (Within Budget)</span>
+        )}
+        <span className="pf-budget-compact-track" aria-hidden="true"><i style={{ width: `${pct}%` }} /></span>
+      </div>
+    );
+  }
 
   return (
     <div className={`pf-budget-bar ${over ? "pf-budget-over" : "pf-budget-ok"}`}>
