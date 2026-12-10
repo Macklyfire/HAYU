@@ -104,6 +104,16 @@ const splitNormDesc = (desc: string): { ref: string; name: string } => {
   return { ref: "", name: s.trim() };
 };
 
+/** Cached Nepali translation of a norm name (translateText rebuilds its regex per call). */
+const neNameCache = new Map<string, string>();
+const toNepaliName = (name: string): string => {
+  const hit = neNameCache.get(name);
+  if (hit !== undefined) return hit;
+  const translated = translateText(name, "ne");
+  neNameCache.set(name, translated);
+  return translated;
+};
+
 export default function EstimateSheet({
   items,
   norms,
@@ -268,11 +278,11 @@ export default function EstimateSheet({
         unit: n.unit || "—",
         ref,
         name,
-        nameNe: translateText(name, "ne"),
+        nameNe: toNepaliName(name),
         categoryEn: head.titleEn,
         categoryNe: head.titleNe,
         liveRate,
-        haystack: `${ref} ${name} ${translateText(name, "ne")} ${head.titleEn} ${head.titleNe} ${n.unit || ""}`.toLowerCase(),
+        haystack: `${ref} ${name} ${toNepaliName(name)} ${head.titleEn} ${head.titleNe} ${n.unit || ""}`.toLowerCase(),
       };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -305,11 +315,11 @@ export default function EstimateSheet({
   };
 
   /** Custom (non-standard) item: Index.tsx creates the norm + BOQ row via the event bridge. */
-  const pickCustomItem = (instance: string) => {
+  const pickCustomItem = (instance: string, sheet: 1 | 2) => {
     const query = (pickQuery[instance] || "").trim();
     window.dispatchEvent(
       new CustomEvent("estimate-create-custom-item", {
-        detail: { sheet: 1, query },
+        detail: { sheet, query },
       }),
     );
     setPickQuery((p) => ({ ...p, [instance]: "" }));
@@ -605,10 +615,16 @@ export default function EstimateSheet({
               {!results.length && (
                 <div className="norm-combo-empty">{isUC ? "मिल्दो नर्म्स भेटिएन" : "No matching norms found"}</div>
               )}
-              <button type="button" className="norm-combo-custom" onClick={() => pickCustomItem(instance)}>
-                <FilePlus2 size={14} />
-                <span>{isUC ? "दर विश्लेषण सहितको नयाँ आइटम बनाउनुहोस्" : "Create Custom Item with Rate Analysis"}</span>
-              </button>
+              <div className="norm-combo-custom-row">
+                <button type="button" className="norm-combo-custom" onClick={() => pickCustomItem(instance, 1)}>
+                  <FilePlus2 size={14} />
+                  <span>{isUC ? "दर विश्लेषण सहितको नयाँ आइटम बनाउनुहोस्" : "Create Custom Item with Rate Analysis"}</span>
+                </button>
+                <div className="norm-combo-custom-sheets" role="group" aria-label={isUC ? "सिट छान्नुहोस्" : "Choose sheet"}>
+                  <button type="button" className="norm-combo-sheet-btn" onClick={() => pickCustomItem(instance, 1)}>{isUC ? "भवन" : "Building"}</button>
+                  <button type="button" className="norm-combo-sheet-btn" onClick={() => pickCustomItem(instance, 2)}>{isUC ? "सडक" : "Road"}</button>
+                </div>
+              </div>
             </div>
           )}
         </div>
