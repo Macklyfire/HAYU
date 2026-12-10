@@ -139,8 +139,11 @@
 /* --- Print: measurement sheet + AOC --- */
 @media print{
   .estimate-panel{display:none!important}
-  /* When the Estimate tab itself is printed, show the interactive sheet (cleaned up) */
+  /* Estimate tab prints the interactive sheet ONLY (cleaned up). The
+     always-mounted #printable-estimate-report stays hidden for this tab so
+     the measurement sheet never prints twice (no duplicate pages). */
   body[data-print-tab="estimate"] .estimate-panel{display:flex!important}
+  body[data-print-tab="estimate"] #printable-estimate-report{display:none!important}
   body[data-print-tab="estimate"] .estimate-add,body[data-print-tab="estimate"] .xl-hints,body[data-print-tab="estimate"] .cs-mode-toggle,body[data-print-tab="estimate"] .cs-toolbar,body[data-print-tab="estimate"] .estimate-row-actions,body[data-print-tab="estimate"] .estimate-toggle,body[data-print-tab="estimate"] .rebar-toggle{display:none!important}
   body[data-print-tab="estimate"] .estimate-block{border:1px solid #000!important;border-radius:0!important;break-inside:avoid!important;page-break-inside:avoid!important}
   body[data-print-tab="estimate"] .estimate-block-head{background:#fff!important;border-bottom:1px solid #000!important}
