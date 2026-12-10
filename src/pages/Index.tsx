@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Plus, Trash2, ChevronDown, ChevronRight, ClipboardPaste, Download, Printer, RotateCcw, Layers, HardHat, FileSpreadsheet, Search, Check, Building2, X, Upload, Settings, Copy, Lock, Unlock, Eye, EyeOff, Ruler, Link2, ReceiptText, BadgeCheck, Package, ClipboardList, Gauge, DatabaseBackup, DatabaseZap, Users, FileSignature, ArrowLeft } from "lucide-react";
+import { Plus, Trash2, ChevronDown, ChevronRight, ClipboardPaste, Download, Printer, RotateCcw, Layers, HardHat, FileSpreadsheet, Search, Check, Building2, X, Upload, Settings, Copy, Lock, Unlock, Eye, EyeOff, Ruler, Link2, ReceiptText, BadgeCheck, Package, ClipboardList, Gauge, DatabaseBackup, DatabaseZap, Users, FileSignature, ArrowLeft, Share2 } from "lucide-react";
 import * as XLSX from "xlsx";
 import "../App.css";
 import "../Executive.css";
