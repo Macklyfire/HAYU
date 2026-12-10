@@ -306,6 +306,8 @@ export const computeProjectFinancials = (
   };
 
   const executionMode = workspace.executionMode === "user_committee" ? "user_committee" : "contract";
+  // VAT mode derives from the project's execution mode - the shared global vatMode must never leak across projects.
+  const effectiveVatMode = executionMode === "user_committee" ? "selective" : "full";
   const publicContributionPct = clampPublicContributionPct(workspace.aoc?.publicContributionPct ?? 10);
 
   const subTotal = flat.reduce((s, r) => s + r.quantity * unitCost(r.norm!), 0);
@@ -314,13 +316,13 @@ export const computeProjectFinancials = (
     .reduce((s, [k, v]) => s + v * (rates[k] || 0), 0);
   const tp = globalData.fees?.tp ? labour * 0.03 : 0;
   // User Committee: contractor overhead is 0% (mirrors the workspace engine).
-  const overhead = executionMode === "user_committee" ? 0 : globalData.fees?.overhead ? (subTotal + tp) * 0.15 : 0;
+  const overhead = executionMode === "user_committee" ? 0 : (subTotal + tp) * 0.15;
   const localCost = Object.entries(totals)
     .filter(([k]) => !isVatable(k))
     .reduce((s, [k, v]) => s + v * (rates[k] || 0), 0);
   const vatableCost = subTotal - localCost;
   const vatBase =
-    globalData.vatMode === "full"
+    effectiveVatMode === "full"
       ? subTotal + tp + overhead
       : vatableCost + tp + overhead * (subTotal > 0 ? vatableCost / subTotal : 0);
   const vat = globalData.fees?.vat ? vatBase * 0.13 : 0;
@@ -351,7 +353,7 @@ export const computeProjectFinancials = (
   const exec = computeExecutiveSummary({
     items: contract.items,
     bills: workspace.ipcBills || [],
-    vatMode: globalData.vatMode,
+    vatMode: effectiveVatMode,
     vatableShare,
     executionMode,
     publicContributionPct,

@@ -1,5 +1,6 @@
 import type { GlobalData, PortfolioData, ProjectRecord, WorkspaceState } from "@/lib/projects";
 import { deriveStatus } from "@/lib/projects";
+import { ipcDeductionsForMode, type ExecutionMode } from "@/lib/estimate";
 
 /* ------------------------------------------------------------------ */
 /* Project Backup & Restore (.json)                                    */
@@ -113,6 +114,19 @@ const isObj = (v: unknown): v is Record<string, unknown> =>
 const isPortfolio = (v: unknown): v is PortfolioData =>
   isObj(v) && isObj(v.globalData) && Array.isArray(v.projectsList);
 
+/* Force a restored workspace to obey its Dashboard-chosen execution mode:
+   User Committee -> no quoted rates, Retention/TDS 0%; Contract -> 5% / 1.5%. */
+const normalizeWorkspaceMode = (w: WorkspaceState): WorkspaceState => {
+  const mode: ExecutionMode = w.executionMode === "user_committee" ? "user_committee" : "contract";
+  const ded = ipcDeductionsForMode(mode);
+  return {
+    ...w,
+    executionMode: mode,
+    quotedRates: mode === "user_committee" ? {} : w.quotedRates || {},
+    ipcBills: (Array.isArray(w.ipcBills) ? w.ipcBills : []).map((b) => ({ ...b, retentionPct: ded.retentionPct, tdsPct: ded.tdsPct })),
+  };
+};
+
 const isProjectRecord = (v: unknown): v is ProjectRecord =>
   isObj(v) &&
   typeof v.id === "string" &&
@@ -183,6 +197,7 @@ export const mergeProjects = (
       copy.projectName = `${copy.projectName} (Imported)`;
     }
     usedNames.add((copy.projectName || "").trim().toLowerCase());
+    copy.workspaceState = normalizeWorkspaceMode(copy.workspaceState);
     copy.status = deriveStatus(copy.workspaceState);
     return copy;
   });
@@ -246,7 +261,10 @@ export const applyBackup = (
 ): { portfolio: PortfolioData; summary: RestoreSummary } => {
   if (parsed.type === "full" && mode === "replace") {
     const portfolio: PortfolioData = JSON.parse(JSON.stringify(parsed.portfolio)) as PortfolioData;
-    portfolio.projectsList = portfolio.projectsList.map((p) => ({ ...p, status: deriveStatus(p.workspaceState) }));
+    portfolio.projectsList = portfolio.projectsList.map((p) => {
+      const workspaceState = normalizeWorkspaceMode(p.workspaceState);
+      return { ...p, workspaceState, status: deriveStatus(workspaceState) };
+    });
     if (portfolio.activeProjectId && !portfolio.projectsList.some((p) => p.id === portfolio.activeProjectId)) {
       portfolio.activeProjectId = portfolio.projectsList[0]?.id ?? null;
     }

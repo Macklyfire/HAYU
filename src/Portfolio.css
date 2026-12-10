@@ -77,6 +77,22 @@
 .pf-budget-track i{display:block;height:100%;background:var(--teal);border-radius:999px;transition:width .3s ease}
 .pf-budget-over .pf-budget-track i{background:#c0392b}
 
+/* ---------- Backup & Restore (.json) ---------- */
+.pf-workspace-head-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.pf-workspace-head-actions .pf-back-btn{margin-bottom:0}
+.restore-modal{max-width:640px;width:calc(100vw - 40px)}
+.restore-options{display:flex;flex-direction:column;gap:12px;margin:16px 0 4px}
+.restore-option{display:flex;flex-direction:column;gap:6px;text-align:left;border:1.5px solid var(--line);border-radius:14px;padding:16px 18px;background:#fff;cursor:pointer;transition:border-color .15s ease,background .15s ease,transform .15s ease}
+.restore-option:hover{transform:translateY(-1px)}
+.restore-option b{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--ink)}
+.restore-option small{color:var(--muted);font-size:12px;line-height:1.55}
+.restore-option-merge{border-color:#bfe6cd;background:#f4fbf6}
+.restore-option-merge:hover{border-color:#1e7d46;background:#eef8f1}
+.restore-option-merge b{color:#14532d}
+.restore-option-replace{border-color:#f3c2be;background:#fff7f6}
+.restore-option-replace:hover{border-color:#c0392b;background:#fdecec}
+.restore-option-replace b{color:#7b241c}
+
 /* ---------- Responsive ---------- */
 @media (max-width:1100px){
   .pf-cards{grid-template-columns:repeat(2,1fr)}

@@ -787,7 +787,9 @@ export const computeIpcSummary = (args: {
   /** Public Contribution % (जनसहभागिता) — user_committee mode only, clamped 0–30. */
   publicContributionPct?: number;
 }): IpcSummary => {
-  const { items, bills, billIndex, vatMode } = args;
+  const { items, bills, billIndex } = args;
+  // Execution mode (chosen on the Dashboard) is authoritative for VAT: User Committee -> Selective, Contract -> Full.
+  const vatMode = args.executionMode ? (args.executionMode === "user_committee" ? "selective" : "full") : args.vatMode;
   const bill = bills[billIndex];
   const agreementTotal = items.reduce((s, c) => s + c.agreementAmount, 0);
   const upToDateGross = items.reduce((s, c) => s + c.upToDateAmount, 0);
