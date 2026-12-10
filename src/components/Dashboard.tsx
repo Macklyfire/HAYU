@@ -281,8 +281,8 @@ export default function Dashboard({
                           aria-label={`Execution mode for ${p.name || "project"}`}
                           onChange={(e) => onChangeProjectMode(p.id, e.target.value as ExecutionMode)}
                         >
-                          <option value="user_committee">{EXECUTION_MODE_LABELS.user_committee.full}</option>
-                          <option value="contract">{EXECUTION_MODE_LABELS.contract.full}</option>
+                          <option value="user_committee">{isUserCommittee ? EXECUTION_MODE_LABELS.user_committee.ne : EXECUTION_MODE_LABELS.user_committee.en}</option>
+                          <option value="contract">{isUserCommittee ? EXECUTION_MODE_LABELS.contract.ne : EXECUTION_MODE_LABELS.contract.en}</option>
                         </select>
                       ) : null}
                       <span className={`exec-mode-badge ${p.executionMode === "user_committee" ? "exec-mode-uc" : "exec-mode-contract"}`}>

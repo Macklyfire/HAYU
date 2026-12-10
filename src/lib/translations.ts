@@ -48,6 +48,21 @@ const englishToNepali: Array<[string, string]> = [
   ["Value added tax (VAT)", "मूल्य अभिवृद्धि कर - १३% (VAT 13%)"], ["13% on subtotal", "उप-जम्माको १३%"],
   ["Total Local Material Cost (VAT-Exempt)", "कुल लोकल सामग्री लागत (VAT नलाग्ने)"], ["Total VAT-Applicable Cost", "कुल VAT लाग्ने सामग्री लागत"],
   ["VAT Mode", "VAT मोड"], ["Selective VAT (आइटम अनुसार - VAT लाग्ने सामग्रीमा मात्र १३%)", "Selective VAT (आइटम अनुसार - VAT लाग्ने सामग्रीमा मात्र १३%)"],
+  ["Execution Mode", "कार्यान्वयन विधि"], ["Total Contract Agreement Amount", "कुल ठेक्का रकम"],
+  ["Net Municipality Payable Amount", "गाउँपालिकाले भुक्तानी गर्ने खुद रकम"], ["Net Municipality Payable", "गाउँपालिकाले भुक्तानी गर्ने खुद रकम"],
+  ["Final Payable Amount", "अन्तिम भुक्तानी योग्य रकम"], ["Total Cost incl. Material VAT", "कुल लागत अनुमान (किन्ने सामानमा मात्र १३% VAT सहित)"],
+  ["Less: User Committee Public Contribution", "घटाउनुहोस्: जनसहभागिता"], ["Less: Total Public Contribution", "घटाउनुहोस्: कुल जनसहभागिता"],
+  ["Less: Public Contribution", "घटाउनुहोस्: जनसहभागिता"], ["Detailed Measurement Sheet", "विस्तृत नापी खाता"],
+  ["Abstract of Cost (AOC)", "लागत सारांश (AOC)"], ["Contract BOQ", "ठेक्का BOQ"],
+  ["IPC Measurement Sheet", "रनिङ बिल नापी खाता"], ["Thekka Bill Abstract", "ठेक्का बिल तथा भुक्तानी सारांश"],
+  ["Work Completion / Variation Statement", "कार्य सम्पन्न / भिन्नता विवरण"],
+  ["Less: Retention Money", "घटाउनुहोस्: धरौटी कट्टी"], ["Less: Advance Income Tax / TDS", "घटाउनुहोस्: अग्रिम आयकर कट्टी"],
+  ["Less: Mobilization Advance Recovery", "घटाउनुहोस्: पेश्की फर्छ्यौट"], ["Net Payable Amount to Contractor", "खुद भुक्तानी योग्य रकम"],
+  ["Final Bill Statement", "अन्तिम बिल विवरण"], ["Less: Total Retention Deducted", "घटाउनुहोस्: कुल धरौटी कट्टी"],
+  ["Less: Total TDS Deducted", "घटाउनुहोस्: कुल अग्रिम आयकर कट्टी"], ["Less: Total Mobilization Advance Recovered", "घटाउनुहोस्: कुल पेश्की फर्छ्यौट"],
+  ["Add: Retention Money Released with Final Bill", "थप्नुहोस्: अन्तिम बिलसँग फिर्ता धरौटी रकम"], ["Add / Less: Other Final Adjustments", "थप्नुहोस् / घटाउनुहोस्: अन्य अन्तिम समायोजन"],
+  ["Retention Still Held", "रोक्का धरौटी (DLP सम्म)"], ["Total Retention Money", "कुल धरौटी रकम"],
+  ["Total TDS", "कुल अग्रिम आयकर"], ["Net Paid to Contractor", "खुद भुक्तानी"],
   ["Full Contract VAT (ठेक्का बिल अनुसार - कुल जम्मा रकममा १३%)", "Full Contract VAT (ठेक्का बिल अनुसार - कुल जम्मा रकममा १३%)"],
   ["13% on total (Full Contract VAT)", "कुल जम्मा रकममा १३% (Full Contract VAT)"], ["13% on VAT-applicable items only (Selective VAT)", "VAT लाग्ने सामग्रीमा मात्र १३% (Selective VAT)"],
   ["VAT लाग्ने सामग्री हो? (Subject to 13% VAT)", "VAT लाग्ने सामग्री हो? (Subject to 13% VAT)"],
@@ -295,6 +310,12 @@ export function pureLabel(text: string, language: Language): string {
     .replace(/\s*\([^)]*[A-Za-z][^)]*\)/g, (m) => (/[\u0900-\u097F]/.test(m) ? m : ""))
     .replace(/\s{2,}/g, " ")
     .trim();
+}
+
+/** Pure-language execution-mode label for the given interface language. */
+export function modeLabel(mode: "user_committee" | "contract", language: Language): string {
+  if (language === "en") return mode === "user_committee" ? "User Committee" : "Contract / Tender";
+  return mode === "user_committee" ? "उपभोक्ता समिति" : "ठेक्का";
 }
 
 /** The 9 workspace tab labels in the pure language of the execution mode. */

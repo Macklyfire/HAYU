@@ -145,10 +145,10 @@ const parseProjectSheet = (matrix: (string | number | null)[][]): ImportRow[] =>
 const downloadSampleTemplate = () => {
   const wb = XLSX.utils.book_new();
   const rows: (string | number)[][] = [
-    ["Project Code", "Project Name (योजनाको नाम)", "Ward No. (वडा नं.)", "Fiscal Year", "Allocated Budget (विनियोजित बजेट NRs.)", "Execution Mode (कार्यान्वयन विधि)"],
-    ["GRM-083/84-01", "Golanjor Administrative Building Construction", "वडा नं. ३ (Ward No. 3)", "2083/084", 4500000, "ठेक्का (Contract / Tender)"],
-    ["GRM-083/84-02", "Gwaltar–Balefi Road Gravelling", "वडा नं. ५ (Ward No. 5)", "2083/084", 2800000, "उपभोक्ता समिति (User Committee)"],
-    ["GRM-083/84-03", "Community Drinking Water Pipeline Extension", "वडा नं. २ (Ward No. 2)", "2083/084", 1250000, "उपभोक्ता समिति (User Committee)"],
+    ["Project Code", "Project Name", "Ward No.", "Fiscal Year", "Allocated Budget (NRs.)", "Execution Mode"],
+    ["GRM-083/84-01", "Golanjor Administrative Building Construction", "Ward No. 3", "2083/084", 4500000, "Contract / Tender"],
+    ["GRM-083/84-02", "Gwaltar–Balefi Road Gravelling", "Ward No. 5", "2083/084", 2800000, "User Committee"],
+    ["GRM-083/84-03", "Community Drinking Water Pipeline Extension", "Ward No. 2", "2083/084", 1250000, "User Committee"],
   ];
   const ws = XLSX.utils.aoa_to_sheet(rows);
   ws["!cols"] = [{ wch: 18 }, { wch: 52 }, { wch: 30 }, { wch: 14 }, { wch: 30 }, { wch: 34 }];
@@ -540,7 +540,7 @@ export function ProjectPortfolio({
       ipcBills: (safeP.workspaceState.ipcBills || []).map((b) => ({ ...b, retentionPct: ded.retentionPct, tdsPct: ded.tdsPct })),
     };
     onUpdateProject(safeP.id, { workspaceState, status: deriveStatus(workspaceState) });
-    onNotify(`Execution Mode: ${(EXECUTION_MODE_LABELS[mode] || EXECUTION_MODE_LABELS.contract).full} — ${safeP.projectName}`);
+    onNotify(ne ? `कार्यान्वयन विधि: ${(EXECUTION_MODE_LABELS[mode] || EXECUTION_MODE_LABELS.contract).ne} — ${safeP.projectName}` : `Execution Mode: ${(EXECUTION_MODE_LABELS[mode] || EXECUTION_MODE_LABELS.contract).en} — ${safeP.projectName}`);
   };
 
   const openEdit = (p: ProjectRecord) => {
@@ -718,8 +718,8 @@ export function ProjectPortfolio({
             <span>{L("कार्यान्वयन विधि", "Execution Mode")}</span>
             <select value={modeFilter} onChange={(e) => setModeFilter(e.target.value as "all" | ExecutionMode)}>
               <option value="all">{L("सबै विधि", "All Modes")}</option>
-              <option value="user_committee">{EXECUTION_MODE_LABELS.user_committee.full}</option>
-              <option value="contract">{EXECUTION_MODE_LABELS.contract.full}</option>
+              <option value="user_committee">{L(EXECUTION_MODE_LABELS.user_committee.ne, EXECUTION_MODE_LABELS.user_committee.en)}</option>
+              <option value="contract">{L(EXECUTION_MODE_LABELS.contract.ne, EXECUTION_MODE_LABELS.contract.en)}</option>
             </select>
           </label>
           <label className="pf-filter gov-filter">
@@ -802,8 +802,8 @@ export function ProjectPortfolio({
                         aria-label={`Execution mode for ${p.projectName}`}
                         onChange={(e) => changeRowMode(p, e.target.value as ExecutionMode)}
                       >
-                        <option value="user_committee">{EXECUTION_MODE_LABELS.user_committee.full}</option>
-                        <option value="contract">{EXECUTION_MODE_LABELS.contract.full}</option>
+                        <option value="user_committee">{L(EXECUTION_MODE_LABELS.user_committee.ne, EXECUTION_MODE_LABELS.user_committee.en)}</option>
+                        <option value="contract">{L(EXECUTION_MODE_LABELS.contract.ne, EXECUTION_MODE_LABELS.contract.en)}</option>
                       </select>
                     </td>
                     <td className="num gov-num">{money(safeNumber(p.allocatedBudget))}</td>
@@ -1082,8 +1082,8 @@ export function ProjectPortfolio({
                             )
                           }
                         >
-                          <option value="user_committee">{EXECUTION_MODE_LABELS.user_committee.full}</option>
-                          <option value="contract">{EXECUTION_MODE_LABELS.contract.full}</option>
+                          <option value="user_committee">{L(EXECUTION_MODE_LABELS.user_committee.ne, EXECUTION_MODE_LABELS.user_committee.en)}</option>
+                          <option value="contract">{L(EXECUTION_MODE_LABELS.contract.ne, EXECUTION_MODE_LABELS.contract.en)}</option>
                         </select>
                       </td>
                       <td className="num">{money(r.allocatedBudget)}</td>

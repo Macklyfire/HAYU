@@ -5,7 +5,6 @@ import {
   type ContractBoqCalc,
   type CompletionSettings,
   type ExecutionMode,
-  EXECUTION_MODE_LABELS,
   computeContractBoq,
   applyTenderAdjustment,
 } from "@/lib/estimate";
@@ -106,14 +105,12 @@ export default function ContractBoq({
       <OfficialLetterhead letterhead={letterhead} />
       <div className="panel-heading">
         <div>
-          <div className="section-eyebrow">MODULE 3 · CONTRACT BOQ (PRE-BILLING)</div>
-          <h2>ठेक्का BOQ (Contract BOQ — Pre-Billing)</h2>
+          <div className="section-eyebrow">{isUserCommittee ? "मोड्युल ३ · ठेक्का BOQ (बिल अघि)" : "MODULE 3 · CONTRACT BOQ (PRE-BILLING)"}</div>
+          <h2>{isUserCommittee ? "ठेक्का BOQ (बिल अघि)" : "Contract BOQ — Pre-Billing"}</h2>
           <p>
             {isUserCommittee ? (
               <>
-                <b>{EXECUTION_MODE_LABELS.user_committee.full}</b> — rates auto-sync directly to the Departmental
-                Estimate Rates (no contractor bidding). Every Running Bill (IPC), the Work Completion statement and
-                the Excel export value work at these rates.
+                <b>उपभोक्ता समिति</b> — दरहरू विभागीय अनुमान दरहरूसँग स्वतः सिङ्क हुन्छन् (ठेकेदार बोली छैन)। प्रत्येक रनिङ बिल (IPC), कार्य सम्पन्न विवरण र Excel निर्यात यी दरहरूमा मूल्याङ्कन हुन्छ।
               </>
             ) : (
               <>
