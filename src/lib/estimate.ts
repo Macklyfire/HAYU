@@ -479,3 +479,280 @@ export const computeAocTotals = (args: {
   const grand = direct + tp + overhead + contingency + provisionalSum + vat;
   return { direct, tp, overhead, contingency, provisionalSum, vatBase: args.vatBase, vat, grand };
 };
+
+/* ------------------------------------------------------------------ */
+/* Running Bill (IPC) & Work Completion Suite                          */
+/* ------------------------------------------------------------------ */
+
+/** One running-bill (IPC) record. Quantities are keyed by BOQ row id. */
+export type IpcBill = {
+  id: string;
+  /** Display label, e.g. "IPC-1", "IPC-2", "Final Bill". */
+  label: string;
+  /** Bill / certificate date (free text, DD/MM/YYYY). */
+  date: string;
+  /** Current-bill quantities executed in this IPC, keyed by BOQ row id. */
+  quantities: Record<string, number>;
+  /** Optional sub-measurement rows per BOQ item (No × L × B × H) for this IPC. */
+  measurements?: Record<string, MeasureRow[]>;
+  /** Editable deductions for this bill. */
+  retentionPct: number;
+  tdsPct: number;
+  mobAdvanceRecovery: number;
+  /** Optional note (e.g. "Work done up to chainage 0+120"). */
+  note?: string;
+};
+
+/** Editable header fields of the Work Completion Certificate. */
+export type CompletionSettings = {
+  certificateTitle: string;
+  contractorName: string;
+  agreementNo: string;
+  agreementDate: string;
+  workOrderNo: string;
+  completionDate: string;
+  remarks: string;
+};
+
+export const DEFAULT_COMPLETION: CompletionSettings = {
+  certificateTitle: "कार्य सम्पन्न प्रतिवेदन (Work Completion Certificate)",
+  contractorName: "",
+  agreementNo: "",
+  agreementDate: "",
+  workOrderNo: "",
+  completionDate: "",
+  remarks: "",
+};
+
+export const DEFAULT_IPC_SETTINGS = { retentionPct: 5, tdsPct: 1.5, mobAdvanceRecovery: 0 };
+
+/** A BOQ line as seen by the IPC / Completion modules. */
+export type IpcBoqItem = {
+  rowId: string;
+  desc: string;
+  unit: string;
+  /** Agreement / estimate quantity (BOQ quantity). */
+  qty: number;
+  /** Unit rate (NRs.). */
+  rate: number;
+};
+
+export type IpcItemCalc = {
+  item: IpcBoqItem;
+  agreementQty: number;
+  previousQty: number;
+  currentQty: number;
+  upToDateQty: number;
+  remainingQty: number;
+  agreementAmount: number;
+  previousAmount: number;
+  currentAmount: number;
+  upToDateAmount: number;
+  remainingAmount: number;
+};
+
+/** Sum of quantities for a row id across all bills before `beforeIndex`. */
+export const ipcPreviousQty = (bills: IpcBill[], beforeIndex: number, rowId: string): number => {
+  let s = 0;
+  for (let i = 0; i < beforeIndex && i < bills.length; i++) {
+    const q = bills[i]?.quantities?.[rowId];
+    if (Number.isFinite(q)) s += Number(q);
+  }
+  return s;
+};
+
+/** Per-item IPC calculation for the bill at `billIndex`. */
+export const computeIpcItems = (items: IpcBoqItem[], bills: IpcBill[], billIndex: number): IpcItemCalc[] => {
+  const bill = bills[billIndex];
+  return items.map((item) => {
+    const agreementQty = Number.isFinite(item.qty) ? item.qty : 0;
+    const previousQty = ipcPreviousQty(bills, billIndex, item.rowId);
+    const currentQty = Number(bill?.quantities?.[item.rowId]) || 0;
+    const upToDateQty = previousQty + currentQty;
+    const remainingQty = agreementQty - upToDateQty;
+    const rate = Number.isFinite(item.rate) ? item.rate : 0;
+    return {
+      item,
+      agreementQty,
+      previousQty,
+      currentQty,
+      upToDateQty,
+      remainingQty,
+      agreementAmount: agreementQty * rate,
+      previousAmount: previousQty * rate,
+      currentAmount: currentQty * rate,
+      upToDateAmount: upToDateQty * rate,
+      remainingAmount: remainingQty * rate,
+    };
+  });
+};
+
+export type IpcSummary = {
+  agreementTotal: number;
+  previousGross: number;
+  currentGross: number;
+  upToDateGross: number;
+  vat: number;
+  retention: number;
+  tds: number;
+  mobAdvanceRecovery: number;
+  netPayable: number;
+  previousCertified: number;
+};
+
+/**
+ * Thekka Bill (Contractor Payment Certificate) summary for one IPC.
+ * - Gross Work Done (Up-to-Date) = Σ up-to-date qty × rate
+ * - Previous Certified Amount = gross of all earlier bills (their up-to-date totals)
+ * - Current Gross = Up-to-Date Gross − Previous Certified
+ * - VAT 13% per active mode: "full" → 13% of current gross; "selective" → 13% of
+ *   the vatable share of current gross (vatableShare 0–1, default 1 = full).
+ * - Retention / TDS are % of current gross; Mobilization Advance Recovery is NRs.
+ * - Net Payable = Current Gross + VAT − Retention − TDS − Mob. Advance Recovery
+ */
+export const computeIpcSummary = (args: {
+  items: IpcItemCalc[];
+  bills: IpcBill[];
+  billIndex: number;
+  vatMode: "selective" | "full";
+  vatableShare?: number;
+}): IpcSummary => {
+  const { items, bills, billIndex, vatMode } = args;
+  const bill = bills[billIndex];
+  const agreementTotal = items.reduce((s, c) => s + c.agreementAmount, 0);
+  const upToDateGross = items.reduce((s, c) => s + c.upToDateAmount, 0);
+  const currentGross = items.reduce((s, c) => s + c.currentAmount, 0);
+  let previousCertified = 0;
+  for (let i = 0; i < billIndex && i < bills.length; i++) {
+    previousCertified += items.reduce((s, c) => {
+      const q = Number(bills[i]?.quantities?.[c.item.rowId]) || 0;
+      return s + q * (Number.isFinite(c.item.rate) ? c.item.rate : 0);
+    }, 0);
+  }
+  const share = vatMode === "full" ? 1 : Math.min(1, Math.max(0, Number.isFinite(args.vatableShare) ? (args.vatableShare as number) : 1));
+  const vat = currentGross * share * 0.13;
+  const retentionPct = Number.isFinite(bill?.retentionPct) ? (bill!.retentionPct as number) : DEFAULT_IPC_SETTINGS.retentionPct;
+  const tdsPct = Number.isFinite(bill?.tdsPct) ? (bill!.tdsPct as number) : DEFAULT_IPC_SETTINGS.tdsPct;
+  const mobAdvanceRecovery = Number.isFinite(bill?.mobAdvanceRecovery) ? (bill!.mobAdvanceRecovery as number) : 0;
+  const retention = (currentGross * retentionPct) / 100;
+  const tds = (currentGross * tdsPct) / 100;
+  const netPayable = currentGross + vat - retention - tds - mobAdvanceRecovery;
+  return {
+    agreementTotal,
+    previousGross: previousCertified,
+    currentGross,
+    upToDateGross,
+    vat,
+    retention,
+    tds,
+    mobAdvanceRecovery,
+    netPayable,
+    previousCertified,
+  };
+};
+
+export type CompletionItemCalc = {
+  item: IpcBoqItem;
+  agreementQty: number;
+  executedQty: number;
+  variationQty: number;
+  agreementAmount: number;
+  executedAmount: number;
+  variationAmount: number;
+  variationPct: number;
+};
+
+/** Work Completion / Variation comparison: Agreement vs As-Executed (up-to-date of last bill). */
+export const computeCompletionItems = (items: IpcBoqItem[], bills: IpcBill[]): CompletionItemCalc[] => {
+  const lastIndex = bills.length - 1;
+  return items.map((item) => {
+    const agreementQty = Number.isFinite(item.qty) ? item.qty : 0;
+    const executedQty = lastIndex >= 0 ? ipcPreviousQty(bills, bills.length, item.rowId) : 0;
+    const rate = Number.isFinite(item.rate) ? item.rate : 0;
+    const agreementAmount = agreementQty * rate;
+    const executedAmount = executedQty * rate;
+    const variationQty = executedQty - agreementQty;
+    const variationAmount = executedAmount - agreementAmount;
+    const variationPct = agreementQty !== 0 ? (variationQty / agreementQty) * 100 : 0;
+    return { item, agreementQty, executedQty, variationQty, agreementAmount, executedAmount, variationAmount, variationPct };
+  });
+};
+
+export type CompletionTotals = {
+  agreementTotal: number;
+  executedTotal: number;
+  variationTotal: number;
+  variationPct: number;
+  excessTotal: number;
+  savingTotal: number;
+};
+
+export const computeCompletionTotals = (rows: CompletionItemCalc[]): CompletionTotals => {
+  const agreementTotal = rows.reduce((s, r) => s + r.agreementAmount, 0);
+  const executedTotal = rows.reduce((s, r) => s + r.executedAmount, 0);
+  const variationTotal = executedTotal - agreementTotal;
+  const excessTotal = rows.reduce((s, r) => s + (r.variationAmount > 0 ? r.variationAmount : 0), 0);
+  const savingTotal = rows.reduce((s, r) => s + (r.variationAmount < 0 ? r.variationAmount : 0), 0);
+  return {
+    agreementTotal,
+    executedTotal,
+    variationTotal,
+    variationPct: agreementTotal !== 0 ? (variationTotal / agreementTotal) * 100 : 0,
+    excessTotal,
+    savingTotal,
+  };
+};
+
+/** Master Executive Summary figures across the whole suite. */
+export type ExecutiveSummary = {
+  agreementAmount: number;
+  totalBilledGross: number;
+  totalVat: number;
+  totalRetention: number;
+  totalTds: number;
+  totalMobRecovery: number;
+  netPaid: number;
+  physicalProgressPct: number;
+  financialProgressPct: number;
+};
+
+export const computeExecutiveSummary = (args: {
+  items: IpcBoqItem[];
+  bills: IpcBill[];
+  vatMode: "selective" | "full";
+  vatableShare?: number;
+}): ExecutiveSummary => {
+  const { items, bills, vatMode, vatableShare } = args;
+  const agreementAmount = items.reduce((s, it) => s + (Number.isFinite(it.qty) ? it.qty : 0) * (Number.isFinite(it.rate) ? it.rate : 0), 0);
+  let totalBilledGross = 0;
+  let totalVat = 0;
+  let totalRetention = 0;
+  let totalTds = 0;
+  let totalMobRecovery = 0;
+  let netPaid = 0;
+  bills.forEach((_, i) => {
+    const calcs = computeIpcItems(items, bills, i);
+    const sum = computeIpcSummary({ items: calcs, bills, billIndex: i, vatMode, vatableShare });
+    totalBilledGross += sum.currentGross;
+    totalVat += sum.vat;
+    totalRetention += sum.retention;
+    totalTds += sum.tds;
+    totalMobRecovery += sum.mobAdvanceRecovery;
+    netPaid += sum.netPayable;
+  });
+  const executed = computeCompletionItems(items, bills);
+  const executedTotal = executed.reduce((s, r) => s + r.executedAmount, 0);
+  const totalAgreementQty = items.reduce((s, it) => s + (Number.isFinite(it.qty) ? it.qty : 0), 0);
+  const totalExecutedQty = executed.reduce((s, r) => s + r.executedQty, 0);
+  return {
+    agreementAmount,
+    totalBilledGross,
+    totalVat,
+    totalRetention,
+    totalTds,
+    totalMobRecovery,
+    netPaid,
+    physicalProgressPct: totalAgreementQty !== 0 ? (totalExecutedQty / totalAgreementQty) * 100 : 0,
+    financialProgressPct: agreementAmount !== 0 ? (executedTotal / agreementAmount) * 100 : 0,
+  };
+};

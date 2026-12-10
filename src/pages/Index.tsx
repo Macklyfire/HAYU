@@ -1,17 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Plus, Trash2, ChevronDown, ChevronRight, ClipboardPaste, Download, Printer, RotateCcw, Layers, HardHat, FileSpreadsheet, Search, Check, Building2, X, Upload, Settings, Copy, Lock, Unlock, Eye, EyeOff, Ruler, Link2 } from "lucide-react";
+import { createRoot } from "react-dom/client";
+import { Plus, Trash2, ChevronDown, ChevronRight, ClipboardPaste, Download, Printer, RotateCcw, Layers, HardHat, FileSpreadsheet, Search, Check, Building2, X, Upload, Settings, Copy, Lock, Unlock, Eye, EyeOff, Ruler, Link2, ReceiptText, BadgeCheck, Package, ClipboardList } from "lucide-react";
 import * as XLSX from "xlsx";
 import "../App.css";
 import "../Executive.css";
 import "../Bilingual.css";
 import "../Estimate.css";
+import "../Suite.css";
 import { translateText, type Language, t } from "@/lib/translations";
 import { formatNum, formatMoney, DEFAULT_PRECISION, type Precision } from "@/lib/format";
 import NormsManager from "@/components/NormsManager";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import EstimateSheet, { PrintMeasurementSheet, type EstimateItem } from "@/components/EstimateSheet";
 import AbstractOfCost from "@/components/AbstractOfCost";
-import { type MeasureRow, type AocSettings, DEFAULT_AOC, measuredTotal, hasMeasurements, groupAoc, computeAocTotals, type PastedMeasureRow, type CrossSectionData, type PastedCrossSectionRow, crossSectionLinkedQty, hasCrossSection } from "@/lib/estimate";
+import RunningBill from "@/components/RunningBill";
+import CompletionSheet from "@/components/CompletionSheet";
+import ResourceBreakdown from "@/components/ResourceBreakdown";
+import BoqRates from "@/components/BoqRates";
+import { type MeasureRow, type AocSettings, DEFAULT_AOC, measuredTotal, hasMeasurements, groupAoc, computeAocTotals, type PastedMeasureRow, type CrossSectionData, type PastedCrossSectionRow, crossSectionLinkedQty, hasCrossSection, type IpcBill, type IpcBoqItem, type CompletionSettings, DEFAULT_COMPLETION, DEFAULT_IPC_SETTINGS, computeIpcItems, computeIpcSummary, computeCompletionItems, computeCompletionTotals, computeExecutiveSummary } from "@/lib/estimate";
 
 type Res = Record<string, number>;
 type Norm = { id: string; sheet: 1 | 2; desc: string; unit: string; resources: Res };
@@ -20,7 +26,7 @@ type Signature = { name: string; designation: string; date: string };
 type RateCategory = "material" | "labour" | "equipment";
 type RateItem = { key: string; category: RateCategory; name_ne: string; name_en: string; unit: string; rate: number; isDefault: boolean; isVatable: boolean };
 type VatMode = "selective" | "full";
-type State = { project: { name: string; location: string; year: string; prepared: string; title: string; municipality: string; officeName: string; officeAddress: string; reportDate: string }; signatures: { prepared: Signature; checked: Signature; approved: Signature }; rates: Record<string, number>; customRates: RateItem[]; removedRateKeys: string[]; vatOverrides: Record<string, boolean>; vatMode: VatMode; rows: { building: Row[]; road: Row[] }; norms: Norm[]; custom: Norm[]; fees: { tp: boolean; overhead: boolean; vat: boolean }; precision: Precision; measurements: Record<string, MeasureRow[]>; crossSections: Record<string, CrossSectionData>; aoc: AocSettings };
+type State = { project: { name: string; location: string; year: string; prepared: string; title: string; municipality: string; officeName: string; officeAddress: string; reportDate: string }; signatures: { prepared: Signature; checked: Signature; approved: Signature }; rates: Record<string, number>; customRates: RateItem[]; removedRateKeys: string[]; vatOverrides: Record<string, boolean>; vatMode: VatMode; rows: { building: Row[]; road: Row[] }; norms: Norm[]; custom: Norm[]; fees: { tp: boolean; overhead: boolean; vat: boolean }; precision: Precision; measurements: Record<string, MeasureRow[]>; crossSections: Record<string, CrossSectionData>; aoc: AocSettings; ipcBills: IpcBill[]; activeIpcIndex: number; completion: CompletionSettings };
 type UploadItem = { description: string; quantity: number; unit: string; normId: string; converted: boolean; selected: boolean };
 const defaultRates: Record<string, number> = {
  skilled_md:1272, semiskilled_md:1155, unskilled_md:924, excavator_hr:5018.75, excavator_breaker_hr:5318.75, loader_hr:4718.75, tractor_hr:1454, tipper_hr:2477.5, grader_hr:4418.75, roller_hr:2365, mixer_hr:2656.5, vibrator_hr:843, generator_hr:687.5, screw_jack_hr:587.5, heating_plate_hr:587.5,
@@ -224,7 +230,7 @@ const applyExactCoefficients = (norms: Norm[]): Norm[] => {
   return patch ? { ...n, resources: { ...n.resources, ...patch } } : n;
  });
 };
-const initial: State = {project:{name:"Administrative Building & Access Road Project",location:"Gwaltar, Golanjor Rural Municipality, Sindhuli",year:"2083/084",prepared:"",title:"Material Breakdown",municipality:"Golanjor Rural Municipality",officeName:"",officeAddress:"",reportDate:""},signatures:{prepared:{name:"",designation:"Sub-Engineer / Overseer",date:""},checked:{name:"",designation:"Engineer",date:""},approved:{name:"",designation:"Chief Administrative Officer",date:""}},rates:defaultRates,customRates:[],removedRateKeys:[],vatOverrides:{},vatMode:"selective",rows:{building:[],road:[]},norms:applyExactCoefficients(N),custom:[],fees:{tp:true,overhead:true,vat:true},precision:DEFAULT_PRECISION,measurements:{},crossSections:{},aoc:{...DEFAULT_AOC}};
+const initial: State = {project:{name:"Administrative Building & Access Road Project",location:"Gwaltar, Golanjor Rural Municipality, Sindhuli",year:"2083/084",prepared:"",title:"Material Breakdown",municipality:"Golanjor Rural Municipality",officeName:"",officeAddress:"",reportDate:""},signatures:{prepared:{name:"",designation:"Sub-Engineer / Overseer",date:""},checked:{name:"",designation:"Engineer",date:""},approved:{name:"",designation:"Chief Administrative Officer",date:""}},rates:defaultRates,customRates:[],removedRateKeys:[],vatOverrides:{},vatMode:"selective",rows:{building:[],road:[]},norms:applyExactCoefficients(N),custom:[],fees:{tp:true,overhead:true,vat:true},precision:DEFAULT_PRECISION,measurements:{},crossSections:{},aoc:{...DEFAULT_AOC},ipcBills:[],activeIpcIndex:0,completion:{...DEFAULT_COMPLETION}};
 const readSaved = (): State => { try { const raw=localStorage.getItem("golanjor-estimator-v1"); if(raw){const parsed=JSON.parse(raw);const savedNorms=Array.isArray(parsed.norms)&&parsed.norms.length?parsed.norms:initial.norms;const have=new Set(savedNorms.map((n:Norm)=>n.desc));const mergedNorms=[...savedNorms,...initial.norms.filter(n=>!have.has(n.desc))];const savedCustomRates: RateItem[] = (Array.isArray(parsed.customRates) ? parsed.customRates : []).map((r: RateItem) => ({ ...r, isVatable: typeof r.isVatable === "boolean" ? r.isVatable : defaultIsVatable(r.key) }));const savedRemoved: string[] = Array.isArray(parsed.removedRateKeys) ? parsed.removedRateKeys : [];const mergedRates: Record<string,number> = {...defaultRates,...parsed.rates};savedCustomRates.forEach(r => { mergedRates[r.key] = r.rate; });savedRemoved.forEach(k => { delete mergedRates[k]; });return {...initial,...parsed,rates:mergedRates,customRates:savedCustomRates,removedRateKeys:savedRemoved,vatOverrides:(parsed.vatOverrides&&typeof parsed.vatOverrides==="object")?parsed.vatOverrides:{},vatMode:parsed.vatMode==="full"?"full":"selective",project:{...initial.project,...parsed.project},rows:{...initial.rows,...parsed.rows},signatures:{prepared:{...initial.signatures.prepared,...(parsed.signatures?.prepared||{})},checked:{...initial.signatures.checked,...(parsed.signatures?.checked||{})},approved:{...initial.signatures.approved,...(parsed.signatures?.approved||{})}},norms:applyExactCoefficients(mergedNorms),fees:{...initial.fees,...parsed.fees},precision:([2,3,4] as Precision[]).includes(parsed.precision)?parsed.precision:DEFAULT_PRECISION,measurements:(parsed.measurements&&typeof parsed.measurements==="object")?parsed.measurements:{},crossSections:(parsed.crossSections&&typeof parsed.crossSections==="object")?parsed.crossSections:{},aoc:{...DEFAULT_AOC,...(parsed.aoc&&typeof parsed.aoc==="object"?parsed.aoc:{})}};} } catch {} return initial; };
 const uid=()=>`${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
 const amountInWords=(n:number):string=>{const ones=["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"];const tens=["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];const two=(x:number)=>x<20?ones[x]:`${tens[Math.floor(x/10)]}${x%10?` ${ones[x%10]}`:""}`;const three=(x:number)=>x>=100?`${ones[Math.floor(x/100)]} Hundred${x%100?` ${two(x%100)}`:""}`:two(x);const total=Math.round(Math.abs(n));if(!total)return "Zero Rupees Only";const parts:[number,string][]=[[10000000,"Crore"],[100000,"Lakh"],[1000,"Thousand"]];let rest=total;const words:string[]=[];for(const [value,label] of parts){if(rest>=value){const q=Math.floor(rest/value);words.push(`${three(q)} ${label}`);rest-=q*value;}}if(rest>0)words.push(three(rest));return `${words.join(" ")} Rupees Only`;};
@@ -306,7 +312,28 @@ const App = () => {
  const unitCost=(norm:Norm)=>Object.entries(norm.resources).reduce((sum,[k,v])=>{const c=v*(data.rates[k]||0);return sum+(Number.isFinite(c)?c:0);},0);
  const safe=(n:number)=>Number.isFinite(n)?n:0; const subTotal=safe(flat.reduce((sum,r)=>sum+r.quantity*unitCost(r.norm!),0)); const labour=safe(Object.entries(totals).filter(([k])=>rateCategoryOf(k)==="labour").reduce((sum,[k,v])=>sum+v*(data.rates[k]||0),0)); const tp=data.fees.tp?labour*.03:0; const overhead=data.fees.overhead?(subTotal+tp)*.15:0; const localCost=safe(Object.entries(totals).filter(([k])=>!isVatableOf(k)).reduce((sum,[k,v])=>sum+v*(data.rates[k]||0),0)); const vatableCost=safe(subTotal-localCost); const vatBase=data.vatMode==="full"?subTotal+tp+overhead:vatableCost+tp+overhead*(subTotal>0?vatableCost/subTotal:0); const vat=data.fees.vat?safe(vatBase*.13):0; const grand=safe(subTotal+tp+overhead+vat);
   const aocLines=groupAoc(flat.map(r=>({desc:r.norm!.desc,sheet:r.sheet,amount:r.quantity*unitCost(r.norm!)})),subTotal);
-  const aocTotals=computeAocTotals({direct:subTotal,tp,overhead,vatBase,vat,aoc:data.aoc});
+   const aocTotals=computeAocTotals({direct:subTotal,tp,overhead,vatBase,vat,aoc:data.aoc});
+  /* --- Suite: IPC / Completion derived data --- */
+  const ipcItems:IpcBoqItem[]=flat.map(r=>({rowId:r.id,desc:r.norm!.desc,unit:r.norm!.unit,qty:r.quantity,rate:unitCost(r.norm!)}));
+  const vatableShare=subTotal>0?vatableCost/subTotal:1;
+  const activeIpcIndex=data.ipcBills.length?Math.min(Math.max(0,data.activeIpcIndex||0),data.ipcBills.length-1):0;
+  const ipcCalcs=computeIpcItems(ipcItems,data.ipcBills,activeIpcIndex);
+  const ipcSummary=computeIpcSummary({items:ipcCalcs,bills:data.ipcBills,billIndex:activeIpcIndex,vatMode:data.vatMode,vatableShare});
+  const completionRows=computeCompletionItems(ipcItems,data.ipcBills);
+  const completionTotals=computeCompletionTotals(completionRows);
+  const executiveSummary=computeExecutiveSummary({items:ipcItems,bills:data.ipcBills,vatMode:data.vatMode,vatableShare});
+  const resourceRows=(cat:RateCategory)=>Object.entries(totals).filter(([k])=>rateCategoryOf(k)===cat).map(([k,v])=>({key:k,label:rateLabel(k,language),unit:rateUnit(k),qty:v,rate:data.rates[k]||0,amount:v*(data.rates[k]||0)}));
+  const addIpcBill=()=>update(s=>{const n=s.ipcBills.length+1;const label=n===1?"IPC-1":`IPC-${n}`;const bill:IpcBill={id:uid(),label,date:"",quantities:{},measurements:{},retentionPct:DEFAULT_IPC_SETTINGS.retentionPct,tdsPct:DEFAULT_IPC_SETTINGS.tdsPct,mobAdvanceRecovery:0,note:""};return {...s,ipcBills:[...s.ipcBills,bill],activeIpcIndex:s.ipcBills.length};});
+  const deleteIpcBill=(index:number)=>update(s=>{const ipcBills=s.ipcBills.filter((_,i)=>i!==index);return {...s,ipcBills,activeIpcIndex:Math.max(0,Math.min(s.activeIpcIndex,ipcBills.length-1))};});
+  const updateIpcBill=(index:number,patch:Partial<IpcBill>)=>update(s=>({...s,ipcBills:s.ipcBills.map((b,i)=>i===index?{...b,...patch}:b)}));
+  const updateIpcQty=(billIndex:number,rowId:string,qty:number)=>update(s=>({...s,ipcBills:s.ipcBills.map((b,i)=>i===billIndex?{...b,quantities:{...b.quantities,[rowId]:qty}}:b)}));
+  const updateIpcSubRow=(billIndex:number,rowId:string,mId:string,patch:Partial<MeasureRow>)=>update(s=>({...s,ipcBills:s.ipcBills.map((b,i)=>{if(i!==billIndex)return b;const rows=(b.measurements?.[rowId]||[]).map(m=>m.id===mId?{...m,...patch}:m);const total=measuredTotal(rows);return {...b,measurements:{...(b.measurements||{}),[rowId]:rows},quantities:{...b.quantities,[rowId]:total}};})}));
+  const addIpcSubRow=(billIndex:number,rowId:string)=>update(s=>({...s,ipcBills:s.ipcBills.map((b,i)=>i===billIndex?{...b,measurements:{...(b.measurements||{}),[rowId]:[...(b.measurements?.[rowId]||[]),{id:uid(),description:"",no:1,length:0,breadth:0,height:0,deduction:false}]}}:b)}));
+  const deleteIpcSubRow=(billIndex:number,rowId:string,mId:string)=>update(s=>({...s,ipcBills:s.ipcBills.map((b,i)=>{if(i!==billIndex)return b;const rows=(b.measurements?.[rowId]||[]).filter(m=>m.id!==mId);return {...b,measurements:{...(b.measurements||{}),[rowId]:rows},quantities:{...b.quantities,[rowId]:measuredTotal(rows)}};})}));
+  const printActiveReport=()=>{const map:Record<string,string>={estimate:"estimate",boq:"boq",resources:"resources",aoc:"aoc",ipc:"ipc",completion:"completion",summary:"aoc",building:"boq",road:"boq",rates:"boq"};document.body.dataset.printTab=map[tab]||"aoc";window.print();};
+  const SuiteModules=()=>{if(tab==="boq")return <BoqRates items={ipcItems} precision={precision} onOpenUpload={()=>openUpload()}/>;if(tab==="resources")return <ResourceBreakdown materials={resourceRows("material")} labour={resourceRows("labour")} equipment={resourceRows("equipment")} precision={precision}/>;if(tab==="aoc")return <div className="suite-panel print-area" data-print-area="aoc"><div className="panel-heading"><div><div className="section-eyebrow">MODULE 3 · ABSTRACT OF COST</div><h2>लागत सारांश (Abstract of Cost — AOC)</h2><p>BOQ grouped by work head with contingency, provisional sum, overhead and VAT.</p></div></div><AbstractOfCost lines={aocLines} totals={aocTotals} aoc={data.aoc} onChange={patch=>update(s=>({...s,aoc:{...s.aoc,...patch}}))} vatMode={data.vatMode} amountWordsEn={amountInWords(aocTotals.grand)} amountWordsNe={amountInWordsNe(aocTotals.grand)} precision={precision}/></div>;if(tab==="ipc")return <RunningBill items={ipcItems} bills={data.ipcBills} activeIndex={activeIpcIndex} onSelectBill={i=>update(s=>({...s,activeIpcIndex:i}))} onAddBill={addIpcBill} onDeleteBill={deleteIpcBill} onUpdateBill={updateIpcBill} onUpdateQty={updateIpcQty} onUpdateSubRow={updateIpcSubRow} onAddSubRow={addIpcSubRow} onDeleteSubRow={deleteIpcSubRow} vatMode={data.vatMode} vatableShare={vatableShare} precision={precision} amountWords={n=>amountWords(n,language)}/>;if(tab==="completion")return <CompletionSheet items={ipcItems} bills={data.ipcBills} completion={data.completion} onChangeCompletion={patch=>update(s=>({...s,completion:{...s.completion,...patch}}))} vatMode={data.vatMode} vatableShare={vatableShare} precision={precision} amountWords={n=>amountWords(n,language)}/>;return null;};
+  useEffect(()=>{const h=(e:Event)=>{const t=e.target as HTMLElement;const btn=t.closest("button");if(btn&&/Print report|Print \/ PDF/.test(btn.textContent||"")){e.preventDefault();e.stopPropagation();printActiveReport();}};document.addEventListener("click",h,true);return ()=>document.removeEventListener("click",h,true);},[tab]);
+  useEffect(()=>{const host=document.querySelector(".content-area");if(!host)return;let div=document.getElementById("suite-modules-host") as HTMLDivElement|null;if(!div){div=document.createElement("div");div.id="suite-modules-host";host.prepend(div);}const root=(div as any).__root||((div as any).__root=createRoot(div));root.render(<SuiteModules/>);},[tab,data.ipcBills,data.completion,data.aoc,data.rows,data.rates,data.vatMode,language,precision,data.customRates,data.vatOverrides,data.fees]);
  const ratesEdit=(key:string,value:string)=>{if(!isAdmin)return;const parsed=Number(String(value).replace(/,/g,""));const rateValue=Number.isFinite(parsed)?parsed:0;update(s=>({...s,rates:{...s.rates,[key]:rateValue},customRates:s.customRates.map(r=>r.key===key?{...r,rate:rateValue}:r)}));};
  const addCustomRate=()=>{if(!isAdmin){showNotice("दररेट सच्याउन Admin Login आवश्यक छ (Admin Login required to edit rates)");return;}const nameNe=rateForm.name_ne.trim();if(!nameNe){showNotice("नेपाली नाम आवश्यक छ (Nepali name is required)");return;}const nameEn=rateForm.name_en.trim()||nameNe;const parsedRate=Number(String(rateForm.rate).replace(/,/g,""));const rateValue=Number.isFinite(parsedRate)?parsedRate:0;const existing=new Set([...Object.keys(defaultRates),...data.customRates.map(r=>r.key)]);const key=slugifyRateKey(nameEn,nameNe,existing);const item:RateItem={key,category:rateForm.category,name_ne:nameNe,name_en:nameEn,unit:rateForm.unit.trim()||"No",rate:rateValue,isDefault:false,isVatable:rateForm.isVatable};update(s=>({...s,customRates:[...s.customRates,item],rates:{...s.rates,[key]:rateValue},removedRateKeys:s.removedRateKeys.filter(k=>k!==key)}));setAddRateOpen(false);setRateForm({category:"material",name_ne:"",name_en:"",unit:"No",rate:"",isVatable:true});setRateFilter("all");showNotice(`नयाँ दररेट थपियो: ${nameNe} (New rate added)`);};
  const deleteRate=(key:string)=>{if(!isAdmin){showNotice("दररेट सच्याउन Admin Login आवश्यक छ (Admin Login required to edit rates)");return;}const item=rateByKey[key];const inUse=flat.some(r=>r.norm&&r.norm.resources[key]!==undefined);const label=item?rateLabel(key,language):key;if(inUse){if(!confirm(`यो दररेट हालको BOQ मा प्रयोग भइरहेको छ। के तपाईं साँच्चै हटाउन चाहनुहुन्छ? "${label}"`))return;}else if(!confirm(`"${label}" हटाउनुहोस्? (Delete this rate?)`))return;update(s=>{const rates={...s.rates};delete rates[key];const strip=(n:Norm)=>{if(n.resources[key]===undefined)return n;const resources={...n.resources};delete resources[key];return {...n,resources};};return {...s,rates,customRates:s.customRates.filter(r=>r.key!==key),removedRateKeys:item&&item.isDefault?[...s.removedRateKeys,key]:s.removedRateKeys,norms:s.norms.map(strip),custom:s.custom.map(strip)};});showNotice(`दररेट हटाइयो: ${label} (Rate deleted)`);};
@@ -424,11 +451,115 @@ const App = () => {
    const eq=XLSX.utils.aoa_to_sheet([[L("Equipment Summary")],[L("Equipment"),L("Hours"),L("Hourly Rate (NRs.)"),L("Total Cost (NRs.)")],...eqRows]);
    eq["!cols"]=[{wch:36},{wch:14},{wch:18},{wch:18}];
    XLSX.utils.book_append_sheet(wb,eq,"4. Equipment Summary");
+   /* ===== Suite sheets: Summary, Running Bill (IPC), Work Completion, Materials & Manpower ===== */
+   const BOQ_SHEET="3. BOQ & Cost Summary";
+   const boqFirstRow=10; const boqLastRow=boqFirstRow+boqRows.length-1;
+   const boqAmountCell=(i:number)=>`'${BOQ_SHEET}'!G${boqFirstRow+i}`;
+   const boqQtyCell=(i:number)=>`'${BOQ_SHEET}'!E${boqFirstRow+i}`;
+   const boqRateCell=(i:number)=>`'${BOQ_SHEET}'!F${boqFirstRow+i}`;
+   /* --- Running Bill (IPC) sheet: one block per bill with live formulas --- */
+   const IPC_SHEET="Running Bill (IPC)";
+   const ipcRows:(string|number)[][]=[];
+   const ipcBlockTotalRow:Record<number,number>={};
+   const ipcBlockNetRow:Record<number,number>={};
+   let ipcRowIdx=6;
+   data.ipcBills.forEach((bill,bi)=>{
+     const calcs=computeIpcItems(ipcItems,data.ipcBills,bi);
+     const sum=computeIpcSummary({items:calcs,bills:data.ipcBills,billIndex:bi,vatMode:data.vatMode,vatableShare});
+     ipcRows.push([`${bill.label} — ${bill.date||""}`]);
+     ipcRows.push([L("S.N."),L("BOQ Item Description"),L("Unit"),L("Agreement Qty"),L("Previous Bill Qty"),L("Current Bill Qty"),L("Up-to-Date Qty"),L("Remaining Qty"),L("Rate (NRs.)"),L("Up-to-Date Amount (NRs.)")]);
+     ipcRowIdx+=2;
+     const firstData=ipcRowIdx;
+     calcs.forEach((c,ci)=>{
+       const er=ipcRowIdx;
+       const prevFormula=bi===0?0:{f:`SUM($F$${firstData}:$F$${er-1})`} as unknown as number;
+       ipcRows.push([ci+1,c.item.desc,c.item.unit,{f:boqQtyCell(ci)} as unknown as number,prevFormula,c.currentQty,{f:`E${er}+F${er}`} as unknown as number,{f:`D${er}-G${er}`} as unknown as number,{f:boqRateCell(ci)} as unknown as number,{f:`G${er}*I${er}`} as unknown as number]);
+       ipcRowIdx+=1;
+     });
+     const lastData=ipcRowIdx-1;
+     const totalRow=ipcRowIdx;
+     ipcRows.push(["",L("Total Up-to-Date Work Done Value"),"","","","","",{f:`SUM(J${firstData}:J${lastData})`} as unknown as number]);
+     ipcBlockTotalRow[bi]=totalRow;
+     ipcRowIdx+=1;
+     const prevCertRow=ipcRowIdx;
+     ipcRows.push([L("Gross Work Done Value (Up-to-Date)"),"",{f:`J${totalRow}`} as unknown as number]); ipcRowIdx+=1;
+     ipcRows.push([L("Less: Previous Certified Amount"),"",bi===0?0:{f:`SUM($J$${firstData}:$J$${lastData})`} as unknown as number]); ipcRowIdx+=1;
+     const currGrossRow=ipcRowIdx;
+     ipcRows.push([L("Current Gross Bill Amount"),"",{f:`C${prevCertRow}-C${prevCertRow+1}`} as unknown as number]); ipcRowIdx+=1;
+     const vatRow=ipcRowIdx;
+     const vatShare=data.vatMode==="full"?1:vatableShare;
+     ipcRows.push([`Add: VAT 13% (${data.vatMode==="full"?"Full Contract":"Selective"})`,"",{f:`C${currGrossRow}*${vatShare}*0.13`} as unknown as number]); ipcRowIdx+=1;
+     const retRow=ipcRowIdx;
+     ipcRows.push([`Less: Retention Money ${bill.retentionPct}% (धरौटी कट्टी)`,"",{f:`C${currGrossRow}*${bill.retentionPct}/100`} as unknown as number]); ipcRowIdx+=1;
+     const tdsRow=ipcRowIdx;
+     ipcRows.push([`Less: Advance Income Tax / TDS ${bill.tdsPct}% (अग्रिम आयकर कट्टी)`,"",{f:`C${currGrossRow}*${bill.tdsPct}/100`} as unknown as number]); ipcRowIdx+=1;
+     const mobRow=ipcRowIdx;
+     ipcRows.push([L("Less: Mobilization Advance Recovery (पेश्की फर्छ्यौट)"),"",bill.mobAdvanceRecovery]); ipcRowIdx+=1;
+     const netRow=ipcRowIdx;
+     ipcRows.push([L("Net Payable Amount to Contractor (खुद भुक्तानी योग्य रकम)"),"",{f:`C${currGrossRow}+C${vatRow}-C${retRow}-C${tdsRow}-C${mobRow}`} as unknown as number]);
+     ipcBlockNetRow[bi]=netRow;
+     ipcRowIdx+=1;
+     ipcRows.push([]); ipcRowIdx+=1;
+     void sum;
+   });
+   if(!data.ipcBills.length){ipcRows.push([L("No running bills yet — create IPC-1 in the Running Bill module.")]);}
+   const ipcSheet=XLSX.utils.aoa_to_sheet([[data.project.officeName?data.project.officeName.toUpperCase()+" — RUNNING BILL (IPC) & THEKKA BILL":"RUNNING BILL (IPC) & THEKKA BILL"],[L("Project"),data.project.name],[L("Location"),data.project.location],[L("Fiscal Year"),data.project.year],[],...ipcRows]);
+   ipcSheet["!cols"]=[{wch:8},{wch:52},{wch:10},{wch:16},{wch:18},{wch:16},{wch:16},{wch:16},{wch:16},{wch:22}];
+   XLSX.utils.book_append_sheet(wb,ipcSheet,IPC_SHEET);
+   /* --- Work Completion sheet: Agreement vs Executed with variation formulas --- */
+   const COMP_SHEET="Work Completion";
+   const compRows:(string|number)[][]=[];
+   const compFirstRow=6;
+   completionRows.forEach((r,ci)=>{
+     const er=compFirstRow+ci;
+     compRows.push([ci+1,r.item.desc,r.item.unit,{f:boqQtyCell(ci)} as unknown as number,r.executedQty,{f:`E${er}-D${er}`} as unknown as number,{f:boqRateCell(ci)} as unknown as number,{f:`D${er}*G${er}`} as unknown as number,{f:`E${er}*G${er}`} as unknown as number,{f:`I${er}-H${er}`} as unknown as number,{f:`IF(D${er}=0,0,F${er}/D${er})`} as unknown as number]);
+   });
+   const compLastRow=compFirstRow+completionRows.length-1;
+   const compTotalRow=compLastRow+1;
+   compRows.push([L("TOTAL"),"","","",{f:`SUM(D${compFirstRow}:D${compLastRow})`} as unknown as number,{f:`SUM(E${compFirstRow}:E${compLastRow})`} as unknown as number,{f:`SUM(F${compFirstRow}:F${compLastRow})`} as unknown as number,"",{f:`SUM(H${compFirstRow}:H${compLastRow})`} as unknown as number,{f:`SUM(I${compFirstRow}:I${compLastRow})`} as unknown as number,{f:`SUM(J${compFirstRow}:J${compLastRow})`} as unknown as number,{f:`IF(H${compTotalRow}=0,0,J${compTotalRow}/H${compTotalRow})`} as unknown as number]);
+   const compSheet=XLSX.utils.aoa_to_sheet([[data.project.officeName?data.project.officeName.toUpperCase()+" — WORK COMPLETION / VARIATION STATEMENT":"WORK COMPLETION / VARIATION STATEMENT"],[data.completion.certificateTitle],[L("Project"),data.project.name],[L("Location"),data.project.location],[L("Fiscal Year"),data.project.year],[L("S.N."),L("BOQ Item Description"),L("Unit"),L("Agreement Qty"),L("Executed Qty"),L("Variation Qty"),L("Rate (NRs.)"),L("Agreement Amount (NRs.)"),L("Executed Amount (NRs.)"),L("Variation Amount (NRs.)"),L("% Variation")],...compRows]);
+   compSheet["!cols"]=[{wch:8},{wch:52},{wch:10},{wch:16},{wch:16},{wch:16},{wch:16},{wch:20},{wch:20},{wch:20},{wch:14}];
+   XLSX.utils.book_append_sheet(wb,compSheet,COMP_SHEET);
+   /* --- Materials & Manpower sheet (consolidated resources) --- */
+   const MM_SHEET="Materials & Manpower";
+   const mmRows:(string|number)[][]=[[L("Consolidated Materials")],[L("Material"),L("Unit"),L("Quantity"),L("Rate (NRs.)"),L("Amount (NRs.)"),L("Remarks / Equivalent")]];
+   Object.entries(totals).filter(([k])=>rateCategoryOf(k)==="material").forEach(([k,v])=>mmRows.push([rateLabel(k,language),rateUnit(k),v,data.rates[k]||0,v*(data.rates[k]||0),k==="cement_tonne"?`${fmt(v*20)} x 50kg bags @ NRs. 690.00`:""]));
+   mmRows.push([],[L("Manpower Summary")],[L("Labour"),L("Man-days"),L("Daily Rate (NRs.)"),L("Total Cost (NRs.)")]);
+   Object.entries(totals).filter(([k])=>rateCategoryOf(k)==="labour").forEach(([k,v])=>mmRows.push([rateLabel(k,language),v,data.rates[k]||0,v*(data.rates[k]||0)]));
+   mmRows.push([],[L("Equipment Summary")],[L("Equipment"),L("Hours"),L("Hourly Rate (NRs.)"),L("Total Cost (NRs.)")]);
+   Object.entries(totals).filter(([k])=>rateCategoryOf(k)==="equipment").forEach(([k,v])=>mmRows.push([rateLabel(k,language),v,data.rates[k]||0,v*(data.rates[k]||0)]));
+   const mmSheet=XLSX.utils.aoa_to_sheet(mmRows);
+   mmSheet["!cols"]=[{wch:36},{wch:12},{wch:16},{wch:18},{wch:20},{wch:32}];
+   XLSX.utils.book_append_sheet(wb,mmSheet,MM_SHEET);
+   /* --- Summary sheet (Master Executive Summary) — built last, references BOQ/IPC/Completion --- */
+   const SUM_SHEET="Summary";
+   const sumRows:(string|number)[][]=[
+     [data.project.officeName?data.project.officeName.toUpperCase()+" — MASTER EXECUTIVE SUMMARY":"MASTER EXECUTIVE SUMMARY"],
+     [L("Project"),data.project.name],
+     [L("Location"),data.project.location],
+     [L("Fiscal Year"),data.project.year],
+     [L("Prepared By"),data.project.prepared],
+     [],
+     [L("Agreement Amount (As per BOQ)"),"",{f:`'${BOQ_SHEET}'!G${directRow}`} as unknown as number],
+     [L("Total Billed Amount (Gross Work Done)"),"",data.ipcBills.length?{f:`'${COMP_SHEET}'!I${compTotalRow}`} as unknown as number:0],
+     [L("Total VAT"),"",executiveSummary.totalVat],
+     [L("Total Retention Money (धरौटी)"),"",executiveSummary.totalRetention],
+     [L("Total TDS (अग्रिम आयकर)"),"",executiveSummary.totalTds],
+     [L("Total Mobilization Advance Recovery"),"",executiveSummary.totalMobRecovery],
+     [L("Net Paid to Contractor (खुद भुक्तानी)"),"",executiveSummary.netPaid],
+     [L("Physical Progress %"),"",Number((executiveSummary.physicalProgressPct/100).toFixed(4))],
+     [L("Financial Progress %"),"",Number((executiveSummary.financialProgressPct/100).toFixed(4))],
+     [],
+     [L("Amount in words"),amountWords(executiveSummary.netPaid,language)],
+   ];
+   const sumSheet=XLSX.utils.aoa_to_sheet(sumRows);
+   sumSheet["!cols"]=[{wch:44},{wch:30},{wch:22}];
+   XLSX.utils.book_append_sheet(wb,sumSheet,SUM_SHEET);
    XLSX.writeFile(wb,"golanjor-cost-report.xlsx");
  };
  const bulkAdd=()=>{if(!paste)return; const sheet=paste; const items=bulk.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map(line=>{const [label,q]=line.split(/[\t,;]/).map(v=>v.trim());const n=norms.find(x=>x.sheet===sheet&&(x.desc.toLowerCase().includes(label.toLowerCase())||label.toLowerCase()===x.id.toLowerCase()||x.desc.toLowerCase().includes(`norms ${label.toLowerCase()}`)));const qty=Number(String(q??"").replace(/,/g,""));return n&&Number.isFinite(qty)&&qty>0?{id:uid(),normId:n.id,quantity:qty}:null;}).filter(Boolean) as Row[];if(items.length)update(s=>({...s,rows:sheet===1?{...s.rows,building:[...s.rows.building,...items]}:{...s.rows,road:[...s.rows.road,...items]}}));setBulk("");setPaste(null);showNotice(`${items.length} BOQ rows imported`);};
  const createCustom=()=>{if(!isAdmin){showNotice("दररेट सच्याउन Admin Login आवश्यक छ (Admin Login required to edit rates)");return;}if(!customForm.desc.trim())return;const norm:Norm={id:`custom-${uid()}`,sheet:customForm.sheet,desc:customForm.desc.trim(),unit:customForm.unit,resources:{skilled_md:0,semiskilled_md:0,unskilled_md:0}};update(s=>({...s,custom:[...s.custom,norm]}));setCustomOpen(false);setCustomForm({...customForm,desc:""});showNotice("Custom norm created. Edit its resources below.");};
- const tabOptions=[{id:"estimate",label:"०. नापी खाता (Estimate Sheet)",icon:Ruler},{id:"building",label:"Building works",icon:Building2},{id:"road",label:"Road & protection",icon:Layers},{id:"summary",label:"Cost report",icon:FileSpreadsheet},{id:"rates",label:"Rates & norms",icon:HardHat}];
+ const tabOptions=[{id:"estimate",label:"०. नापी खाता (Estimate Measurement)",icon:Ruler},{id:"boq",label:"१. BOQ र दररेट (BOQ & Rates)",icon:ClipboardList},{id:"resources",label:"२. सामग्री र जनशक्ति (Resources)",icon:Package},{id:"aoc",label:"३. लागत सारांश (Abstract of Cost)",icon:FileSpreadsheet},{id:"ipc",label:"४. रनिङ र ठेक्का बिल (Running IPC Bill)",icon:ReceiptText},{id:"completion",label:"५. कार्य सम्पन्न र सारांश (Completion)",icon:BadgeCheck},{id:"building",label:"Building works",icon:Building2},{id:"road",label:"Road & protection",icon:Layers},{id:"summary",label:"Cost report",icon:FileSpreadsheet},{id:"rates",label:"Rates & norms",icon:HardHat}];
  const settingsModal=<SettingsModal open={settingsOpen} onClose={()=>setSettingsOpen(false)} data={data} update={update} ratesEdit={ratesEdit} precision={precision} isAdmin={isAdmin}/>;
   const loginModal=loginOpen?<div className="modal-backdrop print:hidden" onClick={closeLoginModal}><div className="modal login-modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><div><span className="section-eyebrow">ADMIN LOGIN</span><h3>Admin Login</h3><p>दररेट र नर्म्स सम्पादन गर्न Admin ID र Password राख्नुहोस्। (Enter Admin ID & Password to edit rates & norms.)</p></div><button className="icon-btn" onClick={closeLoginModal}><X size={18}/></button></div><form onSubmit={e=>{e.preventDefault();submitLogin();}}><label className="field modal-field"><span>Admin ID / Username (एडमिन ID)</span><input autoFocus value={loginId} onChange={e=>setLoginId(e.target.value)} placeholder="admin" autoComplete="username"/></label><label className="field modal-field"><span>Password (पासवर्ड)</span><span className="password-wrap"><input type={showPassword?"text":"password"} value={loginPassword} onChange={e=>setLoginPassword(e.target.value)} placeholder="••••••••" autoComplete="current-password"/><button type="button" className="password-eye" onClick={()=>setShowPassword(v=>!v)} title={showPassword?"Password लुकाउनुहोस् (Hide password)":"Password देखाउनुहोस् (Show password)"} aria-label={showPassword?"Hide password":"Show password"}>{showPassword?<EyeOff size={16}/>:<Eye size={16}/>}</button></span></label>{loginError&&<p className="pin-error">{loginError}</p>}<div className="modal-actions"><button type="button" className="btn btn-outline" onClick={closeLoginModal}>Cancel</button><button type="submit" className="btn btn-primary"><Lock size={14}/> Login</button></div></form></div></div>:null;
  return <main className="app-shell">{settingsModal}{loginModal}<header className="topbar"><div className="brand"><div className="brand-mark"><Building2 size={23}/><span/></div><div><input className="brand-name brand-title-input" value={data.project.title} onChange={e=>update(s=>({...s,project:{...s.project,title:e.target.value}}))} aria-label="Workbook title" placeholder="Material Breakdown"/><div className="brand-sub brand-muni"><input className="brand-sub-input" value={data.project.municipality} onChange={e=>update(s=>({...s,project:{...s.project,municipality:e.target.value}}))} aria-label="Municipality" placeholder="Golanjor Rural Municipality"/><span> · Estimating Workbook</span></div></div></div><div className="top-actions"><span className="save-status"><span className="online-dot"/> Saved locally</span><button type="button" className={`admin-pill ${isAdmin?"admin-pill-unlocked":"admin-pill-locked"}`} onClick={handleAdminPillClick} title={isAdmin?"Admin Mode सक्रिय छ — क्लिक गरेर Logout गर्नुहोस्":"User Mode — दररेट सम्पादन गर्न Admin Login गर्नुहोस्"}>{isAdmin?<><Unlock size={14}/> Admin Mode Active (Logout)</>:<><Lock size={14}/> User Mode (Admin Login)</>}</button><LanguageToggle language={language} setLanguage={setLanguage} /><button className="btn btn-outline settings-button" onClick={()=>setSettingsOpen(true)}><Settings size={15}/> Settings</button><button className="btn btn-outline upload-header-btn" onClick={()=>openUpload()}><Upload size={15}/> Upload BOQ</button><button className="btn btn-outline" onClick={()=>window.print()}><Printer size={15}/> Print report</button><button className="btn btn-outline" onClick={exportExcel}><FileSpreadsheet size={15}/> Export Excel</button><button className="btn btn-primary" onClick={exportCSV}><Download size={15}/> Export CSV</button></div></header>

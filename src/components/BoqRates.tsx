@@ -1,0 +1,86 @@
+import { Upload } from "lucide-react";
+import type { IpcBoqItem } from "@/lib/estimate";
+import { formatNum, formatMoney, type Precision } from "@/lib/format";
+
+type Props = {
+  items: IpcBoqItem[];
+  precision: Precision;
+  onOpenUpload: () => void;
+};
+
+export default function BoqRates({ items, precision, onOpenUpload }: Props) {
+  const money = (n: number) => formatMoney(n, precision);
+  const fmt = (n: number) => formatNum(n, precision);
+  const total = items.reduce((s, it) => s + it.qty * it.rate, 0);
+
+  return (
+    <div className="suite-panel print-area" data-print-area="boq">
+      <div className="panel-heading">
+        <div>
+          <div className="section-eyebrow">MODULE 1 · BOQ & RATES</div>
+          <h2>BOQ र दररेट (Bill of Quantities & Rates)</h2>
+          <p>Estimated quantities (linked from the measurement sheet), unit rates and estimated amounts for every item.</p>
+        </div>
+        <div className="heading-actions print:hidden">
+          <button className="btn btn-outline" onClick={onOpenUpload}>
+            <Upload size={15} /> Upload BOQ (Excel)
+          </button>
+        </div>
+      </div>
+
+      <div className="report-section print-section">
+        <div className="report-title">
+          <div>
+            <span className="report-letter print:hidden">BOQ</span>
+            <div>
+              <h3>Itemized BOQ & Unit Rate Analysis</h3>
+              <p className="print:hidden">Quantities auto-link from Module 0 (नापी खाता). Edit quantities in the measurement sheet or the building/road sheets.</p>
+            </div>
+          </div>
+          <span className="row-count print:hidden">{items.length} items</span>
+        </div>
+        <div className="table-wrap">
+          <table className="report-table">
+            <thead>
+              <tr>
+                <th>S.N.</th>
+                <th>Norms No. & Work Description</th>
+                <th>Unit</th>
+                <th className="num">Estimated Qty</th>
+                <th className="num">Unit Rate (NRs.)</th>
+                <th className="num">Estimated Amount (NRs.)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((it, i) => (
+                <tr key={it.rowId}>
+                  <td>{i + 1}</td>
+                  <td>{it.desc}</td>
+                  <td>{it.unit}</td>
+                  <td className="num">{fmt(it.qty)}</td>
+                  <td className="num">{money(it.rate)}</td>
+                  <td className="num strong">{money(it.qty * it.rate)}</td>
+                </tr>
+              ))}
+              {!items.length && (
+                <tr>
+                  <td colSpan={6} className="muted-cell">
+                    No BOQ items yet — add items in the Estimate Measurement sheet (Module 0) or upload an Excel BOQ.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+            {items.length > 0 && (
+              <tfoot>
+                <tr>
+                  <td colSpan={5}>Total Estimated Amount (Direct Cost)</td>
+                  <td className="num strong">{money(total)}</td>
+                </tr>
+              </tfoot>
+            )}
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
