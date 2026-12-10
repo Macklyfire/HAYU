@@ -136,7 +136,7 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
 @media(max-width:560px){.letterhead-logos{grid-template-columns:1fr}}
 .letterhead-logo-field{border:1px dashed #c3d2cc;border-radius:10px;padding:12px;background:#fff;display:flex;flex-direction:column;gap:8px}
 .letterhead-logo-label{font-size:12px;font-weight:700;color:#1e3445}
-.letterhead-logo-current{display:flex;align-items:center;gap:10px}
+.letterhead-logo-current{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .letterhead-logo-thumb{max-height:56px;max-width:80px;object-fit:contain;border:1px solid #e2e8f0;border-radius:8px;padding:4px;background:#fff}
 .letterhead-remove-btn{color:#a9443d!important;border-color:#e5c4c1!important}
 .letterhead-upload-btn{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;cursor:pointer}

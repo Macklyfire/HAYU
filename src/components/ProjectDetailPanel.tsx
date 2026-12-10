@@ -1,10 +1,10 @@
-import { useRef } from "react";
-import { Camera, Trash2, ImagePlus } from "lucide-react";
+import { useRef, useState } from "react";
+import { Camera, Trash2, ImagePlus, RefreshCw } from "lucide-react";
 import { clampContingencyPct, type ProjectDetail, type SummaryOfCost } from "@/lib/estimate";
 import { formatMoney, formatNum, type Precision } from "@/lib/format";
 import { buildWardOptions, normalizeTotalWards } from "@/lib/projects";
 import type { Language } from "@/lib/translations";
-import { resizeImageToDataUrl } from "@/lib/letterhead";
+import { compressAndUploadImage, formatFileSize, dataUrlByteSize, PHOTO_MAX_DIMENSION } from "@/lib/imageCompressor";
 
 type Props = {
   detail: ProjectDetail;
@@ -24,6 +24,8 @@ type Props = {
   onContingencyChange: (pct: number) => void;
   /** Live Summary of Cost figures for the auto-calculated public contribution. */
   summary?: SummaryOfCost;
+  /** Active project id — used to build the Supabase Storage path for photos. */
+  projectId?: string;
 };
 
 const PHOTO_SLOTS: Array<{ key: "pre" | "mid" | "final"; ne: string; en: string }> = [
@@ -52,21 +54,36 @@ export default function ProjectDetailPanel({
   contingencyPct,
   onContingencyChange,
   summary,
+  projectId,
 }: Props) {
   const ne = language === "ne";
   const L = (neText: string, enText: string) => (ne ? neText : enText);
   const money = (n: number) => formatMoney(n, precision);
   const wardOptions = buildWardOptions(normalizeTotalWards(totalWards));
   const fileRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const [uploadingSlot, setUploadingSlot] = useState<"pre" | "mid" | "final" | null>(null);
+  const [photoSizes, setPhotoSizes] = useState<Partial<Record<"pre" | "mid" | "final", number>>>({});
 
   const handlePhoto = async (slot: "pre" | "mid" | "final", file: File | undefined) => {
     if (!file) return;
+    setUploadingSlot(slot);
     try {
-      const dataUrl = await resizeImageToDataUrl(file, 1024);
-      onChange({ photos: { ...detail.photos, [slot]: dataUrl } });
-      onNotify(L("फोटो अपलोड भयो", "Photo uploaded"));
+      const res = await compressAndUploadImage(file, {
+        maxWidth: PHOTO_MAX_DIMENSION,
+        folder: `projects/${projectId || "unassigned"}/photos`,
+        baseName: `${slot}-photo`,
+      });
+      onChange({ photos: { ...detail.photos, [slot]: res.src } });
+      setPhotoSizes((s) => ({ ...s, [slot]: res.sizeBytes }));
+      onNotify(
+        res.uploaded
+          ? L(`फोटो अपलोड भयो (${formatFileSize(res.sizeBytes)})`, `Photo uploaded (${formatFileSize(res.sizeBytes)})`)
+          : L(`फोटो सुरक्षित भयो — ${formatFileSize(res.sizeBytes)} (स्थानीय)`, `Photo saved locally — ${formatFileSize(res.sizeBytes)}`)
+      );
     } catch {
       onNotify(L("फोटो पढ्न सकिएन", "Could not read photo"));
+    } finally {
+      setUploadingSlot(null);
     }
   };
 
@@ -204,12 +221,31 @@ export default function ProjectDetailPanel({
         <div className="gov-photo-grid">
           {PHOTO_SLOTS.map((slot) => {
             const src = detail.photos[slot.key];
+            const busy = uploadingSlot === slot.key;
+            const sizeBytes = photoSizes[slot.key] ?? dataUrlByteSize(src);
             return (
               <div className="gov-photo-box" key={slot.key}>
                 <span className="gov-photo-label">{ne ? slot.ne : slot.en}</span>
-                {src ? (
+                {busy ? (
+                  <div className="gov-photo-empty gov-photo-uploading" role="status">
+                    <RefreshCw size={22} className="spin-once" />
+                    <span>{L("Compressing & Uploading…", "Compressing & Uploading…")}</span>
+                    <small>{L("फोटो सानो बनाउँदैछ…", "Shrinking photo…")}</small>
+                  </div>
+                ) : src ? (
                   <div className="gov-photo-preview">
                     <img src={src} alt={ne ? slot.ne : slot.en} />
+                    <span
+                      className="media-size-badge gov-photo-size"
+                      title={
+                        src.startsWith("data:")
+                          ? L("यसै डिभाइसमा सुरक्षित (compressed)", "Stored on this device (compressed)")
+                          : L("Supabase Storage मा सुरक्षित", "Stored in Supabase Storage")
+                      }
+                    >
+                      {formatFileSize(sizeBytes)}
+                      {src.startsWith("data:") ? "" : " · Cloud"}
+                    </span>
                     <div className="gov-photo-actions print:hidden">
                       <button
                         type="button"
@@ -221,7 +257,10 @@ export default function ProjectDetailPanel({
                       <button
                         type="button"
                         className="btn btn-outline gov-photo-remove"
-                        onClick={() => onChange({ photos: { ...detail.photos, [slot.key]: "" } })}
+                        onClick={() => {
+                          onChange({ photos: { ...detail.photos, [slot.key]: "" } });
+                          setPhotoSizes((s) => ({ ...s, [slot.key]: 0 }));
+                        }}
                       >
                         <Trash2 size={14} /> {L("हटाउनुहोस्", "Remove")}
                       </button>
@@ -235,6 +274,7 @@ export default function ProjectDetailPanel({
                   >
                     <Camera size={22} />
                     <span>{L("फोटो अपलोड गर्नुहोस्", "Upload photo")}</span>
+                    <small>{L(`स्वतः compress हुन्छ (max ${PHOTO_MAX_DIMENSION}px)`, `Auto-compressed (max ${PHOTO_MAX_DIMENSION}px)`)}</small>
                   </button>
                 )}
                 <input

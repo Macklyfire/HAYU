@@ -160,6 +160,39 @@ main.gov-workspace > nav.gov-steps { display: none; }
   border: 1px solid #e2e9e5;
 }
 .gov-photo-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+/* Compressed-media badges + uploading indicator (shared with Settings logos) */
+.media-size-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e8f7ee;
+  border: 1px solid #bfe6cd;
+  color: #137333;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.gov-photo-size { margin-top: 6px; }
+.gov-photo-uploading { cursor: progress; color: #176b63; border-style: dashed; }
+.gov-photo-uploading small { font-size: 10px; font-weight: 500; color: #73817c; }
+.media-uploading {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #176b63;
+}
+.media-uploading .spin-once,
+.gov-photo-uploading .spin-once {
+  animation: media-spin 0.9s linear infinite;
+}
+@keyframes media-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
 .gov-photo-remove { color: #a9443d; }
 .gov-photo-figure { margin: 0; }
 .gov-photo-figure img {
