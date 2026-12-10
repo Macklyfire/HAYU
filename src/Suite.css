@@ -232,7 +232,7 @@
 /* Print: only the active module prints, A4 clean */
 @media print{
   .print-area{display:none!important}
-  body[data-print-tab="estimate"] .print-area[data-print-area="estimate"],
+  body[data-print-tab="estimate"] .print-area[data-print-area="estimate"]{display:flex!important}
   body[data-print-tab="boq"] .print-area[data-print-area="boq"],
   body[data-print-tab="resources"] .print-area[data-print-area="resources"],
   body[data-print-tab="aoc"] .print-area[data-print-area="aoc"],

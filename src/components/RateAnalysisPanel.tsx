@@ -170,7 +170,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                   <span className="report-letter print:hidden">{idx + 1}</span>
                   <div>
                     <h3>{it.desc}</h3>
-                    <p className="print:hidden">
+                    <p>
                       {L("परिमाण", "Qty")} {fmt(it.qty)} {it.unit} · {L("एकाइ दर", "Unit Rate")} NRs. {money(it.rate)}
                     </p>
                   </div>
