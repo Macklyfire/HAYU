@@ -63,7 +63,8 @@ export const generateCaptchaCode = (): string => {
 
 /** Case-insensitive, trimmed captcha comparison. */
 export const isCaptchaValid = (input: string, expected: string): boolean =>
-  !!expected && input.trim().toLowerCase() === expected.trim().toLowerCase();
+  !!expected &&
+  String(input ?? "").trim().toLowerCase() === String(expected).trim().toLowerCase();
 
 const randomBetween = (min: number, max: number): number =>
   min + Math.random() * (max - min);

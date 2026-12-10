@@ -15,7 +15,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import {
-  normalizeSupabaseRole,
   normalizeUserProfile,
   type SupabaseRole,
   type UserProfile,
@@ -252,28 +251,6 @@ export const deleteUserProfile = async (id: string): Promise<boolean> => {
 
 /** Single shared row key (matches the live `master_settings.id` text PK). */
 const MASTER_ID = "global_config";
-
-/** Coerce a rates JSONB value into a safe Record<string, number> (null → {}). */
-const normalizeRatesJson = (v: unknown): Record<string, number> => {
-  const out: Record<string, number> = {};
-  if (v && typeof v === "object" && !Array.isArray(v)) {
-    Object.entries(v as Record<string, unknown>).forEach(([k, val]) => {
-      out[k] = safeNumber(val);
-    });
-  }
-  return out;
-};
-
-/** Coerce a vat_overrides JSONB value into a safe Record<string, boolean> (null → {}). */
-const normalizeVatOverridesJson = (v: unknown): Record<string, boolean> => {
-  const out: Record<string, boolean> = {};
-  if (v && typeof v === "object" && !Array.isArray(v)) {
-    Object.entries(v as Record<string, unknown>).forEach(([k, val]) => {
-      if (typeof val === "boolean") out[k] = val;
-    });
-  }
-  return out;
-};
 
 /**
  * Normalize a raw master_settings row (REST fetch or Realtime payload) into

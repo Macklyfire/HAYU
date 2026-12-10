@@ -105,8 +105,10 @@ export const normalizeWorkflow = (v: unknown): WorkflowState => {
  * older projects still show their history.
  */
 export const workflowAuditTrail = (workflow: WorkflowState | undefined): WorkflowEvent[] => {
-  if (!workflow) return [];
-  if (workflow.events && workflow.events.length) return workflow.events;
+  if (!workflow || typeof workflow !== "object") return [];
+  if (Array.isArray(workflow.events) && workflow.events.length) {
+    return workflow.events.filter((ev) => !!ev && typeof ev === "object");
+  }
   const trail: WorkflowEvent[] = [];
   if (workflow.submittedBy) trail.push(workflow.submittedBy);
   if (workflow.returnedBy) trail.push(workflow.returnedBy);

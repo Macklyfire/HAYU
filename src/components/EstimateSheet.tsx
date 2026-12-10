@@ -127,13 +127,20 @@ export default function EstimateSheet({
     }
   };
 
+  /** Cross-section with a guaranteed rows array (legacy data may lack one). */
+  const safeCrossSection = (item: EstimateItem): CrossSectionData => {
+    const cs = item.crossSection;
+    const rows = cs && Array.isArray(cs.rows) ? cs.rows.filter((r) => !!r && typeof r === "object") : [];
+    return { ...(cs && typeof cs === "object" ? cs : {}), rows, linkTo: cs?.linkTo === "fill" ? "fill" : "cut" };
+  };
+
   const updateCrossRow = (item: EstimateItem, csId: string, patch: Partial<CrossSectionRow>) => {
-    const cs = item.crossSection || { rows: [], linkTo: "cut" as const };
+    const cs = safeCrossSection(item);
     applyCrossSection(item, { ...cs, rows: cs.rows.map((r) => (r.id === csId ? { ...r, ...patch } : r)) });
   };
 
   const addCrossRow = (item: EstimateItem) => {
-    const cs = item.crossSection || { rows: [], linkTo: "cut" as const };
+    const cs = safeCrossSection(item);
     const last = cs.rows[cs.rows.length - 1];
     const nextChainage = last ? (Number(last.chainage) || 0) + 20 : 0;
     const row: CrossSectionRow = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, chainage: nextChainage, cutArea: 0, fillArea: 0 };
@@ -141,7 +148,7 @@ export default function EstimateSheet({
   };
 
   const deleteCrossRow = (item: EstimateItem, csId: string) => {
-    const cs = item.crossSection || { rows: [], linkTo: "cut" as const };
+    const cs = safeCrossSection(item);
     applyCrossSection(item, { ...cs, rows: cs.rows.filter((r) => r.id !== csId) });
   };
 
@@ -156,7 +163,7 @@ export default function EstimateSheet({
       return;
     }
     const chainages = generateChainages(start, end, step);
-    const cs = item.crossSection || { rows: [], linkTo: "cut" as const };
+    const cs = safeCrossSection(item);
     const existing = new Map(cs.rows.map((r) => [Number(r.chainage), r]));
     const rows: CrossSectionRow[] = chainages.map((ch) => {
       const prev = existing.get(ch);
@@ -189,7 +196,8 @@ export default function EstimateSheet({
 
   const fmt = (n: number) => formatNum(n, precision);
   const toggle = (id: string) => setOpen((o) => ({ ...o, [id]: !(o[id] ?? true) }));
-  const sheetNorms = norms.filter((n) => n.sheet === pickSheet);
+  const safeNorms = (Array.isArray(norms) ? norms : []).filter((n) => !!n && typeof n === "object");
+  const sheetNorms = safeNorms.filter((n) => n.sheet === pickSheet);
 
   const cellKey = (rowId: string, mId: string, col: GridCol) => `${rowId}:${mId}:${col}`;
 
@@ -493,7 +501,7 @@ export default function EstimateSheet({
                   <Search size={14} />
                   <select value={item.normId} onChange={(e) => onChangeNorm(item.sheet, item.rowId, e.target.value)} aria-label="Norm">
                     <option value="">Select a norm…</option>
-                    {norms.filter((n) => n.sheet === item.sheet).map((n) => (
+                    {safeNorms.filter((n) => n.sheet === item.sheet).map((n) => (
                       <option value={n.id} key={n.id}>{n.desc}</option>
                     ))}
                   </select>
@@ -815,7 +823,10 @@ export function PrintMeasurementSheet({
   precision: Precision;
 }) {
   const fmt = (n: number) => formatNum(n, precision);
-  const withRows = items.filter((i) => i.measurements.length > 0 || hasCrossSection(i.crossSection));
+  const safeItems = (Array.isArray(items) ? items : []).filter((i) => !!i && typeof i === "object");
+  const withRows = safeItems.filter(
+    (i) => (Array.isArray(i.measurements) ? i.measurements.length > 0 : false) || hasCrossSection(i.crossSection),
+  );
   if (!withRows.length) return null;
   return (
     <div className="report-section print-section print-measurement">

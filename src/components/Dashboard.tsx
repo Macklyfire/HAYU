@@ -100,6 +100,7 @@ export default function Dashboard({
   const fmt = (n: number) => formatNum(safeNumber(n), precision);
   const safeItems = (Array.isArray(items) ? items : []).filter((it) => !!it && typeof it === "object").map((it) => ({ ...it, qty: safeNumber(it.qty), rate: safeNumber(it.rate) }));
   const safeBills = Array.isArray(bills) ? bills : [];
+  const safeProjects = (Array.isArray(projects) ? projects : []).filter((p) => !!p && typeof p === "object");
   const safeAgreement = safeNumber(agreementGrandTotal);
   const safeDirect = safeNumber(directSubtotal);
   const safeVatableShare = Math.min(1, Math.max(0, safeNumber(vatableShare) || 1));
@@ -223,7 +224,7 @@ export default function Dashboard({
       </div>
 
       {/* Project list with execution-mode badges */}
-      {projects && projects.length > 0 && (
+      {safeProjects.length > 0 && (
         <div className="report-section print-section dash-projects">
           <div className="report-title">
             <div>
@@ -254,7 +255,7 @@ export default function Dashboard({
                 </tr>
               </thead>
               <tbody>
-                {projects.map((p) => (
+                {safeProjects.map((p) => (
                   <tr key={p.id} className={p.isActive ? "dash-project-active" : ""}>
                     <td>
                       <button

@@ -65,10 +65,11 @@ export default function WorkflowBar({
 }: Props) {
   const [remarks, setRemarks] = useState("");
   const [showHistory, setShowHistory] = useState(false);
-  const status = workflow.status;
-  const auditTrail = workflowAuditTrail(workflow);
+  const safeWorkflow = workflow && typeof workflow === "object" ? workflow : ({} as WorkflowState);
+  const status = safeWorkflow.status;
+  const auditTrail = workflowAuditTrail(safeWorkflow);
   const current = stepIndex(status);
-  const profile = role ? directory[role] : null;
+  const profile = role ? directory?.[role] ?? null : null;
 
   const showRemarks = role === "engineer" && status === "Submitted to Engineer";
   const canSubmit = role === "subeng" && (status === "Draft (Sub-Engineer)" || status === "Submitted to Engineer");
@@ -79,21 +80,21 @@ export default function WorkflowBar({
   const trail: Array<{ label: string; name?: string; designation?: string; date?: string }> = [
     {
       label: "Prepared / Submitted by (Sub-Engineer)",
-      name: workflow.submittedBy?.name,
-      designation: workflow.submittedBy?.designation,
-      date: workflow.submittedBy?.date,
+      name: safeWorkflow.submittedBy?.name,
+      designation: safeWorkflow.submittedBy?.designation,
+      date: safeWorkflow.submittedBy?.date,
     },
     {
       label: "Checked / Reviewed by (Engineer)",
-      name: workflow.checkedBy?.name,
-      designation: workflow.checkedBy?.designation,
-      date: workflow.checkedBy?.date,
+      name: safeWorkflow.checkedBy?.name,
+      designation: safeWorkflow.checkedBy?.designation,
+      date: safeWorkflow.checkedBy?.date,
     },
     {
       label: "Approved by (CAO)",
-      name: workflow.approvedBy?.name,
-      designation: workflow.approvedBy?.designation,
-      date: workflow.approvedBy?.date,
+      name: safeWorkflow.approvedBy?.name,
+      designation: safeWorkflow.approvedBy?.designation,
+      date: safeWorkflow.approvedBy?.date,
     },
   ];
 
@@ -142,9 +143,9 @@ export default function WorkflowBar({
         ))}
       </div>
 
-      {workflow.reviewRemarks && (
+      {safeWorkflow.reviewRemarks && (
         <p className="workflow-remarks">
-          <MessageSquareText size={14} /> <b>Engineer Remarks:</b> {workflow.reviewRemarks}
+          <MessageSquareText size={14} /> <b>Engineer Remarks:</b> {safeWorkflow.reviewRemarks}
         </p>
       )}
 

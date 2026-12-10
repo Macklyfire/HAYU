@@ -60,6 +60,9 @@ export default function AbstractOfCost({
 }: Props) {
   const money = (n: number) => formatMoney(n, precision);
   const pct = (n: number) => `${formatNum(n, 2)}%`;
+  const safeLines = (Array.isArray(lines) ? lines : []).filter(
+    (l) => !!l && typeof l === "object" && !!l.head && typeof l.head === "object",
+  );
 
   return (
     <div className="report-section print-section aoc-section">
@@ -87,7 +90,7 @@ export default function AbstractOfCost({
             </tr>
           </thead>
           <tbody>
-            {lines.map((l) => (
+            {safeLines.map((l) => (
               <tr key={l.head.id}>
                 <td>{l.head.no}</td>
                 <td>

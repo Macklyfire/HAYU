@@ -32,7 +32,7 @@ export default function PrintHeader({ officeName, projectName, location, fiscalY
   return (
     <div className="print-header">
       <OfficialLetterhead letterhead={letterhead} />
-      <div className="print-header-office">{(officeName || "Golanjor Rural Municipality").toUpperCase()}</div>
+      <div className="print-header-office">{String(officeName || "Golanjor Rural Municipality").toUpperCase()}</div>
       <div className="print-header-title">
         <span>Project: {projectName || "—"}</span>
         {location ? <span> · Location: {location}</span> : null}

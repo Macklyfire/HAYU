@@ -188,9 +188,9 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
   const [signupCaptchaError, setSignupCaptchaError] = useState("");
 
   const lh = letterhead;
-  const emblemSrc = lh?.leftLogo || lh?.rightLogo || "";
-  const officeLine1 = lh?.line1?.trim() || "";
-  const officeLine2 = lh?.line2?.trim() || "";
+  const emblemSrc = (typeof lh?.leftLogo === "string" ? lh.leftLogo : "") || (typeof lh?.rightLogo === "string" ? lh.rightLogo : "");
+  const officeLine1 = (typeof lh?.line1 === "string" ? lh.line1.trim() : "") || "";
+  const officeLine2 = (typeof lh?.line2 === "string" ? lh.line2.trim() : "") || "";
 
   const switchTab = (tab: AuthTab) => {
     setAuthTab(tab);

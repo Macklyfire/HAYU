@@ -34,6 +34,15 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
 
+  /* Defensive copies — legacy/partial data must never crash the render. */
+  const safeItems = (Array.isArray(items) ? items : []).filter((it) => !!it && typeof it === "object");
+  const safeItemResources = (Array.isArray(itemResources) ? itemResources : [])
+    .filter((it) => !!it && typeof it === "object")
+    .map((it) => ({ ...it, resources: (Array.isArray(it.resources) ? it.resources : []).filter((r) => !!r && typeof r === "object") }));
+  const safeMaterials = (Array.isArray(materials) ? materials : []).filter((r) => !!r && typeof r === "object");
+  const safeLabour = (Array.isArray(labour) ? labour : []).filter((r) => !!r && typeof r === "object");
+  const safeEquipment = (Array.isArray(equipment) ? equipment : []).filter((r) => !!r && typeof r === "object");
+
   const printFull = () => {
     setPrintItemId(null);
     document.body.dataset.printTab = "resources";
@@ -104,7 +113,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
             <tfoot>
               <tr>
                 <td colSpan={4}>{L("जम्मा", "Total")}</td>
-                <td className="num strong">{money(rows.reduce((s, r) => s + r.amount, 0))}</td>
+                <td className="num strong">{money(rows.reduce((s, r) => s + (Number(r.amount) || 0), 0))}</td>
               </tr>
             </tfoot>
           )}
@@ -157,7 +166,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
 
       {/* (A) Item Rate Analysis */}
       <div className={subTab === "analysis" ? "" : "gov-subtab-hidden"}>
-        {itemResources.map((it, idx) => {
+        {safeItemResources.map((it, idx) => {
           const isPrintTarget = printItemId === it.rowId;
           const hiddenByPrint = printItemId !== null && !isPrintTarget;
           return (
@@ -228,7 +237,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
             </div>
           );
         })}
-        {!items.length && (
+        {!safeItems.length && (
           <p className="muted-cell">
             {L("BOQ आइटमहरू थप्नुहोस् — दर विश्लेषण यहाँ देखिनेछ।", "Add BOQ items — rate analysis will appear here.")}
           </p>
@@ -240,21 +249,21 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
         {resourceSection(
           L("एकीकृत सामग्री (टन र बोरामा)", "Consolidated Materials (Tonnes & Bags)"),
           <Package size={14} />,
-          materials,
+          safeMaterials,
           L("परिमाण", "Quantity"),
           L("BOQ मा नर्म्स थपेपछि सामग्री देखिन्छ।", "Materials appear as you add norms to the BOQ."),
         )}
         {resourceSection(
           L("जनशक्ति सारांश (श्रम-दिन)", "Manpower Summary (Man-days)"),
           <Users size={14} />,
-          labour,
+          safeLabour,
           L("श्रम-दिन (md)", "Man-days (md)"),
           L("BOQ मा नर्म्स थपेपछि जनशक्ति देखिन्छ।", "Labour appears as you add norms to the BOQ."),
         )}
         {resourceSection(
           L("मेसिनरी सारांश (घण्टा)", "Equipment Summary (Hours)"),
           <Cog size={14} />,
-          equipment,
+          safeEquipment,
           L("घण्टा", "Hours"),
           L("मेसिनरी भाडाको परिमाण यहाँ देखिन्छ।", "Equipment hire quantities will appear here."),
         )}
