@@ -8,8 +8,8 @@
 /*   JSONB hold the full per-project workbook.                         */
 /* - `user_profiles`: staff role + name/designation per auth user.     */
 /*                                                                     */
-/* Everything is a no-op when Supabase is not configured (Local Mode), */
-/* so the app keeps working purely from localStorage.                  */
+/* Everything is a no-op when Supabase is not configured; login is     */
+/* Supabase-only, so without the keys the app runs read-only locally.  */
 /* ------------------------------------------------------------------ */
 
 import type { SupabaseClient, User } from "@supabase/supabase-js";
