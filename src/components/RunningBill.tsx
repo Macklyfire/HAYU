@@ -55,6 +55,12 @@ type Props = {
   /** Pull Estimate rows into ONE IPC item. "add" appends only new rows
       (never overwrites edited IPC rows); "replace" swaps in a fresh clone. */
   onPullItemFromEstimate?: (billIndex: number, rowId: string, mode: "add" | "replace") => void;
+  /** When set, locks the module to a single sub-view (Tab 6 = "measure"
+      Running Bill sheet, Tab 7 = "summary" Thekka Bill) and hides the
+      internal subtab switcher. Omit to keep the combined module. */
+  initialSubView?: "measure" | "summary";
+  /** Cross-tab navigation (Tab 6 ↔ Tab 7 links). */
+  onNavigateTab?: (tab: string) => void;
   vatMode: "selective" | "full";
   vatableShare: number;
   precision: Precision;
@@ -101,6 +107,8 @@ export default function RunningBill({
   onSyncFromEstimate,
   estimateMeasurements,
   onPullItemFromEstimate,
+  initialSubView,
+  onNavigateTab,
   vatMode,
   vatableShare,
   precision,
@@ -113,7 +121,13 @@ export default function RunningBill({
   workflow,
 }: Props) {
   const [expanded, setExpanded] = useState<string[]>([]);
-  const [subView, setSubView] = useState<SubView>("measure");
+  const [internalSubView, setInternalSubView] = useState<SubView>("measure");
+  /* Locked mode (Tab 6 / Tab 7): the parent workspace tab drives the
+     sub-view; the internal switcher is hidden. */
+  const subView: SubView = initialSubView ?? internalSubView;
+  const setSubView = (v: SubView) => {
+    if (!initialSubView) setInternalSubView(v);
+  };
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const money = (n: number) => formatMoney(n, precision);
@@ -364,7 +378,8 @@ export default function RunningBill({
             </div>
           </div>
 
-          {/* Sub-view tabs */}
+          {/* Sub-view tabs (hidden when locked to Tab 6 / Tab 7 by the workspace nav) */}
+          {!initialSubView && (
           <div className="ipc-subtabs print:hidden" role="tablist" aria-label="IPC views">
             <button
               type="button"
@@ -385,6 +400,7 @@ export default function RunningBill({
               <ListOrdered size={15} /> २) ठेक्का बिल तथा भुक्तानी सारांश (Thekka Bill Summary)
             </button>
           </div>
+          )}
 
           {/* १) IPC Measurement Sheet */}
           <div className={`report-section print-section ${subView === "measure" ? "" : "ipc-view-hidden"}`}>
@@ -673,8 +689,26 @@ export default function RunningBill({
             </div>
           </div>
 
+          {/* Cross-link: Tab 6 (Running Bill) → Tab 7 (Thekka Bill) */}
+          {initialSubView === "measure" && onNavigateTab && (
+            <div className="ipc-crosslink print:hidden">
+              <span>नापी सकिएपछि भुक्तानी सारांश हेर्नुहोस् — (Measurements done? Open the payment summary:)</span>
+              <button type="button" className="btn btn-primary" onClick={() => onNavigateTab("thekkabill")}>
+                <ListOrdered size={15} /> 7. ठेक्का बिल (Thekka Bill) →
+              </button>
+            </div>
+          )}
+
           {/* २) Thekka Bill / IPC Summary */}
           <div className={`report-section print-section ${subView === "summary" ? "" : "ipc-view-hidden"}`}>
+            {initialSubView === "summary" && onNavigateTab && (
+              <div className="ipc-crosslink print:hidden">
+                <span>क्षेत्र नापी सम्पादन गर्न — (Edit field measurements:)</span>
+                <button type="button" className="btn btn-outline" onClick={() => onNavigateTab("runningbill")}>
+                  <Ruler size={15} /> ← 6. रनिङ बिल (Running Bill)
+                </button>
+              </div>
+            )}
             <div className="report-title">
               <div>
                 <span className="report-letter print:hidden">

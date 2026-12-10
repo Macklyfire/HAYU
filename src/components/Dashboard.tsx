@@ -153,7 +153,7 @@ export default function Dashboard({
       label: "Total Billed (Gross)",
       value: `NRs. ${money(exec.totalBilledGross)}`,
       sub: `Across ${safeBills.length} running bill${safeBills.length === 1 ? "" : "s"}`,
-      tab: "ipc",
+      tab: "runningbill",
     },
     {
       icon: IndianRupee,

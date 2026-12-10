@@ -42,6 +42,12 @@ export type EstimateItem = {
   measurements: MeasureRow[];
   /** Road cross-section (Average End Area) data — road items only. */
   crossSection?: CrossSectionData;
+  /**
+   * Departmental / Norms unit rate (NRs.) auto-linked from Rate Analysis
+   * (Tab 3) / Master Norms & Rates. Read-only in the block header; the
+   * live Estimated Amount = Total Measured Qty × this rate.
+   */
+  deptRate?: number;
 };
 
 type NormOption = { id: string; desc: string; unit: string; sheet: 1 | 2 };
@@ -521,6 +527,13 @@ export default function EstimateSheet({
                 <span className="estimate-unit">{item.unit || "—"}</span>
                 <span className="estimate-total">
                   {csMode ? "Cross-Section Volume: " : "Total Measured Qty: "}<b>{fmt(displayTotal)}</b> {item.unit}
+                </span>
+                {/* Departmental / Norms rate auto-linked from Rate Analysis (Tab 3) */}
+                <span className="estimate-rate-badge" title="Departmental / Norms Unit Rate — auto-linked from Rate Analysis (Tab 3) / Master Norms & Rates">
+                  Rate (NRs.): <b>{fmt(item.deptRate || 0)}</b>
+                </span>
+                <span className="estimate-amount-badge" title="Estimated Amount = Total Measured Qty × Departmental Rate">
+                  Estimated Amount: <b>NRs. {fmt(displayTotal * (item.deptRate || 0))}</b>
                 </span>
                 <button type="button" className="icon-btn delete print:hidden" title="Remove item from BOQ" onClick={() => onRemoveItem(item.sheet, item.rowId)}>
                   <Trash2 size={15} />

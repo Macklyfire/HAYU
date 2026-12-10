@@ -54,50 +54,85 @@
 .gov-ribbon-stat .gov-ribbon-ok { color: #14663f; }
 .gov-ribbon-spacer { flex: 1 1 auto; }
 
-/* ---------- 6 Sequential Step Tabs ---------- */
-/* The inline step nav above .page-wrap duplicates the in-page tabs nav
-   (which also exposes the secondary tabs) — hide the inline copy. */
-main.gov-workspace > nav.gov-steps { display: none; }
+/* ---------- Sequential Workspace Tabs (high-contrast government portal) ---------- */
+/* Single tab bar: Dashboard first, then the numbered workflow steps
+   (1 Project Detail → 2 BOQ & Rates → 3 Detail Quantity Estimate →
+   4 Rate Analysis → 5 Cost Estimate & AOC → 6 Contract BOQ →
+   7 Measurement/IPC → 8 Completion), then the secondary sheets.
+   Crisp dark text on white pills inside a slate-100 tray; the active
+   tab is a solid navy fill with a clear indicator dot. */
 .gov-steps {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 10px 16px 0;
+  padding: 6px;
+  margin: 0 0 15px;
+  background: #f1f5f9; /* slate-100 */
+  border: 1px solid #cbd5e1; /* slate-300 */
+  border-radius: 12px;
 }
+.gov-tab,
 .gov-step-tab {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 8px 12px;
-  border-radius: 10px 10px 0 0;
-  border: 1px solid #d8e2dc;
-  border-bottom: none;
-  background: #f2f6f3;
-  color: #4b5a55;
-  font-weight: 700;
+  padding: 9px 14px;
+  border-radius: 9px;
+  border: 1px solid #cbd5e1; /* slate-300 */
+  background: #ffffff; /* white */
+  color: #1e293b; /* slate-800 — crisp, never washed-out gray */
+  font-weight: 500;
   font-size: 13px;
+  line-height: 1.2;
   cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.gov-step-tab:hover { background: #eaf4f1; }
+.gov-tab:hover,
+.gov-step-tab:hover { background: #f8fafc; border-color: #94a3b8; }
+.gov-tab:focus-visible,
+.gov-step-tab:focus-visible { outline: 2px solid #0f766e; outline-offset: 1px; }
+.gov-tab.active,
 .gov-step-tab.active {
-  background: #ffffff;
-  color: #104f49;
-  border-color: #b9d4c9;
-  box-shadow: inset 0 -2px 0 #176b63;
+  background: #0f172a; /* slate-900 */
+  border-color: #0f172a;
+  color: #ffffff; /* white */
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
+}
+.gov-tab-label { white-space: nowrap; }
+.gov-tab-active-badge {
+  font-size: 8px;
+  line-height: 1;
+  color: #34d399; /* emerald-400 dot on navy */
 }
 .gov-step-num {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
+  min-width: 20px;
   height: 20px;
+  padding: 0 5px;
   border-radius: 999px;
-  background: #176b63;
-  color: #fff;
+  background: #065f46; /* emerald-800 */
+  color: #ffffff;
   font-size: 11px;
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
-.gov-step-tab:not(.active) .gov-step-num { background: #9db8ae; }
+.gov-step-tab:not(.active) .gov-step-num { background: #cbd5e1; color: #1e293b; }
+.gov-step-tab.active .gov-step-num { background: #34d399; color: #064e3b; }
+.gov-tab-count {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 800;
+  background: #e2e8f0;
+  color: #1e293b;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-variant-numeric: tabular-nums;
+}
+.gov-tab.active .gov-tab-count { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
 
 /* ---------- Tab 1: Project Detail ---------- */
 .gov-detail { display: grid; gap: 16px; }
@@ -309,6 +344,6 @@ main.gov-workspace > nav.gov-steps { display: none; }
   .gov-summary-box .gov-summary-pct { grid-column: 2; grid-row: 2; }
   .gov-ribbon { gap: 6px 10px; padding: 8px 12px; }
   .gov-ribbon-name { font-size: 13px; }
-  .gov-steps { padding: 8px 12px 0; }
-  .gov-step-tab { font-size: 12px; padding: 7px 10px; }
+  .gov-steps { padding: 6px; gap: 5px; }
+  .gov-tab, .gov-step-tab { font-size: 12px; padding: 8px 10px; }
 }

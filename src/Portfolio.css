@@ -82,7 +82,7 @@
 .sticky-top-shell .topbar{border-bottom:0;box-shadow:none}
 .sticky-budget-row{max-width:1440px;margin:0 auto;padding:6px 32px 8px}
 /* Second freeze row: sheet tabs pin directly under the sticky shell + project ribbon (offsets measured in Index.tsx) */
-.tabs{position:sticky;top:calc(var(--sticky-shell-h,104px) + var(--sticky-ribbon-h,0px));z-index:38;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 1px 3px rgba(15,23,42,.05)}
+.tabs{position:sticky;top:calc(var(--sticky-shell-h,104px) + var(--sticky-ribbon-h,0px));z-index:38;background:#f1f5f9;box-shadow:0 1px 3px rgba(15,23,42,.08)}
 /* Table headers: pin at the very top of their scroll container (top:0).
    The generic .table-wrap is itself a scroll container (overflow:auto from
    App.css), so an oversized top offset (e.g. the old --sticky-freeze-h
@@ -229,13 +229,14 @@
    Scoped to screen; print rules in App.css stay untouched.
    ============================================================ */
 
-/* ---------- Workspace tabs: formal register tabs ---------- */
-.gov-workspace .tabs{border-bottom:2px solid #1e3a5f;gap:2px}
-.gov-workspace .tab{font-size:13px;font-weight:700;color:#475569;border-radius:6px 6px 0 0;padding:11px 16px}
-.gov-workspace .tab:hover{color:#1e3a5f;background:#f1f5f9}
-.gov-workspace .tab.active{color:#1e3a5f;background:#fff;box-shadow:none}
-.gov-workspace .tab.active:after{background:#1e3a5f;height:3px;left:10px;right:10px}
-.gov-workspace .tab em{background:#e2e8f0;color:#334155;font-size:11px;font-variant-numeric:tabular-nums}
+/* ---------- Workspace tabs: high-contrast portal tray (see GovWorkflow.css) ---------- */
+.gov-workspace .tabs{border:1px solid #cbd5e1;background:#f1f5f9;gap:6px}
+.gov-workspace .tab{font-size:13px;font-weight:500;color:#1e293b;border:1px solid #e2e8f0;border-radius:9px;padding:9px 14px;background:rgba(255,255,255,.8)}
+.gov-workspace .tab:hover{color:#1e293b;background:#fff;border-color:#94a3b8}
+.gov-workspace .tab.active{color:#fff;background:#0f172a;border-color:#0f172a;font-weight:600;box-shadow:0 1px 3px rgba(15,23,42,.35)}
+.gov-workspace .tab.active:after{display:none}
+.gov-workspace .tab em{background:#e2e8f0;color:#1e293b;font-size:11px;font-variant-numeric:tabular-nums}
+.gov-workspace .tab.active em{background:rgba(255,255,255,.22);color:#fff}
 
 /* ---------- Workspace panels & cards: flat slate borders ---------- */
 .gov-workspace .sheet-panel,.gov-workspace .report-panel,.gov-workspace .rates-panel{border:1px solid #cbd5e1;border-radius:6px;box-shadow:none}
@@ -351,7 +352,7 @@
 .gov-workspace .language-toggle:hover{border-color:#94a3b8;background:#f8fafc;color:#1e3a5f}
 .gov-workspace .language-toggle[data-language="ne"] span[data-lang="ne"],.gov-workspace .language-toggle[data-language="en"] span[data-lang="en"]{color:#1e3a5f;font-weight:800}
 .gov-workspace .sticky-top-shell{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;border-bottom:2px solid #1e3a5f}
-.gov-workspace .tabs{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+.gov-workspace .tabs{background:#f1f5f9;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 1px 3px rgba(15,23,42,.08)}
 
 /* ---------- Print: landing prints as a clean A4 list ---------- */
 @media print{
