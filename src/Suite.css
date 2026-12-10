@@ -439,7 +439,6 @@
 .staff-row .field input{width:100%}
 @media(max-width:760px){
   .staff-row{grid-template-columns:1fr}
-  .login-role-picker{grid-template-columns:1fr}
   .role-pill-text small{display:none}
 }
 @media print{
