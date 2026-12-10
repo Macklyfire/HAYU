@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Printer, Package, Users, Cog, FileSpreadsheet } from "lucide-react";
 import type { IpcBoqItem } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
@@ -48,7 +48,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
 
   const resourceSection = (
     title: string,
-    icon: React.ReactNode,
+    icon: ReactNode,
     rows: ResourceRow[],
     qtyHead: string,
     emptyText: string,

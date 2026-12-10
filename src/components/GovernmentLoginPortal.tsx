@@ -55,6 +55,15 @@ export type LoginPortalProps = {
   setLoginCaptchaCode: (v: string) => void;
   loginCaptchaRefresh: number;
   setLoginCaptchaRefresh: Dispatch<SetStateAction<number>>;
+  /** Failed-attempt counter (drives the canvas captcha lockout). */
+  loginCaptchaFailed: number;
+  setLoginCaptchaFailed: Dispatch<SetStateAction<number>>;
+  /** True while the canvas captcha is locked out (submit disabled). */
+  loginCaptchaLocked: boolean;
+  setLoginCaptchaLocked: (v: boolean) => void;
+  /** Cloudflare Turnstile token (server-side captcha; "" until solved). */
+  loginTurnstileToken: string;
+  setLoginTurnstileToken: (v: string) => void;
   onSubmitLogin: () => void;
   onForgotPassword: () => void;
   signupForm: { fullName: string; designation: string; email: string; password: string };
@@ -69,6 +78,15 @@ export type LoginPortalProps = {
   setSignupCaptchaCode: (v: string) => void;
   signupCaptchaRefresh: number;
   setSignupCaptchaRefresh: Dispatch<SetStateAction<number>>;
+  /** Failed-attempt counter (drives the canvas captcha lockout). */
+  signupCaptchaFailed: number;
+  setSignupCaptchaFailed: Dispatch<SetStateAction<number>>;
+  /** True while the canvas captcha is locked out (submit disabled). */
+  signupCaptchaLocked: boolean;
+  setSignupCaptchaLocked: (v: boolean) => void;
+  /** Cloudflare Turnstile token (server-side captcha; "" until solved). */
+  signupTurnstileToken: string;
+  setSignupTurnstileToken: (v: string) => void;
   onSubmitSignup: () => void;
   resetBusy: boolean;
   resetMsg: string;
@@ -128,6 +146,12 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
     setLoginCaptchaCode,
     loginCaptchaRefresh,
     setLoginCaptchaRefresh,
+    loginCaptchaFailed,
+    setLoginCaptchaFailed,
+    loginCaptchaLocked,
+    setLoginCaptchaLocked,
+    loginTurnstileToken,
+    setLoginTurnstileToken,
     onSubmitLogin,
     onForgotPassword,
     signupForm,
@@ -141,6 +165,12 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
     setSignupCaptchaCode,
     signupCaptchaRefresh,
     setSignupCaptchaRefresh,
+    signupCaptchaFailed,
+    setSignupCaptchaFailed,
+    signupCaptchaLocked,
+    setSignupCaptchaLocked,
+    signupTurnstileToken,
+    setSignupTurnstileToken,
     onSubmitSignup,
     resetBusy,
     resetMsg,
@@ -175,24 +205,46 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
      On mismatch the request is blocked, the red error is shown, and a
      fresh code is generated with the input cleared. */
   const handleSubmitLogin = () => {
+    if (loginCaptchaLocked) return;
     if (!isCaptchaValid(loginCaptcha, loginCaptchaCode)) {
       setLoginCaptchaError(CAPTCHA_ERROR_MESSAGE);
       setLoginCaptcha("");
+      setLoginCaptchaFailed((n) => n + 1);
+      setLoginTurnstileToken("");
       setLoginCaptchaRefresh((n) => n + 1);
       return;
     }
     setLoginCaptchaError("");
+    if (isTurnstileEnabled && !loginTurnstileToken) {
+      setLoginCaptchaError(TURNSTILE_ERROR_MESSAGE);
+      setLoginCaptcha("");
+      setLoginCaptchaFailed((n) => n + 1);
+      setLoginTurnstileToken("");
+      setLoginCaptchaRefresh((n) => n + 1);
+      return;
+    }
     onSubmitLogin();
   };
 
   const handleSubmitSignup = () => {
+    if (signupCaptchaLocked) return;
     if (!isCaptchaValid(signupCaptcha, signupCaptchaCode)) {
       setSignupCaptchaError(CAPTCHA_ERROR_MESSAGE);
       setSignupCaptcha("");
+      setSignupCaptchaFailed((n) => n + 1);
+      setSignupTurnstileToken("");
       setSignupCaptchaRefresh((n) => n + 1);
       return;
     }
     setSignupCaptchaError("");
+    if (isTurnstileEnabled && !signupTurnstileToken) {
+      setSignupCaptchaError(TURNSTILE_ERROR_MESSAGE);
+      setSignupCaptcha("");
+      setSignupCaptchaFailed((n) => n + 1);
+      setSignupTurnstileToken("");
+      setSignupCaptchaRefresh((n) => n + 1);
+      return;
+    }
     onSubmitSignup();
   };
 
@@ -416,8 +468,16 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                       }}
                       onCodeChange={setSignupCaptchaCode}
                       refreshSignal={signupCaptchaRefresh}
+                      failedSignal={signupCaptchaFailed}
+                      onExpired={() => setSignupCaptchaError(CAPTCHA_EXPIRED_MESSAGE)}
+                      onLockedChange={setSignupCaptchaLocked}
                       disabled={signupBusy}
                       invalid={!!signupCaptchaError}
+                    />
+                    <TurnstileCaptcha
+                      onTokenChange={setSignupTurnstileToken}
+                      resetSignal={signupCaptchaRefresh}
+                      disabled={signupBusy}
                     />
                     {signupCaptchaError && (
                       <p className={errorCls} role="alert">
