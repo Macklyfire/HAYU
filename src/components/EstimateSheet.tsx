@@ -395,7 +395,7 @@ export default function EstimateSheet({
   };
 
   return (
-    <div className="sheet-panel estimate-panel" ref={gridRef}>
+    <div className="sheet-panel estimate-panel print-area" data-print-area="estimate" ref={gridRef}>
       <div className="panel-heading">
         <div>
           <div className="section-eyebrow">०. नापी खाता · DETAILED MEASUREMENT SHEET</div>
