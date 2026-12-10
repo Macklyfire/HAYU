@@ -201,6 +201,7 @@ export const mergeProjects = (
     usedNames.add((copy.projectName || "").trim().toLowerCase());
     copy.workspaceState = normalizeWorkspaceMode(copy.workspaceState);
     copy.status = deriveStatus(copy.workspaceState);
+    copy.workflowStatus = workflowStatusOf(copy.workspaceState);
     return copy;
   });
   return { projectsList: [...current, ...prepared], added: prepared.length, reIdded };
@@ -265,7 +266,7 @@ export const applyBackup = (
     const portfolio: PortfolioData = JSON.parse(JSON.stringify(parsed.portfolio)) as PortfolioData;
     portfolio.projectsList = portfolio.projectsList.map((p) => {
       const workspaceState = normalizeWorkspaceMode(p.workspaceState);
-      return { ...p, workspaceState, status: deriveStatus(workspaceState) };
+      return { ...p, workspaceState, status: deriveStatus(workspaceState), workflowStatus: workflowStatusOf(workspaceState) };
     });
     if (portfolio.activeProjectId && !portfolio.projectsList.some((p) => p.id === portfolio.activeProjectId)) {
       portfolio.activeProjectId = portfolio.projectsList[0]?.id ?? null;
