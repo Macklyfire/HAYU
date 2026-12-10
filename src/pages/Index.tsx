@@ -14,7 +14,7 @@ import NormsManager from "@/components/NormsManager";
 import WorkflowBar from "@/components/WorkflowBar";
 import { ROLE_META, ROLE_ORDER, canEditMasterRates, isProjectLocked, makeWorkflowEvent, normalizeStaffDirectory, normalizeWorkflow, readStaffDirectory, writeStaffDirectory, workflowAuditTrail, MASTER_LOCK_TOOLTIP, supabaseRoleToAppRole, APP_ROLE_TO_SUPABASE, staffProfileFromUserProfile, type RoleId, type StaffDirectory, type WorkflowState, type UserProfile, type SupabaseRole } from "@/lib/auth";
 import { supabase, isSupabaseConfigured, createSecondarySupabaseClient } from "@/lib/supabase";
-import { fetchUserProfile, fetchAllUserProfiles, fetchCloudProjects, fetchMasterSettings, pushCloudProject, pushMasterSettings, deleteCloudProject, subscribeToCloud, updateUserProfile, sendPasswordResetEmail, updatePassword, type CloudSyncStatus } from "@/lib/cloudSync";
+import { fetchUserProfile, ensureUserProfile, fetchAllUserProfiles, fetchCloudProjects, fetchMasterSettings, pushCloudProject, pushMasterSettings, deleteCloudProject, subscribeToCloud, updateUserProfile, sendPasswordResetEmail, updatePassword, type CloudSyncStatus } from "@/lib/cloudSync";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import EstimateSheet, { PrintMeasurementSheet, type EstimateItem } from "@/components/EstimateSheet";
 import AbstractOfCost from "@/components/AbstractOfCost";
@@ -257,6 +257,9 @@ const amountInWordsNe=(n:number):string=>{const ones=["","एक","दुई","�
 const amountWords=(n:number,language:Language)=>language==="ne"?amountInWordsNe(n):amountInWords(n);
 const resourceLabel=(key:string,language:Language="ne")=>translateText(materialInfo[key]?.[0]||equipmentInfo[key]?.[0]||({skilled_md:"Skilled Labour",semiskilled_md:"Semi-Skilled Labour",unskilled_md:"Unskilled Labour"}[key]||key),language);
 const App = () => {
+ /* One-time cleanup: drop the legacy local-login session key from the old
+    demo/static login system so no stale role can ever be restored. */
+ useEffect(()=>{try{localStorage.removeItem("golanjor-session-role");}catch{}},[]);
  const [portfolio,setPortfolio]=useState<PortfolioData>(()=>readPortfolio()||migrateLegacyToPortfolio(readSaved()));
  const [data,setData]=useState<State>(()=>{const p=readPortfolio()||migrateLegacyToPortfolio(readSaved());const active=p.projectsList.find(x=>x.id===p.activeProjectId);return normalizeModeState(active?mergeState(p.globalData,active.workspaceState):readSaved());});
  const [tab,setTab]=useState("building"); const [expanded,setExpanded]=useState<string[]>([]); const [paste,setPaste]=useState<1|2|null>(null); const [bulk,setBulk]=useState(""); const [notice,setNotice]=useState(""); const [customOpen,setCustomOpen]=useState(false); const [customForm,setCustomForm]=useState({desc:"",unit:"Cum",sheet:1 as 1|2});
@@ -401,14 +404,14 @@ const App = () => {
    window.setTimeout(()=>{cloudApplyingRef.current=false;},50);
  };
  useEffect(()=>{if(!supabase||!isSupabaseConfigured)return;let cancelled=false;let unsubscribe:(()=>void)|null=null;
-   const boot=async()=>{try{const {data:sessionData}=await supabase.auth.getSession();const user=sessionData.session?.user||null;if(cancelled)return;if(user){setCloudUserId(user.id);cloudUserIdRef.current=user.id;const profile=await fetchUserProfile(user.id);if(profile&&!cancelled)applyCloudProfile(profile);}
+   const boot=async()=>{try{const {data:sessionData}=await supabase.auth.getSession();const user=sessionData.session?.user||null;if(cancelled)return;if(user){const profile=await fetchUserProfile(user.id);if(cancelled)return;if(!profile){/* Session exists but no user_profiles row — strict Supabase-only login: sign out so the user sees the login screen instead of a half-logged-in app. */await supabase.auth.signOut();}else{setCloudUserId(user.id);cloudUserIdRef.current=user.id;applyCloudProfile(profile);}}
      await loadCloudPortfolio();if(cancelled)return;
      cloudReadyRef.current=true;if(!cancelled)setCloudStatus("synced");
      if(user)void refreshCloudProfiles();
      unsubscribe=subscribeToCloud(supabase,{onProjectChange:(record,deletedId,updatedBy)=>{if(deletedId){setPortfolio(p=>{const projectsList=p.projectsList.filter(x=>x.id!==deletedId);const activeId=p.activeProjectId===deletedId?null:p.activeProjectId;return {...p,globalData:{...p.globalData,projects:syncRegistry(projectsList)},projectsList,activeProjectId:activeId};});return;}if(!record)return;/* Ignore our own echo: we already have this exact version locally. */if(updatedBy&&cloudUserIdRef.current&&updatedBy===cloudUserIdRef.current&&lastProjectPushRef.current[record.id]===JSON.stringify(record))return;lastProjectPushRef.current[record.id]=JSON.stringify(record);setPortfolio(p=>{const exists=p.projectsList.some(x=>x.id===record.id);const projectsList=exists?p.projectsList.map(x=>x.id===record.id?record:x):[record,...p.projectsList];const merged={...p.globalData,projects:syncRegistry(projectsList)};if(p.activeProjectId===record.id)setData(normalizeModeState(mergeState(merged,record.workspaceState)));return {...p,globalData:merged,projectsList};});},onMasterChange:(settings)=>{if(settings.updatedBy&&cloudUserIdRef.current&&settings.updatedBy===cloudUserIdRef.current)return;applyCloudMaster(settings);},onProfileChange:()=>{void refreshCloudProfiles();}});
    }catch{if(!cancelled)setCloudStatus("error");}};
    void boot();
-   const {data:authListener}=supabase.auth.onAuthStateChange(async(event,session)=>{const user=session?.user||null;if(event==="PASSWORD_RECOVERY"){setIsRecoverySession(true);setResetMode("setnew");setLoginOpen(true);return;}if(!user){setCloudUserId(null);cloudUserIdRef.current=null;setCloudProfile(null);return;}const isNewSignIn=cloudUserIdRef.current!==user.id;setCloudUserId(user.id);cloudUserIdRef.current=user.id;const profile=await fetchUserProfile(user.id);if(profile)applyCloudProfile(profile);void refreshCloudProfiles();/* Fresh sign-in: pull the office-wide cloud portfolio now (the boot load ran anonymously and RLS may have hidden rows). */if(isNewSignIn&&cloudReadyRef.current){try{await loadCloudPortfolio();}catch{}}});
+   const {data:authListener}=supabase.auth.onAuthStateChange(async(event,session)=>{const user=session?.user||null;if(event==="PASSWORD_RECOVERY"){setIsRecoverySession(true);setResetMode("setnew");setLoginOpen(true);return;}if(!user){setCloudUserId(null);cloudUserIdRef.current=null;setCloudProfile(null);return;}const isNewSignIn=cloudUserIdRef.current!==user.id;const profile=await fetchUserProfile(user.id);if(!profile){/* Auth user without a user_profiles row must not stay signed in (strict Supabase-only login). */await supabase.auth.signOut();setCloudUserId(null);cloudUserIdRef.current=null;setCloudProfile(null);setCurrentRole(null);currentRoleRef.current=null;return;}setCloudUserId(user.id);cloudUserIdRef.current=user.id;applyCloudProfile(profile);void refreshCloudProfiles();/* Fresh sign-in: pull the office-wide cloud portfolio now (the boot load ran anonymously and RLS may have hidden rows). */if(isNewSignIn&&cloudReadyRef.current){try{await loadCloudPortfolio();}catch{}}});
    return ()=>{cancelled=true;authListener.subscription.unsubscribe();if(unsubscribe)unsubscribe();};
  },[]);
  const runCloudSync=async(force=false)=>{
@@ -451,7 +454,7 @@ const App = () => {
      if(error)throw error;
      const newUserId=created.user?.id;
      if(newUserId){
-       await supabase.from("user_profiles").upsert({id:newUserId,email,role:staffForm.role,full_name:staffForm.fullName.trim(),designation:staffForm.designation.trim()},{onConflict:"id"});
+       await ensureUserProfile(newUserId,email,staffForm.role,staffForm.fullName.trim(),staffForm.designation.trim());
      }
      try{await secondary.auth.signOut();}catch{}
      const profiles=await fetchAllUserProfiles();

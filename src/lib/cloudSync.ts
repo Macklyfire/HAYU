@@ -12,7 +12,7 @@
 /* Supabase-only, so without the keys the app runs read-only locally.  */
 /* ------------------------------------------------------------------ */
 
-import type { SupabaseClient, User } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import {
   normalizeSupabaseRole,
@@ -104,30 +104,27 @@ export const fetchUserProfile = async (userId: string): Promise<UserProfile | nu
 };
 
 /**
- * Ensure a profile row exists for the signed-in user, seeding it from
- * auth metadata (role / full_name / designation) on first sign-in.
- * Returns the effective profile.
+ * Create (or update) a `user_profiles` row for a staff account, seeding
+ * role / full_name / designation from the supplied values.
  *
  * NOTE: Login itself is strict — `submitLogin` uses `fetchUserProfile`
- * and rejects users without a `user_profiles` row. This helper is kept
- * only for internal seeding paths (e.g. staff creation flows).
+ * and rejects users without a `user_profiles` row. This helper is only
+ * for the Engineer (Admin) staff-creation flow in Settings.
  */
-export const ensureUserProfile = async (user: User): Promise<UserProfile | null> => {
+export const ensureUserProfile = async (
+  userId: string,
+  email: string,
+  role: SupabaseRole,
+  fullName: string,
+  designation: string,
+): Promise<UserProfile | null> => {
   if (!supabase) return null;
-  const existing = await fetchUserProfile(user.id);
-  if (existing) return existing;
-
-  const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
-  const role: SupabaseRole = normalizeSupabaseRole(meta.role);
-  const fullName = typeof meta.full_name === "string" ? meta.full_name : "";
-  const designation = typeof meta.designation === "string" ? meta.designation : "";
-
   const { data, error } = await supabase
     .from("user_profiles")
     .upsert(
       {
-        id: user.id,
-        email: user.email ?? "",
+        id: userId,
+        email,
         role,
         full_name: fullName,
         designation,
@@ -137,17 +134,7 @@ export const ensureUserProfile = async (user: User): Promise<UserProfile | null>
     .select("id, email, role, full_name, designation")
     .maybeSingle();
 
-  if (error || !data) {
-    // Fall back to metadata so login still succeeds even if the row
-    // could not be written (e.g. schema not yet applied).
-    return {
-      id: user.id,
-      email: user.email ?? "",
-      role,
-      fullName,
-      designation,
-    };
-  }
+  if (error || !data) return null;
   return rowToProfile(data as Record<string, unknown>);
 };
 
