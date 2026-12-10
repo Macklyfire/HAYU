@@ -22,6 +22,9 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
+  Share2,
+  DatabaseBackup,
+  DatabaseZap,
 } from "lucide-react";
 import { formatMoney, type Precision } from "@/lib/format";
 import {
@@ -35,6 +38,13 @@ import {
   type State,
 } from "@/lib/projects";
 import { EXECUTION_MODE_LABELS, detectExecutionMode, ipcDeductionsForMode, type ExecutionMode } from "@/lib/estimate";
+import {
+  buildFullBackup,
+  buildSingleProjectFile,
+  downloadJson,
+  fullBackupFileName,
+  singleProjectFileName,
+} from "@/lib/backup";
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -158,6 +168,8 @@ export function ProjectPortfolio({
   onUpdateProject,
   onDuplicateProject,
   onNotify,
+  portfolio,
+  onRestoreClick,
 }: {
   projects: ProjectRecord[];
   globalData: GlobalData;
@@ -170,6 +182,10 @@ export function ProjectPortfolio({
   onUpdateProject: (id: string, patch: Partial<ProjectRecord>) => void;
   onDuplicateProject: (p: ProjectRecord) => void;
   onNotify: (msg: string) => void;
+  /** Current full portfolio (for Backup All / Restore). Optional — toolbar buttons hide without it. */
+  portfolio?: import("@/lib/projects").PortfolioData;
+  /** Open the shared restore flow (file picker + Merge/Replace dialog) in Index.tsx. */
+  onRestoreClick?: () => void;
 }) {
   const [search, setSearch] = useState("");
   const [wardFilter, setWardFilter] = useState("all");
@@ -365,6 +381,19 @@ export function ProjectPortfolio({
     onNotify(`योजना प्रतिलिपि भयो: ${p.projectName} (Copy) (Project duplicated)`);
   };
 
+  /** Download the complete portfolio (all projects + custom rates + custom norms) as one .json. */
+  const handleBackupAll = () => {
+    if (!portfolio) return;
+    downloadJson(buildFullBackup(portfolio), fullBackupFileName());
+    onNotify(`ब्याकअप डाउनलोड भयो: ${projects.length} योजना (Backup downloaded — ${projects.length} projects)`);
+  };
+
+  /** Download one project's complete state as a shareable .json file. */
+  const handleShareProject = (p: ProjectRecord) => {
+    downloadJson(buildSingleProjectFile(p, globalData), singleProjectFileName(p));
+    onNotify(`साझा फाइल डाउनलोड भयो: ${p.projectName} (Project file downloaded)`);
+  };
+
   /** Export the (filtered) portfolio summary as an .xlsx workbook. */
   const exportPortfolio = () => {
     const wb = XLSX.utils.book_new();
@@ -546,6 +575,16 @@ export function ProjectPortfolio({
           <button type="button" className="btn btn-outline" onClick={exportPortfolio} disabled={!filtered.length}>
             <FileDown size={15} /> पोर्टफोलियो निर्यात (Export Portfolio .xlsx)
           </button>
+          {portfolio && (
+            <button type="button" className="btn btn-outline" onClick={handleBackupAll} title="सबै योजना, दररेट र नर्म्सको ब्याकअप डाउनलोड गर्नुहोस् (Download backup of all projects, rates & norms)">
+              <DatabaseBackup size={15} /> ब्याकअप डाउनलोड (Backup All .json)
+            </button>
+          )}
+          {onRestoreClick && (
+            <button type="button" className="btn btn-outline" onClick={onRestoreClick} title="ब्याकअप फाइल (.json) बाट पुनर्स्थापना गर्नुहोस् (Restore from a backup .json file)">
+              <DatabaseZap size={15} /> ब्याकअप रिस्टोर (Restore .json)
+            </button>
+          )}
           <input
             ref={importInputRef}
             type="file"
@@ -655,6 +694,18 @@ export function ProjectPortfolio({
                           }}
                         >
                           <Copy size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          title="Share / Export File (.json) — यो योजनाको पूर्ण फाइल डाउनलोड गर्नुहोस्"
+                          aria-label={`Share / Export ${p.projectName} (.json)`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleShareProject(p);
+                          }}
+                        >
+                          <Share2 size={15} />
                         </button>
                         <button
                           type="button"

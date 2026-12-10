@@ -21,6 +21,9 @@ import {
   Package,
   ReceiptText,
   TrendingUp,
+  Share2,
+  DatabaseBackup,
+  DatabaseZap,
 } from "lucide-react";
 import {
   type IpcBill,
@@ -58,6 +61,12 @@ type Props = {
   onSelectProject?: (id: string) => void;
   /** Change a project's execution mode from the row dropdown (Dashboard-level only). */
   onChangeProjectMode?: (id: string, mode: ExecutionMode) => void;
+  /** Download the full portfolio backup (.json) — all projects + rates + norms. */
+  onBackupAll?: () => void;
+  /** Open the shared restore flow (file picker + Merge/Replace dialog). */
+  onRestoreClick?: () => void;
+  /** Download one project's shareable .json file. */
+  onShareProject?: (id: string) => void;
 };
 
 const TEAL = "#176b63";
@@ -82,6 +91,9 @@ export default function Dashboard({
   onAddProject,
   onSelectProject,
   onChangeProjectMode,
+  onBackupAll,
+  onRestoreClick,
+  onShareProject,
 }: Props) {
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
@@ -184,6 +196,16 @@ export default function Dashboard({
           <p>Live overview of the whole contract — agreement, billing, deductions, progress and variation. Click any card to open its module.</p>
         </div>
         <div className="heading-actions print:hidden">
+          {onBackupAll && (
+            <button type="button" className="btn btn-outline" onClick={onBackupAll} title="सबै योजना, दररेट र नर्म्सको ब्याकअप डाउनलोड गर्नुहोस् (Download backup of all projects, rates & norms)">
+              <DatabaseBackup size={15} /> ब्याकअप डाउनलोड (Backup All .json)
+            </button>
+          )}
+          {onRestoreClick && (
+            <button type="button" className="btn btn-outline" onClick={onRestoreClick} title="ब्याकअप फाइल (.json) बाट पुनर्स्थापना गर्नुहोस् (Restore from a backup .json file)">
+              <DatabaseZap size={15} /> ब्याकअप रिस्टोर (Restore .json)
+            </button>
+          )}
           <button className="btn btn-outline" onClick={() => onGoTab("estimate")}>
             <Layers size={15} /> Estimate Sheet
           </button>
@@ -220,6 +242,7 @@ export default function Dashboard({
                   <th>Location (स्थान)</th>
                   <th>F/Y</th>
                   <th>Execution Mode (कार्यान्वयन विधि)</th>
+                  {onShareProject && <th className="print:hidden">Share (साझा)</th>}
                 </tr>
               </thead>
               <tbody>
@@ -257,6 +280,19 @@ export default function Dashboard({
                         {EXECUTION_MODE_LABELS[p.executionMode].ne}
                       </span>
                     </td>
+                    {onShareProject && (
+                      <td className="print:hidden">
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          title="Share / Export File (.json) — यो योजनाको पूर्ण फाइल डाउनलोड गर्नुहोस्"
+                          aria-label={`Share / Export ${p.name || "project"} (.json)`}
+                          onClick={() => onShareProject(p.id)}
+                        >
+                          <Share2 size={15} />
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
