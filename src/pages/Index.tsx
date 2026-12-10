@@ -24,7 +24,6 @@ import BoqRates from "@/components/BoqRates";
 import ContractBoq from "@/components/ContractBoq";
 import { ProjectPortfolio, BudgetBar } from "@/components/ProjectPortfolio";
 import { splitState, mergeState, deriveStatus, workflowStatusOf, type GlobalData, type ProjectRecord, type PortfolioData, type WorkspaceState } from "@/lib/projects";
-import { EstimateSignatureBlock } from "@/components/SignatureBlocks";
 import { buildFullBackup, buildSingleProjectFile, downloadJson, fullBackupFileName, singleProjectFileName, parseBackupText, applyBackup, type ParsedBackup, type RestoreMode } from "@/lib/backup";
 import { type MeasureRow, type AocSettings, DEFAULT_AOC, measuredTotal, hasMeasurements, groupAoc, computeAocTotals, type PastedMeasureRow, type CrossSectionData, type PastedCrossSectionRow, crossSectionLinkedQty, hasCrossSection, type IpcBill, type IpcBoqItem, type CompletionSettings, DEFAULT_COMPLETION, DEFAULT_IPC_SETTINGS, computeIpcItems, computeIpcSummary, computeCompletionItems, computeCompletionTotals, computeExecutiveSummary, buildIpcBillFromEstimate, syncBillFromEstimate, ipcItemMode, type FinalBillSettings, DEFAULT_FINAL_BILL, computeFinalBill, computeContractBoq, type ExecutionMode, EXECUTION_MODE_LABELS, clampPublicContributionPct, detectExecutionMode, ipcDeductionsForMode } from "@/lib/estimate";
 
