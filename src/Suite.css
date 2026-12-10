@@ -151,6 +151,8 @@
   .contractboq-rate-input{display:inline-block}
   body[data-print-tab="contractboq"] .contractboq-rate-input{display:none!important}
   body[data-print-tab="contractboq"] .contractboq-rate-print{display:inline!important}
+  body[data-print-tab="contractboq"] .contractboq-detail-print{display:inline!important}
+  body[data-print-tab="contractboq"] .contractboq-reset,body[data-print-tab="contractboq"] .contractboq-fallback{display:none!important}
   .ipc-qty-input{display:none!important}
   .ipc-qty-print{display:inline!important}
   .ipc-sub-row{display:none!important}
@@ -178,6 +180,10 @@
 .contractboq-hint{margin:0;font-size:12.5px;color:#64748b;line-height:1.5}
 .contractboq-rate-input{width:130px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:8px;text-align:right;font-size:13px}
 .contractboq-rate-input:focus{outline:2px solid #176b63;border-color:#176b63}
+.contractboq-detail-print{display:none}
+.contractboq-reset{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin-left:6px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#176b63;cursor:pointer;vertical-align:middle}
+.contractboq-reset:hover{background:#eef6f3}
+.contractboq-fallback{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;background:#f1f5f9;color:#64748b;font-size:10px;font-weight:700;letter-spacing:.03em;vertical-align:middle}
 .contractboq-table .var-neg{color:#b91c1c;font-weight:700}
 .contractboq-table .var-pos{color:#b45309;font-weight:700}
 .contractboq-grand td{background:#eef6f3;font-weight:800}

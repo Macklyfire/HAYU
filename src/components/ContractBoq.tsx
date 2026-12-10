@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Copy, Percent, FileSignature, Link2 } from "lucide-react";
+import { Copy, Percent, FileSignature, Link2, RotateCcw, Eraser, FileText } from "lucide-react";
 import {
   type ContractBoqItem,
   type ContractBoqCalc,
+  type CompletionSettings,
   computeContractBoq,
   applyTenderAdjustment,
 } from "@/lib/estimate";
@@ -14,6 +15,9 @@ type Props = {
   /** Persisted Contractor Quoted Rates keyed by BOQ row id. */
   quotedRates: Record<string, number>;
   onChangeQuotedRates: (rates: Record<string, number>) => void;
+  /** Shared contract details (contractor, agreement no./date) — same fields as Module 5. */
+  completion: CompletionSettings;
+  onChangeCompletion: (patch: Partial<CompletionSettings>) => void;
   precision: Precision;
   amountWords: (n: number) => string;
 };
@@ -27,6 +31,8 @@ export default function ContractBoq({
   deptItems,
   quotedRates,
   onChangeQuotedRates,
+  completion,
+  onChangeCompletion,
   precision,
   amountWords,
 }: Props) {
@@ -39,6 +45,21 @@ export default function ContractBoq({
 
   const setRate = (rowId: string, value: number) =>
     onChangeQuotedRates({ ...quotedRates, [rowId]: value });
+
+  /** Remove one item's quoted rate — it falls back to the departmental rate. */
+  const resetRate = (rowId: string) => {
+    const next = { ...quotedRates };
+    delete next[rowId];
+    onChangeQuotedRates(next);
+  };
+
+  /** Clear every quoted rate — all items bill at departmental rates again. */
+  const clearAllRates = () => onChangeQuotedRates({});
+
+  const enteredCount = items.filter((it) => {
+    const q = quotedRates[it.rowId];
+    return Number.isFinite(q) && (q as number) > 0;
+  }).length;
 
   const copyEstimateRates = () => {
     const next: Record<string, number> = {};
@@ -72,6 +93,46 @@ export default function ContractBoq({
           <button className="btn btn-outline" onClick={copyEstimateRates} title="Copy all Departmental Estimate Rates into Contractor Quoted Rates">
             <Copy size={15} /> Copy Estimate Rates
           </button>
+          <button className="btn btn-outline" onClick={clearAllRates} disabled={!enteredCount} title="Clear all Contractor Quoted Rates — every item falls back to its Departmental Rate">
+            <Eraser size={15} /> Clear Quoted Rates
+          </button>
+        </div>
+      </div>
+
+      {/* Contract details — shared with Module 5 (Completion) */}
+      <div className="report-section print-section">
+        <div className="report-title">
+          <div>
+            <span className="report-letter print:hidden">
+              <FileText size={14} />
+            </span>
+            <div>
+              <h3>Contract Details (ठेक्का विवरण)</h3>
+              <p className="print:hidden">Same contractor / agreement details used in the Work Completion certificate (Module 5).</p>
+            </div>
+          </div>
+        </div>
+        <div className="completion-fields">
+          <label className="field wide">
+            <span>Contractor Name (ठेकेदारको नाम)</span>
+            <input className="print:hidden" value={completion.contractorName} onChange={(e) => onChangeCompletion({ contractorName: e.target.value })} placeholder="Contractor / firm name" />
+            <span className="contractboq-detail-print">{completion.contractorName || "—"}</span>
+          </label>
+          <label className="field">
+            <span>Agreement No. (सम्झौता नं.)</span>
+            <input className="print:hidden" value={completion.agreementNo} onChange={(e) => onChangeCompletion({ agreementNo: e.target.value })} placeholder="e.g. GRM/2083/084/12" />
+            <span className="contractboq-detail-print">{completion.agreementNo || "—"}</span>
+          </label>
+          <label className="field">
+            <span>Agreement Date (सम्झौता मिति)</span>
+            <input className="print:hidden" value={completion.agreementDate} onChange={(e) => onChangeCompletion({ agreementDate: e.target.value })} placeholder="DD/MM/YYYY" />
+            <span className="contractboq-detail-print">{completion.agreementDate || "—"}</span>
+          </label>
+          <label className="field">
+            <span>Work Order No. (कार्य आदेश नं.)</span>
+            <input className="print:hidden" value={completion.workOrderNo} onChange={(e) => onChangeCompletion({ workOrderNo: e.target.value })} placeholder="Work order reference" />
+            <span className="contractboq-detail-print">{completion.workOrderNo || "—"}</span>
+          </label>
         </div>
       </div>
 
@@ -114,7 +175,10 @@ export default function ContractBoq({
               </p>
             </div>
           </div>
-          <span className="row-count print:hidden">{items.length} items</span>
+          <span className="row-count print:hidden">
+            {items.length} items · {enteredCount} quoted rate{enteredCount === 1 ? "" : "s"} entered
+            {enteredCount < items.length ? ` · ${items.length - enteredCount} at estimate rate` : ""}
+          </span>
         </div>
         <div className="table-wrap">
           <table className="report-table contractboq-table">
@@ -151,6 +215,25 @@ export default function ContractBoq({
                         onChange={(e) => setRate(it.rowId, num(e.target.value))}
                       />
                       <span className="contractboq-rate-print">{money(it.rate)}</span>
+                      {(() => {
+                        const q = quotedRates[it.rowId];
+                        const entered = Number.isFinite(q) && (q as number) > 0;
+                        return entered ? (
+                          <button
+                            type="button"
+                            className="contractboq-reset print:hidden"
+                            onClick={() => resetRate(it.rowId)}
+                            title="Reset to Departmental Estimate Rate"
+                            aria-label={`Reset quoted rate for ${it.desc} to departmental rate`}
+                          >
+                            <RotateCcw size={13} />
+                          </button>
+                        ) : (
+                          <span className="contractboq-fallback print:hidden" title="No quoted rate entered — bills at the Departmental Estimate Rate">
+                            est.
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td className={`num ${v < 0 ? "var-neg" : v > 0 ? "var-pos" : ""}`}>
                       {it.deptRate === 0 ? "—" : `${v > 0 ? "+" : ""}${fmt(v)}%`}
