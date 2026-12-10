@@ -36,13 +36,13 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
 
   const printFull = () => {
     setPrintItemId(null);
-    document.body.dataset.printTab = "boq";
+    document.body.dataset.printTab = "resources";
     window.setTimeout(() => window.print(), 60);
   };
 
   const printSingle = (rowId: string) => {
     setPrintItemId(rowId);
-    document.body.dataset.printTab = "boq";
+    document.body.dataset.printTab = "resources";
     window.setTimeout(() => window.print(), 60);
   };
 
@@ -107,7 +107,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
   );
 
   return (
-    <div className="suite-panel print-area" data-print-area="boq">
+    <div className="suite-panel print-area" data-print-area="resources">
       <div className="panel-heading">
         <div>
           <div className="section-eyebrow">{L("३. दर विश्लेषण र सामग्री", "3. Rate Analysis & Materials")}</div>

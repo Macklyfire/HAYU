@@ -416,6 +416,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                       onCodeChange={setSignupCaptchaCode}
                       refreshSignal={signupCaptchaRefresh}
                       disabled={signupBusy}
+                      invalid={!!signupCaptchaError}
                     />
                     {signupCaptchaError && (
                       <p className={errorCls} role="alert">
@@ -506,6 +507,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                           onCodeChange={setLoginCaptchaCode}
                           refreshSignal={loginCaptchaRefresh}
                           disabled={loginBusy}
+                          invalid={!!loginCaptchaError}
                         />
                         {loginCaptchaError && (
                           <p className={errorCls} role="alert">

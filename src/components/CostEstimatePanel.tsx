@@ -90,10 +90,13 @@ export default function CostEstimatePanel({
 
   /* Funding breakdown (with % column):
      Allocated Budget → Less: Contingencies → Net Rural Municipality Grant →
-     Public Participation / UCP (= Total Cost − Net Grant). */
+     Public Participation / UCP (= Total Cost − Net Grant).
+     Contract (ठेक्का) mode: the municipality bears the full cost, so the
+     Net Grant equals the Total Project Cost and UCP is 0 (mirrors
+     computeSummaryOfCost in lib/estimate). */
   const contingencyAmt = totals.contingency;
-  const netGrant = Math.max(0, allocatedBudget - contingencyAmt);
-  const ucpAmt = Math.max(0, totals.grand - netGrant);
+  const netGrant = isContract ? totals.grand : Math.max(0, allocatedBudget - contingencyAmt);
+  const ucpAmt = isContract ? 0 : Math.max(0, totals.grand - netGrant);
   const ucpPct = totals.grand > 0 ? (ucpAmt / totals.grand) * 100 : 0;
 
   return (
@@ -204,6 +207,20 @@ export default function CostEstimatePanel({
             <b>NRs. {money(totals.overhead)}</b>
             <span className="gov-summary-pct">{pctOf(totals.overhead)}</span>
           </div>
+          {totals.tp > 0 && (
+            <div className="aoc-line">
+              <span>{L("औजार तथा प्लान्ट (T&P)", "Tools & Plants (T&P)")} — 3%</span>
+              <b>NRs. {money(totals.tp)}</b>
+              <span className="gov-summary-pct">{pctOf(totals.tp)}</span>
+            </div>
+          )}
+          {totals.provisionalSum > 0 && (
+            <div className="aoc-line">
+              <span>{L("प्रोभिजनल रकम (PS)", "Provisional Sum (PS)")}</span>
+              <b>NRs. {money(totals.provisionalSum)}</b>
+              <span className="gov-summary-pct">{pctOf(totals.provisionalSum)}</span>
+            </div>
+          )}
           <div className="aoc-line">
             <span>
               {L("मूल्य अभिवृद्धि कर (VAT)", "VAT")} — 13%{" "}

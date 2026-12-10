@@ -146,6 +146,8 @@ export type SecurityCaptchaProps = {
   refreshSignal?: number;
   disabled?: boolean;
   id?: string;
+  /** When true, the input gets a red invalid border + aria-invalid. */
+  invalid?: boolean;
 };
 
 export default function SecurityCaptcha({
@@ -155,6 +157,7 @@ export default function SecurityCaptcha({
   refreshSignal = 0,
   disabled,
   id,
+  invalid,
 }: SecurityCaptchaProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -184,6 +187,12 @@ export default function SecurityCaptcha({
   useEffect(() => {
     if (canvasRef.current) drawCaptcha(canvasRef.current, code);
   }, [code]);
+
+  // When the parent flags the captcha invalid (mismatch), move focus
+  // back into the input so the user can immediately retype the new code.
+  useEffect(() => {
+    if (invalid) inputRef.current?.focus();
+  }, [invalid]);
 
   const inputId = id || "security-captcha-input";
 
@@ -231,7 +240,12 @@ export default function SecurityCaptcha({
         spellCheck={false}
         maxLength={10}
         aria-labelledby={`${inputId}-label`}
-        className="h-[42px] w-full rounded-md border border-slate-300 bg-white px-3.5 text-[15px] font-semibold tracking-widest text-slate-900 outline-none transition placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/20 disabled:opacity-60"
+        aria-invalid={invalid || undefined}
+        className={`h-[42px] w-full rounded-md border bg-white px-3.5 text-[15px] font-semibold tracking-widest text-slate-900 outline-none transition placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 disabled:opacity-60 ${
+          invalid
+            ? "border-red-500 focus:border-red-600 focus:ring-2 focus:ring-red-500/25"
+            : "border-slate-300 focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/20"
+        }`}
       />
     </div>
   );

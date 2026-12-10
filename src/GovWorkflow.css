@@ -53,6 +53,9 @@
 .gov-ribbon-spacer { flex: 1 1 auto; }
 
 /* ---------- 6 Sequential Step Tabs ---------- */
+/* The inline step nav above .page-wrap duplicates the in-page tabs nav
+   (which also exposes the secondary tabs) — hide the inline copy. */
+main.gov-workspace > nav.gov-steps { display: none; }
 .gov-steps {
   display: flex;
   flex-wrap: wrap;
@@ -230,4 +233,9 @@
   .gov-ribbon, .gov-steps { display: none !important; }
   .gov-photo-empty { display: none !important; }
   .gov-summary-box { border: 1px solid #000; box-shadow: none; }
+  /* Tab 3: print BOTH sub-tab sections (rate analysis + consolidated
+     materials/manpower/equipment) regardless of the active sub-tab. */
+  .gov-subtab-hidden { display: block !important; }
+  /* Tab 1: hide the empty photo upload boxes in print. */
+  .gov-photo-box:has(.gov-photo-empty) { display: none !important; }
 }
