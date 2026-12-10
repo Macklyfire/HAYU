@@ -24,17 +24,21 @@ import RunningBill from "@/components/RunningBill";
 import Dashboard from "@/components/Dashboard";
 import CompletionSheet from "@/components/CompletionSheet";
 import ResourceBreakdown from "@/components/ResourceBreakdown";
+void ResourceBreakdown;
 import BoqRates from "@/components/BoqRates";
 import ContractBoq from "@/components/ContractBoq";
 import ProjectDetailPanel from "@/components/ProjectDetailPanel";
 import RateAnalysisPanel from "@/components/RateAnalysisPanel";
 import CostEstimatePanel from "@/components/CostEstimatePanel";
 import ProjectRibbon from "@/components/ProjectRibbon";
+void ProjectRibbon;
 import { ProjectPortfolio, BudgetBar } from "@/components/ProjectPortfolio";
 import { splitState, mergeState, deriveStatus, workflowStatusOf, normalizeTotalWards, DEFAULT_TOTAL_WARDS, buildWardOptions, type GlobalData, type ProjectRecord, type PortfolioData, type WorkspaceState } from "@/lib/projects";
+void buildWardOptions;
 import { DEFAULT_LETTERHEAD, normalizeLetterhead, isAcceptedLogoFile, resizeImageToDataUrl, LETTERHEAD_LOGO_ACCEPT, LETTERHEAD_LOGO_MAX_BYTES, type LetterheadSettings } from "@/lib/letterhead";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
 import GovernmentLoginPortal, { PortalLoadingScreen } from "@/components/GovernmentLoginPortal";
+import SecurityCaptcha, { CAPTCHA_ERROR_MESSAGE, isCaptchaValid } from "@/components/SecurityCaptcha";
 import { buildFullBackup, buildSingleProjectFile, downloadJson, fullBackupFileName, singleProjectFileName, parseBackupText, applyBackup, type ParsedBackup, type RestoreMode } from "@/lib/backup";
 import { type MeasureRow, type AocSettings, DEFAULT_AOC, measuredTotal, hasMeasurements, groupAoc, computeAocTotals, type PastedMeasureRow, type CrossSectionData, type PastedCrossSectionRow, crossSectionLinkedQty, hasCrossSection, type IpcBill, type IpcBoqItem, type CompletionSettings, DEFAULT_COMPLETION, DEFAULT_IPC_SETTINGS, computeIpcItems, computeIpcSummary, computeCompletionItems, computeCompletionTotals, computeExecutiveSummary, buildIpcBillFromEstimate, syncBillFromEstimate, ipcItemMode, type FinalBillSettings, DEFAULT_FINAL_BILL, computeFinalBill, computeContractBoq, type ExecutionMode, EXECUTION_MODE_LABELS, clampPublicContributionPct, detectExecutionMode, ipcDeductionsForMode, type ProjectDetail, DEFAULT_PROJECT_DETAIL, normalizeProjectDetail, computeSummaryOfCost, clampContingencyPct } from "@/lib/estimate";
 
@@ -292,6 +296,17 @@ const App = () => {
  const [signupError,setSignupError]=useState("");
  const [signupMsg,setSignupMsg]=useState("");
  const [signupBusy,setSignupBusy]=useState(false);
+ /* Canvas Security Captcha (सुरक्षा कोड): typed value + expected code +
+    refresh signal per form. Validated BEFORE any Supabase auth call;
+    regenerated on mismatch, on any failed attempt, and on tab switch. */
+ const [loginCaptcha,setLoginCaptcha]=useState("");
+ const [loginCaptchaCode,setLoginCaptchaCode]=useState("");
+ const [loginCaptchaRefresh,setLoginCaptchaRefresh]=useState(0);
+ const [loginCaptchaError,setLoginCaptchaError]=useState("");
+ const [signupCaptcha,setSignupCaptcha]=useState("");
+ const [signupCaptchaCode,setSignupCaptchaCode]=useState("");
+ const [signupCaptchaRefresh,setSignupCaptchaRefresh]=useState(0);
+ const [signupCaptchaError,setSignupCaptchaError]=useState("");
  const [cloudUserId,setCloudUserId]=useState<string|null>(null);
  const [cloudProfile,setCloudProfile]=useState<UserProfile|null>(null);
  /* Auth hydration gate: true until the initial getSession() + profile fetch
@@ -383,7 +398,7 @@ const App = () => {
    setLanguage(languageForExecutionMode(mode));
  },[activeProject?.id,activeProject?.workspaceState.executionMode]);
  useEffect(()=>{writeStaffDirectory(staffDirectory);},[staffDirectory]);
- const openLoginModal=(tab:"login"|"signup"="login")=>{setLoginId("");setLoginPassword("");setLoginError("");setShowPassword(false);setResetMode("login");setResetMsg("");setResetError("");setNewPassword("");setConfirmPassword("");setAuthTab(tab);setSignupError("");setSignupMsg("");setLoginOpen(true);};
+ const openLoginModal=(tab:"login"|"signup"="login")=>{setLoginId("");setLoginPassword("");setLoginError("");setShowPassword(false);setResetMode("login");setResetMsg("");setResetError("");setNewPassword("");setConfirmPassword("");setAuthTab(tab);setSignupError("");setSignupMsg("");setLoginCaptcha("");setLoginCaptchaError("");setSignupCaptcha("");setSignupCaptchaError("");setLoginCaptchaRefresh(n=>n+1);setSignupCaptchaRefresh(n=>n+1);setLoginOpen(true);};
  /* --- Authentication gate (Login Gate on Entry) ---
     `user` = the signed-in Supabase user id (null while logged out).
     The Project Portfolio Dashboard renders ONLY when `user !== null`

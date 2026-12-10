@@ -139,6 +139,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
     signupCaptchaCode,
     setSignupCaptchaCode,
     signupCaptchaRefresh,
+    setSignupCaptchaRefresh,
     onSubmitSignup,
     resetBusy,
     resetMsg,
@@ -150,6 +151,10 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
     onSetNewPassword,
     isSupabaseConfigured,
   } = props;
+
+  // Local red captcha errors (shown above the parent's auth errors).
+  const [loginCaptchaError, setLoginCaptchaError] = useState("");
+  const [signupCaptchaError, setSignupCaptchaError] = useState("");
 
   const lh = letterhead;
   const emblemSrc = lh?.leftLogo || lh?.rightLogo || "";
@@ -330,13 +335,13 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                 {authTab === "signup" ? (
                   /* ---- Sign Up tab ---- */
                   <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      onSubmitSignup();
-                    }}
-                    className="flex flex-col gap-4"
-                  >
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    handleSubmitSignup();
+                  }}
+                  className="flex flex-col gap-4"
+                >
                     <label className={fieldCls}>
                       <span className={labelCls}>Full Name (पूरा नाम)</span>
                       <span className={inputWrap}>
@@ -398,6 +403,23 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                       हुन्छ। Engineer (Admin) ले पछि भूमिका परिवर्तन गर्न सक्नुहुन्छ। (New accounts always start as
                       Sub-Engineer / Operator — the Engineer Admin can change roles later.)
                     </p>
+                    <SecurityCaptcha
+                      id="signup-captcha-input"
+                      value={signupCaptcha}
+                      onChange={(v) => {
+                        setSignupCaptcha(v);
+                        if (signupCaptchaError) setSignupCaptchaError("");
+                      }}
+                      onCodeChange={setSignupCaptchaCode}
+                      refreshSignal={signupCaptchaRefresh}
+                      disabled={signupBusy}
+                    />
+                    {signupCaptchaError && (
+                      <p className={errorCls} role="alert">
+                        <CircleAlert size={16} className="mt-0.5 shrink-0" />
+                        <span>{signupCaptchaError}</span>
+                      </p>
+                    )}
                     {signupError && (
                       <p className={errorCls} role="alert">
                         <CircleAlert size={16} className="mt-0.5 shrink-0" />
@@ -425,7 +447,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                       e.preventDefault();
                       e.stopPropagation();
                       if (resetMode === "forgot") onForgotPassword();
-                      else onSubmitLogin();
+                      else handleSubmitLogin();
                     }}
                     className="flex flex-col gap-4"
                   >
@@ -471,6 +493,23 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                             पासवर्ड बिर्सनुभयो? (Forgot Password)
                           </button>
                         </div>
+                        <SecurityCaptcha
+                          id="login-captcha-input"
+                          value={loginCaptcha}
+                          onChange={(v) => {
+                            setLoginCaptcha(v);
+                            if (loginCaptchaError) setLoginCaptchaError("");
+                          }}
+                          onCodeChange={setLoginCaptchaCode}
+                          refreshSignal={loginCaptchaRefresh}
+                          disabled={loginBusy}
+                        />
+                        {loginCaptchaError && (
+                          <p className={errorCls} role="alert">
+                            <CircleAlert size={16} className="mt-0.5 shrink-0" />
+                            <span>{loginCaptchaError}</span>
+                          </p>
+                        )}
                       </>
                     )}
 
