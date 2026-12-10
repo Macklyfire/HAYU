@@ -100,7 +100,8 @@ export default function ProjectDetailPanel({
               min="0"
               step="any"
               value={allocatedBudget || ""}
-              placeholder="0"
+              placeholder="—"
+              onFocus={(e) => e.currentTarget.select()}
               onChange={(e) => onBudgetChange(Number(String(e.target.value).replace(/,/g, "")) || 0)}
             />
             <small className="gov-field-hint">
@@ -127,7 +128,9 @@ export default function ProjectDetailPanel({
               min="0"
               max="20"
               step="any"
-              value={contingencyPct}
+              value={contingencyPct || ""}
+              placeholder="—"
+              onFocus={(e) => e.currentTarget.select()}
               onChange={(e) => onContingencyChange(clampContingencyPct(Number(String(e.target.value).replace(/,/g, "")) || 0))}
             />
             <small className="gov-field-hint">

@@ -193,7 +193,9 @@ export default function CostEstimatePanel({
                 type="number"
                 min="0"
                 step="any"
-                value={aoc.contingencyPct}
+                value={aoc.contingencyPct || ""}
+                placeholder="—"
+                onFocus={(e) => e.currentTarget.select()}
                 onChange={(e) => onChange({ contingencyPct: num(e.target.value) })}
                 aria-label={L("कन्टिन्जेन्सी प्रतिशत", "Contingency percent")}
               />
@@ -300,7 +302,9 @@ export default function CostEstimatePanel({
                   min="0"
                   max="30"
                   step="any"
-                  value={aoc.publicContributionPct}
+                  value={aoc.publicContributionPct || ""}
+                  placeholder="—"
+                  onFocus={(e) => e.currentTarget.select()}
                   onChange={(e) => onChange({ publicContributionPct: clampPublicContributionPct(num(e.target.value)) })}
                   aria-label={L("जनसहभागिता प्रतिशत", "Public contribution percent")}
                 />

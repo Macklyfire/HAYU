@@ -1153,12 +1153,13 @@ export function BudgetBar({
                 min="0"
                 step="any"
                 value={draft}
+                onFocus={(e) => e.currentTarget.select()}
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") commitEdit();
                   if (e.key === "Escape") setEditing(false);
                 }}
-                placeholder="0"
+                placeholder="—"
               />
               <button type="button" className="icon-btn" title="Save (Enter)" onClick={commitEdit}><Check size={13} /></button>
               <button type="button" className="icon-btn" title="Cancel (Esc)" onClick={() => setEditing(false)}><X size={13} /></button>
@@ -1213,12 +1214,13 @@ export function BudgetBar({
                 min="0"
                 step="any"
                 value={draft}
+                onFocus={(e) => e.currentTarget.select()}
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") commitEdit();
                   if (e.key === "Escape") setEditing(false);
                 }}
-                placeholder="0"
+                placeholder="—"
               />
               <button type="button" className="icon-btn" title="Save (Enter)" onClick={commitEdit}><Check size={14} /></button>
               <button type="button" className="icon-btn" title="Cancel (Esc)" onClick={() => setEditing(false)}><X size={14} /></button>

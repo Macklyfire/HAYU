@@ -278,6 +278,8 @@ export default function RunningBill({
                     max="30"
                     step="any"
                     value={publicContributionPct ?? 10}
+                    placeholder="—"
+                    onFocus={(e) => e.currentTarget.select()}
                     onChange={(e) => onChangePublicContributionPct?.(Math.min(30, Math.max(0, num(e.target.value))))}
                   />
                 </label>
@@ -380,7 +382,8 @@ export default function RunningBill({
                                   min="0"
                                   step="any"
                                   value={thisQty || ""}
-                                  placeholder="0"
+                                  placeholder="—"
+                                  onFocus={(e) => e.currentTarget.select()}
                                   onChange={(e) => onUpdateQty(activeIndex, c.item.rowId, num(e.target.value))}
                                   aria-label={`This bill quantity for ${c.item.desc}`}
                                 />
@@ -439,7 +442,8 @@ export default function RunningBill({
                                         min="0"
                                         step="any"
                                         value={thisQty || ""}
-                                        placeholder="0"
+                                        placeholder="—"
+                                        onFocus={(e) => e.currentTarget.select()}
                                         onChange={(e) => onUpdateQty(activeIndex, c.item.rowId, num(e.target.value))}
                                       />
                                     </label>

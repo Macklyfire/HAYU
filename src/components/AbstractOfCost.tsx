@@ -125,7 +125,9 @@ export default function AbstractOfCost({
               type="number"
               min="0"
               step="any"
-              value={aoc.contingencyPct}
+              value={aoc.contingencyPct || ""}
+              placeholder="—"
+              onFocus={(e) => e.currentTarget.select()}
               onChange={(e) => onChange({ contingencyPct: num(e.target.value) })}
               aria-label="Physical contingency percent"
             />
@@ -153,7 +155,9 @@ export default function AbstractOfCost({
               type="number"
               min="0"
               step="any"
-              value={aoc.provisionalSum}
+              value={aoc.provisionalSum || ""}
+              placeholder="—"
+              onFocus={(e) => e.currentTarget.select()}
               onChange={(e) => onChange({ provisionalSum: num(e.target.value) })}
               aria-label="Provisional sum amount"
             />
@@ -193,7 +197,9 @@ export default function AbstractOfCost({
                   min="0"
                   max="30"
                   step="any"
-                  value={aoc.publicContributionPct}
+                  value={aoc.publicContributionPct || ""}
+                  placeholder="—"
+                  onFocus={(e) => e.currentTarget.select()}
                   onChange={(e) => onChange({ publicContributionPct: clampPublicContributionPct(num(e.target.value)) })}
                   aria-label="Public contribution percent (जनसहभागिता प्रतिशत)"
                 />
@@ -244,7 +250,9 @@ export default function AbstractOfCost({
                       min="0"
                       max="20"
                       step="any"
-                      value={aoc.contingencyPct}
+                      value={aoc.contingencyPct || ""}
+                      placeholder="—"
+                      onFocus={(e) => e.currentTarget.select()}
                       onChange={(e) => onChange({ contingencyPct: num(e.target.value) })}
                       aria-label="Contingency percent"
                     />
