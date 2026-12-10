@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { Plus, Trash2, ChevronDown, ChevronRight, Ruler, Link2, Search, ClipboardPaste, Keyboard, Route, Wand2 } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { Plus, Trash2, ChevronDown, ChevronRight, Ruler, Link2, Search, ClipboardPaste, Keyboard, Route, Wand2, ArrowUpRight, FilePlus2 } from "lucide-react";
 import {
   type MeasureRow,
   REBAR_DIAS,
@@ -27,8 +27,11 @@ import {
   generateChainages,
   parsePastedCrossSections,
   type PastedCrossSectionRow,
+  classifyAocHead,
+  AOC_HEADS,
 } from "@/lib/estimate";
 import { formatNum, type Precision } from "@/lib/format";
+import { translateText } from "@/lib/translations";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
 import type { LetterheadSettings } from "@/lib/letterhead";
 
@@ -50,11 +53,20 @@ export type EstimateItem = {
   deptRate?: number;
 };
 
-type NormOption = { id: string; desc: string; unit: string; sheet: 1 | 2 };
+type NormOption = {
+  id: string;
+  desc: string;
+  unit: string;
+  sheet: 1 | 2;
+  /** Resource coefficients — used to compute the live unit rate in the picker. */
+  resources?: Record<string, number>;
+};
 
 type Props = {
   items: EstimateItem[];
   norms: NormOption[];
+  /** Master rates (NRs.) — drives the live calculated unit rate in the picker. */
+  rates?: Record<string, number>;
   precision: Precision;
   /** Execution mode — drives pure-language headings (contract = English, UC = Nepali). */
   executionMode?: "user_committee" | "contract";
@@ -89,9 +101,22 @@ const cssEscape = (value: string): string =>
     ? CSS.escape(value)
     : String(value).replace(/["\\]/g, "\\$&");
 
+/**
+ * Split a norm description into its reference and work name.
+ * Stored format: "Norms 9.4 I-A(i) — Foundation Excavation Soil (0–3m Manual)".
+ * Custom norms may have no " — " separator; the whole text is then the name.
+ */
+const splitNormDesc = (desc: string): { ref: string; name: string } => {
+  const s = String(desc ?? "");
+  const idx = s.indexOf(" — ");
+  if (idx > 0) return { ref: s.slice(0, idx).trim(), name: s.slice(idx + 3).trim() };
+  return { ref: "", name: s.trim() };
+};
+
 export default function EstimateSheet({
   items,
   norms,
+  rates,
   precision,
   executionMode,
   onAddItem,
@@ -117,8 +142,10 @@ export default function EstimateSheet({
       : "contract");
   const isUC = mode === "user_committee";
   const [open, setOpen] = useState<Record<string, boolean>>({});
-  const [pickSheet, setPickSheet] = useState<1 | 2>(1);
-  const [pickNorm, setPickNorm] = useState("");
+  /* Smart norm picker (top + bottom instances share this state shape). */
+  const [pickQuery, setPickQuery] = useState<Record<string, string>>({});
+  const [pickOpen, setPickOpen] = useState<Record<string, boolean>>({});
+  const [pickHighlight, setPickHighlight] = useState<Record<string, number>>({});
   /** Cell currently being edited (shows the raw expression instead of the result). */
   const [editing, setEditing] = useState<string | null>(null);
   /** Raw text being typed in the active numeric cell (kept local so typing "=2*4.5+0.6" stays smooth). */
@@ -222,7 +249,81 @@ export default function EstimateSheet({
   const toggle = (id: string) => setOpen((o) => ({ ...o, [id]: !(o[id] ?? true) }));
   const safeItems = (Array.isArray(items) ? items : []).filter((it) => !!it && typeof it === "object");
   const safeNorms = (Array.isArray(norms) ? norms : []).filter((n) => !!n && typeof n === "object");
-  const sheetNorms = safeNorms.filter((n) => n.sheet === pickSheet);
+
+  /* ---- Smart norm picker data -------------------------------------------
+     Every norm (132 standard + custom Admin norms) enriched with its
+     reference, work name, AOC category and LIVE unit rate computed from
+     its Rate Analysis resources × current Master Rates. */
+  const pickerNorms = useMemo(() => {
+    const masterRates = rates && typeof rates === "object" ? rates : {};
+    return safeNorms.map((n) => {
+      const { ref, name } = splitNormDesc(n.desc);
+      const head = AOC_HEADS.find((h) => h.id === classifyAocHead(n.desc, n.sheet)) ?? AOC_HEADS[2];
+      const resources = n.resources && typeof n.resources === "object" ? n.resources : {};
+      const liveRate = Object.entries(resources).reduce((sum, [k, v]) => {
+        const c = Number(v) * (Number(masterRates[k]) || 0);
+        return sum + (Number.isFinite(c) ? c : 0);
+      }, 0);
+      return {
+        id: n.id,
+        sheet: n.sheet,
+        unit: n.unit || "—",
+        ref,
+        name,
+        nameNe: translateText(name, "ne"),
+        categoryEn: head.titleEn,
+        categoryNe: head.titleNe,
+        liveRate,
+        haystack: `${ref} ${name} ${translateText(name, "ne")} ${head.titleEn} ${head.titleNe} ${n.unit || ""}`.toLowerCase(),
+      };
+    });
+  }, [norms, rates]);
+
+  /** Ranked real-time filter: ref match > name prefix > name contains > category. */
+  const pickerResults = (query: string) => {
+    const q = query.trim().toLowerCase();
+    if (!q) return pickerNorms.slice(0, 12);
+    const scored: Array<{ norm: (typeof pickerNorms)[number]; score: number }> = [];
+    for (const n of pickerNorms) {
+      let score = -1;
+      if (n.ref.toLowerCase().includes(q)) score = 0;
+      else if (n.name.toLowerCase().startsWith(q) || n.nameNe.startsWith(q)) score = 1;
+      else if (n.name.toLowerCase().includes(q) || n.nameNe.includes(q)) score = 2;
+      else if (n.categoryEn.toLowerCase().includes(q) || n.categoryNe.includes(q)) score = 3;
+      else if (n.haystack.includes(q)) score = 4;
+      if (score >= 0) scored.push({ norm: n, score });
+    }
+    scored.sort((a, b) => a.score - b.score);
+    return scored.slice(0, 12).map((s) => s.norm);
+  };
+
+  /** Add the picked norm as a new measurement block (Rate Analysis / AoC / BoQ follow automatically). */
+  const pickNormItem = (instance: string, normId: string, sheet: 1 | 2) => {
+    onAddItem(sheet, normId);
+    setPickQuery((p) => ({ ...p, [instance]: "" }));
+    setPickOpen((p) => ({ ...p, [instance]: false }));
+    setPickHighlight((p) => ({ ...p, [instance]: 0 }));
+  };
+
+  /** Custom (non-standard) item: Index.tsx creates the norm + BOQ row via the event bridge. */
+  const pickCustomItem = (instance: string) => {
+    const query = (pickQuery[instance] || "").trim();
+    window.dispatchEvent(
+      new CustomEvent("estimate-create-custom-item", {
+        detail: { sheet: 1, query },
+      }),
+    );
+    setPickQuery((p) => ({ ...p, [instance]: "" }));
+    setPickOpen((p) => ({ ...p, [instance]: false }));
+    setPickHighlight((p) => ({ ...p, [instance]: 0 }));
+  };
+
+  /** Jump straight to this item's Rate Analysis breakdown in Tab 3. */
+  const viewRateAnalysis = (rowId: string) => {
+    window.dispatchEvent(
+      new CustomEvent("estimate-view-rate-analysis", { detail: { rowId } }),
+    );
+  };
 
   const cellKey = (rowId: string, mId: string, col: GridCol) => `${rowId}:${mId}:${col}`;
 
@@ -436,6 +537,89 @@ export default function EstimateSheet({
     );
   };
 
+  /* ---- Smart searchable norm combobox (rendered at top AND bottom) ---- */
+  const renderNormCombobox = (instance: "top" | "bottom") => {
+    const query = pickQuery[instance] || "";
+    const isOpen = !!pickOpen[instance];
+    const results = pickerResults(query);
+    const highlight = Math.min(pickHighlight[instance] || 0, Math.max(results.length - 1, 0));
+    const setQuery = (v: string) => {
+      setPickQuery((p) => ({ ...p, [instance]: v }));
+      setPickOpen((p) => ({ ...p, [instance]: true }));
+      setPickHighlight((p) => ({ ...p, [instance]: 0 }));
+    };
+    const onKeyDown = (e: React.KeyboardEvent) => {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setPickOpen((p) => ({ ...p, [instance]: true }));
+        setPickHighlight((p) => ({ ...p, [instance]: Math.min((p[instance] || 0) + 1, Math.max(results.length - 1, 0)) }));
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setPickHighlight((p) => ({ ...p, [instance]: Math.max((p[instance] || 0) - 1, 0) }));
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        const target = results[highlight];
+        if (target) pickNormItem(instance, target.id, target.sheet);
+      } else if (e.key === "Escape") {
+        setPickOpen((p) => ({ ...p, [instance]: false }));
+      }
+    };
+    return (
+      <div className="estimate-add print:hidden">
+        <div className="estimate-add-title">
+          <Ruler size={15} />
+          <span>{isUC ? "नर्म्सबाट नयाँ काम थप्नुहोस्" : "Add Item Work from Norms"}</span>
+        </div>
+        <div className="norm-combo" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setPickOpen((p) => ({ ...p, [instance]: false })); }}>
+          <Search size={15} className="norm-combo-icon" />
+          <input
+            type="text"
+            className="norm-combo-input"
+            value={query}
+            placeholder={isUC ? "काम खोज्नुहोस् — जस्तै: Earthwork, M20, Soling, Gabion…" : "Search work — e.g. Earthwork, M20, Soling, Gabion, Plaster, Pipe…"}
+            aria-label={isUC ? "नर्म्स खोज्नुहोस्" : "Search norms"}
+            onChange={(e) => setQuery(e.target.value)}
+            onFocus={() => setPickOpen((p) => ({ ...p, [instance]: true }))}
+            onKeyDown={onKeyDown}
+          />
+          {isOpen && (
+            <div className="norm-combo-menu" role="listbox">
+              {results.map((n, i) => (
+                <button
+                  type="button"
+                  key={n.id}
+                  role="option"
+                  aria-selected={i === highlight}
+                  className={`norm-combo-row ${i === highlight ? "active" : ""}`}
+                  onMouseEnter={() => setPickHighlight((p) => ({ ...p, [instance]: i }))}
+                  onClick={() => pickNormItem(instance, n.id, n.sheet)}
+                >
+                  <span className="norm-combo-ref">{n.ref || "—"}</span>
+                  <span className="norm-combo-main">
+                    <span className="norm-combo-name">{isUC ? n.nameNe : n.name}</span>
+                    <span className="norm-combo-cat">{isUC ? n.categoryNe : n.categoryEn} · {n.sheet === 1 ? (isUC ? "भवन" : "Building") : (isUC ? "सडक" : "Road")}</span>
+                  </span>
+                  <span className="norm-combo-unit">{n.unit}</span>
+                  <span className="norm-combo-rate">{isUC ? "रु." : "NRs."} {fmt(n.liveRate)}</span>
+                </button>
+              ))}
+              {!results.length && (
+                <div className="norm-combo-empty">{isUC ? "मिल्दो नर्म्स भेटिएन" : "No matching norms found"}</div>
+              )}
+              <button type="button" className="norm-combo-custom" onClick={() => pickCustomItem(instance)}>
+                <FilePlus2 size={14} />
+                <span>{isUC ? "दर विश्लेषण सहितको नयाँ आइटम बनाउनुहोस्" : "Create Custom Item with Rate Analysis"}</span>
+              </button>
+            </div>
+          )}
+        </div>
+        <span className="norm-combo-hint print:hidden">
+          {isUC ? "टाइप गर्नासाथ दर सहितका नर्म्स देखिन्छन्" : "Live unit rates from Rate Analysis & Master Rates"}
+        </span>
+      </div>
+    );
+  };
+
   return (
     <div className="sheet-panel estimate-panel print-area" data-print-area="estimate" ref={gridRef}>
       <OfficialLetterhead letterhead={letterhead} />
@@ -464,35 +648,8 @@ export default function EstimateSheet({
       </div>
       {pasteMsg && <div className="xl-paste-toast print:hidden">{pasteMsg}</div>}
 
-      {/* Pick any norm directly here to create a BOQ item */}
-      <div className="estimate-add print:hidden">
-        <div className="estimate-add-title">
-          <Ruler size={15} />
-          <span>Add item from any norm — थप्नुहोस्</span>
-        </div>
-        <div className="estimate-add-controls">
-          <select value={pickSheet} onChange={(e) => { setPickSheet(Number(e.target.value) as 1 | 2); setPickNorm(""); }} aria-label="Sheet">
-            <option value={1}>Building (भवन)</option>
-            <option value={2}>Road (सडक)</option>
-          </select>
-          <div className="norm-picker estimate-norm-picker">
-            <Search size={14} />
-            <select value={pickNorm} onChange={(e) => setPickNorm(e.target.value)} aria-label="Norm">
-              <option value="">Select a norm… (नर्म्स छान्नुहोस्)</option>
-              {sheetNorms.map((n) => (
-                <option value={n.id} key={n.id}>{n.desc}</option>
-              ))}
-            </select>
-          </div>
-          <button
-            className="btn btn-primary"
-            disabled={!pickNorm}
-            onClick={() => { if (pickNorm) { onAddItem(pickSheet, pickNorm); setPickNorm(""); } }}
-          >
-            <Plus size={15} /> Add to Estimate & BOQ
-          </button>
-        </div>
-      </div>
+      {/* Smart searchable norm picker — type to filter all norms with live rates */}
+      {renderNormCombobox("top")}
 
       {!safeItems.length && (
         <div className="empty-state">
@@ -545,6 +702,14 @@ export default function EstimateSheet({
                 <span className="estimate-rate-badge" title="Departmental / Norms Unit Rate — auto-linked from Rate Analysis (Tab 3) / Master Norms & Rates">
                   Rate (NRs.): <b>{fmt(item.deptRate || 0)}</b>
                 </span>
+                <button
+                  type="button"
+                  className="estimate-rate-link print:hidden"
+                  title={isUC ? "यो आइटमको दर विश्लेषण हेर्नुहोस्" : "View this item's Rate Analysis breakdown"}
+                  onClick={() => viewRateAnalysis(item.rowId)}
+                >
+                  {isUC ? "दर विश्लेषण हेर्नुहोस्" : "View Rate Analysis"} <ArrowUpRight size={12} />
+                </button>
                 <span className="estimate-amount-badge" title="Estimated Amount = Total Measured Qty × Departmental Rate">
                   Estimated Amount: <b>NRs. {fmt(displayTotal * (item.deptRate || 0))}</b>
                 </span>
@@ -843,6 +1008,9 @@ export default function EstimateSheet({
           </div>
         );
       })}
+
+      {/* Bottom smart picker — add another item without scrolling to the top */}
+      {renderNormCombobox("bottom")}
     </div>
   );
 }
