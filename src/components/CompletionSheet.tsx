@@ -75,7 +75,7 @@ export default function CompletionSheet({
   const fmt = (n: number) => formatNum(n, precision);
   const isUserCommittee = executionMode === "user_committee";
   const safeItems = Array.isArray(items) ? items.filter((it) => !!it && typeof it === "object") : [];
-  const safeBills = Array.isArray(bills) ? bills : [];
+  const safeBills = (Array.isArray(bills) ? bills : []).filter((b) => !!b && typeof b === "object");
   const safeCompletion = completion && typeof completion === "object" ? completion : ({} as CompletionSettings);
   const safeFinalBill = finalBill && typeof finalBill === "object" ? finalBill : ({} as FinalBillSettings);
   const rows = computeCompletionItems(safeItems, safeBills);
