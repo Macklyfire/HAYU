@@ -232,3 +232,30 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
  #printable-estimate-report .report-table thead{display:table-header-group!important}
  #printable-estimate-report .report-table tr{break-inside:avoid!important;page-break-inside:avoid!important}
 }
+
+/* ===== Print polish: running header/footer, page breaks, chrome hiding ===== */
+.print-running-head,.print-running-foot{display:none}
+@media print{
+ /* Running header/footer repeat on every printed page (fixed positioning) */
+ .print-running-head{display:block!important;position:fixed;top:-8mm;left:0;right:0;padding-bottom:2mm;border-bottom:1px solid #000;font-size:9px;color:#000;z-index:10}
+ .print-running-foot{display:flex!important;position:fixed;bottom:-8mm;left:0;right:0;padding-top:2mm;border-top:1px solid #000;font-size:9px;color:#000;justify-content:space-between;z-index:10}
+ .print-running-head b{font-size:10px}
+ .print-running-foot .print-page-num::after{content:counter(page)}
+ /* Keep section titles with their tables; force major sections onto fresh pages */
+ .report-title{break-after:avoid!important;page-break-after:avoid!important}
+ .report-section{break-before:auto!important}
+ .print-page-break{break-before:page!important;page-break-before:always!important}
+ /* Hide remaining screen-only chrome that can leak into print */
+ .workflow-bar,.pf-toolbar,.pf-cards,.budget-bar,.hero-tools,.labour-bar,.project-card,.tabs,.topbar,.app-footer,.toast-notice,.modal-backdrop,.login-modal,.settings-modal,.upload-modal,.norms-tools,.master-rate-tools,.rate-summary,.custom-norms,.sheet-footer,.heading-actions,.row-actions,.norm-actions,.icon-btn,.btn,.text-action,.category-filter,.norm-search,.norm-picker svg,.save-status,.language-toggle,.top-actions,.admin-pill,.locked-banner,.cloud-status,.cloud-status-wrap,.cloud-sync-now,.pf-workspace-head-actions,.pf-back-btn,.print\\:hidden{display:none!important}
+ /* Inputs print as plain text */
+ input,select,textarea{border:0!important;background:transparent!important;box-shadow:none!important;color:#000!important}
+ select{appearance:none!important;-webkit-appearance:none!important}
+ /* Tables: repeat header rows, avoid orphan rows */
+ .report-table thead,.boq-table thead{display:table-header-group!important}
+ .report-table tbody tr,.boq-table tbody tr{break-inside:avoid!important;page-break-inside:avoid!important}
+ /* Signature blocks stay together at the end */
+ .print-signatures,.signature-row{break-inside:avoid!important;page-break-inside:avoid!important}
+ /* Portfolio landing prints as a clean table */
+ .pf-landing .pf-table-card{border:0!important;box-shadow:none!important}
+ .pf-landing .pf-table{width:100%!important}
+}

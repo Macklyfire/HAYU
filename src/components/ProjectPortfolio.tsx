@@ -192,6 +192,9 @@ export function ProjectPortfolio({
   const [search, setSearch] = useState("");
   const [wardFilter, setWardFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<"all" | ProjectStatus>("all");
+  const [modeFilter, setModeFilter] = useState<"all" | ExecutionMode>("all");
+  const [fyFilter, setFyFilter] = useState("all");
+  const [approvalFilter, setApprovalFilter] = useState("all");
   const [sortKey, setSortKey] = useState<"code" | "name" | "budget" | "contract" | "progress" | "status" | null>(null);
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const [addOpen, setAddOpen] = useState(false);
@@ -231,6 +234,33 @@ export function ProjectPortfolio({
     [projects],
   );
 
+  const fiscalYears = useMemo(
+    () => Array.from(new Set(projects.map((p) => p.fiscalYear).filter(Boolean))).sort(),
+    [projects],
+  );
+
+  const approvalStatuses = useMemo(
+    () => Array.from(new Set(projects.map((p) => workflowStatusOf(p.workspaceState)))).sort(),
+    [projects],
+  );
+
+  const hasActiveFilters =
+    search.trim() !== "" ||
+    wardFilter !== "all" ||
+    statusFilter !== "all" ||
+    modeFilter !== "all" ||
+    fyFilter !== "all" ||
+    approvalFilter !== "all";
+
+  const clearFilters = () => {
+    setSearch("");
+    setWardFilter("all");
+    setStatusFilter("all");
+    setModeFilter("all");
+    setFyFilter("all");
+    setApprovalFilter("all");
+  };
+
   const filtered = enriched.filter(({ project }) => {
     const q = search.trim().toLowerCase();
     const matchesSearch =
@@ -240,7 +270,10 @@ export function ProjectPortfolio({
       project.wardLocation.toLowerCase().includes(q);
     const matchesWard = wardFilter === "all" || project.wardLocation === wardFilter;
     const matchesStatus = statusFilter === "all" || project.status === statusFilter;
-    return matchesSearch && matchesWard && matchesStatus;
+    const matchesMode = modeFilter === "all" || project.workspaceState.executionMode === modeFilter;
+    const matchesFy = fyFilter === "all" || project.fiscalYear === fyFilter;
+    const matchesApproval = approvalFilter === "all" || workflowStatusOf(project.workspaceState) === approvalFilter;
+    return matchesSearch && matchesWard && matchesStatus && matchesMode && matchesFy && matchesApproval;
   });
 
   const sorted = useMemo(() => {
@@ -564,6 +597,37 @@ export function ProjectPortfolio({
             ))}
           </select>
         </label>
+        <label className="pf-filter">
+          <span>कार्यान्वयन विधि (Execution Mode)</span>
+          <select value={modeFilter} onChange={(e) => setModeFilter(e.target.value as "all" | ExecutionMode)}>
+            <option value="all">सबै विधि (All Modes)</option>
+            <option value="user_committee">{EXECUTION_MODE_LABELS.user_committee.full}</option>
+            <option value="contract">{EXECUTION_MODE_LABELS.contract.full}</option>
+          </select>
+        </label>
+        <label className="pf-filter">
+          <span>आ.व. (Fiscal Year)</span>
+          <select value={fyFilter} onChange={(e) => setFyFilter(e.target.value)}>
+            <option value="all">सबै आ.व. (All Years)</option>
+            {fiscalYears.map((y) => (
+              <option key={y} value={y}>{y}</option>
+            ))}
+          </select>
+        </label>
+        <label className="pf-filter">
+          <span>स्वीकृति अवस्था (Approval)</span>
+          <select value={approvalFilter} onChange={(e) => setApprovalFilter(e.target.value)}>
+            <option value="all">सबै स्वीकृति (All Approvals)</option>
+            {approvalStatuses.map((s) => (
+              <option key={s} value={s}>{s}</option>
+            ))}
+          </select>
+        </label>
+        {hasActiveFilters && (
+          <button type="button" className="btn btn-outline pf-clear-filters" onClick={clearFilters}>
+            <X size={14} /> फिल्टर हटाउनुहोस् (Clear Filters)
+          </button>
+        )}
         <div className="pf-toolbar-actions">
           <button type="button" className="btn btn-primary" onClick={() => setAddOpen(true)}>
             <Plus size={15} /> नयाँ योजना थप्नुहोस् (Add New Project)
@@ -735,7 +799,9 @@ export function ProjectPortfolio({
                 <tr>
                   <td colSpan={11} className="muted-cell">
                     {projects.length
-                      ? "मिल्ने योजना भेटिएन। (No projects match this filter.)"
+                      ? hasActiveFilters
+                        ? "मिल्ने योजना भेटिएन। फिल्टर परिवर्तन गर्नुहोस् वा हटाउनुहोस्। (No projects match these filters — adjust or clear them.)"
+                        : "मिल्ने योजना भेटिएन। (No projects match this filter.)"
                       : "अहिलेसम्म कुनै योजना छैन। नयाँ योजना थप्नुहोस् वा Excel बाट अपलोड गर्नुहोस्। (No projects yet — add one or upload from Excel.)"}
                   </td>
                 </tr>

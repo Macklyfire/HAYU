@@ -1,7 +1,7 @@
 /* ------------------------------------------------------------------ */
 /* Cloud sync layer (Supabase)                                         */
 /*                                                                     */
-/* - `master_settings` (single row id=1): shared rates / norms /       */
+/* - `master_settings` (single row id='global_config'): shared rates / */
 /*   vat_overrides. The Engineer (Admin) writes; everyone receives     */
 /*   updates instantly via Realtime.                                   */
 /* - `projects`: one row per project; `workspace_state` + `signatures` */
@@ -41,6 +41,8 @@ export type CloudProjectRow = {
   signatures: unknown;
   created_by: string | null;
   updated_at: string;
+  /** Last writer (from `updated_by` when present, else `created_by`). */
+  updated_by?: string | null;
 };
 
 export type CloudMasterSettings = {
@@ -48,6 +50,7 @@ export type CloudMasterSettings = {
   norms: unknown;
   vatOverrides: Record<string, boolean>;
   updatedAt: string | null;
+  updatedBy: string | null;
 };
 
 export type CloudSyncStatus = "local" | "syncing" | "synced" | "error" | "offline";
@@ -173,14 +176,15 @@ export const updateUserProfile = async (
 /* master_settings (shared rates / norms / vat_overrides)              */
 /* ------------------------------------------------------------------ */
 
-const MASTER_ID = 1;
+/** Single shared row key (matches the live `master_settings.id` text PK). */
+const MASTER_ID = "global_config";
 
 /** Read the shared master settings row (null when not seeded yet). */
 export const fetchMasterSettings = async (): Promise<CloudMasterSettings | null> => {
   if (!supabase) return null;
   const { data, error } = await supabase
     .from("master_settings")
-    .select("rates, norms, vat_overrides, updated_at")
+    .select("rates, norms, vat_overrides, updated_at, updated_by")
     .eq("id", MASTER_ID)
     .maybeSingle();
   if (error || !data) return null;
@@ -190,6 +194,7 @@ export const fetchMasterSettings = async (): Promise<CloudMasterSettings | null>
     norms: row.norms ?? null,
     vatOverrides: (row.vat_overrides as Record<string, boolean>) ?? {},
     updatedAt: typeof row.updated_at === "string" ? row.updated_at : null,
+    updatedBy: typeof row.updated_by === "string" ? row.updated_by : null,
   };
 };
 
@@ -264,22 +269,28 @@ export const pushCloudProject = async (
 ): Promise<boolean> => {
   if (!supabase) return false;
   const ws = record.workspaceState;
-  const { error } = await supabase.from("projects").upsert(
-    {
-      id: record.id,
-      project_code: record.projectCode,
-      project_name: record.projectName,
-      ward_location: record.wardLocation,
-      fiscal_year: record.fiscalYear,
-      allocated_budget: record.allocatedBudget,
-      execution_mode: ws.executionMode,
-      workflow_status: workflowStatusOf(ws),
-      workspace_state: ws,
-      signatures: ws.signatures,
-      created_by: userId,
-    },
-    { onConflict: "id" },
-  );
+  const payload: Record<string, unknown> = {
+    id: record.id,
+    project_code: record.projectCode,
+    project_name: record.projectName,
+    ward_location: record.wardLocation,
+    fiscal_year: record.fiscalYear,
+    allocated_budget: record.allocatedBudget,
+    execution_mode: ws.executionMode,
+    workflow_status: workflowStatusOf(ws),
+    workspace_state: ws,
+    signatures: ws.signatures,
+    created_by: userId,
+  };
+  // `updated_by` lets other clients ignore their own Realtime echo.
+  // (Column added by the live schema; harmless if an older DB lacks it —
+  //  the upsert is retried without it below.)
+  if (userId) payload.updated_by = userId;
+  let { error } = await supabase.from("projects").upsert(payload, { onConflict: "id" });
+  if (error && "updated_by" in payload) {
+    delete payload.updated_by;
+    ({ error } = await supabase.from("projects").upsert(payload, { onConflict: "id" }));
+  }
   return !error;
 };
 
@@ -295,7 +306,7 @@ export const deleteCloudProject = async (id: string): Promise<boolean> => {
 /* ------------------------------------------------------------------ */
 
 export type CloudRealtimeHandlers = {
-  onProjectChange: (record: ProjectRecord | null, deletedId: string | null) => void;
+  onProjectChange: (record: ProjectRecord | null, deletedId: string | null, updatedBy: string | null) => void;
   onMasterChange: (settings: CloudMasterSettings) => void;
   onProfileChange: () => void;
 };
@@ -316,11 +327,13 @@ export const subscribeToCloud = (
       (payload) => {
         if (payload.eventType === "DELETE") {
           const oldRow = payload.old as { id?: string };
-          handlers.onProjectChange(null, oldRow?.id ?? null);
+          handlers.onProjectChange(null, oldRow?.id ?? null, null);
           return;
         }
         const row = payload.new as CloudProjectRow;
-        if (row && row.id) handlers.onProjectChange(rowToProjectRecord(row), null);
+        if (row && row.id) {
+          handlers.onProjectChange(rowToProjectRecord(row), null, row.updated_by ?? row.created_by ?? null);
+        }
       },
     )
     .on(
@@ -334,6 +347,7 @@ export const subscribeToCloud = (
           norms: row.norms ?? null,
           vatOverrides: (row.vat_overrides as Record<string, boolean>) ?? {},
           updatedAt: typeof row.updated_at === "string" ? row.updated_at : null,
+          updatedBy: typeof row.updated_by === "string" ? row.updated_by : null,
         });
       },
     )
