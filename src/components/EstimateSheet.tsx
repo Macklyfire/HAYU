@@ -342,7 +342,7 @@ export default function EstimateSheet({
           ? r.interval !== undefined && r.interval !== null
             ? formatCellValue(Number(r.interval) || 0)
             : ""
-          : formatCellValue(Number(r[field]) || 0);
+          : formatCellValueBlank(Number(r[field]) || 0);
     const value = isEditing ? (draft[key] ?? (expr || rawValue)) : rawValue;
     const commit = (raw: string) => {
       const trimmed = raw.trim();
@@ -373,7 +373,7 @@ export default function EstimateSheet({
       <input
         className="measure-input measure-num xl-cell"
         value={value}
-        placeholder={opts?.placeholder}
+        placeholder={opts?.placeholder ?? "—"}
         title={opts?.title || (expr ? `${expr} = ${formatCellValue(Number(r[field]) || 0)}` : "Type a number or expression, e.g. =0.5*(2.4+1.2)*1.5")}
         onFocus={(e) => { setEditing(key); setDraft((d) => ({ ...d, [key]: expr || rawValue })); e.target.select(); }}
         onBlur={(e) => {

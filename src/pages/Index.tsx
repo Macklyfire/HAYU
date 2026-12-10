@@ -1425,8 +1425,8 @@ if(!activeProject){return <main className="app-shell gov-portal"><input ref={bac
 };
 function RateInput({value,onChange,precision,readOnly}:{value:number;onChange:(v:string)=>void;precision:Precision;readOnly?:boolean}){
  const [focused,setFocused]=useState(false);
- const display=focused?String(value):formatNum(value,precision);
- return <input className="rate-inline" type="text" inputMode="decimal" value={display} readOnly={readOnly} disabled={readOnly} title={readOnly?MASTER_LOCK_TOOLTIP:undefined} onFocus={e=>{setFocused(true);e.currentTarget.select();}} onBlur={()=>setFocused(false)} onChange={e=>onChange(e.target.value.replace(/,/g,""))}/>;
+ const display=focused?(value?String(value):""):formatNum(value,precision);
+ return <input className="rate-inline" type="text" inputMode="decimal" value={display} placeholder="—" readOnly={readOnly} disabled={readOnly} title={readOnly?MASTER_LOCK_TOOLTIP:undefined} onFocus={e=>{setFocused(true);e.currentTarget.select();}} onBlur={()=>setFocused(false)} onChange={e=>onChange(e.target.value.replace(/,/g,""))}/>;
 }
 function SettingsModal({open,onClose,data,update,ratesEdit,precision,isAdmin,onDownloadBackup,onRestoreClick,staffDirectory,onStaffDirectoryChange,cloudProfiles,staffForm,setStaffForm,staffBusy,staffError,onCreateStaff,onUpdateCloudProfile,cloudStatus}:{open:boolean;onClose:()=>void;data:State;update:(fn:(s:State)=>State)=>void;ratesEdit:(key:string,value:string)=>void;precision:Precision;isAdmin:boolean;onDownloadBackup:()=>void;onRestoreClick:()=>void;staffDirectory:StaffDirectory;onStaffDirectoryChange:(d:StaffDirectory)=>void;cloudProfiles:UserProfile[];staffForm:{email:string;password:string;fullName:string;designation:string;role:SupabaseRole};setStaffForm:(f:{email:string;password:string;fullName:string;designation:string;role:SupabaseRole})=>void;staffBusy:boolean;staffError:string;onCreateStaff:()=>void;onUpdateCloudProfile:(id:string,patch:Partial<Pick<UserProfile,"role"|"fullName"|"designation"|"isActive">>)=>void;cloudStatus:CloudSyncStatus}){
  const setPrecision=(p:Precision)=>{if(!isAdmin)return;update(s=>({...s,precision:p}));};

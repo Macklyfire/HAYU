@@ -277,7 +277,7 @@ export default function RunningBill({
                     min="0"
                     max="30"
                     step="any"
-                    value={publicContributionPct ?? 10}
+                    value={publicContributionPct || ""}
                     placeholder="—"
                     onFocus={(e) => e.currentTarget.select()}
                     onChange={(e) => onChangePublicContributionPct?.(Math.min(30, Math.max(0, num(e.target.value))))}
