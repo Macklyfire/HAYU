@@ -22,6 +22,10 @@ type Props = {
   vatableShare: number;
   precision: Precision;
   amountWords: (n: number) => string;
+  /** Execution mode — user_committee shows the public contribution breakdown. */
+  executionMode?: "user_committee" | "contract";
+  /** Public Contribution % (जनसहभागिता) — user_committee mode only. */
+  publicContributionPct?: number;
 };
 
 export default function CompletionSheet({
@@ -35,13 +39,16 @@ export default function CompletionSheet({
   vatableShare,
   precision,
   amountWords,
+  executionMode,
+  publicContributionPct,
 }: Props) {
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
+  const isUserCommittee = executionMode === "user_committee";
   const rows = computeCompletionItems(items, bills);
   const totals = computeCompletionTotals(rows);
-  const exec = computeExecutiveSummary({ items, bills, vatMode, vatableShare });
-  const fb = computeFinalBill({ items, bills, vatMode, vatableShare, settings: finalBill });
+  const exec = computeExecutiveSummary({ items, bills, vatMode, vatableShare, executionMode, publicContributionPct });
+  const fb = computeFinalBill({ items, bills, vatMode, vatableShare, settings: finalBill, executionMode, publicContributionPct });
   const num = (v: string): number => {
     const n = Number(String(v).replace(/,/g, ""));
     return Number.isFinite(n) ? n : 0;
@@ -239,10 +246,17 @@ export default function CompletionSheet({
             </small>
           </div>
           <div className="exec-card highlight">
-            <span>Net Paid to Contractor</span>
-            <b>NRs. {money(exec.netPaid)}</b>
-            <small>{amountWords(exec.netPaid)}</small>
+            <span>{isUserCommittee ? "Net Municipality Payable" : "Net Paid to Contractor"}</span>
+            <b>NRs. {money(isUserCommittee ? exec.netMunicipalityPayable : exec.netPaid)}</b>
+            <small>{amountWords(isUserCommittee ? exec.netMunicipalityPayable : exec.netPaid)}</small>
           </div>
+          {isUserCommittee && (
+            <div className="exec-card">
+              <span>Public Contribution (जनसहभागिता)</span>
+              <b>NRs. {money(exec.totalPublicContribution)}</b>
+              <small>{fmt(publicContributionPct ?? 10)}% of billed amount — borne by the user committee</small>
+            </div>
+          )}
           <div className="exec-card">
             <span>Physical Progress</span>
             <b>{fmt(exec.physicalProgressPct)}%</b>
@@ -302,6 +316,18 @@ export default function CompletionSheet({
             <span>Net Paid through Running Bills</span>
             <b>NRs. {money(fb.netPaidRunning)}</b>
           </div>
+          {isUserCommittee && (
+            <>
+              <div className="thekka-line">
+                <span>Less: Total Public Contribution (जनसहभागिता) {fmt(publicContributionPct ?? 10)}%</span>
+                <b>NRs. {money(fb.totalPublicContribution)}</b>
+              </div>
+              <div className="thekka-line thekka-subtotal">
+                <span>Net Municipality Payable (गाउँपालिकाले भुक्तानी गर्ने खुद रकम)</span>
+                <b>NRs. {money(fb.netMunicipalityPayable)}</b>
+              </div>
+            </>
+          )}
           <div className="thekka-line">
             <span>Add: Retention Money Released with Final Bill (धरौटी फिर्ता)</span>
             <b>NRs. {money(fb.retentionRelease)}</b>

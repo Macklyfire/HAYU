@@ -199,6 +199,54 @@
 .contractboq-words{grid-column:1/-1;font-size:13px;color:#334155}
 .contractboq-words span{display:block;margin-bottom:2px}
 .contractboq-words b{font-size:14px}
+
+/* ===== Execution Mode (कार्यान्वयन विधि): User Committee vs Contract ===== */
+/* Workspace header toggle (bridged into the hero by Index.tsx) */
+.exec-mode-header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 16px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:0 3px 12px rgba(23,107,99,.05)}
+.exec-mode-header-title{display:flex;align-items:center;gap:8px;font-weight:800;color:var(--ink);font-size:13px}
+.exec-mode-header-title small{display:block;font-weight:500;color:var(--muted);font-size:11px}
+.exec-mode-toggle{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#f4f8f6;margin-left:auto}
+.exec-mode-btn{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;padding:9px 16px;font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap}
+.exec-mode-btn.active-uc{background:#15803d;color:#fff;box-shadow:0 0 0 2px rgba(21,128,61,.18)}
+.exec-mode-btn.active-contract{background:#1d4ed8;color:#fff;box-shadow:0 0 0 2px rgba(29,78,216,.18)}
+.exec-mode-note{flex-basis:100%;margin:0;font-size:12px;color:var(--muted);line-height:1.5}
+.exec-mode-note b{color:var(--ink)}
+/* Project list badges (Dashboard) */
+.exec-mode-badge{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.exec-mode-uc{background:#dcfce7;color:#166534;border:1px solid #86efac}
+.exec-mode-contract{background:#dbeafe;color:#1e40af;border:1px solid #93c5fd}
+.dash-projects{margin-bottom:16px}
+.dash-project-active td{background:#f0f7f3}
+.dash-project-name{border:0;background:transparent;padding:0;font-weight:700;color:var(--teal-dark);cursor:pointer;text-align:left}
+.dash-project-name:hover:not(:disabled){text-decoration:underline}
+.dash-project-name:disabled{cursor:default;color:var(--ink)}
+.dash-project-name-print{display:none}
+.dash-project-current{display:inline-block;margin-left:8px;font-size:10px;font-weight:700;color:var(--teal-dark);background:var(--teal-pale);border:1px solid #bfe0d8;border-radius:999px;padding:1px 8px;vertical-align:middle}
+/* AOC public-contribution lines */
+.aoc-mode-line{color:var(--teal-dark)}
+.aoc-mode-line span{display:inline-flex;align-items:center;gap:6px}
+.aoc-net{display:flex;justify-content:space-between;gap:16px;padding:12px 14px;margin-top:8px;border-radius:10px;background:#15803d;color:#fff;font-weight:800}
+.aoc-net b{white-space:nowrap}
+/* Add New Project modal */
+.new-project-mode{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.new-project-mode-btn{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px 14px;cursor:pointer}
+.new-project-mode-btn b{font-size:13px;color:var(--ink)}
+.new-project-mode-btn small{font-size:11px;color:var(--muted);line-height:1.45}
+.new-project-mode-btn.active-uc{border-color:#15803d;background:#f0fdf4;box-shadow:0 0 0 2px rgba(21,128,61,.15)}
+.new-project-mode-btn.active-contract{border-color:#1d4ed8;background:#eff6ff;box-shadow:0 0 0 2px rgba(29,78,216,.15)}
+@media(max-width:760px){
+  .exec-mode-toggle{margin-left:0;width:100%}
+  .exec-mode-btn{flex:1;justify-content:center}
+  .new-project-mode{grid-template-columns:1fr}
+}
+@media print{
+  .exec-mode-header{display:none!important}
+  .dash-project-name{display:none!important}
+  .dash-project-name-print{display:inline!important}
+  .exec-mode-badge{border:1px solid #000!important;background:#fff!important;color:#000!important}
+  .aoc-net{background:#fff!important;color:#000!important;border-top:2px solid #000!important}
+  .aoc-net span,.aoc-net b{color:#000!important}
+}
 @media(max-width:760px){
   .suite-panel{padding:14px}
   .thekka-line,.thekka-net{flex-direction:column;gap:2px}

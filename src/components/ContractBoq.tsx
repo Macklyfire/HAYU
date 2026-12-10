@@ -4,6 +4,8 @@ import {
   type ContractBoqItem,
   type ContractBoqCalc,
   type CompletionSettings,
+  type ExecutionMode,
+  EXECUTION_MODE_LABELS,
   computeContractBoq,
   applyTenderAdjustment,
 } from "@/lib/estimate";
@@ -20,6 +22,10 @@ type Props = {
   onChangeCompletion: (patch: Partial<CompletionSettings>) => void;
   precision: Precision;
   amountWords: (n: number) => string;
+  /** Execution mode — user_committee auto-syncs rates to the estimate and locks quoted-rate entry. */
+  executionMode?: ExecutionMode;
+  /** Public Contribution % (जनसहभागिता) — user_committee mode only. */
+  publicContributionPct?: number;
 };
 
 const num = (v: string): number => {
@@ -35,12 +41,15 @@ export default function ContractBoq({
   onChangeCompletion,
   precision,
   amountWords,
+  executionMode,
+  publicContributionPct,
 }: Props) {
   const [tenderPct, setTenderPct] = useState<string>("");
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
+  const isUserCommittee = executionMode === "user_committee";
 
-  const calc: ContractBoqCalc = computeContractBoq(deptItems, quotedRates);
+  const calc: ContractBoqCalc = computeContractBoq(deptItems, quotedRates, { executionMode, publicContributionPct });
   const items = calc.items;
 
   const setRate = (rowId: string, value: number) =>
@@ -85,8 +94,18 @@ export default function ContractBoq({
           <div className="section-eyebrow">MODULE 3 · CONTRACT BOQ (PRE-BILLING)</div>
           <h2>ठेक्का BOQ (Contract BOQ — Pre-Billing)</h2>
           <p>
-            Agreement quantities auto-pull from the Estimate / AOC. Enter the Contractor Quoted Rates here — every
-            Running Bill (IPC), the Work Completion statement and the Excel export value work at these rates.
+            {isUserCommittee ? (
+              <>
+                <b>{EXECUTION_MODE_LABELS.user_committee.full}</b> — rates auto-sync directly to the Departmental
+                Estimate Rates (no contractor bidding). Every Running Bill (IPC), the Work Completion statement and
+                the Excel export value work at these rates.
+              </>
+            ) : (
+              <>
+                Agreement quantities auto-pull from the Estimate / AOC. Enter the Contractor Quoted Rates here — every
+                Running Bill (IPC), the Work Completion statement and the Excel export value work at these rates.
+              </>
+            )}
           </p>
         </div>
         <div className="heading-actions print:hidden">
@@ -136,7 +155,8 @@ export default function ContractBoq({
         </div>
       </div>
 
-      {/* Tender % helper */}
+      {/* Tender % helper — contract mode only */}
+      {!isUserCommittee && (
       <div className="contractboq-tools print:hidden">
         <div className="contractboq-tender">
           <Percent size={16} />
@@ -160,6 +180,7 @@ export default function ContractBoq({
           Departmental Estimate Rates across all items. Individual rates can still be fine-tuned in the table below.
         </p>
       </div>
+      )}
 
       <div className="report-section print-section">
         <div className="report-title">
@@ -170,8 +191,10 @@ export default function ContractBoq({
             <div>
               <h3>Contract BOQ — Agreement Quantities & Contractor Quoted Rates</h3>
               <p className="print:hidden">
-                <Link2 size={12} /> S.N., description, unit and quantity auto-link from the Estimate / AOC. The
-                Departmental Rate is a read-only reference; edit the Quoted Rate column.
+                <Link2 size={12} /> S.N., description, unit and quantity auto-link from the Estimate / AOC.{" "}
+                {isUserCommittee
+                  ? "User Committee mode: Quoted Rates auto-sync to the Departmental Estimate Rates."
+                  : "The Departmental Rate is a read-only reference; edit the Quoted Rate column."}
               </p>
             </div>
           </div>
@@ -205,17 +228,23 @@ export default function ContractBoq({
                     <td className="num">{fmt(it.qty)}</td>
                     <td className="num muted-cell">{money(it.deptRate)}</td>
                     <td className="num">
-                      <input
-                        className="contractboq-rate-input print:hidden"
-                        type="text"
-                        inputMode="decimal"
-                        value={it.rate ? String(it.rate) : ""}
-                        placeholder={money(it.deptRate)}
-                        aria-label={`Contractor quoted rate for ${it.desc}`}
-                        onChange={(e) => setRate(it.rowId, num(e.target.value))}
-                      />
+                      {!isUserCommittee && (
+                        <input
+                          className="contractboq-rate-input print:hidden"
+                          type="text"
+                          inputMode="decimal"
+                          value={it.rate ? String(it.rate) : ""}
+                          placeholder={money(it.deptRate)}
+                          aria-label={`Contractor quoted rate for ${it.desc}`}
+                          onChange={(e) => setRate(it.rowId, num(e.target.value))}
+                        />
+                      )}
                       <span className="contractboq-rate-print">{money(it.rate)}</span>
-                      {(() => {
+                      {isUserCommittee ? (
+                        <span className="contractboq-fallback print:hidden" title="User Committee mode — rate auto-synced to the Departmental Estimate Rate">
+                          auto
+                        </span>
+                      ) : (() => {
                         const q = quotedRates[it.rowId];
                         const entered = Number.isFinite(q) && (q as number) > 0;
                         return entered ? (
@@ -265,6 +294,20 @@ export default function ContractBoq({
                   <td colSpan={7}>Total Contract Agreement Amount (कुल ठेक्का रकम)</td>
                   <td className="num strong">{money(calc.grandTotal)}</td>
                 </tr>
+                {isUserCommittee && (
+                  <>
+                    <tr>
+                      <td colSpan={7}>
+                        Less: User Committee Public Contribution (जनसहभागिता) — {fmt(publicContributionPct ?? 10)}%
+                      </td>
+                      <td className="num">{money(calc.publicContribution)}</td>
+                    </tr>
+                    <tr className="contractboq-grand">
+                      <td colSpan={7}>Net Municipality Payable Amount (गाउँपालिकाले भुक्तानी गर्ने खुद रकम)</td>
+                      <td className="num strong">{money(calc.netPayable)}</td>
+                    </tr>
+                  </>
+                )}
               </tfoot>
             )}
           </table>
@@ -291,9 +334,21 @@ export default function ContractBoq({
               <span>Total Contract Agreement Amount (incl. 13% VAT)</span>
               <b>NRs. {money(calc.grandTotal)}</b>
             </div>
+            {isUserCommittee && (
+              <>
+                <div>
+                  <span>Less: Public Contribution (जनसहभागिता) — {fmt(publicContributionPct ?? 10)}%</span>
+                  <b>NRs. {money(calc.publicContribution)}</b>
+                </div>
+                <div className="contractboq-summary-grand">
+                  <span>Net Municipality Payable (गाउँपालिकाले भुक्तानी गर्ने खुद रकम)</span>
+                  <b>NRs. {money(calc.netPayable)}</b>
+                </div>
+              </>
+            )}
             <p className="contractboq-words">
               <span>Amount in words</span>
-              <b>{amountWords(calc.grandTotal)}</b>
+              <b>{amountWords(isUserCommittee ? calc.netPayable : calc.grandTotal)}</b>
             </p>
           </div>
         )}

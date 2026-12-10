@@ -1,5 +1,5 @@
-import { FileSpreadsheet } from "lucide-react";
-import { type AocSettings, type AocTotals, AOC_HEADS } from "@/lib/estimate";
+import { FileSpreadsheet, Users } from "lucide-react";
+import { type AocSettings, type AocTotals, AOC_HEADS, type ExecutionMode, EXECUTION_MODE_LABELS, clampPublicContributionPct } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 
 type Props = {
@@ -11,6 +11,8 @@ type Props = {
   amountWordsEn: string;
   amountWordsNe: string;
   precision: Precision;
+  /** Execution mode — public contribution block shows only for user_committee. */
+  executionMode?: ExecutionMode;
 };
 
 const num = (v: string): number => {
@@ -27,6 +29,7 @@ export default function AbstractOfCost({
   amountWordsEn,
   amountWordsNe,
   precision,
+  executionMode,
 }: Props) {
   const money = (n: number) => formatMoney(n, precision);
   const pct = (n: number) => `${formatNum(n, 2)}%`;
@@ -80,7 +83,9 @@ export default function AbstractOfCost({
           <b>NRs. {money(totals.tp)}</b>
         </div>
         <div className="aoc-line">
-          <span>Contractor Overhead &amp; Profit (15%)</span>
+          <span>
+            Contractor Overhead &amp; Profit ({executionMode === "user_committee" ? "0% — User Committee" : "15%"})
+          </span>
           <b>NRs. {money(totals.overhead)}</b>
         </div>
         <div className="aoc-line">
@@ -136,6 +141,44 @@ export default function AbstractOfCost({
           <span>GRAND TOTAL COST AS PER AOC (NRs.)</span>
           <b>NRs. {money(totals.grand)}</b>
         </div>
+        {executionMode === "user_committee" && (
+          <>
+            <div className="aoc-line aoc-mode-line">
+              <span>
+                <Users size={13} /> Execution Mode (कार्यान्वयन विधि): <b>{EXECUTION_MODE_LABELS.user_committee.full}</b>
+              </span>
+              <b>—</b>
+            </div>
+            <div className="aoc-line">
+              <span>
+                Total Cost incl. Material VAT (कुल लागत — सामग्री VAT सहित)
+              </span>
+              <b>NRs. {money(totals.grand)}</b>
+            </div>
+            <div className="aoc-line">
+              <span>
+                Less: User Committee Public Contribution (जनसहभागिता) (
+                <input
+                  className="aoc-inline-input print:hidden"
+                  type="number"
+                  min="0"
+                  max="30"
+                  step="any"
+                  value={aoc.publicContributionPct}
+                  onChange={(e) => onChange({ publicContributionPct: clampPublicContributionPct(num(e.target.value)) })}
+                  aria-label="Public contribution percent (जनसहभागिता प्रतिशत)"
+                />
+                <span className="aoc-inline-print">{formatNum(aoc.publicContributionPct, 2)}%</span>
+                )
+              </span>
+              <b>NRs. {money(totals.publicContribution)}</b>
+            </div>
+            <div className="aoc-net">
+              <span>Net Municipality Payable Amount (गाउँपालिकाले भुक्तानी गर्ने खुद रकम)</span>
+              <b>NRs. {money(totals.netPayable)}</b>
+            </div>
+          </>
+        )}
         <div className="aoc-words">
           <div><span>Amount in words (English)</span><b>{amountWordsEn}</b></div>
           <div><span>शब्दमा रकम (नेपाली)</span><b>{amountWordsNe}</b></div>

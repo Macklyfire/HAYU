@@ -47,6 +47,12 @@ type Props = {
   vatableShare: number;
   precision: Precision;
   amountWords: (n: number) => string;
+  /** Execution mode — user_committee: Retention/TDS 0% + public contribution deducted. */
+  executionMode?: "user_committee" | "contract";
+  /** Public Contribution % (जनसहभागिता) — user_committee mode only. */
+  publicContributionPct?: number;
+  /** Editable public contribution % (AOC input lives in Module 2; IPC shows it read-only). */
+  onChangePublicContributionPct?: (pct: number) => void;
 };
 
 const num = (v: string): number => {
@@ -73,6 +79,9 @@ export default function RunningBill({
   vatableShare,
   precision,
   amountWords,
+  executionMode,
+  publicContributionPct,
+  onChangePublicContributionPct,
 }: Props) {
   const [expanded, setExpanded] = useState<string[]>([]);
   const [subView, setSubView] = useState<SubView>("measure");
@@ -81,8 +90,9 @@ export default function RunningBill({
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
   const bill = bills[activeIndex];
+  const isUserCommittee = executionMode === "user_committee";
   const calcs = computeIpcItems(items, bills, activeIndex);
-  const summary = computeIpcSummary({ items: calcs, bills, billIndex: activeIndex, vatMode, vatableShare });
+  const summary = computeIpcSummary({ items: calcs, bills, billIndex: activeIndex, vatMode, vatableShare, executionMode, publicContributionPct });
 
   const toggleExpand = (rowId: string) =>
     setExpanded((x) => (x.includes(rowId) ? x.filter((v) => v !== rowId) : [...x, rowId]));
@@ -210,17 +220,30 @@ export default function RunningBill({
             </div>
             <div className="ipc-deductions print:hidden">
               <label className="field">
-                <span>Retention % (धरौटी)</span>
-                <input type="number" min="0" step="any" value={bill.retentionPct} onChange={(e) => onUpdateBill(activeIndex, { retentionPct: num(e.target.value) })} />
+                <span>Retention % (धरौटी){isUserCommittee ? " — 0% (User Committee)" : ""}</span>
+                <input type="number" min="0" step="any" value={bill.retentionPct} disabled={isUserCommittee} title={isUserCommittee ? "User Committee mode — Retention Money is 0%" : undefined} onChange={(e) => onUpdateBill(activeIndex, { retentionPct: num(e.target.value) })} />
               </label>
               <label className="field">
-                <span>TDS % (अग्रिम आयकर)</span>
-                <input type="number" min="0" step="any" value={bill.tdsPct} onChange={(e) => onUpdateBill(activeIndex, { tdsPct: num(e.target.value) })} />
+                <span>TDS % (अग्रिम आयकर){isUserCommittee ? " — 0% (User Committee)" : ""}</span>
+                <input type="number" min="0" step="any" value={bill.tdsPct} disabled={isUserCommittee} title={isUserCommittee ? "User Committee mode — Advance Tax (TDS) is 0%" : undefined} onChange={(e) => onUpdateBill(activeIndex, { tdsPct: num(e.target.value) })} />
               </label>
               <label className="field">
                 <span>Mob. Advance Recovery (NRs.)</span>
                 <input type="number" min="0" step="any" value={bill.mobAdvanceRecovery} onChange={(e) => onUpdateBill(activeIndex, { mobAdvanceRecovery: num(e.target.value) })} />
               </label>
+              {isUserCommittee && (
+                <label className="field">
+                  <span>Public Contribution % (जनसहभागिता प्रतिशत)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="30"
+                    step="any"
+                    value={publicContributionPct ?? 10}
+                    onChange={(e) => onChangePublicContributionPct?.(Math.min(30, Math.max(0, num(e.target.value))))}
+                  />
+                </label>
+              )}
             </div>
           </div>
 
@@ -521,16 +544,42 @@ export default function RunningBill({
                 <span>Less: Mobilization Advance Recovery (पेश्की फर्छ्यौट)</span>
                 <b>NRs. {money(summary.mobAdvanceRecovery)}</b>
               </div>
-              <div className="thekka-net">
-                <span>Net Payable Amount to Contractor (खुद भुक्तानी योग्य रकम)</span>
-                <b>NRs. {money(summary.netPayable)}</b>
-              </div>
-              <div className="thekka-words">
-                <span>Amount in words</span>
-                <b>{amountWords(summary.netPayable)}</b>
-              </div>
+              {isUserCommittee ? (
+                <>
+                  <div className="thekka-line thekka-subtotal">
+                    <span>Total Cost incl. Material VAT (कुल लागत — सामग्री VAT सहित)</span>
+                    <b>NRs. {money(summary.netPayable)}</b>
+                  </div>
+                  <div className="thekka-line">
+                    <span>Less: User Committee Public Contribution (जनसहभागिता) {fmt(publicContributionPct ?? 10)}%</span>
+                    <b>NRs. {money(summary.publicContribution)}</b>
+                  </div>
+                  <div className="thekka-net">
+                    <span>Net Municipality Payable Amount (गाउँपालिकाले भुक्तानी गर्ने खुद रकम)</span>
+                    <b>NRs. {money(summary.netMunicipalityPayable)}</b>
+                  </div>
+                  <div className="thekka-words">
+                    <span>Amount in words</span>
+                    <b>{amountWords(summary.netMunicipalityPayable)}</b>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="thekka-net">
+                    <span>Net Payable Amount to Contractor (खुद भुक्तानी योग्य रकम)</span>
+                    <b>NRs. {money(summary.netPayable)}</b>
+                  </div>
+                  <div className="thekka-words">
+                    <span>Amount in words</span>
+                    <b>{amountWords(summary.netPayable)}</b>
+                  </div>
+                </>
+              )}
               <div className="thekka-note print:hidden">
-                <Calculator size={13} /> Retention, TDS % and advance recovery are editable above and saved with this bill.
+                <Calculator size={13} />{" "}
+                {isUserCommittee
+                  ? "User Committee mode: Retention & TDS are 0%; the Public Contribution (जनसहभागिता) is deducted from this bill."
+                  : "Retention, TDS % and advance recovery are editable above and saved with this bill."}{" "}
                 Every quantity edited in the measurement sheet flows here instantly.
               </div>
             </div>

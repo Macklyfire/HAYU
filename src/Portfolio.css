@@ -1,0 +1,89 @@
+/* ============================================================
+   Multi-Project Portfolio — landing dashboard, budget bar
+   ============================================================ */
+
+.pf-landing{display:flex;flex-direction:column;gap:18px}
+
+/* ---------- Summary cards ---------- */
+.pf-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.pf-card{display:flex;gap:14px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 1px 3px rgba(32,52,49,.05)}
+.pf-card-icon{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;flex:none}
+.pf-icon-teal{background:#e6f2ef;color:var(--teal)}
+.pf-icon-amber{background:#fdf3e3;color:#b37a31}
+.pf-icon-blue{background:#e8eefc;color:#3b5bdb}
+.pf-icon-green{background:#e7f6ec;color:#1e7d46}
+.pf-card span{display:block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);line-height:1.45}
+.pf-card b{display:block;font-size:21px;color:var(--ink);margin:3px 0 1px;font-variant-numeric:tabular-nums}
+.pf-card small{color:var(--muted);font-size:11px}
+
+/* ---------- Toolbar ---------- */
+.pf-toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
+.pf-search{display:flex;align-items:center;gap:8px;flex:1 1 280px;border:1px solid var(--line);border-radius:11px;padding:0 12px;height:42px;background:var(--paper);color:var(--muted)}
+.pf-search input{border:0;outline:0;background:transparent;flex:1;font-size:13px;color:var(--ink)}
+.pf-filter{display:flex;flex-direction:column;gap:4px}
+.pf-filter span{font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.pf-filter select{height:42px;border:1px solid var(--line);border-radius:11px;padding:0 10px;background:var(--paper);color:var(--ink);font-size:13px;min-width:170px}
+.pf-toolbar-actions{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+
+/* ---------- Project table ---------- */
+.pf-table-card{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.pf-table{min-width:980px}
+.pf-row{cursor:pointer;transition:background .15s ease}
+.pf-row:hover{background:#f2f8f5}
+.pf-code{font-weight:700;color:var(--teal);white-space:nowrap}
+.pf-fy{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.pf-over-badge{display:inline-flex;align-items:center;gap:4px;margin-left:8px;background:#fdecec;color:#a9443d;border:1px solid #f3c2be;border-radius:999px;padding:2px 9px;font-size:10px;font-weight:700;vertical-align:middle;white-space:nowrap}
+.pf-progress{display:flex;align-items:center;gap:8px;min-width:150px}
+.pf-progress-bar{flex:1;height:8px;border-radius:999px;background:#e6efec;overflow:hidden}
+.pf-progress-bar i{display:block;height:100%;background:var(--teal);border-radius:999px;transition:width .3s ease}
+.pf-progress span{font-size:12px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.pf-progress-sub{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.pf-status{display:inline-block;border-radius:999px;padding:3px 11px;font-size:11px;font-weight:700;white-space:nowrap;border:1px solid transparent}
+.pf-status-notstarted{background:#eef1ef;color:#5c6b66;border-color:#d8e0db}
+.pf-status-ready{background:#e8eefc;color:#3b5bdb;border-color:#c3d2f5}
+.pf-status-ongoing{background:#fdf3e3;color:#9a6414;border-color:#f0dcb4}
+.pf-status-completed{background:#e7f6ec;color:#1e7d46;border-color:#bfe6cd}
+.pf-row-actions{display:flex;gap:6px;align-items:center}
+.pf-open-btn{white-space:nowrap}
+
+/* ---------- Import preview modal ---------- */
+.pf-import-modal{max-width:860px;width:calc(100vw - 40px)}
+
+/* ---------- Budget comparison bar (workspace header) ---------- */
+.pf-back-btn{margin-bottom:12px}
+.pf-budget-bar{border-radius:16px;padding:16px 18px;margin-bottom:16px;border:1px solid var(--line);background:#fff}
+.pf-budget-ok{border-left:6px solid var(--teal)}
+.pf-budget-over{border-left:6px solid #c0392b;background:#fff7f6}
+.pf-budget-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.pf-budget-title{display:inline-flex;align-items:center;gap:7px;font-weight:800;font-size:13px;color:var(--ink);letter-spacing:.02em}
+.pf-over-warning{display:inline-flex;align-items:center;gap:6px;background:#c0392b;color:#fff;border-radius:999px;padding:5px 13px;font-size:12px;font-weight:800}
+.pf-ok-badge{display:inline-flex;align-items:center;gap:6px;background:#e7f6ec;color:#1e7d46;border:1px solid #bfe6cd;border-radius:999px;padding:5px 13px;font-size:12px;font-weight:800}
+.pf-budget-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.pf-budget-grid>div{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.pf-budget-grid span{display:block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.pf-budget-grid b{display:block;font-size:18px;color:var(--ink);margin-top:3px;font-variant-numeric:tabular-nums}
+.pf-budget-grid small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.pf-budget-grid .pf-neg{color:#c0392b}
+.pf-budget-grid .pf-pos{color:#1e7d46}
+.pf-budget-track{height:10px;border-radius:999px;background:#e6efec;overflow:hidden;margin-top:14px}
+.pf-budget-track i{display:block;height:100%;background:var(--teal);border-radius:999px;transition:width .3s ease}
+.pf-budget-over .pf-budget-track i{background:#c0392b}
+
+/* ---------- Responsive ---------- */
+@media (max-width:1100px){
+  .pf-cards{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:640px){
+  .pf-cards{grid-template-columns:1fr}
+  .pf-budget-grid{grid-template-columns:1fr}
+  .pf-toolbar-actions{margin-left:0}
+}
+
+/* ---------- Print: landing prints as a clean A4 list ---------- */
+@media print{
+  .pf-toolbar,.pf-row-actions,.pf-back-btn{display:none!important}
+  .pf-landing{gap:10px}
+  .pf-card,.pf-table-card,.pf-budget-bar{box-shadow:none;border-color:#bbb}
+  .pf-row{cursor:default}
+  .pf-row:hover{background:transparent}
+}

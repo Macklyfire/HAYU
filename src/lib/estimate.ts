@@ -176,9 +176,44 @@ export type AocSettings = {
   provisionalSum: number;
   /** Optional note shown next to the PS line (Insurance / Lab Test / Signboard…). */
   provisionalNote: string;
+  /** User Committee public contribution (जनसहभागिता %) — editable 0–30, default 10. */
+  publicContributionPct: number;
 };
 
-export const DEFAULT_AOC: AocSettings = { contingencyPct: 0, provisionalSum: 0, provisionalNote: "" };
+export const DEFAULT_AOC: AocSettings = { contingencyPct: 0, provisionalSum: 0, provisionalNote: "", publicContributionPct: 10 };
+
+/* ------------------------------------------------------------------ */
+/* Execution Mode (कार्यान्वयन विधि) — User Committee vs Contract       */
+/* ------------------------------------------------------------------ */
+
+/** How the work is executed: by a User Committee (उपभोक्ता समिति) or by a contractor (ठेक्का). */
+export type ExecutionMode = "user_committee" | "contract";
+
+export const EXECUTION_MODE_LABELS: Record<ExecutionMode, { en: string; ne: string; full: string }> = {
+  user_committee: { en: "User Committee", ne: "उपभोक्ता समिति", full: "उपभोक्ता समिति (User Committee)" },
+  contract: { en: "Contract / Tender", ne: "ठेक्का", full: "ठेक्का (Contract / Tender)" },
+};
+
+/** Clamp a public-contribution percentage to the statutory 0–30% band. */
+export const clampPublicContributionPct = (pct: number): number => {
+  const n = Number.isFinite(pct) ? pct : 10;
+  return Math.min(30, Math.max(0, n));
+};
+
+/**
+ * Detect the execution mode from free text (e.g. an uploaded Excel workbook's
+ * header rows). Returns undefined when nothing conclusive is found.
+ */
+export const detectExecutionMode = (text: string): ExecutionMode | undefined => {
+  const s = String(text ?? "").toLowerCase();
+  if (/उपभोक्ता|user\s*committee|upabhokta/.test(s)) return "user_committee";
+  if (/ठेक्का|contractor|tender|thekka/.test(s)) return "contract";
+  return undefined;
+};
+
+/** Statutory IPC deduction defaults for a mode (Retention / TDS %). */
+export const ipcDeductionsForMode = (mode: ExecutionMode): { retentionPct: number; tdsPct: number } =>
+  mode === "user_committee" ? { retentionPct: 0, tdsPct: 0 } : { retentionPct: 5, tdsPct: 1.5 };
 
 export const REBAR_DIAS = [8, 10, 12, 16, 20, 25] as const;
 
@@ -450,6 +485,10 @@ export type AocTotals = {
   vatBase: number;
   vat: number;
   grand: number;
+  /** User Committee public contribution (जनसहभागिता) amount in NRs. (0 in contract mode). */
+  publicContribution: number;
+  /** Net Municipality Payable = Grand − Public Contribution (NRs.). */
+  netPayable: number;
 };
 
 /**
@@ -468,6 +507,8 @@ export const computeAocTotals = (args: {
   vatBase: number;
   vat: number;
   aoc: AocSettings;
+  /** Execution mode — public contribution applies only in user_committee mode. */
+  executionMode?: ExecutionMode;
 }): AocTotals => {
   const direct = Number.isFinite(args.direct) ? args.direct : 0;
   const tp = Number.isFinite(args.tp) ? args.tp : 0;
@@ -477,7 +518,10 @@ export const computeAocTotals = (args: {
   const contingency = ((direct + tp + overhead) * contingencyPct) / 100;
   const vat = Number.isFinite(args.vat) ? args.vat : 0;
   const grand = direct + tp + overhead + contingency + provisionalSum + vat;
-  return { direct, tp, overhead, contingency, provisionalSum, vatBase: args.vatBase, vat, grand };
+  const publicContributionPct = clampPublicContributionPct(args.aoc.publicContributionPct);
+  const publicContribution = args.executionMode === "user_committee" ? (grand * publicContributionPct) / 100 : 0;
+  const netPayable = grand - publicContribution;
+  return { direct, tp, overhead, contingency, provisionalSum, vatBase: args.vatBase, vat, grand, publicContribution, netPayable };
 };
 
 /* ------------------------------------------------------------------ */
@@ -716,6 +760,10 @@ export type IpcSummary = {
   mobAdvanceRecovery: number;
   netPayable: number;
   previousCertified: number;
+  /** User Committee public contribution (जनसहभागिता) deducted from this bill (NRs.). */
+  publicContribution: number;
+  /** Net Municipality Payable after public contribution (NRs.). */
+  netMunicipalityPayable: number;
 };
 
 /**
@@ -734,6 +782,10 @@ export const computeIpcSummary = (args: {
   billIndex: number;
   vatMode: "selective" | "full";
   vatableShare?: number;
+  /** Execution mode — user_committee deducts the public contribution from each bill. */
+  executionMode?: ExecutionMode;
+  /** Public Contribution % (जनसहभागिता) — user_committee mode only, clamped 0–30. */
+  publicContributionPct?: number;
 }): IpcSummary => {
   const { items, bills, billIndex, vatMode } = args;
   const bill = bills[billIndex];
@@ -755,6 +807,9 @@ export const computeIpcSummary = (args: {
   const retention = (currentGross * retentionPct) / 100;
   const tds = (currentGross * tdsPct) / 100;
   const netPayable = currentGross + vat - retention - tds - mobAdvanceRecovery;
+  const publicContributionPct = clampPublicContributionPct(args.publicContributionPct ?? 10);
+  const publicContribution = args.executionMode === "user_committee" ? (netPayable * publicContributionPct) / 100 : 0;
+  const netMunicipalityPayable = netPayable - publicContribution;
   return {
     agreementTotal,
     previousGross: previousCertified,
@@ -766,6 +821,8 @@ export const computeIpcSummary = (args: {
     mobAdvanceRecovery,
     netPayable,
     previousCertified,
+    publicContribution,
+    netMunicipalityPayable,
   };
 };
 
@@ -832,6 +889,10 @@ export type ExecutiveSummary = {
   netPaid: number;
   physicalProgressPct: number;
   financialProgressPct: number;
+  /** Total User Committee public contribution (जनसहभागिता) across all bills (NRs.). */
+  totalPublicContribution: number;
+  /** Net Municipality Payable across all bills (NRs.). */
+  netMunicipalityPayable: number;
 };
 
 export const computeExecutiveSummary = (args: {
@@ -839,8 +900,10 @@ export const computeExecutiveSummary = (args: {
   bills: IpcBill[];
   vatMode: "selective" | "full";
   vatableShare?: number;
+  executionMode?: ExecutionMode;
+  publicContributionPct?: number;
 }): ExecutiveSummary => {
-  const { items, bills, vatMode, vatableShare } = args;
+  const { items, bills, vatMode, vatableShare, executionMode, publicContributionPct } = args;
   const agreementAmount = items.reduce((s, it) => s + (Number.isFinite(it.qty) ? it.qty : 0) * (Number.isFinite(it.rate) ? it.rate : 0), 0);
   let totalBilledGross = 0;
   let totalVat = 0;
@@ -848,15 +911,19 @@ export const computeExecutiveSummary = (args: {
   let totalTds = 0;
   let totalMobRecovery = 0;
   let netPaid = 0;
+  let totalPublicContribution = 0;
+  let netMunicipalityPayable = 0;
   bills.forEach((_, i) => {
     const calcs = computeIpcItems(items, bills, i);
-    const sum = computeIpcSummary({ items: calcs, bills, billIndex: i, vatMode, vatableShare });
+    const sum = computeIpcSummary({ items: calcs, bills, billIndex: i, vatMode, vatableShare, executionMode, publicContributionPct });
     totalBilledGross += sum.currentGross;
     totalVat += sum.vat;
     totalRetention += sum.retention;
     totalTds += sum.tds;
     totalMobRecovery += sum.mobAdvanceRecovery;
     netPaid += sum.netPayable;
+    totalPublicContribution += sum.publicContribution;
+    netMunicipalityPayable += sum.netMunicipalityPayable;
   });
   const executed = computeCompletionItems(items, bills);
   const executedTotal = executed.reduce((s, r) => s + r.executedAmount, 0);
@@ -872,6 +939,8 @@ export const computeExecutiveSummary = (args: {
     netPaid,
     physicalProgressPct: totalAgreementQty !== 0 ? (totalExecutedQty / totalAgreementQty) * 100 : 0,
     financialProgressPct: agreementAmount !== 0 ? (executedTotal / agreementAmount) * 100 : 0,
+    totalPublicContribution,
+    netMunicipalityPayable,
   };
 };
 
@@ -905,6 +974,10 @@ export type FinalBillCalc = {
   totalSettled: number;
   /** Defect Liability Period in months. */
   dlpMonths: number;
+  /** Total User Committee public contribution (जनसहभागिता) across all bills (NRs.). */
+  totalPublicContribution: number;
+  /** Net Municipality Payable across all bills (NRs.). */
+  netMunicipalityPayable: number;
 };
 
 /**
@@ -918,9 +991,11 @@ export const computeFinalBill = (args: {
   vatMode: "selective" | "full";
   vatableShare?: number;
   settings: FinalBillSettings;
+  executionMode?: ExecutionMode;
+  publicContributionPct?: number;
 }): FinalBillCalc => {
-  const { items, bills, vatMode, vatableShare, settings } = args;
-  const exec = computeExecutiveSummary({ items, bills, vatMode, vatableShare });
+  const { items, bills, vatMode, vatableShare, settings, executionMode, publicContributionPct } = args;
+  const exec = computeExecutiveSummary({ items, bills, vatMode, vatableShare, executionMode, publicContributionPct });
   const retentionRelease = Number.isFinite(settings.retentionRelease) ? settings.retentionRelease : 0;
   const retentionHeld = Number.isFinite(settings.retentionHeld) ? settings.retentionHeld : 0;
   const otherAdjustments = Number.isFinite(settings.otherAdjustments) ? settings.otherAdjustments : 0;
@@ -938,6 +1013,8 @@ export const computeFinalBill = (args: {
     finalPayable,
     totalSettled: exec.netPaid + finalPayable,
     dlpMonths: Number.isFinite(settings.dlpMonths) ? settings.dlpMonths : 12,
+    totalPublicContribution: exec.totalPublicContribution,
+    netMunicipalityPayable: exec.netMunicipalityPayable,
     };
   };
   
@@ -964,6 +1041,10 @@ export const computeFinalBill = (args: {
     deptSubtotal: number;
     /** Quoted vs departmental variance (%). */
     variancePct: number;
+    /** User Committee public contribution (जनसहभागिता) amount (NRs.; 0 in contract mode). */
+    publicContribution: number;
+    /** Net Municipality Payable = Grand Total − Public Contribution (NRs.). */
+    netPayable: number;
   };
   
   /**
@@ -974,6 +1055,7 @@ export const computeFinalBill = (args: {
   export const computeContractBoq = (
     deptItems: IpcBoqItem[],
     quotedRates: Record<string, number> | undefined,
+    opts?: { executionMode?: ExecutionMode; publicContributionPct?: number },
   ): ContractBoqCalc => {
     const items: ContractBoqItem[] = deptItems.map((it) => {
       // Idempotent: if the input already carries a departmental rate (e.g. a
@@ -988,13 +1070,18 @@ export const computeFinalBill = (args: {
     const subtotal = items.reduce((s, it) => s + it.qty * it.rate, 0);
     const deptSubtotal = items.reduce((s, it) => s + it.qty * it.deptRate, 0);
     const vat = subtotal * 0.13;
+    const grandTotal = subtotal + vat;
+    const publicContributionPct = clampPublicContributionPct(opts?.publicContributionPct ?? 10);
+    const publicContribution = opts?.executionMode === "user_committee" ? (grandTotal * publicContributionPct) / 100 : 0;
     return {
       items,
       subtotal,
       vat,
-      grandTotal: subtotal + vat,
+      grandTotal,
       deptSubtotal,
       variancePct: deptSubtotal !== 0 ? ((subtotal - deptSubtotal) / deptSubtotal) * 100 : 0,
+      publicContribution,
+      netPayable: grandTotal - publicContribution,
     };
   };
   

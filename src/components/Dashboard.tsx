@@ -25,6 +25,8 @@ import {
 import {
   type IpcBill,
   type IpcBoqItem,
+  type ExecutionMode,
+  EXECUTION_MODE_LABELS,
   computeCompletionItems,
   computeCompletionTotals,
   computeExecutiveSummary,
@@ -44,6 +46,16 @@ type Props = {
   vatableShare: number;
   precision: Precision;
   onGoTab: (tab: string) => void;
+  /** Execution mode of the active project (badge + public contribution rows). */
+  executionMode?: ExecutionMode;
+  /** Public Contribution % (जनसहभागिता) — user_committee mode only. */
+  publicContributionPct?: number;
+  /** Project list (current project first) — rendered with execution-mode badges. */
+  projects?: Array<{ id: string; name: string; location: string; year: string; executionMode: ExecutionMode; isActive: boolean }>;
+  /** Open the "Add New Project" modal. */
+  onAddProject?: () => void;
+  /** Switch the active project. */
+  onSelectProject?: (id: string) => void;
 };
 
 const TEAL = "#176b63";
@@ -62,17 +74,23 @@ export default function Dashboard({
   vatableShare,
   precision,
   onGoTab,
+  executionMode,
+  publicContributionPct,
+  projects,
+  onAddProject,
+  onSelectProject,
 }: Props) {
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
-  const exec = computeExecutiveSummary({ items, bills, vatMode, vatableShare });
+  const isUserCommittee = executionMode === "user_committee";
+  const exec = computeExecutiveSummary({ items, bills, vatMode, vatableShare, executionMode, publicContributionPct });
   const completionRows = computeCompletionItems(items, bills);
   const completionTotals = computeCompletionTotals(completionRows);
 
   /* Per-bill chart series: current gross + net payable per IPC */
   const billSeries = bills.map((b, i) => {
     const calcs = computeIpcItems(items, bills, i);
-    const sum = computeIpcSummary({ items: calcs, bills, billIndex: i, vatMode, vatableShare });
+    const sum = computeIpcSummary({ items: calcs, bills, billIndex: i, vatMode, vatableShare, executionMode, publicContributionPct });
     return {
       name: b.label,
       gross: Math.round(sum.currentGross),
@@ -116,9 +134,11 @@ export default function Dashboard({
     },
     {
       icon: IndianRupee,
-      label: "Net Paid to Contractor",
-      value: `NRs. ${money(exec.netPaid)}`,
-      sub: `VAT ${money(exec.totalVat)} · Retention ${money(exec.totalRetention)} · TDS ${money(exec.totalTds)}`,
+      label: isUserCommittee ? "Net Municipality Payable" : "Net Paid to Contractor",
+      value: `NRs. ${money(isUserCommittee ? exec.netMunicipalityPayable : exec.netPaid)}`,
+      sub: isUserCommittee
+        ? `VAT ${money(exec.totalVat)} · Public Contribution ${money(exec.totalPublicContribution)}`
+        : `VAT ${money(exec.totalVat)} · Retention ${money(exec.totalRetention)} · TDS ${money(exec.totalTds)}`,
       tab: "completion",
     },
     {
@@ -169,6 +189,66 @@ export default function Dashboard({
           </button>
         </div>
       </div>
+
+      {/* Project list with execution-mode badges */}
+      {projects && projects.length > 0 && (
+        <div className="report-section print-section dash-projects">
+          <div className="report-title">
+            <div>
+              <span className="report-letter print:hidden">
+                <ClipboardList size={14} />
+              </span>
+              <div>
+                <h3>Project List (परियोजना सूची)</h3>
+                <p className="print:hidden">Click a project to open it in the workspace. Badges show the execution mode.</p>
+              </div>
+            </div>
+            {onAddProject && (
+              <button type="button" className="btn btn-primary print:hidden" onClick={onAddProject}>
+                + Add New Project (नयाँ परियोजना)
+              </button>
+            )}
+          </div>
+          <div className="table-wrap">
+            <table className="report-table dash-project-table">
+              <thead>
+                <tr>
+                  <th>Project Name (परियोजनाको नाम)</th>
+                  <th>Location (स्थान)</th>
+                  <th>F/Y</th>
+                  <th>Execution Mode (कार्यान्वयन विधि)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {projects.map((p) => (
+                  <tr key={p.id} className={p.isActive ? "dash-project-active" : ""}>
+                    <td>
+                      <button
+                        type="button"
+                        className="dash-project-name print:hidden"
+                        onClick={() => onSelectProject?.(p.id)}
+                        disabled={p.isActive}
+                        title={p.isActive ? "Currently open" : "Open this project"}
+                      >
+                        {p.name || "Untitled Project"}
+                      </button>
+                      <span className="dash-project-name-print">{p.name || "Untitled Project"}</span>
+                      {p.isActive && <span className="dash-project-current">Active</span>}
+                    </td>
+                    <td>{p.location || "—"}</td>
+                    <td>{p.year || "—"}</td>
+                    <td>
+                      <span className={`exec-mode-badge ${p.executionMode === "user_committee" ? "exec-mode-uc" : "exec-mode-contract"}`}>
+                        {EXECUTION_MODE_LABELS[p.executionMode].ne}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* KPI cards */}
       <div className="dash-kpis print:hidden">
@@ -369,9 +449,23 @@ export default function Dashboard({
                 <td>Less: Mobilization Advance Recovered</td>
                 <td className="num">NRs. {money(exec.totalMobRecovery)}</td>
               </tr>
+              {isUserCommittee && (
+                <>
+                  <tr>
+                    <td>Less: User Committee Public Contribution (जनसहभागिता) {fmt(publicContributionPct ?? 10)}%</td>
+                    <td className="num">NRs. {money(exec.totalPublicContribution)}</td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <b>Net Municipality Payable Amount (गाउँपालिकाले भुक्तानी गर्ने खुद रकम)</b>
+                    </td>
+                    <td className="num strong">NRs. {money(exec.netMunicipalityPayable)}</td>
+                  </tr>
+                </>
+              )}
               <tr>
                 <td>
-                  <b>Net Paid to Contractor</b>
+                  <b>{isUserCommittee ? "Net Paid (before public contribution)" : "Net Paid to Contractor"}</b>
                 </td>
                 <td className="num strong">NRs. {money(exec.netPaid)}</td>
               </tr>
