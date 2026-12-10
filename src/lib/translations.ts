@@ -4,7 +4,7 @@ const englishToNepali: Array<[string, string]> = [
   ["MATERIAL", "गोलन्जोर लागत अनुमान तथा सामग्री विश्लेषण प्रणाली (आ.व. ०८३/०८४)"],
   ["BREAKDOWN", ""],
   ["GOLANJOR RURAL MUNICIPALITY · ESTIMATING WORKBOOK", "गोलन्जोर गाउँपालिका, गाउँ कार्यपालिकाको कार्यालय, ग्वालटार, सिन्धुली"],
-  [" · Estimating Workbook", " · लागत अनुमान कार्यपुस्तिका"], ["Material Breakdown", "सामग्री विवरण"], ["Golanjor Rural Municipality", "गोलन्जोर गाउँपालिका"],
+  [" · Estimating Workbook", " · लागत अनुमान कार्यपुस्तिका"], ["Material Breakdown", "सामग्री विवरण"], ["Golanjor Cost Estimate & Rate Analysis System", "गोलन्जोर लागत अनुमान तथा दर विश्लेषण प्रणाली"], ["Golanjor Rural Municipality", "गोलन्जोर गाउँपालिका"],
   ["Saved locally", "ब्राउजरमा सुरक्षित"], ["Upload BOQ", "Excel अपलोड"], ["Print report", "प्रिन्ट / PDF"],
   ["Export CSV", "Excel / CSV डाउनलोड"], ["Export Full Report (CSV)", "Excel / CSV डाउनलोड"],
   ["Load sample", "नमूना डाटा"], ["Clear all", "सबै हटाउनुहोस्"],
