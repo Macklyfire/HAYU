@@ -265,6 +265,9 @@ main.gov-workspace > nav.gov-steps { display: none; }
 /* ---------- Print: single-item rate analysis ---------- */
 @media print {
   .gov-rate-item-hidden { display: none !important; }
+  /* Single-item print: the target item starts on a fresh page and
+     never splits across pages. */
+  .gov-rate-item-print-target { break-before: page; break-inside: avoid; }
   .gov-ribbon, .gov-steps { display: none !important; }
   .gov-photo-empty { display: none !important; }
   .gov-summary-box { border: 1px solid #000; box-shadow: none; }

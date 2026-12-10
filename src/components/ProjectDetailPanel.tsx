@@ -66,6 +66,10 @@ export default function ProjectDetailPanel({
 
   const handlePhoto = async (slot: "pre" | "mid" | "final", file: File | undefined) => {
     if (!file) return;
+    if (file.size > 15 * 1024 * 1024) {
+      onNotify(L("फोटो धेरै ठूलो छ (अधिकतम 15 MB)", "Photo is too large (max 15 MB)"));
+      return;
+    }
     setUploadingSlot(slot);
     try {
       const res = await compressAndUploadImage(file, {
