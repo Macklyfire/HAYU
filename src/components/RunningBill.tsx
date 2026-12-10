@@ -130,17 +130,22 @@ export default function RunningBill({
     setExpanded((x) => (x.includes(rowId) ? x.filter((v) => v !== rowId) : [...x, rowId]));
 
   /* Items that already carry sub-measurement rows start expanded so the
-     field measurements are immediately visible/editable. Seeded once per
-     bill (keyed by bill id) — user toggles afterwards are respected. */
-  const [expandedSeedBillId, setExpandedSeedBillId] = useState<string | null>(null);
+     field measurements are immediately visible/editable. Seeded per bill
+     and re-seeded when a previously-empty item gains rows (e.g. after the
+     auto-clone from Estimate) — user collapses afterwards are respected
+     because the seed signature only changes when row presence changes. */
+  const [expandedSeedKey, setExpandedSeedKey] = useState<string>("");
   useEffect(() => {
-    if (!bill || expandedSeedBillId === bill.id) return;
-    setExpandedSeedBillId(bill.id);
+    if (!bill) return;
     const withRows = safeItems
       .filter((it) => (bill.measurements?.[it.rowId] || []).length > 0)
       .map((it) => it.rowId);
+    const seedKey = `${bill.id}:${withRows.join(",")}`;
+    if (seedKey === expandedSeedKey) return;
+    setExpandedSeedKey(seedKey);
     if (withRows.length) setExpanded((x) => Array.from(new Set([...x, ...withRows])));
-  }, [bill, safeItems, expandedSeedBillId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bill, safeItems]);
 
   /* How many Estimate rows are NOT yet in this IPC item (by content) —
      drives the per-item pull button label. */
@@ -503,9 +508,32 @@ export default function RunningBill({
                                     </button>
                                   </div>
                                   {mode === "rows" && (
-                                    <button type="button" className="btn btn-outline" onClick={() => onAddSubRow(activeIndex, c.item.rowId)}>
-                                      <Plus size={13} /> + Add Measurement Row
-                                    </button>
+                                    <>
+                                      <button
+                                        type="button"
+                                        className="btn btn-outline"
+                                        onClick={() => handlePullItem(c.item.rowId, "add")}
+                                        title="Append Estimate rows that are not yet in this IPC — edited IPC rows stay untouched"
+                                      >
+                                        <Download size={13} /> इस्टिमेटबाट नापी तान्नुहोस् (Pull from Estimate)
+                                        {newEstimateRowCount(c.item.rowId) > 0 && (
+                                          <span className="ipc-pull-count">+{newEstimateRowCount(c.item.rowId)} new</span>
+                                        )}
+                                      </button>
+                                      {subRows.length > 0 && (
+                                        <button
+                                          type="button"
+                                          className="btn btn-outline"
+                                          onClick={() => handlePullItem(c.item.rowId, "replace")}
+                                          title="Discard the IPC rows and re-clone the Estimate Sheet rows for this item"
+                                        >
+                                          <RefreshCw size={13} /> Replace with Estimate Rows
+                                        </button>
+                                      )}
+                                      <button type="button" className="btn btn-outline" onClick={() => onAddSubRow(activeIndex, c.item.rowId)}>
+                                        <Plus size={13} /> + Add Measurement Row
+                                      </button>
+                                    </>
                                   )}
                                 </div>
                                 {mode === "lump" ? (
@@ -537,6 +565,7 @@ export default function RunningBill({
                                         <th className="num">B</th>
                                         <th className="num">H</th>
                                         <th className="num">Row Qty</th>
+                                        <th>Remarks</th>
                                         <th className="print:hidden">Deduction</th>
                                         <th className="print:hidden"></th>
                                       </tr>
@@ -546,8 +575,10 @@ export default function RunningBill({
                                         <tr key={m.id} className={m.deduction ? "row-deduction" : ""}>
                                           <td>
                                             <input
+                                              className="measure-input measure-desc xl-cell"
                                               value={m.description}
                                               placeholder="Location / chainage…"
+                                              onFocus={(e) => e.currentTarget.select()}
                                               onChange={(e) => onUpdateSubRow(activeIndex, c.item.rowId, m.id, { description: e.target.value })}
                                             />
                                           </td>
@@ -559,15 +590,22 @@ export default function RunningBill({
                                             {m.deduction ? "−" : ""}
                                             {fmt(rowQtyAbs(m))}
                                           </td>
+                                          <td>
+                                            <input
+                                              className="measure-input xl-cell xl-remarks"
+                                              value={m.remarks || ""}
+                                              placeholder="Remarks…"
+                                              onFocus={(e) => e.currentTarget.select()}
+                                              onChange={(e) => onUpdateSubRow(activeIndex, c.item.rowId, m.id, { remarks: e.target.value })}
+                                            />
+                                          </td>
                                           <td className="print:hidden">
-                                            <button
-                                              type="button"
-                                              className={`ipc-deduction-btn ${m.deduction ? "active" : ""}`}
-                                              title={m.deduction ? "Deduction row — click to make it additive" : "Click to mark as deduction (subtract)"}
-                                              onClick={() => onUpdateSubRow(activeIndex, c.item.rowId, m.id, { deduction: !m.deduction })}
-                                            >
-                                              <Minus size={12} /> {m.deduction ? "Deduction" : "Add"}
-                                            </button>
+                                            <input
+                                              type="checkbox"
+                                              checked={!!m.deduction}
+                                              title="Deduction — subtract from total"
+                                              onChange={(e) => onUpdateSubRow(activeIndex, c.item.rowId, m.id, { deduction: e.target.checked })}
+                                            />
                                           </td>
                                           <td className="print:hidden">
                                             <button type="button" className="icon-btn delete" title="Delete measurement row" onClick={() => onDeleteSubRow(activeIndex, c.item.rowId, m.id)}>
@@ -581,14 +619,14 @@ export default function RunningBill({
                                       <tr>
                                         <td colSpan={5}>This Bill Qty (Σ rows)</td>
                                         <td className="num strong">{fmt(measuredTotal(subRows))}</td>
-                                        <td colSpan={2} className="print:hidden"></td>
+                                        <td colSpan={3} className="print:hidden"></td>
                                       </tr>
                                     </tfoot>
                                   </table>
                                 ) : (
                                   <p className="muted-cell">
-                                    No sub-measurement rows yet — add rows above, or use “Sync from Estimate” to pull the
-                                    Estimate Sheet rows for this item.
+                                    No sub-measurement rows yet — add rows above, or use “इस्टिमेटबाट नापी तान्नुहोस् (Pull
+                                    from Estimate)” to clone the Estimate Sheet rows for this item.
                                   </p>
                                 )}
                               </div>
