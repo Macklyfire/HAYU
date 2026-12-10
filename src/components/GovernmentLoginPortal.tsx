@@ -67,6 +67,7 @@ export type LoginPortalProps = {
   signupCaptchaCode: string;
   setSignupCaptchaCode: (v: string) => void;
   signupCaptchaRefresh: number;
+  setSignupCaptchaRefresh: Dispatch<SetStateAction<number>>;
   onSubmitSignup: () => void;
   resetBusy: boolean;
   resetMsg: string;
@@ -125,6 +126,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
     loginCaptchaCode,
     setLoginCaptchaCode,
     loginCaptchaRefresh,
+    setLoginCaptchaRefresh,
     onSubmitLogin,
     onForgotPassword,
     signupForm,

@@ -240,6 +240,7 @@
   body[data-print-tab="completion"] .print-area[data-print-area="completion"]{display:block!important}
   body[data-print-tab="dashboard"] .print-area[data-print-area="dashboard"]{display:block!important}
   body[data-print-tab="contractboq"] .print-area[data-print-area="contractboq"]{display:block!important}
+  body[data-print-tab="detail"] .print-area[data-print-area="detail"]{display:block!important}
   .contractboq-rate-print{display:none}
   .contractboq-rate-input{display:inline-block}
   body[data-print-tab="contractboq"] .contractboq-rate-input{display:none!important}
