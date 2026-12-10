@@ -126,12 +126,12 @@ create trigger projects_touch_updated_at
   for each row execute function public.touch_updated_at();
 
 -- ---------------------------------------------------------------------
--- 4. master_settings — shared Master Rates & Norms (single row, id = 1)
+-- 4. master_settings — shared Master Rates & Norms (single row)
 --    When the Engineer (Admin) updates a rate/norm here, every
 --    Sub-Engineer and CAO receives it instantly via Realtime.
 -- ---------------------------------------------------------------------
 create table if not exists public.master_settings (
-  id            int primary key check (id = 1),
+  id            text primary key default 'global_config',
   rates         jsonb not null default '{}'::jsonb,
   norms         jsonb not null default '{}'::jsonb,
   vat_overrides jsonb not null default '{}'::jsonb,
@@ -140,9 +140,9 @@ create table if not exists public.master_settings (
 );
 
 comment on table public.master_settings is
-  'Shared master data: rates, norms (incl. custom rates/norms), vat_overrides. Single row id=1.';
+  'Shared master data: rates, norms (incl. custom rates/norms), vat_overrides. Single row id=''global_config''.';
 
-insert into public.master_settings (id) values (1) on conflict (id) do nothing;
+insert into public.master_settings (id) values ('global_config') on conflict (id) do nothing;
 
 drop trigger if exists master_settings_touch_updated_at on public.master_settings;
 create trigger master_settings_touch_updated_at
