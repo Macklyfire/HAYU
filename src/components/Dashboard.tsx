@@ -56,6 +56,8 @@ type Props = {
   onAddProject?: () => void;
   /** Switch the active project. */
   onSelectProject?: (id: string) => void;
+  /** Change a project's execution mode from the row dropdown (Dashboard-level only). */
+  onChangeProjectMode?: (id: string, mode: ExecutionMode) => void;
 };
 
 const TEAL = "#176b63";
@@ -79,6 +81,7 @@ export default function Dashboard({
   projects,
   onAddProject,
   onSelectProject,
+  onChangeProjectMode,
 }: Props) {
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
@@ -200,7 +203,7 @@ export default function Dashboard({
               </span>
               <div>
                 <h3>Project List (परियोजना सूची)</h3>
-                <p className="print:hidden">Click a project to open it in the workspace. Badges show the execution mode.</p>
+                <p className="print:hidden">Click a project to open it. Execution Mode is set here on the Dashboard — use the dropdown on any row to change it before opening.</p>
               </div>
             </div>
             {onAddProject && (
@@ -238,6 +241,18 @@ export default function Dashboard({
                     <td>{p.location || "—"}</td>
                     <td>{p.year || "—"}</td>
                     <td>
+                      {onChangeProjectMode ? (
+                        <select
+                          className={`exec-mode-select print:hidden ${p.executionMode === "user_committee" ? "exec-mode-uc" : "exec-mode-contract"}`}
+                          value={p.executionMode}
+                          title="Execution Mode — set on the Dashboard (मोड: ड्यासबोर्डबाट परिवर्तन गर्नुहोस्)"
+                          aria-label={`Execution mode for ${p.name || "project"}`}
+                          onChange={(e) => onChangeProjectMode(p.id, e.target.value as ExecutionMode)}
+                        >
+                          <option value="user_committee">{EXECUTION_MODE_LABELS.user_committee.full}</option>
+                          <option value="contract">{EXECUTION_MODE_LABELS.contract.full}</option>
+                        </select>
+                      ) : null}
                       <span className={`exec-mode-badge ${p.executionMode === "user_committee" ? "exec-mode-uc" : "exec-mode-contract"}`}>
                         {EXECUTION_MODE_LABELS[p.executionMode].ne}
                       </span>

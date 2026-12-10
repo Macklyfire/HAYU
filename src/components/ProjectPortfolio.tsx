@@ -417,6 +417,19 @@ export function ProjectPortfolio({
     onNotify(`पोर्टफोलियो एक्सेल डाउनलोड भयो (${filtered.length} योजनाहरू) (Portfolio exported)`);
   };
 
+  const changeRowMode = (p: ProjectRecord, mode: ExecutionMode) => {
+    if (mode === p.workspaceState.executionMode) return;
+    const ded = ipcDeductionsForMode(mode);
+    const workspaceState = {
+      ...p.workspaceState,
+      executionMode: mode,
+      quotedRates: mode === "user_committee" ? {} : p.workspaceState.quotedRates,
+      ipcBills: p.workspaceState.ipcBills.map((b) => ({ ...b, retentionPct: ded.retentionPct, tdsPct: ded.tdsPct })),
+    };
+    onUpdateProject(p.id, { workspaceState, status: deriveStatus(workspaceState) });
+    onNotify(`Execution Mode: ${EXECUTION_MODE_LABELS[mode].full} — ${p.projectName}`);
+  };
+
   const openEdit = (p: ProjectRecord) => {
     setEditTarget(p);
     setEditForm({
@@ -578,10 +591,17 @@ export function ProjectPortfolio({
                       {p.fiscalYear && <small className="pf-fy">आ.व. {p.fiscalYear}</small>}
                     </td>
                     <td>{p.wardLocation || "—"}</td>
-                    <td>
-                      <span className={`exec-mode-badge ${p.workspaceState.executionMode === "user_committee" ? "exec-mode-uc" : "exec-mode-contract"}`}>
-                        {EXECUTION_MODE_LABELS[p.workspaceState.executionMode].ne}
-                      </span>
+                    <td onClick={(e) => e.stopPropagation()}>
+                      <select
+                        className={`exec-mode-select ${p.workspaceState.executionMode === "user_committee" ? "exec-mode-uc" : "exec-mode-contract"}`}
+                        value={p.workspaceState.executionMode}
+                        title="Execution Mode — set on the Dashboard (मोड: ड्यासबोर्डबाट परिवर्तन गर्नुहोस्)"
+                        aria-label={`Execution mode for ${p.projectName}`}
+                        onChange={(e) => changeRowMode(p, e.target.value as ExecutionMode)}
+                      >
+                        <option value="user_committee">{EXECUTION_MODE_LABELS.user_committee.full}</option>
+                        <option value="contract">{EXECUTION_MODE_LABELS.contract.full}</option>
+                      </select>
                     </td>
                     <td className="num">{money(p.allocatedBudget)}</td>
                     <td className="num strong">
@@ -820,9 +840,19 @@ export function ProjectPortfolio({
                       <td>{r.wardLocation || "—"}</td>
                       <td>{r.fiscalYear || "—"}</td>
                       <td>
-                        <span className={`exec-mode-badge ${r.executionMode === "user_committee" ? "exec-mode-uc" : "exec-mode-contract"}`}>
-                          {EXECUTION_MODE_LABELS[r.executionMode].ne}
-                        </span>
+                        <select
+                          className={`exec-mode-select ${r.executionMode === "user_committee" ? "exec-mode-uc" : "exec-mode-contract"}`}
+                          value={r.executionMode}
+                          aria-label={`Execution mode for ${r.projectName}`}
+                          onChange={(e) =>
+                            setImportRows((rows) =>
+                              rows.map((x, xi) => (xi === i ? { ...x, executionMode: e.target.value as ExecutionMode } : x)),
+                            )
+                          }
+                        >
+                          <option value="user_committee">{EXECUTION_MODE_LABELS.user_committee.full}</option>
+                          <option value="contract">{EXECUTION_MODE_LABELS.contract.full}</option>
+                        </select>
                       </td>
                       <td className="num">{money(r.allocatedBudget)}</td>
                     </tr>
