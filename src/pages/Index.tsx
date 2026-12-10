@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Plus, Trash2, ChevronDown, ChevronRight, ClipboardPaste, Download, Printer, RotateCcw, Layers, HardHat, FileSpreadsheet, Search, Check, Building2, X, Upload, Settings, Copy, Lock, Unlock, Eye, EyeOff, Ruler, Link2, ReceiptText, BadgeCheck, Package, ClipboardList, Gauge, DatabaseBackup, DatabaseZap, Users, FileSignature, ArrowLeft, Share2, UserRound, KeyRound, CircleAlert, ShieldCheck } from "lucide-react";
+import { Plus, Trash2, ChevronDown, ChevronRight, ClipboardPaste, Download, Printer, RotateCcw, Layers, HardHat, FileSpreadsheet, Search, Check, Building2, X, Upload, Settings, Copy, Lock, Unlock, Eye, EyeOff, Ruler, Link2, ReceiptText, BadgeCheck, Package, ClipboardList, Gauge, DatabaseBackup, DatabaseZap, Users, FileSignature, ArrowLeft, Share2, UserRound, KeyRound, CircleAlert, ShieldCheck, RefreshCw, CloudUpload, Mail } from "lucide-react";
 import * as XLSX from "xlsx";
 import "../App.css";
 import "../Executive.css";
@@ -14,7 +14,7 @@ import NormsManager from "@/components/NormsManager";
 import WorkflowBar from "@/components/WorkflowBar";
 import { ROLE_META, ROLE_ORDER, authenticate, canEditMasterRates, isProjectLocked, makeWorkflowEvent, normalizeStaffDirectory, normalizeWorkflow, readSessionRole, readStaffDirectory, writeSessionRole, writeStaffDirectory, workflowAuditTrail, MASTER_LOCK_TOOLTIP, supabaseRoleToAppRole, APP_ROLE_TO_SUPABASE, staffProfileFromUserProfile, type RoleId, type StaffDirectory, type WorkflowState, type UserProfile, type SupabaseRole } from "@/lib/auth";
 import { supabase, isSupabaseConfigured, createSecondarySupabaseClient } from "@/lib/supabase";
-import { ensureUserProfile, fetchAllUserProfiles, fetchCloudProjects, fetchMasterSettings, pushCloudProject, pushMasterSettings, deleteCloudProject, subscribeToCloud, updateUserProfile, type CloudSyncStatus } from "@/lib/cloudSync";
+import { ensureUserProfile, fetchAllUserProfiles, fetchCloudProjects, fetchMasterSettings, pushCloudProject, pushMasterSettings, deleteCloudProject, subscribeToCloud, updateUserProfile, sendPasswordResetEmail, updatePassword, type CloudSyncStatus } from "@/lib/cloudSync";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import EstimateSheet, { PrintMeasurementSheet, type EstimateItem } from "@/components/EstimateSheet";
 import AbstractOfCost from "@/components/AbstractOfCost";
@@ -277,12 +277,24 @@ const App = () => {
  const [cloudUserId,setCloudUserId]=useState<string|null>(null);
  const [cloudProfile,setCloudProfile]=useState<UserProfile|null>(null);
  const [cloudStatus,setCloudStatus]=useState<CloudSyncStatus>(isSupabaseConfigured?"syncing":"local");
+ const [lastSyncedAt,setLastSyncedAt]=useState<number|null>(null);
+ const [pendingSyncCount,setPendingSyncCount]=useState(0);
+ const [isOnline,setIsOnline]=useState<boolean>(typeof navigator==="undefined"?true:navigator.onLine);
+ const [resetMode,setResetMode]=useState<"login"|"forgot"|"setnew">("login");
+ const [resetBusy,setResetBusy]=useState(false);
+ const [resetMsg,setResetMsg]=useState("");
+ const [resetError,setResetError]=useState("");
+ const [newPassword,setNewPassword]=useState("");
+ const [confirmPassword,setConfirmPassword]=useState("");
+ const [isRecoverySession,setIsRecoverySession]=useState(false);
  const [cloudProfiles,setCloudProfiles]=useState<UserProfile[]>([]);
  const [staffForm,setStaffForm]=useState({email:"",password:"",fullName:"",designation:"",role:"sub_engineer" as SupabaseRole});
  const [staffBusy,setStaffBusy]=useState(false);
  const [staffError,setStaffError]=useState("");
  const cloudReadyRef=useRef(false);
  const cloudApplyingRef=useRef(false);
+ const cloudSyncingRef=useRef(false);
+ const cloudRetryRef=useRef(0);
  const lastMasterPushRef=useRef("");
  const lastProjectPushRef=useRef<Record<string,string>>({});
  const portfolioRef=useRef(portfolio);
@@ -305,8 +317,10 @@ const App = () => {
  useEffect(()=>{writeSessionRole(currentRole);},[currentRole]);
  useEffect(()=>{writeStaffDirectory(staffDirectory);},[staffDirectory]);
  const [loginRole,setLoginRole]=useState<RoleId>("engineer");
- const openLoginModal=()=>{setLoginRole(currentRole||"engineer");setLoginId("");setLoginPassword("");setLoginError("");setShowPassword(false);setLoginOpen(true);};
- const closeLoginModal=()=>{setLoginOpen(false);setLoginPassword("");setLoginError("");setShowPassword(false);};
+ const openLoginModal=()=>{setLoginRole(currentRole||"engineer");setLoginId("");setLoginPassword("");setLoginError("");setShowPassword(false);setResetMode("login");setResetMsg("");setResetError("");setNewPassword("");setConfirmPassword("");setLoginOpen(true);};
+ const closeLoginModal=()=>{setLoginOpen(false);setLoginPassword("");setLoginError("");setShowPassword(false);setResetMode("login");setResetMsg("");setResetError("");setNewPassword("");setConfirmPassword("");};
+ const handleForgotPassword=async()=>{if(resetBusy)return;const email=loginId.trim();if(!email){setResetError("पहिले आफ्नो Email लेख्नुहोस्, त्यसपछि Forgot Password थिच्नुहोस्। (Enter your email first, then tap Forgot Password.)");return;}setResetBusy(true);setResetError("");setResetMsg("");const res=await sendPasswordResetEmail(email);setResetBusy(false);if(res.ok){setResetMsg(`Password reset link ${email} मा पठाइयो — Email खोल्नुहोस् र link मा क्लिक गर्नुहोस्। (Reset link sent to ${email} — open the email and click the link.)`);}else{setResetError(`Reset email पठाउन असफल: ${res.error||"Unknown error"}`);}};
+ const handleSetNewPassword=async()=>{if(resetBusy)return;if(newPassword.length<6){setResetError("Password कम्तीमा ६ अक्षरको हुनुपर्छ। (Password must be at least 6 characters.)");return;}if(newPassword!==confirmPassword){setResetError("Password र Confirm Password मेल खाँदैन। (Passwords do not match.)");return;}setResetBusy(true);setResetError("");const res=await updatePassword(newPassword);setResetBusy(false);if(res.ok){setIsRecoverySession(false);setResetMode("login");setNewPassword("");setConfirmPassword("");setLoginOpen(false);showNotice("Password परिवर्तन भयो — नयाँ Password बाट लगइन गर्नुहोस्। (Password changed — log in with your new password.)");}else{setResetError(`Password परिवर्तन असफल: ${res.error||"Unknown error"}`);}};
  const applyCloudProfile=(profile:UserProfile)=>{const appRole=supabaseRoleToAppRole(profile.role);setCloudProfile(profile);setCurrentRole(appRole);setStaffDirectory(prev=>normalizeStaffDirectory({...prev,[appRole]:staffProfileFromUserProfile(profile)}));};
  const submitLogin=async()=>{if(loginBusy)return;const id=loginId.trim();if(!id||!loginPassword){setLoginError("Email र Password दुवै आवश्यक छ। (Email and password are both required.)");return;}setLoginBusy(true);setLoginError("");
    /* --- Supabase Email & Password login (primary) --- */
@@ -346,10 +360,33 @@ const App = () => {
      unsubscribe=subscribeToCloud(supabase,{onProjectChange:(record,deletedId)=>{if(deletedId){setPortfolio(p=>{const projectsList=p.projectsList.filter(x=>x.id!==deletedId);const activeId=p.activeProjectId===deletedId?null:p.activeProjectId;return {...p,globalData:{...p.globalData,projects:syncRegistry(projectsList)},projectsList,activeProjectId:activeId};});return;}if(!record)return;setPortfolio(p=>{const exists=p.projectsList.some(x=>x.id===record.id);const projectsList=exists?p.projectsList.map(x=>x.id===record.id?record:x):[record,...p.projectsList];const merged={...p.globalData,projects:syncRegistry(projectsList)};if(p.activeProjectId===record.id)setData(normalizeModeState(mergeState(merged,record.workspaceState)));return {...p,globalData:merged,projectsList};});},onMasterChange:(settings)=>{applyCloudMaster(settings);},onProfileChange:()=>{void refreshCloudProfiles();}});
    }catch{if(!cancelled)setCloudStatus("error");}};
    void boot();
-   const {data:authListener}=supabase.auth.onAuthStateChange(async(_event,session)=>{const user=session?.user||null;if(!user){setCloudUserId(null);setCloudProfile(null);return;}setCloudUserId(user.id);const profile=await ensureUserProfile(user);if(profile)applyCloudProfile(profile);void refreshCloudProfiles();});
+   const {data:authListener}=supabase.auth.onAuthStateChange(async(event,session)=>{const user=session?.user||null;if(event==="PASSWORD_RECOVERY"){setIsRecoverySession(true);setResetMode("setnew");setLoginOpen(true);return;}if(!user){setCloudUserId(null);setCloudProfile(null);return;}setCloudUserId(user.id);const profile=await ensureUserProfile(user);if(profile)applyCloudProfile(profile);void refreshCloudProfiles();});
    return ()=>{cancelled=true;authListener.subscription.unsubscribe();if(unsubscribe)unsubscribe();};
  },[]);
- useEffect(()=>{if(!supabase||!isSupabaseConfigured||!cloudReadyRef.current||cloudApplyingRef.current)return;const timer=window.setTimeout(async()=>{const p=portfolioRef.current;const g=p.globalData;const masterKey=JSON.stringify({rates:g.rates,norms:g.norms,custom:g.custom,customRates:g.customRates,removedRateKeys:g.removedRateKeys,vatOverrides:g.vatOverrides,vatMode:g.vatMode,fees:g.fees,precision:g.precision});const changedProjects=p.projectsList.filter(rec=>{const key=JSON.stringify(rec);return lastProjectPushRef.current[rec.id]!==key;});const masterChanged=masterKey!==lastMasterPushRef.current;if(!masterChanged&&!changedProjects.length)return;setCloudStatus("syncing");let ok=true;if(masterChanged&&currentRole==="engineer"){ok=await pushMasterSettings(g,cloudUserId)&&ok;if(ok)lastMasterPushRef.current=masterKey;}for(const rec of changedProjects){const pushed=await pushCloudProject(rec,cloudUserId);if(pushed)lastProjectPushRef.current[rec.id]=JSON.stringify(rec);else ok=false;}setCloudStatus(ok?"synced":"error");},1200);return ()=>window.clearTimeout(timer);},[portfolio,cloudUserId,currentRole]);
+ const runCloudSync=async(force=false)=>{
+   if(!supabase||!isSupabaseConfigured||!cloudReadyRef.current||cloudSyncingRef.current)return;
+   if(!navigator.onLine){setCloudStatus("offline");return;}
+   const p=portfolioRef.current;const g=p.globalData;
+   const masterKey=JSON.stringify({rates:g.rates,norms:g.norms,custom:g.custom,customRates:g.customRates,removedRateKeys:g.removedRateKeys,vatOverrides:g.vatOverrides,vatMode:g.vatMode,fees:g.fees,precision:g.precision});
+   const changedProjects=p.projectsList.filter(rec=>lastProjectPushRef.current[rec.id]!==JSON.stringify(rec));
+   const masterChanged=masterKey!==lastMasterPushRef.current;
+   const pendingCount=changedProjects.length+(masterChanged&&currentRole==="engineer"?1:0);
+   setPendingSyncCount(pendingCount);
+   if(!force&&pendingCount===0){if(cloudStatus!=="offline")setCloudStatus("synced");return;}
+   if(pendingCount===0&&force){setCloudStatus("synced");setLastSyncedAt(Date.now());return;}
+   cloudSyncingRef.current=true;setCloudStatus("syncing");
+   let ok=true;
+   try{
+     if(masterChanged&&currentRole==="engineer"){const pushed=await pushMasterSettings(g,cloudUserId);if(pushed)lastMasterPushRef.current=masterKey;else ok=false;}
+     for(const rec of changedProjects){const pushed=await pushCloudProject(rec,cloudUserId);if(pushed)lastProjectPushRef.current[rec.id]=JSON.stringify(rec);else ok=false;}
+   }catch{ok=false;}
+   cloudSyncingRef.current=false;
+   if(ok){cloudRetryRef.current=0;setCloudStatus("synced");setLastSyncedAt(Date.now());setPendingSyncCount(0);}
+   else{setCloudStatus("error");cloudRetryRef.current+=1;}
+ };
+ useEffect(()=>{if(!supabase||!isSupabaseConfigured||!cloudReadyRef.current||cloudApplyingRef.current)return;const timer=window.setTimeout(()=>{void runCloudSync(false);},1200);return ()=>window.clearTimeout(timer);},[portfolio,cloudUserId,currentRole]);
+ useEffect(()=>{if(!isSupabaseConfigured)return;const onOnline=()=>{setIsOnline(true);cloudRetryRef.current=0;void runCloudSync(true);};const onOffline=()=>{setIsOnline(false);setCloudStatus("offline");};window.addEventListener("online",onOnline);window.addEventListener("offline",onOffline);return ()=>{window.removeEventListener("online",onOnline);window.removeEventListener("offline",onOffline);};},[]);
+ useEffect(()=>{if(cloudStatus!=="error")return;const delay=Math.min(30000,3000*Math.pow(2,Math.min(cloudRetryRef.current,4)));const timer=window.setTimeout(()=>{void runCloudSync(true);},delay);return ()=>window.clearTimeout(timer);},[cloudStatus,pendingSyncCount]);
  const createStaffAccount=async()=>{
    if(!isSupabaseConfigured||!supabase){setStaffError("Cloud configured छैन — Supabase keys (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY) सेट गर्नुहोस्। (Cloud not configured.)");return;}
    const email=staffForm.email.trim().toLowerCase();const password=staffForm.password;
@@ -389,7 +426,8 @@ const App = () => {
    }
  };
  const rolePill=<button type="button" className={`role-pill role-pill-${currentRole||"guest"}`} onClick={handleAdminPillClick} title={currentRole?`${ROLE_META[currentRole].title} — क्लिक गरेर Logout गर्नुहोस् (click to logout)`:"Login / Switch Role — लगइन गर्नुहोस्"}><span className="role-pill-avatar">{currentRole?<UserRound size={14}/>:<Lock size={14}/>}</span><span className="role-pill-text"><b>{currentRole?staffDirectory[currentRole].name:"Not logged in"}</b><small>{currentRole?staffDirectory[currentRole].designation:"Login / Switch Role"}</small></span>{currentRole&&<span className="role-pill-badge">{ROLE_META[currentRole].badge}</span>}</button>;
- const cloudStatusPill=isSupabaseConfigured?<span className={`cloud-status cloud-status-${cloudStatus}`} title={cloudStatus==="synced"?"☁️ Cloud Synced — सबै परिवर्तनहरू Supabase मा सुरक्षित छन् (All changes saved to Supabase)":cloudStatus==="syncing"?"☁️ Syncing… — Supabase मा पठाउँदैछ (Syncing to Supabase)":cloudStatus==="error"?"☁️ Sync error — पुनः प्रयास गर्नुहोस् (Sync failed — will retry)":"☁️ Cloud — Supabase जडान हुँदैछ (Connecting to Supabase)"}>{cloudStatus==="syncing"?"☁️ Syncing…":cloudStatus==="error"?"☁️ Sync Error":"☁️ Cloud Synced"}</span>:<span className="cloud-status cloud-status-local" title="Supabase keys configured छैनन् — Local Mode (browser storage only)">💾 Local Mode</span>;
+ const cloudStatusPill=isSupabaseConfigured?<span className={`cloud-status cloud-status-${cloudStatus}`} title={cloudStatus==="synced"?`☁️ Cloud Synced — सबै परिवर्तनहरू Supabase मा सुरक्षित छन्${lastSyncedAt?` (Last synced ${new Date(lastSyncedAt).toLocaleTimeString()})`:""}`:cloudStatus==="syncing"?"☁️ Syncing… — Supabase मा पठाउँदैछ (Syncing to Supabase)":cloudStatus==="error"?`☁️ Sync error — ${pendingSyncCount} परिवर्तन बाँकी, स्वतः पुनः प्रयास हुँदैछ (Sync failed — ${pendingSyncCount} pending, auto-retrying)`:cloudStatus==="offline"?"☁️ Offline — इन्टरनेट छैन, परिवर्तनहरू यसै डिभाइसमा सुरक्षित छन् (Offline — changes saved on this device)":"☁️ Cloud — Supabase जडान हुँदैछ (Connecting to Supabase)"}>{cloudStatus==="syncing"?"☁️ Syncing…":cloudStatus==="error"?`☁️ Sync Error${pendingSyncCount?` (${pendingSyncCount})`:""}`:cloudStatus==="offline"?"☁️ Offline":`☁️ Cloud Synced${lastSyncedAt?` · ${new Date(lastSyncedAt).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}`:""}`}</span>:<span className="cloud-status cloud-status-local" title="Supabase keys configured छैनन् — Local Mode (browser storage only)">💾 Local Mode</span>;
+ const cloudSyncNowBtn=isSupabaseConfigured?<button type="button" className="cloud-sync-now" onClick={()=>{cloudRetryRef.current=0;void runCloudSync(true);}} disabled={cloudStatus==="syncing"} title="अहिले नै Supabase मा Sync गर्नुहोस् (Sync to Supabase now)"><RefreshCw size={13} className={cloudStatus==="syncing"?"spin-once":""}/> Sync Now</button>:null;
  const workflow=normalizeWorkflow(data.workflow);
  const projectLocked=isProjectLocked(workflow,currentRole);
  const patchWorkflow=(patch:Partial<typeof workflow>)=>update(s=>({...s,workflow:{...normalizeWorkflow(s.workflow),...patch}}));

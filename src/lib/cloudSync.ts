@@ -53,6 +53,30 @@ export type CloudMasterSettings = {
 export type CloudSyncStatus = "local" | "syncing" | "synced" | "error" | "offline";
 
 /* ------------------------------------------------------------------ */
+/* Password reset (Supabase Auth)                                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Send a password-reset email. The link returns to the app with a
+ * recovery session in the URL (detectSessionInUrl), after which the
+ * user sets a new password via `updatePassword`.
+ */
+export const sendPasswordResetEmail = async (email: string): Promise<{ ok: boolean; error?: string }> => {
+  if (!supabase) return { ok: false, error: "Supabase not configured" };
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin + window.location.pathname,
+  });
+  return error ? { ok: false, error: error.message } : { ok: true };
+};
+
+/** Set a new password for the currently signed-in (recovery) session. */
+export const updatePassword = async (password: string): Promise<{ ok: boolean; error?: string }> => {
+  if (!supabase) return { ok: false, error: "Supabase not configured" };
+  const { error } = await supabase.auth.updateUser({ password });
+  return error ? { ok: false, error: error.message } : { ok: true };
+};
+
+/* ------------------------------------------------------------------ */
 /* user_profiles                                                       */
 /* ------------------------------------------------------------------ */
 
