@@ -91,6 +91,14 @@
    Keep every thead at top:0 inside its wrapper; the sticky shell/ribbon/
    tabs above the table are separate elements and never overlap it. */
 .page-wrap .report-table thead th,.page-wrap .boq-table thead th{top:0}
+/* Nested / non-scrollable tables: the thead must NOT be sticky. The IPC
+   sub-measurement table lives inside an expanded row of the outer IPC
+   table (inside .table-wrap), and the print measurement tables in
+   EstimateSheet sit directly in .print-measure-block with no scroll box.
+   A sticky thead there pins to the outer .table-wrap viewport and floats
+   over the outer table's rows while scrolling — keep it static so it
+   always sits at the very top of its own table. */
+.ipc-sub-table thead th,.print-measure-block .report-table thead th{position:static;top:auto}
 /* Inner-scroll tables (own scroll box): keep thead at the top of their box */
 .xl-wrap .xl-grid thead th,.norms-table-wrap .norms-table thead th,.master-rates .master-rate-table thead th{top:0}
 .pf-budget-compact{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;padding:2px 0 0}

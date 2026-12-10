@@ -168,7 +168,15 @@ export default function RunningBill({
         Number(r.cutLength) || 0,
       ].join("|");
     const seen = new Set(ipcRows.map(sig));
-    return est.filter((r) => !seen.has(sig(r))).length;
+    let count = 0;
+    est.forEach((r) => {
+      const s = sig(r);
+      if (!seen.has(s)) {
+        seen.add(s);
+        count += 1;
+      }
+    });
+    return count;
   };
 
   const handlePullItem = (rowId: string, mode: "add" | "replace") => {
@@ -444,6 +452,17 @@ export default function RunningBill({
                               <span className="ipc-sync-badge print:hidden" title="Sub-measurements pulled from the Estimate Sheet">
                                 <Link2 size={10} /> From Estimate
                               </span>
+                            )}
+                            {!isOpen && newEstimateRowCount(c.item.rowId) > 0 && (
+                              <button
+                                type="button"
+                                className="btn btn-outline ipc-row-pull print:hidden"
+                                onClick={() => handlePullItem(c.item.rowId, "add")}
+                                title="Pull the new Estimate Sheet rows into this IPC item"
+                              >
+                                <Download size={12} /> इस्टिमेटबाट नापी तान्नुहोस्
+                                <span className="ipc-pull-count">+{newEstimateRowCount(c.item.rowId)} new</span>
+                              </button>
                             )}
                           </td>
                           <td>{c.item.unit}</td>

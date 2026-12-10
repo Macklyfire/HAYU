@@ -973,8 +973,11 @@ export const autoCloneMissingIpcRows = (
     if (!Array.isArray(rows) || !rows.length) return;
     const existing = bill.measurements?.[rowId];
     const hasRows = Array.isArray(existing) && existing.length > 0;
+    /* An explicitly-present empty array means the user deliberately
+       cleared this item's IPC rows — never resurrect them on open. */
+    const userCleared = Array.isArray(existing) && existing.length === 0;
     const hasLumpQty = Number(bill.quantities?.[rowId]) > 0;
-    if (hasRows || hasLumpQty) return;
+    if (hasRows || userCleared || hasLumpQty) return;
     const cloned = cloneMeasureRows(rows, makeId);
     if (!cloned.length) return;
     measurements[rowId] = cloned;
