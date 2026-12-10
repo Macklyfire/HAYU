@@ -11,7 +11,7 @@ import NormsManager from "@/components/NormsManager";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import EstimateSheet, { PrintMeasurementSheet, type EstimateItem } from "@/components/EstimateSheet";
 import AbstractOfCost from "@/components/AbstractOfCost";
-import { type MeasureRow, type AocSettings, DEFAULT_AOC, measuredTotal, hasMeasurements, groupAoc, computeAocTotals } from "@/lib/estimate";
+import { type MeasureRow, type AocSettings, DEFAULT_AOC, measuredTotal, hasMeasurements, groupAoc, computeAocTotals, type PastedMeasureRow } from "@/lib/estimate";
 
 type Res = Record<string, number>;
 type Norm = { id: string; sheet: 1 | 2; desc: string; unit: string; resources: Res };
@@ -292,6 +292,7 @@ const App = () => {
  const estimateAddRow=(sheet:1|2,rowId:string,rebar:boolean)=>update(s=>{const row:MeasureRow={id:uid(),description:"",no:1,length:0,breadth:0,height:0,deduction:false,...(rebar?{rebar:true,dia:12,bars:0,cutLength:0}:{})};const measurements={...s.measurements,[rowId]:[...(s.measurements[rowId]||[]),row]};return syncQty({...s,measurements},sheet,rowId,measurements);});
  const estimateDeleteRow=(sheet:1|2,rowId:string,mId:string)=>update(s=>{const measurements={...s.measurements,[rowId]:(s.measurements[rowId]||[]).filter(m=>m.id!==mId)};return syncQty({...s,measurements},sheet,rowId,measurements);});
  const estimateToggleRebar=(sheet:1|2,rowId:string,mId:string,on:boolean)=>update(s=>{const measurements={...s.measurements,[rowId]:(s.measurements[rowId]||[]).map(m=>m.id===mId?{...m,rebar:on,dia:m.dia||12,bars:m.bars||0,cutLength:m.cutLength||0}:m)};return syncQty({...s,measurements},sheet,rowId,measurements);});
+ const estimatePasteRows=(sheet:1|2,rowId:string,pasted:PastedMeasureRow[])=>update(s=>{const fresh:PastedMeasureRow[] = pasted;const newRows:MeasureRow[]=fresh.map(p=>({id:uid(),description:p.description,no:p.no||1,length:p.length,breadth:p.breadth,height:p.height,remarks:p.remarks,deduction:p.deduction}));const measurements={...s.measurements,[rowId]:[...(s.measurements[rowId]||[]),...newRows]};return syncQty({...s,measurements},sheet,rowId,measurements);});
  const estimateItems:EstimateItem[]=[...data.rows.building.map(r=>({rowId:r.id,sheet:1 as const,normId:r.normId,normDesc:normById(r.normId)?.desc||"",unit:normById(r.normId)?.unit||"",quantity:r.quantity,measurements:data.measurements[r.id]||[]})),...data.rows.road.map(r=>({rowId:r.id,sheet:2 as const,normId:r.normId,normDesc:normById(r.normId)?.desc||"",unit:normById(r.normId)?.unit||"",quantity:r.quantity,measurements:data.measurements[r.id]||[]}))];
  const flat=[...data.rows.building.map(r=>({...r,sheet:1 as const})),...data.rows.road.map(r=>({...r,sheet:2 as const}))].map(r=>({...r,norm:normById(r.normId)})).filter(r=>r.norm);
  const totals=useMemo(()=>{const m:Record<string,number>={};flat.forEach(r=>Object.entries(r.norm!.resources).forEach(([k,v])=>{const qty=v*r.quantity;if(Number.isFinite(qty)&&qty!==0)m[k]=(m[k]||0)+qty;})); return m;},[data.rows,data.norms,data.custom]);
@@ -327,17 +328,42 @@ const App = () => {
  const exportExcel=()=>{
    const L=(key:string)=>t(key,language);
    const wb=XLSX.utils.book_new();
-   const boqRows:[string,string,string,string,number,number,number][]=flat.map((r,i)=>[String(i+1),t(r.sheet===1?"Building":"Road",language),r.norm!.desc,r.norm!.unit,r.quantity,unitCost(r.norm!),r.quantity*unitCost(r.norm!)]);
-   const boq=XLSX.utils.aoa_to_sheet([[data.project.officeName?data.project.officeName.toUpperCase()+" — DETAILED COST ESTIMATE & RESOURCE REPORT":"DETAILED COST ESTIMATE & RESOURCE REPORT"],[L("Project"),data.project.name],[L("Location"),data.project.location],[L("Fiscal Year"),data.project.year],[L("Prepared By"),data.project.prepared],[L("Date"),new Date().toLocaleDateString("en-GB")],[],[L("Itemized BOQ")],[L("S.N."),L("Category"),L("Norms No. & Work Description"),L("Unit"),L("Quantity"),L("Unit Rate (NRs.)"),L("Total Amount (NRs.)")],...boqRows,[],[L("Direct cost"),subTotal],[L("T&P"),tp],[L("Contractor overhead"),overhead],[L("Total Local Material Cost (VAT-Exempt)"),localCost],[L("Total VAT-Applicable Cost"),vatableCost],[L("VAT Mode"),data.vatMode==="full"?"Full Contract VAT (ठेक्का बिल अनुसार - कुल जम्मा रकममा १३%)":"Selective VAT (आइटम अनुसार - VAT लाग्ने सामग्रीमा मात्र १३%)"],[L("VAT"),vat],[L("Grand total"),grand],[L("Amount in words"),amountWords(grand,language)]]);
+   /* --- Build the Measurement Sheet first so BOQ quantities can reference its totals with live formulas --- */
+   const MEAS_SHEET="1. Measurement Sheet";
+   const measHeader=[L("S.N."),L("Norms No. & Work Description"),L("Unit"),L("Sub-Description / Location"),L("No."),L("Length (L)"),L("Breadth (B)"),L("Height / Depth (H)"),L("Deduction"),L("Row Qty"),L("Total Measured Qty"),L("Remarks")];
+   const measRows:(string|number)[][]=[];
+   const measTotalCellByRowId:Record<string,string>={};
+   let measRowIdx=6; /* 1-based Excel row of the first data row (header is row 5) */
+   estimateItems.forEach((item,idx)=>{
+     const rows=item.measurements;
+     if(!rows.length){measRows.push([idx+1,item.normDesc,item.unit,"","","","","","","",item.quantity,""]);measTotalCellByRowId[item.rowId]=`K${measRowIdx}`;measRowIdx+=1;return;}
+     const firstRow=measRowIdx;
+     rows.forEach((m,mi)=>{
+       const r=measRowIdx;
+       const isDed=!!m.deduction;
+       const qtyFormula=m.rebar?`IF(OR(E${r}="",F${r}=""),0,E${r}*F${r}*(G${r}^2/162)/1000)`:`IF(AND(E${r}="",F${r}="",G${r}="",H${r}=""),0,E${r}*IF(F${r}="",1,F${r})*IF(G${r}="",1,G${r})*IF(H${r}="",1,H${r}))`;
+       const signedQty=isDed?`-${qtyFormula}`:qtyFormula;
+       measRows.push([mi===0?idx+1:"",mi===0?item.normDesc:"",mi===0?item.unit:"",m.description+(m.rebar?` (Ø${m.dia||12}mm × ${m.bars||0} bars × ${m.cutLength||0} m)`:""),m.rebar?"":m.no,m.rebar?"":m.length,m.rebar?"":m.breadth,m.rebar?"":m.height,isDed?"Yes":"",{f:signedQty} as unknown as number,mi===rows.length-1?{f:`SUM(J${firstRow}:J${r})`} as unknown as number:"",m.remarks||""]);
+       measRowIdx+=1;
+     });
+     measTotalCellByRowId[item.rowId]=`K${measRowIdx-1}`;
+   });
+   const meas=XLSX.utils.aoa_to_sheet([[data.project.officeName?data.project.officeName.toUpperCase()+" — DETAILED MEASUREMENT SHEET (नापी खाता)":"DETAILED MEASUREMENT SHEET (नापी खाता)"],[L("Project"),data.project.name],[L("Location"),data.project.location],[L("Fiscal Year"),data.project.year],[],measHeader,...measRows]);
+   meas["!cols"]=[{wch:6},{wch:52},{wch:10},{wch:36},{wch:8},{wch:12},{wch:12},{wch:16},{wch:11},{wch:14},{wch:18},{wch:24}];
+   XLSX.utils.book_append_sheet(wb,meas,MEAS_SHEET);
+   /* --- BOQ sheet: Quantity pulls live from the Measurement Sheet total; Amount = Quantity × Rate --- */
+   const boqRows:(string|number)[][]=flat.map((r,i)=>{
+     const totalCell=measTotalCellByRowId[r.id];
+     const qtyCell:unknown=totalCell?{f:`'${MEAS_SHEET}'!${totalCell}`}:r.quantity;
+     const excelRow=i+10; /* header row 9, first data row 10 */
+     return [String(i+1),t(r.sheet===1?"Building":"Road",language),r.norm!.desc,r.norm!.unit,qtyCell as number,unitCost(r.norm!),{f:`E${excelRow}*F${excelRow}`} as unknown as number];
+   });
+   /* Direct-cost total row sits right after the BOQ data (blank separator row first) */
+   const directRow=10+boqRows.length+1;
+   const directCostFormula=`SUM(G10:G${directRow-2})`;
+   const boq=XLSX.utils.aoa_to_sheet([[data.project.officeName?data.project.officeName.toUpperCase()+" — DETAILED COST ESTIMATE & RESOURCE REPORT":"DETAILED COST ESTIMATE & RESOURCE REPORT"],[L("Project"),data.project.name],[L("Location"),data.project.location],[L("Fiscal Year"),data.project.year],[L("Prepared By"),data.project.prepared],[L("Date"),new Date().toLocaleDateString("en-GB")],[],[L("Itemized BOQ")],[L("S.N."),L("Category"),L("Norms No. & Work Description"),L("Unit"),L("Quantity"),L("Unit Rate (NRs.)"),L("Total Amount (NRs.)")],...boqRows,[],[L("Direct cost"),{f:directCostFormula} as unknown as number],[L("T&P"),tp],[L("Contractor overhead"),overhead],[L("Total Local Material Cost (VAT-Exempt)"),localCost],[L("Total VAT-Applicable Cost"),vatableCost],[L("VAT Mode"),data.vatMode==="full"?"Full Contract VAT (ठेक्का बिल अनुसार - कुल जम्मा रकममा १३%)":"Selective VAT (आइटम अनुसार - VAT लाग्ने सामग्रीमा मात्र १३%)"],[L("VAT"),vat],[L("Grand total"),grand],[L("Amount in words"),amountWords(grand,language)]]);
    boq["!cols"]=[{wch:6},{wch:12},{wch:64},{wch:10},{wch:14},{wch:16},{wch:18}];
    XLSX.utils.book_append_sheet(wb,boq,"3. BOQ & Cost Summary");
-   /* Sheet 1: Detailed Measurement Sheet (नापी खाता) */
-   const measHeader=[L("S.N."),L("Norms No. & Work Description"),L("Unit"),L("Sub-Description / Location"),L("No."),L("Length (L)"),L("Breadth (B)"),L("Height / Depth (H)"),L("Deduction"),L("Row Qty"),L("Total Measured Qty")];
-   const measRows:(string|number)[][]=[];
-   estimateItems.forEach((item,idx)=>{const rows=item.measurements;if(!rows.length){measRows.push([idx+1,item.normDesc,item.unit,"","","","","","","",item.quantity]);return;}rows.forEach((m,mi)=>{const abs=m.rebar?(m.bars||0)*(m.cutLength||0)*(((m.dia||0)*(m.dia||0))/162)/1000:(()=>{const L=m.length||0,B=m.breadth||0,H=m.height||0;return (L===0&&B===0&&H===0)?0:(m.no||0)*(L||1)*(B||1)*(H||1);})();measRows.push([mi===0?idx+1:"",mi===0?item.normDesc:"",mi===0?item.unit:"",m.description+(m.rebar?` (Ø${m.dia||12}mm × ${m.bars||0} bars × ${m.cutLength||0} m)`:""),m.rebar?"":m.no,m.rebar?"":m.length,m.rebar?"":m.breadth,m.rebar?"":m.height,m.deduction?"Yes":"",abs,mi===rows.length-1?measuredTotal(rows):""]);});});
-   const meas=XLSX.utils.aoa_to_sheet([[data.project.officeName?data.project.officeName.toUpperCase()+" — DETAILED MEASUREMENT SHEET (नापी खाता)":"DETAILED MEASUREMENT SHEET (नापी खाता)"],[L("Project"),data.project.name],[L("Location"),data.project.location],[L("Fiscal Year"),data.project.year],[],measHeader,...measRows]);
-   meas["!cols"]=[{wch:6},{wch:52},{wch:10},{wch:36},{wch:8},{wch:12},{wch:12},{wch:16},{wch:11},{wch:14},{wch:18}];
-   XLSX.utils.book_append_sheet(wb,meas,"1. Measurement Sheet");
    /* Sheet 2: Abstract of Cost (AOC) */
    const aocRows:(string|number)[][]=aocLines.map(l=>[l.head.no,`${l.head.titleEn} · ${l.head.titleNe}`,l.amount,Number(l.pct.toFixed(2))]);
    const aocSheet=XLSX.utils.aoa_to_sheet([[data.project.officeName?data.project.officeName.toUpperCase()+" — ABSTRACT OF COST (AOC)":"ABSTRACT OF COST (AOC)"],[L("Project"),data.project.name],[L("Location"),data.project.location],[L("Fiscal Year"),data.project.year],[],[L("Sub-Head No."),L("Description of Work Head"),L("Amount (NRs.)"),L("% of Total Cost")],...aocRows,[],[L("Total Civil / Direct Cost (A)"),"",aocTotals.direct],[L("Tools & Plants (T&P - 3% on Labour)"),"",aocTotals.tp],[L("Contractor Overhead & Profit (15%)"),"",aocTotals.overhead],[`Physical Contingency (${fmt(data.aoc.contingencyPct)}%)`,"",aocTotals.contingency],[`Provisional Sum (PS)${data.aoc.provisionalNote?` — ${data.aoc.provisionalNote}`:""}`,"",aocTotals.provisionalSum],[L("Value Added Tax (VAT - 13%)"),"",aocTotals.vat],["GRAND TOTAL COST AS PER AOC (NRs.)","",aocTotals.grand],[L("Amount in words (English)"),amountInWords(aocTotals.grand)],[L("Amount in words (Nepali)"),amountInWordsNe(aocTotals.grand)]]);

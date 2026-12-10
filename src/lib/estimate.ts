@@ -17,6 +17,13 @@ export type MeasureRow = {
   breadth: number;
   height: number;
   deduction: boolean;
+  /** Free-text remarks column (Excel column H in the grid). */
+  remarks?: string;
+  /** Original arithmetic expressions typed into No/L/B/H cells (e.g. "=2*4.5+0.6"). */
+  noExpr?: string;
+  lengthExpr?: string;
+  breadthExpr?: string;
+  heightExpr?: string;
   /** Rebar helper fields — only used when the parent item is Norms 20.9. */
   rebar?: boolean;
   dia?: number;
@@ -72,6 +79,140 @@ export const hasMeasurements = (rows: MeasureRow[] | undefined): boolean =>
 /** Weight in tonnes for one rebar row: (No × Length × (Dia²/162)) / 1000. */
 export const rebarWeight = (dia: number, bars: number, cutLength: number): number =>
   (bars * cutLength * ((dia * dia) / 162)) / 1000;
+
+/* ------------------------------------------------------------------ */
+/* Inline math expressions in No / L / B / H cells                     */
+/* ------------------------------------------------------------------ */
+
+/** True when the raw cell text looks like an arithmetic expression. */
+export const isExpression = (raw: string): boolean => {
+  const s = String(raw ?? "").trim();
+  if (!s) return false;
+  if (s.startsWith("=")) return true;
+  return /[+\-*/×xX^()]/.test(s) && /\d/.test(s);
+};
+
+/**
+ * Safely evaluate a basic arithmetic expression typed into a measurement
+ * cell, e.g. "=2*4.5+0.6", "12.5/2", "(3+1)*2.5". Supports + - * / × x ^ ( )
+ * and unary minus. Returns null when the text is not a valid expression.
+ * No eval() — a tiny recursive-descent parser keeps this XSS-safe.
+ */
+export const evalExpression = (raw: string): number | null => {
+  let s = String(raw ?? "").trim().replace(/,/g, "");
+  if (!s) return null;
+  if (s.startsWith("=")) s = s.slice(1).trim();
+  if (!s) return null;
+  s = s.replace(/×/g, "*").replace(/[xX](?=\d)/g, "*").replace(/\^/g, "**");
+  // Reject anything that is not digits, operators, parens or dots.
+  if (!/^[0-9+\-*/().\s]+$/.test(s)) return null;
+  let pos = 0;
+  const peek = () => s[pos];
+  const parseExpr = (): number => {
+    let v = parseTerm();
+    while (peek() === "+" || peek() === "-") {
+      const op = s[pos++];
+      const rhs = parseTerm();
+      v = op === "+" ? v + rhs : v - rhs;
+    }
+    return v;
+  };
+  const parseTerm = (): number => {
+    let v = parseFactor();
+    while (peek() === "*" || peek() === "/") {
+      const op = s[pos++];
+      const rhs = parseFactor();
+      v = op === "*" ? v * rhs : v / rhs;
+    }
+    return v;
+  };
+  const parseFactor = (): number => {
+    if (peek() === "-") { pos++; return -parseFactor(); }
+    if (peek() === "+") { pos++; return parseFactor(); }
+    if (peek() === "(") {
+      pos++;
+      const v = parseExpr();
+      if (peek() === ")") pos++;
+      return v;
+    }
+    const start = pos;
+    while (pos < s.length && /[0-9.]/.test(s[pos])) pos++;
+    if (start === pos) throw new Error("bad token");
+    return Number(s.slice(start, pos));
+  };
+  try {
+    const v = parseExpr();
+    if (pos < s.length && s.slice(pos).trim() !== "") return null;
+    return Number.isFinite(v) ? v : null;
+  } catch {
+    return null;
+  }
+};
+
+/** Parse a pasted/typed cell value: plain number or arithmetic expression. */
+export const parseCellNumber = (raw: string): number => {
+  const s = String(raw ?? "").trim();
+  if (!s) return 0;
+  const plain = Number(s.replace(/,/g, ""));
+  if (Number.isFinite(plain)) return plain;
+  const ev = evalExpression(s);
+  return ev !== null ? ev : 0;
+};
+
+/** Display value for a numeric cell: trims trailing zeros, max 4 decimals. */
+export const formatCellValue = (n: number): string => {
+  if (!Number.isFinite(n)) return "0";
+  const r = Math.round(n * 10000) / 10000;
+  return String(r);
+};
+
+/* ------------------------------------------------------------------ */
+/* Direct Excel / Google Sheets copy-paste (Ctrl+V)                    */
+/* ------------------------------------------------------------------ */
+
+export type PastedMeasureRow = {
+  description: string;
+  no: number;
+  length: number;
+  breadth: number;
+  height: number;
+  remarks: string;
+  deduction: boolean;
+};
+
+/**
+ * Parse tab-separated text copied from Excel / Google Sheets.
+ * Expected columns: Description | No | L | B | H | Remarks (Remarks optional).
+ * Also tolerates comma-separated values and header rows.
+ */
+export const parsePastedMeasurements = (text: string): PastedMeasureRow[] => {
+  const lines = String(text ?? "").split(/\r?\n/).filter((l) => l.trim() !== "");
+  const out: PastedMeasureRow[] = [];
+  for (const line of lines) {
+    const cells = line.includes("\t") ? line.split("\t") : line.split(/[,;]/);
+    const trimmed = cells.map((c) => String(c ?? "").trim());
+    // Skip a header row copied from Excel.
+    const joined = trimmed.join(" ").toLowerCase();
+    if (/description|sub-description|location/.test(joined) && /length|breadth|height/.test(joined)) continue;
+    const [desc = "", noRaw = "", lRaw = "", bRaw = "", hRaw = "", remarksRaw = ""] = trimmed;
+    const no = parseCellNumber(noRaw);
+    const length = parseCellNumber(lRaw);
+    const breadth = parseCellNumber(bRaw);
+    const height = parseCellNumber(hRaw);
+    const deduction = /deduct|less/i.test(desc) || /deduct/i.test(remarksRaw);
+    if (!desc && no === 0 && length === 0 && breadth === 0 && height === 0) continue;
+    out.push({
+      description: desc,
+      no: no || 1,
+      length,
+      breadth,
+      height,
+      remarks: remarksRaw,
+      deduction,
+    });
+  }
+  return out;
+};
 
 /* ------------------------------------------------------------------ */
 /* Abstract of Cost — work-head grouping                               */

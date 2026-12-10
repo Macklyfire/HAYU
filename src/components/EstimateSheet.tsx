@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Plus, Trash2, ChevronDown, ChevronRight, Ruler, Link2, Search } from "lucide-react";
+import { useRef, useState } from "react";
+import { Plus, Trash2, ChevronDown, ChevronRight, Ruler, Link2, Search, ClipboardPaste, Keyboard } from "lucide-react";
 import {
   type MeasureRow,
   REBAR_DIAS,
@@ -9,6 +9,12 @@ import {
   measuredTotal,
   hasMeasurements,
   rebarWeight,
+  isExpression,
+  evalExpression,
+  parseCellNumber,
+  formatCellValue,
+  parsePastedMeasurements,
+  type PastedMeasureRow,
 } from "@/lib/estimate";
 import { formatNum, type Precision } from "@/lib/format";
 
@@ -35,8 +41,13 @@ type Props = {
   onAddRow: (sheet: 1 | 2, rowId: string, rebar: boolean) => void;
   onDeleteRow: (sheet: 1 | 2, rowId: string, mId: string) => void;
   onToggleRebar: (sheet: 1 | 2, rowId: string, mId: string, on: boolean) => void;
+  onPasteRows?: (sheet: 1 | 2, rowId: string, rows: PastedMeasureRow[]) => void;
   onGoBoq: (sheet: 1 | 2) => void;
 };
+
+/** Grid columns in keyboard-navigation order. */
+const GRID_COLS = ["desc", "no", "length", "breadth", "height", "remarks"] as const;
+type GridCol = (typeof GRID_COLS)[number];
 
 const num = (v: string): number => {
   const n = Number(String(v).replace(/,/g, ""));
@@ -54,25 +65,152 @@ export default function EstimateSheet({
   onAddRow,
   onDeleteRow,
   onToggleRebar,
+  onPasteRows,
   onGoBoq,
 }: Props) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [pickSheet, setPickSheet] = useState<1 | 2>(1);
   const [pickNorm, setPickNorm] = useState("");
+  /** Cell currently being edited (shows the raw expression instead of the result). */
+  const [editing, setEditing] = useState<string | null>(null);
+  /** Raw text being typed in the active numeric cell (kept local so typing "=2*4.5+0.6" stays smooth). */
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  /** Last pasted block info, shown as a small toast inside the panel. */
+  const [pasteMsg, setPasteMsg] = useState("");
+  const gridRef = useRef<HTMLDivElement>(null);
+
   const fmt = (n: number) => formatNum(n, precision);
   const toggle = (id: string) => setOpen((o) => ({ ...o, [id]: !(o[id] ?? true) }));
-
   const sheetNorms = norms.filter((n) => n.sheet === pickSheet);
 
+  const cellKey = (rowId: string, mId: string, col: GridCol) => `${rowId}:${mId}:${col}`;
+
+  /** Focus the input at (rowId, mId, col) — used by Enter/Tab/Arrow navigation. */
+  const focusCell = (rowId: string, mId: string, col: GridCol) => {
+    const el = gridRef.current?.querySelector<HTMLInputElement>(`[data-cell="${CSS.escape(cellKey(rowId, mId, col))}"]`);
+    if (el) {
+      el.focus();
+      el.select();
+    }
+  };
+
+  /**
+   * Excel-style keyboard navigation inside the grid:
+   * Enter → cell below · Tab / Shift+Tab → right / left · ↑ ↓ ← → move between cells.
+   */
+  const handleGridKeyDown = (e: React.KeyboardEvent, item: EstimateItem, rowIdx: number, col: GridCol) => {
+    const rows = item.measurements;
+    const colIdx = GRID_COLS.indexOf(col);
+    const move = (r: number, c: number) => {
+      const targetRow = rows[Math.min(Math.max(r, 0), rows.length - 1)];
+      const targetCol = GRID_COLS[Math.min(Math.max(c, 0), GRID_COLS.length - 1)];
+      if (targetRow) focusCell(item.rowId, targetRow.id, targetCol);
+    };
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (rowIdx < rows.length - 1) move(rowIdx + 1, colIdx);
+      else {
+        // At the last row, Enter creates a fresh row below (like Excel).
+        onAddRow(item.sheet, item.rowId, false);
+        window.setTimeout(() => {
+          const fresh = gridRef.current?.querySelectorAll<HTMLInputElement>(`[data-rowid="${CSS.escape(item.rowId)}"]`);
+          const last = fresh?.[fresh.length - 1];
+          last?.focus();
+          last?.select();
+        }, 60);
+      }
+    } else if (e.key === "Tab") {
+      e.preventDefault();
+      const dir = e.shiftKey ? -1 : 1;
+      let r = rowIdx;
+      let c = colIdx + dir;
+      if (c > GRID_COLS.length - 1) { c = 0; r += 1; }
+      if (c < 0) { c = GRID_COLS.length - 1; r -= 1; }
+      if (r >= 0 && r < rows.length) move(r, c);
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      move(rowIdx + 1, colIdx);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      move(rowIdx - 1, colIdx);
+    } else if (e.key === "ArrowRight" && (e.target as HTMLInputElement).selectionStart === (e.target as HTMLInputElement).value.length) {
+      move(rowIdx, colIdx + 1);
+    } else if (e.key === "ArrowLeft" && (e.target as HTMLInputElement).selectionStart === 0) {
+      move(rowIdx, colIdx - 1);
+    }
+  };
+
+  /** Ctrl+V: paste tab-separated rows copied from Excel / Google Sheets. */
+  const handlePaste = (e: React.ClipboardEvent, item: EstimateItem) => {
+    const text = e.clipboardData?.getData("text") || "";
+    if (!text.includes("\t") && !text.includes("\n")) return;
+    const parsed = parsePastedMeasurements(text);
+    if (!parsed.length || !onPasteRows) return;
+    e.preventDefault();
+    onPasteRows(item.sheet, item.rowId, parsed);
+    setPasteMsg(`Pasted ${parsed.length} row${parsed.length > 1 ? "s" : ""} from Excel into “${item.normDesc.slice(0, 48)}…” — Excel बाट ${parsed.length} लाइन टाँसियो`);
+    window.setTimeout(() => setPasteMsg(""), 3200);
+  };
+
+  /** Commit a numeric cell: evaluate expressions like =2*4.5+0.6, keep the raw text for hover/edit. */
+  const commitNumeric = (item: EstimateItem, r: MeasureRow, field: "no" | "length" | "breadth" | "height", raw: string) => {
+    const exprKey = `${field}Expr` as const;
+    const trimmed = raw.trim();
+    if (isExpression(trimmed)) {
+      const ev = evalExpression(trimmed);
+      if (ev !== null) {
+        onUpdateRow(item.sheet, item.rowId, r.id, { [field]: ev, [exprKey]: trimmed } as Partial<MeasureRow>);
+        return;
+      }
+    }
+    onUpdateRow(item.sheet, item.rowId, r.id, { [field]: parseCellNumber(trimmed), [exprKey]: undefined } as Partial<MeasureRow>);
+  };
+
+  const numericCell = (item: EstimateItem, r: MeasureRow, rowIdx: number, field: "no" | "length" | "breadth" | "height", col: GridCol) => {
+    const expr = r[`${field}Expr` as const];
+    const key = cellKey(item.rowId, r.id, col);
+    const isEditing = editing === key;
+    // While editing, show the local draft (or the stored expression); otherwise show the evaluated result.
+    const value = isEditing ? (draft[key] ?? (expr || formatCellValue(r[field] || 0))) : formatCellValue(r[field] || 0);
+    return (
+      <input
+        className="measure-input measure-num xl-cell"
+        data-cell={key}
+        data-rowid={item.rowId}
+        value={value}
+        title={expr ? `${expr} = ${formatCellValue(r[field] || 0)}` : "Type a number or expression, e.g. =2*4.5+0.6"}
+        disabled={r.rebar}
+        onFocus={() => { setEditing(key); setDraft((d) => ({ ...d, [key]: expr || formatCellValue(r[field] || 0) })); }}
+        onBlur={(e) => {
+          setEditing(null);
+          setDraft((d) => { const next = { ...d }; delete next[key]; return next; });
+          commitNumeric(item, r, field, e.target.value);
+        }}
+        onChange={(e) => {
+          // Keep raw text local for smooth typing; live-evaluate so Row Qty updates instantly.
+          const raw = e.target.value;
+          setDraft((d) => ({ ...d, [key]: raw }));
+          if (isExpression(raw)) {
+            const ev = evalExpression(raw);
+            if (ev !== null) onUpdateRow(item.sheet, item.rowId, r.id, { [field]: ev, [`${field}Expr`]: raw.trim() } as Partial<MeasureRow>);
+          } else {
+            onUpdateRow(item.sheet, item.rowId, r.id, { [field]: parseCellNumber(raw), [`${field}Expr`]: undefined } as Partial<MeasureRow>);
+          }
+        }}
+        onKeyDown={(e) => handleGridKeyDown(e, item, rowIdx, col)}
+      />
+    );
+  };
+
   return (
-    <div className="sheet-panel estimate-panel">
+    <div className="sheet-panel estimate-panel" ref={gridRef}>
       <div className="panel-heading">
         <div>
           <div className="section-eyebrow">०. नापी खाता · DETAILED MEASUREMENT SHEET</div>
           <h2>Estimate / Measurement Sheet (नापी खाता)</h2>
           <p>
-            Enter No × L × B × H measurements for each BOQ item — totals automatically sync to the BOQ quantity.
-            नापी खातामा परिमाण राख्नुहोस्, BOQ मा स्वतः जान्छ।
+            Excel-style grid — type No × L × B × H, use <b>Enter / Tab / Arrow keys</b> to move, type expressions like{" "}
+            <code>=2*4.5+0.6</code>, or press <b>Ctrl+V</b> to paste rows straight from Excel. Totals sync to the BOQ quantity.
           </p>
         </div>
         <div className="heading-actions print:hidden">
@@ -81,6 +219,13 @@ export default function EstimateSheet({
           </button>
         </div>
       </div>
+
+      <div className="xl-hints print:hidden">
+        <span><Keyboard size={13} /> Enter ↓ · Tab → · Shift+Tab ← · ↑ ↓ arrows move between cells</span>
+        <span><ClipboardPaste size={13} /> Ctrl+V paste from Excel (Description | No | L | B | H)</span>
+        <span>Expressions: <code>=2*4.5+0.6</code> → <b>9.6</b> · hover a cell to see its formula</span>
+      </div>
+      {pasteMsg && <div className="xl-paste-toast print:hidden">{pasteMsg}</div>}
 
       {/* Pick any norm directly here to create a BOQ item */}
       <div className="estimate-add print:hidden">
@@ -126,7 +271,7 @@ export default function EstimateSheet({
         const linked = hasMeasurements(item.measurements);
         const rebarItem = isRebarNorm(item.normDesc);
         return (
-          <div className="estimate-block" key={item.rowId}>
+          <div className="estimate-block xl-block" key={item.rowId} onPaste={(e) => handlePaste(e, item)}>
             <div className="estimate-block-head">
               <button type="button" className="icon-btn estimate-toggle print:hidden" onClick={() => toggle(item.rowId)} title={isOpen ? "Collapse" : "Expand"}>
                 {isOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
@@ -158,32 +303,38 @@ export default function EstimateSheet({
             </div>
 
             {isOpen && (
-              <div className="estimate-rows-wrap">
-                <table className="report-table estimate-table">
+              <div className="estimate-rows-wrap xl-wrap">
+                <table className="report-table estimate-table xl-grid">
                   <thead>
                     <tr>
-                      <th>Sub-Description / Location</th>
+                      <th className="xl-sn">S.N.</th>
+                      <th>Description of Work</th>
                       <th className="num">No.</th>
                       <th className="num">Length (L)</th>
                       <th className="num">Breadth (B)</th>
-                      <th className="num">Height / Depth (H)</th>
-                      <th className="num">Row Qty</th>
+                      <th className="num">Height/Depth (H)</th>
+                      <th className="num">Quantity</th>
+                      <th>Remarks</th>
                       <th className="print:hidden">Deduction</th>
                       <th className="print:hidden">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {item.measurements.map((r) => {
+                    {item.measurements.map((r, rowIdx) => {
                       const q = rowQty(r);
                       const abs = rowQtyAbs(r);
                       return (
                         <tr key={r.id} className={r.deduction ? "row-deduction" : ""}>
+                          <td className="xl-sn-cell">{rowIdx + 1}</td>
                           <td>
                             <input
-                              className="measure-input measure-desc"
+                              className="measure-input measure-desc xl-cell"
+                              data-cell={cellKey(item.rowId, r.id, "desc")}
+                              data-rowid={item.rowId}
                               value={r.description}
                               placeholder={r.rebar ? "e.g. Column C1–C4 bars" : "e.g. Grid A-1 to A-4 Footing"}
                               onChange={(e) => onUpdateRow(item.sheet, item.rowId, r.id, { description: e.target.value })}
+                              onKeyDown={(e) => handleGridKeyDown(e, item, rowIdx, "desc")}
                             />
                             {rebarItem && (
                               <label className="rebar-toggle print:hidden">
@@ -217,21 +368,24 @@ export default function EstimateSheet({
                               </div>
                             )}
                           </td>
-                          <td className="num">
-                            <input className="measure-input measure-num" type="number" min="0" step="any" value={r.no} disabled={r.rebar} onChange={(e) => onUpdateRow(item.sheet, item.rowId, r.id, { no: num(e.target.value) })} />
-                          </td>
-                          <td className="num">
-                            <input className="measure-input measure-num" type="number" min="0" step="any" value={r.length} disabled={r.rebar} onChange={(e) => onUpdateRow(item.sheet, item.rowId, r.id, { length: num(e.target.value) })} />
-                          </td>
-                          <td className="num">
-                            <input className="measure-input measure-num" type="number" min="0" step="any" value={r.breadth} disabled={r.rebar} onChange={(e) => onUpdateRow(item.sheet, item.rowId, r.id, { breadth: num(e.target.value) })} />
-                          </td>
-                          <td className="num">
-                            <input className="measure-input measure-num" type="number" min="0" step="any" value={r.height} disabled={r.rebar} onChange={(e) => onUpdateRow(item.sheet, item.rowId, r.id, { height: num(e.target.value) })} />
-                          </td>
-                          <td className="num strong">
+                          <td className="num">{numericCell(item, r, rowIdx, "no", "no")}</td>
+                          <td className="num">{numericCell(item, r, rowIdx, "length", "length")}</td>
+                          <td className="num">{numericCell(item, r, rowIdx, "breadth", "breadth")}</td>
+                          <td className="num">{numericCell(item, r, rowIdx, "height", "height")}</td>
+                          <td className="num strong xl-qty">
                             {r.deduction ? "−" : ""}{fmt(abs)}
                             {r.rebar && <small className="rebar-tonne"> Tonne</small>}
+                          </td>
+                          <td>
+                            <input
+                              className="measure-input xl-cell xl-remarks"
+                              data-cell={cellKey(item.rowId, r.id, "remarks")}
+                              data-rowid={item.rowId}
+                              value={r.remarks || ""}
+                              placeholder="Remarks…"
+                              onChange={(e) => onUpdateRow(item.sheet, item.rowId, r.id, { remarks: e.target.value })}
+                              onKeyDown={(e) => handleGridKeyDown(e, item, rowIdx, "remarks")}
+                            />
                           </td>
                           <td className="print:hidden">
                             <input
@@ -251,17 +405,17 @@ export default function EstimateSheet({
                     })}
                     {!item.measurements.length && (
                       <tr>
-                        <td colSpan={8} className="muted-cell">
-                          No measurements yet — quantity is entered manually in the BOQ tab. Add a measurement row to link it.
+                        <td colSpan={10} className="muted-cell">
+                          No measurements yet — quantity is entered manually in the BOQ tab. Add a measurement row, or paste rows from Excel with Ctrl+V.
                         </td>
                       </tr>
                     )}
                   </tbody>
                   <tfoot>
                     <tr>
-                      <td colSpan={5}>Total Measured Qty → BOQ Quantity ({item.unit})</td>
+                      <td colSpan={6}>Total Measured Qty → BOQ Quantity ({item.unit})</td>
                       <td className="num strong">{fmt(total)}</td>
-                      <td className="print:hidden" colSpan={2}>
+                      <td colSpan={3} className="print:hidden">
                         {linked ? <span className="linked-badge"><Link2 size={11} /> Synced to BOQ</span> : <span className="muted-cell">Manual in BOQ</span>}
                       </td>
                     </tr>
@@ -326,6 +480,7 @@ export function PrintMeasurementSheet({
                 <th className="num">B</th>
                 <th className="num">H</th>
                 <th className="num">Row Qty</th>
+                <th>Remarks</th>
               </tr>
             </thead>
             <tbody>
@@ -341,12 +496,13 @@ export function PrintMeasurementSheet({
                   <td className="num">{r.rebar ? "—" : fmt(r.breadth)}</td>
                   <td className="num">{r.rebar ? "—" : fmt(r.height)}</td>
                   <td className="num">{r.deduction ? "−" : ""}{fmt(rowQtyAbs(r))}{r.rebar ? " T" : ""}</td>
+                  <td>{r.remarks || "—"}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot>
               <tr>
-                <td colSpan={5}>Total Measured Qty</td>
+                <td colSpan={6}>Total Measured Qty</td>
                 <td className="num strong">{fmt(measuredTotal(item.measurements))} {item.unit}</td>
               </tr>
             </tfoot>
