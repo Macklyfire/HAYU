@@ -1,0 +1,291 @@
+import { FileSpreadsheet, Users } from "lucide-react";
+import {
+  type AocSettings,
+  type AocTotals,
+  type ExecutionMode,
+  EXECUTION_MODE_LABELS,
+  clampPublicContributionPct,
+} from "@/lib/estimate";
+import { formatNum, formatMoney, type Precision } from "@/lib/format";
+import { EstimateSignatureBlock, WorkflowStamp } from "@/components/SignatureBlocks";
+import OfficialLetterhead from "@/components/OfficialLetterhead";
+import type { StaffDirectory, WorkflowState } from "@/lib/auth";
+import type { LetterheadSettings } from "@/lib/letterhead";
+import type { Language } from "@/lib/translations";
+
+export type CostEstimateItem = {
+  rowId: string;
+  desc: string;
+  unit: string;
+  qty: number;
+  /** Departmental estimate rate (NRs.). */
+  rate: number;
+  /** Contractor quoted rate (NRs.) — contract mode only. */
+  quotedRate?: number;
+  amount: number;
+};
+
+type Props = {
+  items: CostEstimateItem[];
+  totals: AocTotals;
+  aoc: AocSettings;
+  onChange: (patch: Partial<AocSettings>) => void;
+  vatMode: "selective" | "full";
+  amountWordsEn: string;
+  amountWordsNe: string;
+  precision: Precision;
+  executionMode: ExecutionMode;
+  /** Allocated budget (NRs.) for the funding breakdown. */
+  allocatedBudget: number;
+  language: Language;
+  staffDirectory?: StaffDirectory;
+  workflow?: WorkflowState;
+  signatures?: {
+    prepared: { name: string; designation: string; date: string };
+    checked: { name: string; designation: string; date: string };
+    approved: { name: string; designation: string; date: string };
+  };
+  letterhead?: LetterheadSettings | null;
+};
+
+const num = (v: string): number => {
+  const n = Number(String(v).replace(/,/g, ""));
+  return Number.isFinite(n) ? n : 0;
+};
+
+/**
+ * Tab 4 — लागत अनुमान (Cost Estimate & AOC):
+ * itemized cost-estimate table (with Contract Quoted Rate column in ठेक्का
+ * mode) + the official "Summary of Cost" box (bottom-right) including the
+ * funding breakdown with a % column.
+ */
+export default function CostEstimatePanel({
+  items,
+  totals,
+  aoc,
+  onChange,
+  vatMode,
+  amountWordsEn,
+  amountWordsNe,
+  precision,
+  executionMode,
+  allocatedBudget,
+  language,
+  staffDirectory,
+  workflow,
+  signatures,
+  letterhead,
+}: Props) {
+  const ne = language === "ne";
+  const L = (neText: string, enText: string) => (ne ? neText : enText);
+  const money = (n: number) => formatMoney(n, precision);
+  const pctOf = (n: number) => (totals.grand > 0 ? `${formatNum((n / totals.grand) * 100, 2)}%` : "—");
+  const isContract = executionMode === "contract";
+
+  /* Funding breakdown (with % column):
+     Allocated Budget → Less: Contingencies → Net Rural Municipality Grant →
+     Public Participation / UCP (= Total Cost − Net Grant). */
+  const contingencyAmt = totals.contingency;
+  const netGrant = Math.max(0, allocatedBudget - contingencyAmt);
+  const ucpAmt = Math.max(0, totals.grand - netGrant);
+  const ucpPct = totals.grand > 0 ? (ucpAmt / totals.grand) * 100 : 0;
+
+  return (
+    <div className="suite-panel print-area" data-print-area="aoc">
+      <OfficialLetterhead letterhead={letterhead} />
+      <div className="panel-heading">
+        <div>
+          <div className="section-eyebrow">{L("४. लागत अनुमान", "4. Cost Estimate & AOC")}</div>
+          <h2>{L("लागत अनुमान (Cost Estimate & AOC)", "Cost Estimate & Abstract of Cost")}</h2>
+          <p>
+            {L(
+              "आइटम अनुसार लागत अनुमान तालिका र आधिकारिक लागत सारांश (Summary of Cost)।",
+              "Itemized cost estimate table and the official Summary of Cost.",
+            )}
+          </p>
+        </div>
+        <WorkflowStamp workflow={workflow} />
+      </div>
+
+      {/* Itemized Cost Estimate Table */}
+      <div className="report-section print-section">
+        <div className="report-title">
+          <div>
+            <span className="report-letter print:hidden">
+              <FileSpreadsheet size={14} />
+            </span>
+            <div>
+              <h3>{L("आइटम अनुसार लागत अनुमान", "Itemized Cost Estimate")}</h3>
+            </div>
+          </div>
+          <span className="row-count print:hidden">{items.length} items</span>
+        </div>
+        <div className="table-wrap">
+          <table className="report-table">
+            <thead>
+              <tr>
+                <th>{L("क्र.सं.", "S.N.")}</th>
+                <th>{L("विवरण", "Description")}</th>
+                <th>{L("एकाइ", "Unit")}</th>
+                <th className="num">{L("परिमाण", "Quantity")}</th>
+                <th className="num">{L("दर (रु.)", "Rate (NRs.)")}</th>
+                {isContract && <th className="num">{L("सम्झौता दर (रु.)", "Contract Quoted Rate (NRs.)")}</th>}
+                <th className="num">{L("जम्मा (रु.)", "Total (NRs.)")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((it, i) => (
+                <tr key={it.rowId}>
+                  <td>{i + 1}</td>
+                  <td>{it.desc}</td>
+                  <td>{it.unit}</td>
+                  <td className="num">{formatNum(it.qty, precision)}</td>
+                  <td className="num">{money(it.rate)}</td>
+                  {isContract && <td className="num">{money(it.quotedRate ?? it.rate)}</td>}
+                  <td className="num strong">{money(it.amount)}</td>
+                </tr>
+              ))}
+              {!items.length && (
+                <tr>
+                  <td colSpan={isContract ? 7 : 6} className="muted-cell">
+                    {L("BOQ आइटमहरू थप्नुहोस् — लागत अनुमान यहाँ देखिनेछ।", "Add BOQ items — the cost estimate will appear here.")}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colSpan={isContract ? 6 : 5}>{L("प्रत्यक्ष लागत जम्मा (Sub-Total)", "Total Direct Estimate Cost (Sub-Total)")}</td>
+                <td className="num strong">{money(totals.direct)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      {/* Official Summary of Cost — bottom right */}
+      <div className="gov-summary-wrap">
+        <div className="gov-summary-box">
+          <h3 className="gov-summary-title">{L("लागत सारांश (Summary of Cost)", "Summary of Cost")}</h3>
+
+          <div className="aoc-line aoc-total-line">
+            <span>{L("कुल प्रत्यक्ष लागत अनुमान (Sub-Total)", "Total Direct Estimate Cost (Sub-Total)")}</span>
+            <b>NRs. {money(totals.direct)}</b>
+            <span className="gov-summary-pct">{pctOf(totals.direct)}</span>
+          </div>
+          <div className="aoc-line">
+            <span>
+              {L("कन्टिन्जेन्सी", "Contingencies")} (
+              <input
+                className="aoc-inline-input print:hidden"
+                type="number"
+                min="0"
+                step="any"
+                value={aoc.contingencyPct}
+                onChange={(e) => onChange({ contingencyPct: num(e.target.value) })}
+                aria-label={L("कन्टिन्जेन्सी प्रतिशत", "Contingency percent")}
+              />
+              <span className="aoc-inline-print">{formatNum(aoc.contingencyPct, 2)}%</span>)
+            </span>
+            <b>NRs. {money(totals.contingency)}</b>
+            <span className="gov-summary-pct">{pctOf(totals.contingency)}</span>
+          </div>
+          <div className="aoc-line">
+            <span>
+              {L("निर्माण व्यवसायी ओभरहेड", "Contractor Overhead")} (
+              {isContract ? "15%" : L("०% — उपभोक्ता समिति", "0% — User Committee")})
+            </span>
+            <b>NRs. {money(totals.overhead)}</b>
+            <span className="gov-summary-pct">{pctOf(totals.overhead)}</span>
+          </div>
+          <div className="aoc-line">
+            <span>
+              {L("मूल्य अभिवृद्धि कर (VAT)", "VAT")} — 13%{" "}
+              {isContract
+                ? L("(पूर्ण)", "(Full)")
+                : L("(खरिद गरिएका सामग्रीमा मात्र)", "(Selective on purchased materials)")}
+            </span>
+            <b>NRs. {money(totals.vat)}</b>
+            <span className="gov-summary-pct">{pctOf(totals.vat)}</span>
+          </div>
+          <div className="aoc-grand">
+            <span>{L("कुल लागत सारांश (Abstract of Cost)", "Total Project Abstract of Cost")}</span>
+            <b>NRs. {money(totals.grand)}</b>
+            <span className="gov-summary-pct">100.00%</span>
+          </div>
+
+          {/* Funding Breakdown (with % column) */}
+          <h4 className="gov-funding-title">{L("कोष विभाजन (Funding Breakdown)", "Funding Breakdown")}</h4>
+          <div className="aoc-line">
+            <span>{L("विनियोजित बजेट", "Allocated Budget")}</span>
+            <b>NRs. {money(allocatedBudget)}</b>
+            <span className="gov-summary-pct">{pctOf(allocatedBudget)}</span>
+          </div>
+          <div className="aoc-line">
+            <span>
+              {L("घटाउनुहोस्: कन्टिन्जेन्सी", "Less: Contingencies")} ({formatNum(aoc.contingencyPct, 2)}%)
+            </span>
+            <b>NRs. {money(contingencyAmt)}</b>
+            <span className="gov-summary-pct">{pctOf(contingencyAmt)}</span>
+          </div>
+          <div className="aoc-line aoc-total-line">
+            <span>{L("खुद गाउँपालिका अनुदान", "Net Rural Municipality Grant")}</span>
+            <b>NRs. {money(netGrant)}</b>
+            <span className="gov-summary-pct">{pctOf(netGrant)}</span>
+          </div>
+          <div className="aoc-line">
+            <span>
+              <Users size={13} /> {L("जनसहभागिता (UCP)", "Public Participation / UCP")} ({formatNum(ucpPct, 2)}%)
+            </span>
+            <b>NRs. {money(ucpAmt)}</b>
+            <span className="gov-summary-pct">{formatNum(ucpPct, 2)}%</span>
+          </div>
+          <p className="gov-funding-note">
+            {L(
+              "जनसहभागिता = कुल लागत − खुद गाउँपालिका अनुदान।",
+              "Public Participation = Total Cost − Net Rural Municipality Grant.",
+            )}
+          </p>
+
+          {executionMode === "user_committee" && (
+            <div className="aoc-line aoc-mode-line">
+              <span>
+                {L("कार्यान्वयन विधि", "Execution Mode")}: <b>{EXECUTION_MODE_LABELS.user_committee.full}</b>
+                {" · "}
+                {L("जनसहभागिता", "Public Contribution")} (
+                <input
+                  className="aoc-inline-input print:hidden"
+                  type="number"
+                  min="0"
+                  max="30"
+                  step="any"
+                  value={aoc.publicContributionPct}
+                  onChange={(e) => onChange({ publicContributionPct: clampPublicContributionPct(num(e.target.value)) })}
+                  aria-label={L("जनसहभागिता प्रतिशत", "Public contribution percent")}
+                />
+                <span className="aoc-inline-print">{formatNum(aoc.publicContributionPct, 2)}%</span>)
+              </span>
+              <b>NRs. {money(totals.publicContribution)}</b>
+              <span className="gov-summary-pct">{pctOf(totals.publicContribution)}</span>
+            </div>
+          )}
+
+          <div className="aoc-words">
+            <div>
+              <span>{L("शब्दमा रकम (English)", "Amount in words (English)")}</span>
+              <b>{amountWordsEn}</b>
+            </div>
+            <div>
+              <span>{L("शब्दमा रकम (नेपाली)", "Amount in words (Nepali)")}</span>
+              <b>{amountWordsNe}</b>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {staffDirectory && (
+        <EstimateSignatureBlock directory={staffDirectory} workflow={workflow} signatures={signatures} />
+      )}
+    </div>
+  );
+}

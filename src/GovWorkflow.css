@@ -1,0 +1,233 @@
+/* ================================================================== */
+/* Nepal Government / Municipal — 6-Step Sequential Workflow           */
+/* Formal administrative theme: light/executive, tabular numbers,      */
+/* zero decorative clutter. Loaded last so it wins over legacy CSS.    */
+/* ================================================================== */
+
+/* ---------- Sticky Workspace Ribbon ---------- */
+.gov-ribbon {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 8px 16px;
+  background: #ffffff;
+  border-bottom: 1px solid #d8e2dc;
+  box-shadow: 0 1px 0 rgba(16, 79, 73, 0.04);
+  font-variant-numeric: tabular-nums;
+}
+.gov-ribbon-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: #104f49;
+  background: #eaf4f1;
+  border: 1px solid #cfe3dc;
+  border-radius: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.gov-ribbon-back:hover { background: #dcefe8; }
+.gov-ribbon-name { font-weight: 800; color: #203431; font-size: 14px; }
+.gov-ribbon-code { color: #73817c; font-size: 12px; font-weight: 600; }
+.gov-ribbon-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 3px 10px;
+  border: 1px solid transparent;
+}
+.gov-ribbon-badge-uc { background: #e8f5ee; color: #14663f; border-color: #bfe3cf; }
+.gov-ribbon-badge-contract { background: #eef2ff; color: #3730a3; border-color: #c7d2fe; }
+.gov-ribbon-stat { display: inline-flex; align-items: baseline; gap: 6px; font-size: 12px; color: #73817c; }
+.gov-ribbon-stat b { color: #203431; font-size: 13px; }
+.gov-ribbon-stat .gov-ribbon-over { color: #a9443d; }
+.gov-ribbon-stat .gov-ribbon-ok { color: #14663f; }
+.gov-ribbon-spacer { flex: 1 1 auto; }
+
+/* ---------- 6 Sequential Step Tabs ---------- */
+.gov-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 16px 0;
+}
+.gov-step-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border-radius: 10px 10px 0 0;
+  border: 1px solid #d8e2dc;
+  border-bottom: none;
+  background: #f2f6f3;
+  color: #4b5a55;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+.gov-step-tab:hover { background: #eaf4f1; }
+.gov-step-tab.active {
+  background: #ffffff;
+  color: #104f49;
+  border-color: #b9d4c9;
+  box-shadow: inset 0 -2px 0 #176b63;
+}
+.gov-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #176b63;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+.gov-step-tab:not(.active) .gov-step-num { background: #9db8ae; }
+
+/* ---------- Tab 1: Project Detail ---------- */
+.gov-detail { display: grid; gap: 16px; }
+.gov-detail-card {
+  background: #ffffff;
+  border: 1px solid #d8e2dc;
+  border-radius: 12px;
+  padding: 16px;
+}
+.gov-detail-card h3 {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #104f49;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.gov-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.gov-detail-grid .field.wide { grid-column: 1 / -1; }
+.gov-field-hint { color: #73817c; font-size: 12px; }
+.gov-detail-note { margin: 10px 0 0; color: #73817c; font-size: 12px; }
+
+.gov-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+.gov-photo-box {
+  border: 1px dashed #b9d4c9;
+  border-radius: 12px;
+  padding: 10px;
+  background: #fbfdfc;
+  display: grid;
+  gap: 8px;
+}
+.gov-photo-label { font-weight: 700; font-size: 12px; color: #104f49; }
+.gov-photo-empty {
+  display: grid;
+  place-items: center;
+  gap: 6px;
+  min-height: 120px;
+  border-radius: 10px;
+  border: 1px solid #e2e9e5;
+  background: #ffffff;
+  color: #73817c;
+  cursor: pointer;
+  font-weight: 600;
+}
+.gov-photo-empty:hover { border-color: #176b63; color: #176b63; }
+.gov-photo-preview img {
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid #e2e9e5;
+}
+.gov-photo-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.gov-photo-remove { color: #a9443d; }
+.gov-photo-figure { margin: 0; }
+.gov-photo-figure img {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid #d8e2dc;
+}
+.gov-photo-figure figcaption { font-size: 12px; font-weight: 700; color: #4b5a55; margin-top: 6px; }
+
+/* ---------- Sub-tabs (Tab 3 / Tab 5 reuse) ---------- */
+.gov-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+.gov-subtab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid #cfe3dc;
+  background: #f2f6f3;
+  color: #4b5a55;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+.gov-subtab.active { background: #176b63; border-color: #176b63; color: #ffffff; }
+.gov-subtab-hidden { display: none; }
+
+/* ---------- Tab 4: Summary of Cost (bottom-right) ---------- */
+.gov-summary-wrap { display: flex; justify-content: flex-end; margin-top: 16px; }
+.gov-summary-box {
+  width: min(560px, 100%);
+  background: #ffffff;
+  border: 1px solid #b9d4c9;
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.gov-summary-title {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #104f49;
+  border-bottom: 2px solid #176b63;
+  padding-bottom: 8px;
+}
+.gov-summary-box .aoc-line,
+.gov-summary-box .aoc-grand {
+  display: grid;
+  grid-template-columns: 1fr auto 64px;
+  align-items: baseline;
+  gap: 10px;
+}
+.gov-summary-pct { text-align: right; color: #73817c; font-size: 12px; font-weight: 700; }
+.gov-funding-title {
+  margin: 14px 0 8px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #104f49;
+  border-top: 1px dashed #b9d4c9;
+  padding-top: 10px;
+}
+.gov-funding-note { margin: 6px 0 0; font-size: 12px; color: #73817c; }
+
+/* ---------- Print: single-item rate analysis ---------- */
+@media print {
+  .gov-rate-item-hidden { display: none !important; }
+  .gov-ribbon, .gov-steps { display: none !important; }
+  .gov-photo-empty { display: none !important; }
+  .gov-summary-box { border: 1px solid #000; box-shadow: none; }
+}

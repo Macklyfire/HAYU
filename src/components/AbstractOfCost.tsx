@@ -213,6 +213,94 @@ export default function AbstractOfCost({
           <div><span>शब्दमा रकम (नेपाली)</span><b>{amountWordsNe}</b></div>
         </div>
       </div>
+
+      {summaryOfCost && (
+        <div className="aoc-summary-wrap">
+          <div className="summary-of-cost">
+            <div className="summary-of-cost-head">
+              <h4>Summary of Cost (लागत सारांश)</h4>
+              <small>Grant vs Public Participation — अनुदान र जनसहभागिता विभाजन</small>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>विवरण (Particulars)</th>
+                  <th className="num">रकम (NRs.)</th>
+                  <th className="num">%</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Total Direct Estimate Cost (Sub-Total)</td>
+                  <td className="num">{money(summaryOfCost.directSubtotal)}</td>
+                  <td className="num">—</td>
+                </tr>
+                <tr>
+                  <td>
+                    Contingencies (
+                    <input
+                      className="soc-inline-input print:hidden"
+                      type="number"
+                      min="0"
+                      max="20"
+                      step="any"
+                      value={aoc.contingencyPct}
+                      onChange={(e) => onChange({ contingencyPct: num(e.target.value) })}
+                      aria-label="Contingency percent"
+                    />
+                    <span className="aoc-inline-print">{formatNum(summaryOfCost.contingencyPct, 2)}%</span>
+                    )
+                  </td>
+                  <td className="num">{money(summaryOfCost.contingencyAmount)}</td>
+                  <td className="num">—</td>
+                </tr>
+                <tr className="soc-total">
+                  <td>Total Project Abstract of Cost</td>
+                  <td className="num">{money(summaryOfCost.totalProjectCost)}</td>
+                  <td className="num">100.00%</td>
+                </tr>
+                <tr className="soc-section">
+                  <td colSpan={3}>Funding Split Breakdown (कोष विभाजन)</td>
+                </tr>
+                <tr>
+                  <td>Allocated Budget (विनियोजित बजेट)</td>
+                  <td className="num">{money(summaryOfCost.allocatedBudget)}</td>
+                  <td className="num">—</td>
+                </tr>
+                <tr>
+                  <td>Less: Contingencies</td>
+                  <td className="num">({money(summaryOfCost.contingencyAmount)})</td>
+                  <td className="num">—</td>
+                </tr>
+                <tr className="soc-net">
+                  <td>Net Rural Municipality Grant (गाउँपालिका अनुदान)</td>
+                  <td className="num">{money(summaryOfCost.netGrant)}</td>
+                  <td className="num soc-pct">{pct(summaryOfCost.netGrantPct)}</td>
+                </tr>
+                <tr className="soc-public">
+                  <td>Public Participation / UCP (जनसहभागिता व्यहोर्ने रकम)</td>
+                  <td className="num">{money(summaryOfCost.publicParticipation)}</td>
+                  <td className="num soc-pct">{pct(summaryOfCost.publicParticipationPct)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          {(onGenerateMaterialEstimate || onPrintReport) && (
+            <div className="aoc-quick-actions print:hidden">
+              {onGenerateMaterialEstimate && (
+                <button type="button" className="btn btn-primary" onClick={onGenerateMaterialEstimate}>
+                  <Package size={15} /> सामग्री परिमाण निकाल्नुहोस् (Generate Material Estimate)
+                </button>
+              )}
+              {onPrintReport && (
+                <button type="button" className="btn btn-outline" onClick={onPrintReport}>
+                  <Printer size={15} /> सिंगल / फुल प्रिन्ट (Print Report)
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
       {staffDirectory && (
         <EstimateSignatureBlock directory={staffDirectory} workflow={workflow} signatures={signatures} />
       )}

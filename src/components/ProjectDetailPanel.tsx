@@ -1,0 +1,228 @@
+import { useRef } from "react";
+import { Camera, Trash2, ImagePlus } from "lucide-react";
+import type { ProjectDetail } from "@/lib/estimate";
+import { formatMoney, type Precision } from "@/lib/format";
+import { buildWardOptions, normalizeTotalWards } from "@/lib/projects";
+import type { Language } from "@/lib/translations";
+import { resizeImageToDataUrl } from "@/lib/letterhead";
+
+type Props = {
+  detail: ProjectDetail;
+  onChange: (patch: Partial<ProjectDetail>) => void;
+  /** Allocated budget (NRs.) — edited here, stored on the portfolio record. */
+  allocatedBudget: number;
+  onBudgetChange: (v: number) => void;
+  /** Ward location (stored on the portfolio record / project.location). */
+  wardLocation: string;
+  onWardChange: (v: string) => void;
+  totalWards: number;
+  precision: Precision;
+  language: Language;
+  onNotify: (msg: string) => void;
+};
+
+const PHOTO_SLOTS: Array<{ key: "pre" | "mid" | "final"; ne: string; en: string }> = [
+  { key: "pre", ne: "काम सुरु हुनु अघिको फोटो", en: "Pre-Project Photo" },
+  { key: "mid", ne: "काम चलिरहेको फोटो", en: "Mid-Project Photo" },
+  { key: "final", ne: "सम्पन्न पछिको फोटो", en: "Final Photo" },
+];
+
+/**
+ * Tab 1 — योजना विवरण (Project Detail):
+ * budget & funding split, location / committee-contractor / dates,
+ * project scope, and three optional progress-photo upload boxes.
+ * The approval workflow bar itself is rendered by Index.tsx (WorkflowBar).
+ */
+export default function ProjectDetailPanel({
+  detail,
+  onChange,
+  allocatedBudget,
+  onBudgetChange,
+  wardLocation,
+  onWardChange,
+  totalWards,
+  precision,
+  language,
+  onNotify,
+}: Props) {
+  const ne = language === "ne";
+  const L = (neText: string, enText: string) => (ne ? neText : enText);
+  const money = (n: number) => formatMoney(n, precision);
+  const wardOptions = buildWardOptions(normalizeTotalWards(totalWards));
+  const fileRefs = useRef<Record<string, HTMLInputElement | null>>({});
+
+  const handlePhoto = async (slot: "pre" | "mid" | "final", file: File | undefined) => {
+    if (!file) return;
+    try {
+      const dataUrl = await resizeImageToDataUrl(file, 1024);
+      onChange({ photos: { ...detail.photos, [slot]: dataUrl } });
+      onNotify(L("फोटो अपलोड भयो", "Photo uploaded"));
+    } catch {
+      onNotify(L("फोटो पढ्न सकिएन", "Could not read photo"));
+    }
+  };
+
+  return (
+    <div className="gov-detail">
+      {/* ---- Budget & Funding Split ---- */}
+      <section className="gov-detail-card">
+        <h3>{L("बजेट तथा कोष विभाजन", "Budget & Funding Split")}</h3>
+        <div className="gov-detail-grid">
+          <label className="field">
+            <span>{L("कुल विनियोजित बजेट (रु.)", "Total Allocated Budget (NRs.)")}</span>
+            <input
+              type="number"
+              min="0"
+              step="any"
+              value={allocatedBudget || ""}
+              placeholder="0"
+              onChange={(e) => onBudgetChange(Number(String(e.target.value).replace(/,/g, "")) || 0)}
+            />
+            <small className="gov-field-hint">रु. {money(allocatedBudget)}</small>
+          </label>
+          <label className="field">
+            <span>{L("बजेट शीर्षक र खर्च कोड", "Budget Head & Expense Code")}</span>
+            <input
+              value={detail.budgetHead}
+              placeholder="e.g. 31112 — Building Construction"
+              onChange={(e) => onChange({ budgetHead: e.target.value })}
+            />
+          </label>
+        </div>
+        <p className="gov-detail-note">
+          {L(
+            "कन्टिन्जेन्सी प्रतिशत लागत अनुमान (Tab 4) मा सम्पादन गर्नुहोस् — पूर्वनिर्धारित ४%।",
+            "Edit the contingency percentage in Tab 4 (Cost Estimate) — default 4%.",
+          )}
+        </p>
+      </section>
+
+      {/* ---- Location, Committee/Contractor & Dates ---- */}
+      <section className="gov-detail-card">
+        <h3>{L("स्थान, समिति/व्यवसायी र मितिहरू", "Location, Committee/Contractor & Dates")}</h3>
+        <div className="gov-detail-grid">
+          <label className="field">
+            <span>{L("वडा नं.", "Ward No.")}</span>
+            <select value={wardLocation} onChange={(e) => onWardChange(e.target.value)}>
+              <option value="">{L("वडा छान्नुहोस्…", "Select ward…")}</option>
+              {wardOptions.map((w) => (
+                <option key={w} value={w}>{w}</option>
+              ))}
+              {wardLocation && !wardOptions.includes(wardLocation) && (
+                <option value={wardLocation}>{wardLocation}</option>
+              )}
+            </select>
+          </label>
+          <label className="field">
+            <span>{L("टोल / बस्ती", "Tole / Settlement")}</span>
+            <input
+              value={detail.tole}
+              placeholder={L("टोलको नाम", "Settlement name")}
+              onChange={(e) => onChange({ tole: e.target.value })}
+            />
+          </label>
+          <label className="field wide">
+            <span>{L("उपभोक्ता समिति / निर्माण व्यवसायीको नाम", "User Committee / Contractor Name")}</span>
+            <input
+              value={detail.committeeOrContractor}
+              placeholder={L("समिति वा व्यवसायीको नाम", "Committee or contractor name")}
+              onChange={(e) => onChange({ committeeOrContractor: e.target.value })}
+            />
+          </label>
+          <label className="field">
+            <span>{L("सम्झौता मिति", "Agreement Date")}</span>
+            <input
+              value={detail.agreementDate}
+              placeholder="DD/MM/YYYY"
+              onChange={(e) => onChange({ agreementDate: e.target.value })}
+            />
+          </label>
+          <label className="field">
+            <span>{L("सुरु मिति", "Start Date")}</span>
+            <input
+              value={detail.startDate}
+              placeholder="DD/MM/YYYY"
+              onChange={(e) => onChange({ startDate: e.target.value })}
+            />
+          </label>
+          <label className="field">
+            <span>{L("सम्पन्न मिति", "Completion Date")}</span>
+            <input
+              value={detail.completionDate}
+              placeholder="DD/MM/YYYY"
+              onChange={(e) => onChange({ completionDate: e.target.value })}
+            />
+          </label>
+          <label className="field wide">
+            <span>{L("कार्य विवरण (Project Scope)", "Project Scope")}</span>
+            <textarea
+              rows={3}
+              value={detail.scope}
+              placeholder={L("योजनाको कार्य विवरण लेख्नुहोस्…", "Describe the project scope…")}
+              onChange={(e) => onChange({ scope: e.target.value })}
+            />
+          </label>
+        </div>
+      </section>
+
+      {/* ---- Progress Photos (Optional) ---- */}
+      <section className="gov-detail-card">
+        <h3>
+          <Camera size={15} /> {L("प्रगति फोटोहरू (ऐच्छिक)", "Progress Photos (Optional)")}
+        </h3>
+        <div className="gov-photo-grid">
+          {PHOTO_SLOTS.map((slot) => {
+            const src = detail.photos[slot.key];
+            return (
+              <div className="gov-photo-box" key={slot.key}>
+                <span className="gov-photo-label">{ne ? slot.ne : slot.en}</span>
+                {src ? (
+                  <div className="gov-photo-preview">
+                    <img src={src} alt={ne ? slot.ne : slot.en} />
+                    <div className="gov-photo-actions print:hidden">
+                      <button
+                        type="button"
+                        className="btn btn-outline"
+                        onClick={() => fileRefs.current[slot.key]?.click()}
+                      >
+                        <ImagePlus size={14} /> {L("बदल्नुहोस्", "Replace")}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-outline gov-photo-remove"
+                        onClick={() => onChange({ photos: { ...detail.photos, [slot.key]: "" } })}
+                      >
+                        <Trash2 size={14} /> {L("हटाउनुहोस्", "Remove")}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="gov-photo-empty print:hidden"
+                    onClick={() => fileRefs.current[slot.key]?.click()}
+                  >
+                    <Camera size={22} />
+                    <span>{L("फोटो अपलोड गर्नुहोस्", "Upload photo")}</span>
+                  </button>
+                )}
+                <input
+                  ref={(el) => {
+                    fileRefs.current[slot.key] = el;
+                  }}
+                  type="file"
+                  accept="image/png,image/jpeg,image/svg+xml,.png,.jpg,.jpeg,.svg"
+                  className="file-input"
+                  onChange={(e) => {
+                    void handlePhoto(slot.key, e.target.files?.[0]);
+                    e.currentTarget.value = "";
+                  }}
+                />
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}

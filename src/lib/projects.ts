@@ -133,8 +133,8 @@ export type WorkspaceState = {
   executionMode: State["executionMode"];
   /** Approval workflow state for this project (Draft -> Submitted -> Checked -> Approved). */
   workflow: WorkflowState;
-  /** Tab 1 project-detail fields (budget head, dates, scope, photos). */
-  detail: ProjectDetail;
+  /** Tab 1 project-detail fields (budget head, dates, scope, photos). Optional for legacy saves — normalized on merge. */
+  detail?: ProjectDetail;
 };
 
 export type ProjectStatus = "Not Started" | "Estimate Ready" | "Ongoing (IPC)" | "Completed";

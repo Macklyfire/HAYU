@@ -214,6 +214,92 @@
 .gov-modal .report-table tbody td{border:1px solid #e2e8f0;font-size:13.5px;color:#1e293b}
 .gov-modal .report-table tbody tr:nth-child(even){background:#f8fafc}
 
+/* ============================================================
+   Government layer — workspace interior & remaining modals
+   Scoped to screen; print rules in App.css stay untouched.
+   ============================================================ */
+
+/* ---------- Workspace tabs: formal register tabs ---------- */
+.gov-workspace .tabs{border-bottom:2px solid #1e3a5f;gap:2px}
+.gov-workspace .tab{font-size:13px;font-weight:700;color:#475569;border-radius:6px 6px 0 0;padding:11px 16px}
+.gov-workspace .tab:hover{color:#1e3a5f;background:#f1f5f9}
+.gov-workspace .tab.active{color:#1e3a5f;background:#fff;box-shadow:none}
+.gov-workspace .tab.active:after{background:#1e3a5f;height:3px;left:10px;right:10px}
+.gov-workspace .tab em{background:#e2e8f0;color:#334155;font-size:11px;font-variant-numeric:tabular-nums}
+
+/* ---------- Workspace panels & cards: flat slate borders ---------- */
+.gov-workspace .sheet-panel,.gov-workspace .report-panel,.gov-workspace .rates-panel{border:1px solid #cbd5e1;border-radius:6px;box-shadow:none}
+.gov-workspace .panel-heading h2{font-size:18px;font-weight:800;color:#1e293b;letter-spacing:0}
+.gov-workspace .panel-heading p{font-size:12.5px;color:#64748b}
+.gov-workspace .section-eyebrow{font-size:11px;font-weight:800;letter-spacing:.08em;color:#1e3a5f;text-transform:none}
+.gov-workspace .project-card{border:1px solid #cbd5e1;border-radius:6px;box-shadow:none}
+.gov-workspace .field>span{font-size:12.5px;font-weight:700;color:#475569;letter-spacing:0;text-transform:none}
+.gov-workspace .field input,.gov-workspace .field select{border:1px solid #cbd5e1;border-radius:6px;font-size:13px;height:38px;color:#1e293b}
+.gov-workspace .field input:focus,.gov-workspace .field select:focus{border-color:#1e3a5f;box-shadow:0 0 0 3px rgba(30,58,95,.15)}
+.gov-workspace .btn-primary{background:#1e3a5f;box-shadow:none}
+.gov-workspace .btn-primary:hover{background:#162c49}
+.gov-workspace .btn-outline{border-color:#cbd5e1;color:#334155}
+.gov-workspace .btn-outline:hover{border-color:#94a3b8;background:#f8fafc}
+.gov-workspace .icon-btn{border-color:#cbd5e1;color:#475569;border-radius:6px}
+.gov-workspace .icon-btn:hover,.gov-workspace .icon-btn.selected{border-color:#1e3a5f;color:#1e3a5f;background:#eff6ff}
+
+/* ---------- Workspace tables: formal register grid ---------- */
+.gov-workspace .boq-table thead th,.gov-workspace .report-table thead th{background:#1e293b;color:#fff;font-size:12.5px;font-weight:700;letter-spacing:0;text-transform:none;border:1px solid #334155;padding:10px}
+.gov-workspace .boq-table tbody td{border:1px solid #e2e8f0;font-size:13px;color:#1e293b;padding:9px 10px}
+.gov-workspace .boq-table tbody tr:nth-child(even){background:#f8fafc}
+.gov-workspace .boq-table tbody tr:hover{background:#eff6ff}
+.gov-workspace .report-table tbody td,.gov-workspace .report-table tfoot td{border:1px solid #e2e8f0;font-size:13px;color:#1e293b;padding:9px 10px}
+.gov-workspace .report-table tbody tr:nth-child(even){background:#f8fafc}
+.gov-workspace .report-table tfoot td{background:#f1f5f9;font-weight:700}
+.gov-workspace .report-table .num,.gov-workspace .boq-table .num{font-variant-numeric:tabular-nums}
+.gov-workspace .qty-input,.gov-workspace .rate-inline{border:1px solid #cbd5e1;border-radius:6px;font-size:13px;color:#1e293b}
+.gov-workspace .qty-input:focus,.gov-workspace .rate-inline:focus{border-color:#1e3a5f;outline:2px solid rgba(30,58,95,.18)}
+.gov-workspace .norm-picker{border:1px solid #cbd5e1;border-radius:6px}
+.gov-workspace .norm-picker:focus-within{border-color:#1e3a5f}
+.gov-workspace .norm-picker select{font-size:13px;color:#1e293b}
+.gov-workspace .report-section{border:1px solid #cbd5e1;border-radius:6px}
+.gov-workspace .report-title{border-bottom:2px solid #cbd5e1;background:#f8fafc}
+.gov-workspace .report-letter{background:#1e3a5f;color:#fff;border-radius:6px}
+.gov-workspace .report-title h3{font-size:14px;font-weight:800;color:#1e293b}
+.gov-workspace .report-title p{font-size:12px;color:#64748b}
+.gov-workspace .grand-card{border:1px solid #cbd5e1;border-radius:6px;background:#fff}
+.gov-workspace .grand-bottom{background:#1e3a5f;border-radius:6px}
+.gov-workspace .grand-value{color:#1e3a5f}
+.gov-workspace .metric-card{border:1px solid #cbd5e1;border-radius:6px}
+.gov-workspace .metric-card.highlight{border-color:#1e3a5f;background:#eff6ff}
+.gov-workspace .metric-card.highlight b{color:#1e3a5f}
+.gov-workspace .report-project{border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc}
+.gov-workspace .report-project small{font-size:11px;color:#64748b;letter-spacing:0;text-transform:none}
+.gov-workspace .report-project b{font-size:13px;color:#1e293b}
+.gov-workspace .rate-group{border:1px solid #cbd5e1;border-radius:6px}
+.gov-workspace .rate-group-head{background:#f8fafc;border-bottom:2px solid #cbd5e1}
+.gov-workspace .rate-group-head h3{font-size:14px;font-weight:800;color:#1e293b}
+.gov-workspace .rate-row{border-bottom:1px solid #e2e8f0;font-size:13px;color:#334155}
+.gov-workspace .rate-row input,.gov-workspace .material-rate input{border:1px solid #cbd5e1;border-radius:6px;font-size:13px;color:#1e293b}
+.gov-workspace .custom-norms{border:1px solid #cbd5e1;border-radius:6px}
+.gov-workspace .custom-row{border-bottom:1px solid #e2e8f0}
+.gov-workspace .custom-row select,.gov-workspace .custom-row input{border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;color:#1e293b}
+.gov-workspace .empty-icon{background:#eff6ff;color:#1e3a5f;border-radius:8px}
+.gov-workspace .empty-state b{color:#1e293b}
+.gov-workspace .empty-state span{font-size:12.5px;color:#64748b}
+.gov-workspace .text-action{color:#1e3a5f;font-size:12.5px}
+.gov-workspace .fee-line input{accent-color:#1e3a5f}
+.gov-workspace .upload-preview input[type=checkbox]{accent-color:#1e3a5f}
+
+/* ---------- Remaining modals: same formal treatment ---------- */
+.gov-modal .settings-section h4{font-size:14px;font-weight:800;color:#1e293b}
+.gov-modal .form-hint{background:#f8fafc;border:1px solid #e2e8f0;color:#475569;font-size:12.5px}
+.gov-modal .locked-banner{background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:13px}
+.gov-modal .login-hero-icon{background:#1e3a5f;color:#fff;border-radius:8px}
+.gov-modal .users-table th{background:#1e293b;color:#fff;font-size:12.5px;font-weight:700;border:1px solid #334155}
+.gov-modal .users-table td{border:1px solid #e2e8f0;font-size:13px;color:#1e293b}
+.gov-modal .users-table tbody tr:nth-child(even){background:#f8fafc}
+.gov-modal .upload-controls{border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc}
+.gov-modal .upload-preview{border:1px solid #cbd5e1;border-radius:6px}
+.gov-modal .mapping-select{border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;color:#1e293b}
+.gov-modal textarea{border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;color:#1e293b}
+.gov-modal textarea:focus{border-color:#1e3a5f;outline:2px solid rgba(30,58,95,.18)}
+
 /* ---------- Print: landing prints as a clean A4 list ---------- */
 @media print{
   .sticky-top-shell,.sticky-budget-row,.pf-budget-compact,.tabs{position:static!important;top:auto!important}

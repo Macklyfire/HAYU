@@ -1,4 +1,4 @@
-import { BadgeCheck, FileCheck2, TrendingDown, TrendingUp } from "lucide-react";
+import { BadgeCheck, FileCheck2, TrendingDown, TrendingUp, Camera } from "lucide-react";
 import {
   type CompletionSettings,
   type FinalBillSettings,
@@ -48,6 +48,8 @@ type Props = {
     checked: { name: string; designation: string; date: string };
     approved: { name: string; designation: string; date: string };
   };
+  /** Progress photos from Tab 1 (Pre / Mid / Final) — shown on the certificate. */
+  photos?: { pre: string; mid: string; final: string };
 };
 
 export default function CompletionSheet({
@@ -67,6 +69,7 @@ export default function CompletionSheet({
   staffDirectory,
   workflow,
   signatures,
+  photos,
 }: Props) {
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
@@ -427,6 +430,38 @@ export default function CompletionSheet({
           </p>
         )}
       </div>
+      {/* Progress photos (from Tab 1) — printed with the certificate */}
+      {photos && (photos.pre || photos.mid || photos.final) && (
+        <div className="report-section print-section">
+          <div className="report-title">
+            <div>
+              <span className="report-letter print:hidden">
+                <Camera size={14} />
+              </span>
+              <div>
+                <h3>प्रगति फोटोहरू (Progress Photos)</h3>
+              </div>
+            </div>
+          </div>
+          <div className="gov-photo-grid gov-photo-grid-print">
+            {(
+              [
+                ["pre", "काम सुरु हुनु अघि (Pre-Project)"],
+                ["mid", "काम चलिरहेको (Mid-Project)"],
+                ["final", "सम्पन्न पछि (Final)"],
+              ] as const
+            ).map(([key, label]) =>
+              photos[key] ? (
+                <figure className="gov-photo-figure" key={key}>
+                  <img src={photos[key]} alt={label} />
+                  <figcaption>{label}</figcaption>
+                </figure>
+              ) : null,
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Completion sign-off: NO contractor signature — 3-column office staff
           block (Checked / Reviewed / Approved) + official office stamp.
           Shown on screen as a preview and in print. */}
