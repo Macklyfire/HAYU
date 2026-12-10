@@ -471,6 +471,8 @@
 .cloud-sync-now:disabled{opacity:.55;cursor:wait}
 .cloud-sync-now .spin-once{animation:cloud-spin .9s linear infinite}
 @keyframes cloud-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+/* Auth submit spinner (Login / Sign Up / Reset buttons while submitting) */
+.login-submit .spin-once{animation:cloud-spin .9s linear infinite}
 .cloud-pending-badge{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:#b91c1c;color:#fff;font-size:9.5px;font-weight:800;line-height:1}
 /* Login modal: success message + forgot-password link */
 .login-success-msg{display:flex;align-items:flex-start;gap:7px;margin:10px 22px 0;font-size:12px;font-weight:600;color:#137333;background:#e8f7ee;border:1px solid #bfe6cd;border-radius:10px;padding:9px 12px}

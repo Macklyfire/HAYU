@@ -93,16 +93,38 @@ const rowToProfile = (row: Record<string, unknown>): UserProfile => ({
   isActive: row.is_active === false ? false : true,
 });
 
+/**
+ * Result of a profile fetch. `error` distinguishes a transient failure
+ * (network delay, timeout, RLS hiccup) from a confirmed missing row —
+ * callers must NEVER sign the user out on `error`; only an explicit
+ * `profile.isActive === false` (or a confirmed missing row at explicit
+ * login) may end the session.
+ */
+export type FetchProfileResult =
+  | { profile: UserProfile; error: null }
+  | { profile: null; error: string };
+
 /** Read the signed-in user's profile row (null when unavailable). */
 export const fetchUserProfile = async (userId: string): Promise<UserProfile | null> => {
-  if (!supabase) return null;
-  const { data, error } = await supabase
-    .from("user_profiles")
-    .select("id, email, role, full_name, designation, is_active")
-    .eq("id", userId)
-    .maybeSingle();
-  if (error || !data) return null;
-  return rowToProfile(data as Record<string, unknown>);
+  const res = await fetchUserProfileDetailed(userId);
+  return res.profile;
+};
+
+/** Detailed profile fetch — never throws; reports transient errors separately. */
+export const fetchUserProfileDetailed = async (userId: string): Promise<FetchProfileResult> => {
+  if (!supabase) return { profile: null, error: "Supabase is not configured" };
+  try {
+    const { data, error } = await supabase
+      .from("user_profiles")
+      .select("id, email, role, full_name, designation, is_active")
+      .eq("id", userId)
+      .maybeSingle();
+    if (error) return { profile: null, error: error.message || "Profile fetch failed" };
+    if (!data) return { profile: null, error: "Profile row not found" };
+    return { profile: rowToProfile(data as Record<string, unknown>), error: null };
+  } catch (e) {
+    return { profile: null, error: e instanceof Error ? e.message : "Network error" };
+  }
 };
 
 /**
