@@ -60,6 +60,12 @@ export type WorkflowState = {
   unlockedBy?: WorkflowEvent;
   /** Latest Engineer review remarks (shown in the workflow bar). */
   reviewRemarks?: string;
+  /**
+   * Append-only audit log of every workflow action (oldest first).
+   * Newer projects record each submit/verify/return/approve/unlock here;
+   * older projects without it fall back to the single-event fields above.
+   */
+  events?: WorkflowEvent[];
 };
 
 export const DEFAULT_WORKFLOW: WorkflowState = { status: DEFAULT_WORKFLOW_STATUS };
@@ -334,3 +340,52 @@ export const workflowBadgeClass = (status: WorkflowStatus): string => {
       return "wf-badge wf-badge-draft";
   }
 };
+
+/* ------------------------------------------------------------------ */
+/* Supabase role mapping                                               */
+/*                                                                     */
+/* Cloud roles stored in `user_profiles.role` (and auth metadata):     */
+/*  - sub_engineer   → subeng    (create/edit, Submit to Engineer)     */
+/*  - engineer_admin → engineer  (Master Rates & Norms + Verify)       */
+/*  - cao            → cao       (final Approve Estimate / Bill)       */
+/* ------------------------------------------------------------------ */
+
+export type SupabaseRole = "sub_engineer" | "engineer_admin" | "cao";
+
+export const SUPABASE_ROLE_TO_APP: Record<SupabaseRole, RoleId> = {
+  sub_engineer: "subeng",
+  engineer_admin: "engineer",
+  cao: "cao",
+};
+
+export const APP_ROLE_TO_SUPABASE: Record<RoleId, SupabaseRole> = {
+  subeng: "sub_engineer",
+  engineer: "engineer_admin",
+  cao: "cao",
+};
+
+/** Normalize any persisted Supabase role value into a safe SupabaseRole. */
+export const normalizeSupabaseRole = (v: unknown): SupabaseRole => {
+  if (v === "engineer_admin" || v === "engineer" || v === "admin") return "engineer_admin";
+  if (v === "cao") return "cao";
+  return "sub_engineer";
+};
+
+/** Map a Supabase role string to the app's internal RoleId. */
+export const supabaseRoleToAppRole = (v: unknown): RoleId =>
+  SUPABASE_ROLE_TO_APP[normalizeSupabaseRole(v)];
+
+/** A staff profile row from the `user_profiles` table. */
+export type UserProfile = {
+  id: string;
+  email: string;
+  role: SupabaseRole;
+  fullName: string;
+  designation: string;
+};
+
+/** Build the StaffDirectory entries implied by a cloud profile. */
+export const staffProfileFromUserProfile = (p: UserProfile): StaffProfile => ({
+  name: p.fullName || ROLE_META[SUPABASE_ROLE_TO_APP[p.role]].defaultProfile.name,
+  designation: p.designation || ROLE_META[SUPABASE_ROLE_TO_APP[p.role]].defaultProfile.designation,
+});

@@ -1,0 +1,326 @@
+/* ------------------------------------------------------------------ */
+/* Cloud sync layer (Supabase)                                         */
+/*                                                                     */
+/* - `master_settings` (single row id=1): shared rates / norms /       */
+/*   vat_overrides. The Engineer (Admin) writes; everyone receives     */
+/*   updates instantly via Realtime.                                   */
+/* - `projects`: one row per project; `workspace_state` + `signatures` */
+/*   JSONB hold the full per-project workbook.                         */
+/* - `user_profiles`: staff role + name/designation per auth user.     */
+/*                                                                     */
+/* Everything is a no-op when Supabase is not configured (Local Mode), */
+/* so the app keeps working purely from localStorage.                  */
+/* ------------------------------------------------------------------ */
+
+import type { SupabaseClient, User } from "@supabase/supabase-js";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import {
+  normalizeSupabaseRole,
+  type SupabaseRole,
+  type UserProfile,
+} from "@/lib/auth";
+import type { GlobalData, ProjectRecord, WorkspaceState } from "@/lib/projects";
+import { deriveStatus, workflowStatusOf } from "@/lib/projects";
+
+export { isSupabaseConfigured };
+
+/* ------------------------------------------------------------------ */
+/* Types                                                               */
+/* ------------------------------------------------------------------ */
+
+export type CloudProjectRow = {
+  id: string;
+  project_code: string;
+  project_name: string;
+  ward_location: string;
+  fiscal_year: string;
+  allocated_budget: number;
+  execution_mode: string;
+  workflow_status: string;
+  workspace_state: WorkspaceState;
+  signatures: unknown;
+  created_by: string | null;
+  updated_at: string;
+};
+
+export type CloudMasterSettings = {
+  rates: Record<string, number>;
+  norms: unknown;
+  vatOverrides: Record<string, boolean>;
+  updatedAt: string | null;
+};
+
+export type CloudSyncStatus = "local" | "syncing" | "synced" | "error" | "offline";
+
+/* ------------------------------------------------------------------ */
+/* user_profiles                                                       */
+/* ------------------------------------------------------------------ */
+
+const rowToProfile = (row: Record<string, unknown>): UserProfile => ({
+  id: String(row.id ?? ""),
+  email: String(row.email ?? ""),
+  role: normalizeSupabaseRole(row.role),
+  fullName: String(row.full_name ?? ""),
+  designation: String(row.designation ?? ""),
+});
+
+/** Read the signed-in user's profile row (null when unavailable). */
+export const fetchUserProfile = async (userId: string): Promise<UserProfile | null> => {
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from("user_profiles")
+    .select("id, email, role, full_name, designation")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error || !data) return null;
+  return rowToProfile(data as Record<string, unknown>);
+};
+
+/**
+ * Ensure a profile row exists for the signed-in user, seeding it from
+ * auth metadata (role / full_name / designation) on first sign-in.
+ * Returns the effective profile.
+ */
+export const ensureUserProfile = async (user: User): Promise<UserProfile | null> => {
+  if (!supabase) return null;
+  const existing = await fetchUserProfile(user.id);
+  if (existing) return existing;
+
+  const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+  const role: SupabaseRole = normalizeSupabaseRole(meta.role);
+  const fullName = typeof meta.full_name === "string" ? meta.full_name : "";
+  const designation = typeof meta.designation === "string" ? meta.designation : "";
+
+  const { data, error } = await supabase
+    .from("user_profiles")
+    .upsert(
+      {
+        id: user.id,
+        email: user.email ?? "",
+        role,
+        full_name: fullName,
+        designation,
+      },
+      { onConflict: "id" },
+    )
+    .select("id, email, role, full_name, designation")
+    .maybeSingle();
+
+  if (error || !data) {
+    // Fall back to metadata so login still succeeds even if the row
+    // could not be written (e.g. schema not yet applied).
+    return {
+      id: user.id,
+      email: user.email ?? "",
+      role,
+      fullName,
+      designation,
+    };
+  }
+  return rowToProfile(data as Record<string, unknown>);
+};
+
+/** All staff profiles (Engineer Admin can manage them; everyone can read). */
+export const fetchAllUserProfiles = async (): Promise<UserProfile[]> => {
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from("user_profiles")
+    .select("id, email, role, full_name, designation")
+    .order("created_at", { ascending: true });
+  if (error || !data) return [];
+  return (data as Record<string, unknown>[]).map(rowToProfile);
+};
+
+/** Update a staff profile (Engineer Admin only, enforced by RLS). */
+export const updateUserProfile = async (
+  id: string,
+  patch: Partial<Pick<UserProfile, "role" | "fullName" | "designation">>,
+): Promise<boolean> => {
+  if (!supabase) return false;
+  const payload: Record<string, unknown> = {};
+  if (patch.role !== undefined) payload.role = patch.role;
+  if (patch.fullName !== undefined) payload.full_name = patch.fullName;
+  if (patch.designation !== undefined) payload.designation = patch.designation;
+  const { error } = await supabase.from("user_profiles").update(payload).eq("id", id);
+  return !error;
+};
+
+/* ------------------------------------------------------------------ */
+/* master_settings (shared rates / norms / vat_overrides)              */
+/* ------------------------------------------------------------------ */
+
+const MASTER_ID = 1;
+
+/** Read the shared master settings row (null when not seeded yet). */
+export const fetchMasterSettings = async (): Promise<CloudMasterSettings | null> => {
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from("master_settings")
+    .select("rates, norms, vat_overrides, updated_at")
+    .eq("id", MASTER_ID)
+    .maybeSingle();
+  if (error || !data) return null;
+  const row = data as Record<string, unknown>;
+  return {
+    rates: (row.rates as Record<string, number>) ?? {},
+    norms: row.norms ?? null,
+    vatOverrides: (row.vat_overrides as Record<string, boolean>) ?? {},
+    updatedAt: typeof row.updated_at === "string" ? row.updated_at : null,
+  };
+};
+
+/**
+ * Persist the shared master data. Only the Engineer (Admin) can write
+ * (RLS); other roles silently skip. `norms` carries the full global
+ * library payload (norms + custom norms + custom rates + removed keys
+ * + fees + precision) so every client rebuilds identical globals.
+ */
+export const pushMasterSettings = async (
+  globalData: GlobalData,
+  userId: string | null,
+): Promise<boolean> => {
+  if (!supabase) return false;
+  const { error } = await supabase.from("master_settings").upsert(
+    {
+      id: MASTER_ID,
+      rates: globalData.rates,
+      norms: {
+        norms: globalData.norms,
+        custom: globalData.custom,
+        customRates: globalData.customRates,
+        removedRateKeys: globalData.removedRateKeys,
+        vatMode: globalData.vatMode,
+        fees: globalData.fees,
+        precision: globalData.precision,
+      },
+      vat_overrides: globalData.vatOverrides,
+      updated_by: userId,
+    },
+    { onConflict: "id" },
+  );
+  return !error;
+};
+
+/* ------------------------------------------------------------------ */
+/* projects                                                            */
+/* ------------------------------------------------------------------ */
+
+const rowToProjectRecord = (row: CloudProjectRow): ProjectRecord => {
+  const workspace = (row.workspace_state ?? {}) as WorkspaceState;
+  return {
+    id: row.id,
+    projectCode: row.project_code ?? "",
+    projectName: row.project_name ?? "",
+    wardLocation: row.ward_location ?? "",
+    fiscalYear: row.fiscal_year ?? "",
+    allocatedBudget: Number(row.allocated_budget ?? 0) || 0,
+    status: deriveStatus(workspace),
+    workflowStatus: workflowStatusOf(workspace),
+    workspaceState: workspace,
+  };
+};
+
+/** Load every project row from the cloud portfolio. */
+export const fetchCloudProjects = async (): Promise<ProjectRecord[]> => {
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from("projects")
+    .select(
+      "id, project_code, project_name, ward_location, fiscal_year, allocated_budget, execution_mode, workflow_status, workspace_state, signatures, created_by, updated_at",
+    )
+    .order("updated_at", { ascending: false });
+  if (error || !data) return [];
+  return (data as unknown as CloudProjectRow[]).map(rowToProjectRecord);
+};
+
+/** Upsert a single project row (create or update). */
+export const pushCloudProject = async (
+  record: ProjectRecord,
+  userId: string | null,
+): Promise<boolean> => {
+  if (!supabase) return false;
+  const ws = record.workspaceState;
+  const { error } = await supabase.from("projects").upsert(
+    {
+      id: record.id,
+      project_code: record.projectCode,
+      project_name: record.projectName,
+      ward_location: record.wardLocation,
+      fiscal_year: record.fiscalYear,
+      allocated_budget: record.allocatedBudget,
+      execution_mode: ws.executionMode,
+      workflow_status: workflowStatusOf(ws),
+      workspace_state: ws,
+      signatures: ws.signatures,
+      created_by: userId,
+    },
+    { onConflict: "id" },
+  );
+  return !error;
+};
+
+/** Delete a project row (Engineer Admin only, enforced by RLS). */
+export const deleteCloudProject = async (id: string): Promise<boolean> => {
+  if (!supabase) return false;
+  const { error } = await supabase.from("projects").delete().eq("id", id);
+  return !error;
+};
+
+/* ------------------------------------------------------------------ */
+/* Realtime subscriptions                                              */
+/* ------------------------------------------------------------------ */
+
+export type CloudRealtimeHandlers = {
+  onProjectChange: (record: ProjectRecord | null, deletedId: string | null) => void;
+  onMasterChange: (settings: CloudMasterSettings) => void;
+  onProfileChange: () => void;
+};
+
+/**
+ * Subscribe to Realtime changes on projects / master_settings /
+ * user_profiles. Returns an unsubscribe function.
+ */
+export const subscribeToCloud = (
+  client: SupabaseClient,
+  handlers: CloudRealtimeHandlers,
+): (() => void) => {
+  const channel = client
+    .channel("golanjor-cloud-sync")
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "projects" },
+      (payload) => {
+        if (payload.eventType === "DELETE") {
+          const oldRow = payload.old as { id?: string };
+          handlers.onProjectChange(null, oldRow?.id ?? null);
+          return;
+        }
+        const row = payload.new as CloudProjectRow;
+        if (row && row.id) handlers.onProjectChange(rowToProjectRecord(row), null);
+      },
+    )
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "master_settings" },
+      (payload) => {
+        const row = payload.new as Record<string, unknown>;
+        if (!row) return;
+        handlers.onMasterChange({
+          rates: (row.rates as Record<string, number>) ?? {},
+          norms: row.norms ?? null,
+          vatOverrides: (row.vat_overrides as Record<string, boolean>) ?? {},
+          updatedAt: typeof row.updated_at === "string" ? row.updated_at : null,
+        });
+      },
+    )
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "user_profiles" },
+      () => handlers.onProfileChange(),
+    )
+    .subscribe();
+
+  return () => {
+    void client.removeChannel(channel);
+  };
+};
