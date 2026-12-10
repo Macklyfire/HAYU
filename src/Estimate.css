@@ -139,6 +139,15 @@
 /* --- Print: measurement sheet + AOC --- */
 @media print{
   .estimate-panel{display:none!important}
+  /* When the Estimate tab itself is printed, show the interactive sheet (cleaned up) */
+  body[data-print-tab="estimate"] .estimate-panel{display:flex!important}
+  body[data-print-tab="estimate"] .estimate-add,body[data-print-tab="estimate"] .xl-hints,body[data-print-tab="estimate"] .cs-mode-toggle,body[data-print-tab="estimate"] .cs-toolbar,body[data-print-tab="estimate"] .estimate-row-actions,body[data-print-tab="estimate"] .estimate-toggle,body[data-print-tab="estimate"] .rebar-toggle{display:none!important}
+  body[data-print-tab="estimate"] .estimate-block{border:1px solid #000!important;border-radius:0!important;break-inside:avoid!important;page-break-inside:avoid!important}
+  body[data-print-tab="estimate"] .estimate-block-head{background:#fff!important;border-bottom:1px solid #000!important}
+  body[data-print-tab="estimate"] .xl-wrap{max-height:none!important;overflow:visible!important}
+  body[data-print-tab="estimate"] .xl-grid thead th{position:static!important;background:#fff!important;color:#000!important}
+  body[data-print-tab="estimate"] .measure-input,body[data-print-tab="estimate"] .xl-cell{border:0!important;background:transparent!important;box-shadow:none!important;color:#000!important;height:auto!important}
+  body[data-print-tab="estimate"] .cs-computed,body[data-print-tab="estimate"] .cs-auto-cell{background:#fff!important;color:#000!important}
   .aoc-section{break-inside:avoid!important;page-break-inside:avoid!important}
   .aoc-table thead{display:table-header-group!important}
   .aoc-table tr{break-inside:avoid!important;page-break-inside:avoid!important}
