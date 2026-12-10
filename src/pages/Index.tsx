@@ -250,7 +250,7 @@ const uid=()=>`${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
 const normalizeModeState=(s:State):State=>{const mode:ExecutionMode=s.executionMode==="user_committee"?"user_committee":"contract";const ded=ipcDeductionsForMode(mode);const title=s.project?.title?.trim();return {...s,workflow:normalizeWorkflow(s.workflow),executionMode:mode,vatMode:mode==="user_committee"?"selective":"full",fees:{...s.fees,overhead:mode==="contract"},quotedRates:mode==="user_committee"?{}:s.quotedRates,project:{...s.project,title:!title||LEGACY_WORKBOOK_TITLES.has(title)?DEFAULT_WORKBOOK_TITLE:title},ipcBills:(Array.isArray(s.ipcBills)?s.ipcBills:[]).map(b=>({...b,retentionPct:ded.retentionPct,tdsPct:ded.tdsPct}))};};
 /* --- Multi-Project Portfolio persistence (global rates/norms shared; workspace per project) --- */
 const PORTFOLIO_KEY="golanjor-portfolio-v1";
-const readPortfolio=(): PortfolioData|null=>{try{const raw=localStorage.getItem(PORTFOLIO_KEY);if(!raw)return null;const parsed=JSON.parse(raw);if(!parsed||typeof parsed!=="object"||!parsed.globalData||!Array.isArray(parsed.projectsList))return null;return parsed as PortfolioData;}catch{return null;}};
+const readPortfolio=(): PortfolioData|null=>{try{const raw=localStorage.getItem(PORTFOLIO_KEY);if(!raw)return null;const parsed=JSON.parse(raw);if(!parsed||typeof parsed!=="object"||!parsed.globalData||!Array.isArray(parsed.projectsList))return null;/* Always land on the Project List Dashboard first (activeProjectId=null) — a project workspace opens only when the user clicks a project row. */return {...(parsed as PortfolioData),activeProjectId:null};}catch{return null;}};
 const migrateLegacyToPortfolio=(legacy:State): PortfolioData=>{const {globalData,workspaceState}=splitState(legacy);const record:ProjectRecord={id:uid(),projectCode:"",projectName:legacy.project.name||"Administrative Building & Access Road Project",wardLocation:legacy.project.location||"",fiscalYear:legacy.project.year||"2083/084",allocatedBudget:0,status:deriveStatus(workspaceState),workspaceState};return {version:1,globalData,projectsList:[record],activeProjectId:null};};
 const amountInWords=(n:number):string=>{const ones=["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"];const tens=["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];const two=(x:number)=>x<20?ones[x]:`${tens[Math.floor(x/10)]}${x%10?` ${ones[x%10]}`:""}`;const three=(x:number)=>x>=100?`${ones[Math.floor(x/100)]} Hundred${x%100?` ${two(x%100)}`:""}`:two(x);const total=Math.round(Math.abs(n));if(!total)return "Zero Rupees Only";const parts:[number,string][]=[[10000000,"Crore"],[100000,"Lakh"],[1000,"Thousand"]];let rest=total;const words:string[]=[];for(const [value,label] of parts){if(rest>=value){const q=Math.floor(rest/value);words.push(`${three(q)} ${label}`);rest-=q*value;}}if(rest>0)words.push(three(rest));return `${words.join(" ")} Rupees Only`;};
 const amountInWordsNe=(n:number):string=>{const ones=["","एक","दुई","तीन","चार","पाँच","छ","सात","आठ","नौ","दश","एघार","बाह्र","तेह्र","चौध","पन्ध्र","सोह्र","सत्र","अठार","उन्नाइस"];const tens=["","","बीस","तीस","चालीस","पचास","साठी","सत्तरी","असी","नब्बे"];const two=(x:number)=>x<20?ones[x]:`${tens[Math.floor(x/10)]}${x%10?` ${ones[x%10]}`:""}`;const three=(x:number)=>x>=100?`${ones[Math.floor(x/100)]} सय${x%100?` ${two(x%100)}`:""}`:two(x);const total=Math.round(Math.abs(n));if(!total)return "शून्य रुपैयाँ मात्र";const parts:[number,string][]=[[10000000,"करोड"],[100000,"लाख"],[1000,"हजार"]];let rest=total;const words:string[]=[];for(const [value,label] of parts){if(rest>=value){const q=Math.floor(rest/value);words.push(`${three(q)} ${label}`);rest-=q*value;}}if(rest>0)words.push(three(rest));return `${words.join(" ")} रुपैयाँ मात्र`;};
@@ -397,8 +397,8 @@ const App = () => {
          cloudProjects.forEach(r=>byId.set(r.id,r));
          const localOnly=p.projectsList.filter(r=>!byId.has(r.id));
          const projectsList=[...cloudProjects,...localOnly];
-         const activeId=projectsList.some(x=>x.id===p.activeProjectId)?p.activeProjectId:projectsList[0].id;
-         const active=projectsList.find(x=>x.id===activeId);
+         const activeId=projectsList.some(x=>x.id===p.activeProjectId)?p.activeProjectId:null;
+         const active=activeId?projectsList.find(x=>x.id===activeId):null;
          const merged={...mergedGlobal,projects:syncRegistry(projectsList)};
          cloudProjects.forEach(r=>{lastProjectPushRef.current[r.id]=JSON.stringify(r);});
          if(active)setData(normalizeModeState(mergeState(merged,active.workspaceState)));
@@ -413,8 +413,8 @@ const App = () => {
        cloudProjects.forEach(r=>byId.set(r.id,r));
        const localOnly=p.projectsList.filter(r=>!byId.has(r.id));
        const projectsList=[...cloudProjects,...localOnly];
-       const activeId=projectsList.some(x=>x.id===p.activeProjectId)?p.activeProjectId:projectsList[0].id;
-       const active=projectsList.find(x=>x.id===activeId);
+       const activeId=projectsList.some(x=>x.id===p.activeProjectId)?p.activeProjectId:null;
+       const active=activeId?projectsList.find(x=>x.id===activeId):null;
        const merged={...p.globalData,projects:syncRegistry(projectsList)};
        cloudProjects.forEach(r=>{lastProjectPushRef.current[r.id]=JSON.stringify(r);});
        if(active)setData(normalizeModeState(mergeState(merged,active.workspaceState)));
@@ -679,6 +679,8 @@ const App = () => {
    if(!restorePending)return;
    const {parsed}=restorePending;
    const {portfolio:nextPortfolio,summary}=applyBackup(portfolio,parsed,mode,uid);
+   /* Land on the Project List Dashboard after a restore (activeProjectId=null). */
+   nextPortfolio.activeProjectId=null;
    setPortfolio(nextPortfolio);
    if(supabase&&isSupabaseConfigured&&cloudUserIdRef.current){void (async()=>{for(const rec of nextPortfolio.projectsList){const pushed=await pushCloudProject(rec,cloudUserIdRef.current);if(pushed)lastProjectPushRef.current[rec.id]=JSON.stringify(rec);}if(currentRoleRef.current==="engineer"){const pushed=await pushMasterSettings(nextPortfolio.globalData,cloudUserIdRef.current);if(pushed)lastMasterPushRef.current=JSON.stringify({rates:nextPortfolio.globalData.rates,norms:nextPortfolio.globalData.norms,custom:nextPortfolio.globalData.custom,customRates:nextPortfolio.globalData.customRates,removedRateKeys:nextPortfolio.globalData.removedRateKeys,vatOverrides:nextPortfolio.globalData.vatOverrides,vatMode:nextPortfolio.globalData.vatMode,fees:nextPortfolio.globalData.fees,precision:nextPortfolio.globalData.precision});}})();}
    const act=nextPortfolio.projectsList.find(x=>x.id===nextPortfolio.activeProjectId);

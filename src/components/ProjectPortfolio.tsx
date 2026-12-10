@@ -1021,7 +1021,9 @@ export function BudgetBar({
   const money = (n: number) => formatMoney(n, precision);
   const reference = contractGrand > 0 ? contractGrand : estimateGrand;
   const balance = allocatedBudget - reference;
-  const over = allocatedBudget > 0 && reference > allocatedBudget;
+  /* Over budget whenever the balance is negative (estimate/contract exceeds
+     the allocated budget) — including when no budget has been allocated yet. */
+  const over = balance < 0;
   const pct = allocatedBudget > 0 ? Math.min(100, (reference / allocatedBudget) * 100) : 0;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");

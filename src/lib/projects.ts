@@ -386,7 +386,7 @@ export const computeProjectFinancials = (
     netPaid: exec.netPaid,
     financialProgressPct: exec.financialProgressPct,
     physicalProgressPct: exec.physicalProgressPct,
-    overBudget: budget > 0 && reference > budget,
+    overBudget: budget - reference < 0,
     balance: budget - reference,
   };
 };

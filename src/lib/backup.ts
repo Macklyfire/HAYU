@@ -268,9 +268,8 @@ export const applyBackup = (
       const workspaceState = normalizeWorkspaceMode(p.workspaceState);
       return { ...p, workspaceState, status: deriveStatus(workspaceState), workflowStatus: workflowStatusOf(workspaceState) };
     });
-    if (portfolio.activeProjectId && !portfolio.projectsList.some((p) => p.id === portfolio.activeProjectId)) {
-      portfolio.activeProjectId = portfolio.projectsList[0]?.id ?? null;
-    }
+    /* Always land on the Project List Dashboard after a restore. */
+    portfolio.activeProjectId = null;
     return {
       portfolio,
       summary: { mode, added: 0, replaced: portfolio.projectsList.length, reIdded: 0, globalReplaced: true },
