@@ -166,6 +166,9 @@
   /* Building/Road sheet print: letterhead wrapper sits above the content area */
   .sheet-print-letterhead{display:none!important}
   body[data-print-tab="building"] .sheet-print-letterhead,body[data-print-tab="road"] .sheet-print-letterhead{display:block!important}
+  /* BOQ / Dashboard / Rate Analysis tabs have no in-panel letterhead — the
+     shared wrapper above the content area supplies it in print only. */
+  body[data-print-tab="boq"] .sheet-print-letterhead,body[data-print-tab="dashboard"] .sheet-print-letterhead,body[data-print-tab="resources"] .sheet-print-letterhead{display:block!important}
 }
 
 /* Completion signature block — screen preview (3-column office staff + office stamp).
