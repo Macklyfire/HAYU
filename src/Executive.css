@@ -173,7 +173,7 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
 .sig-designation{color:#475569}
 .sig-date{color:#475569;font-size:11px}
 .print-date-input{font-variant-numeric:tabular-nums}
-/* ===== Admin PIN Protection (Lock/Unlock) ===== */
+/* ===== Admin ID & Password Login (User Mode / Admin Mode) ===== */
 .admin-pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:8px 14px;font-size:11px;font-weight:700;cursor:pointer;transition:all .15s;border:1px solid transparent;white-space:nowrap}
 .admin-pill-locked{background:#fdf3e3;color:#9a6a1f;border-color:#ecd9ae}
 .admin-pill-locked:hover{background:#fbe9c8;border-color:#d9b96a}
@@ -182,20 +182,19 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
 .locked-banner{display:flex;align-items:center;gap:10px;background:#fdf3e3;border:1px solid #ecd9ae;color:#7a5510;border-radius:9px;padding:12px 16px;margin-bottom:16px;font-size:12px;font-weight:600;line-height:1.5}
 .locked-banner svg{flex-shrink:0;color:#9a6a1f}
 .rates-heading-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.pin-modal{max-width:380px}
-.pin-input{width:100%;height:48px;border:1px solid #dfe6ec;border-radius:9px;padding:0 16px;font-size:20px;text-align:center;letter-spacing:.3em;font-variant-numeric:tabular-nums;color:#1e3445;background:#fff;outline:none;margin:16px 0}
-.pin-input:focus{border-color:#78a99e;box-shadow:0 0 0 3px #e9f3ef}
-.pin-error{color:#a9443d;font-size:12px;font-weight:600;text-align:center;margin:0 0 12px}
-.pin-success{color:#176b63;font-size:12px;font-weight:600;text-align:center;margin:8px 0}
-.pin-input-small{width:100%;height:38px;border:1px solid #dfe6ec;border-radius:7px;padding:0 12px;font-size:16px;text-align:center;letter-spacing:.2em;color:#1e3445;background:#fff;outline:none}
-.pin-input-small:focus{border-color:#78a99e;box-shadow:0 0 0 3px #e9f3ef}
-.change-pin-form{display:flex;flex-direction:column;gap:10px;margin-top:10px}
-.change-pin-form .btn{align-self:flex-start}
+.login-modal{max-width:400px}
+.login-modal form{display:flex;flex-direction:column;gap:14px;margin-top:16px}
+.login-modal .modal-actions{margin-top:4px}
+.password-wrap{position:relative;display:block}
+.password-wrap input{width:100%;padding-right:42px}
+.password-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:none;background:transparent;color:#64748b;cursor:pointer;border-radius:7px}
+.password-eye:hover{color:#176b63;background:#e9f3ef}
+.pin-error{color:#a9443d;font-size:12px;font-weight:600;text-align:center;margin:0}
 .rate-inline-wrap input[readonly],.rate-inline-wrap input:disabled{background:#f6f8fa;color:#7a8a84;cursor:not-allowed}
 .labour-input input[readonly],.labour-input input:disabled{background:#f6f8fa;color:#7a8a84;cursor:not-allowed}
 .vat-toggle-badge:disabled{opacity:.6;cursor:not-allowed}
 @media(max-width:760px){.admin-pill{padding:7px 11px;font-size:10px}.locked-banner{font-size:11px;padding:10px 12px}}
-@media print{.admin-pill,.locked-banner,.pin-modal{display:none!important}}
+@media print{.admin-pill,.locked-banner,.login-modal{display:none!important}}
 /* ===== Always-mounted print report (screen: hidden unless Cost Report tab active) ===== */
 .report-screen-hidden{display:none}
 @media print{
