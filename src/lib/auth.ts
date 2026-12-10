@@ -1,13 +1,11 @@
 /* ------------------------------------------------------------------ */
 /* Multi-Role Authentication & Approval Workflow                       */
 /*                                                                     */
-/* Cloud Mode (Supabase configured): users sign in with                */
+/* Authentication is Supabase-only: users sign in with                 */
 /* `supabase.auth.signInWithPassword`, and their role                  */
 /* (`sub_engineer` | `engineer_admin` | `cao`) is read strictly from   */
-/* the `public.user_profiles` table.                                   */
-/* Local Mode (no Supabase keys): a role-picker demo login with        */
-/* env-overridable credentials (VITE_LOCAL_*_ID / _PASSWORD) keeps     */
-/* the app fully usable offline; the session persists in sessionStorage. */
+/* the `public.user_profiles` table. There are NO hardcoded or         */
+/* environment-variable fallback credentials.                          */
 /*                                                                     */
 /* Three roles (Sub-Engineer -> Engineer -> CAO):                      */
 /*  - Sub-Engineer / Operator: prepares estimates, checks IPCs,        */

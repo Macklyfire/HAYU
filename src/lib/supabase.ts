@@ -1,9 +1,10 @@
 /* ------------------------------------------------------------------ */
-/* Supabase client (graceful local fallback)                           */
+/* Supabase client                                                     */
 /*                                                                     */
 /* Initialized from VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY.        */
-/* When either key is missing the app runs fully in Local Mode:        */
-/* role-picker demo login (env-overridable) + localStorage persistence. */
+/* Authentication is Supabase-only (`supabase.auth.signInWithPassword`); */
+/* there are NO hardcoded or env-based fallback credentials. When the  */
+/* keys are missing, `supabase` is null and login is unavailable.      */
 /* ------------------------------------------------------------------ */
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -18,7 +19,7 @@ export const SUPABASE_URL = supabaseUrl;
 export const SUPABASE_ANON_KEY = supabaseAnonKey;
 
 /**
- * Shared Supabase client, or null in Local Mode.
+ * Shared Supabase client, or null when Supabase is not configured.
  * Session is persisted so staff stay logged in across reloads.
  */
 export const supabase: SupabaseClient | null = isSupabaseConfigured
