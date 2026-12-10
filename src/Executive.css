@@ -270,8 +270,13 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
 .report-screen-hidden{display:none}
 @media print{
  @page{size:A4 portrait;margin:12mm}
- #printable-estimate-report{display:block!important;visibility:visible!important;position:static!important;width:100%!important;margin:0!important;padding:0!important;background:#fff!important;color:#000!important}
- .report-screen-hidden{display:block!important}
+ /* The always-mounted estimate report prints ONLY for the Estimate/AOC tabs.
+    For every other module (IPC, Completion, Contract BOQ, Dashboard, BOQ,
+    Resources) it stays hidden so its signature block can never leak into
+    those documents and no blank trailing pages are produced. */
+ body[data-print-tab="aoc"] #printable-estimate-report,body[data-print-tab="estimate"] #printable-estimate-report{display:block!important;visibility:visible!important;position:static!important;width:100%!important;margin:0!important;padding:0!important;background:#fff!important;color:#000!important}
+ body[data-print-tab="aoc"] .report-screen-hidden,body[data-print-tab="estimate"] .report-screen-hidden{display:block!important}
+ body:not([data-print-tab="aoc"]):not([data-print-tab="estimate"]) #printable-estimate-report{display:none!important}
  .sheet-panel,.rates-panel,.norms-manager{display:none!important}
  .topbar,.hero,.tabs,.app-footer,.modal-backdrop,.toast-notice,.metric-row{display:none!important}
  #printable-estimate-report .report-table th,#printable-estimate-report .report-table td{border:1px solid #cbd5e1!important;color:#000!important}
