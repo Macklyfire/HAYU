@@ -202,21 +202,12 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
 .login-error{display:flex;align-items:center;justify-content:center;gap:7px;background:#fdf0ef;border:1px solid #f3c2be;border-radius:10px;padding:9px 12px}
 .login-error svg{flex-shrink:0}
 .login-footnote{display:flex;align-items:center;gap:7px;margin:0;padding:12px 22px 18px;color:#7d8983;font-size:10.5px;line-height:1.5}
-.login-role-picker{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:16px 22px 0}
-.login-role-btn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 8px;border:1.5px solid #dbe5e0;border-radius:12px;background:#fbfdfc;cursor:pointer;text-align:center;transition:border-color .15s ease,background .15s ease,box-shadow .15s ease}
-.login-role-btn:hover{border-color:#78a99e;background:#f2f8f5}
-.login-role-btn.active{border-color:#176b63;background:#eef6f3;box-shadow:0 0 0 3px #176b6324}
-.login-role-icon{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:#e9f3ef;color:#176b63}
-.login-role-btn.active .login-role-icon{background:#176b63;color:#fff}
-.login-role-btn b{font-size:11px;color:#1e3445}
-.login-role-btn small{font-size:9px;color:#73817c;line-height:1.4}
 .login-role-hint{margin:10px 22px 0;padding:9px 12px;background:#eef6f3;border:1px solid #cfe0d8;border-radius:9px;color:#31574c;font-size:11px;line-height:1.55}
 .login-role-hint b{color:#176b63}
 .login-success-msg{display:flex;align-items:center;justify-content:center;gap:7px;background:#eef6f3;border:1px solid #bfe0d2;border-radius:10px;padding:9px 12px;color:#176b63;font-size:12px;font-weight:600}
 .forgot-password-link{align-self:center;background:none;border:none;color:#176b63;font-size:11.5px;font-weight:600;cursor:pointer;padding:2px 4px}
 .forgot-password-link:hover{text-decoration:underline}
 .pf-clear-filters{align-self:flex-end;height:38px}
-@media(max-width:520px){.login-role-picker{grid-template-columns:1fr}}
 .login-footnote svg{flex-shrink:0;color:#176b63}
 .password-wrap{position:relative;display:block}
 .password-wrap input{width:100%;padding-right:42px}

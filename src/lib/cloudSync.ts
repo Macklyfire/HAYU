@@ -107,6 +107,10 @@ export const fetchUserProfile = async (userId: string): Promise<UserProfile | nu
  * Ensure a profile row exists for the signed-in user, seeding it from
  * auth metadata (role / full_name / designation) on first sign-in.
  * Returns the effective profile.
+ *
+ * NOTE: Login itself is strict — `submitLogin` uses `fetchUserProfile`
+ * and rejects users without a `user_profiles` row. This helper is kept
+ * only for internal seeding paths (e.g. staff creation flows).
  */
 export const ensureUserProfile = async (user: User): Promise<UserProfile | null> => {
   if (!supabase) return null;
