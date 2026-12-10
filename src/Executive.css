@@ -38,6 +38,17 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
 .rate-search{flex:1;min-width:180px;max-width:320px}
 .master-rate-tools .btn-primary{margin-left:auto}
 .master-rate-table td{vertical-align:middle}
+/* Double slider (horizontal + vertical) for Rates & Norms tables on small screens — same pattern as other sheets */
+.master-rates .table-wrap{max-height:640px;overflow:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#9db8b0 #eef3f1}
+.master-rates .table-wrap::-webkit-scrollbar{width:10px;height:10px}
+.master-rates .table-wrap::-webkit-scrollbar-track{background:#eef3f1;border-radius:6px}
+.master-rates .table-wrap::-webkit-scrollbar-thumb{background:#9db8b0;border-radius:6px;border:2px solid #eef3f1}
+.master-rates .table-wrap::-webkit-scrollbar-thumb:hover{background:#176b63}
+.master-rate-table{min-width:860px}
+.master-rate-table thead th{position:sticky;top:0;z-index:2}
+@media(max-width:760px){.master-rates .table-wrap{max-height:70vh}.master-rate-table{min-width:820px}}
+/* Print: show full Master Rate table without scroll clipping */
+@media print{.master-rates .table-wrap{max-height:none!important;overflow:visible!important}.master-rate-table{min-width:0!important}}
 .rate-cat-badge{display:inline-block;border-radius:999px;padding:3px 10px;font-size:10px;font-weight:700;letter-spacing:.02em}
 .rate-cat-badge.cat-material{background:#e8f3ee;color:#176b63}
 .rate-cat-badge.cat-labour{background:#fdf3e3;color:#9a6a1f}
