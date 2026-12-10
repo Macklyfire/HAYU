@@ -200,7 +200,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
       type="button"
       className="shrink-0 rounded-md p-1 text-slate-500 transition hover:text-slate-800"
       onClick={() => setShowPassword((v) => !v)}
-      title={showPassword ? "Password लुकाउनुहोस् (Hide password)" : "Password देखाउनुहोस् (Show password)"}
+      title={showPassword ? "पासवर्ड लुकाउनुहोस्" : "पासवर्ड देखाउनुहोस्"}
       aria-label={showPassword ? "Hide password" : "Show password"}
     >
       {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -539,7 +539,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                     )}
                     {resetMsg && (
                       <p
-                        className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-medium text-emerald-900"
+                        className="flex items-start gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-medium text-emerald-900"
                         role="status"
                       >
                         <Mail size={16} className="mt-0.5 shrink-0" />
@@ -548,7 +548,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                     )}
                     {signupMsg && (
                       <div
-                        className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-sm font-medium text-emerald-900"
+                        className="flex items-start gap-2.5 rounded-md border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-sm font-medium text-emerald-900"
                         role="status"
                       >
                         <Mail size={17} className="mt-0.5 shrink-0" />
@@ -560,8 +560,10 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                       <p className={errorCls} role="alert">
                         <CircleAlert size={16} className="mt-0.5 shrink-0" />
                         <span>
-                          Supabase कन्फिगर गरिएको छैन — .env मा VITE_SUPABASE_URL र VITE_SUPABASE_ANON_KEY राख्नुहोस्।
-                          (Supabase is not configured.)
+                          {L(
+                            "Supabase कन्फिगर गरिएको छैन — .env मा VITE_SUPABASE_URL र VITE_SUPABASE_ANON_KEY राख्नुहोस्।",
+                            "Supabase is not configured — set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.",
+                          )}
                         </span>
                       </p>
                     )}
@@ -570,20 +572,20 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                       <div className="flex flex-col gap-2.5">
                         <button type="submit" className={primaryBtn} disabled={resetBusy}>
                           {resetBusy ? <Loader2 size={17} className="animate-spin" /> : <Mail size={17} />}
-                          {resetBusy ? "पठाउँदैछ… (Sending…)" : "Send Reset Link"}
+                          {resetBusy ? L("पठाउँदैछ…", "Sending…") : L("Reset Link पठाउनुहोस्", "Send Reset Link")}
                         </button>
                         <button
                           type="button"
-                          className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-[15px] font-bold text-slate-700 transition hover:bg-slate-50"
+                          className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-5 py-3 text-[15px] font-bold text-slate-700 transition hover:bg-slate-50"
                           onClick={() => setResetMode("login")}
                         >
-                          ← Back to Login
+                          ← {L("लगइनमा फर्कनुहोस्", "Back to Login")}
                         </button>
                       </div>
                     ) : (
                       <button type="submit" className={primaryBtn} disabled={loginBusy}>
                         {loginBusy ? <Loader2 size={17} className="animate-spin" /> : <Lock size={17} />}
-                        {loginBusy ? "लगइन हुँदैछ… / Signing in…" : "लगइन गर्नुहोस् (Sign In)"}
+                        {loginBusy ? L("लगइन हुँदैछ…", "Signing in…") : L("लगइन गर्नुहोस्", "Sign In")}
                       </button>
                     )}
                   </form>
@@ -592,9 +594,9 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
             )}
 
             {/* Security note */}
-            <p className="mt-6 flex items-center justify-center gap-1.5 border-t border-slate-100 pt-4 text-center text-xs font-medium text-slate-500">
-              <ShieldCheck size={14} className="shrink-0 text-teal-800" />
-              प्राविधिक तथा प्रशासनिक कर्मचारीहरूका लागि मात्र (Authorized Technical &amp; Administrative Staff Only)
+            <p className="mt-6 flex items-center justify-center gap-1.5 border-t border-slate-200 pt-4 text-center text-xs font-medium text-slate-500">
+              <ShieldCheck size={14} className="shrink-0 text-[#1e3a5f]" />
+              {L("प्राविधिक तथा प्रशासनिक कर्मचारीहरूका लागि मात्र", "Authorized Technical & Administrative Staff Only")}
             </p>
           </div>
         </div>

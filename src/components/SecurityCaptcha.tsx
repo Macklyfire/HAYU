@@ -71,7 +71,7 @@ function drawCaptcha(canvas: HTMLCanvasElement, code: string): void {
   ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
   // Light background
-  ctx.fillStyle = "#eef4f1";
+  ctx.fillStyle = "#f1f5f9";
   ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
   // Criss-crossing background lines
@@ -118,7 +118,7 @@ function drawCaptcha(canvas: HTMLCanvasElement, code: string): void {
   });
 
   // One wavy foreground line across the text
-  ctx.strokeStyle = "rgba(15,61,58,0.25)";
+  ctx.strokeStyle = "rgba(30,58,95,0.25)";
   ctx.lineWidth = 1.2;
   ctx.beginPath();
   ctx.moveTo(0, randomBetween(8, CANVAS_HEIGHT - 8));
@@ -198,7 +198,7 @@ export default function SecurityCaptcha({
           width={CANVAS_WIDTH}
           height={CANVAS_HEIGHT}
           style={{ width: "150px", height: "42px" }}
-          className="shrink-0 rounded-[10px] border border-slate-300 bg-[#eef4f1] shadow-sm"
+          className="shrink-0 rounded-md border border-slate-300 bg-[#f1f5f9]"
           role="img"
           aria-label="Security captcha code image — type the characters shown in the box"
         />
@@ -211,7 +211,7 @@ export default function SecurityCaptcha({
           disabled={disabled}
           title="Refresh Captcha — नयाँ कोड बनाउनुहोस् (Generate a new code)"
           aria-label="Refresh Captcha"
-          className="inline-flex h-[42px] shrink-0 items-center gap-1.5 rounded-[10px] border border-slate-300 bg-white px-3 text-[11px] font-bold text-teal-800 shadow-sm transition hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700/40 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-[42px] shrink-0 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-[11px] font-bold text-[#1e3a5f] transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e3a5f]/40 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <RefreshCw size={15} aria-hidden />
           Refresh Captcha
@@ -231,7 +231,7 @@ export default function SecurityCaptcha({
         spellCheck={false}
         maxLength={10}
         aria-labelledby={`${inputId}-label`}
-        className="h-[42px] w-full rounded-[10px] border border-slate-300 bg-[#fbfdfc] px-3.5 text-[15px] font-semibold tracking-widest text-slate-900 shadow-sm outline-none transition placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 focus:border-teal-700 focus:bg-white focus:ring-2 focus:ring-teal-700/20 disabled:opacity-60"
+        className="h-[42px] w-full rounded-md border border-slate-300 bg-white px-3.5 text-[15px] font-semibold tracking-widest text-slate-900 outline-none transition placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/20 disabled:opacity-60"
       />
     </div>
   );
