@@ -210,7 +210,7 @@ export const writeStaffDirectory = (dir: StaffDirectory): void => {
 /* ------------------------------------------------------------------ */
 
 /** Tooltip shown on locked Master Rate & Norms controls. */
-export const MASTER_LOCK_TOOLTIP = "दररेट र नर्म्स सच्याउन Engineer (Admin) लगइन आवश्यक छ";
+export const MASTER_LOCK_TOOLTIP = "मुख्य सेटिङ तथा दररेटहरू Engineer (Admin) ले मात्र परिवर्तन गर्न मिल्छ।";
 
 /**
  * Engineer (System Admin) unlocks Master Rates & Norms editing.

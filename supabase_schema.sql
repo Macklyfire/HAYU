@@ -60,14 +60,23 @@ create table if not exists public.user_profiles (
   role        text not null check (role in ('sub_engineer', 'engineer_admin', 'cao')),
   full_name   text not null default '',
   designation text not null default '',
+  is_active   boolean not null default true,
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
 );
 
+-- Older databases created before is_active existed: add + backfill + lock.
+alter table public.user_profiles add column if not exists is_active boolean not null default true;
+update public.user_profiles set is_active = true where is_active is null;
+alter table public.user_profiles alter column is_active set not null;
+
 comment on table public.user_profiles is
   'Staff profiles: role (sub_engineer | engineer_admin | cao), full_name, designation.';
 
--- Auto-create a profile row from auth metadata on signup.
+-- Auto-create a profile row on Email & Password signup.
+-- SECURITY: role is HARDCODED to 'sub_engineer' and is_active to true —
+-- auth metadata can never self-assign engineer_admin/cao. Only the
+-- Engineer (Admin) changes roles later (Settings → Users / Staff Accounts).
 -- (The app also upserts the profile right after sign-in, so this is a safety net.)
 create or replace function public.handle_new_user()
 returns trigger
@@ -76,13 +85,14 @@ security definer
 set search_path = public
 as $$
 begin
-  insert into public.user_profiles (id, email, role, full_name, designation)
+  insert into public.user_profiles (id, email, full_name, designation, role, is_active)
   values (
     new.id,
     new.email,
-    coalesce(new.raw_user_meta_data ->> 'role', 'sub_engineer'),
-    coalesce(new.raw_user_meta_data ->> 'full_name', ''),
-    coalesce(new.raw_user_meta_data ->> 'designation', '')
+    coalesce(new.raw_user_meta_data ->> 'full_name', split_part(new.email, '@', 1)),
+    coalesce(new.raw_user_meta_data ->> 'designation', 'Sub-Engineer / Operator'),
+    'sub_engineer',
+    true
   )
   on conflict (id) do nothing;
   return new;
@@ -170,19 +180,60 @@ create policy "profiles readable by signed-in staff"
   to authenticated
   using (true);
 
--- A user may insert/update their own profile (first sign-in bootstrap).
+-- A user may insert their own profile (first sign-in bootstrap).
 drop policy if exists "users can create own profile" on public.user_profiles;
-create policy "users can create own profile"
+drop policy if exists "users can insert own profile" on public.user_profiles;
+drop policy if exists "Allow users to insert own profile" on public.user_profiles;
+create policy "users can insert own profile"
   on public.user_profiles for insert
   to authenticated
-  with check (id = auth.uid());
+  with check (auth.uid() = id);
 
+-- A user may update their own profile (name/designation). Role and
+-- is_active changes are blocked by the guard trigger below — only the
+-- Engineer (Admin) may change them (defense in depth: RLS + trigger).
 drop policy if exists "users can update own profile" on public.user_profiles;
 create policy "users can update own profile"
   on public.user_profiles for update
   to authenticated
-  using (id = auth.uid())
-  with check (id = auth.uid());
+  using (auth.uid() = id)
+  with check (auth.uid() = id);
+
+-- Drop any legacy permissive policies from older setups (USING (true)
+-- FOR ALL let ANY signed-in user update/delete ANY profile — a hole).
+drop policy if exists "Allow admin update delete profiles" on public.user_profiles;
+
+-- Guard trigger: non-admins can never change role / is_active, even on
+-- their own row via a direct API call. Engineer (Admin) and the
+-- service_role bypass. This is the server-side enforcement behind the
+-- Admin User Management panel and the is_active login gate.
+create or replace function public.guard_profile_privileges()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.role() = 'service_role' then
+    return new;
+  end if;
+  if public.is_engineer_admin() then
+    return new;
+  end if;
+  if new.role is distinct from old.role then
+    raise exception 'Only Engineer (Admin) can change roles';
+  end if;
+  if new.is_active is distinct from old.is_active then
+    raise exception 'Only Engineer (Admin) can activate/deactivate accounts';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists user_profiles_guard_privileges on public.user_profiles;
+create trigger user_profiles_guard_privileges
+  before update on public.user_profiles
+  for each row execute function public.guard_profile_privileges();
 
 -- Engineer (Admin) manages every profile (create staff, fix roles).
 drop policy if exists "engineer admin manages all profiles" on public.user_profiles;

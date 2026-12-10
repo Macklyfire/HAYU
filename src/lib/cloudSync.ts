@@ -130,6 +130,7 @@ export const ensureUserProfile = async (
         role,
         full_name: fullName,
         designation,
+        is_active: true,
       },
       { onConflict: "id" },
     )
