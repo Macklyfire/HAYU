@@ -163,6 +163,9 @@
   .official-letterhead-line4{font-family:'Noto Sans Devanagari','Plus Jakarta Sans',sans-serif;font-size:10.5px;font-weight:500;line-height:1.35;color:#000!important;margin-top:2px}
   /* The Settings preview must never leak into a printout */
   .official-letterhead-preview{display:none!important}
+  /* Building/Road sheet print: letterhead wrapper sits above the content area */
+  .sheet-print-letterhead{display:none!important}
+  body[data-print-tab="building"] .sheet-print-letterhead,body[data-print-tab="road"] .sheet-print-letterhead{display:block!important}
 }
 
 /* Completion signature block — screen preview (3-column office staff + office stamp).
