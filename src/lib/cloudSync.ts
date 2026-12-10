@@ -20,7 +20,8 @@ import {
   type UserProfile,
 } from "@/lib/auth";
 import type { GlobalData, ProjectRecord, WorkspaceState } from "@/lib/projects";
-import { deriveStatus, workflowStatusOf } from "@/lib/projects";
+import { deriveStatus, normalizeTotalWards, workflowStatusOf } from "@/lib/projects";
+import { normalizeLetterhead, type LetterheadSettings } from "@/lib/letterhead";
 
 export { isSupabaseConfigured };
 
@@ -49,6 +50,10 @@ export type CloudMasterSettings = {
   rates: Record<string, number>;
   norms: unknown;
   vatOverrides: Record<string, boolean>;
+  /** Total number of wards (कुल वडा संख्या) — Admin-configurable, 1–35. */
+  totalWards: number;
+  /** Official print letterhead (norms.letterhead) — null when never set. */
+  letterhead: LetterheadSettings | null;
   updatedAt: string | null;
   updatedBy: string | null;
 };
@@ -248,10 +253,13 @@ export const fetchMasterSettings = async (): Promise<CloudMasterSettings | null>
     .maybeSingle();
   if (error || !data) return null;
   const row = data as Record<string, unknown>;
+  const normsPayload = (row.norms && typeof row.norms === "object" ? row.norms : {}) as Record<string, unknown>;
   return {
     rates: (row.rates as Record<string, number>) ?? {},
     norms: row.norms ?? null,
     vatOverrides: (row.vat_overrides as Record<string, boolean>) ?? {},
+    totalWards: normalizeTotalWards(normsPayload.totalWards),
+    letterhead: normsPayload.letterhead ? normalizeLetterhead(normsPayload.letterhead) : null,
     updatedAt: typeof row.updated_at === "string" ? row.updated_at : null,
     updatedBy: typeof row.updated_by === "string" ? row.updated_by : null,
   };
@@ -280,6 +288,8 @@ export const pushMasterSettings = async (
         vatMode: globalData.vatMode,
         fees: globalData.fees,
         precision: globalData.precision,
+        totalWards: normalizeTotalWards(globalData.totalWards),
+        letterhead: normalizeLetterhead(globalData.letterhead),
       },
       vat_overrides: globalData.vatOverrides,
       updated_by: userId,
@@ -403,10 +413,13 @@ export const subscribeToCloud = (
       (payload) => {
         const row = payload.new as Record<string, unknown>;
         if (!row) return;
+        const normsPayload = (row.norms && typeof row.norms === "object" ? row.norms : {}) as Record<string, unknown>;
         handlers.onMasterChange({
           rates: (row.rates as Record<string, number>) ?? {},
           norms: row.norms ?? null,
           vatOverrides: (row.vat_overrides as Record<string, boolean>) ?? {},
+          totalWards: normalizeTotalWards(normsPayload.totalWards),
+          letterhead: normsPayload.letterhead ? normalizeLetterhead(normsPayload.letterhead) : null,
           updatedAt: typeof row.updated_at === "string" ? row.updated_at : null,
           updatedBy: typeof row.updated_by === "string" ? row.updated_by : null,
         });

@@ -25,18 +25,22 @@ import {
   Share2,
   DatabaseBackup,
   DatabaseZap,
+  ChevronDown,
 } from "lucide-react";
 import { formatMoney, type Precision } from "@/lib/format";
 import {
+  buildWardOptions,
   computeProjectFinancials,
   deriveStatus,
   emptyWorkspace,
+  normalizeTotalWards,
   parseMoney,
   type GlobalData,
   type ProjectRecord,
   type ProjectStatus,
   type State,
 } from "@/lib/projects";
+import type { Language } from "@/lib/translations";
 import { EXECUTION_MODE_LABELS, detectExecutionMode, ipcDeductionsForMode, type ExecutionMode } from "@/lib/estimate";
 import { workflowBadgeClass } from "@/lib/auth";
 import { workflowStatusOf } from "@/lib/projects";
@@ -143,10 +147,10 @@ const parseProjectSheet = (matrix: (string | number | null)[][]): ImportRow[] =>
 const downloadSampleTemplate = () => {
   const wb = XLSX.utils.book_new();
   const rows: (string | number)[][] = [
-    ["Project Code", "Project Name (योजनाको नाम)", "Ward / Location (वडा / स्थान)", "Fiscal Year", "Allocated Budget (विनियोजित बजेट NRs.)", "Execution Mode (कार्यान्वयन विधि)"],
-    ["GRM-083/84-01", "Golanjor Administrative Building Construction", "Ward No. 3, Gwaltar", "2083/084", 4500000, "ठेक्का (Contract / Tender)"],
-    ["GRM-083/84-02", "Gwaltar–Balefi Road Gravelling", "Ward No. 5, Balefi", "2083/084", 2800000, "उपभोक्ता समिति (User Committee)"],
-    ["GRM-083/84-03", "Community Drinking Water Pipeline Extension", "Ward No. 2, Golanjor", "2083/084", 1250000, "उपभोक्ता समिति (User Committee)"],
+    ["Project Code", "Project Name (योजनाको नाम)", "Ward No. (वडा नं.)", "Fiscal Year", "Allocated Budget (विनियोजित बजेट NRs.)", "Execution Mode (कार्यान्वयन विधि)"],
+    ["GRM-083/84-01", "Golanjor Administrative Building Construction", "वडा नं. ३ (Ward No. 3)", "2083/084", 4500000, "ठेक्का (Contract / Tender)"],
+    ["GRM-083/84-02", "Gwaltar–Balefi Road Gravelling", "वडा नं. ५ (Ward No. 5)", "2083/084", 2800000, "उपभोक्ता समिति (User Committee)"],
+    ["GRM-083/84-03", "Community Drinking Water Pipeline Extension", "वडा नं. २ (Ward No. 2)", "2083/084", 1250000, "उपभोक्ता समिति (User Committee)"],
   ];
   const ws = XLSX.utils.aoa_to_sheet(rows);
   ws["!cols"] = [{ wch: 18 }, { wch: 52 }, { wch: 30 }, { wch: 14 }, { wch: 30 }, { wch: 34 }];
@@ -163,6 +167,7 @@ export function ProjectPortfolio({
   globalData,
   baseState,
   precision,
+  language = "ne",
   onOpenProject,
   onAddProject,
   onImportProjects,
@@ -177,6 +182,8 @@ export function ProjectPortfolio({
   globalData: GlobalData;
   baseState: State;
   precision: Precision;
+  /** Interface language — landing labels render crisp Nepali or crisp English (no mixed parentheses). */
+  language?: Language;
   onOpenProject: (id: string) => void;
   onAddProject: (p: ProjectRecord) => void;
   onImportProjects: (ps: ProjectRecord[]) => void;
@@ -189,6 +196,9 @@ export function ProjectPortfolio({
   /** Open the shared restore flow (file picker + Merge/Replace dialog) in Index.tsx. */
   onRestoreClick?: () => void;
 }) {
+  const ne = language === "ne";
+  /** Crisp single-language label helper: Nepali in ने mode, English in EN mode. */
+  const L = (neText: string, enText: string) => (ne ? neText : enText);
   const [search, setSearch] = useState("");
   const [wardFilter, setWardFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<"all" | ProjectStatus>("all");
@@ -205,6 +215,25 @@ export function ProjectPortfolio({
   const [importRows, setImportRows] = useState<ImportRow[]>([]);
   const [importFileName, setImportFileName] = useState("");
   const importInputRef = useRef<HTMLInputElement>(null);
+  const [backupMenuOpen, setBackupMenuOpen] = useState(false);
+  const backupMenuRef = useRef<HTMLDivElement>(null);
+
+  /* Close the Data & Backup dropdown on outside click / Escape. */
+  useEffect(() => {
+    if (!backupMenuOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (backupMenuRef.current && !backupMenuRef.current.contains(e.target as Node)) setBackupMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setBackupMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onDocClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDocClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [backupMenuOpen]);
 
   const money = (n: number) => formatMoney(n, precision);
 
@@ -229,10 +258,18 @@ export function ProjectPortfolio({
     return { budget, contract, paid };
   }, [enriched]);
 
-  const wards = useMemo(
-    () => Array.from(new Set(projects.map((p) => p.wardLocation).filter(Boolean))).sort(),
-    [projects],
-  );
+  /* Standardized ward options generated from the Admin-configured total
+     (वडा नं. १ … वडा नं. {totalWards} + Municipal Level). Legacy free-text
+     ward values already stored on projects are appended so existing
+     records stay filterable/editable. */
+  const totalWards = normalizeTotalWards(globalData.totalWards);
+  const wardOptions = useMemo(() => {
+    const standard = buildWardOptions(totalWards);
+    const legacy = Array.from(new Set(projects.map((p) => p.wardLocation).filter(Boolean)))
+      .filter((w) => !standard.includes(w))
+      .sort();
+    return [...standard, ...legacy];
+  }, [totalWards, projects]);
 
   const fiscalYears = useMemo(
     () => Array.from(new Set(projects.map((p) => p.fiscalYear).filter(Boolean))).sort(),
@@ -433,18 +470,18 @@ export function ProjectPortfolio({
   const exportPortfolio = () => {
     const wb = XLSX.utils.book_new();
     const header = [
-      "क्र.सं. (S.N.)",
-      "योजना कोड (Project Code)",
-      "योजनाको नाम (Project Name)",
-      "वडा / स्थान (Ward / Location)",
-      "आ.व. (F/Y)",
-      "कार्यान्वयन विधि (Execution Mode)",
-      "विनियोजित बजेट NRs. (Allocated Budget)",
-      "इस्टिमेट / ठेक्का रकम NRs. (Estimate / Contract)",
-      "हालसम्मको भुक्तानी NRs. (Net Paid)",
-      "भुक्तानी प्रगति % (Financial Progress)",
-      "बाँकी बजेट NRs. (Balance)",
-      "अवस्था (Status)",
+      L("क्र.सं.", "S.N."),
+      L("योजना कोड", "Project Code"),
+      L("योजनाको नाम", "Project Name"),
+      L("वडा नं.", "Ward No."),
+      L("आर्थिक वर्ष", "Fiscal Year"),
+      L("कार्यान्वयन विधि", "Execution Mode"),
+      L("विनियोजित बजेट (रु.)", "Allocated Budget (NRs.)"),
+      L("लागत अनुमान / सम्झौता रकम (रु.)", "Estimated / Contract Amount (NRs.)"),
+      L("हालसम्मको भुक्तानी (रु.)", "Total Billed / Paid (NRs.)"),
+      L("भुक्तानी प्रगति %", "Financial Progress %"),
+      L("बाँकी बजेट (रु.)", "Balance (NRs.)"),
+      L("अवस्था", "Status"),
     ];
     const rows: (string | number)[][] = [header];
     let totBudget = 0;
@@ -470,7 +507,7 @@ export function ProjectPortfolio({
         p.status,
       ]);
     });
-    rows.push(["", "", "जम्मा (Total)", "", "", "", totBudget, totContract, totPaid, "", totBudget - totContract, ""]);
+    rows.push(["", "", L("जम्मा", "Total"), "", "", "", totBudget, totContract, totPaid, "", totBudget - totContract, ""]);
     const ws = XLSX.utils.aoa_to_sheet(rows);
     ws["!cols"] = [
       { wch: 12 }, { wch: 18 }, { wch: 52 }, { wch: 28 }, { wch: 12 }, { wch: 22 },
@@ -532,125 +569,112 @@ export function ProjectPortfolio({
   };
 
   return (
-    <div className="pf-landing">
-      {/* ---------- Summary cards ---------- */}
-      <div className="pf-cards">
-        <div className="pf-card">
-          <div className="pf-card-icon pf-icon-teal"><Building2 size={22} /></div>
-          <div>
-            <span>जम्मा योजना संख्या (Total Projects)</span>
-            <b>{projects.length}</b>
-            <small>सक्रिय योजनाहरू (Active projects)</small>
-          </div>
+    <div className="pf-landing gov-landing">
+      {/* ---------- Portal heading ---------- */}
+      <div className="gov-portal-head">
+        <h1 className="gov-portal-title">{L("योजना तथा लागत अनुमान व्यवस्थापन प्रणाली", "Project & Cost Estimate Management System")}</h1>
+        <p className="gov-portal-sub">{L("गोलन्जोर गाउँपालिका · गाउँ कार्यपालिकाको कार्यालय · ग्वालटार, सिन्धुली", "Golanjor Rural Municipality · Office of the Rural Municipal Executive · Gwaltar, Sindhuli")}</p>
+      </div>
+
+      {/* ---------- Summary cards (flat, formal) ---------- */}
+      <div className="pf-cards gov-kpis">
+        <div className="pf-card gov-kpi">
+          <span className="gov-kpi-label">{L("कुल दर्ता योजना संख्या", "Total Registered Projects")}</span>
+          <b className="gov-kpi-value">{projects.length}</b>
+          <small className="gov-kpi-sub">{L("दर्ता भएका योजनाहरू", "Registered projects")}</small>
         </div>
-        <div className="pf-card">
-          <div className="pf-card-icon pf-icon-amber"><Wallet size={22} /></div>
-          <div>
-            <span>कुल विनियोजित बजेट (Total Allocated Budget NRs.)</span>
-            <b>NRs. {money(totals.budget)}</b>
-            <small>सबै योजनाको बजेट जम्मा</small>
-          </div>
+        <div className="pf-card gov-kpi">
+          <span className="gov-kpi-label">{L("कुल विनियोजित बजेट (रु.)", "Total Allocated Budget")}</span>
+          <b className="gov-kpi-value">रु. {money(totals.budget)}</b>
+          <small className="gov-kpi-sub">{L("सबै योजनाको बजेट जम्मा", "Sum of all project budgets")}</small>
         </div>
-        <div className="pf-card">
-          <div className="pf-card-icon pf-icon-blue"><FileSpreadsheet size={22} /></div>
-          <div>
-            <span>कुल इस्टिमेट / सम्झौता रकम (Total Estimated / Contract Amount)</span>
-            <b>NRs. {money(totals.contract)}</b>
-            <small>ठेक्का BOQ अनुसार (As per Contract BOQ)</small>
-          </div>
+        <div className="pf-card gov-kpi">
+          <span className="gov-kpi-label">{L("कुल लागत अनुमान / सम्झौता रकम (रु.)", "Total Estimated / Contract Amount")}</span>
+          <b className="gov-kpi-value">रु. {money(totals.contract)}</b>
+          <small className="gov-kpi-sub">{L("ठेक्का BOQ अनुसार", "As per Contract BOQ")}</small>
         </div>
-        <div className="pf-card">
-          <div className="pf-card-icon pf-icon-green"><Banknote size={22} /></div>
-          <div>
-            <span>हालसम्मको कुल भुक्तानी (Total Billed / Paid Amount)</span>
-            <b>NRs. {money(totals.paid)}</b>
-            <small>खुद भुक्तानी (Net paid to contractors)</small>
-          </div>
+        <div className="pf-card gov-kpi">
+          <span className="gov-kpi-label">{L("हालसम्मको कुल भुक्तानी (रु.)", "Total Billed / Paid Amount")}</span>
+          <b className="gov-kpi-value">रु. {money(totals.paid)}</b>
+          <small className="gov-kpi-sub">{L("खुद भुक्तानी", "Net paid")}</small>
         </div>
       </div>
 
-      {/* ---------- Toolbar ---------- */}
-      <div className="pf-toolbar">
-        <label className="pf-search">
-          <Search size={16} />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by Project Name, Code, or Ward..."
-          />
-        </label>
-        <label className="pf-filter">
-          <span>वडा / स्थान (Ward)</span>
-          <select value={wardFilter} onChange={(e) => setWardFilter(e.target.value)}>
-            <option value="all">सबै वडा (All Wards)</option>
-            {wards.map((w) => (
-              <option key={w} value={w}>{w}</option>
-            ))}
-          </select>
-        </label>
-        <label className="pf-filter">
-          <span>अवस्था (Status)</span>
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as "all" | ProjectStatus)}>
-            <option value="all">सबै अवस्था (All Status)</option>
-            {STATUS_OPTIONS.map((s) => (
-              <option key={s} value={s}>{s}</option>
-            ))}
-          </select>
-        </label>
-        <label className="pf-filter">
-          <span>कार्यान्वयन विधि (Execution Mode)</span>
-          <select value={modeFilter} onChange={(e) => setModeFilter(e.target.value as "all" | ExecutionMode)}>
-            <option value="all">सबै विधि (All Modes)</option>
-            <option value="user_committee">{EXECUTION_MODE_LABELS.user_committee.full}</option>
-            <option value="contract">{EXECUTION_MODE_LABELS.contract.full}</option>
-          </select>
-        </label>
-        <label className="pf-filter">
-          <span>आ.व. (Fiscal Year)</span>
-          <select value={fyFilter} onChange={(e) => setFyFilter(e.target.value)}>
-            <option value="all">सबै आ.व. (All Years)</option>
-            {fiscalYears.map((y) => (
-              <option key={y} value={y}>{y}</option>
-            ))}
-          </select>
-        </label>
-        <label className="pf-filter">
-          <span>स्वीकृति अवस्था (Approval)</span>
-          <select value={approvalFilter} onChange={(e) => setApprovalFilter(e.target.value)}>
-            <option value="all">सबै स्वीकृति (All Approvals)</option>
-            {approvalStatuses.map((s) => (
-              <option key={s} value={s}>{s}</option>
-            ))}
-          </select>
-        </label>
-        {hasActiveFilters && (
-          <button type="button" className="btn btn-outline pf-clear-filters" onClick={clearFilters}>
-            <X size={14} /> फिल्टर हटाउनुहोस् (Clear Filters)
-          </button>
-        )}
-        <div className="pf-toolbar-actions">
-          <button type="button" className="btn btn-primary" onClick={() => setAddOpen(true)}>
-            <Plus size={15} /> नयाँ योजना थप्नुहोस् (Add New Project)
-          </button>
-          <button type="button" className="btn btn-outline" onClick={() => importInputRef.current?.click()}>
-            <Upload size={15} /> Excel बाट योजना अपलोड (Upload Project List .xlsx / .csv)
-          </button>
-          <button type="button" className="btn btn-outline" onClick={downloadSampleTemplate}>
-            <Download size={15} /> Download Sample Project List (.xlsx)
-          </button>
-          <button type="button" className="btn btn-outline" onClick={exportPortfolio} disabled={!filtered.length}>
-            <FileDown size={15} /> पोर्टफोलियो निर्यात (Export Portfolio .xlsx)
-          </button>
-          {portfolio && (
-            <button type="button" className="btn btn-outline" onClick={handleBackupAll} title="सबै योजना, दररेट र नर्म्सको ब्याकअप डाउनलोड गर्नुहोस् (Download backup of all projects, rates & norms)">
-              <DatabaseBackup size={15} /> ब्याकअप डाउनलोड (Backup All .json)
+      {/* ---------- Toolbar: Row 1 primary actions + Data & Backup dropdown ---------- */}
+      <div className="pf-toolbar gov-toolbar">
+        <div className="gov-toolbar-row1">
+          <div className="gov-toolbar-primary">
+            <button type="button" className="btn btn-primary gov-btn-primary" onClick={() => setAddOpen(true)}>
+              <Plus size={15} /> {L("+ नयाँ योजना थप्नुहोस्", "+ Add New Project")}
             </button>
-          )}
-          {onRestoreClick && (
-            <button type="button" className="btn btn-outline" onClick={onRestoreClick} title="ब्याकअप फाइल (.json) बाट पुनर्स्थापना गर्नुहोस् (Restore from a backup .json file)">
-              <DatabaseZap size={15} /> ब्याकअप रिस्टोर (Restore .json)
+            <button type="button" className="btn btn-outline" onClick={() => importInputRef.current?.click()}>
+              <Upload size={15} /> {L("Excel बाट योजना अपलोड", "Upload Projects from Excel")}
             </button>
-          )}
+          </div>
+          <div className="gov-backup-menu" ref={backupMenuRef}>
+            <button
+              type="button"
+              className="btn btn-outline gov-backup-toggle"
+              aria-haspopup="menu"
+              aria-expanded={backupMenuOpen}
+              onClick={() => setBackupMenuOpen((v) => !v)}
+            >
+              <DatabaseBackup size={15} /> {L("डाटा तथा ब्याकअप", "Data & Backup")} <ChevronDown size={14} className={backupMenuOpen ? "gov-chevron-open" : ""} />
+            </button>
+            {backupMenuOpen && (
+              <div className="gov-backup-dropdown" role="menu">
+                <button
+                  type="button"
+                  className="gov-backup-item"
+                  role="menuitem"
+                  onClick={() => {
+                    setBackupMenuOpen(false);
+                    downloadSampleTemplate();
+                  }}
+                >
+                  <Download size={15} /> {L("नमूना Excel ढाँचा", "Sample Excel Template")}
+                </button>
+                <button
+                  type="button"
+                  className="gov-backup-item"
+                  role="menuitem"
+                  disabled={!filtered.length}
+                  onClick={() => {
+                    setBackupMenuOpen(false);
+                    exportPortfolio();
+                  }}
+                >
+                  <FileDown size={15} /> {L("Excel निर्यात", "Export Excel")}
+                </button>
+                {portfolio && (
+                  <button
+                    type="button"
+                    className="gov-backup-item"
+                    role="menuitem"
+                    onClick={() => {
+                      setBackupMenuOpen(false);
+                      handleBackupAll();
+                    }}
+                  >
+                    <DatabaseBackup size={15} /> {L("ब्याकअप डाउनलोड (.json)", "Backup (.json)")}
+                  </button>
+                )}
+                {onRestoreClick && (
+                  <button
+                    type="button"
+                    className="gov-backup-item"
+                    role="menuitem"
+                    onClick={() => {
+                      setBackupMenuOpen(false);
+                      onRestoreClick();
+                    }}
+                  >
+                    <DatabaseZap size={15} /> {L("ब्याकअप पुनर्स्थापना (.json)", "Restore (.json)")}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
           <input
             ref={importInputRef}
             type="file"
@@ -663,25 +687,91 @@ export function ProjectPortfolio({
             }}
           />
         </div>
+
+        {/* ---------- Toolbar: Row 2 compact filter bar ---------- */}
+        <div className="gov-toolbar-row2">
+          <label className="pf-search gov-search">
+            <Search size={16} />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={L("योजनाको नाम, कोड वा वडा खोज्नुहोस्…", "Search by project name, code or ward…")}
+            />
+          </label>
+          <label className="pf-filter gov-filter">
+            <span>{L("वडा नं.", "Ward No.")}</span>
+            <select value={wardFilter} onChange={(e) => setWardFilter(e.target.value)}>
+              <option value="all">{L("सबै वडा", "All Wards")}</option>
+              {wardOptions.map((w) => (
+                <option key={w} value={w}>{w}</option>
+              ))}
+            </select>
+          </label>
+          <label className="pf-filter gov-filter">
+            <span>{L("कार्यान्वयन विधि", "Execution Mode")}</span>
+            <select value={modeFilter} onChange={(e) => setModeFilter(e.target.value as "all" | ExecutionMode)}>
+              <option value="all">{L("सबै विधि", "All Modes")}</option>
+              <option value="user_committee">{EXECUTION_MODE_LABELS.user_committee.full}</option>
+              <option value="contract">{EXECUTION_MODE_LABELS.contract.full}</option>
+            </select>
+          </label>
+          <label className="pf-filter gov-filter">
+            <span>{L("आर्थिक वर्ष", "Fiscal Year")}</span>
+            <select value={fyFilter} onChange={(e) => setFyFilter(e.target.value)}>
+              <option value="all">{L("सबै आर्थिक वर्ष", "All Fiscal Years")}</option>
+              {fiscalYears.map((y) => (
+                <option key={y} value={y}>{y}</option>
+              ))}
+            </select>
+          </label>
+          <label className="pf-filter gov-filter">
+            <span>{L("स्वीकृति अवस्था", "Approval Status")}</span>
+            <select value={approvalFilter} onChange={(e) => setApprovalFilter(e.target.value)}>
+              <option value="all">{L("सबै स्वीकृति", "All Approvals")}</option>
+              {approvalStatuses.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          </label>
+          <label className="pf-filter gov-filter">
+            <span>{L("अवस्था", "Status")}</span>
+            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as "all" | ProjectStatus)}>
+              <option value="all">{L("सबै अवस्था", "All Status")}</option>
+              {STATUS_OPTIONS.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          </label>
+          {hasActiveFilters && (
+            <button type="button" className="btn btn-outline pf-clear-filters gov-clear-filters" onClick={clearFilters}>
+              <X size={14} /> {L("फिल्टर हटाउनुहोस्", "Clear Filters")}
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* ---------- Project table ---------- */}
-      <div className="pf-table-card">
+      {/* ---------- Project register (योजना दर्ता किताब) ---------- */}
+      <div className="pf-table-card gov-register-card">
+        <div className="gov-register-head">
+          <h2>{L("योजना दर्ता किताब", "Project Register")}</h2>
+          <span className="gov-register-count">{L("कुल दर्ता योजना", "Total Registered Projects")}: {filtered.length}</span>
+        </div>
         <div className="table-wrap">
-          <table className="report-table pf-table">
+          <table className="report-table pf-table gov-register">
             <thead>
               <tr>
-                <th>क्र.सं.</th>
-                <th className="pf-sortable" onClick={() => toggleSort("code")} title="Sort by project code">योजना कोड {sortIcon("code")}</th>
-                <th className="pf-sortable" onClick={() => toggleSort("name")} title="Sort by project name">योजनाको नाम (Project Name) {sortIcon("name")}</th>
-                <th>वडा / स्थान</th>
-                <th>कार्यान्वयन विधि (Execution Mode)</th>
-                <th className="num pf-sortable" onClick={() => toggleSort("budget")} title="Sort by allocated budget">विनियोजित बजेट (Allocated Budget) {sortIcon("budget")}</th>
-                <th className="num pf-sortable" onClick={() => toggleSort("contract")} title="Sort by estimate / contract amount">इस्टिमेट / ठेक्का रकम {sortIcon("contract")}</th>
-                <th className="pf-sortable" onClick={() => toggleSort("progress")} title="Sort by payment progress">भुक्तानी प्रगति (Progress) {sortIcon("progress")}</th>
-                <th className="pf-sortable" onClick={() => toggleSort("status")} title="Sort by status">अवस्था (Status) {sortIcon("status")}</th>
-                <th>स्वीकृति अवस्था (Approval)</th>
-                <th className="print:hidden">कार्य (Open / Delete)</th>
+                <th className="gov-th-center">{L("क्र.सं.", "S.N.")}</th>
+                <th className="pf-sortable" onClick={() => toggleSort("code")} title={L("योजना कोड अनुसार क्रमबद्ध", "Sort by project code")}>{L("योजना कोड", "Project Code")} {sortIcon("code")}</th>
+                <th className="pf-sortable" onClick={() => toggleSort("name")} title={L("योजनाको नाम अनुसार क्रमबद्ध", "Sort by project name")}>{L("योजनाको नाम", "Project Name")} {sortIcon("name")}</th>
+                <th>{L("वडा नं.", "Ward No.")}</th>
+                <th>{L("आर्थिक वर्ष", "Fiscal Year")}</th>
+                <th>{L("कार्यान्वयन विधि", "Execution Mode")}</th>
+                <th className="num pf-sortable" onClick={() => toggleSort("budget")} title={L("विनियोजित बजेट अनुसार क्रमबद्ध", "Sort by allocated budget")}>{L("विनियोजित बजेट (रु.)", "Allocated Budget (NRs.)")} {sortIcon("budget")}</th>
+                <th className="num pf-sortable" onClick={() => toggleSort("contract")} title={L("लागत अनुमान / सम्झौता रकम अनुसार क्रमबद्ध", "Sort by estimate / contract amount")}>{L("लागत अनुमान / सम्झौता रकम (रु.)", "Estimated / Contract Amount (NRs.)")} {sortIcon("contract")}</th>
+                <th className="pf-sortable" onClick={() => toggleSort("progress")} title={L("भुक्तानी प्रगति अनुसार क्रमबद्ध", "Sort by payment progress")}>{L("भुक्तानी प्रगति", "Payment Progress")} {sortIcon("progress")}</th>
+                <th className="pf-sortable" onClick={() => toggleSort("status")} title={L("अवस्था अनुसार क्रमबद्ध", "Sort by status")}>{L("अवस्था", "Status")} {sortIcon("status")}</th>
+                <th>{L("स्वीकृति अवस्था", "Approval Status")}</th>
+                <th className="print:hidden">{L("कार्य", "Action")}</th>
               </tr>
             </thead>
             <tbody>
@@ -689,14 +779,14 @@ export function ProjectPortfolio({
                 const contractRef = fin.contractGrand > 0 ? fin.contractGrand : fin.estimateGrand;
                 const pct = Math.min(100, Math.max(0, fin.financialProgressPct));
                 return (
-                  <tr key={p.id} className="pf-row" onClick={() => onOpenProject(p.id)} title="Click to open workspace">
-                    <td>{i + 1}</td>
-                    <td><span className="pf-code">{p.projectCode || "—"}</span></td>
+                  <tr key={p.id} className="pf-row gov-row" onClick={() => onOpenProject(p.id)} title={L("खोल्न क्लिक गर्नुहोस्", "Click to open")}>
+                    <td className="gov-td-center">{i + 1}</td>
+                    <td><span className="pf-code gov-code">{p.projectCode || "—"}</span></td>
                     <td>
-                      <b>{p.projectName}</b>
-                      {p.fiscalYear && <small className="pf-fy">आ.व. {p.fiscalYear}</small>}
+                      <b className="gov-project-name">{p.projectName}</b>
                     </td>
                     <td>{p.wardLocation || "—"}</td>
+                    <td className="gov-fy-cell">{p.fiscalYear || "—"}</td>
                     <td onClick={(e) => e.stopPropagation()}>
                       <select
                         className={`exec-mode-select ${p.workspaceState.executionMode === "user_committee" ? "exec-mode-uc" : "exec-mode-contract"}`}
@@ -709,12 +799,12 @@ export function ProjectPortfolio({
                         <option value="contract">{EXECUTION_MODE_LABELS.contract.full}</option>
                       </select>
                     </td>
-                    <td className="num">{money(p.allocatedBudget)}</td>
-                    <td className="num strong">
+                    <td className="num gov-num">{money(p.allocatedBudget)}</td>
+                    <td className="num strong gov-num">
                       {money(contractRef)}
                       {fin.overBudget && (
-                        <span className="pf-over-badge" title="विनियोजित बजेटभन्दा बढी (Over Budget)">
-                          <AlertTriangle size={12} /> Over Budget
+                        <span className="pf-over-badge" title={L("विनियोजित बजेटभन्दा बढी", "Over Budget")}>
+                          <AlertTriangle size={12} /> {L("बजेटभन्दा बढी", "Over Budget")}
                         </span>
                       )}
                     </td>
@@ -725,7 +815,7 @@ export function ProjectPortfolio({
                         </div>
                         <span>{fin.financialProgressPct.toFixed(1)}%</span>
                       </div>
-                      <small className="pf-progress-sub">भुक्तानी NRs. {money(fin.netPaid)}</small>
+                      <small className="pf-progress-sub">{L("भुक्तानी रु.", "Paid NRs.")} {money(fin.netPaid)}</small>
                     </td>
                     <td><span className={statusBadgeClass(p.status)}>{p.status}</span></td>
                     <td>
@@ -737,13 +827,13 @@ export function ProjectPortfolio({
                       <div className="pf-row-actions">
                         <button
                           type="button"
-                          className="btn btn-primary pf-open-btn"
+                          className="btn btn-primary pf-open-btn gov-open-btn"
                           onClick={(e) => {
                             e.stopPropagation();
                             onOpenProject(p.id);
                           }}
                         >
-                          <FolderOpen size={14} /> खोल्नुहोस् / Open
+                          <FolderOpen size={14} /> {L("खोल्नुहोस्", "Open")}
                         </button>
                         <button
                           type="button"
@@ -797,12 +887,12 @@ export function ProjectPortfolio({
               })}
               {!filtered.length && (
                 <tr>
-                  <td colSpan={11} className="muted-cell">
+                  <td colSpan={12} className="muted-cell">
                     {projects.length
                       ? hasActiveFilters
-                        ? "मिल्ने योजना भेटिएन। फिल्टर परिवर्तन गर्नुहोस् वा हटाउनुहोस्। (No projects match these filters — adjust or clear them.)"
-                        : "मिल्ने योजना भेटिएन। (No projects match this filter.)"
-                      : "अहिलेसम्म कुनै योजना छैन। नयाँ योजना थप्नुहोस् वा Excel बाट अपलोड गर्नुहोस्। (No projects yet — add one or upload from Excel.)"}
+                        ? L("मिल्ने योजना भेटिएन। फिल्टर परिवर्तन गर्नुहोस् वा हटाउनुहोस्।", "No projects match these filters — adjust or clear them.")
+                        : L("मिल्ने योजना भेटिएन।", "No projects match this filter.")
+                      : L("अहिलेसम्म कुनै योजना दर्ता भएको छैन। नयाँ योजना थप्नुहोस् वा Excel बाट अपलोड गर्नुहोस्।", "No projects registered yet — add one or upload from Excel.")}
                   </td>
                 </tr>
               )}
@@ -818,8 +908,8 @@ export function ProjectPortfolio({
             <div className="modal-head">
               <div>
                 <span className="section-eyebrow">NEW PROJECT</span>
-                <h3>+ नयाँ योजना थप्नुहोस् (Add New Project)</h3>
-                <p>योजनाको विवरण भर्नुहोस् — खाली इस्टिमेट वर्कस्पेस तयार हुनेछ।</p>
+                <h3>{L("+ नयाँ योजना थप्नुहोस्", "+ Add New Project")}</h3>
+                <p>{L("योजनाको विवरण भर्नुहोस् — खाली लागत अनुमान कार्यक्षेत्र तयार हुनेछ।", "Enter the project details — a blank estimate workspace will be created.")}</p>
               </div>
               <button type="button" className="icon-btn" onClick={() => setAddOpen(false)}><X size={18} /></button>
             </div>
@@ -832,8 +922,13 @@ export function ProjectPortfolio({
               <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Golanjor Administrative Building Construction" />
             </label>
             <label className="field modal-field">
-              <span>वडा / स्थान (Ward / Location)</span>
-              <input value={form.ward} onChange={(e) => setForm({ ...form, ward: e.target.value })} placeholder="Ward No. 3, Gwaltar" />
+              <span>{L("वडा नं. (Ward)", "Ward No.")}</span>
+              <select value={form.ward} onChange={(e) => setForm({ ...form, ward: e.target.value })}>
+                <option value="">{L("वडा छान्नुहोस्…", "Select ward…")}</option>
+                {wardOptions.map((w) => (
+                  <option key={w} value={w}>{w}</option>
+                ))}
+              </select>
             </label>
             <div className="modal-fields">
               <label className="field">
@@ -871,8 +966,8 @@ export function ProjectPortfolio({
             <div className="modal-head">
               <div>
                 <span className="section-eyebrow">EDIT PROJECT</span>
-                <h3>योजना सम्पादन (Edit Project)</h3>
-                <p>योजनाको विवरण र विनियोजित बजेट अद्यावधिक गर्नुहोस्।</p>
+                <h3>{L("योजना सम्पादन", "Edit Project")}</h3>
+                <p>{L("योजनाको विवरण र विनियोजित बजेट अद्यावधिक गर्नुहोस्।", "Update the project details and allocated budget.")}</p>
               </div>
               <button type="button" className="icon-btn" onClick={() => setEditTarget(null)}><X size={18} /></button>
             </div>
@@ -885,8 +980,13 @@ export function ProjectPortfolio({
               <input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} placeholder="Golanjor Administrative Building Construction" />
             </label>
             <label className="field modal-field">
-              <span>वडा / स्थान (Ward / Location)</span>
-              <input value={editForm.ward} onChange={(e) => setEditForm({ ...editForm, ward: e.target.value })} placeholder="Ward No. 3, Gwaltar" />
+              <span>{L("वडा नं. (Ward)", "Ward No.")}</span>
+              <select value={editForm.ward} onChange={(e) => setEditForm({ ...editForm, ward: e.target.value })}>
+                <option value="">{L("वडा छान्नुहोस्…", "Select ward…")}</option>
+                {wardOptions.map((w) => (
+                  <option key={w} value={w}>{w}</option>
+                ))}
+              </select>
             </label>
             <div className="modal-fields">
               <label className="field">
@@ -940,12 +1040,12 @@ export function ProjectPortfolio({
                         onChange={(e) => setImportRows((rows) => rows.map((r) => ({ ...r, selected: e.target.checked })))}
                       />
                     </th>
-                    <th>योजना कोड</th>
-                    <th>योजनाको नाम (Project Name)</th>
-                    <th>वडा / स्थान</th>
-                    <th>आ.व.</th>
-                    <th>कार्यान्वयन विधि</th>
-                    <th className="num">विनियोजित बजेट (NRs.)</th>
+                    <th>{L("योजना कोड", "Project Code")}</th>
+                    <th>{L("योजनाको नाम", "Project Name")}</th>
+                    <th>{L("वडा नं.", "Ward No.")}</th>
+                    <th>{L("आर्थिक वर्ष", "Fiscal Year")}</th>
+                    <th>{L("कार्यान्वयन विधि", "Execution Mode")}</th>
+                    <th className="num">{L("विनियोजित बजेट (रु.)", "Allocated Budget (NRs.)")}</th>
                   </tr>
                 </thead>
                 <tbody>

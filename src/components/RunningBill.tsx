@@ -33,6 +33,7 @@ import PrintHeader from "@/components/PrintHeader";
 import { IpcSignatureBlock, WorkflowStamp } from "@/components/SignatureBlocks";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import type { CompletionSettings } from "@/lib/estimate";
+import type { LetterheadSettings } from "@/lib/letterhead";
 
 type Props = {
   items: IpcBoqItem[];
@@ -64,6 +65,7 @@ type Props = {
     location?: string;
     fiscalYear?: string;
     completion?: CompletionSettings;
+    letterhead?: LetterheadSettings | null;
   };
   /** Staff directory + workflow trail for the 4-column IPC print signatures. */
   staffDirectory?: StaffDirectory;
@@ -186,6 +188,7 @@ export default function RunningBill({
           fiscalYear={printHeader.fiscalYear}
           executionMode={executionMode}
           completion={printHeader.completion}
+          letterhead={printHeader.letterhead}
           extraLine={bill ? `${bill.label}${bill.date ? ` — ${bill.date}` : ""}${bill.note ? ` · ${bill.note}` : ""}` : undefined}
         />
       )}

@@ -2,7 +2,9 @@ import { FileSpreadsheet, Users } from "lucide-react";
 import { type AocSettings, type AocTotals, AOC_HEADS, type ExecutionMode, EXECUTION_MODE_LABELS, clampPublicContributionPct } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import { EstimateSignatureBlock, WorkflowStamp } from "@/components/SignatureBlocks";
+import OfficialLetterhead from "@/components/OfficialLetterhead";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
+import type { LetterheadSettings } from "@/lib/letterhead";
 
 type Props = {
   lines: Array<{ head: (typeof AOC_HEADS)[number]; amount: number; pct: number }>;
@@ -23,6 +25,8 @@ type Props = {
     checked: { name: string; designation: string; date: string };
     approved: { name: string; designation: string; date: string };
   };
+  /** Official print letterhead (आधिकारिक लेटरप्याड) — shown at the top of the A4 printout. */
+  letterhead?: LetterheadSettings | null;
 };
 
 const num = (v: string): number => {
@@ -43,12 +47,14 @@ export default function AbstractOfCost({
   staffDirectory,
   workflow,
   signatures,
+  letterhead,
 }: Props) {
   const money = (n: number) => formatMoney(n, precision);
   const pct = (n: number) => `${formatNum(n, 2)}%`;
 
   return (
     <div className="report-section print-section aoc-section">
+      <OfficialLetterhead letterhead={letterhead} />
       <div className="report-title">
         <div>
           <span className="report-letter print:hidden">AOC</span>

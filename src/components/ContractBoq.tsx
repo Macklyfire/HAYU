@@ -10,6 +10,8 @@ import {
   applyTenderAdjustment,
 } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
+import OfficialLetterhead from "@/components/OfficialLetterhead";
+import type { LetterheadSettings } from "@/lib/letterhead";
 
 type Props = {
   /** Departmental estimate items (qty/unit/desc auto-pulled from Estimate/AOC). */
@@ -28,6 +30,8 @@ type Props = {
   publicContributionPct?: number;
   /** Share of the estimate that is VAT-applicable — drives Selective VAT in user_committee mode. */
   vatableShare?: number;
+  /** Official print letterhead (आधिकारिक लेटरप्याड) — shown at the top of the A4 printout. */
+  letterhead?: LetterheadSettings | null;
 };
 
 const num = (v: string): number => {
@@ -46,6 +50,7 @@ export default function ContractBoq({
   executionMode,
   publicContributionPct,
   vatableShare,
+  letterhead,
 }: Props) {
   const [tenderPct, setTenderPct] = useState<string>("");
   const money = (n: number) => formatMoney(n, precision);
@@ -92,6 +97,7 @@ export default function ContractBoq({
 
   return (
     <div className="suite-panel print-area" data-print-area="contractboq">
+      <OfficialLetterhead letterhead={letterhead} />
       <div className="panel-heading">
         <div>
           <div className="section-eyebrow">MODULE 3 · CONTRACT BOQ (PRE-BILLING)</div>

@@ -13,6 +13,7 @@ import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import PrintHeader from "@/components/PrintHeader";
 import { CompletionSignatureBlock, WorkflowStamp } from "@/components/SignatureBlocks";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
+import type { LetterheadSettings } from "@/lib/letterhead";
 
 type Props = {
   items: IpcBoqItem[];
@@ -36,6 +37,7 @@ type Props = {
     projectName?: string;
     location?: string;
     fiscalYear?: string;
+    letterhead?: LetterheadSettings | null;
   };
   /** Staff directory + workflow trail for the 3-column office signature block. */
   staffDirectory?: StaffDirectory;
@@ -90,6 +92,7 @@ export default function CompletionSheet({
           fiscalYear={printHeader.fiscalYear}
           executionMode={executionMode}
           completion={completion}
+          letterhead={printHeader.letterhead}
         />
       )}
       <div className="panel-heading">

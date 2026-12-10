@@ -28,6 +28,8 @@ import {
   type PastedCrossSectionRow,
 } from "@/lib/estimate";
 import { formatNum, type Precision } from "@/lib/format";
+import OfficialLetterhead from "@/components/OfficialLetterhead";
+import type { LetterheadSettings } from "@/lib/letterhead";
 
 export type EstimateItem = {
   rowId: string;
@@ -59,6 +61,8 @@ type Props = {
   /** Road cross-section handlers (optional — event bridge used when absent). */
   onCrossSectionChange?: (sheet: 1 | 2, rowId: string, data: CrossSectionData) => void;
   onCrossSectionPaste?: (sheet: 1 | 2, rowId: string, rows: PastedCrossSectionRow[]) => void;
+  /** Official print letterhead (आधिकारिक लेटरप्याड) — shown at the top of the A4 printout. */
+  letterhead?: LetterheadSettings | null;
 };
 
 /** Grid columns in keyboard-navigation order. */
@@ -85,6 +89,7 @@ export default function EstimateSheet({
   onGoBoq,
   onCrossSectionChange,
   onCrossSectionPaste,
+  letterhead,
 }: Props) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [pickSheet, setPickSheet] = useState<1 | 2>(1);
@@ -396,6 +401,7 @@ export default function EstimateSheet({
 
   return (
     <div className="sheet-panel estimate-panel print-area" data-print-area="estimate" ref={gridRef}>
+      <OfficialLetterhead letterhead={letterhead} />
       <div className="panel-heading">
         <div>
           <div className="section-eyebrow">०. नापी खाता · DETAILED MEASUREMENT SHEET</div>

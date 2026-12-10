@@ -19,6 +19,13 @@ import {
   type WorkflowState,
   type WorkflowStatus,
 } from "@/lib/auth";
+import {
+  DEFAULT_LETTERHEAD,
+  normalizeLetterhead,
+  type LetterheadSettings,
+} from "@/lib/letterhead";
+
+export type { LetterheadSettings };
 
 /* ------------------------------------------------------------------ */
 /* Shared types (mirrored from Index.tsx so the portfolio layer can   */
@@ -77,6 +84,8 @@ export type State = {
   executionMode: ExecutionMode;
   /** Approval workflow (Sub-Engineer -> Engineer -> CAO). Optional for legacy saves. */
   workflow?: WorkflowState;
+  /** Total number of wards (कुल वडा संख्या) — Admin-configurable, 1–35. Optional for legacy saves. */
+  totalWards?: number;
   projects: Array<{ id: string; name: string; location: string; year: string; executionMode: ExecutionMode }>;
 };
 
@@ -95,6 +104,10 @@ export type GlobalData = {
   custom: Norm[];
   fees: { tp: boolean; overhead: boolean; vat: boolean };
   precision: Precision;
+  /** Total number of wards (कुल वडा संख्या) — Admin-configurable, 1–35, default 7. */
+  totalWards: number;
+  /** Official print letterhead (shared across all projects; Engineer/Admin editable). */
+  letterhead: LetterheadSettings;
   /** Lightweight registry of project names/modes (kept in sync with projectsList). */
   projects: State["projects"];
 };
@@ -149,6 +162,8 @@ export const GLOBAL_KEYS: (keyof State)[] = [
   "custom",
   "fees",
   "precision",
+  "totalWards",
+  "letterhead",
   "projects",
 ];
 
@@ -168,6 +183,43 @@ export const WORKSPACE_KEYS: (keyof State)[] = [
   "workflow",
 ];
 
+/* ------------------------------------------------------------------ */
+/* Ward configuration (कुल वडा संख्या)                                  */
+/* ------------------------------------------------------------------ */
+
+export const DEFAULT_TOTAL_WARDS = 7;
+export const MIN_TOTAL_WARDS = 1;
+export const MAX_TOTAL_WARDS = 35;
+
+/** Clamp any stored value into the valid 1–35 range (default 7). */
+export const normalizeTotalWards = (v: unknown): number => {
+  const n = typeof v === "number" ? v : Number(v);
+  if (!Number.isFinite(n)) return DEFAULT_TOTAL_WARDS;
+  return Math.min(MAX_TOTAL_WARDS, Math.max(MIN_TOTAL_WARDS, Math.round(n)));
+};
+
+/** Devanagari digits for ward labels (१, २, ३ …). */
+export const toDevanagari = (n: number): string =>
+  String(n).replace(/[0-9]/g, (d) => "०१२३४५६७८९"[Number(d)]);
+
+/** Standardized ward option value stored on a project (e.g. "वडा नं. ३ (Ward No. 3)"). */
+export const wardOptionValue = (n: number): string => `वडा नं. ${toDevanagari(n)} (Ward No. ${n})`;
+
+/** Municipal-level option appended after all wards. */
+export const MUNICIPAL_WARD_VALUE = "गाउँपालिका स्तरीय / मुख्य कार्यालय (Municipal Level)";
+
+/**
+ * Generate the standardized ward dropdown options from the configured
+ * total: वडा नं. १ … वडा नं. {totalWards}, plus Municipal Level at the end.
+ */
+export const buildWardOptions = (totalWards: number): string[] => {
+  const total = normalizeTotalWards(totalWards);
+  const options: string[] = [];
+  for (let i = 1; i <= total; i++) options.push(wardOptionValue(i));
+  options.push(MUNICIPAL_WARD_VALUE);
+  return options;
+};
+
 /** Split a full State into its global part (shared) and workspace part (per project). */
 export const splitState = (s: State): { globalData: GlobalData; workspaceState: WorkspaceState } => {
   const globalData: GlobalData = {
@@ -180,6 +232,8 @@ export const splitState = (s: State): { globalData: GlobalData; workspaceState: 
     custom: s.custom,
     fees: s.fees,
     precision: s.precision,
+    totalWards: normalizeTotalWards(s.totalWards),
+    letterhead: normalizeLetterhead(s.letterhead),
     projects: s.projects,
   };
   const workspaceState: WorkspaceState = {
@@ -212,6 +266,8 @@ export const mergeState = (g: GlobalData, w: WorkspaceState): State => ({
   custom: g.custom,
   fees: g.fees,
   precision: g.precision,
+  totalWards: normalizeTotalWards(g.totalWards),
+  letterhead: normalizeLetterhead(g.letterhead),
   projects: g.projects,
 });
 

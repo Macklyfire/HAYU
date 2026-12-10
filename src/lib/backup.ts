@@ -1,5 +1,5 @@
 import type { GlobalData, PortfolioData, ProjectRecord, WorkspaceState } from "@/lib/projects";
-import { deriveStatus, workflowStatusOf } from "@/lib/projects";
+import { deriveStatus, normalizeTotalWards, workflowStatusOf } from "@/lib/projects";
 import { normalizeWorkflow } from "@/lib/auth";
 import { ipcDeductionsForMode, type ExecutionMode } from "@/lib/estimate";
 
@@ -247,6 +247,7 @@ export const mergeGlobalData = (current: GlobalData, incoming?: GlobalData): Glo
     removedRateKeys,
     vatOverrides: { ...(incoming.vatOverrides || {}), ...(current.vatOverrides || {}) },
     custom,
+    totalWards: normalizeTotalWards(incoming.totalWards ?? current.totalWards),
   };
 };
 
@@ -264,6 +265,7 @@ export const applyBackup = (
 ): { portfolio: PortfolioData; summary: RestoreSummary } => {
   if (parsed.type === "full" && mode === "replace") {
     const portfolio: PortfolioData = JSON.parse(JSON.stringify(parsed.portfolio)) as PortfolioData;
+    portfolio.globalData = { ...portfolio.globalData, totalWards: normalizeTotalWards(portfolio.globalData?.totalWards) };
     portfolio.projectsList = portfolio.projectsList.map((p) => {
       const workspaceState = normalizeWorkspaceMode(p.workspaceState);
       return { ...p, workspaceState, status: deriveStatus(workspaceState), workflowStatus: workflowStatusOf(workspaceState) };
