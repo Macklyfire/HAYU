@@ -182,9 +182,28 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
 .locked-banner{display:flex;align-items:center;gap:10px;background:#fdf3e3;border:1px solid #ecd9ae;color:#7a5510;border-radius:9px;padding:12px 16px;margin-bottom:16px;font-size:12px;font-weight:600;line-height:1.5}
 .locked-banner svg{flex-shrink:0;color:#9a6a1f}
 .rates-heading-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.login-modal{max-width:400px}
-.login-modal form{display:flex;flex-direction:column;gap:14px;margin-top:16px}
+.login-modal{max-width:420px;padding:0;overflow:hidden;border-radius:18px;border-color:#cfe0d8;box-shadow:0 28px 70px #0d2b224d}
+.login-hero{position:relative;display:flex;align-items:flex-start;gap:14px;padding:22px 22px 18px;background:linear-gradient(135deg,#176b63,#104f49);color:#fff}
+.login-hero-icon{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;flex-shrink:0;border-radius:14px;background:#ffffff26;border:1px solid #ffffff40;color:#fff}
+.login-hero-text{flex:1;min-width:0}
+.login-hero .section-eyebrow{color:#a8d8c8}
+.login-hero h3{margin:3px 0 4px;color:#fff;font:700 20px Manrope,sans-serif}
+.login-hero p{margin:0;color:#cfe8e0;font-size:11px;line-height:1.55}
+.login-close{color:#d9efe7;border-color:#ffffff33;background:#ffffff14}
+.login-close:hover{background:#ffffff2b;color:#fff}
+.login-modal form{display:flex;flex-direction:column;gap:14px;padding:20px 22px 6px}
+.login-field>span{font-size:11px;font-weight:700;color:#42605a;letter-spacing:.02em}
+.login-input-wrap{position:relative;display:flex;align-items:center}
+.login-input-wrap>svg{position:absolute;left:12px;color:#8aa79c;pointer-events:none}
+.login-input-wrap input{width:100%;height:42px;padding:0 42px 0 38px;border:1.5px solid #dbe5e0;border-radius:10px;background:#fbfdfc;font-size:13px;transition:border-color .15s ease,box-shadow .15s ease,background .15s ease}
+.login-input-wrap input:focus{border-color:#176b63;background:#fff;box-shadow:0 0 0 3px #176b6324}
 .login-modal .modal-actions{margin-top:4px}
+.login-actions .btn{height:40px;padding:0 20px;border-radius:10px;font-size:13px}
+.login-submit{min-width:118px;justify-content:center}
+.login-error{display:flex;align-items:center;justify-content:center;gap:7px;background:#fdf0ef;border:1px solid #f3c2be;border-radius:10px;padding:9px 12px}
+.login-error svg{flex-shrink:0}
+.login-footnote{display:flex;align-items:center;gap:7px;margin:0;padding:12px 22px 18px;color:#7d8983;font-size:10.5px;line-height:1.5}
+.login-footnote svg{flex-shrink:0;color:#176b63}
 .password-wrap{position:relative;display:block}
 .password-wrap input{width:100%;padding-right:42px}
 .password-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:none;background:transparent;color:#64748b;cursor:pointer;border-radius:7px}
