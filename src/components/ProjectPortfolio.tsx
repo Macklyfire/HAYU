@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 import {
   Building2,
@@ -17,6 +17,11 @@ import {
   AlertTriangle,
   ArrowLeft,
   Scale,
+  Copy,
+  FileDown,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
 } from "lucide-react";
 import { formatMoney, type Precision } from "@/lib/format";
 import {
@@ -151,6 +156,7 @@ export function ProjectPortfolio({
   onImportProjects,
   onDeleteProject,
   onUpdateProject,
+  onDuplicateProject,
   onNotify,
 }: {
   projects: ProjectRecord[];
@@ -162,6 +168,7 @@ export function ProjectPortfolio({
   onImportProjects: (ps: ProjectRecord[]) => void;
   onDeleteProject: (id: string) => void;
   onUpdateProject: (id: string, patch: Partial<ProjectRecord>) => void;
+  onDuplicateProject: (p: ProjectRecord) => void;
   onNotify: (msg: string) => void;
 }) {
   const [search, setSearch] = useState("");
@@ -170,7 +177,7 @@ export function ProjectPortfolio({
   const [addOpen, setAddOpen] = useState(false);
   const [form, setForm] = useState({ code: "", name: "", ward: "", fy: "2083/084", budget: "", executionMode: "user_committee" as ExecutionMode });
   const [editTarget, setEditTarget] = useState<ProjectRecord | null>(null);
-  const [editForm, setEditForm] = useState({ code: "", name: "", ward: "", fy: "2083/084", budget: "" });
+  const [editForm, setEditForm] = useState({ code: "", name: "", ward: "", fy: "2083/084", budget: "", executionMode: "user_committee" as ExecutionMode });
   const [importOpen, setImportOpen] = useState(false);
   const [importRows, setImportRows] = useState<ImportRow[]>([]);
   const [importFileName, setImportFileName] = useState("");
@@ -310,6 +317,63 @@ export function ProjectPortfolio({
     onNotify(`योजना हटाइयो: ${p.projectName} (Project deleted)`);
   };
 
+  const handleDuplicate = (p: ProjectRecord) => {
+    onDuplicateProject(p);
+    onNotify(`योजना प्रतिलिपि भयो: ${p.projectName} (Copy) (Project duplicated)`);
+  };
+
+  /** Export the (filtered) portfolio summary as an .xlsx workbook. */
+  const exportPortfolio = () => {
+    const wb = XLSX.utils.book_new();
+    const header = [
+      "क्र.सं. (S.N.)",
+      "योजना कोड (Project Code)",
+      "योजनाको नाम (Project Name)",
+      "वडा / स्थान (Ward / Location)",
+      "आ.व. (F/Y)",
+      "कार्यान्वयन विधि (Execution Mode)",
+      "विनियोजित बजेट NRs. (Allocated Budget)",
+      "इस्टिमेट / ठेक्का रकम NRs. (Estimate / Contract)",
+      "हालसम्मको भुक्तानी NRs. (Net Paid)",
+      "भुक्तानी प्रगति % (Financial Progress)",
+      "बाँकी बजेट NRs. (Balance)",
+      "अवस्था (Status)",
+    ];
+    const rows: (string | number)[][] = [header];
+    let totBudget = 0;
+    let totContract = 0;
+    let totPaid = 0;
+    filtered.forEach(({ project: p, fin }, i) => {
+      const contractRef = fin.contractGrand > 0 ? fin.contractGrand : fin.estimateGrand;
+      totBudget += p.allocatedBudget || 0;
+      totContract += contractRef;
+      totPaid += fin.netPaid;
+      rows.push([
+        i + 1,
+        p.projectCode || "",
+        p.projectName,
+        p.wardLocation || "",
+        p.fiscalYear || "",
+        EXECUTION_MODE_LABELS[p.workspaceState.executionMode].en,
+        p.allocatedBudget || 0,
+        contractRef,
+        fin.netPaid,
+        Number(fin.financialProgressPct.toFixed(2)),
+        (p.allocatedBudget || 0) - contractRef,
+        p.status,
+      ]);
+    });
+    rows.push(["", "", "जम्मा (Total)", "", "", "", totBudget, totContract, totPaid, "", totBudget - totContract, ""]);
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws["!cols"] = [
+      { wch: 12 }, { wch: 18 }, { wch: 52 }, { wch: 28 }, { wch: 12 }, { wch: 22 },
+      { wch: 22 }, { wch: 24 }, { wch: 22 }, { wch: 18 }, { wch: 20 }, { wch: 16 },
+    ];
+    XLSX.utils.book_append_sheet(wb, ws, "Project Portfolio");
+    XLSX.writeFile(wb, "golanjor-project-portfolio.xlsx");
+    onNotify(`पोर्टफोलियो एक्सेल डाउनलोड भयो (${filtered.length} योजनाहरू) (Portfolio exported)`);
+  };
+
   const openEdit = (p: ProjectRecord) => {
     setEditTarget(p);
     setEditForm({
@@ -318,6 +382,7 @@ export function ProjectPortfolio({
       ward: p.wardLocation || "",
       fy: p.fiscalYear || "2083/084",
       budget: p.allocatedBudget ? String(p.allocatedBudget) : "",
+      executionMode: p.workspaceState.executionMode,
     });
   };
 
@@ -327,12 +392,20 @@ export function ProjectPortfolio({
       onNotify("योजनाको नाम आवश्यक छ (Project name is required)");
       return;
     }
+    const ded = ipcDeductionsForMode(editForm.executionMode);
+    const ws = editTarget.workspaceState;
     onUpdateProject(editTarget.id, {
       projectCode: editForm.code.trim(),
       projectName: editForm.name.trim(),
       wardLocation: editForm.ward.trim(),
       fiscalYear: editForm.fy.trim() || "2083/084",
       allocatedBudget: parseMoney(editForm.budget),
+      workspaceState: {
+        ...ws,
+        executionMode: editForm.executionMode,
+        quotedRates: editForm.executionMode === "user_committee" ? {} : ws.quotedRates,
+        ipcBills: ws.ipcBills.map((b) => ({ ...b, retentionPct: ded.retentionPct, tdsPct: ded.tdsPct })),
+      },
     });
     setEditTarget(null);
     onNotify(`योजना अद्यावधिक भयो: ${editForm.name.trim()} (Project updated)`);
@@ -623,6 +696,17 @@ export function ProjectPortfolio({
                 <input type="number" min="0" step="any" value={editForm.budget} onChange={(e) => setEditForm({ ...editForm, budget: e.target.value })} placeholder="0" />
               </label>
             </div>
+            <span className="field modal-field"><span>कार्यान्वयन विधि (Execution Mode)</span></span>
+            <div className="new-project-mode">
+              <button type="button" className={`new-project-mode-btn ${editForm.executionMode === "user_committee" ? "active-uc" : ""}`} onClick={() => setEditForm({ ...editForm, executionMode: "user_committee" })}>
+                <b>उपभोक्ता समिति (User Committee)</b>
+                <small>Overhead 0% · Selective VAT on purchased materials · जनसहभागिता 10% · Retention/TDS 0%</small>
+              </button>
+              <button type="button" className={`new-project-mode-btn ${editForm.executionMode === "contract" ? "active-contract" : ""}`} onClick={() => setEditForm({ ...editForm, executionMode: "contract" })}>
+                <b>ठेक्का (Contract / Tender)</b>
+                <small>Overhead 15% · Full 13% VAT · Contractor Quoted Rates · Retention 5% · TDS 1.5%</small>
+              </button>
+            </div>
             <div className="modal-actions">
               <button type="button" className="btn btn-outline" onClick={() => setEditTarget(null)}>रद्द गर्नुहोस् (Cancel)</button>
               <button type="button" className="btn btn-primary" onClick={submitEdit}><Check size={15} /> अद्यावधिक गर्नुहोस् (Update Project)</button>
@@ -729,6 +813,11 @@ export function BudgetBar({
   const pct = allocatedBudget > 0 ? Math.min(100, (reference / allocatedBudget) * 100) : 0;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
+
+  // Keep the draft in sync if the budget changes externally (e.g. Edit Project modal).
+  useEffect(() => {
+    if (!editing) setDraft(allocatedBudget ? String(allocatedBudget) : "");
+  }, [allocatedBudget, editing]);
 
   const startEdit = () => {
     setDraft(allocatedBudget ? String(allocatedBudget) : "");
