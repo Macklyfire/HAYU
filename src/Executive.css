@@ -151,8 +151,6 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
 @media print{
  html,body,.app-shell{background:#fff!important;color:#000!important}
  .print\:hidden{display:none!important}
- /* Tailwind print:hidden utility (class name contains a colon) — belt & braces */
- .print\:hidden{display:none!important}
  .topbar,.hero,.tabs,.app-footer,.modal-backdrop,.toast-notice,.norms-manager-head,.norms-tools,.norms-count,.heading-actions,.sheet-footer,.row-actions,.norm-actions,.icon-btn,.btn,.text-action,.category-filter,.norm-search,.norm-picker svg,.save-status,.language-toggle,.top-actions{display:none!important}
  .page-wrap{max-width:none!important;padding:0!important}
  .content-area{padding:0!important}
