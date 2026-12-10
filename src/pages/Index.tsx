@@ -8,7 +8,7 @@ import "../Bilingual.css";
 import "../Estimate.css";
 import "../Suite.css";
 import "../Portfolio.css";
-import { translateText, type Language, t } from "@/lib/translations";
+import { translateText, type Language, t, languageForExecutionMode } from "@/lib/translations";
 import { formatNum, formatMoney, DEFAULT_PRECISION, type Precision } from "@/lib/format";
 import NormsManager from "@/components/NormsManager";
 import WorkflowBar from "@/components/WorkflowBar";
@@ -359,6 +359,20 @@ const App = () => {
  const syncRegistry=(list:ProjectRecord[]):State["projects"]=>list.map(p=>({id:p.id,name:p.projectName,location:p.wardLocation,year:p.fiscalYear,executionMode:p.workspaceState.executionMode}));
  useEffect(()=>{localStorage.setItem("customRates",JSON.stringify(data.customRates));},[data.customRates]);
  useEffect(()=>{localStorage.setItem("golanjor-language",language);},[language]);
+ /* Auto-switch language by Execution Mode: opening a project (or changing its
+    mode on the Dashboard) sets the interface language — Contract (ठेक्का) →
+    English, User Committee (उपभोक्ता समिति) → Nepali. Keyed by project id +
+    mode only, so the header नेपाली | English toggle remains a free manual
+    override at any time inside the project. */
+ const autoLangKeyRef=useRef<string|null>(null);
+ useEffect(()=>{
+   if(!activeProject)return;
+   const mode:ExecutionMode=activeProject.workspaceState.executionMode==="user_committee"?"user_committee":"contract";
+   const key=`${activeProject.id}:${mode}`;
+   if(autoLangKeyRef.current===key)return;
+   autoLangKeyRef.current=key;
+   setLanguage(languageForExecutionMode(mode));
+ },[activeProject?.id,activeProject?.workspaceState.executionMode]);
  useEffect(()=>{writeStaffDirectory(staffDirectory);},[staffDirectory]);
  const openLoginModal=(tab:"login"|"signup"="login")=>{setLoginId("");setLoginPassword("");setLoginError("");setShowPassword(false);setResetMode("login");setResetMsg("");setResetError("");setNewPassword("");setConfirmPassword("");setAuthTab(tab);setSignupError("");setSignupMsg("");setLoginOpen(true);};
  /* True while ANY auth form is submitting — backdrop clicks, the X button,
@@ -785,14 +799,14 @@ const App = () => {
  };
  /* --- Execution Mode (कार्यान्वयन विधि): switching applies the statutory rule set --- */
  const applyExecutionMode=(s:State,mode:ExecutionMode):State=>{const ded=ipcDeductionsForMode(mode);return {...s,executionMode:mode,vatMode:mode==="user_committee"?"selective":"full",fees:{...s.fees,overhead:mode==="contract"},quotedRates:mode==="user_committee"?{}:s.quotedRates,ipcBills:s.ipcBills.map(b=>({...b,retentionPct:ded.retentionPct,tdsPct:ded.tdsPct}))};};
- const setExecutionMode=(mode:ExecutionMode)=>update(s=>applyExecutionMode(s,mode));
+ const setExecutionMode=(mode:ExecutionMode)=>{update(s=>applyExecutionMode(s,mode));setLanguage(languageForExecutionMode(mode));};
  const setPublicContributionPct=(pct:number)=>update(s=>({...s,aoc:{...s.aoc,publicContributionPct:clampPublicContributionPct(pct)}}));
  const openNewProject=()=>{setNewProjectForm({name:"",location:"",year:data.project.year||"2083/084",executionMode:"user_committee"});setNewProjectOpen(true);};
- const createNewProject=()=>{const name=newProjectForm.name.trim();if(!name){showNotice("परियोजनाको नाम आवश्यक छ (Project name is required)");return;}const mode=newProjectForm.executionMode;const location=newProjectForm.location.trim();const year=newProjectForm.year.trim()||data.project.year;const workspace:WorkspaceState={project:{...data.project,name,location,year},signatures:data.signatures,rows:{building:[],road:[]},measurements:{},crossSections:{},aoc:{...DEFAULT_AOC},ipcBills:[],activeIpcIndex:0,completion:data.completion,finalBill:data.finalBill,quotedRates:{},executionMode:mode,workflow:{status:"Draft (Sub-Engineer)"}};const record:ProjectRecord={id:uid(),projectCode:"",projectName:name,wardLocation:location,fiscalYear:year,allocatedBudget:0,status:deriveStatus(workspace),workflowStatus:"Draft (Sub-Engineer)",workspaceState:workspace};setPortfolio(p=>{const projectsList=[...p.projectsList,record];return {...p,globalData:{...p.globalData,projects:syncRegistry(projectsList)},projectsList,activeProjectId:record.id};});setData(applyExecutionMode(mergeState(portfolio.globalData,workspace),mode));setNewProjectOpen(false);setTab("dashboard");showNotice(`नयाँ परियोजना थपियो: ${name} — ${EXECUTION_MODE_LABELS[mode].full}`);};
+ const createNewProject=()=>{const name=newProjectForm.name.trim();if(!name){showNotice("परियोजनाको नाम आवश्यक छ (Project name is required)");return;}const mode=newProjectForm.executionMode;const location=newProjectForm.location.trim();const year=newProjectForm.year.trim()||data.project.year;const workspace:WorkspaceState={project:{...data.project,name,location,year},signatures:data.signatures,rows:{building:[],road:[]},measurements:{},crossSections:{},aoc:{...DEFAULT_AOC},ipcBills:[],activeIpcIndex:0,completion:data.completion,finalBill:data.finalBill,quotedRates:{},executionMode:mode,workflow:{status:"Draft (Sub-Engineer)"}};const record:ProjectRecord={id:uid(),projectCode:"",projectName:name,wardLocation:location,fiscalYear:year,allocatedBudget:0,status:deriveStatus(workspace),workflowStatus:"Draft (Sub-Engineer)",workspaceState:workspace};setPortfolio(p=>{const projectsList=[...p.projectsList,record];return {...p,globalData:{...p.globalData,projects:syncRegistry(projectsList)},projectsList,activeProjectId:record.id};});setData(applyExecutionMode(mergeState(portfolio.globalData,workspace),mode));setNewProjectOpen(false);setTab("dashboard");setLanguage(languageForExecutionMode(mode));autoLangKeyRef.current=`${record.id}:${mode}`;showNotice(`नयाँ परियोजना थपियो: ${name} — ${EXECUTION_MODE_LABELS[mode].full}`);};
  const selectProject=(id:string)=>{if(id==="__active__")return;openProject(id);};
  const changeProjectMode=(id:string,mode:ExecutionMode)=>{if(id===portfolio.activeProjectId){setExecutionMode(mode);}else{setPortfolio(p=>{const projectsList=p.projectsList.map(rec=>{if(rec.id!==id)return rec;const {workspaceState}=splitState(applyExecutionMode(mergeState(p.globalData,rec.workspaceState),mode));return {...rec,workspaceState,status:deriveStatus(workspaceState)};});return {...p,globalData:{...p.globalData,projects:syncRegistry(projectsList)},projectsList};});}showNotice("Execution Mode: "+EXECUTION_MODE_LABELS[mode].full);};
  /* --- Portfolio navigation: open a project workspace / return to the landing list --- */
- const openProject=(id:string)=>{const rec=portfolio.projectsList.find(p=>p.id===id);if(!rec)return;const normalized=normalizeModeState(mergeState(portfolio.globalData,rec.workspaceState));setPortfolio(p=>({...p,activeProjectId:id,projectsList:p.projectsList.map(x=>x.id===id?{...x,workspaceState:splitState(normalized).workspaceState}:x)}));setData(normalized);setTab("dashboard");};
+ const openProject=(id:string)=>{const rec=portfolio.projectsList.find(p=>p.id===id);if(!rec)return;const normalized=normalizeModeState(mergeState(portfolio.globalData,rec.workspaceState));setPortfolio(p=>({...p,activeProjectId:id,projectsList:p.projectsList.map(x=>x.id===id?{...x,workspaceState:splitState(normalized).workspaceState}:x)}));setData(normalized);setTab("dashboard");setLanguage(languageForExecutionMode(normalized.executionMode==="user_committee"?"user_committee":"contract"));autoLangKeyRef.current=`${id}:${normalized.executionMode==="user_committee"?"user_committee":"contract"}`;};
  const backToList=()=>{setPortfolio(p=>({...p,activeProjectId:null}));};
  const addPortfolioProject=(rec:ProjectRecord)=>{setPortfolio(p=>{const projectsList=[...p.projectsList,rec];return {...p,globalData:{...p.globalData,projects:syncRegistry(projectsList)},projectsList};});};
  const importPortfolioProjects=(recs:ProjectRecord[])=>{setPortfolio(p=>{const projectsList=[...p.projectsList,...recs];return {...p,globalData:{...p.globalData,projects:syncRegistry(projectsList)},projectsList};});};
