@@ -396,6 +396,10 @@ export function ProjectPortfolio({
   };
 
   const handleImportFile = async (file: File) => {
+    if (file.size > 10 * 1024 * 1024) {
+      onNotify("फाइल धेरै ठूलो छ (अधिकतम 10 MB) — File too large (max 10 MB)");
+      return;
+    }
     try {
       const bytes = await file.arrayBuffer();
       const book = XLSX.read(bytes, { type: "array" });
