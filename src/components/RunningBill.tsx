@@ -111,7 +111,7 @@ export default function RunningBill({
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
   const safeItems = Array.isArray(items) ? items.filter((it) => !!it && typeof it === "object") : [];
-  const safeBills = Array.isArray(bills) ? bills : [];
+  const safeBills = (Array.isArray(bills) ? bills : []).filter((b) => !!b && typeof b === "object");
   const safeActiveIndex = Math.min(Math.max(0, Number(activeIndex) || 0), Math.max(0, safeBills.length - 1));
   const bill = safeBills[safeActiveIndex];
   const isUserCommittee = executionMode === "user_committee";
@@ -248,11 +248,11 @@ export default function RunningBill({
             <div className="ipc-header-fields">
               <label className="field">
                 <span>Bill Label (बिल नं.)</span>
-                <input value={bill.label} onChange={(e) => onUpdateBill(activeIndex, { label: e.target.value })} />
+                <input value={bill.label ?? ""} onChange={(e) => onUpdateBill(activeIndex, { label: e.target.value })} />
               </label>
               <label className="field">
                 <span>Bill Date (मिति)</span>
-                <input value={bill.date} placeholder="DD/MM/YYYY" onChange={(e) => onUpdateBill(activeIndex, { date: e.target.value })} />
+                <input value={bill.date ?? ""} placeholder="DD/MM/YYYY" onChange={(e) => onUpdateBill(activeIndex, { date: e.target.value })} />
               </label>
               <label className="field wide">
                 <span>Note / Work Done Up To (टिप्पणी)</span>

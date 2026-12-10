@@ -66,7 +66,7 @@ export default function WorkflowBar({
   const [remarks, setRemarks] = useState("");
   const [showHistory, setShowHistory] = useState(false);
   const safeWorkflow = workflow && typeof workflow === "object" ? workflow : ({} as WorkflowState);
-  const status = safeWorkflow.status;
+  const status = safeWorkflow.status ?? "Draft (Sub-Engineer)";
   const auditTrail = workflowAuditTrail(safeWorkflow);
   const current = stepIndex(status);
   const profile = role ? directory?.[role] ?? null : null;
@@ -195,7 +195,7 @@ export default function WorkflowBar({
         {role && profile && (
           <span className="workflow-actor">
             Logged in as <b>{profile.name}</b> · {profile.designation} ·{" "}
-            <span className="workflow-role-badge">{ROLE_META[role].badge}</span>
+            <span className="workflow-role-badge">{ROLE_META[role]?.badge ?? role}</span>
           </span>
         )}
 

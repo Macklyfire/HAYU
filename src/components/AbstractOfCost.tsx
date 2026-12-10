@@ -63,6 +63,8 @@ export default function AbstractOfCost({
   const safeLines = (Array.isArray(lines) ? lines : []).filter(
     (l) => !!l && typeof l === "object" && !!l.head && typeof l.head === "object",
   );
+  const safeTotals = totals && typeof totals === "object" ? totals : ({} as AocTotals);
+  const safeAoc = aoc && typeof aoc === "object" ? aoc : ({} as AocSettings);
 
   return (
     <div className="report-section print-section aoc-section">
@@ -108,17 +110,17 @@ export default function AbstractOfCost({
       <div className="aoc-summary">
         <div className="aoc-line aoc-total-line">
           <span>Total Civil / Direct Cost (A)</span>
-          <b>NRs. {money(totals.direct)}</b>
+          <b>NRs. {money(safeTotals.direct)}</b>
         </div>
         <div className="aoc-line">
           <span>Tools &amp; Plants (T&amp;P — 3% on Labour)</span>
-          <b>NRs. {money(totals.tp)}</b>
+          <b>NRs. {money(safeTotals.tp)}</b>
         </div>
         <div className="aoc-line">
           <span>
             Contractor Overhead &amp; Profit ({executionMode === "user_committee" ? "0% — User Committee" : "15%"})
           </span>
-          <b>NRs. {money(totals.overhead)}</b>
+          <b>NRs. {money(safeTotals.overhead)}</b>
         </div>
         <div className="aoc-line">
           <span>
@@ -128,28 +130,28 @@ export default function AbstractOfCost({
               type="number"
               min="0"
               step="any"
-              value={aoc.contingencyPct || ""}
+              value={safeAoc.contingencyPct || ""}
               placeholder="—"
               onFocus={(e) => e.currentTarget.select()}
               onChange={(e) => onChange({ contingencyPct: num(e.target.value) })}
               aria-label="Physical contingency percent"
             />
-            <span className="aoc-inline-print">{formatNum(aoc.contingencyPct, 2)}%</span>
+            <span className="aoc-inline-print">{formatNum(safeAoc.contingencyPct, 2)}%</span>
             )
           </span>
-          <b>NRs. {money(totals.contingency)}</b>
+          <b>NRs. {money(safeTotals.contingency)}</b>
         </div>
         <div className="aoc-line">
           <span>
             Provisional Sum (PS)
             <input
               className="aoc-ps-note print:hidden"
-              value={aoc.provisionalNote}
+              value={safeAoc.provisionalNote ?? ""}
               placeholder="Insurance / Lab Test / Signboard…"
               onChange={(e) => onChange({ provisionalNote: e.target.value })}
               aria-label="Provisional sum note"
             />
-            <span className="aoc-inline-print">{aoc.provisionalNote ? ` — ${aoc.provisionalNote}` : ""}</span>
+            <span className="aoc-inline-print">{safeAoc.provisionalNote ? ` — ${safeAoc.provisionalNote}` : ""}</span>
           </span>
           <span className="aoc-ps-amount">
             <span className="print:hidden">NRs. </span>
@@ -158,24 +160,24 @@ export default function AbstractOfCost({
               type="number"
               min="0"
               step="any"
-              value={aoc.provisionalSum || ""}
+              value={safeAoc.provisionalSum || ""}
               placeholder="—"
               onFocus={(e) => e.currentTarget.select()}
               onChange={(e) => onChange({ provisionalSum: num(e.target.value) })}
               aria-label="Provisional sum amount"
             />
-            <b className="aoc-inline-print">{money(aoc.provisionalSum)}</b>
+            <b className="aoc-inline-print">{money(safeAoc.provisionalSum)}</b>
           </span>
         </div>
         <div className="aoc-line">
           <span>
             Value Added Tax (VAT — 13%{vatMode === "full" ? ", Full Contract" : ", Selective"})
           </span>
-          <b>NRs. {money(totals.vat)}</b>
+          <b>NRs. {money(safeTotals.vat)}</b>
         </div>
         <div className="aoc-grand">
           <span>GRAND TOTAL COST AS PER AOC (NRs.)</span>
-          <b>NRs. {money(totals.grand)}</b>
+          <b>NRs. {money(safeTotals.grand)}</b>
         </div>
         {executionMode === "user_committee" && (
           <>
@@ -189,7 +191,7 @@ export default function AbstractOfCost({
               <span>
                 Total Cost incl. Material VAT (कुल लागत — सामग्री VAT सहित)
               </span>
-              <b>NRs. {money(totals.grand)}</b>
+              <b>NRs. {money(safeTotals.grand)}</b>
             </div>
             <div className="aoc-line">
               <span>
@@ -200,20 +202,20 @@ export default function AbstractOfCost({
                   min="0"
                   max="30"
                   step="any"
-                  value={aoc.publicContributionPct || ""}
+                  value={safeAoc.publicContributionPct || ""}
                   placeholder="—"
                   onFocus={(e) => e.currentTarget.select()}
                   onChange={(e) => onChange({ publicContributionPct: clampPublicContributionPct(num(e.target.value)) })}
                   aria-label="Public contribution percent (जनसहभागिता प्रतिशत)"
                 />
-                <span className="aoc-inline-print">{formatNum(aoc.publicContributionPct, 2)}%</span>
+                <span className="aoc-inline-print">{formatNum(safeAoc.publicContributionPct, 2)}%</span>
                 )
               </span>
-              <b>NRs. {money(totals.publicContribution)}</b>
+              <b>NRs. {money(safeTotals.publicContribution)}</b>
             </div>
             <div className="aoc-net">
               <span>Net Municipality Payable Amount (गाउँपालिकाले भुक्तानी गर्ने खुद रकम)</span>
-              <b>NRs. {money(totals.netPayable)}</b>
+              <b>NRs. {money(safeTotals.netPayable)}</b>
             </div>
           </>
         )}
@@ -253,7 +255,7 @@ export default function AbstractOfCost({
                       min="0"
                       max="20"
                       step="any"
-                      value={aoc.contingencyPct || ""}
+                      value={safeAoc.contingencyPct || ""}
                       placeholder="—"
                       onFocus={(e) => e.currentTarget.select()}
                       onChange={(e) => onChange({ contingencyPct: num(e.target.value) })}

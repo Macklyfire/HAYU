@@ -85,7 +85,8 @@ export const downloadJson = (payload: unknown, fileName: string): void => {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  URL.revokeObjectURL(url);
+  /* Defer revoke so slower browsers finish starting the download first. */
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
 /** Build the full-backup payload (all projects + custom rates + custom norms). */

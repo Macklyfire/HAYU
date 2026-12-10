@@ -75,6 +75,12 @@ const num = (v: string): number => {
   return Number.isFinite(n) ? n : 0;
 };
 
+/** CSS.escape with a fallback for very old browsers (attribute values here are ids). */
+const cssEscape = (value: string): string =>
+  typeof CSS !== "undefined" && typeof CSS.escape === "function"
+    ? CSS.escape(value)
+    : String(value).replace(/["\\]/g, "\\$&");
+
 export default function EstimateSheet({
   items,
   norms,
@@ -204,7 +210,7 @@ export default function EstimateSheet({
 
   /** Focus the input at (rowId, mId, col) — used by Enter/Tab/Arrow navigation. */
   const focusCell = (rowId: string, mId: string, col: GridCol) => {
-    const el = gridRef.current?.querySelector<HTMLInputElement>(`[data-cell="${CSS.escape(cellKey(rowId, mId, col))}"]`);
+    const el = gridRef.current?.querySelector<HTMLInputElement>(`[data-cell="${cssEscape(cellKey(rowId, mId, col))}"]`);
     if (el) {
       el.focus();
       el.select();
@@ -230,7 +236,7 @@ export default function EstimateSheet({
         // At the last row, Enter creates a fresh row below (like Excel).
         onAddRow(item.sheet, item.rowId, false);
         window.setTimeout(() => {
-          const fresh = gridRef.current?.querySelectorAll<HTMLInputElement>(`[data-rowid="${CSS.escape(item.rowId)}"]`);
+          const fresh = gridRef.current?.querySelectorAll<HTMLInputElement>(`[data-rowid="${cssEscape(item.rowId)}"]`);
           const last = fresh?.[fresh.length - 1];
           last?.focus();
           last?.select();
@@ -586,7 +592,7 @@ export default function EstimateSheet({
                       <span>Sync to BOQ quantity:</span>
                       <select
                         value={item.crossSection?.linkTo || "cut"}
-                        onChange={(e) => applyCrossSection(item, { rows: item.crossSection?.rows || [], linkTo: e.target.value as "cut" | "fill" })}
+                        onChange={(e) => applyCrossSection(item, { rows: safeCrossSection(item).rows, linkTo: e.target.value as "cut" | "fill" })}
                       >
                         <option value="cut">Cutting Volume (Cum)</option>
                         <option value="fill">Filling Volume (Cum)</option>

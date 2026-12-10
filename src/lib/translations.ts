@@ -215,6 +215,7 @@ export function translateText(value:string,language:Language){
   return String(value??"").replace(matcher,(match,prefix:string,source:string)=>`${prefix}${lookup.get(source.toLowerCase())??match}`);
 }
 export function translateTextTree(root:ParentNode,language:Language="ne"){
+  if(!root)return;
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node:Node|null;
   while((node=walker.nextNode())){const current=node.nodeValue;if(current===null)continue;if(node.parentElement?.closest("input,textarea,select"))continue;const prior=sourceByNode.get(node);const source=prior&&current===prior.rendered?prior.source:current;const rendered=translateText(source,language);if(current!==rendered)node.nodeValue=rendered;sourceByNode.set(node,{source,rendered});}
   const elements=root instanceof Element?[root,...root.querySelectorAll("*")]:root.querySelectorAll("*");

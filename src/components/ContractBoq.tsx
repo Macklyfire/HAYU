@@ -164,8 +164,8 @@ export default function ContractBoq({
           </label>
           <label className="field">
             <span>Work Order No. (कार्य आदेश नं.)</span>
-            <input className="print:hidden" value={completion.workOrderNo} onChange={(e) => onChangeCompletion({ workOrderNo: e.target.value })} placeholder="Work order reference" />
-            <span className="contractboq-detail-print">{completion.workOrderNo || "—"}</span>
+            <input className="print:hidden" value={safeCompletion.workOrderNo ?? ""} onChange={(e) => onChangeCompletion({ workOrderNo: e.target.value })} placeholder="Work order reference" />
+            <span className="contractboq-detail-print">{safeCompletion.workOrderNo || "—"}</span>
           </label>
         </div>
       </div>

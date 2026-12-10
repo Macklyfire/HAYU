@@ -33,7 +33,7 @@ export const formatFileSize = (bytes: number): string => {
 
 /** Approximate byte size of a Base64 data URL (or plain URL → 0). */
 export const dataUrlByteSize = (dataUrl: string): number => {
-  if (!dataUrl || !dataUrl.startsWith("data:")) return 0;
+  if (typeof dataUrl !== "string" || !dataUrl || !dataUrl.startsWith("data:")) return 0;
   const comma = dataUrl.indexOf(",");
   if (comma < 0) return 0;
   const b64 = dataUrl.slice(comma + 1);

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Camera, Trash2, ImagePlus, RefreshCw } from "lucide-react";
-import { clampContingencyPct, type ProjectDetail, type SummaryOfCost } from "@/lib/estimate";
+import { clampContingencyPct, normalizeProjectDetail, type ProjectDetail, type SummaryOfCost } from "@/lib/estimate";
 import { formatMoney, formatNum, type Precision } from "@/lib/format";
 import { buildWardOptions, normalizeTotalWards } from "@/lib/projects";
 import type { Language } from "@/lib/translations";
@@ -59,6 +59,7 @@ export default function ProjectDetailPanel({
   const ne = language === "ne";
   const L = (neText: string, enText: string) => (ne ? neText : enText);
   const money = (n: number) => formatMoney(n, precision);
+  const safeDetail = normalizeProjectDetail(detail);
   const wardOptions = buildWardOptions(normalizeTotalWards(totalWards));
   const fileRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const [uploadingSlot, setUploadingSlot] = useState<"pre" | "mid" | "final" | null>(null);
@@ -77,7 +78,7 @@ export default function ProjectDetailPanel({
         folder: `projects/${projectId || "unassigned"}/photos`,
         baseName: `${slot}-photo`,
       });
-      onChange({ photos: { ...detail.photos, [slot]: res.src } });
+      onChange({ photos: { ...safeDetail.photos, [slot]: res.src } });
       setPhotoSizes((s) => ({ ...s, [slot]: res.sizeBytes }));
       onNotify(
         res.uploaded
@@ -144,7 +145,7 @@ export default function ProjectDetailPanel({
           <label className="field">
             <span>{L("बजेट शीर्षक / खर्च कोड", "Budget Head & Expense Code")}</span>
             <input
-              value={detail.budgetHead}
+              value={safeDetail.budgetHead}
               placeholder="e.g. 31112 — Building Construction"
               onChange={(e) => onChange({ budgetHead: e.target.value })}
             />
@@ -171,7 +172,7 @@ export default function ProjectDetailPanel({
           <label className="field">
             <span>{L("टोल / बस्ती", "Tole / Settlement")}</span>
             <input
-              value={detail.tole}
+              value={safeDetail.tole}
               placeholder={L("टोलको नाम", "Settlement name")}
               onChange={(e) => onChange({ tole: e.target.value })}
             />
@@ -179,7 +180,7 @@ export default function ProjectDetailPanel({
           <label className="field wide">
             <span>{L("उपभोक्ता समिति / निर्माण व्यवसायीको नाम", "User Committee / Contractor Name")}</span>
             <input
-              value={detail.committeeOrContractor}
+              value={safeDetail.committeeOrContractor}
               placeholder={L("समिति वा व्यवसायीको नाम", "Committee or contractor name")}
               onChange={(e) => onChange({ committeeOrContractor: e.target.value })}
             />
@@ -187,7 +188,7 @@ export default function ProjectDetailPanel({
           <label className="field">
             <span>{L("सम्झौता मिति", "Agreement Date")}</span>
             <input
-              value={detail.agreementDate}
+              value={safeDetail.agreementDate}
               placeholder="DD/MM/YYYY"
               onChange={(e) => onChange({ agreementDate: e.target.value })}
             />
@@ -195,7 +196,7 @@ export default function ProjectDetailPanel({
           <label className="field">
             <span>{L("सुरु मिति", "Start Date")}</span>
             <input
-              value={detail.startDate}
+              value={safeDetail.startDate}
               placeholder="DD/MM/YYYY"
               onChange={(e) => onChange({ startDate: e.target.value })}
             />
@@ -203,7 +204,7 @@ export default function ProjectDetailPanel({
           <label className="field">
             <span>{L("सम्पन्न मिति", "Completion Date")}</span>
             <input
-              value={detail.completionDate}
+              value={safeDetail.completionDate}
               placeholder="DD/MM/YYYY"
               onChange={(e) => onChange({ completionDate: e.target.value })}
             />
@@ -212,7 +213,7 @@ export default function ProjectDetailPanel({
             <span>{L("कार्य विवरण (Project Scope)", "Project Scope")}</span>
             <textarea
               rows={3}
-              value={detail.scope}
+              value={safeDetail.scope}
               placeholder={L("योजनाको कार्य विवरण लेख्नुहोस्…", "Describe the project scope…")}
               onChange={(e) => onChange({ scope: e.target.value })}
             />
@@ -227,7 +228,7 @@ export default function ProjectDetailPanel({
         </h3>
         <div className="gov-photo-grid">
           {PHOTO_SLOTS.map((slot) => {
-            const src = detail.photos[slot.key];
+            const src = safeDetail.photos[slot.key];
             const busy = uploadingSlot === slot.key;
             const sizeBytes = photoSizes[slot.key] ?? dataUrlByteSize(src);
             return (
@@ -265,7 +266,7 @@ export default function ProjectDetailPanel({
                         type="button"
                         className="btn btn-outline gov-photo-remove"
                         onClick={() => {
-                          onChange({ photos: { ...detail.photos, [slot.key]: "" } });
+                          onChange({ photos: { ...safeDetail.photos, [slot.key]: "" } });
                           setPhotoSizes((s) => ({ ...s, [slot.key]: 0 }));
                         }}
                       >

@@ -1090,7 +1090,7 @@ const App = () => {
    lines.push([""],[L("Execution Mode (कार्यान्वयन विधि)"),EXECUTION_MODE_LABELS[executionMode].full]);
    if(executionMode==="user_committee")lines.push([`Less: User Committee Public Contribution (जनसहभागिता) (${fmt(publicContributionPct)}%)`,money(contractCalc.publicContribution)],[L("Net Municipality Payable Amount (गाउँपालिकाले भुक्तानी गर्ने खुद रकम)"),money(contractCalc.netPayable)]);
    const csv=lines.map(row=>row.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\r\n");
-   const link=document.createElement("a");link.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));link.download="golanjor-cost-report.csv";link.click();URL.revokeObjectURL(link.href);
+   const link=document.createElement("a");link.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));link.download="golanjor-cost-report.csv";link.click();const csvUrl=link.href;window.setTimeout(()=>URL.revokeObjectURL(csvUrl),1000);
  };
  const exportExcel=()=>{
    const L=(key:string)=>t(key,language);
