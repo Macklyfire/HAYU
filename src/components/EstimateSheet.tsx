@@ -53,20 +53,11 @@ export type EstimateItem = {
   deptRate?: number;
 };
 
-type NormOption = {
-  id: string;
-  desc: string;
-  unit: string;
-  sheet: 1 | 2;
-  /** Resource coefficients — used to compute the live unit rate in the picker. */
-  resources?: Record<string, number>;
-};
+type NormOption = { id: string; desc: string; unit: string; sheet: 1 | 2 };
 
 type Props = {
   items: EstimateItem[];
   norms: NormOption[];
-  /** Master rates (NRs.) — drives the live calculated unit rate in the picker. */
-  rates?: Record<string, number>;
   precision: Precision;
   /** Execution mode — drives pure-language headings (contract = English, UC = Nepali). */
   executionMode?: "user_committee" | "contract";
@@ -116,7 +107,6 @@ const splitNormDesc = (desc: string): { ref: string; name: string } => {
 export default function EstimateSheet({
   items,
   norms,
-  rates,
   precision,
   executionMode,
   onAddItem,
@@ -135,12 +125,16 @@ export default function EstimateSheet({
   /* Fallback: Index.tsx stamps the active mode on <body> (same pattern as
      printTab) because this component's usage sits on a giant single-line
      JSX block where the prop cannot be passed. */
-  const mode: "user_committee" | "contract" =
+  /* NOTE: named `execMode`, NOT `mode` — this component also has a
+     `const [mode, setMode]` state below (per-item measurement mode), and
+     declaring both in the same scope is a SyntaxError:
+     "Identifier 'mode' has already been declared". */
+  const execMode: "user_committee" | "contract" =
     executionMode ??
     (typeof document !== "undefined" && document.body.dataset.executionMode === "user_committee"
       ? "user_committee"
       : "contract");
-  const isUC = mode === "user_committee";
+  const isUC = execMode === "user_committee";
   const [open, setOpen] = useState<Record<string, boolean>>({});
   /* Smart norm picker (top + bottom instances share this state shape). */
   const [pickQuery, setPickQuery] = useState<Record<string, string>>({});
@@ -255,15 +249,19 @@ export default function EstimateSheet({
      reference, work name, AOC category and LIVE unit rate computed from
      its Rate Analysis resources × current Master Rates. */
   const pickerNorms = useMemo(() => {
-    const masterRates = rates && typeof rates === "object" ? rates : {};
+    /* Live unit rates (normId → NRs.) stamped on <body> by Index.tsx —
+       computed there from each norm's Rate Analysis × current Master Rates
+       (same dataset-bridge pattern as executionMode / printTab). */
+    let liveRates: Record<string, number> = {};
+    try {
+      liveRates = JSON.parse(document.body.dataset.normRates || "{}");
+    } catch {
+      liveRates = {};
+    }
     return safeNorms.map((n) => {
       const { ref, name } = splitNormDesc(n.desc);
       const head = AOC_HEADS.find((h) => h.id === classifyAocHead(n.desc, n.sheet)) ?? AOC_HEADS[2];
-      const resources = n.resources && typeof n.resources === "object" ? n.resources : {};
-      const liveRate = Object.entries(resources).reduce((sum, [k, v]) => {
-        const c = Number(v) * (Number(masterRates[k]) || 0);
-        return sum + (Number.isFinite(c) ? c : 0);
-      }, 0);
+      const liveRate = Number(liveRates[n.id]) || 0;
       return {
         id: n.id,
         sheet: n.sheet,
@@ -277,7 +275,8 @@ export default function EstimateSheet({
         haystack: `${ref} ${name} ${translateText(name, "ne")} ${head.titleEn} ${head.titleNe} ${n.unit || ""}`.toLowerCase(),
       };
     });
-  }, [norms, rates]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [norms]);
 
   /** Ranked real-time filter: ref match > name prefix > name contains > category. */
   const pickerResults = (query: string) => {
@@ -583,7 +582,7 @@ export default function EstimateSheet({
             onKeyDown={onKeyDown}
           />
           {isOpen && (
-            <div className="norm-combo-menu" role="listbox">
+            <div className="norm-combo-menu" role="listbox" onMouseDown={(e) => e.preventDefault()}>
               {results.map((n, i) => (
                 <button
                   type="button"

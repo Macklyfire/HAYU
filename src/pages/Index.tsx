@@ -914,6 +914,9 @@ const App = () => {
     ("Cannot access 'unitCost' before initialization") even if a future
     useMemo/effect above this point starts referencing it. */
  function unitCost(norm:Norm):number{return Object.entries(norm.resources).reduce((sum,[k,v])=>{const c=v*(data.rates[k]||0);return sum+(Number.isFinite(c)?c:0);},0);}
+ /* Stamp live unit rates (normId → NRs.) on <body> for the EstimateSheet smart picker,
+    which sits on a giant single-line JSX block where props cannot be passed. */
+ useEffect(()=>{const m:Record<string,number>={};norms.forEach(n=>{m[n.id]=unitCost(n);});document.body.dataset.normRates=JSON.stringify(m);},[norms,data.rates]);
  const addRow=(sheet:1|2,normId?:string,quantity=1)=>update(s=>({...s,rows:sheet===1?{...s.rows,building:[...s.rows.building,{id:uid(),normId:normId||"",quantity}]}:{...s.rows,road:[...s.rows.road,{id:uid(),normId:normId||"",quantity}]}}));
  const rowsFor=(sheet:1|2)=>sheet===1?data.rows.building:data.rows.road;
  const openUpload=(target:1|2=tab==="road"?2:1)=>{setUploadSheet(target);setUploadItems([]);setWorkbook(null);setSourceSheet("");setUploadOpen(true);window.setTimeout(()=>fileInput.current?.click(),50);};

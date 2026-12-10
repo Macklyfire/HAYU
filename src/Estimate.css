@@ -8,6 +8,24 @@
 .estimate-add-controls select{height:36px;border:1px solid #dfe6ec;border-radius:7px;padding:0 10px;background:#fff;color:#1e3445;font-size:12px;outline:none}
 .estimate-add-controls select:focus{border-color:#78a99e;box-shadow:0 0 0 3px #e9f3ef}
 .estimate-norm-picker{flex:1;min-width:220px}
+/* Smart searchable norm combobox — live-filtered suggestions with unit rates */
+.norm-combo{position:relative;flex:1;min-width:260px;display:flex;align-items:center}
+.norm-combo-icon{position:absolute;left:10px;color:#7d8fa3;pointer-events:none;flex-shrink:0}
+.norm-combo-input{width:100%;height:38px;border:1px solid #cfe0d8;border-radius:8px;padding:0 12px 0 34px;background:#fff;color:#1e3445;font-size:13px;outline:none}
+.norm-combo-input:focus{border-color:#78a99e;box-shadow:0 0 0 3px #e9f3ef}
+.norm-combo-menu{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:60;max-height:340px;overflow-y:auto;background:#fff;border:1px solid #d7e3ec;border-radius:10px;box-shadow:0 14px 34px rgba(15,40,60,.18);padding:6px}
+.norm-combo-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:none;border-radius:7px;padding:8px 10px;cursor:pointer;font:inherit}
+.norm-combo-row:hover,.norm-combo-row.active{background:#eef6f2}
+.norm-combo-ref{flex-shrink:0;font-size:10px;font-weight:800;letter-spacing:.02em;color:#176b63;background:#e8f3ee;border:1px solid #bfe0d2;border-radius:6px;padding:3px 7px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.norm-combo-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.norm-combo-name{font-size:12px;font-weight:700;color:#1e3445;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.norm-combo-cat{font-size:10px;color:#7d8fa3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.norm-combo-unit{flex-shrink:0;font-size:10px;font-weight:700;color:#617286;background:#eef2f6;border-radius:999px;padding:3px 9px}
+.norm-combo-rate{flex-shrink:0;font-size:12px;font-weight:800;color:#065f46;font-variant-numeric:tabular-nums;white-space:nowrap}
+.norm-combo-empty{padding:12px 10px;font-size:12px;color:#7d8fa3;text-align:center}
+.norm-combo-custom{display:flex;align-items:center;gap:8px;width:100%;margin-top:4px;padding:9px 10px;background:#f2f9f6;border:1px dashed #9fd3bd;border-radius:7px;color:#176b63;font-size:12px;font-weight:700;cursor:pointer;font:inherit}
+.norm-combo-custom:hover{background:#e8f3ee}
+.norm-combo-hint{font-size:11px;color:#7d8fa3}
 .estimate-block{border:1px solid #e5eaf0;border-radius:10px;background:#fff;overflow:hidden}
 .estimate-block-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px;background:#f7f9fb;border-bottom:1px solid #e5eaf0}
 .estimate-toggle{flex-shrink:0}
@@ -24,6 +42,11 @@
 .estimate-rate-badge b{color:#0f172a;font-weight:800}
 .estimate-amount-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:#064e3b;background:#d1fae5;border:1px solid #6ee7b7;border-radius:999px;padding:3px 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .estimate-amount-badge b{color:#065f46;font-weight:800}
+/* "View Rate Analysis" jump link next to the rate badge */
+.estimate-rate-link{display:inline-flex;align-items:center;gap:2px;font-size:11px;font-weight:700;color:#176b63;background:none;border:none;padding:3px 2px;cursor:pointer;white-space:nowrap;font:inherit}
+.estimate-rate-link:hover{color:#0d4f47;text-decoration:underline}
+/* Rate Analysis item highlighted after jumping from Quantity Estimate */
+.gov-rate-item-focus{outline:3px solid #176b63;outline-offset:2px;border-radius:10px;transition:outline-color .3s}
 .linked-badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:#176b63;background:#e8f3ee;border:1px solid #bfe0d2;border-radius:999px;padding:3px 9px;white-space:nowrap}
 .estimate-rows-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .estimate-table{min-width:820px}

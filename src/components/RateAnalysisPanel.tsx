@@ -62,6 +62,24 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
     return () => window.removeEventListener("afterprint", reset);
   }, []);
 
+  /* Jump-to-item: EstimateSheet's "View Rate Analysis" link stamps the target
+     rowId on <body> and switches to this tab — scroll to it and highlight. */
+  useEffect(() => {
+    const targetId = document.body.dataset.focusRateRow;
+    if (!targetId) return;
+    setSubTab("analysis");
+    const timer = window.setTimeout(() => {
+      const el = document.querySelector<HTMLElement>(`[data-rowid="${CSS.escape(targetId)}"]`);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+        el.classList.add("gov-rate-item-focus");
+        window.setTimeout(() => el.classList.remove("gov-rate-item-focus"), 2600);
+      }
+      delete document.body.dataset.focusRateRow;
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const resourceSection = (
     title: string,
     icon: ReactNode,
@@ -172,6 +190,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
           return (
             <div
               key={it.rowId}
+              data-rowid={it.rowId}
               className={`report-section print-section gov-rate-item ${hiddenByPrint ? "gov-rate-item-hidden" : ""} ${isPrintTarget ? "gov-rate-item-print-target" : ""}`}
             >
               <div className="report-title">
