@@ -102,7 +102,7 @@ const parseProjectSheet = (matrix: (string | number | null)[][]): ImportRow[] =>
   let modeIdx = -1;
 
   for (let ri = 0; ri < headerRows.length; ri++) {
-    const h = headerRows[ri].map((v) => cleanCell(v).toLowerCase());
+    const h = (Array.isArray(headerRows[ri]) ? headerRows[ri] : []).map((v) => cleanCell(v).toLowerCase());
     const name = findColumn(h, [/project\s*name/, /योजनाको\s*नाम/, /योजना\s*नाम/, /^name$/, /particulars/]);
     const code = findColumn(h, [/project\s*code/, /code/, /कोड/, /योजना\s*कोड/, /sn\.?|s\.?n\.?/]);
     const ward = findColumn(h, [/ward/, /location/, /स्थान/, /वडा/, /ठेगाना/]);
