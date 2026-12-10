@@ -318,12 +318,12 @@
 
 /* ===== Multi-Role Login & Approval Workflow (Sub-Engineer -> Engineer -> CAO) ===== */
 /* Header role pill */
-.role-pill{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:6px 14px 6px 8px;font-size:11px;font-weight:700;cursor:pointer;transition:all .15s;border:1px solid transparent;white-space:nowrap;text-align:left}
-.role-pill-avatar{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#176b63;color:#fff;flex-shrink:0}
-.role-pill-text{display:flex;flex-direction:column;line-height:1.2}
-.role-pill-text b{font-size:11px}
-.role-pill-text small{font-size:9.5px;font-weight:600;opacity:.75}
-.role-pill-badge{font-size:9px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-radius:999px;padding:2px 8px;background:#176b63;color:#fff}
+.role-pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px 3px 4px;font-size:11px;font-weight:700;cursor:pointer;transition:all .15s;border:1px solid transparent;white-space:nowrap;text-align:left;height:32px}
+.role-pill-avatar{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#176b63;color:#fff;flex-shrink:0}
+.role-pill-text{display:flex;flex-direction:column;line-height:1.15}
+.role-pill-text b{font-size:10.5px}
+.role-pill-text small{font-size:9px;font-weight:600;opacity:.75}
+.role-pill-badge{font-size:8.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-radius:999px;padding:2px 7px;background:#176b63;color:#fff}
 .role-pill-subeng{background:#eef4ff;color:#1e40af;border-color:#bfdbfe}
 .role-pill-subeng .role-pill-avatar{background:#2563eb}
 .role-pill-subeng .role-pill-badge{background:#2563eb}
@@ -447,7 +447,7 @@
 }
 
 /* Cloud status pill (topbar) */
-.cloud-status{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;border-radius:999px;padding:5px 11px;border:1px solid transparent;white-space:nowrap}
+.cloud-status{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;border-radius:999px;padding:0 10px;height:32px;border:1px solid transparent;white-space:nowrap}
 .cloud-status-synced{background:#e7f6ec;color:#15803d;border-color:#bfe6cd}
 .cloud-status-syncing{background:#e8f0fe;color:#1d4ed8;border-color:#c3d4fb}
 .cloud-status-error{background:#fdecec;color:#b91c1c;border-color:#f5c6c6}
@@ -466,7 +466,7 @@
 
 /* Cloud sync: manual Sync Now button + spinner + pending badge (header) */
 .cloud-status-wrap{display:inline-flex;align-items:center;gap:6px}
-.cloud-sync-now{display:inline-flex;align-items:center;gap:5px;border:1px solid #bfdbfe;background:#eef4ff;color:#1e40af;border-radius:999px;padding:5px 11px;font-size:10.5px;font-weight:700;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s}
+.cloud-sync-now{display:inline-flex;align-items:center;gap:5px;border:1px solid #bfdbfe;background:#eef4ff;color:#1e40af;border-radius:999px;padding:0 10px;height:32px;font-size:10.5px;font-weight:700;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s}
 .cloud-sync-now:hover:not(:disabled){background:#dbeafe;border-color:#93c5fd}
 .cloud-sync-now:disabled{opacity:.55;cursor:wait}
 .cloud-sync-now .spin-once{animation:cloud-spin .9s linear infinite}
