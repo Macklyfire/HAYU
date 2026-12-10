@@ -1,7 +1,7 @@
 import { FileSpreadsheet, Users } from "lucide-react";
 import { type AocSettings, type AocTotals, AOC_HEADS, type ExecutionMode, EXECUTION_MODE_LABELS, clampPublicContributionPct } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
-import { EstimateSignatureBlock } from "@/components/SignatureBlocks";
+import { EstimateSignatureBlock, WorkflowStamp } from "@/components/SignatureBlocks";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 
 type Props = {
@@ -58,6 +58,7 @@ export default function AbstractOfCost({
           </div>
         </div>
         <span className="row-count print:hidden"><FileSpreadsheet size={13} /> AOC</span>
+        <WorkflowStamp workflow={workflow} />
       </div>
 
       <div className="table-wrap">

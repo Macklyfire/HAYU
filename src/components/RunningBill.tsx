@@ -30,7 +30,7 @@ import {
 } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import PrintHeader from "@/components/PrintHeader";
-import { IpcSignatureBlock } from "@/components/SignatureBlocks";
+import { IpcSignatureBlock, WorkflowStamp } from "@/components/SignatureBlocks";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import type { CompletionSettings } from "@/lib/estimate";
 
@@ -613,6 +613,7 @@ export default function RunningBill({
               </div>
             </div>
           </div>
+          <WorkflowStamp workflow={workflow} />
           {staffDirectory && (
             <IpcSignatureBlock directory={staffDirectory} workflow={workflow} />
           )}

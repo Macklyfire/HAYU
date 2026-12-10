@@ -77,6 +77,12 @@ export const isWorkflowStatus = (v: unknown): v is WorkflowStatus =>
 export const normalizeWorkflow = (v: unknown): WorkflowState => {
   if (!v || typeof v !== "object") return { ...DEFAULT_WORKFLOW };
   const w = v as Partial<WorkflowState>;
+  const events = Array.isArray(w.events)
+    ? w.events.filter(
+        (e): e is WorkflowEvent =>
+          !!e && typeof e === "object" && typeof (e as WorkflowEvent).action === "string" && typeof (e as WorkflowEvent).role === "string",
+      )
+    : undefined;
   return {
     status: isWorkflowStatus(w.status) ? w.status : DEFAULT_WORKFLOW_STATUS,
     submittedBy: w.submittedBy,
@@ -85,7 +91,25 @@ export const normalizeWorkflow = (v: unknown): WorkflowState => {
     returnedBy: w.returnedBy,
     unlockedBy: w.unlockedBy,
     reviewRemarks: typeof w.reviewRemarks === "string" ? w.reviewRemarks : undefined,
+    events: events && events.length ? events : undefined,
   };
+};
+
+/**
+ * Full audit trail for a project: the append-only event log when present,
+ * otherwise reconstructed (oldest first) from the single-event fields so
+ * older projects still show their history.
+ */
+export const workflowAuditTrail = (workflow: WorkflowState | undefined): WorkflowEvent[] => {
+  if (!workflow) return [];
+  if (workflow.events && workflow.events.length) return workflow.events;
+  const trail: WorkflowEvent[] = [];
+  if (workflow.submittedBy) trail.push(workflow.submittedBy);
+  if (workflow.returnedBy) trail.push(workflow.returnedBy);
+  if (workflow.checkedBy) trail.push(workflow.checkedBy);
+  if (workflow.approvedBy) trail.push(workflow.approvedBy);
+  if (workflow.unlockedBy) trail.push(workflow.unlockedBy);
+  return trail;
 };
 
 /* ------------------------------------------------------------------ */

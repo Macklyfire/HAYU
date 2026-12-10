@@ -8,9 +8,12 @@ import {
   MessageSquareText,
   UserRound,
   CalendarDays,
+  History,
+  ChevronDown,
 } from "lucide-react";
 import {
   ROLE_META,
+  workflowAuditTrail,
   workflowBadgeClass,
   type RoleId,
   type StaffDirectory,
@@ -61,7 +64,9 @@ export default function WorkflowBar({
   onUnlock,
 }: Props) {
   const [remarks, setRemarks] = useState("");
+  const [showHistory, setShowHistory] = useState(false);
   const status = workflow.status;
+  const auditTrail = workflowAuditTrail(workflow);
   const current = stepIndex(status);
   const profile = role ? directory[role] : null;
 
@@ -141,6 +146,41 @@ export default function WorkflowBar({
         <p className="workflow-remarks">
           <MessageSquareText size={14} /> <b>Engineer Remarks:</b> {workflow.reviewRemarks}
         </p>
+      )}
+
+      {/* Audit history — every recorded workflow action, oldest first */}
+      {auditTrail.length > 0 && (
+        <div className="workflow-history">
+          <button
+            type="button"
+            className="workflow-history-toggle"
+            onClick={() => setShowHistory((v) => !v)}
+            aria-expanded={showHistory}
+          >
+            <History size={14} />
+            Audit History · कार्यवाही विवरण ({auditTrail.length} {auditTrail.length === 1 ? "action" : "actions"})
+            <ChevronDown size={14} className={`workflow-history-chevron ${showHistory ? "open" : ""}`} />
+          </button>
+          {showHistory && (
+            <ol className="workflow-history-list">
+              {auditTrail.map((ev, i) => (
+                <li className="workflow-history-item" key={`${ev.action}-${ev.date}-${i}`}>
+                  <span className={`workflow-history-dot workflow-history-dot-${ev.role}`} />
+                  <div className="workflow-history-body">
+                    <b>{ev.action}</b>
+                    <span className="workflow-history-who">
+                      {ev.name} · {ev.designation} · <span className="workflow-role-badge">{ROLE_META[ev.role]?.badge ?? ev.role}</span>
+                    </span>
+                    {ev.remarks ? <span className="workflow-history-remarks">“{ev.remarks}”</span> : null}
+                  </div>
+                  <span className="workflow-history-date">
+                    <CalendarDays size={11} /> {ev.date}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
       )}
 
       {locked && (

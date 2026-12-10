@@ -336,6 +336,23 @@
 .role-pill-guest{background:#f1f5f9;color:#475569;border-color:#dbe4ec}
 .role-pill-guest .role-pill-avatar{background:#64748b}
 .role-pill:hover{filter:brightness(.97)}
+/* Supabase cloud status pill (header) */
+.cloud-status{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:5px 11px;font-size:10.5px;font-weight:700;white-space:nowrap;border:1px solid transparent}
+.cloud-status-synced{background:#e8f7ee;color:#137333;border-color:#bfe6cd}
+.cloud-status-syncing{background:#eef4ff;color:#1e40af;border-color:#bfdbfe}
+.cloud-status-error{background:#fdecec;color:#a9443d;border-color:#f3c2c2}
+.cloud-status-local{background:#f1f5f9;color:#475569;border-color:#dbe4ec}
+.cloud-status-offline{background:#fdf3e3;color:#9a6a1f;border-color:#ecd9ae}
+/* Settings: Supabase staff accounts */
+.staff-create-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.staff-create-form .btn{grid-column:1/-1;justify-self:start}
+.cloud-profiles{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.cloud-profile-row{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:8px;align-items:center;border:1px solid #e2e9e5;border-radius:10px;padding:8px 10px;background:#fbfdfc}
+.cloud-profile-who{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+.cloud-profile-who b{font-size:11.5px;color:#1e3445;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cloud-profile-who small{font-size:10px;color:#73817c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cloud-profile-row select,.cloud-profile-row input{border:1px solid #dbe5e0;border-radius:8px;padding:6px 8px;font-size:11.5px;background:#fff;min-width:0}
+@media(max-width:640px){.cloud-profile-row{grid-template-columns:1fr 1fr}.staff-create-form{grid-template-columns:1fr}}
 /* Login modal role picker */
 .login-role-picker{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 22px}
 .login-role-btn{display:flex;flex-direction:column;align-items:center;gap:3px;border:1.5px solid #dbe5e0;border-radius:12px;background:#fbfdfc;padding:12px 8px;cursor:pointer;text-align:center;transition:all .15s}
@@ -382,6 +399,39 @@
 .workflow-remarks-field input{height:38px;border:1.5px solid #dbe5e0;border-radius:9px;padding:0 12px;background:#fbfdfc;font-size:12.5px}
 .workflow-remarks-field input:focus{border-color:#176b63;background:#fff;box-shadow:0 0 0 3px #176b6324;outline:none}
 .workflow-login-hint{font-size:12px;color:var(--muted)}
+/* Audit history (collapsible event log) */
+.workflow-history{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:#fbfdfc;overflow:hidden}
+.workflow-history-toggle{display:flex;align-items:center;gap:7px;width:100%;padding:10px 14px;background:none;border:none;cursor:pointer;font:700 12px Manrope,sans-serif;color:#176b63;text-align:left}
+.workflow-history-toggle:hover{background:#eef6f3}
+.workflow-history-chevron{margin-left:auto;transition:transform .18s ease;color:var(--muted)}
+.workflow-history-chevron.open{transform:rotate(180deg)}
+.workflow-history-list{list-style:none;margin:0;padding:4px 14px 12px;display:flex;flex-direction:column}
+.workflow-history-item{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-top:1px dashed #dbe5e0}
+.workflow-history-item:first-child{border-top:none}
+.workflow-history-dot{flex-shrink:0;width:10px;height:10px;border-radius:50%;margin-top:4px;background:#94a3b8}
+.workflow-history-dot-subeng{background:#2563eb}
+.workflow-history-dot-engineer{background:#176b63}
+.workflow-history-dot-cao{background:#15803d}
+.workflow-history-body{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
+.workflow-history-body b{font-size:12.5px;color:var(--ink)}
+.workflow-history-who{font-size:11.5px;color:var(--muted);display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.workflow-history-remarks{font-size:11.5px;color:#9a6a1f;font-style:italic}
+.workflow-history-date{flex-shrink:0;display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);white-space:nowrap}
+/* Print status stamp (AOC / Running Bill / Completion sheets) */
+.workflow-stamp{display:inline-flex;flex-direction:column;align-items:center;gap:1px;border:2.5px solid currentColor;border-radius:8px;padding:6px 14px;transform:rotate(-3deg);text-transform:uppercase;letter-spacing:.06em;line-height:1.25;background:rgba(255,255,255,.55)}
+.workflow-stamp b{font:800 13px Manrope,sans-serif}
+.workflow-stamp small{font-size:9.5px;font-weight:700;letter-spacing:.04em}
+.workflow-stamp-draft{color:#64748b}
+.workflow-stamp-submitted{color:#2563eb}
+.workflow-stamp-checked{color:#b45309}
+.workflow-stamp-approved{color:#15803d}
+@media print{
+  .workflow-stamp{break-inside:avoid;margin:10px 0 2px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .workflow-stamp-draft{color:#555!important}
+  .workflow-stamp-submitted{color:#1e40af!important}
+  .workflow-stamp-checked{color:#92400e!important}
+  .workflow-stamp-approved{color:#166534!important}
+}
 /* Approval status badges (Project List Dashboard + Portfolio) */
 .wf-badge{display:inline-block;font-size:10.5px;font-weight:800;border-radius:999px;padding:3px 10px;white-space:nowrap;border:1px solid transparent}
 .wf-badge-draft{background:#f1f5f9;color:#475569;border-color:#dbe4ec}
@@ -405,3 +455,21 @@
   .workflow-bar,.role-pill{display:none!important}
   .wf-badge{border:1px solid #000!important;background:#fff!important;color:#000!important}
 }
+
+/* Cloud status pill (topbar) */
+.cloud-status{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;border-radius:999px;padding:5px 11px;border:1px solid transparent;white-space:nowrap}
+.cloud-status-synced{background:#e7f6ec;color:#15803d;border-color:#bfe6cd}
+.cloud-status-syncing{background:#e8f0fe;color:#1d4ed8;border-color:#c3d4fb}
+.cloud-status-error{background:#fdecec;color:#b91c1c;border-color:#f5c6c6}
+.cloud-status-local{background:#eef2f7;color:#475569;border-color:#dbe3ec}
+/* Staff Accounts (Cloud) in Settings */
+.cloud-staff-list{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.cloud-staff-row{display:grid;grid-template-columns:1.2fr 1fr 1.2fr;gap:10px;align-items:end;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fbfdfc}
+.cloud-staff-id{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cloud-staff-id b{font-size:12.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cloud-staff-id small{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cloud-staff-row .field select,.cloud-staff-row .field input{width:100%}
+.cloud-staff-create{border:1px dashed #b9d8d2;border-radius:12px;padding:12px;background:#f4faf8;display:flex;flex-direction:column;gap:10px}
+.cloud-staff-create h5{margin:0;font-size:12.5px;color:#176b63}
+@media(max-width:760px){.cloud-staff-row{grid-template-columns:1fr}}
+@media print{.cloud-status{display:none!important}}

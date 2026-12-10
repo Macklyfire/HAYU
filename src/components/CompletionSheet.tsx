@@ -11,7 +11,7 @@ import {
 } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import PrintHeader from "@/components/PrintHeader";
-import { CompletionSignatureBlock } from "@/components/SignatureBlocks";
+import { CompletionSignatureBlock, WorkflowStamp } from "@/components/SignatureBlocks";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 
 type Props = {
@@ -427,6 +427,7 @@ export default function CompletionSheet({
       {/* Completion sign-off: NO contractor signature — 3-column office staff
           block (Checked / Reviewed / Approved) + official office stamp.
           Shown on screen as a preview and in print. */}
+      <WorkflowStamp workflow={workflow} />
       {staffDirectory && (
         <CompletionSignatureBlock
           directory={staffDirectory}

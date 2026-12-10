@@ -196,3 +196,41 @@ export function CompletionOfficeBlock({ officeName, officeAddress, approvalDate 
 
 /** Role badge label helper (re-exported for convenience). */
 export const roleBadgeLabel = (role: keyof typeof ROLE_META): string => ROLE_META[role].badge;
+
+/**
+ * Print status stamp — a rubber-stamp style marker showing the project's
+ * approval state on every printed sheet:
+ *  - Draft → "DRAFT · मस्यौदा" (grey)
+ *  - Submitted to Engineer → "SUBMITTED TO ENGINEER" (blue)
+ *  - Checked by Engineer → "CHECKED BY ENGINEER" (amber)
+ *  - Approved by CAO → "APPROVED BY CAO · स्वीकृत" + approval date (green)
+ * Renders on screen (preview) and in print; hidden when no workflow given.
+ */
+export function WorkflowStamp({ workflow }: { workflow?: WorkflowState }) {
+  if (!workflow) return null;
+  const status = workflow.status;
+  const approved = status === "Approved by CAO";
+  const checked = status === "Checked by Engineer (Sent to CAO)";
+  const submitted = status === "Submitted to Engineer";
+  const label = approved
+    ? "APPROVED BY CAO"
+    : checked
+      ? "CHECKED BY ENGINEER"
+      : submitted
+        ? "SUBMITTED TO ENGINEER"
+        : "DRAFT";
+  const sub = approved
+    ? `स्वीकृत · ${workflow.approvedBy?.date ?? ""}`.trim()
+    : checked
+      ? `जाँच गरिएको · ${workflow.checkedBy?.date ?? ""}`.trim()
+      : submitted
+        ? `पठाइएको · ${workflow.submittedBy?.date ?? ""}`.trim()
+        : "मस्यौदा · Not yet approved";
+  const tone = approved ? "approved" : checked ? "checked" : submitted ? "submitted" : "draft";
+  return (
+    <div className={`workflow-stamp workflow-stamp-${tone}`} aria-label={`Document status: ${status}`}>
+      <b>{label}</b>
+      <small>{sub}</small>
+    </div>
+  );
+}
