@@ -7,6 +7,7 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
 .topbar-title{font-size:14px;font-weight:600;color:#1e293b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .topbar-left .brand-mark{display:flex!important;align-items:center;justify-content:center;width:36px;height:36px;flex-shrink:0}
 .topbar-left .save-status{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;white-space:nowrap}
+.topbar-left .cloud-status-wrap,.topbar-left .cloud-status{flex-shrink:0}
 .topbar-right{display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end}
 .topbar-right .btn{height:32px;border-radius:7px;padding:0 11px;font-size:11px;white-space:nowrap}
 .topbar-right .btn svg{flex-shrink:0}
