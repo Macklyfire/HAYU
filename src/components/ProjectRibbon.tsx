@@ -55,7 +55,7 @@ export default function ProjectRibbon({
       {projectId && <span className="gov-ribbon-code">{projectId}</span>}
       <span className={`gov-ribbon-badge ${isUC ? "gov-ribbon-badge-uc" : "gov-ribbon-badge-contract"}`}>
         {isUC ? <Users size={13} /> : <FileSignature size={13} />}
-        {(EXECUTION_MODE_LABELS[safeMode] || EXECUTION_MODE_LABELS.contract).full}
+        {isUC ? EXECUTION_MODE_LABELS.user_committee.ne : EXECUTION_MODE_LABELS.contract.en}
       </span>
       <span className="gov-ribbon-stat">
         {L("विनियोजित बजेट", "Allocated Budget")} <b>NRs. {money(safeAllocated)}</b>

@@ -938,7 +938,6 @@ const App = () => {
  const executionMode:ExecutionMode=data.executionMode==="user_committee"?"user_committee":"contract";
  const effectiveVatMode:VatMode=executionMode==="user_committee"?"selective":"full";
  const publicContributionPct=clampPublicContributionPct(data.aoc.publicContributionPct);
- const unitCost=(norm:Norm)=>Object.entries(norm.resources).reduce((sum,[k,v])=>{const c=v*(data.rates[k]||0);return sum+(Number.isFinite(c)?c:0);},0);
  const safe=(n:number)=>Number.isFinite(n)?n:0; const subTotal=safe(flat.reduce((sum,r)=>sum+r.quantity*unitCost(r.norm!),0)); const labour=safe(Object.entries(totals).filter(([k])=>rateCategoryOf(k)==="labour").reduce((sum,[k,v])=>sum+v*(data.rates[k]||0),0)); const tp=data.fees.tp?labour*.03:0; const overhead=executionMode==="contract"?(subTotal+tp)*.15:0; const localCost=safe(Object.entries(totals).filter(([k])=>!isVatableOf(k)).reduce((sum,[k,v])=>sum+v*(data.rates[k]||0),0)); const vatableCost=safe(subTotal-localCost); const vatBase=effectiveVatMode==="full"?subTotal+tp+overhead:vatableCost+tp+overhead*(subTotal>0?vatableCost/subTotal:0); const vat=data.fees.vat?safe(vatBase*.13):0; const grand=safe(subTotal+tp+overhead+vat);
   const aocLines=groupAoc(flat.map(r=>({desc:r.norm!.desc,sheet:r.sheet,amount:r.quantity*unitCost(r.norm!)})),subTotal);
    const aocTotals=computeAocTotals({direct:subTotal,tp,overhead,vatBase,vat,aoc:data.aoc,executionMode});

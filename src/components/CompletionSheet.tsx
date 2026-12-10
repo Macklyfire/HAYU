@@ -104,9 +104,9 @@ export default function CompletionSheet({
       )}
       <div className="panel-heading">
         <div>
-          <div className="section-eyebrow">MODULE 5 · COMPLETION & SUMMARY</div>
-          <h2>कार्य सम्पन्न र सारांश (Work Completion & Summary)</h2>
-          <p>Agreement vs as-executed variation statement, completion certificate header and the master executive summary. All amounts value at the Contractor Quoted Rates from Module 3 (ठेक्का BOQ).</p>
+          <div className="section-eyebrow">{isUserCommittee ? "मोड्युल ५ · कार्य सम्पन्न र सारांश" : "MODULE 5 · COMPLETION & SUMMARY"}</div>
+          <h2>{isUserCommittee ? "कार्य सम्पन्न र सारांश" : "Work Completion & Summary"}</h2>
+          <p>{isUserCommittee ? "सम्झौता र कार्यान्वयन बीचको भिन्नता विवरण, कार्य सम्पन्न प्रमाणपत्र शीर्षक र मुख्य कार्यकारी सारांश।" : "Agreement vs as-executed variation statement, completion certificate header and the master executive summary. All amounts value at the Contractor Quoted Rates."}</p>
         </div>
       </div>
 
@@ -132,28 +132,28 @@ export default function CompletionSheet({
         </div>
         <div className="completion-fields">
           <label className="field wide">
-            <span>Contractor Name (ठेकेदारको नाम)</span>
-            <input value={safeCompletion.contractorName ?? ""} onChange={(e) => onChangeCompletion({ contractorName: e.target.value })} placeholder="Contractor / firm name" />
+            <span>{isUserCommittee ? "उपभोक्ता समितिको नाम" : "Name of Contractor / Construction Firm"}</span>
+            <input value={safeCompletion.contractorName ?? ""} onChange={(e) => onChangeCompletion({ contractorName: e.target.value })} placeholder={isUserCommittee ? "उपभोक्ता समितिको नाम" : "Contractor / firm name"} />
           </label>
           <label className="field">
-            <span>Agreement No. (सम्झौता नं.)</span>
+            <span>{isUserCommittee ? "सम्झौता नं." : "Contract / Agreement No."}</span>
             <input value={safeCompletion.agreementNo ?? ""} onChange={(e) => onChangeCompletion({ agreementNo: e.target.value })} placeholder="e.g. GRM/2083/084/12" />
           </label>
           <label className="field">
-            <span>Agreement Date (सम्झौता मिति)</span>
+            <span>{isUserCommittee ? "सम्झौता मिति" : "Agreement Date"}</span>
             <input value={safeCompletion.agreementDate ?? ""} onChange={(e) => onChangeCompletion({ agreementDate: e.target.value })} placeholder="DD/MM/YYYY" />
           </label>
           <label className="field">
-            <span>Work Order No. (कार्य आदेश नं.)</span>
-            <input value={safeCompletion.workOrderNo ?? ""} onChange={(e) => onChangeCompletion({ workOrderNo: e.target.value })} placeholder="Work order reference" />
+            <span>{isUserCommittee ? "कार्य आदेश नं." : "Work Order No."}</span>
+            <input value={safeCompletion.workOrderNo ?? ""} onChange={(e) => onChangeCompletion({ workOrderNo: e.target.value })} placeholder={isUserCommittee ? "कार्य आदेश सन्दर्भ" : "Work order reference"} />
           </label>
           <label className="field">
-            <span>Completion Date (सम्पन्न मिति)</span>
+            <span>{isUserCommittee ? "सम्पन्न मिति" : "Completion Date"}</span>
             <input value={safeCompletion.completionDate ?? ""} onChange={(e) => onChangeCompletion({ completionDate: e.target.value })} placeholder="DD/MM/YYYY" />
           </label>
           <label className="field wide">
-            <span>Remarks (कैफियत)</span>
-            <input value={safeCompletion.remarks ?? ""} onChange={(e) => onChangeCompletion({ remarks: e.target.value })} placeholder="Completion remarks…" />
+            <span>{isUserCommittee ? "कैफियत" : "Remarks"}</span>
+            <input value={safeCompletion.remarks ?? ""} onChange={(e) => onChangeCompletion({ remarks: e.target.value })} placeholder={isUserCommittee ? "सम्पन्न कैफियत…" : "Completion remarks…"} />
           </label>
         </div>
       </div>
@@ -327,10 +327,11 @@ export default function CompletionSheet({
               <FileCheck2 size={14} />
             </span>
             <div>
-              <h3>अन्तिम बिल विवरण (Final Bill Statement)</h3>
+              <h3>{isUserCommittee ? "अन्तिम बिल विवरण" : "Final Bill Statement"}</h3>
               <p className="print:hidden">
-                Settles the whole contract — retention released with the final bill, amounts still held, and the final
-                payable to the contractor.
+                {isUserCommittee
+                  ? "सम्पूर्ण कार्यको अन्तिम मिलान — अन्तिम बिलसँग फिर्ता धरौटी, रोक्का रकम र अन्तिम भुक्तानी।"
+                  : "Settles the whole contract — retention released with the final bill, amounts still held, and the final payable to the contractor."}
               </p>
             </div>
           </div>
