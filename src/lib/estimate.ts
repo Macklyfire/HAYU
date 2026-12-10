@@ -976,9 +976,13 @@ export const computeFinalBill = (args: {
     quotedRates: Record<string, number> | undefined,
   ): ContractBoqCalc => {
     const items: ContractBoqItem[] = deptItems.map((it) => {
-      const deptRate = Number.isFinite(it.rate) ? it.rate : 0;
+      // Idempotent: if the input already carries a departmental rate (e.g. a
+      // previous ContractBoqItem whose `rate` is the quoted rate), prefer it.
+      const carried = (it as ContractBoqItem).deptRate;
+      const deptRate = Number.isFinite(carried) ? (carried as number) : Number.isFinite(it.rate) ? it.rate : 0;
       const q = quotedRates?.[it.rowId];
-      const quoted = Number.isFinite(q) ? (q as number) : deptRate;
+      // A stored 0 means "cleared" — fall back to the departmental rate.
+      const quoted = Number.isFinite(q) && (q as number) > 0 ? (q as number) : deptRate;
       return { ...it, rate: quoted, deptRate };
     });
     const subtotal = items.reduce((s, it) => s + it.qty * it.rate, 0);
@@ -1002,7 +1006,8 @@ export const computeFinalBill = (args: {
     const factor = 1 + (Number.isFinite(pct) ? pct : 0) / 100;
     const out: Record<string, number> = {};
     deptItems.forEach((it) => {
-      const r = Number.isFinite(it.rate) ? it.rate : 0;
+      const carried = (it as ContractBoqItem).deptRate;
+      const r = Number.isFinite(carried) ? (carried as number) : Number.isFinite(it.rate) ? it.rate : 0;
       out[it.rowId] = Math.max(0, r * factor);
     });
     return out;

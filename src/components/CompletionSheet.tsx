@@ -55,7 +55,7 @@ export default function CompletionSheet({
         <div>
           <div className="section-eyebrow">MODULE 5 · COMPLETION & SUMMARY</div>
           <h2>कार्य सम्पन्न र सारांश (Work Completion & Summary)</h2>
-          <p>Agreement vs as-executed variation statement, completion certificate header and the master executive summary.</p>
+          <p>Agreement vs as-executed variation statement, completion certificate header and the master executive summary. All amounts value at the Contractor Quoted Rates from Module 3 (ठेक्का BOQ).</p>
         </div>
       </div>
 
