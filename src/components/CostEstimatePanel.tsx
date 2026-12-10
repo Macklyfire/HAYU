@@ -253,6 +253,21 @@ export default function CostEstimatePanel({
             )}
           </p>
 
+          {(onGenerateMaterialEstimate || onPrintReport) && (
+            <div className="aoc-quick-actions print:hidden">
+              {onGenerateMaterialEstimate && (
+                <button type="button" className="btn btn-primary" onClick={onGenerateMaterialEstimate}>
+                  <Package size={15} /> {L("सामग्री परिमाण निकाल्नुहोस्", "Generate Material Estimate")}
+                </button>
+              )}
+              {onPrintReport && (
+                <button type="button" className="btn btn-outline" onClick={onPrintReport}>
+                  <Printer size={15} /> {L("सिंगल / फुल प्रिन्ट", "Print Report")}
+                </button>
+              )}
+            </div>
+          )}
+
           {executionMode === "user_committee" && (
             <div className="aoc-line aoc-mode-line">
               <span>

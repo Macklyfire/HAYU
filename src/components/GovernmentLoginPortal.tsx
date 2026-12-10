@@ -17,7 +17,7 @@ import { LanguageToggle } from "@/components/LanguageToggle";
 import SecurityCaptcha, { CAPTCHA_ERROR_MESSAGE, isCaptchaValid } from "@/components/SecurityCaptcha";
 import type { Language } from "@/lib/translations";
 import type { LetterheadSettings } from "@/lib/letterhead";
-import type { Dispatch, SetStateAction } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
 
 /* ------------------------------------------------------------------ */
 /* Government Portal Login & Sign Up Screen                            */
@@ -53,6 +53,7 @@ export type LoginPortalProps = {
   loginCaptchaCode: string;
   setLoginCaptchaCode: (v: string) => void;
   loginCaptchaRefresh: number;
+  setLoginCaptchaRefresh: Dispatch<SetStateAction<number>>;
   onSubmitLogin: () => void;
   onForgotPassword: () => void;
   signupForm: { fullName: string; designation: string; email: string; password: string };
@@ -131,6 +132,11 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
     signupError,
     signupMsg,
     signupBusy,
+    signupCaptcha,
+    setSignupCaptcha,
+    signupCaptchaCode,
+    setSignupCaptchaCode,
+    signupCaptchaRefresh,
     onSubmitSignup,
     resetBusy,
     resetMsg,
@@ -151,6 +157,35 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
   const switchTab = (tab: AuthTab) => {
     setAuthTab(tab);
     setResetMode("login");
+    // Fresh captcha on every tab switch (the SecurityCaptcha components
+    // regenerate + clear their input when the refresh signal changes).
+    if (tab === "signup") setSignupCaptchaRefresh((n) => n + 1);
+    else setLoginCaptchaRefresh((n) => n + 1);
+  };
+
+  /* Strict captcha gate: runs BEFORE the parent's Supabase auth call.
+     On mismatch the request is blocked, the red error is shown, and a
+     fresh code is generated with the input cleared. */
+  const handleSubmitLogin = () => {
+    if (!isCaptchaValid(loginCaptcha, loginCaptchaCode)) {
+      setLoginCaptchaError(CAPTCHA_ERROR_MESSAGE);
+      setLoginCaptcha("");
+      setLoginCaptchaRefresh((n) => n + 1);
+      return;
+    }
+    setLoginCaptchaError("");
+    onSubmitLogin();
+  };
+
+  const handleSubmitSignup = () => {
+    if (!isCaptchaValid(signupCaptcha, signupCaptchaCode)) {
+      setSignupCaptchaError(CAPTCHA_ERROR_MESSAGE);
+      setSignupCaptcha("");
+      setSignupCaptchaRefresh((n) => n + 1);
+      return;
+    }
+    setSignupCaptchaError("");
+    onSubmitSignup();
   };
 
   const eyeBtn = (
