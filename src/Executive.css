@@ -286,6 +286,8 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
  body[data-print-tab="summary"] .report-screen-hidden{display:block!important}
  body:not([data-print-tab="summary"]) #printable-estimate-report{display:none!important}
  .sheet-panel,.rates-panel,.norms-manager{display:none!important}
+ body[data-print-tab="building"] .sheet-panel,body[data-print-tab="road"] .sheet-panel{display:block!important}
+ body[data-print-tab="rates"] .rates-panel{display:block!important}
  .topbar,.hero,.tabs,.app-footer,.modal-backdrop,.toast-notice,.metric-row{display:none!important}
  #printable-estimate-report .report-table th,#printable-estimate-report .report-table td{border:1px solid #cbd5e1!important;color:#000!important}
  #printable-estimate-report .report-project{border:1px solid #cbd5e1!important}
