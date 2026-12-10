@@ -132,11 +132,75 @@
   .pf-toolbar-actions{margin-left:0}
 }
 
+/* ============================================================
+   Government Portal redesign — landing (formal, authoritative)
+   Flat surfaces, 1px slate borders, no decorative gradients.
+   ============================================================ */
+
+/* ---------- Portal header ---------- */
+.gov-topbar{border-bottom:2px solid #1e3a5f;background:#fff}
+.gov-brand-mark{background:#1e3a5f;color:#fff;border-radius:6px}
+.gov-brand-name{font-size:19px;font-weight:800;color:#1e293b;letter-spacing:.01em}
+.gov-brand-sub{font-size:12.5px;color:#64748b;font-weight:600}
+.gov-portal-head{text-align:center;padding:6px 0 2px}
+.gov-portal-title{font-size:26px;font-weight:800;color:#1e293b;margin:0;letter-spacing:.01em}
+.gov-portal-sub{font-size:13.5px;color:#64748b;font-weight:600;margin:4px 0 0}
+
+/* ---------- KPI cards: flat, 1px #cbd5e1, subtle top accent ---------- */
+.gov-kpis{gap:12px}
+.gov-kpi{position:relative;flex-direction:column;gap:2px;border:1px solid #cbd5e1;border-radius:6px;padding:16px 18px 14px;box-shadow:none;background:#fff;overflow:hidden}
+.gov-kpi::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:#1e3a5f}
+.gov-kpi:nth-child(2)::before{background:#b45309}
+.gov-kpi:nth-child(3)::before{background:#1d4ed8}
+.gov-kpi:nth-child(4)::before{background:#15803d}
+.gov-kpi-label{display:block;font-size:13px;font-weight:700;color:#334155;line-height:1.4;text-transform:none;letter-spacing:0}
+.gov-kpi-value{display:block;font-size:22px;font-weight:800;color:#0f172a;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.gov-kpi-sub{display:block;color:#64748b;font-size:12px}
+
+/* ---------- Toolbar: two tiers ---------- */
+.gov-toolbar{flex-direction:column;align-items:stretch;gap:12px;border:1px solid #cbd5e1;border-radius:6px;padding:14px 16px;box-shadow:none}
+.gov-toolbar-row1{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.gov-toolbar-primary{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.gov-btn-primary{background:#1e3a5f!important;border-color:#1e3a5f!important;color:#fff!important}
+.gov-btn-primary:hover{background:#162c49!important}
+.gov-backup-menu{position:relative;margin-left:auto}
+.gov-backup-toggle{display:inline-flex;align-items:center;gap:7px}
+.gov-chevron-open{transform:rotate(180deg)}
+.gov-backup-dropdown{position:absolute;right:0;top:calc(100% + 6px);min-width:250px;background:#fff;border:1px solid #cbd5e1;border-radius:6px;box-shadow:0 10px 28px rgba(15,23,42,.14);padding:6px;z-index:60}
+.gov-backup-item{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:transparent;border:0;border-radius:4px;padding:9px 11px;font-size:13.5px;font-weight:600;color:#1e293b;cursor:pointer}
+.gov-backup-item:hover:not(:disabled){background:#f1f5f9}
+.gov-backup-item:disabled{opacity:.45;cursor:not-allowed}
+.gov-toolbar-row2{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;border-top:1px solid #e2e8f0;padding-top:12px}
+.gov-search{flex:1 1 240px;height:40px;border:1px solid #cbd5e1;border-radius:6px;background:#fff}
+.gov-search input{font-size:13.5px}
+.gov-filter span{font-size:12.5px;font-weight:700;letter-spacing:0;text-transform:none;color:#475569}
+.gov-filter select{height:40px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:13.5px;min-width:160px}
+.gov-clear-filters{height:40px}
+
+/* ---------- Project register table (योजना दर्ता किताब) ---------- */
+.gov-register-card{border:1px solid #cbd5e1;border-radius:6px;box-shadow:none;overflow:hidden}
+.gov-register-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;background:#f8fafc;border-bottom:2px solid #cbd5e1}
+.gov-register-head h2{font-size:16px;font-weight:800;color:#1e293b;margin:0}
+.gov-register-count{font-size:13px;font-weight:700;color:#475569;font-variant-numeric:tabular-nums}
+.gov-register{min-width:1080px;border-collapse:collapse;font-size:13.5px}
+.gov-register thead th{background:#1e293b;color:#fff;font-size:13px;font-weight:700;letter-spacing:0;text-transform:none;border:1px solid #334155;padding:10px 10px;white-space:nowrap}
+.gov-register thead th.pf-sortable:hover{color:#bfdbfe}
+.gov-register tbody td{border:1px solid #e2e8f0;padding:8px 10px;font-size:13.5px;color:#1e293b;vertical-align:middle}
+.gov-register tbody tr:nth-child(even){background:#f8fafc}
+.gov-register tbody tr:hover{background:#eff6ff}
+.gov-th-center,.gov-td-center{text-align:center}
+.gov-code{color:#1e3a5f;font-weight:700}
+.gov-project-name{font-size:13.5px;font-weight:700;color:#0f172a}
+.gov-fy-cell{white-space:nowrap;font-variant-numeric:tabular-nums}
+.gov-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gov-open-btn{background:#1e3a5f!important;border-color:#1e3a5f!important;color:#fff!important}
+.gov-open-btn:hover{background:#162c49!important}
+
 /* ---------- Print: landing prints as a clean A4 list ---------- */
 @media print{
   .sticky-top-shell,.sticky-budget-row,.pf-budget-compact,.tabs{position:static!important;top:auto!important}
   .page-wrap .report-table thead th,.page-wrap .boq-table thead th{position:static!important;top:auto!important}
-  .pf-toolbar,.pf-row-actions,.pf-back-btn,.pf-workspace-head-actions{display:none!important}
+  .pf-toolbar,.pf-row-actions,.pf-back-btn,.pf-workspace-head-actions,.gov-backup-dropdown{display:none!important}
   .pf-landing{gap:10px}
   .pf-card,.pf-table-card,.pf-budget-bar{box-shadow:none;border-color:#bbb}
   .pf-row{cursor:default}
