@@ -1047,7 +1047,10 @@ const App = () => {
  const restoreDialog=restorePending?(()=>{const p=restorePending.parsed;const count=p.type==="full"?p.portfolio.projectsList.length:1;const label=p.type==="full"?"सबै योजना (All Projects)":`"${p.project.projectName}"`;const isSingle=p.type==="single";return <div className="modal-backdrop print:hidden" onClick={()=>setRestorePending(null)}><div className="modal restore-modal gov-modal" onClick={e=>e.stopPropagation()}><div className="modal-head gov-modal-head"><div><span className="section-eyebrow gov-eyebrow">BACKUP RESTORE · ब्याकअप रिस्टोर</span><h3>ब्याकअप रिस्टोर गर्नुहोस् (Restore Backup)</h3><p>{restorePending.fileName} — {count} योजना भेटियो ({count} project{count===1?"":"s"} found): {label}{p.exportedAt?` · निर्यात मिति: ${p.exportedAt.slice(0,10)}`:""}</p></div><button type="button" className="icon-btn" onClick={()=>setRestorePending(null)}><X size={18}/></button></div><div className="restore-options"><button type="button" className="restore-option restore-option-merge" onClick={()=>applyRestore("merge")}><b><DatabaseZap size={15}/> Merge / Add to Existing Projects (थप्नुहोस् - Overwrite हुँदैन)</b><small>हालका योजनाहरू सुरक्षित रहन्छन्। ब्याकअपका योजनाहरू नयाँ ID सहित थपिन्छन् — तपाईंको हालको काम कहिल्यै मेटिँदैन। (Your existing projects stay untouched; backup projects are added with fresh IDs.)</small></button>{!isSingle&&<button type="button" className="restore-option restore-option-replace" onClick={()=>{if(confirm("Replace ALL current projects with this backup? Current projects will be removed. (सबै हालका योजनाहरू ब्याकअपले प्रतिस्थापन हुनेछन्)"))applyRestore("replace");}}><b><DatabaseBackup size={15}/> Replace All Projects (प्रतिस्थापन गर्नुहोस्)</b><small>हालको योजना सूची ब्याकअपले पूर्ण रूपमा बदलिन्छ। (The current project list is fully replaced by the backup.)</small></button>}{isSingle&&<p className="form-hint">यो एकल योजना साझा फाइल हो — Merge गर्दा यो योजना तपाईंको सूचीमा थपिन्छ। (Single-project share file — Merge adds it to your list.)</p>}</div><div className="modal-actions"><button type="button" className="btn btn-outline" onClick={()=>setRestorePending(null)}>रद्द गर्नुहोस् (Cancel)</button></div></div></div>;})():null;
  const exportCSV=()=>{
    const L=(key:string)=>t(key,language);
-   const lines:string[][]=[...(data.project.officeName||data.project.officeAddress?[[data.project.officeName.toUpperCase()],...(data.project.officeAddress?[[data.project.officeAddress]]:[])]:[]),[data.project.officeName?data.project.officeName.toUpperCase()+" — DETAILED COST ESTIMATE & RESOURCE REPORT":"DETAILED COST ESTIMATE & RESOURCE REPORT"],[L("Project"),data.project.name],[L("Location"),data.project.location],[L("Fiscal Year"),data.project.year],[L("Prepared By"),data.project.prepared],[L("Date"),new Date().toLocaleDateString("en-GB")],[""],[L("Itemized BOQ")],[L("S.N."),L("Category"),L("Norms No. & Work Description"),L("Unit"),L("Quantity"),L("Unit Rate (NRs.)"),L("Total Amount (NRs.)")]];
+   /* Official letterhead (आधिकारिक लेटरप्याड) text lines for the export header — empty when disabled/unset. */
+   const lhLines=(()=>{const lh=normalizeLetterhead(data.letterhead);return lh.enabled?[lh.line1,lh.line2,lh.line3,lh.line4].map(s=>s.trim()).filter(Boolean):[];})();
+   const lhPrefix=lhLines.length?lhLines.join(" · ")+" — ":"";
+   const lines:string[][]=[...lhLines.map(s=>[s]),...(data.project.officeName||data.project.officeAddress?[[data.project.officeName.toUpperCase()],...(data.project.officeAddress?[[data.project.officeAddress]]:[])]:[]),[lhPrefix+(data.project.officeName?data.project.officeName.toUpperCase()+" — DETAILED COST ESTIMATE & RESOURCE REPORT":"DETAILED COST ESTIMATE & RESOURCE REPORT")],[L("Project"),data.project.name],[L("Location"),data.project.location],[L("Fiscal Year"),data.project.year],[L("Prepared By"),data.project.prepared],[L("Date"),new Date().toLocaleDateString("en-GB")],[""],[L("Itemized BOQ")],[L("S.N."),L("Category"),L("Norms No. & Work Description"),L("Unit"),L("Quantity"),L("Unit Rate (NRs.)"),L("Total Amount (NRs.)")]];
    flat.forEach((r,i)=>lines.push([String(i+1),t(r.sheet===1?"Building":"Road",language),r.norm!.desc,r.norm!.unit,fmt(r.quantity),money(unitCost(r.norm!)),money(r.quantity*unitCost(r.norm!))]));
    lines.push([""],[L("Consolidated Materials")],[L("Material"),L("Unit"),L("Quantity"),L("Rate (NRs.)"),L("Amount (NRs.)"),L("Remarks / Equivalent")]);
    Object.entries(totals).filter(([k])=>rateCategoryOf(k)==="material").forEach(([k,v])=>lines.push([rateLabel(k,language),rateUnit(k),fmt(v),money(data.rates[k]||0),money(v*(data.rates[k]||0)),k==="cement_tonne"?`${fmt(v*20)} x 50kg bags @ NRs. 690.00`:""]));
@@ -1075,6 +1078,10 @@ const App = () => {
  };
  const exportExcel=()=>{
    const L=(key:string)=>t(key,language);
+   /* Official letterhead (आधिकारिक लेटरप्याड) prefix for sheet titles — prepended to the
+      existing title cell only (no rows inserted), so every live formula row offset stays valid. */
+   const lhLines=(()=>{const lh=normalizeLetterhead(data.letterhead);return lh.enabled?[lh.line1,lh.line2,lh.line3,lh.line4].map(s=>s.trim()).filter(Boolean):[];})();
+   const lhPrefix=lhLines.length?lhLines.join(" · ")+" — ":"";
    const wb=XLSX.utils.book_new();
    /* --- Build the Measurement Sheet first so BOQ quantities can reference its totals with live formulas --- */
    const MEAS_SHEET="1. Measurement Sheet";
@@ -1110,7 +1117,7 @@ const App = () => {
      csRows.push([]);
      csRowIdx+=1;
    });
-   const csSheet=XLSX.utils.aoa_to_sheet([[data.project.officeName?data.project.officeName.toUpperCase()+" — ROAD CROSS-SECTION (AVERAGE END AREA METHOD)":"ROAD CROSS-SECTION (AVERAGE END AREA METHOD)"],[L("Project"),data.project.name],[L("Location"),data.project.location],[L("Fiscal Year"),data.project.year],[],csHeader,...csRows]);
+   const csSheet=XLSX.utils.aoa_to_sheet([[lhPrefix+(data.project.officeName?data.project.officeName.toUpperCase()+" — ROAD CROSS-SECTION (AVERAGE END AREA METHOD)":"ROAD CROSS-SECTION (AVERAGE END AREA METHOD)")],[L("Project"),data.project.name],[L("Location"),data.project.location],[L("Fiscal Year"),data.project.year],[],csHeader,...csRows]);
    csSheet["!cols"]=[{wch:6},{wch:14},{wch:20},{wch:20},{wch:18},{wch:20},{wch:20},{wch:20},{wch:20},{wch:44},{wch:18},{wch:30}];
    XLSX.utils.book_append_sheet(wb,csSheet,CS_SHEET);
    const measRows:(string|number)[][]=[];
@@ -1132,7 +1139,7 @@ const App = () => {
      });
      measTotalCellByRowId[item.rowId]=`K${measRowIdx-1}`;
    });
-   const meas=XLSX.utils.aoa_to_sheet([[data.project.officeName?data.project.officeName.toUpperCase()+" — DETAILED MEASUREMENT SHEET (नापी खाता)":"DETAILED MEASUREMENT SHEET (नापी खाता)"],[L("Project"),data.project.name],[L("Location"),data.project.location],[L("Fiscal Year"),data.project.year],[],measHeader,...measRows]);
+   const meas=XLSX.utils.aoa_to_sheet([[lhPrefix+(data.project.officeName?data.project.officeName.toUpperCase()+" — DETAILED MEASUREMENT SHEET (नापी खाता)":"DETAILED MEASUREMENT SHEET (नापी खाता)")],[L("Project"),data.project.name],[L("Location"),data.project.location],[L("Fiscal Year"),data.project.year],[],measHeader,...measRows]);
    meas["!cols"]=[{wch:6},{wch:52},{wch:10},{wch:36},{wch:8},{wch:12},{wch:12},{wch:16},{wch:11},{wch:14},{wch:18},{wch:24}];
    XLSX.utils.book_append_sheet(wb,meas,MEAS_SHEET);
    /* --- BOQ sheet: Quantity pulls live from the Measurement Sheet total; Amount = Quantity × Rate --- */
@@ -1145,24 +1152,24 @@ const App = () => {
    /* Direct-cost total row sits right after the BOQ data (blank separator row first) */
    const directRow=12+boqRows.length+1;
    const directCostFormula=`SUM(G11:G${directRow-2})`;
-   const boq=XLSX.utils.aoa_to_sheet([[data.project.officeName?data.project.officeName.toUpperCase()+" — DETAILED COST ESTIMATE & RESOURCE REPORT":"DETAILED COST ESTIMATE & RESOURCE REPORT"],[L("Project"),data.project.name],[L("Location"),data.project.location],[L("Fiscal Year"),data.project.year],[L("Prepared By"),data.project.prepared],[L("Date"),new Date().toLocaleDateString("en-GB")],[L("Execution Mode (कार्यान्वयन विधि)"),EXECUTION_MODE_LABELS[executionMode].full],[],[L("Itemized BOQ")],[L("S.N."),L("Category"),L("Norms No. & Work Description"),L("Unit"),L("Quantity"),L("Unit Rate (NRs.)"),L("Total Amount (NRs.)")],...boqRows,[],[L("Direct cost"),{f:directCostFormula} as unknown as number],[L("T&P"),tp],[L("Contractor overhead"),overhead],[L("Total Local Material Cost (VAT-Exempt)"),localCost],[L("Total VAT-Applicable Cost"),vatableCost],[L("VAT Mode"),effectiveVatMode==="full"?"Full Contract VAT (ठेक्का बिल अनुसार - कुल जम्मा रकममा १३%)":"Selective VAT (आइटम अनुसार - VAT लाग्ने सामग्रीमा मात्र १३%)"],[L("VAT"),vat],[L("Grand total"),grand],[L("Amount in words"),amountWords(grand,language)],...(executionMode==="user_committee"?[[L("Total Cost incl. Material VAT"),aocTotals.grand],[`Less: User Committee Public Contribution (जनसहभागिता) (${fmt(publicContributionPct)}%)`,aocTotals.publicContribution],[L("Net Municipality Payable Amount (गाउँपालिकाले भुक्तानी गर्ने खुद रकम)"),aocTotals.netPayable]]:[])]);
+   const boq=XLSX.utils.aoa_to_sheet([[lhPrefix+(data.project.officeName?data.project.officeName.toUpperCase()+" — DETAILED COST ESTIMATE & RESOURCE REPORT":"DETAILED COST ESTIMATE & RESOURCE REPORT")],[L("Project"),data.project.name],[L("Location"),data.project.location],[L("Fiscal Year"),data.project.year],[L("Prepared By"),data.project.prepared],[L("Date"),new Date().toLocaleDateString("en-GB")],[L("Execution Mode (कार्यान्वयन विधि)"),EXECUTION_MODE_LABELS[executionMode].full],[],[L("Itemized BOQ")],[L("S.N."),L("Category"),L("Norms No. & Work Description"),L("Unit"),L("Quantity"),L("Unit Rate (NRs.)"),L("Total Amount (NRs.)")],...boqRows,[],[L("Direct cost"),{f:directCostFormula} as unknown as number],[L("T&P"),tp],[L("Contractor overhead"),overhead],[L("Total Local Material Cost (VAT-Exempt)"),localCost],[L("Total VAT-Applicable Cost"),vatableCost],[L("VAT Mode"),effectiveVatMode==="full"?"Full Contract VAT (ठेक्का बिल अनुसार - कुल जम्मा रकममा १३%)":"Selective VAT (आइटम अनुसार - VAT लाग्ने सामग्रीमा मात्र १३%)"],[L("VAT"),vat],[L("Grand total"),grand],[L("Amount in words"),amountWords(grand,language)],...(executionMode==="user_committee"?[[L("Total Cost incl. Material VAT"),aocTotals.grand],[`Less: User Committee Public Contribution (जनसहभागिता) (${fmt(publicContributionPct)}%)`,aocTotals.publicContribution],[L("Net Municipality Payable Amount (गाउँपालिकाले भुक्तानी गर्ने खुद रकम)"),aocTotals.netPayable]]:[])]);
    boq["!cols"]=[{wch:6},{wch:12},{wch:64},{wch:10},{wch:14},{wch:16},{wch:18}];
    XLSX.utils.book_append_sheet(wb,boq,"3. BOQ & Cost Summary");
    /* Sheet 2: Abstract of Cost (AOC) */
    const aocRows:(string|number)[][]=aocLines.map(l=>[l.head.no,`${l.head.titleEn} · ${l.head.titleNe}`,l.amount,Number(l.pct.toFixed(2))]);
-   const aocSheet=XLSX.utils.aoa_to_sheet([[data.project.officeName?data.project.officeName.toUpperCase()+" — ABSTRACT OF COST (AOC)":"ABSTRACT OF COST (AOC)"],[L("Project"),data.project.name],[L("Location"),data.project.location],[L("Fiscal Year"),data.project.year],[L("Execution Mode (कार्यान्वयन विधि)"),EXECUTION_MODE_LABELS[executionMode].full],[],[L("Sub-Head No."),L("Description of Work Head"),L("Amount (NRs.)"),L("% of Total Cost")],...aocRows,[],[L("Total Civil / Direct Cost (A)"),"",aocTotals.direct],[L("Tools & Plants (T&P - 3% on Labour)"),"",aocTotals.tp],[L("Contractor Overhead & Profit (15%)"),"",aocTotals.overhead],[`Physical Contingency (${fmt(data.aoc.contingencyPct)}%)`,"",aocTotals.contingency],[`Provisional Sum (PS)${data.aoc.provisionalNote?` — ${data.aoc.provisionalNote}`:""}`,"",aocTotals.provisionalSum],[L("Value Added Tax (VAT - 13%)"),"",aocTotals.vat],["GRAND TOTAL COST AS PER AOC (NRs.)","",aocTotals.grand],[L("Amount in words (English)"),amountInWords(aocTotals.grand)],[L("Amount in words (Nepali)"),amountInWordsNe(aocTotals.grand)],...(executionMode==="user_committee"?[[L("Total Cost incl. Material VAT"),"",aocTotals.grand],[`Less: User Committee Public Contribution (जनसहभागिता) (${fmt(publicContributionPct)}%)`,"",aocTotals.publicContribution],[L("Net Municipality Payable Amount (गाउँपालिकाले भुक्तानी गर्ने खुद रकम)"),"",aocTotals.netPayable]]:[])]);
+   const aocSheet=XLSX.utils.aoa_to_sheet([[lhPrefix+(data.project.officeName?data.project.officeName.toUpperCase()+" — ABSTRACT OF COST (AOC)":"ABSTRACT OF COST (AOC)")],[L("Project"),data.project.name],[L("Location"),data.project.location],[L("Fiscal Year"),data.project.year],[L("Execution Mode (कार्यान्वयन विधि)"),EXECUTION_MODE_LABELS[executionMode].full],[],[L("Sub-Head No."),L("Description of Work Head"),L("Amount (NRs.)"),L("% of Total Cost")],...aocRows,[],[L("Total Civil / Direct Cost (A)"),"",aocTotals.direct],[L("Tools & Plants (T&P - 3% on Labour)"),"",aocTotals.tp],[L("Contractor Overhead & Profit (15%)"),"",aocTotals.overhead],[`Physical Contingency (${fmt(data.aoc.contingencyPct)}%)`,"",aocTotals.contingency],[`Provisional Sum (PS)${data.aoc.provisionalNote?` — ${data.aoc.provisionalNote}`:""}`,"",aocTotals.provisionalSum],[L("Value Added Tax (VAT - 13%)"),"",aocTotals.vat],["GRAND TOTAL COST AS PER AOC (NRs.)","",aocTotals.grand],[L("Amount in words (English)"),amountInWords(aocTotals.grand)],[L("Amount in words (Nepali)"),amountInWordsNe(aocTotals.grand)],...(executionMode==="user_committee"?[[L("Total Cost incl. Material VAT"),"",aocTotals.grand],[`Less: User Committee Public Contribution (जनसहभागिता) (${fmt(publicContributionPct)}%)`,"",aocTotals.publicContribution],[L("Net Municipality Payable Amount (गाउँपालिकाले भुक्तानी गर्ने खुद रकम)"),"",aocTotals.netPayable]]:[])]);
    aocSheet["!cols"]=[{wch:14},{wch:64},{wch:20},{wch:16}];
    XLSX.utils.book_append_sheet(wb,aocSheet,"2. Abstract of Cost");
    const matRows=Object.entries(totals).filter(([k])=>rateCategoryOf(k)==="material").map(([k,v])=>[rateLabel(k,language),rateUnit(k),v,data.rates[k]||0,v*(data.rates[k]||0),k==="cement_tonne"?`${fmt(v*20)} x 50kg bags @ NRs. 690.00`:""]);
-   const mat=XLSX.utils.aoa_to_sheet([[L("Consolidated Materials")],[L("Material"),L("Unit"),L("Quantity"),L("Rate (NRs.)"),L("Amount (NRs.)"),L("Remarks / Equivalent")],...matRows]);
+   const mat=XLSX.utils.aoa_to_sheet([...(lhLines.length?[[lhPrefix.replace(/ — $/,"")]]:[]),[L("Consolidated Materials")],[L("Material"),L("Unit"),L("Quantity"),L("Rate (NRs.)"),L("Amount (NRs.)"),L("Remarks / Equivalent")],...matRows]);
    mat["!cols"]=[{wch:34},{wch:10},{wch:14},{wch:16},{wch:18},{wch:30}];
    XLSX.utils.book_append_sheet(wb,mat,"4. Materials Summary");
    const labRows=Object.entries(totals).filter(([k])=>rateCategoryOf(k)==="labour").map(([k,v])=>[rateLabel(k,language),v,data.rates[k]||0,v*(data.rates[k]||0)]);
-   const lab=XLSX.utils.aoa_to_sheet([[L("Manpower Summary")],[L("Labour"),L("Man-days"),L("Daily Rate (NRs.)"),L("Total Cost (NRs.)")],...labRows,[L("Total labour cost"),"", "",labour]]);
+   const lab=XLSX.utils.aoa_to_sheet([...(lhLines.length?[[lhPrefix.replace(/ — $/,"")]]:[]),[L("Manpower Summary")],[L("Labour"),L("Man-days"),L("Daily Rate (NRs.)"),L("Total Cost (NRs.)")],...labRows,[L("Total labour cost"),"", "",labour]]);
    lab["!cols"]=[{wch:28},{wch:14},{wch:18},{wch:18}];
    XLSX.utils.book_append_sheet(wb,lab,"4. Manpower Summary");
    const eqRows=Object.entries(totals).filter(([k])=>rateCategoryOf(k)==="equipment").map(([k,v])=>[rateLabel(k,language),v,data.rates[k]||0,v*(data.rates[k]||0)]);
-   const eq=XLSX.utils.aoa_to_sheet([[L("Equipment Summary")],[L("Equipment"),L("Hours"),L("Hourly Rate (NRs.)"),L("Total Cost (NRs.)")],...eqRows]);
+   const eq=XLSX.utils.aoa_to_sheet([...(lhLines.length?[[lhPrefix.replace(/ — $/,"")]]:[]),[L("Equipment Summary")],[L("Equipment"),L("Hours"),L("Hourly Rate (NRs.)"),L("Total Cost (NRs.)")],...eqRows]);
    eq["!cols"]=[{wch:36},{wch:14},{wch:18},{wch:18}];
    XLSX.utils.book_append_sheet(wb,eq,"4. Equipment Summary");
    /* ===== Suite sheets: Summary, Running Bill (IPC), Work Completion, Materials & Manpower ===== */
@@ -1188,7 +1195,7 @@ const App = () => {
    cbRows.push([`Add: VAT 13% (${effectiveVatMode==="full"?"Full Contract":"Selective"})`,"","","","",{f:`F${cbSubtotalRow}*${effectiveVatMode==="full"?1:vatableShare}*0.13`} as unknown as number]);
    cbRows.push([L("Total Contract Agreement Amount (कुल ठेक्का रकम)"),"","","","",{f:`F${cbSubtotalRow}+F${cbVatRow}`} as unknown as number]);
    if(executionMode==="user_committee"){cbRows.push([`Less: User Committee Public Contribution (जनसहभागिता) (${fmt(publicContributionPct)}%)`,"","","","",{f:`F${cbGrandRow}*${publicContributionPct}/100`} as unknown as number]);cbRows.push([L("Net Municipality Payable Amount (गाउँपालिकाले भुक्तानी गर्ने खुद रकम)"),"","","","",{f:`F${cbGrandRow}-F${cbGrandRow+1}`} as unknown as number]);}
-   const cbSheet=XLSX.utils.aoa_to_sheet([[data.project.officeName?data.project.officeName.toUpperCase()+" — CONTRACT BOQ (ठेक्का BOQ)":"CONTRACT BOQ (ठेक्का BOQ)"],[L("Project"),data.project.name],[L("Location"),data.project.location],[L("Fiscal Year"),data.project.year],[L("Execution Mode (कार्यान्वयन विधि)"),EXECUTION_MODE_LABELS[executionMode].full],[L("Contractor"),data.completion.contractorName],[L("Agreement No."),data.completion.agreementNo],[L("Agreement Date"),data.completion.agreementDate],[L("Work Order No."),data.completion.workOrderNo],[],[L("S.N."),L("Norms No. & Work Description"),L("Unit"),L("Agreement Qty"),L("Departmental Estimate Rate (NRs.)"),L("Contractor Quoted Rate (NRs.)"),L("Agreement Amount (NRs.)")],...cbRows]);
+   const cbSheet=XLSX.utils.aoa_to_sheet([[lhPrefix+(data.project.officeName?data.project.officeName.toUpperCase()+" — CONTRACT BOQ (ठेक्का BOQ)":"CONTRACT BOQ (ठेक्का BOQ)")],[L("Project"),data.project.name],[L("Location"),data.project.location],[L("Fiscal Year"),data.project.year],[L("Execution Mode (कार्यान्वयन विधि)"),EXECUTION_MODE_LABELS[executionMode].full],[L("Contractor"),data.completion.contractorName],[L("Agreement No."),data.completion.agreementNo],[L("Agreement Date"),data.completion.agreementDate],[L("Work Order No."),data.completion.workOrderNo],[],[L("S.N."),L("Norms No. & Work Description"),L("Unit"),L("Agreement Qty"),L("Departmental Estimate Rate (NRs.)"),L("Contractor Quoted Rate (NRs.)"),L("Agreement Amount (NRs.)")],...cbRows]);
    cbSheet["!cols"]=[{wch:6},{wch:52},{wch:10},{wch:16},{wch:24},{wch:24},{wch:22}];
    /* Appended later (just before the IPC sheets) so the workbook order reads
       … BOQ → AOC → Resources → Contract BOQ → Running Bill (IPC) … */
@@ -1227,7 +1234,7 @@ const App = () => {
      ipcMeasRows.push([]); ipcMeasRowIdx+=1;
    });
    if(!data.ipcBills.length){ipcMeasRows.push([L("No running bills yet — create IPC-1 in the Running Bill module.")]);}
-   const ipcMeasSheet=XLSX.utils.aoa_to_sheet([[data.project.officeName?data.project.officeName.toUpperCase()+" — IPC MEASUREMENT SHEET (रनिङ बिल नापी खाता)":"IPC MEASUREMENT SHEET (रनिङ बिल नापी खाता)"],[L("Project"),data.project.name],[L("Location"),data.project.location],[L("Fiscal Year"),data.project.year],[L("Execution Mode (कार्यान्वयन विधि)"),EXECUTION_MODE_LABELS[executionMode].full],[],...ipcMeasRows]);
+   const ipcMeasSheet=XLSX.utils.aoa_to_sheet([[lhPrefix+(data.project.officeName?data.project.officeName.toUpperCase()+" — IPC MEASUREMENT SHEET (रनिङ बिल नापी खाता)":"IPC MEASUREMENT SHEET (रनिङ बिल नापी खाता)")],[L("Project"),data.project.name],[L("Location"),data.project.location],[L("Fiscal Year"),data.project.year],[L("Execution Mode (कार्यान्वयन विधि)"),EXECUTION_MODE_LABELS[executionMode].full],[],...ipcMeasRows]);
    ipcMeasSheet["!cols"]=[{wch:6},{wch:52},{wch:10},{wch:36},{wch:8},{wch:12},{wch:12},{wch:16},{wch:11},{wch:14},{wch:16},{wch:24}];
    XLSX.utils.book_append_sheet(wb,cbSheet,CB_SHEET);
    XLSX.utils.book_append_sheet(wb,ipcMeasSheet,IPC_MEAS_SHEET);
@@ -1280,7 +1287,7 @@ const App = () => {
      void sum;
    });
    if(!data.ipcBills.length){ipcRows.push([L("No running bills yet — create IPC-1 in the Running Bill module.")]);}
-   const ipcSheet=XLSX.utils.aoa_to_sheet([[data.project.officeName?data.project.officeName.toUpperCase()+" — THEKKA BILL ABSTRACT (ठेक्का बिल तथा भुक्तानी सारांश)":"THEKKA BILL ABSTRACT (ठेक्का बिल तथा भुक्तानी सारांश)"],[L("Project"),data.project.name],[L("Location"),data.project.location],[L("Fiscal Year"),data.project.year],[L("Execution Mode (कार्यान्वयन विधि)"),EXECUTION_MODE_LABELS[executionMode].full],[],...ipcRows]);
+   const ipcSheet=XLSX.utils.aoa_to_sheet([[lhPrefix+(data.project.officeName?data.project.officeName.toUpperCase()+" — THEKKA BILL ABSTRACT (ठेक्का बिल तथा भुक्तानी सारांश)":"THEKKA BILL ABSTRACT (ठेक्का बिल तथा भुक्तानी सारांश)")],[L("Project"),data.project.name],[L("Location"),data.project.location],[L("Fiscal Year"),data.project.year],[L("Execution Mode (कार्यान्वयन विधि)"),EXECUTION_MODE_LABELS[executionMode].full],[],...ipcRows]);
    ipcSheet["!cols"]=[{wch:8},{wch:52},{wch:10},{wch:16},{wch:18},{wch:16},{wch:16},{wch:16},{wch:16},{wch:22}];
    XLSX.utils.book_append_sheet(wb,ipcSheet,IPC_SHEET);
    /* --- Work Completion sheet: Agreement vs Executed with variation formulas --- */
@@ -1294,14 +1301,14 @@ const App = () => {
    const compLastRow=compFirstRow+completionRows.length-1;
    const compTotalRow=compLastRow+1;
    compRows.push([L("TOTAL"),"","","",{f:`SUM(D${compFirstRow}:D${compLastRow})`} as unknown as number,{f:`SUM(E${compFirstRow}:E${compLastRow})`} as unknown as number,{f:`SUM(F${compFirstRow}:F${compLastRow})`} as unknown as number,"",{f:`SUM(H${compFirstRow}:H${compLastRow})`} as unknown as number,{f:`SUM(I${compFirstRow}:I${compLastRow})`} as unknown as number,{f:`SUM(J${compFirstRow}:J${compLastRow})`} as unknown as number,{f:`IF(H${compTotalRow}=0,0,J${compTotalRow}/H${compTotalRow})`} as unknown as number]);
-   const compSheet=XLSX.utils.aoa_to_sheet([[data.project.officeName?data.project.officeName.toUpperCase()+" — WORK COMPLETION / VARIATION STATEMENT":"WORK COMPLETION / VARIATION STATEMENT"],[data.completion.certificateTitle],[L("Project"),data.project.name],[L("Location"),data.project.location],[L("Fiscal Year"),data.project.year],[L("Execution Mode (कार्यान्वयन विधि)"),EXECUTION_MODE_LABELS[executionMode].full],[L("S.N."),L("BOQ Item Description"),L("Unit"),L("Agreement Qty"),L("Executed Qty"),L("Variation Qty"),L("Rate (NRs.)"),L("Agreement Amount (NRs.)"),L("Executed Amount (NRs.)"),L("Variation Amount (NRs.)"),L("% Variation")],...compRows]);
+   const compSheet=XLSX.utils.aoa_to_sheet([[lhPrefix+(data.project.officeName?data.project.officeName.toUpperCase()+" — WORK COMPLETION / VARIATION STATEMENT":"WORK COMPLETION / VARIATION STATEMENT")],[data.completion.certificateTitle],[L("Project"),data.project.name],[L("Location"),data.project.location],[L("Fiscal Year"),data.project.year],[L("Execution Mode (कार्यान्वयन विधि)"),EXECUTION_MODE_LABELS[executionMode].full],[L("S.N."),L("BOQ Item Description"),L("Unit"),L("Agreement Qty"),L("Executed Qty"),L("Variation Qty"),L("Rate (NRs.)"),L("Agreement Amount (NRs.)"),L("Executed Amount (NRs.)"),L("Variation Amount (NRs.)"),L("% Variation")],...compRows]);
    compSheet["!cols"]=[{wch:8},{wch:52},{wch:10},{wch:16},{wch:16},{wch:16},{wch:16},{wch:20},{wch:20},{wch:20},{wch:14}];
    XLSX.utils.book_append_sheet(wb,compSheet,COMP_SHEET);
    /* --- Final Bill sheet: contract settlement with retention release (live formulas) --- */
    const FB_SHEET="Final Bill";
    const fbCalc=computeFinalBill({items:ipcItems,bills:data.ipcBills,vatMode:effectiveVatMode,vatableShare,settings:data.finalBill,executionMode,publicContributionPct});
    const fbRows:(string|number)[][]=[
-     [data.project.officeName?data.project.officeName.toUpperCase()+" — FINAL BILL STATEMENT (अन्तिम बिल विवरण)":"FINAL BILL STATEMENT (अन्तिम बिल विवरण)"],
+     [lhPrefix+(data.project.officeName?data.project.officeName.toUpperCase()+" — FINAL BILL STATEMENT (अन्तिम बिल विवरण)":"FINAL BILL STATEMENT (अन्तिम बिल विवरण)")],
      [L("Project"),data.project.name],
      [L("Location"),data.project.location],
      [L("Fiscal Year"),data.project.year],
@@ -1332,7 +1339,7 @@ const App = () => {
    XLSX.utils.book_append_sheet(wb,fbSheet,FB_SHEET);
    /* --- Materials & Manpower sheet (consolidated resources) --- */
    const MM_SHEET="Materials & Manpower";
-   const mmRows:(string|number)[][]=[[L("Execution Mode (कार्यान्वयन विधि)"),EXECUTION_MODE_LABELS[executionMode].full],[],[L("Consolidated Materials")],[L("Material"),L("Unit"),L("Quantity"),L("Rate (NRs.)"),L("Amount (NRs.)"),L("Remarks / Equivalent")]];
+   const mmRows:(string|number)[][]=[...(lhLines.length?[[lhPrefix.replace(/ — $/,"")]]:[]),[L("Execution Mode (कार्यान्वयन विधि)"),EXECUTION_MODE_LABELS[executionMode].full],[],[L("Consolidated Materials")],[L("Material"),L("Unit"),L("Quantity"),L("Rate (NRs.)"),L("Amount (NRs.)"),L("Remarks / Equivalent")]];
    Object.entries(totals).filter(([k])=>rateCategoryOf(k)==="material").forEach(([k,v])=>mmRows.push([rateLabel(k,language),rateUnit(k),v,data.rates[k]||0,v*(data.rates[k]||0),k==="cement_tonne"?`${fmt(v*20)} x 50kg bags @ NRs. 690.00`:""]));
    mmRows.push([],[L("Manpower Summary")],[L("Labour"),L("Man-days"),L("Daily Rate (NRs.)"),L("Total Cost (NRs.)")]);
    Object.entries(totals).filter(([k])=>rateCategoryOf(k)==="labour").forEach(([k,v])=>mmRows.push([rateLabel(k,language),v,data.rates[k]||0,v*(data.rates[k]||0)]));
@@ -1344,7 +1351,7 @@ const App = () => {
    /* --- Summary sheet (Master Executive Summary) — built last, references BOQ/IPC/Completion --- */
    const SUM_SHEET="Summary";
    const sumRows:(string|number)[][]=[
-     [data.project.officeName?data.project.officeName.toUpperCase()+" — MASTER EXECUTIVE SUMMARY":"MASTER EXECUTIVE SUMMARY"],
+     [lhPrefix+(data.project.officeName?data.project.officeName.toUpperCase()+" — MASTER EXECUTIVE SUMMARY":"MASTER EXECUTIVE SUMMARY")],
      [L("Project"),data.project.name],
      [L("Location"),data.project.location],
      [L("Fiscal Year"),data.project.year],
