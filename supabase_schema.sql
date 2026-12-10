@@ -152,6 +152,12 @@ create trigger master_settings_touch_updated_at
 -- ---------------------------------------------------------------------
 -- 5. Row Level Security
 -- ---------------------------------------------------------------------
+-- Data API grants (RLS alone is not enough — the role also needs table
+-- privileges to reach the API at all).
+grant select, insert, update, delete on table public.user_profiles   to authenticated, service_role;
+grant select, insert, update, delete on table public.projects        to authenticated, service_role;
+grant select, insert, update, delete on table public.master_settings to authenticated, service_role;
+
 alter table public.user_profiles   enable row level security;
 alter table public.projects        enable row level security;
 alter table public.master_settings enable row level security;
@@ -267,6 +273,11 @@ begin
     alter publication supabase_realtime add table public.user_profiles;
   end if;
 end $$;
+
+-- Full row images so DELETE events carry the row id to every client.
+alter table public.projects        replica identity full;
+alter table public.master_settings replica identity full;
+alter table public.user_profiles   replica identity full;
 
 -- =====================================================================
 -- OPTIONAL: seed the first Engineer (Admin) account

@@ -227,6 +227,7 @@ export const pushMasterSettings = async (
     },
     { onConflict: "id" },
   );
+  if (error) console.warn("[cloudSync] pushMasterSettings failed", error.message);
   return !error;
 };
 
@@ -291,6 +292,7 @@ export const pushCloudProject = async (
     delete payload.updated_by;
     ({ error } = await supabase.from("projects").upsert(payload, { onConflict: "id" }));
   }
+  if (error) console.warn("[cloudSync] pushCloudProject failed", error.message);
   return !error;
 };
 

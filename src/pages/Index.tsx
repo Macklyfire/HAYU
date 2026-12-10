@@ -269,6 +269,7 @@ const App = () => {
  const [staffDirectory,setStaffDirectory]=useState<StaffDirectory>(()=>readStaffDirectory());
  const isAdmin=canEditMasterRates(currentRole);
  const [loginOpen,setLoginOpen]=useState(false);
+ const [loginRole,setLoginRole]=useState<RoleId>("subeng");
  const [loginId,setLoginId]=useState("");
  const [loginPassword,setLoginPassword]=useState("");
  const [showPassword,setShowPassword]=useState(false);
@@ -322,10 +323,36 @@ const App = () => {
  const handleForgotPassword=async()=>{if(resetBusy)return;const email=loginId.trim();if(!email){setResetError("पहिले आफ्नो Email लेख्नुहोस्, त्यसपछि Forgot Password थिच्नुहोस्। (Enter your email first, then tap Forgot Password.)");return;}setResetBusy(true);setResetError("");setResetMsg("");const res=await sendPasswordResetEmail(email);setResetBusy(false);if(res.ok){setResetMsg(`Password reset link ${email} मा पठाइयो — Email खोल्नुहोस् र link मा क्लिक गर्नुहोस्। (Reset link sent to ${email} — open the email and click the link.)`);}else{setResetError(`Reset email पठाउन असफल: ${res.error||"Unknown error"}`);}};
  const handleSetNewPassword=async()=>{if(resetBusy)return;if(newPassword.length<6){setResetError("Password कम्तीमा ६ अक्षरको हुनुपर्छ। (Password must be at least 6 characters.)");return;}if(newPassword!==confirmPassword){setResetError("Password र Confirm Password मेल खाँदैन। (Passwords do not match.)");return;}setResetBusy(true);setResetError("");const res=await updatePassword(newPassword);setResetBusy(false);if(res.ok){setIsRecoverySession(false);setResetMode("login");setNewPassword("");setConfirmPassword("");setLoginOpen(false);showNotice("Password परिवर्तन भयो — नयाँ Password बाट लगइन गर्नुहोस्। (Password changed — log in with your new password.)");}else{setResetError(`Password परिवर्तन असफल: ${res.error||"Unknown error"}`);}};
  const applyCloudProfile=(profile:UserProfile)=>{const appRole=supabaseRoleToAppRole(profile.role);setCloudProfile(profile);setCurrentRole(appRole);currentRoleRef.current=appRole;setStaffDirectory(prev=>normalizeStaffDirectory({...prev,[appRole]:staffProfileFromUserProfile(profile)}));};
- const submitLogin=async()=>{if(loginBusy)return;const email=loginId.trim().toLowerCase();if(!email||!loginPassword){setLoginError("Email र Password दुवै आवश्यक छ। (Email and password are both required.)");return;}if(!supabase||!isSupabaseConfigured){setLoginError("Supabase configured छैन — VITE_SUPABASE_URL र VITE_SUPABASE_ANON_KEY सेट गर्नुहोस्। (Supabase is not configured.)");return;}setLoginBusy(true);setLoginError("");
-   /* --- Supabase-only authentication: role comes strictly from public.user_profiles --- */
+ /* --- Local Mode demo credentials (used only when Supabase is NOT configured).
+        Override via VITE_LOCAL_SUBENG_ID / _PASSWORD, VITE_LOCAL_ENGINEER_ID / _PASSWORD,
+        VITE_LOCAL_CAO_ID / _PASSWORD. Defaults match the Settings hints. --- */
+ const LOCAL_CREDENTIALS: Record<RoleId,{id:string;password:string}> = {
+   subeng:{id:(import.meta.env.VITE_LOCAL_SUBENG_ID||"subeng").trim().toLowerCase(),password:import.meta.env.VITE_LOCAL_SUBENG_PASSWORD||"subeng123"},
+   engineer:{id:(import.meta.env.VITE_LOCAL_ENGINEER_ID||import.meta.env.VITE_ADMIN_ID||"admin").trim().toLowerCase(),password:import.meta.env.VITE_LOCAL_ENGINEER_PASSWORD||import.meta.env.VITE_ADMIN_PASSWORD||"Golanjor@2083"},
+   cao:{id:(import.meta.env.VITE_LOCAL_CAO_ID||"cao").trim().toLowerCase(),password:import.meta.env.VITE_LOCAL_CAO_PASSWORD||"cao123"},
+ };
+ const submitLogin=async()=>{if(loginBusy)return;const email=loginId.trim().toLowerCase();if(!email||!loginPassword){setLoginError("Email र Password दुवै आवश्यक छ। (Email and password are both required.)");return;}
+   /* --- Local Mode (Supabase not configured): role-picker demo login, session persisted.
+          The picked role is tried first; if the ID belongs to another role it still logs in as that role. --- */
+   if(!supabase||!isSupabaseConfigured){
+     const cred=LOCAL_CREDENTIALS[loginRole];
+     const matchedRole: RoleId|undefined = (email===cred.id&&loginPassword===cred.password) ? loginRole : (Object.keys(LOCAL_CREDENTIALS) as RoleId[]).find(r=>email===LOCAL_CREDENTIALS[r].id&&loginPassword===LOCAL_CREDENTIALS[r].password);
+     if(matchedRole){
+       setCurrentRole(matchedRole);currentRoleRef.current=matchedRole;
+       try{sessionStorage.setItem("golanjor-session-role",matchedRole);}catch{}
+       setLoginOpen(false);setLoginId("");setLoginPassword("");setLoginBusy(false);
+       showNotice(`${ROLE_META[matchedRole].badge} Mode सक्रिय भयो (💾 Local Mode — ${staffDirectory[matchedRole].name})`);
+     }else{
+       setLoginError(`गलत ID वा Password — कृपया पुनः प्रयास गर्नुहोस्। (Wrong ID or password — please try again.)`);
+     }
+     return;
+   }
+   setLoginBusy(true);setLoginError("");
+   /* --- Cloud Mode: role comes strictly from public.user_profiles --- */
    try{const {data:authData,error}=await supabase.auth.signInWithPassword({email,password:loginPassword});if(error||!authData.user){setLoginError(`लगइन असफल: ${error?.message||"Invalid credentials"} — कृपया पुनः प्रयास गर्नुहोस्। (Login failed — please try again.)`);setLoginBusy(false);return;}const profile=await ensureUserProfile(authData.user);if(profile){applyCloudProfile(profile);setCloudUserId(authData.user.id);cloudUserIdRef.current=authData.user.id;}setLoginOpen(false);setLoginId("");setLoginPassword("");setLoginBusy(false);showNotice(`${ROLE_META[supabaseRoleToAppRole(profile?.role||"sub_engineer")].badge} Mode सक्रिय भयो (☁️ Logged in — ${profile?.fullName||authData.user.email})`);}catch{setLoginError("लगइन असफल भयो — नेटवर्क जाँच गर्नुहोस्। (Login failed — check your connection.)");setLoginBusy(false);}};
- const logoutAdmin=async()=>{if(supabase){try{await supabase.auth.signOut();}catch{}}setCloudUserId(null);cloudUserIdRef.current=null;setCloudProfile(null);setCurrentRole(null);currentRoleRef.current=null;showNotice("Logged out — लगआउट भयो (Logged out)");};
+ const logoutAdmin=async()=>{if(supabase){try{await supabase.auth.signOut();}catch{}}try{sessionStorage.removeItem("golanjor-session-role");}catch{}setCloudUserId(null);cloudUserIdRef.current=null;setCloudProfile(null);setCurrentRole(null);currentRoleRef.current=null;showNotice("Logged out — लगआउट भयो (Logged out)");};
+ /* --- Restore Local Mode session on reload (Cloud Mode restores via the Supabase session) --- */
+ useEffect(()=>{if(isSupabaseConfigured)return;try{const saved=sessionStorage.getItem("golanjor-session-role");if(saved==="subeng"||saved==="engineer"||saved==="cao"){setCurrentRole(saved);currentRoleRef.current=saved;}}catch{}},[]);
  const handleAdminPillClick=()=>{if(currentRole)logoutAdmin();else openLoginModal();};
  /* --- Supabase cloud: session restore, initial load, realtime, autosave --- */
  const applyCloudMaster=(settings:{rates:Record<string,number>;norms:unknown;vatOverrides:Record<string,boolean>})=>{
