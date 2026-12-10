@@ -128,6 +128,7 @@
 
 /* ---------- Print: landing prints as a clean A4 list ---------- */
 @media print{
+  .sticky-top-shell,.sticky-budget-row,.pf-budget-compact{display:none!important}
   .pf-toolbar,.pf-row-actions,.pf-back-btn,.pf-workspace-head-actions{display:none!important}
   .pf-landing{gap:10px}
   .pf-card,.pf-table-card,.pf-budget-bar{box-shadow:none;border-color:#bbb}
