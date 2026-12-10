@@ -63,8 +63,14 @@ begin
     raise exception 'Password must be at least 6 characters';
   end if;
 
+  if not exists (select 1 from auth.users where id = target_user_id) then
+    raise exception 'Target user not found';
+  end if;
+
+  -- pgcrypto lives in the `extensions` schema on Supabase (search_path is
+  -- locked to '' above), so qualify crypt/gen_salt explicitly.
   update auth.users
-  set encrypted_password = crypt(new_password, gen_salt('bf')),
+  set encrypted_password = extensions.crypt(new_password, extensions.gen_salt('bf')),
       updated_at = now()
   where id = target_user_id;
 end;
@@ -200,6 +206,8 @@ grant select, insert, update, delete on table public.master_settings to authenti
 
 -- Admin Instant Password Reset RPC: callable by signed-in users only
 -- (the function itself verifies the caller is an active engineer_admin).
+-- Revoke the default PUBLIC execute first so anon cannot call it.
+revoke execute on function public.admin_reset_user_password(uuid, text) from public, anon;
 grant execute on function public.admin_reset_user_password(uuid, text) to authenticated;
 
 alter table public.user_profiles   enable row level security;

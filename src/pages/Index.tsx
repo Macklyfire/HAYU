@@ -365,9 +365,9 @@ const App = () => {
     Cancel and Escape must not close the modal mid-flight (that was causing
     "sudden" modal closures / lost state during sign-in). */
  const authSubmitting=loginBusy||signupBusy||resetBusy;
- const closeLoginModal=()=>{if(authSubmitting)return;setLoginOpen(false);setLoginPassword("");setLoginError("");setShowPassword(false);setResetMode("login");setResetMsg("");setResetError("");setNewPassword("");setConfirmPassword("");setSignupError("");setSignupMsg("");};
+ const closeLoginModal=()=>{if(authSubmitting)return;setLoginOpen(false);setLoginPassword("");setLoginError("");setShowPassword(false);setResetMode("login");setResetMsg("");setResetError("");setNewPassword("");setConfirmPassword("");setSignupError("");setSignupMsg("");/* Closing the recovery modal without setting a password must NOT leave a half-open recovery session behind — sign out so the next visit starts clean at the login form. */if(isRecoverySession&&supabase){setIsRecoverySession(false);void supabase.auth.signOut().catch(()=>{});}};
  const handleForgotPassword=async()=>{if(resetBusy)return;const email=loginId.trim();if(!email){setResetError("पहिले आफ्नो Email लेख्नुहोस्, त्यसपछि Forgot Password थिच्नुहोस्। (Enter your email first, then tap Forgot Password.)");return;}setResetBusy(true);setResetError("");setResetMsg("");const res=await sendPasswordResetEmail(email);setResetBusy(false);if(res.ok){setResetMsg(`Password reset link ${email} मा पठाइयो — Email खोल्नुहोस् र link मा क्लिक गर्नुहोस्। (Reset link sent to ${email} — open the email and click the link.)`);}else if(res.rateLimited){setResetError(res.error||"इमेल पठाउने सीमा (२ इमेल/घण्टा) पूरा भयो। कृपया १ घण्टा पर्खनुहोस् वा Engineer (Admin) मार्फत तुरुन्तै पासवर्ड रिसेट गराउनुहोस्।");}else{setResetError(`Reset email पठाउन असफल: ${res.error||"Unknown error"}`);}};
- const handleSetNewPassword=async()=>{if(resetBusy)return;if(newPassword.length<6){setResetError("Password कम्तीमा ६ अक्षरको हुनुपर्छ। (Password must be at least 6 characters.)");return;}if(newPassword!==confirmPassword){setResetError("Password र Confirm Password मेल खाँदैन। (Passwords do not match.)");return;}setResetBusy(true);setResetError("");const res=await updatePassword(newPassword);setResetBusy(false);if(res.ok){setIsRecoverySession(false);setResetMode("login");setNewPassword("");setConfirmPassword("");setLoginOpen(false);showNotice("Password परिवर्तन भयो — नयाँ Password बाट लगइन गर्नुहोस्। (Password changed — log in with your new password.)");}else{setResetError(`Password परिवर्तन असफल: ${res.error||"Unknown error"}`);}};
+ const handleSetNewPassword=async()=>{if(resetBusy)return;if(newPassword.length<6){setResetError("Password कम्तीमा ६ अक्षरको हुनुपर्छ। (Password must be at least 6 characters.)");return;}if(newPassword!==confirmPassword){setResetError("Password र Confirm Password मेल खाँदैन। (Passwords do not match.)");return;}setResetBusy(true);setResetError("");const res=await updatePassword(newPassword);setResetBusy(false);if(res.ok){setIsRecoverySession(false);setResetMode("login");setNewPassword("");setConfirmPassword("");setLoginOpen(false);/* The recovery link already created a valid session — hydrate the profile so the user lands signed-in instead of being bounced back to the login form. */if(supabase){try{const {data}=await supabase.auth.getSession();const u=data.session?.user||null;if(u){const profile=await fetchProfileSafe(u.id);if(profile&&profile.isActive!==false){setCloudUserId(u.id);cloudUserIdRef.current=u.id;applyCloudProfile(profile);authHydratedRef.current=true;setAuthLoading(false);void refreshCloudProfiles();}else if(!profile){const fallback=fallbackProfileFromUser(u);setCloudUserId(u.id);cloudUserIdRef.current=u.id;applyCloudProfile(fallback);authHydratedRef.current=true;setAuthLoading(false);void retryProfileInBackground(u.id);void refreshCloudProfiles();}}}catch{}}showNotice("Password परिवर्तन भयो — तपाईं लगइन हुनुभयो। (Password changed — you are now signed in.)");}else{setResetError(`Password परिवर्तन असफल: ${res.error||"Unknown error"}`);}};
  const applyCloudProfile=(profile:UserProfile)=>{const appRole=supabaseRoleToAppRole(profile.role);setCloudProfile(profile);setCurrentRole(appRole);currentRoleRef.current=appRole;setStaffDirectory(prev=>normalizeStaffDirectory({...prev,[appRole]:staffProfileFromUserProfile(profile)}));};
  /* Fallback profile built from auth user_metadata when the DB profile fetch
     fails transiently (network delay / timeout). Role defaults to
@@ -446,7 +446,7 @@ const App = () => {
      setLoginOpen(false);setLoginId("");setLoginPassword("");setLoginBusy(false);
      showNotice(`${ROLE_META[supabaseRoleToAppRole(profile.role)].badge} Mode सक्रिय भयो (☁️ Logged in — ${profile.fullName||authData.user.email})`);
    }catch{setLoginError("लगइन असफल भयो — नेटवर्क जाँच गर्नुहोस्। (Login failed — check your connection.)");setLoginBusy(false);}};
- const logoutAdmin=async()=>{if(supabase){try{await supabase.auth.signOut();}catch{}}setCloudUserId(null);cloudUserIdRef.current=null;setCloudProfile(null);setCurrentRole(null);currentRoleRef.current=null;showNotice("Logged out — लगआउट भयो (Logged out)");};
+ const logoutAdmin=async()=>{if(supabase){try{await supabase.auth.signOut();}catch{}}setCloudUserId(null);cloudUserIdRef.current=null;setCloudProfile(null);setCurrentRole(null);currentRoleRef.current=null;setIsRecoverySession(false);showNotice("Logged out — लगआउट भयो (Logged out)");};
  /* --- Sign Up (नयाँ दर्ता): public self-registration.
         Every new registrant is ALWAYS `sub_engineer` (Sub-Engineer / Operator) —
         the role dropdown was removed so nobody can self-assign engineer_admin
@@ -579,7 +579,7 @@ const App = () => {
    void boot();
    const {data:authListener}=supabase.auth.onAuthStateChange(async(event,session)=>{
      const user=session?.user||null;
-     if(event==="PASSWORD_RECOVERY"){setIsRecoverySession(true);setResetMode("setnew");setLoginOpen(true);return;}
+     if(event==="PASSWORD_RECOVERY"){setIsRecoverySession(true);setResetMode("setnew");setResetError("");setResetMsg("");setNewPassword("");setConfirmPassword("");setLoginOpen(true);return;}
      /* Background token refresh / duplicate initial event for the user who is
         already loaded in state → ignore completely. No re-render, no flicker,
         no workspace reset. (SIGNED_IN for a NEW user still flows through.) */
@@ -587,7 +587,7 @@ const App = () => {
      if(!user){
        /* Signed out (explicit logout or session expiry). Clear auth state but
           NEVER touch activeProjectId — the open project stays open. */
-       setCloudUserId(null);cloudUserIdRef.current=null;setCloudProfile(null);setCurrentRole(null);currentRoleRef.current=null;authHydratedRef.current=false;setAuthLoading(false);return;
+       setCloudUserId(null);cloudUserIdRef.current=null;setCloudProfile(null);setCurrentRole(null);currentRoleRef.current=null;setIsRecoverySession(false);authHydratedRef.current=false;setAuthLoading(false);return;
      }
      const isNewSignIn=cloudUserIdRef.current!==user.id;
      /* Same user, non-initial event (e.g. USER_UPDATED) → refresh profile
