@@ -28,6 +28,7 @@ import {
   type ProjectStatus,
   type State,
 } from "@/lib/projects";
+import { EXECUTION_MODE_LABELS, detectExecutionMode, ipcDeductionsForMode, type ExecutionMode } from "@/lib/estimate";
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -39,6 +40,7 @@ type ImportRow = {
   wardLocation: string;
   fiscalYear: string;
   allocatedBudget: number;
+  executionMode: ExecutionMode;
   selected: boolean;
 };
 
@@ -77,6 +79,7 @@ const parseProjectSheet = (matrix: (string | number | null)[][]): ImportRow[] =>
   let wardIdx = -1;
   let fyIdx = -1;
   let budgetIdx = -1;
+  let modeIdx = -1;
 
   for (let ri = 0; ri < headerRows.length; ri++) {
     const h = headerRows[ri].map((v) => cleanCell(v).toLowerCase());
@@ -85,6 +88,7 @@ const parseProjectSheet = (matrix: (string | number | null)[][]): ImportRow[] =>
     const ward = findColumn(h, [/ward/, /location/, /स्थान/, /वडा/, /ठेगाना/]);
     const fy = findColumn(h, [/fiscal/, /f\/y/, /fy/, /आ\.व\.|आर्थिक\s*वर्ष/]);
     const budget = findColumn(h, [/allocated/, /budget/, /विनियोजित/, /बजेट/, /amount/]);
+    const mode = findColumn(h, [/execution/, /कार्यान्वयन/, /उपभोक्ता/, /ठेक्का/, /user\s*committee/, /contractor/, /tender/]);
     if (name >= 0 && (code >= 0 || ward >= 0 || budget >= 0)) {
       headerIndex = ri;
       nameIdx = name;
@@ -92,6 +96,7 @@ const parseProjectSheet = (matrix: (string | number | null)[][]): ImportRow[] =>
       wardIdx = ward;
       fyIdx = fy;
       budgetIdx = budget;
+      modeIdx = mode;
       break;
     }
   }
@@ -109,6 +114,7 @@ const parseProjectSheet = (matrix: (string | number | null)[][]): ImportRow[] =>
       wardLocation: wardIdx >= 0 ? cleanCell(row[wardIdx]) : "",
       fiscalYear: fyIdx >= 0 ? cleanCell(row[fyIdx]) : "",
       allocatedBudget: budgetIdx >= 0 ? parseMoney(row[budgetIdx]) : 0,
+      executionMode: (modeIdx >= 0 ? detectExecutionMode(cleanCell(row[modeIdx])) : undefined) ?? "contract",
       selected: true,
     });
   }
@@ -119,13 +125,13 @@ const parseProjectSheet = (matrix: (string | number | null)[][]): ImportRow[] =>
 const downloadSampleTemplate = () => {
   const wb = XLSX.utils.book_new();
   const rows: (string | number)[][] = [
-    ["Project Code", "Project Name (योजनाको नाम)", "Ward / Location (वडा / स्थान)", "Fiscal Year", "Allocated Budget (विनियोजित बजेट NRs.)"],
-    ["GRM-083/84-01", "Golanjor Administrative Building Construction", "Ward No. 3, Gwaltar", "2083/084", 4500000],
-    ["GRM-083/84-02", "Gwaltar–Balefi Road Gravelling", "Ward No. 5, Balefi", "2083/084", 2800000],
-    ["GRM-083/84-03", "Community Drinking Water Pipeline Extension", "Ward No. 2, Golanjor", "2083/084", 1250000],
+    ["Project Code", "Project Name (योजनाको नाम)", "Ward / Location (वडा / स्थान)", "Fiscal Year", "Allocated Budget (विनियोजित बजेट NRs.)", "Execution Mode (कार्यान्वयन विधि)"],
+    ["GRM-083/84-01", "Golanjor Administrative Building Construction", "Ward No. 3, Gwaltar", "2083/084", 4500000, "ठेक्का (Contract / Tender)"],
+    ["GRM-083/84-02", "Gwaltar–Balefi Road Gravelling", "Ward No. 5, Balefi", "2083/084", 2800000, "उपभोक्ता समिति (User Committee)"],
+    ["GRM-083/84-03", "Community Drinking Water Pipeline Extension", "Ward No. 2, Golanjor", "2083/084", 1250000, "उपभोक्ता समिति (User Committee)"],
   ];
   const ws = XLSX.utils.aoa_to_sheet(rows);
-  ws["!cols"] = [{ wch: 18 }, { wch: 52 }, { wch: 30 }, { wch: 14 }, { wch: 30 }];
+  ws["!cols"] = [{ wch: 18 }, { wch: 52 }, { wch: 30 }, { wch: 14 }, { wch: 30 }, { wch: 34 }];
   XLSX.utils.book_append_sheet(wb, ws, "Project List");
   XLSX.writeFile(wb, "sample-project-list.xlsx");
 };
@@ -159,7 +165,7 @@ export function ProjectPortfolio({
   const [wardFilter, setWardFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<"all" | ProjectStatus>("all");
   const [addOpen, setAddOpen] = useState(false);
-  const [form, setForm] = useState({ code: "", name: "", ward: "", fy: "2083/084", budget: "" });
+  const [form, setForm] = useState({ code: "", name: "", ward: "", fy: "2083/084", budget: "", executionMode: "user_committee" as ExecutionMode });
   const [importOpen, setImportOpen] = useState(false);
   const [importRows, setImportRows] = useState<ImportRow[]>([]);
   const [importFileName, setImportFileName] = useState("");
@@ -206,11 +212,18 @@ export function ProjectPortfolio({
   });
 
   const makeRecord = (row: ImportRow): ProjectRecord => {
-    const workspaceState = emptyWorkspace(baseState, {
+    const base = emptyWorkspace(baseState, {
       name: row.projectName,
       location: row.wardLocation,
       year: row.fiscalYear || baseState.project.year,
     });
+    const ded = ipcDeductionsForMode(row.executionMode);
+    const workspaceState = {
+      ...base,
+      executionMode: row.executionMode,
+      quotedRates: row.executionMode === "user_committee" ? {} : base.quotedRates,
+      ipcBills: base.ipcBills.map((b) => ({ ...b, retentionPct: ded.retentionPct, tdsPct: ded.tdsPct })),
+    };
     return {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       projectCode: row.projectCode,

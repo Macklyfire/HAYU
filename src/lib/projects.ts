@@ -180,6 +180,7 @@ export const splitState = (s: State): { globalData: GlobalData; workspaceState: 
     completion: s.completion,
     finalBill: s.finalBill,
     quotedRates: s.quotedRates,
+    executionMode: s.executionMode,
   };
   return { globalData, workspaceState };
 };
@@ -196,6 +197,7 @@ export const mergeState = (g: GlobalData, w: WorkspaceState): State => ({
   custom: g.custom,
   fees: g.fees,
   precision: g.precision,
+  projects: g.projects,
 });
 
 /** A blank workspace for a brand-new project (project particulars pre-filled). */
@@ -211,6 +213,7 @@ export const emptyWorkspace = (base: State, meta: { name: string; location: stri
   completion: base.completion,
   finalBill: base.finalBill,
   quotedRates: {},
+  executionMode: base.executionMode,
 });
 
 /* ------------------------------------------------------------------ */
@@ -301,12 +304,16 @@ export const computeProjectFinancials = (
     return !LOCAL.has(k);
   };
 
+  const executionMode = workspace.executionMode === "user_committee" ? "user_committee" : "contract";
+  const publicContributionPct = clampPublicContributionPct(workspace.aoc?.publicContributionPct ?? 10);
+
   const subTotal = flat.reduce((s, r) => s + r.quantity * unitCost(r.norm!), 0);
   const labour = Object.entries(totals)
     .filter(([k]) => isLabour(k))
     .reduce((s, [k, v]) => s + v * (rates[k] || 0), 0);
   const tp = globalData.fees?.tp ? labour * 0.03 : 0;
-  const overhead = globalData.fees?.overhead ? (subTotal + tp) * 0.15 : 0;
+  // User Committee: contractor overhead is 0% (mirrors the workspace engine).
+  const overhead = executionMode === "user_committee" ? 0 : globalData.fees?.overhead ? (subTotal + tp) * 0.15 : 0;
   const localCost = Object.entries(totals)
     .filter(([k]) => !isVatable(k))
     .reduce((s, [k, v]) => s + v * (rates[k] || 0), 0);
@@ -325,7 +332,7 @@ export const computeProjectFinancials = (
     qty: r.quantity,
     rate: unitCost(r.norm!),
   }));
-  const contract = computeContractBoq(deptItems, workspace.quotedRates);
+  const contract = computeContractBoq(deptItems, workspace.quotedRates, { executionMode, publicContributionPct });
   const contractGrand = contract.grandTotal;
 
   const vatableShare = subTotal > 0 ? vatableCost / subTotal : 1;
@@ -334,6 +341,8 @@ export const computeProjectFinancials = (
     bills: workspace.ipcBills || [],
     vatMode: globalData.vatMode,
     vatableShare,
+    executionMode,
+    publicContributionPct,
   });
 
   const budget = Number.isFinite(allocatedBudget) ? allocatedBudget : 0;
