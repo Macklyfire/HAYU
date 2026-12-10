@@ -735,11 +735,14 @@ export const computeProjectFinancials = (
   const normById = new Map<string, Norm>();
   [...safeGlobal.norms, ...safeGlobal.custom].forEach((n) => normById.set(n.id, n));
 
-  const unitCost = (norm: Norm): number =>
-    Object.entries(norm.resources || {}).reduce((sum, [k, v]) => {
+  // Function declaration (hoisted) — declared before `flat`/`subTotal`/
+  // `deptItems` below so it can never be accessed before initialization.
+  function unitCost(norm: Norm): number {
+    return Object.entries(norm.resources || {}).reduce((sum, [k, v]) => {
       const c = safeNumber(v) * safeNumber(rates[k]);
       return sum + (Number.isFinite(c) ? c : 0);
     }, 0);
+  }
 
   const flat = [
     ...safeWorkspace.rows.building.map((r) => ({ ...r, sheet: 1 as const })),
