@@ -3,7 +3,7 @@
 /*                                                                     */
 /* Initialized from VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY.        */
 /* When either key is missing the app runs fully in Local Mode:        */
-/* demo/env login + localStorage persistence keep working unchanged.   */
+/* role-picker demo login (env-overridable) + localStorage persistence. */
 /* ------------------------------------------------------------------ */
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
