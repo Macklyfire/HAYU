@@ -174,6 +174,8 @@ export function ProjectPortfolio({
   const [search, setSearch] = useState("");
   const [wardFilter, setWardFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<"all" | ProjectStatus>("all");
+  const [sortKey, setSortKey] = useState<"code" | "name" | "budget" | "contract" | "progress" | "status" | null>(null);
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const [addOpen, setAddOpen] = useState(false);
   const [form, setForm] = useState({ code: "", name: "", ward: "", fy: "2083/084", budget: "", executionMode: "user_committee" as ExecutionMode });
   const [editTarget, setEditTarget] = useState<ProjectRecord | null>(null);
@@ -222,6 +224,47 @@ export function ProjectPortfolio({
     const matchesStatus = statusFilter === "all" || project.status === statusFilter;
     return matchesSearch && matchesWard && matchesStatus;
   });
+
+  const sorted = useMemo(() => {
+    if (!sortKey) return filtered;
+    const dir = sortDir === "asc" ? 1 : -1;
+    const val = (row: (typeof filtered)[number]): string | number => {
+      const { project: p, fin } = row;
+      switch (sortKey) {
+        case "code": return p.projectCode || "";
+        case "name": return p.projectName || "";
+        case "budget": return p.allocatedBudget || 0;
+        case "contract": return fin.contractGrand > 0 ? fin.contractGrand : fin.estimateGrand;
+        case "progress": return fin.financialProgressPct;
+        case "status": return p.status || "";
+        default: return "";
+      }
+    };
+    return [...filtered].sort((a, b) => {
+      const va = val(a);
+      const vb = val(b);
+      const cmp = typeof va === "number" && typeof vb === "number" ? va - vb : String(va).localeCompare(String(vb));
+      return cmp * dir;
+    });
+  }, [filtered, sortKey, sortDir]);
+
+  const toggleSort = (key: "code" | "name" | "budget" | "contract" | "progress" | "status") => {
+    if (sortKey === key) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      setSortDir("asc");
+    }
+  };
+
+  const sortIcon = (key: "code" | "name" | "budget" | "contract" | "progress" | "status") =>
+    sortKey !== key ? (
+      <ArrowUpDown size={12} className="pf-sort-icon" />
+    ) : sortDir === "asc" ? (
+      <ArrowUp size={12} className="pf-sort-icon pf-sort-active" />
+    ) : (
+      <ArrowDown size={12} className="pf-sort-icon pf-sort-active" />
+    );
 
   const makeRecord = (row: ImportRow): ProjectRecord => {
     const base = emptyWorkspace(baseState, {
@@ -487,6 +530,9 @@ export function ProjectPortfolio({
           <button type="button" className="btn btn-outline" onClick={downloadSampleTemplate}>
             <Download size={15} /> Download Sample Project List (.xlsx)
           </button>
+          <button type="button" className="btn btn-outline" onClick={exportPortfolio} disabled={!filtered.length}>
+            <FileDown size={15} /> पोर्टफोलियो निर्यात (Export Portfolio .xlsx)
+          </button>
           <input
             ref={importInputRef}
             type="file"
@@ -508,19 +554,19 @@ export function ProjectPortfolio({
             <thead>
               <tr>
                 <th>क्र.सं.</th>
-                <th>योजना कोड</th>
-                <th>योजनाको नाम (Project Name)</th>
+                <th className="pf-sortable" onClick={() => toggleSort("code")} title="Sort by project code">योजना कोड {sortIcon("code")}</th>
+                <th className="pf-sortable" onClick={() => toggleSort("name")} title="Sort by project name">योजनाको नाम (Project Name) {sortIcon("name")}</th>
                 <th>वडा / स्थान</th>
                 <th>कार्यान्वयन विधि (Execution Mode)</th>
-                <th className="num">विनियोजित बजेट (Allocated Budget)</th>
-                <th className="num">इस्टिमेट / ठेक्का रकम</th>
-                <th>भुक्तानी प्रगति (Progress)</th>
-                <th>अवस्था (Status)</th>
+                <th className="num pf-sortable" onClick={() => toggleSort("budget")} title="Sort by allocated budget">विनियोजित बजेट (Allocated Budget) {sortIcon("budget")}</th>
+                <th className="num pf-sortable" onClick={() => toggleSort("contract")} title="Sort by estimate / contract amount">इस्टिमेट / ठेक्का रकम {sortIcon("contract")}</th>
+                <th className="pf-sortable" onClick={() => toggleSort("progress")} title="Sort by payment progress">भुक्तानी प्रगति (Progress) {sortIcon("progress")}</th>
+                <th className="pf-sortable" onClick={() => toggleSort("status")} title="Sort by status">अवस्था (Status) {sortIcon("status")}</th>
                 <th className="print:hidden">कार्य (Open / Delete)</th>
               </tr>
             </thead>
             <tbody>
-              {filtered.map(({ project: p, fin }, i) => {
+              {sorted.map(({ project: p, fin }, i) => {
                 const contractRef = fin.contractGrand > 0 ? fin.contractGrand : fin.estimateGrand;
                 const pct = Math.min(100, Math.max(0, fin.financialProgressPct));
                 return (
@@ -578,6 +624,17 @@ export function ProjectPortfolio({
                           }}
                         >
                           <Pencil size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          title="Duplicate project (प्रतिलिपि)"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDuplicate(p);
+                          }}
+                        >
+                          <Copy size={15} />
                         </button>
                         <button
                           type="button"

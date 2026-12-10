@@ -45,6 +45,10 @@
 .pf-status-completed{background:#e7f6ec;color:#1e7d46;border-color:#bfe6cd}
 .pf-row-actions{display:flex;gap:6px;align-items:center}
 .pf-open-btn{white-space:nowrap}
+.pf-sortable{cursor:pointer;user-select:none;white-space:nowrap}
+.pf-sortable:hover{color:var(--teal)}
+.pf-sort-icon{vertical-align:-2px;margin-left:4px;opacity:.45}
+.pf-sort-active{opacity:1;color:var(--teal)}
 
 /* ---------- Import preview modal ---------- */
 .pf-import-modal{max-width:860px;width:calc(100vw - 40px)}
