@@ -10,6 +10,7 @@ import {
   computeFinalBill,
 } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
+import PrintHeader from "@/components/PrintHeader";
 
 type Props = {
   items: IpcBoqItem[];
@@ -26,6 +27,13 @@ type Props = {
   executionMode?: "user_committee" | "contract";
   /** Public Contribution % (जनसहभागिता) — user_committee mode only. */
   publicContributionPct?: number;
+  /** Print header particulars (office/project) — shown only when printing. */
+  printHeader?: {
+    officeName?: string;
+    projectName?: string;
+    location?: string;
+    fiscalYear?: string;
+  };
 };
 
 export default function CompletionSheet({
@@ -41,6 +49,7 @@ export default function CompletionSheet({
   amountWords,
   executionMode,
   publicContributionPct,
+  printHeader,
 }: Props) {
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
@@ -58,6 +67,16 @@ export default function CompletionSheet({
 
   return (
     <div className="suite-panel print-area" data-print-area="completion">
+      {printHeader && (
+        <PrintHeader
+          officeName={printHeader.officeName}
+          projectName={printHeader.projectName}
+          location={printHeader.location}
+          fiscalYear={printHeader.fiscalYear}
+          executionMode={executionMode}
+          completion={completion}
+        />
+      )}
       <div className="panel-heading">
         <div>
           <div className="section-eyebrow">MODULE 5 · COMPLETION & SUMMARY</div>

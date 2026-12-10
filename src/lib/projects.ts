@@ -346,10 +346,9 @@ export const computeProjectFinancials = (
     qty: r.quantity,
     rate: unitCost(r.norm!),
   }));
-  const contract = computeContractBoq(deptItems, workspace.quotedRates, { executionMode, publicContributionPct });
-  const contractGrand = contract.grandTotal;
-
   const vatableShare = subTotal > 0 ? vatableCost / subTotal : 1;
+  const contract = computeContractBoq(deptItems, workspace.quotedRates, { executionMode, publicContributionPct, vatableShare });
+  const contractGrand = contract.grandTotal;
   const exec = computeExecutiveSummary({
     items: contract.items,
     bills: workspace.ipcBills || [],

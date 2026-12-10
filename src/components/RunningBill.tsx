@@ -29,6 +29,8 @@ import {
   formatCellValue,
 } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
+import PrintHeader from "@/components/PrintHeader";
+import type { CompletionSettings } from "@/lib/estimate";
 
 type Props = {
   items: IpcBoqItem[];
@@ -53,6 +55,14 @@ type Props = {
   publicContributionPct?: number;
   /** Editable public contribution % (AOC input lives in Module 2; IPC shows it read-only). */
   onChangePublicContributionPct?: (pct: number) => void;
+  /** Print header particulars (office/project/contractor) — shown only when printing. */
+  printHeader?: {
+    officeName?: string;
+    projectName?: string;
+    location?: string;
+    fiscalYear?: string;
+    completion?: CompletionSettings;
+  };
 };
 
 const num = (v: string): number => {
@@ -82,6 +92,7 @@ export default function RunningBill({
   executionMode,
   publicContributionPct,
   onChangePublicContributionPct,
+  printHeader,
 }: Props) {
   const [expanded, setExpanded] = useState<string[]>([]);
   const [subView, setSubView] = useState<SubView>("measure");
@@ -160,6 +171,17 @@ export default function RunningBill({
 
   return (
     <div className="suite-panel print-area" data-print-area="ipc">
+      {printHeader && (
+        <PrintHeader
+          officeName={printHeader.officeName}
+          projectName={printHeader.projectName}
+          location={printHeader.location}
+          fiscalYear={printHeader.fiscalYear}
+          executionMode={executionMode}
+          completion={printHeader.completion}
+          extraLine={bill ? `${bill.label}${bill.date ? ` — ${bill.date}` : ""}${bill.note ? ` · ${bill.note}` : ""}` : undefined}
+        />
+      )}
       <div className="panel-heading">
         <div>
           <div className="section-eyebrow">MODULE 4 · RUNNING & THEKKA BILL (IPC)</div>

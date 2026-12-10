@@ -26,6 +26,8 @@ type Props = {
   executionMode?: ExecutionMode;
   /** Public Contribution % (जनसहभागिता) — user_committee mode only. */
   publicContributionPct?: number;
+  /** Share of the estimate that is VAT-applicable — drives Selective VAT in user_committee mode. */
+  vatableShare?: number;
 };
 
 const num = (v: string): number => {
@@ -43,13 +45,14 @@ export default function ContractBoq({
   amountWords,
   executionMode,
   publicContributionPct,
+  vatableShare,
 }: Props) {
   const [tenderPct, setTenderPct] = useState<string>("");
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
   const isUserCommittee = executionMode === "user_committee";
 
-  const calc: ContractBoqCalc = computeContractBoq(deptItems, quotedRates, { executionMode, publicContributionPct });
+  const calc: ContractBoqCalc = computeContractBoq(deptItems, quotedRates, { executionMode, publicContributionPct, vatableShare });
   const items = calc.items;
 
   const setRate = (rowId: string, value: number) =>
@@ -287,7 +290,7 @@ export default function ContractBoq({
                   <td className="num strong">{money(calc.subtotal)}</td>
                 </tr>
                 <tr>
-                  <td colSpan={7}>Add: VAT 13% (मूल्य अभिवृद्धि कर)</td>
+                  <td colSpan={7}>Add: VAT 13% (मूल्य अभिवृद्धि कर) — {isUserCommittee ? "Selective (VAT-applicable items only)" : "Full Contract"}</td>
                   <td className="num">{money(calc.vat)}</td>
                 </tr>
                 <tr className="contractboq-grand">

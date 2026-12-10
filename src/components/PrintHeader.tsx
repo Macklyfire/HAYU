@@ -1,0 +1,48 @@
+import type { CompletionSettings } from "@/lib/estimate";
+import { EXECUTION_MODE_LABELS, type ExecutionMode } from "@/lib/estimate";
+
+type Props = {
+  /** Office name printed at the top (project.officeName). */
+  officeName?: string;
+  /** Project name (data.project.name). */
+  projectName?: string;
+  /** Project location (data.project.location). */
+  location?: string;
+  /** Fiscal year (data.project.year). */
+  fiscalYear?: string;
+  /** Execution mode label line (contract / user committee). */
+  executionMode?: ExecutionMode;
+  /** Shared contract details (contractor, agreement no./date, work order). */
+  completion?: CompletionSettings;
+  /** Extra line under the contract details (e.g. bill label + date for IPC). */
+  extraLine?: string;
+};
+
+/**
+ * Official print header for billing documents (IPC, Completion, Final Bill):
+ * office name, project particulars, execution mode and contractor/agreement
+ * details. Screen-hidden (print-only) so it never clutters the workspace.
+ */
+export default function PrintHeader({ officeName, projectName, location, fiscalYear, executionMode, completion, extraLine }: Props) {
+  const hasContract = completion && (completion.contractorName || completion.agreementNo || completion.agreementDate || completion.workOrderNo);
+  return (
+    <div className="print-header">
+      <div className="print-header-office">{(officeName || "Golanjor Rural Municipality").toUpperCase()}</div>
+      <div className="print-header-title">
+        <span>Project: {projectName || "—"}</span>
+        {location ? <span> · Location: {location}</span> : null}
+        {fiscalYear ? <span> · F/Y: {fiscalYear}</span> : null}
+      </div>
+      {executionMode && <div className="print-header-sub">{EXECUTION_MODE_LABELS[executionMode].full}</div>}
+      {hasContract && (
+        <div className="print-header-sub">
+          {completion!.contractorName ? <span>Contractor: {completion!.contractorName}</span> : null}
+          {completion!.agreementNo ? <span> · Agreement No.: {completion!.agreementNo}</span> : null}
+          {completion!.agreementDate ? <span> · Agreement Date: {completion!.agreementDate}</span> : null}
+          {completion!.workOrderNo ? <span> · Work Order No.: {completion!.workOrderNo}</span> : null}
+        </div>
+      )}
+      {extraLine ? <div className="print-header-sub">{extraLine}</div> : null}
+    </div>
+  );
+}

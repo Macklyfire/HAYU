@@ -1057,7 +1057,7 @@ export const computeFinalBill = (args: {
   export const computeContractBoq = (
     deptItems: IpcBoqItem[],
     quotedRates: Record<string, number> | undefined,
-    opts?: { executionMode?: ExecutionMode; publicContributionPct?: number },
+    opts?: { executionMode?: ExecutionMode; publicContributionPct?: number; vatableShare?: number },
   ): ContractBoqCalc => {
     const items: ContractBoqItem[] = deptItems.map((it) => {
       // Idempotent: if the input already carries a departmental rate (e.g. a
@@ -1071,7 +1071,10 @@ export const computeFinalBill = (args: {
     });
     const subtotal = items.reduce((s, it) => s + it.qty * it.rate, 0);
     const deptSubtotal = items.reduce((s, it) => s + it.qty * it.deptRate, 0);
-    const vat = subtotal * 0.13;
+    // VAT follows the Dashboard-chosen execution mode: Contract -> Full 13% on subtotal;
+    // User Committee -> Selective 13% on the vatable share only (mirrors computeIpcSummary).
+    const vatableShare = Math.min(1, Math.max(0, Number.isFinite(opts?.vatableShare) ? (opts?.vatableShare as number) : 1));
+    const vat = opts?.executionMode === "user_committee" ? subtotal * vatableShare * 0.13 : subtotal * 0.13;
     const grandTotal = subtotal + vat;
     const publicContributionPct = clampPublicContributionPct(opts?.publicContributionPct ?? 10);
     const publicContribution = opts?.executionMode === "user_committee" ? (grandTotal * publicContributionPct) / 100 : 0;
