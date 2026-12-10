@@ -1,11 +1,13 @@
-import { BadgeCheck, TrendingDown, TrendingUp } from "lucide-react";
+import { BadgeCheck, FileCheck2, TrendingDown, TrendingUp } from "lucide-react";
 import {
   type CompletionSettings,
+  type FinalBillSettings,
   type IpcBill,
   type IpcBoqItem,
   computeCompletionItems,
   computeCompletionTotals,
   computeExecutiveSummary,
+  computeFinalBill,
 } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 
@@ -14,6 +16,8 @@ type Props = {
   bills: IpcBill[];
   completion: CompletionSettings;
   onChangeCompletion: (patch: Partial<CompletionSettings>) => void;
+  finalBill: FinalBillSettings;
+  onChangeFinalBill: (patch: Partial<FinalBillSettings>) => void;
   vatMode: "selective" | "full";
   vatableShare: number;
   precision: Precision;
@@ -25,6 +29,8 @@ export default function CompletionSheet({
   bills,
   completion,
   onChangeCompletion,
+  finalBill,
+  onChangeFinalBill,
   vatMode,
   vatableShare,
   precision,
@@ -35,6 +41,11 @@ export default function CompletionSheet({
   const rows = computeCompletionItems(items, bills);
   const totals = computeCompletionTotals(rows);
   const exec = computeExecutiveSummary({ items, bills, vatMode, vatableShare });
+  const fb = computeFinalBill({ items, bills, vatMode, vatableShare, settings: finalBill });
+  const num = (v: string): number => {
+    const n = Number(String(v).replace(/,/g, ""));
+    return Number.isFinite(n) ? n : 0;
+  };
   const signed = (n: number) => `${n > 0 ? "+" : ""}${fmt(n)}`;
   const signedMoney = (n: number) => `${n > 0 ? "+" : ""}${money(n)}`;
 
@@ -249,6 +260,109 @@ export default function CompletionSheet({
             </div>
           </div>
         </div>
+      </div>
+      {/* Final Bill Statement */}
+      <div className="report-section print-section">
+        <div className="report-title">
+          <div>
+            <span className="report-letter print:hidden">
+              <FileCheck2 size={14} />
+            </span>
+            <div>
+              <h3>अन्तिम बिल विवरण (Final Bill Statement)</h3>
+              <p className="print:hidden">
+                Settles the whole contract — retention released with the final bill, amounts still held, and the final
+                payable to the contractor.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div className="final-bill-card">
+          <div className="thekka-line">
+            <span>Total Gross Work Done Value (all running bills)</span>
+            <b>NRs. {money(fb.totalGross)}</b>
+          </div>
+          <div className="thekka-line">
+            <span>Add: Total VAT Paid (13%)</span>
+            <b>NRs. {money(fb.totalVat)}</b>
+          </div>
+          <div className="thekka-line">
+            <span>Less: Total Retention Deducted (धरौटी)</span>
+            <b>NRs. {money(fb.totalRetention)}</b>
+          </div>
+          <div className="thekka-line">
+            <span>Less: Total TDS Deducted (अग्रिम आयकर)</span>
+            <b>NRs. {money(fb.totalTds)}</b>
+          </div>
+          <div className="thekka-line">
+            <span>Less: Total Mobilization Advance Recovered (पेश्की फर्छ्यौट)</span>
+            <b>NRs. {money(fb.totalMobRecovery)}</b>
+          </div>
+          <div className="thekka-line thekka-subtotal">
+            <span>Net Paid through Running Bills</span>
+            <b>NRs. {money(fb.netPaidRunning)}</b>
+          </div>
+          <div className="thekka-line">
+            <span>Add: Retention Money Released with Final Bill (धरौटी फिर्ता)</span>
+            <b>NRs. {money(fb.retentionRelease)}</b>
+          </div>
+          <div className="thekka-line">
+            <span>Add / Less: Other Final Adjustments (अन्य समायोजन)</span>
+            <b>NRs. {money(fb.otherAdjustments)}</b>
+          </div>
+          <div className="thekka-net">
+            <span>Final Payable Amount (अन्तिम भुक्तानी योग्य रकम)</span>
+            <b>NRs. {money(fb.finalPayable)}</b>
+          </div>
+          <div className="thekka-words">
+            <span>Amount in words</span>
+            <b>{amountWords(fb.finalPayable)}</b>
+          </div>
+          <div className="thekka-line">
+            <span>Total Contract Value Settled (Net Paid + Final Payable)</span>
+            <b>NRs. {money(fb.totalSettled)}</b>
+          </div>
+          <div className="thekka-line">
+            <span>Retention Still Held (DLP सम्म रोक्का)</span>
+            <b>NRs. {money(fb.retentionHeld)}</b>
+          </div>
+          <div className="thekka-line">
+            <span>Defect Liability Period (त्रुटि दायित्व अवधि)</span>
+            <b>{fb.dlpMonths} months</b>
+          </div>
+        </div>
+        <div className="final-bill-fields print:hidden">
+          <label className="field">
+            <span>Retention Release (NRs.)</span>
+            <input type="number" min="0" step="any" value={finalBill.retentionRelease || ""} placeholder="0" onChange={(e) => onChangeFinalBill({ retentionRelease: num(e.target.value) })} />
+          </label>
+          <label className="field">
+            <span>Retention Held (NRs.)</span>
+            <input type="number" min="0" step="any" value={finalBill.retentionHeld || ""} placeholder="0" onChange={(e) => onChangeFinalBill({ retentionHeld: num(e.target.value) })} />
+          </label>
+          <label className="field">
+            <span>Other Adjustments (NRs., +/−)</span>
+            <input type="number" step="any" value={finalBill.otherAdjustments || ""} placeholder="0" onChange={(e) => onChangeFinalBill({ otherAdjustments: num(e.target.value) })} />
+          </label>
+          <label className="field">
+            <span>DLP (months)</span>
+            <input type="number" min="0" step="any" value={finalBill.dlpMonths} onChange={(e) => onChangeFinalBill({ dlpMonths: num(e.target.value) })} />
+          </label>
+          <label className="field">
+            <span>Final Bill Date</span>
+            <input value={finalBill.finalBillDate} placeholder="DD/MM/YYYY" onChange={(e) => onChangeFinalBill({ finalBillDate: e.target.value })} />
+          </label>
+          <label className="field wide">
+            <span>Final Bill Remarks</span>
+            <input value={finalBill.finalBillRemarks} placeholder="e.g. Retention released after satisfactory completion" onChange={(e) => onChangeFinalBill({ finalBillRemarks: e.target.value })} />
+          </label>
+        </div>
+        {finalBill.finalBillRemarks && (
+          <p className="final-bill-remarks">
+            <b>Remarks:</b> {finalBill.finalBillRemarks}
+            {finalBill.finalBillDate ? ` · Date: ${finalBill.finalBillDate}` : ""}
+          </p>
+        )}
       </div>
       <div className="print-signatures-suite">
         <div className="sig-col"><span>Prepared by</span><div className="sig-line" /><small>Sub-Engineer / Overseer</small></div>

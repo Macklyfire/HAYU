@@ -1,0 +1,403 @@
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import {
+  BadgeCheck,
+  ClipboardList,
+  FileSpreadsheet,
+  Gauge,
+  IndianRupee,
+  Layers,
+  Package,
+  ReceiptText,
+  TrendingUp,
+} from "lucide-react";
+import {
+  type IpcBill,
+  type IpcBoqItem,
+  computeCompletionItems,
+  computeCompletionTotals,
+  computeExecutiveSummary,
+  computeIpcItems,
+  computeIpcSummary,
+} from "@/lib/estimate";
+import { formatNum, formatMoney, type Precision } from "@/lib/format";
+
+type Props = {
+  items: IpcBoqItem[];
+  bills: IpcBill[];
+  /** Agreement (estimate) grand total incl. statutory additions. */
+  agreementGrandTotal: number;
+  /** Direct estimate subtotal (materials + labour + equipment). */
+  directSubtotal: number;
+  vatMode: "selective" | "full";
+  vatableShare: number;
+  precision: Precision;
+  onGoTab: (tab: string) => void;
+};
+
+const TEAL = "#176b63";
+const TEAL_LIGHT = "#3aa08f";
+const AMBER = "#d97706";
+const RED = "#c0392b";
+const SLATE = "#64748b";
+const PIE_COLORS = [TEAL, TEAL_LIGHT, AMBER, RED, SLATE, "#0f766e", "#f59e0b", "#94a3b8"];
+
+export default function Dashboard({
+  items,
+  bills,
+  agreementGrandTotal,
+  directSubtotal,
+  vatMode,
+  vatableShare,
+  precision,
+  onGoTab,
+}: Props) {
+  const money = (n: number) => formatMoney(n, precision);
+  const fmt = (n: number) => formatNum(n, precision);
+  const exec = computeExecutiveSummary({ items, bills, vatMode, vatableShare });
+  const completionRows = computeCompletionItems(items, bills);
+  const completionTotals = computeCompletionTotals(completionRows);
+
+  /* Per-bill chart series: current gross + net payable per IPC */
+  const billSeries = bills.map((b, i) => {
+    const calcs = computeIpcItems(items, bills, i);
+    const sum = computeIpcSummary({ items: calcs, bills, billIndex: i, vatMode, vatableShare });
+    return {
+      name: b.label,
+      gross: Math.round(sum.currentGross),
+      net: Math.round(sum.netPayable),
+      vat: Math.round(sum.vat),
+      retention: Math.round(sum.retention),
+      tds: Math.round(sum.tds),
+    };
+  });
+
+  /* Top executed items by amount */
+  const topItems = [...completionRows]
+    .sort((a, b) => b.executedAmount - a.executedAmount)
+    .slice(0, 8)
+    .map((r) => ({
+      name: r.item.desc.length > 34 ? `${r.item.desc.slice(0, 34)}…` : r.item.desc,
+      executed: Math.round(r.executedAmount),
+      agreement: Math.round(r.agreementAmount),
+    }));
+
+  /* Cost composition pie (agreement side) */
+  const composition = [
+    { name: "Direct Cost", value: Math.round(directSubtotal) },
+    { name: "Statutory Additions", value: Math.round(Math.max(0, agreementGrandTotal - directSubtotal)) },
+  ].filter((d) => d.value > 0);
+
+  const kpis = [
+    {
+      icon: FileSpreadsheet,
+      label: "Agreement Amount",
+      value: `NRs. ${money(exec.agreementAmount)}`,
+      sub: "As per agreement BOQ",
+      tab: "boq",
+    },
+    {
+      icon: ReceiptText,
+      label: "Total Billed (Gross)",
+      value: `NRs. ${money(exec.totalBilledGross)}`,
+      sub: `Across ${bills.length} running bill${bills.length === 1 ? "" : "s"}`,
+      tab: "ipc",
+    },
+    {
+      icon: IndianRupee,
+      label: "Net Paid to Contractor",
+      value: `NRs. ${money(exec.netPaid)}`,
+      sub: `VAT ${money(exec.totalVat)} · Retention ${money(exec.totalRetention)} · TDS ${money(exec.totalTds)}`,
+      tab: "completion",
+    },
+    {
+      icon: Gauge,
+      label: "Financial Progress",
+      value: `${fmt(exec.financialProgressPct)}%`,
+      sub: `Physical ${fmt(exec.physicalProgressPct)}%`,
+      tab: "completion",
+    },
+    {
+      icon: TrendingUp,
+      label: "Variation",
+      value: `NRs. ${money(completionTotals.variationTotal)}`,
+      sub: `Excess ${money(completionTotals.excessTotal)} · Saving ${money(Math.abs(completionTotals.savingTotal))}`,
+      tab: "completion",
+    },
+    {
+      icon: ClipboardList,
+      label: "BOQ Items",
+      value: `${items.length}`,
+      sub: "Agreement line items",
+      tab: "boq",
+    },
+  ];
+
+  const tooltipStyle = {
+    background: "#fff",
+    border: "1px solid #dbe4e0",
+    borderRadius: 10,
+    fontSize: 12,
+    boxShadow: "0 8px 24px rgba(15,40,35,.12)",
+  } as const;
+
+  return (
+    <div className="suite-panel print-area" data-print-area="dashboard">
+      <div className="panel-heading">
+        <div>
+          <div className="section-eyebrow">DASHBOARD · परियोजना अवलोकन</div>
+          <h2>Project Dashboard (परियोजना ड्यासबोर्ड)</h2>
+          <p>Live overview of the whole contract — agreement, billing, deductions, progress and variation. Click any card to open its module.</p>
+        </div>
+        <div className="heading-actions print:hidden">
+          <button className="btn btn-outline" onClick={() => onGoTab("estimate")}>
+            <Layers size={15} /> Estimate Sheet
+          </button>
+          <button className="btn btn-primary" onClick={() => onGoTab("completion")}>
+            <BadgeCheck size={15} /> Completion & Final Bill
+          </button>
+        </div>
+      </div>
+
+      {/* KPI cards */}
+      <div className="dash-kpis print:hidden">
+        {kpis.map((k) => (
+          <button key={k.label} type="button" className="dash-kpi" onClick={() => onGoTab(k.tab)}>
+            <span className="dash-kpi-icon">
+              <k.icon size={18} />
+            </span>
+            <span className="dash-kpi-label">{k.label}</span>
+            <b className="dash-kpi-value">{k.value}</b>
+            <small className="dash-kpi-sub">{k.sub}</small>
+          </button>
+        ))}
+      </div>
+
+      {/* Progress bars */}
+      <div className="report-section print-section">
+        <div className="report-title">
+          <div>
+            <span className="report-letter print:hidden">
+              <Gauge size={14} />
+            </span>
+            <div>
+              <h3>Contract Progress (प्रगति)</h3>
+              <p className="print:hidden">Executed vs agreement — quantities and amounts.</p>
+            </div>
+          </div>
+        </div>
+        <div className="dash-progress-grid">
+          <div className="dash-progress">
+            <div className="dash-progress-head">
+              <span>Financial Progress</span>
+              <b>{fmt(exec.financialProgressPct)}%</b>
+            </div>
+            <div className="exec-progress dash-progress-bar">
+              <i style={{ width: `${Math.min(100, Math.max(0, exec.financialProgressPct))}%` }} />
+            </div>
+            <small>
+              Executed NRs. {money(completionTotals.executedTotal)} of NRs. {money(completionTotals.agreementTotal)}
+            </small>
+          </div>
+          <div className="dash-progress">
+            <div className="dash-progress-head">
+              <span>Physical Progress</span>
+              <b>{fmt(exec.physicalProgressPct)}%</b>
+            </div>
+            <div className="exec-progress dash-progress-bar">
+              <i style={{ width: `${Math.min(100, Math.max(0, exec.physicalProgressPct))}%` }} />
+            </div>
+            <small>Executed quantities ÷ agreement quantities (all units combined)</small>
+          </div>
+        </div>
+      </div>
+
+      {/* Charts */}
+      <div className="dash-charts print:hidden">
+        <div className="report-section dash-chart-card">
+          <div className="report-title">
+            <div>
+              <span className="report-letter">
+                <ReceiptText size={14} />
+              </span>
+              <div>
+                <h3>Running Bills — Gross vs Net Payable</h3>
+                <p>Current gross and net payable per IPC (NRs.)</p>
+              </div>
+            </div>
+          </div>
+          {billSeries.length ? (
+            <ResponsiveContainer width="100%" height={280}>
+              <BarChart data={billSeries} margin={{ top: 8, right: 12, left: 8, bottom: 4 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                <YAxis tick={{ fontSize: 11 }} tickFormatter={(v: number) => (v >= 100000 ? `${Math.round(v / 100000)}L` : `${v}`)} />
+                <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => `NRs. ${money(v)}`} />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Bar dataKey="gross" name="Current Gross" fill={TEAL} radius={[6, 6, 0, 0]} />
+                <Bar dataKey="net" name="Net Payable" fill={TEAL_LIGHT} radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <p className="muted-cell">Create a running bill in Module 4 to see the billing chart.</p>
+          )}
+        </div>
+
+        <div className="report-section dash-chart-card">
+          <div className="report-title">
+            <div>
+              <span className="report-letter">
+                <Package size={14} />
+              </span>
+              <div>
+                <h3>Top Executed Items</h3>
+                <p>Executed vs agreement amount (NRs.)</p>
+              </div>
+            </div>
+          </div>
+          {topItems.length ? (
+            <ResponsiveContainer width="100%" height={280}>
+              <BarChart data={topItems} layout="vertical" margin={{ top: 8, right: 12, left: 8, bottom: 4 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
+                <XAxis type="number" tick={{ fontSize: 11 }} tickFormatter={(v: number) => (v >= 100000 ? `${Math.round(v / 100000)}L` : `${v}`)} />
+                <YAxis type="category" dataKey="name" width={150} tick={{ fontSize: 11 }} />
+                <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => `NRs. ${money(v)}`} />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Bar dataKey="executed" name="Executed" fill={TEAL} radius={[0, 6, 6, 0]} />
+                <Bar dataKey="agreement" name="Agreement" fill={SLATE} radius={[0, 6, 6, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <p className="muted-cell">Add BOQ items and running bills to see executed amounts.</p>
+          )}
+        </div>
+
+        <div className="report-section dash-chart-card">
+          <div className="report-title">
+            <div>
+              <span className="report-letter">
+                <FileSpreadsheet size={14} />
+              </span>
+              <div>
+                <h3>Estimate Composition</h3>
+                <p>Direct cost vs statutory additions (NRs.)</p>
+              </div>
+            </div>
+          </div>
+          {composition.length ? (
+            <ResponsiveContainer width="100%" height={280}>
+              <PieChart>
+                <Pie
+                  data={composition}
+                  dataKey="value"
+                  nameKey="name"
+                  cx="50%"
+                  cy="50%"
+                  outerRadius={95}
+                  innerRadius={55}
+                  paddingAngle={2}
+                  label={({ name, percent }: { name?: string; percent?: number }) => `${name ?? ""} ${percent ? `${(percent * 100).toFixed(1)}%` : ""}`}
+                >
+                  {composition.map((d, i) => (
+                    <Cell key={d.name} fill={PIE_COLORS[i % PIE_COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => `NRs. ${money(v)}`} />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+              </PieChart>
+            </ResponsiveContainer>
+          ) : (
+            <p className="muted-cell">Add BOQ items to see the estimate composition.</p>
+          )}
+          <div className="dash-composition-note">
+            <span>Grand Total (incl. additions)</span>
+            <b>NRs. {money(agreementGrandTotal)}</b>
+          </div>
+        </div>
+      </div>
+
+      {/* Print-friendly summary table */}
+      <div className="report-section print-section">
+        <div className="report-title">
+          <div>
+            <span className="report-letter print:hidden">SUM</span>
+            <div>
+              <h3>Contract Summary (ठेक्का सारांश)</h3>
+              <p className="print:hidden">Print-ready one-page summary of the whole contract.</p>
+            </div>
+          </div>
+        </div>
+        <div className="table-wrap">
+          <table className="report-table dash-summary-table">
+            <tbody>
+              <tr>
+                <td>Agreement Amount (BOQ)</td>
+                <td className="num strong">NRs. {money(exec.agreementAmount)}</td>
+              </tr>
+              <tr>
+                <td>Estimate Grand Total (incl. T&P, Overhead, VAT)</td>
+                <td className="num">NRs. {money(agreementGrandTotal)}</td>
+              </tr>
+              <tr>
+                <td>Total Billed — Gross Work Done</td>
+                <td className="num strong">NRs. {money(exec.totalBilledGross)}</td>
+              </tr>
+              <tr>
+                <td>Total VAT Paid (13% · {vatMode === "full" ? "Full Contract" : "Selective"})</td>
+                <td className="num">NRs. {money(exec.totalVat)}</td>
+              </tr>
+              <tr>
+                <td>Less: Retention Deducted</td>
+                <td className="num">NRs. {money(exec.totalRetention)}</td>
+              </tr>
+              <tr>
+                <td>Less: TDS Deducted</td>
+                <td className="num">NRs. {money(exec.totalTds)}</td>
+              </tr>
+              <tr>
+                <td>Less: Mobilization Advance Recovered</td>
+                <td className="num">NRs. {money(exec.totalMobRecovery)}</td>
+              </tr>
+              <tr>
+                <td>
+                  <b>Net Paid to Contractor</b>
+                </td>
+                <td className="num strong">NRs. {money(exec.netPaid)}</td>
+              </tr>
+              <tr>
+                <td>Variation (Executed − Agreement)</td>
+                <td className={`num strong ${completionTotals.variationTotal > 0 ? "var-excess-text" : completionTotals.variationTotal < 0 ? "var-saving-text" : ""}`}>
+                  NRs. {money(completionTotals.variationTotal)}
+                </td>
+              </tr>
+              <tr>
+                <td>Financial Progress</td>
+                <td className="num">{fmt(exec.financialProgressPct)}%</td>
+              </tr>
+              <tr>
+                <td>Physical Progress</td>
+                <td className="num">{fmt(exec.physicalProgressPct)}%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div className="print-signatures-suite">
+        <div className="sig-col"><span>Prepared by</span><div className="sig-line" /><small>Sub-Engineer / Overseer</small></div>
+        <div className="sig-col"><span>Checked by</span><div className="sig-line" /><small>Engineer</small></div>
+        <div className="sig-col"><span>Approved by</span><div className="sig-line" /><small>Chief Administrative Officer</small></div>
+      </div>
+    </div>
+  );
+}

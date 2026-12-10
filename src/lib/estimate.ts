@@ -528,6 +528,31 @@ export const DEFAULT_COMPLETION: CompletionSettings = {
   remarks: "",
 };
 
+/** Final Bill settings — retention release & defect liability period (DLP). */
+export type FinalBillSettings = {
+  /** Retention money released with the Final Bill (NRs.). */
+  retentionRelease: number;
+  /** Retention money still held back after the Final Bill (NRs.). */
+  retentionHeld: number;
+  /** Defect Liability Period in months (e.g. 12). */
+  dlpMonths: number;
+  /** Other final adjustments (NRs., +/−). */
+  otherAdjustments: number;
+  /** Final bill date (free text, DD/MM/YYYY). */
+  finalBillDate: string;
+  /** Final bill remarks. */
+  finalBillRemarks: string;
+};
+
+export const DEFAULT_FINAL_BILL: FinalBillSettings = {
+  retentionRelease: 0,
+  retentionHeld: 0,
+  dlpMonths: 12,
+  otherAdjustments: 0,
+  finalBillDate: "",
+  finalBillRemarks: "",
+};
+
 export const DEFAULT_IPC_SETTINGS = { retentionPct: 5, tdsPct: 1.5, mobAdvanceRecovery: 0 };
 
 /** A BOQ line as seen by the IPC / Completion modules. */
@@ -847,5 +872,71 @@ export const computeExecutiveSummary = (args: {
     netPaid,
     physicalProgressPct: totalAgreementQty !== 0 ? (totalExecutedQty / totalAgreementQty) * 100 : 0,
     financialProgressPct: agreementAmount !== 0 ? (executedTotal / agreementAmount) * 100 : 0,
+  };
+};
+
+/* ------------------------------------------------------------------ */
+/* Final Bill Statement (अन्तिम बिल)                                    */
+/* ------------------------------------------------------------------ */
+
+/** Final Bill figures derived from all running bills + retention release settings. */
+export type FinalBillCalc = {
+  /** Total gross work done value across all IPCs (NRs.). */
+  totalGross: number;
+  /** Total VAT paid across all IPCs (NRs.). */
+  totalVat: number;
+  /** Total retention deducted across all IPCs (NRs.). */
+  totalRetention: number;
+  /** Total TDS deducted across all IPCs (NRs.). */
+  totalTds: number;
+  /** Total mobilization advance recovered across all IPCs (NRs.). */
+  totalMobRecovery: number;
+  /** Net paid through running bills (NRs.). */
+  netPaidRunning: number;
+  /** Retention released with the Final Bill (NRs.). */
+  retentionRelease: number;
+  /** Retention still held back (NRs.). */
+  retentionHeld: number;
+  /** Other final adjustments (NRs., +/−). */
+  otherAdjustments: number;
+  /** Final payable amount with the Final Bill (NRs.). */
+  finalPayable: number;
+  /** Total contract value settled (net paid + final payable) (NRs.). */
+  totalSettled: number;
+  /** Defect Liability Period in months. */
+  dlpMonths: number;
+};
+
+/**
+ * Final Bill Statement: settles the whole contract.
+ * Final Payable = Retention Release + Other Adjustments
+ * (running bills have already paid gross + VAT − retention − TDS − mob. recovery).
+ */
+export const computeFinalBill = (args: {
+  items: IpcBoqItem[];
+  bills: IpcBill[];
+  vatMode: "selective" | "full";
+  vatableShare?: number;
+  settings: FinalBillSettings;
+}): FinalBillCalc => {
+  const { items, bills, vatMode, vatableShare, settings } = args;
+  const exec = computeExecutiveSummary({ items, bills, vatMode, vatableShare });
+  const retentionRelease = Number.isFinite(settings.retentionRelease) ? settings.retentionRelease : 0;
+  const retentionHeld = Number.isFinite(settings.retentionHeld) ? settings.retentionHeld : 0;
+  const otherAdjustments = Number.isFinite(settings.otherAdjustments) ? settings.otherAdjustments : 0;
+  const finalPayable = retentionRelease + otherAdjustments;
+  return {
+    totalGross: exec.totalBilledGross,
+    totalVat: exec.totalVat,
+    totalRetention: exec.totalRetention,
+    totalTds: exec.totalTds,
+    totalMobRecovery: exec.totalMobRecovery,
+    netPaidRunning: exec.netPaid,
+    retentionRelease,
+    retentionHeld,
+    otherAdjustments,
+    finalPayable,
+    totalSettled: exec.netPaid + finalPayable,
+    dlpMonths: Number.isFinite(settings.dlpMonths) ? settings.dlpMonths : 12,
   };
 };

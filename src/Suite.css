@@ -58,6 +58,35 @@
 .ipc-deduction-btn.active{background:#fdf3f2;border-color:var(--red);color:var(--red)}
 .ipc-num-input{min-width:72px}
 
+/* Final Bill fields (Module 5) */
+.final-bill-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:16px}
+.final-bill-fields .field input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;font-variant-numeric:tabular-nums;width:100%}
+.final-bill-fields .field input:focus{outline:2px solid rgba(23,107,99,.35);border-color:var(--teal)}
+.final-bill-remarks{margin-top:12px;font-size:13px;color:var(--ink)}
+
+/* Dashboard (Module 0) */
+.dash-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
+.dash-kpi{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;border:1px solid var(--line);border-radius:16px;background:#fff;padding:16px;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.dash-kpi:hover{border-color:var(--teal);box-shadow:0 8px 24px rgba(15,40,35,.10)}
+.dash-kpi-icon{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;background:var(--teal-pale);color:var(--teal-dark)}
+.dash-kpi-label{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.dash-kpi-value{font-size:19px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.dash-kpi-sub{font-size:11px;color:var(--muted)}
+.dash-progress-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.dash-progress-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.dash-progress-head span{font-weight:700;color:var(--ink)}
+.dash-progress-head b{font-size:18px;color:var(--teal-dark);font-variant-numeric:tabular-nums}
+.dash-progress-bar{height:12px;border-radius:999px}
+.dash-progress small{display:block;margin-top:6px;color:var(--muted);font-size:12px}
+.dash-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;margin-bottom:16px}
+.dash-chart-card{margin-bottom:0}
+.dash-composition-note{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:10px;margin-top:6px;font-size:13px}
+.dash-composition-note b{font-variant-numeric:tabular-nums}
+.dash-summary-table td:first-child{color:var(--ink)}
+
+/* Backup & Restore (Settings modal) */
+.backup-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+
 /* Thekka bill card */
 .thekka-card{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
 .thekka-line{display:flex;justify-content:space-between;gap:16px;padding:11px 16px;border-bottom:1px solid #eef2f0;font-variant-numeric:tabular-nums}
@@ -116,6 +145,7 @@
   body[data-print-tab="aoc"] .print-area[data-print-area="aoc"],
   body[data-print-tab="ipc"] .print-area[data-print-area="ipc"],
   body[data-print-tab="completion"] .print-area[data-print-area="completion"]{display:block!important}
+  body[data-print-tab="dashboard"] .print-area[data-print-area="dashboard"]{display:block!important}
   .ipc-qty-input{display:none!important}
   .ipc-qty-print{display:inline!important}
   .ipc-sub-row{display:none!important}
