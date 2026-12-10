@@ -18,6 +18,9 @@
 .norms-table{min-width:950px}
 .norms-table thead th{position:sticky;top:0;z-index:2}
 .norm-code{white-space:nowrap;color:#255d53!important;font-weight:700;font-variant-numeric:tabular-nums}
+.norm-official-codes{white-space:nowrap}
+.norm-nrm-badge{display:inline-block;font-size:9px;font-weight:800;color:#065f46;background:#d1fae5;border:1px solid #6ee7b7;border-radius:5px;padding:2px 6px;margin-right:4px;font-variant-numeric:tabular-nums}
+.norm-dor-badge{display:inline-block;font-size:9px;font-weight:700;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:5px;padding:2px 6px;font-variant-numeric:tabular-nums}
 .norm-work{display:block;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .norm-summary{display:flex;flex-wrap:wrap;gap:4px}
 .norm-summary span{padding:3px 6px;border-radius:5px;background:#f1f5f7;color:#617486;font-size:8px;white-space:nowrap}

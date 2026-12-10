@@ -2,9 +2,10 @@ import { useMemo, useState } from "react";
 import { Copy, Lock, Pencil, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
 import { MASTER_LOCK_TOOLTIP } from "@/lib/auth";
 import { formatNum, DEFAULT_PRECISION, type Precision } from "@/lib/format";
+import { OFFICIAL_CODE_BY_REF } from "@/data/norms";
 import "./NormsManager.css";
 
-type Norm = { id: string; sheet: 1 | 2; desc: string; unit: string; resources: Record<string, number> };
+type Norm = { id: string; sheet: 1 | 2; desc: string; unit: string; resources: Record<string, number>; nrmId?: string; dorCode?: string; nameNe?: string };
 type Props = { norms: Norm[]; rates: Record<string, number>; resourceLabel: (key: string) => string; resourceCategory?: (key: string) => "material" | "labour" | "equipment"; precision?: Precision; isAdmin?: boolean; onSave: (norm: Norm) => void; onDuplicate: (norm: Norm) => void; onReset: () => void };
 
 const safeResources = (norm: Norm | null | undefined): Record<string, number> =>
@@ -30,22 +31,29 @@ export default function NormsManager({ norms, rates, resourceLabel, resourceCate
   const [editing, setEditing] = useState<Norm | null>(null);
   const [draft, setDraft] = useState<Norm | null>(null);
   const [code, setCode] = useState("");
+  const [nrmId, setNrmId] = useState("");
+  const [dorCode, setDorCode] = useState("");
   const [newResource, setNewResource] = useState("");
 
   const safeRates = rates && typeof rates === "object" ? rates : {};
   const resources = useMemo(() => Object.keys(safeRates), [safeRates]);
   const safeNorms = Array.isArray(norms) ? norms.filter((n) => !!n && typeof n === "object") : [];
-  const filtered = safeNorms.filter(
-    (n) =>
-      (filter === "all" || n.sheet === filter) &&
-      `${String(n.desc ?? "")} ${String(n.unit ?? "")}`.toLowerCase().includes(search.toLowerCase()),
-  );
+  const officialOf = (n: Norm) => OFFICIAL_CODE_BY_REF[splitDescription(n.desc).code ? `Norms ${splitDescription(n.desc).code}` : ""];
+  const filtered = safeNorms.filter((n) => {
+    if (filter !== "all" && n.sheet !== filter) return false;
+    const official = officialOf(n);
+    const haystack = `${String(n.desc ?? "")} ${String(n.unit ?? "")} ${n.nrmId || official?.nrmId || ""} ${n.dorCode || official?.dorCode || ""} ${n.nameNe || official?.nameNe || ""}`.toLowerCase();
+    return haystack.includes(search.toLowerCase());
+  });
 
   const open = (norm: Norm) => {
     if (!isAdmin) return;
     setEditing(norm);
     setDraft({ ...norm, resources: { ...safeResources(norm) } });
     setCode(splitDescription(norm.desc).code);
+    const official = officialOf(norm);
+    setNrmId(norm.nrmId || official?.nrmId || "");
+    setDorCode(norm.dorCode || official?.dorCode || "");
     setNewResource("");
   };
   const close = () => {
@@ -55,7 +63,12 @@ export default function NormsManager({ norms, rates, resourceLabel, resourceCate
   const save = () => {
     if (!draft || !isAdmin) return;
     const work = splitDescription(draft.desc).work;
-    onSave({ ...draft, desc: code.trim() ? `Norms ${code.trim()} — ${work.trim()}` : work.trim() });
+    onSave({
+      ...draft,
+      desc: code.trim() ? `Norms ${code.trim()} — ${work.trim()}` : work.trim(),
+      nrmId: nrmId.trim() || undefined,
+      dorCode: dorCode.trim() || undefined,
+    });
     close();
   };
   const duplicate = (norm: Norm) => {
@@ -96,7 +109,7 @@ export default function NormsManager({ norms, rates, resourceLabel, resourceCate
         </div>
         <label className="norm-search">
           <Search size={15} />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="नर्म्स नं. वा विवरण खोज्नुहोस्…" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="NRM / DOR कोड वा विवरण खोज्नुहोस्… (e.g. NRM514)" />
         </label>
       </div>
 
@@ -105,6 +118,7 @@ export default function NormsManager({ norms, rates, resourceLabel, resourceCate
           <thead>
             <tr>
               <th>Norms No.</th>
+              <th>NRM ID / DOR·DUDBC Code</th>
               <th>कामको विवरण (Description)</th>
               <th>एकाइ</th>
               <th>स्रोत सारांश (Materials · Labour · Equipment)</th>
@@ -119,9 +133,17 @@ export default function NormsManager({ norms, rates, resourceLabel, resourceCate
               const mats = resKeys.filter((k) => categoryOf(k) === "material").length;
               const labour = resKeys.filter((k) => categoryOf(k) === "labour").length;
               const equipment = resKeys.filter((k) => categoryOf(k) === "equipment").length;
+              const official = officialOf(norm);
+              const shownNrm = norm.nrmId || official?.nrmId || "";
+              const shownDor = norm.dorCode || official?.dorCode || "";
               return (
                 <tr key={norm.id}>
                   <td className="norm-code">{parts.code || "Custom"}</td>
+                  <td className="norm-official-codes">
+                    {shownNrm && <span className="norm-nrm-badge">{shownNrm}</span>}
+                    {shownDor && <span className="norm-dor-badge">{shownDor}</span>}
+                    {!shownNrm && !shownDor && <span className="muted-cell">—</span>}
+                  </td>
                   <td><span className="norm-work" title={parts.work}>{parts.work}</span></td>
                   <td>{norm.unit}</td>
                   <td>
@@ -146,7 +168,7 @@ export default function NormsManager({ norms, rates, resourceLabel, resourceCate
               );
             })}
             {!filtered.length && (
-              <tr><td colSpan={6} className="muted-cell">खोजसँग मिल्ने नर्म्स भेटिएन।</td></tr>
+              <tr><td colSpan={7} className="muted-cell">खोजसँग मिल्ने नर्म्स भेटिएन।</td></tr>
             )}
           </tbody>
         </table>
@@ -175,6 +197,14 @@ export default function NormsManager({ norms, rates, resourceLabel, resourceCate
               <label className="field">
                 <span>Norms No.</span>
                 <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="20.2(C)" />
+              </label>
+              <label className="field">
+                <span>NRM ID</span>
+                <input value={nrmId} onChange={(e) => setNrmId(e.target.value)} placeholder="NRM276" />
+              </label>
+              <label className="field">
+                <span>DOR / DUDBC Code</span>
+                <input value={dorCode} onChange={(e) => setDorCode(e.target.value)} placeholder="DOR 20.2 C" />
               </label>
               <label className="field">
                 <span>Category (क्षेत्र)</span>

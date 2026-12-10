@@ -32,6 +32,7 @@ import {
 } from "@/lib/estimate";
 import { formatNum, type Precision } from "@/lib/format";
 import { translateText } from "@/lib/translations";
+import { OFFICIAL_CODE_BY_REF } from "@/data/norms";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
 import type { LetterheadSettings } from "@/lib/letterhead";
 
@@ -53,7 +54,7 @@ export type EstimateItem = {
   deptRate?: number;
 };
 
-type NormOption = { id: string; desc: string; unit: string; sheet: 1 | 2 };
+type NormOption = { id: string; desc: string; unit: string; sheet: 1 | 2; nrmId?: string; dorCode?: string; nameNe?: string };
 
 type Props = {
   items: EstimateItem[];
@@ -270,36 +271,43 @@ export default function EstimateSheet({
     }
     return safeNorms.map((n) => {
       const { ref, name } = splitNormDesc(n.desc);
+      const official = OFFICIAL_CODE_BY_REF[ref];
+      const nrmId = n.nrmId || official?.nrmId || "";
+      const dorCode = n.dorCode || official?.dorCode || "";
       const head = AOC_HEADS.find((h) => h.id === classifyAocHead(n.desc, n.sheet)) ?? AOC_HEADS[2];
       const liveRate = Number(liveRates[n.id]) || 0;
+      const nameNe = n.nameNe || official?.nameNe || toNepaliName(name);
       return {
         id: n.id,
         sheet: n.sheet,
         unit: n.unit || "—",
         ref,
+        nrmId,
+        dorCode,
         name,
-        nameNe: toNepaliName(name),
+        nameNe,
         categoryEn: head.titleEn,
         categoryNe: head.titleNe,
         liveRate,
-        haystack: `${ref} ${name} ${toNepaliName(name)} ${head.titleEn} ${head.titleNe} ${n.unit || ""}`.toLowerCase(),
+        haystack: `${nrmId} ${dorCode} ${ref} ${name} ${nameNe} ${toNepaliName(name)} ${head.titleEn} ${head.titleNe} ${n.unit || ""}`.toLowerCase(),
       };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [norms]);
 
-  /** Ranked real-time filter: ref match > name prefix > name contains > category. */
+  /** Ranked real-time filter: NRM/DOR code > ref > name prefix > name contains > category. */
   const pickerResults = (query: string) => {
     const q = query.trim().toLowerCase();
     if (!q) return pickerNorms.slice(0, 12);
     const scored: Array<{ norm: (typeof pickerNorms)[number]; score: number }> = [];
     for (const n of pickerNorms) {
       let score = -1;
-      if (n.ref.toLowerCase().includes(q)) score = 0;
-      else if (n.name.toLowerCase().startsWith(q) || n.nameNe.startsWith(q)) score = 1;
-      else if (n.name.toLowerCase().includes(q) || n.nameNe.includes(q)) score = 2;
-      else if (n.categoryEn.toLowerCase().includes(q) || n.categoryNe.includes(q)) score = 3;
-      else if (n.haystack.includes(q)) score = 4;
+      if (n.nrmId.toLowerCase().includes(q) || n.dorCode.toLowerCase().includes(q)) score = 0;
+      else if (n.ref.toLowerCase().includes(q)) score = 1;
+      else if (n.name.toLowerCase().startsWith(q) || n.nameNe.startsWith(q)) score = 2;
+      else if (n.name.toLowerCase().includes(q) || n.nameNe.includes(q)) score = 3;
+      else if (n.categoryEn.toLowerCase().includes(q) || n.categoryNe.includes(q)) score = 4;
+      else if (n.haystack.includes(q)) score = 5;
       if (score >= 0) scored.push({ norm: n, score });
     }
     scored.sort((a, b) => a.score - b.score);
@@ -585,7 +593,7 @@ export default function EstimateSheet({
             type="text"
             className="norm-combo-input"
             value={query}
-            placeholder={isUC ? "काम खोज्नुहोस् — जस्तै: Earthwork, M20, Soling, Gabion…" : "Search work — e.g. Earthwork, M20, Soling, Gabion, Plaster, Pipe…"}
+            placeholder={isUC ? "काम खोज्नुहोस् — NRM514, DOR 26.3, Earthwork, M20…" : "Search by NRM / DOR code or work — e.g. NRM514, DOR 26.3 (C), Earthwork, M20…"}
             aria-label={isUC ? "नर्म्स खोज्नुहोस्" : "Search norms"}
             onChange={(e) => setQuery(e.target.value)}
             onFocus={() => setPickOpen((p) => ({ ...p, [instance]: true }))}
@@ -606,7 +614,11 @@ export default function EstimateSheet({
                   <span className="norm-combo-ref">{n.ref || "—"}</span>
                   <span className="norm-combo-main">
                     <span className="norm-combo-name">{isUC ? n.nameNe : n.name}</span>
-                    <span className="norm-combo-cat">{isUC ? n.categoryNe : n.categoryEn} · {n.sheet === 1 ? (isUC ? "भवन" : "Building") : (isUC ? "सडक" : "Road")}</span>
+                    <span className="norm-combo-cat">
+                      {n.nrmId && <span className="norm-combo-nrm">{n.nrmId}</span>}
+                      {n.dorCode && <span className="norm-combo-dor">{n.dorCode}</span>}
+                      {isUC ? n.categoryNe : n.categoryEn} · {n.sheet === 1 ? (isUC ? "भवन" : "Building") : (isUC ? "सडक" : "Road")}
+                    </span>
                   </span>
                   <span className="norm-combo-unit">{n.unit}</span>
                   <span className="norm-combo-rate">{isUC ? "रु." : "NRs."} {fmt(n.liveRate)}</span>
@@ -699,9 +711,11 @@ export default function EstimateSheet({
                   <Search size={14} />
                   <select value={item.normId} onChange={(e) => onChangeNorm(item.sheet, item.rowId, e.target.value)} aria-label="Norm">
                     <option value="">Select a norm…</option>
-                    {safeNorms.filter((n) => n.sheet === item.sheet).map((n) => (
-                      <option value={n.id} key={n.id}>{n.desc}</option>
-                    ))}
+                    {safeNorms.filter((n) => n.sheet === item.sheet).map((n) => {
+                      const official = OFFICIAL_CODE_BY_REF[splitNormDesc(n.desc).ref];
+                      const codes = [n.nrmId || official?.nrmId, n.dorCode || official?.dorCode].filter(Boolean).join(" · ");
+                      return <option value={n.id} key={n.id}>{codes ? `${n.desc} [${codes}]` : n.desc}</option>;
+                    })}
                   </select>
                 </div>
                 <span className="estimate-desc-print">{item.normDesc || "— Select a norm —"}</span>

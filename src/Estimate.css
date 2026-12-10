@@ -20,6 +20,8 @@
 .norm-combo-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .norm-combo-name{font-size:12px;font-weight:700;color:#1e3445;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .norm-combo-cat{font-size:10px;color:#7d8fa3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.norm-combo-nrm{display:inline-block;font-weight:800;color:#065f46;background:#d1fae5;border:1px solid #6ee7b7;border-radius:5px;padding:0 5px;margin-right:5px;font-variant-numeric:tabular-nums}
+.norm-combo-dor{display:inline-block;font-weight:700;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:5px;padding:0 5px;margin-right:5px;font-variant-numeric:tabular-nums}
 .norm-combo-unit{flex-shrink:0;font-size:10px;font-weight:700;color:#617286;background:#eef2f6;border-radius:999px;padding:3px 9px}
 .norm-combo-rate{flex-shrink:0;font-size:12px;font-weight:800;color:#065f46;font-variant-numeric:tabular-nums;white-space:nowrap}
 .norm-combo-empty{padding:12px 10px;font-size:12px;color:#7d8fa3;text-align:center}

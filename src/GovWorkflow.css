@@ -309,12 +309,24 @@
   color: #176b63; font: 600 11px 'DM Sans', sans-serif; white-space: nowrap;
 }
 
+/* ---------- Rate Analysis: official Golanjor print format ---------- */
+.gov-rate-nrm{display:inline-block;font-size:10px;font-weight:800;color:#065f46;background:#d1fae5;border:1px solid #6ee7b7;border-radius:5px;padding:1px 6px;margin-right:5px;font-variant-numeric:tabular-nums}
+.gov-rate-dor{display:inline-block;font-size:10px;font-weight:700;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:5px;padding:1px 6px;margin-right:8px;font-variant-numeric:tabular-nums}
+.gov-rate-official .gov-rate-group-head td{background:#eef6f2;color:#176b63;font-weight:800;font-size:11px;letter-spacing:.02em}
+.gov-rate-official .gov-rate-subtotal td{background:#f7faf8;font-weight:700}
+.gov-rate-official .gov-rate-final td{background:#176b63;color:#fff;font-weight:800}
+.gov-rate-official .gov-rate-final td.num{color:#fff}
+.gov-rate-workname{margin:6px 2px 0;color:#7d8fa3;font-size:11px}
+
 /* ---------- Print: single-item rate analysis ---------- */
 @media print {
   .gov-rate-item-hidden { display: none !important; }
   /* Single-item print: the target item starts on a fresh page and
      never splits across pages. */
   .gov-rate-item-print-target { break-before: page; break-inside: avoid; }
+  /* Official print: keep group heads with their rows, final total row solid. */
+  .gov-rate-official .gov-rate-group-head td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .gov-rate-official .gov-rate-final td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .gov-ribbon, .gov-steps { display: none !important; }
   /* Language toggle + mode pill are screen-only chrome — never print. */
   .language-toggle, .exec-lang-lock { display: none !important; }

@@ -3,6 +3,8 @@ import { Printer, Package, Users, Cog, FileSpreadsheet } from "lucide-react";
 import type { IpcBoqItem } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import type { Language } from "@/lib/translations";
+import { OFFICIAL_OVERHEAD_PCT } from "@/data/rates";
+import { OFFICIAL_CODE_BY_REF } from "@/data/norms";
 
 type ResourceRow = { key: string; label: string; unit: string; qty: number; rate: number; amount: number };
 
@@ -10,7 +12,7 @@ type Props = {
   /** Departmental BOQ items (qty × estimate rate). */
   items: IpcBoqItem[];
   /** Per-item resource breakdown (norm resources × qty) for the rate-analysis print. */
-  itemResources: Array<{ rowId: string; desc: string; unit: string; qty: number; rate: number; resources: ResourceRow[] }>;
+  itemResources: Array<{ rowId: string; desc: string; unit: string; qty: number; rate: number; resources: ResourceRow[]; nrmId?: string; dorCode?: string }>;
   materials: ResourceRow[];
   labour: ResourceRow[];
   equipment: ResourceRow[];
@@ -20,10 +22,24 @@ type Props = {
 
 type SubTab = "analysis" | "materials";
 
+/** Resource category for the official Golanjor print grouping. */
+const categoryOf = (key: string): "material" | "labour" | "equipment" =>
+  key.endsWith("_md") ? "labour" : key.endsWith("_hr") ? "equipment" : "material";
+
+/** Split a stored norm description into its reference prefix and work name. */
+const splitDesc = (desc: string): { ref: string; name: string } => {
+  const s = String(desc ?? "");
+  const idx = s.indexOf(" — ");
+  if (idx > 0) return { ref: s.slice(0, idx).trim(), name: s.slice(idx + 3).trim() };
+  return { ref: "", name: s.trim() };
+};
+
 /**
  * Tab 3 — दर विश्लेषण र सामग्री (Rate Analysis & Materials):
- *  (A) Item Rate Analysis — per-item resource build-up with single-item
- *      and full-rate print buttons.
+ *  (A) Item Rate Analysis — official Golanjor format per item:
+ *      सामाग्री / जनशक्ति / मेसिन subtotals, उपकरण खर्च % (15% overhead),
+ *      अन्तिम जम्मा, निर्माणकर्ता एकाइ दर (१५.००% ओभरहेड सहित) and
+ *      उपभोक्ता समिति एकाइ दर. Single-item and full-rate print buttons.
  *  (B) Consolidated Materials (Tonnes & Bags), Manpower (md), Equipment (Hours).
  */
 export default function RateAnalysisPanel({ items, itemResources, materials, labour, equipment, precision, language }: Props) {
@@ -113,7 +129,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
               <tr key={r.key}>
                 <td>
                   {r.label}
-                  {r.key === "cement_tonne" && <small className="bag-note">{fmt(r.qty * 20)} {L("बोरा (५० के.जी.)", "bags (50 kg)")}</small>}
+                  {(r.key === "cement_tonne" || r.key === "cement_ppc_tonne") && <small className="bag-note">{fmt(r.qty * 20)} {L("बोरा (५० के.जी.)", "bags (50 kg)")}</small>}
                 </td>
                 <td>{r.unit}</td>
                 <td className="num">{fmt(r.qty)}</td>
@@ -182,11 +198,39 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
         </button>
       </div>
 
-      {/* (A) Item Rate Analysis */}
+      {/* (A) Item Rate Analysis — official Golanjor format */}
       <div className={subTab === "analysis" ? "" : "gov-subtab-hidden"}>
         {safeItemResources.map((it, idx) => {
           const isPrintTarget = printItemId === it.rowId;
           const hiddenByPrint = printItemId !== null && !isPrintTarget;
+          const { ref, name } = splitDesc(it.desc);
+          const official = OFFICIAL_CODE_BY_REF[ref];
+          const nrmId = it.nrmId || official?.nrmId || "";
+          const dorCode = it.dorCode || official?.dorCode || "";
+          const perUnit = (r: ResourceRow) => (it.qty > 0 ? r.qty / it.qty : 0);
+          const matRows = it.resources.filter((r) => categoryOf(r.key) === "material");
+          const labRows = it.resources.filter((r) => categoryOf(r.key) === "labour");
+          const eqRows = it.resources.filter((r) => categoryOf(r.key) === "equipment");
+          const sumOf = (rows: ResourceRow[]) => rows.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+          const matTotal = sumOf(matRows);
+          const labTotal = sumOf(labRows);
+          const eqTotal = sumOf(eqRows);
+          const direct = matTotal + labTotal + eqTotal;
+          const overheadAmt = (direct * OFFICIAL_OVERHEAD_PCT) / 100;
+          const finalTotal = direct + overheadAmt;
+          const contractorRate = it.qty > 0 ? finalTotal / it.qty : 0;
+          const ucRate = it.qty > 0 ? direct / it.qty : 0;
+          const groupRows = (rows: ResourceRow[]) =>
+            rows.map((r) => (
+              <tr key={r.key}>
+                <td>{r.label}</td>
+                <td>{r.unit}</td>
+                <td className="num">{fmt(perUnit(r))}</td>
+                <td className="num">{fmt(r.qty)}</td>
+                <td className="num">{money(r.rate)}</td>
+                <td className="num strong">{money(r.amount)}</td>
+              </tr>
+            ));
           return (
             <div
               key={it.rowId}
@@ -199,6 +243,8 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                   <div>
                     <h3>{it.desc}</h3>
                     <p>
+                      {nrmId && <span className="gov-rate-nrm">{nrmId}</span>}
+                      {dorCode && <span className="gov-rate-dor">{dorCode}</span>}
                       {L("परिमाण", "Qty")} {fmt(it.qty)} {it.unit} · {L("एकाइ दर", "Unit Rate")} NRs. {money(it.rate)}
                     </p>
                   </div>
@@ -213,7 +259,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                 </button>
               </div>
               <div className="table-wrap">
-                <table className="report-table">
+                <table className="report-table gov-rate-official">
                   <thead>
                     <tr>
                       <th>{L("स्रोत", "Resource")}</th>
@@ -225,16 +271,36 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                     </tr>
                   </thead>
                   <tbody>
-                    {it.resources.map((r) => (
-                      <tr key={r.key}>
-                        <td>{r.label}</td>
-                        <td>{r.unit}</td>
-                        <td className="num">{fmt(it.qty > 0 ? r.qty / it.qty : 0)}</td>
-                        <td className="num">{fmt(r.qty)}</td>
-                        <td className="num">{money(r.rate)}</td>
-                        <td className="num strong">{money(r.amount)}</td>
-                      </tr>
-                    ))}
+                    {matRows.length > 0 && (
+                      <>
+                        <tr className="gov-rate-group-head"><td colSpan={6}>{L("सामाग्री", "Materials")}</td></tr>
+                        {groupRows(matRows)}
+                        <tr className="gov-rate-subtotal">
+                          <td colSpan={5}>{L("सामाग्री जम्मा", "Materials Subtotal")}</td>
+                          <td className="num strong">{money(matTotal)}</td>
+                        </tr>
+                      </>
+                    )}
+                    {labRows.length > 0 && (
+                      <>
+                        <tr className="gov-rate-group-head"><td colSpan={6}>{L("जनशक्ति", "Labour")}</td></tr>
+                        {groupRows(labRows)}
+                        <tr className="gov-rate-subtotal">
+                          <td colSpan={5}>{L("जनशक्ति जम्मा", "Labour Subtotal")}</td>
+                          <td className="num strong">{money(labTotal)}</td>
+                        </tr>
+                      </>
+                    )}
+                    {eqRows.length > 0 && (
+                      <>
+                        <tr className="gov-rate-group-head"><td colSpan={6}>{L("मेसिन", "Equipment")}</td></tr>
+                        {groupRows(eqRows)}
+                        <tr className="gov-rate-subtotal">
+                          <td colSpan={5}>{L("मेसिन जम्मा", "Equipment Subtotal")}</td>
+                          <td className="num strong">{money(eqTotal)}</td>
+                        </tr>
+                      </>
+                    )}
                     {!it.resources.length && (
                       <tr>
                         <td colSpan={6} className="muted-cell">{L("स्रोत विवरण छैन।", "No resource breakdown.")}</td>
@@ -243,16 +309,29 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                   </tbody>
                   <tfoot>
                     <tr>
-                      <td colSpan={5}>{L("एकाइ दर (जम्मा)", "Unit Rate (Total)")}</td>
-                      <td className="num strong">{money(it.rate)}</td>
+                      <td colSpan={5}>{L("उपकरण खर्च (१५.००%)", "Equipment / Overhead (15.00%)")}</td>
+                      <td className="num strong">{money(overheadAmt)}</td>
+                    </tr>
+                    <tr className="gov-rate-final">
+                      <td colSpan={5}>{L("अन्तिम जम्मा", "Final Total")}</td>
+                      <td className="num strong">{money(finalTotal)}</td>
                     </tr>
                     <tr>
-                      <td colSpan={5}>{L("कुल रकम (परिमाण × दर)", "Total Amount (Qty × Rate)")}</td>
-                      <td className="num strong">{money(it.qty * it.rate)}</td>
+                      <td colSpan={5}>{L("निर्माणकर्ता एकाइ दर (१५.००% ओभरहेड सहित)", "Contractor Unit Rate (incl. 15.00% overhead)")}</td>
+                      <td className="num strong">{money(contractorRate)}</td>
+                    </tr>
+                    <tr>
+                      <td colSpan={5}>{L("उपभोक्ता समिति एकाइ दर", "User Committee Unit Rate")}</td>
+                      <td className="num strong">{money(ucRate)}</td>
+                    </tr>
+                    <tr>
+                      <td colSpan={5}>{L("कुल रकम (परिमाण × निर्माणकर्ता दर)", "Total Amount (Qty × Contractor Rate)")}</td>
+                      <td className="num strong">{money(it.qty * contractorRate)}</td>
                     </tr>
                   </tfoot>
                 </table>
               </div>
+              <p className="gov-rate-workname print:hidden">{name}</p>
             </div>
           );
         })}

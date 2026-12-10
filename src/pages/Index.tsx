@@ -38,10 +38,12 @@ import GovernmentLoginPortal, { PortalLoadingScreen } from "@/components/Governm
 import SecurityCaptcha, { CAPTCHA_ERROR_MESSAGE, CAPTCHA_EXPIRED_MESSAGE, isCaptchaValid } from "@/components/SecurityCaptcha";
 import TurnstileCaptcha, { isTurnstileEnabled, TURNSTILE_ERROR_MESSAGE } from "@/components/TurnstileCaptcha";
 import { buildFullBackup, buildSingleProjectFile, downloadJson, fullBackupFileName, singleProjectFileName, parseBackupText, applyBackup, type ParsedBackup, type RestoreMode } from "@/lib/backup";
+import { OFFICIAL_CORE_RATES, OFFICIAL_RATE_LABELS, OFFICIAL_LOCAL_RATE_KEYS } from "@/data/rates";
+import { enrichNormsWithOfficialCodes } from "@/data/norms";
 import { type MeasureRow, type AocSettings, DEFAULT_AOC, measuredTotal, hasMeasurements, groupAoc, computeAocTotals, type PastedMeasureRow, type CrossSectionData, type PastedCrossSectionRow, crossSectionLinkedQty, hasCrossSection, type IpcBill, type IpcBoqItem, type CompletionSettings, DEFAULT_COMPLETION, DEFAULT_IPC_SETTINGS, computeIpcItems, computeIpcSummary, computeCompletionItems, computeCompletionTotals, computeExecutiveSummary, buildIpcBillFromEstimate, syncBillFromEstimate, pullEstimateRowsIntoBill, autoCloneMissingIpcRows, ipcItemMode, type FinalBillSettings, DEFAULT_FINAL_BILL, computeFinalBill, computeContractBoq, type ExecutionMode, EXECUTION_MODE_LABELS, clampPublicContributionPct, detectExecutionMode, ipcDeductionsForMode, type ProjectDetail, DEFAULT_PROJECT_DETAIL, normalizeProjectDetail, computeSummaryOfCost, clampContingencyPct } from "@/lib/estimate";
 
 type Res = Record<string, number>;
-type Norm = { id: string; sheet: 1 | 2; desc: string; unit: string; resources: Res };
+type Norm = { id: string; sheet: 1 | 2; desc: string; unit: string; resources: Res; nrmId?: string; dorCode?: string; nameNe?: string; ucRate?: number; contractorRate?: number };
 type Row = { id: string; normId: string; quantity: number };
 type Signature = { name: string; designation: string; date: string };
 type RateCategory = "material" | "labour" | "equipment";
@@ -51,7 +53,7 @@ type State = { project: { name: string; location: string; year: string; prepared
 type UploadItem = { description: string; quantity: number; unit: string; normId: string; converted: boolean; selected: boolean };
 const defaultRates: Record<string, number> = {
  skilled_md:1272, semiskilled_md:1155, unskilled_md:924, excavator_hr:5018.75, excavator_breaker_hr:5318.75, loader_hr:4718.75, tractor_hr:1454, tipper_hr:2477.5, grader_hr:4418.75, roller_hr:2365, mixer_hr:2656.5, vibrator_hr:843, generator_hr:687.5, screw_jack_hr:587.5, heating_plate_hr:587.5,
- cement_tonne:13800,sand_cum:1209,fine_sand_cum:1077,round_agg_40mm:1967,round_agg_20mm:2011,round_agg_10mm:1921.5,broken_agg_40mm:2968,broken_agg_20mm:3078,broken_agg_10mm:2858,stone_dust:2198,boulder_cum:1264,quarry_stone_cum:1539,clay_cum:263,borrow_soil:0,capping_soil:461,subbase_mat:2418,water_kl:530,admixture_kg:429,rebar_tonne:101000,binding_wire:135,ply_12mm:647.57,ply_9mm:536,timber_cum:25000,nails_kg:128.1,ms_sheet_kg:114.3,ms_pipe_40mm:406.91,nut_bolt_no:31.8,gabion_3x1x1:1525.67,gabion_2x1x1:1602,gabion_1_5x1x1:1575.33,geotextile_sqm:87.9,hdpe_110mm:1783.9,rcc_pipe_300:3518,rcc_pipe_450:5249.5,rcc_pipe_600:6981,rcc_pipe_900:12093,rcc_pipe_1200:16750,rcc_collar:1077,
+ cement_tonne:13800,cement_ppc_tonne:10540,sand_cum:1209,crusher_sand_cum:2048,fine_sand_cum:1077,round_agg_40mm:1967,round_agg_20mm:2011,round_agg_10mm:1921.5,broken_agg_40mm:2968,broken_agg_20mm:3078,broken_agg_10mm:2858,hand_broken_agg_cum:2451,stone_dust:2198,boulder_cum:1264,quarry_stone_cum:1539,clay_cum:263,borrow_soil:0,capping_soil:461,subbase_mat:2418,water_kl:530,admixture_kg:429,rebar_tonne:100000,binding_wire:135,gi_wire_12g:134.1,ply_12mm:647.57,ply_9mm:536,timber_cum:25000,nails_kg:128.1,ms_sheet_kg:114.3,ms_pipe_40mm:406.91,nut_bolt_no:31.8,gabion_3x1x1:1525.67,gabion_2x1x1:1602,gabion_1_5x1x1:1575.33,geotextile_sqm:87.9,hdpe_110mm:1783.9,rcc_pipe_300:3518,rcc_pipe_450:5249.5,rcc_pipe_600:6981,rcc_pipe_900:12093,rcc_pipe_1200:16750,rcc_collar:1077,
  brick_machine_no:16.40,brick_chimney_no:15.85,brick_2nd_no:13.10,white_cement_kg:43.90,porcelain_tile_sqm:780,ceramic_tile_sqm:946,granite_12mm_sqm:3704,marble_16mm_sqm:1846,interlock_50mm_sqm:544,wall_putty_kg:71.40,primer_ltr:274,enamel_primer_ltr:373,distemper_kg:175,emulsion_ltr:549,weathercoat_ltr:659,enamel_ltr:549,snowcem_kg:274,bitumen_kg:109.90,tarfelt_sqm:252,sal_wood_cum:151704,shisham_wood_cum:39900,glass_4mm_sqm:824,ms_steel_kg:114.30,ss_railing_rm:2841,led_panel_36w:1198,led_panel_18w:743,led_panel_12w:596,led_panel_6w:421,ceiling_fan_48:2655,socket_15a_set:373,switch_board_set:329,wire_2_5_rm:42.50,wire_4_0_rm:69.50,cable_4c_4mm_rm:383,earth_wire_8swg_rm:165,changeover_40a:1546,wc_commode_set:11048,wash_basin_set:9168,urinal_set:11037,ss_tank_ltr:15,cpvc_15mm_rm:160.09,cpvc_20mm_rm:251.42,cpvc_25mm_rm:384.96,upvc_75mm_rm:329,upvc_110mm_rm:604,ci_manhole_cover:4067
 };
 const materialInfo: Record<string,[string,string]> = { cement_tonne:["Cement OPC","Tonne"],sand_cum:["Coarse Sand","Cum"],fine_sand_cum:["Fine Sand","Cum"],round_agg_40mm:["Round Aggregate 40mm","Cum"],round_agg_20mm:["Round Aggregate 20mm","Cum"],round_agg_10mm:["Round Aggregate 10mm","Cum"],broken_agg_40mm:["Crushed Aggregate 40mm","Cum"],broken_agg_20mm:["Crushed Aggregate 20mm","Cum"],broken_agg_10mm:["Crushed Aggregate 10mm","Cum"],stone_dust:["Stone Dust","Cum"],boulder_cum:["River Rubble / Boulder","Cum"],quarry_stone_cum:["Quarry Rubble Stone","Cum"],clay_cum:["Clay / Mud","Cum"],borrow_soil:["Borrowpit Soil","Cum"],capping_soil:["Capping Layer Soil","Cum"],subbase_mat:["Sub-base Material S1/S2","Cum"],water_kl:["Water","KL"],admixture_kg:["Concrete Admixture","Kg"],rebar_tonne:["HYSD Rebar","Tonne"],binding_wire:["Binding Wire","Kg"],ply_12mm:["Shuttering Ply 12mm","Sqm"],ply_9mm:["Shuttering Ply 9mm","Sqm"],timber_cum:["Softwood Timber","Cum"],nails_kg:["Iron Nails","Kg"],ms_sheet_kg:["MS Sheet 14G","Kg"],ms_pipe_40mm:["MS Pipe 40mm","Rm"],nut_bolt_no:["Nuts & Bolts 6mm","No"],gabion_3x1x1:["Gabion Box 3×1×1","No"],gabion_2x1x1:["Gabion Box 2×1×1","No"],gabion_1_5x1x1:["Gabion Box 1.5×1×1","No"],geotextile_sqm:["Geotextile Filter","Sqm"],hdpe_110mm:["HDPE Pipe 110/125mm","Rm"],rcc_pipe_300:["RCC NP3 Pipe 300mm","Rm"],rcc_pipe_450:["RCC NP3 Pipe 450mm","Rm"],rcc_pipe_600:["RCC NP3 Pipe 600mm","Rm"],rcc_pipe_900:["RCC NP3 Pipe 900mm","Rm"],rcc_pipe_1200:["RCC NP3 Pipe 1200mm","Rm"],rcc_collar:["RCC Collar","No"],brick_machine_no:["Machine Made 1st Class Brick","No"],brick_chimney_no:["Chimney Fired 1st Class Brick","No"],brick_2nd_no:["Chimney Fired 2nd Class Brick","No"],white_cement_kg:["White Cement","Kg"],porcelain_tile_sqm:["Porcelain Glazed Tile","Sqm"],ceramic_tile_sqm:["Glazed Ceramic Tile","Sqm"],granite_12mm_sqm:["Granite 12mm Plain","Sqm"],marble_16mm_sqm:["Marble 16mm","Sqm"],interlock_50mm_sqm:["Interlocking Block 50mm Grey","Sqm"],wall_putty_kg:["Wall Putty","Kg"],primer_ltr:["Cement / Wall Primer","Ltr"],enamel_primer_ltr:["Enamel Primer","Ltr"],distemper_kg:["Washable Distemper","Kg"],emulsion_ltr:["Plastic Emulsion Paint","Ltr"],weathercoat_ltr:["Weathercoat Exterior Paint","Ltr"],enamel_ltr:["Enamel Paint","Ltr"],snowcem_kg:["Waterproof Cement Paint / Snowcem","Kg"],bitumen_kg:["Bitumen","Kg"],tarfelt_sqm:["Tarfelt Sheet","Sqm"],sal_wood_cum:["Sal Wood","Cum"],shisham_wood_cum:["Shisham Wood","Cum"],glass_4mm_sqm:["Plain Glass 4mm","Sqm"],ms_steel_kg:["MS Grill / Structural Steel","Kg"],ss_railing_rm:["Stainless Steel Railing Pipe","Rm"]};
@@ -63,9 +65,15 @@ Object.assign(materialInfo,{led_panel_36w:["LED Panel Light 36W","Set"],led_pane
 // DUDBC/DoR F/Y 2083/084 remaining materials (items 101–120) — registered so they appear in Master Rates, resource chips and Consolidated Materials.
 Object.assign(defaultRates,{gypsum_12mm_sqm:879.00,gypsum_wr_sqm:373.00,alu_window_sqm:6145.00,cgi_color_sqm:648.00,clay_roof_tile_no:21.90,rolling_shutter_sqm:4595.00,collapsible_gate_sqm:6651.00,chainlink_sqm:615.60,polythene_500g_sqm:43.90,crushed_stone_cum:1539.00,roof_screw_no:4.20,bitumen_washer_no:3.80});
 Object.assign(materialInfo,{gypsum_12mm_sqm:["Gypsum Board 12mm False Ceiling","Sqm"],gypsum_wr_sqm:["Water Resistant Gypsum Board 6mm","Sqm"],alu_window_sqm:["Aluminium Sliding Window","Sqm"],cgi_color_sqm:["Colour CGI Roofing Sheet 0.40mm","Sqm"],clay_roof_tile_no:["Machine Made Roofing Clay Tile","No"],rolling_shutter_sqm:["Rolling Shutter 16-18G","Sqm"],collapsible_gate_sqm:["Collapsible Gate","Sqm"],chainlink_sqm:["Chainlink Wiremesh 2\"x2\"","Sqm"],polythene_500g_sqm:["Polythene Sheet 500 Gauge","Sqm"],crushed_stone_cum:["Crushed Stone 150mm","Cum"],roof_screw_no:["Self Tapping Screw","No"],bitumen_washer_no:["Bitumen Washer","No"]});
-const LABOUR_LABELS: Record<string,[string,string]> = { skilled_md:["दक्ष श्रमिक","Skilled Labour"], semiskilled_md:["अर्ध-दक्ष श्रमिक","Semi-Skilled Labour"], unskilled_md:["अदक्ष श्रमिक","Unskilled Labour"] };
+// DWSSM / DWRI Water Supply F/Y 2083/084 Golanjor materials — registered so they appear in Master Rates, resource chips and Consolidated Materials.
+Object.assign(defaultRates,{hdpe_20mm_rm:0,hdpe_25mm_rm:0,hdpe_32mm_rm:0,hdpe_40mm_rm:0,hdpe_50mm_rm:0,hdpe_63mm_rm:0,hdpe_75mm_rm:0,hdpe_90mm_rm:0,hdpe_125mm_rm:0,gi_pipe_15mm_rm:0,gi_pipe_20mm_rm:0,gi_pipe_25mm_rm:0,gi_pipe_32mm_rm:0,gi_pipe_40mm_rm:0,gi_pipe_50mm_rm:0,gi_pipe_65mm_rm:0,gi_pipe_80mm_rm:0,gi_pipe_100mm_rm:0,gi_pipe_125mm_rm:0,barbed_wire_12g_rm:0,cseb_block_no:0});
+Object.assign(materialInfo,{hdpe_20mm_rm:["HDPE Pipe 20mm","Rm"],hdpe_25mm_rm:["HDPE Pipe 25mm","Rm"],hdpe_32mm_rm:["HDPE Pipe 32mm","Rm"],hdpe_40mm_rm:["HDPE Pipe 40mm","Rm"],hdpe_50mm_rm:["HDPE Pipe 50mm","Rm"],hdpe_63mm_rm:["HDPE Pipe 63mm","Rm"],hdpe_75mm_rm:["HDPE Pipe 75mm","Rm"],hdpe_90mm_rm:["HDPE Pipe 90mm","Rm"],hdpe_125mm_rm:["HDPE Pipe 125mm","Rm"],gi_pipe_15mm_rm:["GI Pipe 15mm","Rm"],gi_pipe_20mm_rm:["GI Pipe 20mm","Rm"],gi_pipe_25mm_rm:["GI Pipe 25mm","Rm"],gi_pipe_32mm_rm:["GI Pipe 32mm","Rm"],gi_pipe_40mm_rm:["GI Pipe 40mm","Rm"],gi_pipe_50mm_rm:["GI Pipe 50mm","Rm"],gi_pipe_65mm_rm:["GI Pipe 65mm","Rm"],gi_pipe_80mm_rm:["GI Pipe 80mm","Rm"],gi_pipe_100mm_rm:["GI Pipe 100mm","Rm"],gi_pipe_125mm_rm:["GI Pipe 125mm","Rm"],barbed_wire_12g_rm:["GI Barbed Wire 12 Gauge","Rm"],cseb_block_no:["CSEB Interlocking Earth Block","No"]});
+const LABOUR_LABELS: Record<string,[string,string]> = { skilled_md:["दक्ष, सिपालु कामदार","Skilled Labour"], semiskilled_md:["अर्ध-दक्ष श्रमिक","Semi-Skilled Labour"], unskilled_md:["अदक्ष कामदार","Unskilled Labour"] };
+// Golanjor F/Y 2083/84 official core rates (src/data/rates.ts) always win over legacy defaults.
+Object.assign(defaultRates, OFFICIAL_CORE_RATES);
+Object.assign(materialInfo, Object.fromEntries(Object.entries(OFFICIAL_RATE_LABELS).map(([k,v])=>[k,[v.en,v.unit] as [string,string]])));
 // VAT classification defaults: local natural materials & labour are VAT-exempt; manufactured/commercial items & equipment hire are VAT-applicable.
-const LOCAL_RATE_KEYS = new Set(["sand_cum","fine_sand_cum","round_agg_40mm","round_agg_20mm","round_agg_10mm","broken_agg_40mm","broken_agg_20mm","broken_agg_10mm","stone_dust","boulder_cum","quarry_stone_cum","crushed_stone_cum","clay_cum","borrow_soil","capping_soil","subbase_mat","water_kl","skilled_md","semiskilled_md","unskilled_md"]);
+const LOCAL_RATE_KEYS = new Set(["sand_cum","fine_sand_cum","round_agg_40mm","round_agg_20mm","round_agg_10mm","broken_agg_40mm","broken_agg_20mm","broken_agg_10mm","stone_dust","boulder_cum","quarry_stone_cum","crushed_stone_cum","clay_cum","borrow_soil","capping_soil","subbase_mat","water_kl","skilled_md","semiskilled_md","unskilled_md",...OFFICIAL_LOCAL_RATE_KEYS]);
 const defaultIsVatable = (key: string): boolean => !LOCAL_RATE_KEYS.has(key);
 const buildDefaultRates = (): RateItem[] => {
  const items: RateItem[] = [];
@@ -73,7 +81,7 @@ const buildDefaultRates = (): RateItem[] => {
   const category: RateCategory = key.endsWith("_md") ? "labour" : equipmentInfo[key] ? "equipment" : "material";
   const info = materialInfo[key] || equipmentInfo[key] || LABOUR_LABELS[key];
   const englishName = info ? info[0] : key;
-  const nepaliName = key === "skilled_md" ? "दक्ष श्रमिक" : key === "semiskilled_md" ? "अर्ध-दक्ष श्रमिक" : key === "unskilled_md" ? "अदक्ष श्रमिक" : translateText(englishName, "ne");
+  const nepaliName = OFFICIAL_RATE_LABELS[key]?.ne ?? (key === "skilled_md" ? "दक्ष, सिपालु कामदार" : key === "semiskilled_md" ? "अर्ध-दक्ष श्रमिक" : key === "unskilled_md" ? "अदक्ष कामदार" : translateText(englishName, "ne"));
   items.push({ key, category, name_ne: nepaliName, name_en: englishName, unit: info ? info[1] : (category === "labour" ? "md" : category === "equipment" ? "Hour" : "No"), rate: defaultRates[key] || 0, isDefault: true, isVatable: defaultIsVatable(key) });
  });
  return items;
@@ -179,6 +187,28 @@ const supplementaryRaw: [1|2,string,string,string,Res][] = [
 [2,"Norms 29.20","Landslide Clearance with Loader & Tipper (Machine)","Cum",{skilled_md:.002,unskilled_md:.006,loader_hr:.012,tipper_hr:.02}]
 ];
 supplementaryRaw.forEach(n=>N.push({sheet:n[0],id:String(N.length+1),desc:`Norms ${n[1]} — ${n[2]}`,unit:n[3],resources:n[4]}));
+// F/Y 2083/084 Approved Rate Summary — Water Supply (DWSSM/DWRI), False Ceiling, Fencing & CSEB items.
+// Pipe supply rates are entered in Master Rates (default 0 = labour-only until the Admin sets them);
+// the official UC / Contractor rates live in the Rate Summary Schedule (src/data/norms.ts).
+const fy208384Raw: [1|2,string,string,string,Res][] = [
+[1,"DWSSM 17-2","HDPE Pipe Laying & Jointing 20/25mm","Rm",{hdpe_20mm_rm:1.05,skilled_md:.02,unskilled_md:.02}],
+[1,"DWSSM 17-2 (I)","HDPE Pipe Laying & Jointing 32mm","Rm",{hdpe_32mm_rm:1.05,skilled_md:.02,unskilled_md:.02}],
+[1,"DWSSM 17-2 (II)","HDPE Pipe Laying & Jointing 40/50mm","Rm",{hdpe_40mm_rm:1.05,skilled_md:.03,unskilled_md:.03}],
+[1,"DWSSM 17-2 (III)","HDPE Pipe Laying & Jointing 63/75/90mm","Rm",{hdpe_63mm_rm:1.05,skilled_md:.05,unskilled_md:.05}],
+[1,"DWSSM 17-2 (IV)","HDPE Pipe Laying & Jointing 110/125mm","Rm",{hdpe_110mm:1.05,skilled_md:.06,unskilled_md:.06,generator_hr:.12,screw_jack_hr:.12,heating_plate_hr:.12}],
+[1,"DWSSM 17-4","GI Pipe Laying & Jointing 15/20mm","Rm",{gi_pipe_15mm_rm:1.05,skilled_md:.05,unskilled_md:.05}],
+[1,"DWSSM 17-4 (I)","GI Pipe Laying & Jointing 25/32mm","Rm",{gi_pipe_25mm_rm:1.05,skilled_md:.06,unskilled_md:.06}],
+[1,"DWSSM 17-4 (II)","GI Pipe Laying & Jointing 40/50mm","Rm",{gi_pipe_40mm_rm:1.05,skilled_md:.08,unskilled_md:.08}],
+[1,"DWSSM 17-4 (III)","GI Pipe Laying & Jointing 65/80mm","Rm",{gi_pipe_65mm_rm:1.05,skilled_md:.10,unskilled_md:.10}],
+[1,"DWSSM 17-4 (IV)","GI Pipe Laying & Jointing 100mm","Rm",{gi_pipe_100mm_rm:1.05,skilled_md:.12,unskilled_md:.12}],
+[1,"DWSSM 17-4 (V)","GI Pipe Laying & Jointing 125mm","Rm",{gi_pipe_125mm_rm:1.05,skilled_md:.15,unskilled_md:.15}],
+[1,"DWSS 2.03","Trench Excavation in Boulder-Mixed Soil","Cum",{skilled_md:.20,unskilled_md:1.40}],
+[1,"DUDBC M9 24-6","GI Barbed Wire Fencing 12 Gauge","Rm",{barbed_wire_12g_rm:1.05,skilled_md:.03,unskilled_md:.03}],
+[1,"DUDBC N11","Gypsum Board Suspended False Ceiling 12.5mm","Sqm",{gypsum_12mm_sqm:1.05,skilled_md:.10,unskilled_md:.10}],
+[1,"BUILT UP NEPAL","CSEB Interlocking Earth Block Masonry 1:6","Cum",{cseb_block_no:320,cement_tonne:.05,sand_cum:.15,skilled_md:1.50,unskilled_md:2.20}],
+[1,"BUILT UP NEPAL (II)","CSEB Interlocking Earth Block Masonry 1:6 (Alternate)","Cum",{cseb_block_no:320,cement_tonne:.05,sand_cum:.15,skilled_md:1.50,unskilled_md:2.20}]
+];
+fy208384Raw.forEach(n=>N.push({sheet:n[0],id:String(N.length+1),desc:`Norms ${n[1]} — ${n[2]}`,unit:n[3],resources:n[4]}));
 // Exact fractional coefficients (audit fix): replace rounded decimals so standard batch quantities yield exact integers.
 const exactCoefficients: Record<string, Record<string, number>> = {
  "Norms 24.2(3x1x1)": { gabion_3x1x1: 10/30, skilled_md: 8/30, unskilled_md: 34/30 },
@@ -247,10 +277,11 @@ const applyExactCoefficients = (norms: Norm[]): Norm[] => {
  const known = new Set(safeNorms.map(n => n.desc));
  const merged = [...safeNorms];
  N.forEach(n => { if (!known.has(n.desc)) merged.push(n); });
- return merged.map(n => {
+ const patched = merged.map(n => {
   const patch = exactCoefficients[n.desc];
   return patch ? { ...n, resources: { ...n.resources, ...patch } } : n;
  });
+ return enrichNormsWithOfficialCodes(patched);
 };
 const DEFAULT_WORKBOOK_TITLE="Golanjor Cost Estimate & Rate Analysis System";
 const LEGACY_WORKBOOK_TITLES=new Set(["Material Breakdown","सामग्री विवरण"]);
@@ -267,7 +298,7 @@ const migrateLegacyToPortfolio=(legacy:State): PortfolioData=>{const {globalData
 const amountInWords=(n:number):string=>{const ones=["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"];const tens=["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];const two=(x:number)=>x<20?ones[x]:`${tens[Math.floor(x/10)]}${x%10?` ${ones[x%10]}`:""}`;const three=(x:number)=>x>=100?`${ones[Math.floor(x/100)]} Hundred${x%100?` ${two(x%100)}`:""}`:two(x);const total=Math.round(Math.abs(n));if(!total)return "Zero Rupees Only";const parts:[number,string][]=[[10000000,"Crore"],[100000,"Lakh"],[1000,"Thousand"]];let rest=total;const words:string[]=[];for(const [value,label] of parts){if(rest>=value){const q=Math.floor(rest/value);words.push(`${three(q)} ${label}`);rest-=q*value;}}if(rest>0)words.push(three(rest));return `${words.join(" ")} Rupees Only`;};
 const amountInWordsNe=(n:number):string=>{const ones=["","एक","दुई","तीन","चार","पाँच","छ","सात","आठ","नौ","दश","एघार","बाह्र","तेह्र","चौध","पन्ध्र","सोह्र","सत्र","अठार","उन्नाइस"];const tens=["","","बीस","तीस","चालीस","पचास","साठी","सत्तरी","असी","नब्बे"];const two=(x:number)=>x<20?ones[x]:`${tens[Math.floor(x/10)]}${x%10?` ${ones[x%10]}`:""}`;const three=(x:number)=>x>=100?`${ones[Math.floor(x/100)]} सय${x%100?` ${two(x%100)}`:""}`:two(x);const total=Math.round(Math.abs(n));if(!total)return "शून्य रुपैयाँ मात्र";const parts:[number,string][]=[[10000000,"करोड"],[100000,"लाख"],[1000,"हजार"]];let rest=total;const words:string[]=[];for(const [value,label] of parts){if(rest>=value){const q=Math.floor(rest/value);words.push(`${three(q)} ${label}`);rest-=q*value;}}if(rest>0)words.push(three(rest));return `${words.join(" ")} रुपैयाँ मात्र`;};
 const amountWords=(n:number,language:Language)=>language==="ne"?amountInWordsNe(n):amountInWords(n);
-const resourceLabel=(key:string,language:Language="ne")=>translateText(materialInfo[key]?.[0]||equipmentInfo[key]?.[0]||({skilled_md:"Skilled Labour",semiskilled_md:"Semi-Skilled Labour",unskilled_md:"Unskilled Labour"}[key]||key),language);
+const resourceLabel=(key:string,language:Language="ne")=>{const official=OFFICIAL_RATE_LABELS[key];if(official)return language==="ne"?official.ne:official.en;return translateText(materialInfo[key]?.[0]||equipmentInfo[key]?.[0]||({skilled_md:"Skilled Labour",semiskilled_md:"Semi-Skilled Labour",unskilled_md:"Unskilled Labour"}[key]||key),language);};
 const App = () => {
  /* One-time cleanup: drop the legacy local-login session key from the old
     demo/static login system so no stale role can ever be restored. */

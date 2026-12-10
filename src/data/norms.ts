@@ -1,0 +1,121 @@
+/**
+ * Golanjor Rural Municipality — Norms Reference Codes
+ * आर्थिक वर्ष २०८३/८४ (F/Y 2083/84) Official Rate Analysis
+ *
+ * Maps each standard norm (identified by its stored description prefix,
+ * e.g. "Norms 20.2(C)") to its official NRM ID and DOR / DUDBC reference
+ * code, so engineers can search the norms picker by:
+ *   - NRM number        (e.g. NRM514, NRM276, NRM529, NRM583, NRM232,
+ *                        NRM204, NRM080, NRM016, NRM038)
+ *   - DOR / DUDBC code  (e.g. DOR 26.3 (C), DOR 20.2 C, DUDBC D1 7-2)
+ *   - Nepali / English work name
+ *
+ * The full coefficient library (132 norms) still lives in
+ * `src/pages/Index.tsx` (`N`); this module is the canonical code registry
+ * applied on top of it via `enrichNormsWithOfficialCodes`.
+ */
+
+export type OfficialNormCode = {
+  /** Stored norm description prefix, e.g. "Norms 20.2(C)". */
+  normRef: string;
+  /** Official NRM ID, e.g. "NRM514". */
+  nrmId: string;
+  /** DOR / DUDBC / DWSSM reference code, e.g. "DOR 26.3 (C)", "DWSSM 17-2". */
+  dorCode: string;
+  /** Nepali work name (search alias). */
+  nameNe?: string;
+  /** Approved User Committee rate (NRs.) — F/Y 2083/84 Rate Summary Schedule. */
+  ucRate?: number;
+  /** Approved Contractor rate (NRs.) — F/Y 2083/84 Rate Summary Schedule. */
+  contractorRate?: number;
+};
+
+/**
+ * Official NRM ↔ DOR/DUDBC mapping for the standard norms.
+ * Keys are the exact description prefixes used in Index.tsx (`N`).
+ */
+export const OFFICIAL_NORM_CODES: OfficialNormCode[] = [
+  { normRef: "Norms 26.3(C)", nrmId: "NRM514", dorCode: "DOR 26.3 (C)", nameNe: "जगको ढुङ्गा गाह्रो (१:६)" },
+  { normRef: "Norms 20.2(C)", nrmId: "NRM276", dorCode: "DOR 20.2 C", nameNe: "आर.सी.सी. एम२० (१:१.५:३)" },
+  { normRef: "Norms 20.9", nrmId: "NRM529", dorCode: "DOR 20.9", nameNe: "फलामे डण्डी (HYSD रिबार)" },
+  { normRef: "Norms 24.2(3x1x1)", nrmId: "NRM583", dorCode: "DOR 24.2", nameNe: "ग्याबियन पर्खाल (३×१×१)" },
+  { normRef: "Norms 9.4 I-A(i)", nrmId: "NRM232", dorCode: "DUDBC D1 7-2", nameNe: "जग खन्ने माटो (०–३ मि. हातले)" },
+  { normRef: "Norms 20.1", nrmId: "NRM204", dorCode: "DOR 20.1", nameNe: "सादा कंक्रिट एम१० (१:३:६)" },
+  { normRef: "Norms 26.1", nrmId: "NRM080", dorCode: "DOR 26.1", nameNe: "सुक्खा ढुङ्गा गाह्रो" },
+  { normRef: "Norms 9.1(I-A)", nrmId: "NRM016", dorCode: "DOR 9.1 (I-A)", nameNe: "सडक खन्ने माटो (हातले)" },
+  { normRef: "Norms 12.1(A)", nrmId: "NRM038", dorCode: "DOR 12.1 (A)", nameNe: "ग्रानुलर सब-बेस (मेसिन)" },
+  /* --- F/Y 2083/84 Approved Rate Summary — Water Supply (DWSSM/DWRI) --- */
+  { normRef: "Norms DWSSM 17-2", nrmId: "NRM320", dorCode: "DWSSM 17-2", nameNe: "एच.डी.पी.ई. पाइप बिछ्याउने २०/२५ मि.मि.", ucRate: 4.04, contractorRate: 4.65 },
+  { normRef: "Norms DWSSM 17-2 (I)", nrmId: "NRM321", dorCode: "DWSSM 17-2 (I)", nameNe: "एच.डी.पी.ई. पाइप बिछ्याउने ३२ मि.मि.", ucRate: 4.97, contractorRate: 5.71 },
+  { normRef: "Norms DWSSM 17-2 (II)", nrmId: "NRM322", dorCode: "DWSSM 17-2 (II)", nameNe: "एच.डी.पी.ई. पाइप बिछ्याउने ४०/५० मि.मि.", ucRate: 6.07, contractorRate: 6.98 },
+  { normRef: "Norms DWSSM 17-2 (III)", nrmId: "NRM323", dorCode: "DWSSM 17-2 (III)", nameNe: "एच.डी.पी.ई. पाइप बिछ्याउने ६३/७५/९० मि.मि.", ucRate: 80.88, contractorRate: 93.01 },
+  { normRef: "Norms DWSSM 17-2 (IV)", nrmId: "NRM324", dorCode: "DWSSM 17-2 (IV)", nameNe: "एच.डी.पी.ई. पाइप बिछ्याउने ११०/१२५ मि.मि.", ucRate: 121.32, contractorRate: 139.52 },
+  { normRef: "Norms DWSSM 17-4", nrmId: "NRM370", dorCode: "DWSSM 17-4", nameNe: "जी.आई. पाइप बिछ्याउने १५/२० मि.मि.", ucRate: 86.65, contractorRate: 99.65 },
+  { normRef: "Norms DWSSM 17-4 (I)", nrmId: "NRM371", dorCode: "DWSSM 17-4 (I)", nameNe: "जी.आई. पाइप बिछ्याउने २५/३२ मि.मि.", ucRate: 131.2, contractorRate: 150.88 },
+  { normRef: "Norms DWSSM 17-4 (II)", nrmId: "NRM372", dorCode: "DWSSM 17-4 (II)", nameNe: "जी.आई. पाइप बिछ्याउने ४०/५० मि.मि.", ucRate: 178.45, contractorRate: 205.22 },
+  { normRef: "Norms DWSSM 17-4 (III)", nrmId: "NRM373", dorCode: "DWSSM 17-4 (III)", nameNe: "जी.आई. पाइप बिछ्याउने ६५/८० मि.मि.", ucRate: 232.1, contractorRate: 266.92 },
+  { normRef: "Norms DWSSM 17-4 (IV)", nrmId: "NRM374", dorCode: "DWSSM 17-4 (IV)", nameNe: "जी.आई. पाइप बिछ्याउने १०० मि.मि.", ucRate: 278.9, contractorRate: 320.74 },
+  { normRef: "Norms DWSSM 17-4 (V)", nrmId: "NRM375", dorCode: "DWSSM 17-4 (V)", nameNe: "जी.आई. पाइप बिछ्याउने १२५ मि.मि.", ucRate: 325.43, contractorRate: 374.24 },
+  { normRef: "Norms DWSS 2.03", nrmId: "NRM333", dorCode: "DWSS 2.03", nameNe: "ढुङ्गा मिसिएको माटोमा खाडल खन्ने", ucRate: 1513.23, contractorRate: 1740.22 },
+  /* --- F/Y 2083/84 Approved Rate Summary — Fencing, False Ceiling & CSEB --- */
+  { normRef: "Norms DUDBC M9 24-6", nrmId: "NRM489", dorCode: "DUDBC M9 24-6", nameNe: "काँडेतार बार (१२ गेज)", ucRate: 82.92, contractorRate: 92.78 },
+  { normRef: "Norms DUDBC N11", nrmId: "NRM524", dorCode: "DUDBC N11", nameNe: "जिप्सम बोर्ड झुण्ड्याइएको सिलिङ १२.५ मि.मि.", ucRate: 993.27, contractorRate: 1010.85 },
+  { normRef: "Norms BUILT UP NEPAL", nrmId: "NRM098", dorCode: "BUILT UP NEPAL", nameNe: "सी.एस.ई.बी. इन्टरलकिङ माटो ब्लक गाह्रो १:६", ucRate: 13729.94, contractorRate: 14263.04 },
+  { normRef: "Norms BUILT UP NEPAL (II)", nrmId: "NRM470", dorCode: "BUILT UP NEPAL", nameNe: "सी.एस.ई.बी. इन्टरलकिङ माटो ब्लक गाह्रो १:६ (वैकल्पिक)", ucRate: 13729.94, contractorRate: 14263.04 },
+];
+
+/** Lookup by stored description prefix ("Norms 20.2(C)"). */
+export const OFFICIAL_CODE_BY_REF: Record<string, OfficialNormCode> = Object.fromEntries(
+  OFFICIAL_NORM_CODES.map((c) => [c.normRef, c]),
+);
+
+/** Lookup by NRM ID ("NRM514"). */
+export const OFFICIAL_CODE_BY_NRM: Record<string, OfficialNormCode> = Object.fromEntries(
+  OFFICIAL_NORM_CODES.map((c) => [c.nrmId.toUpperCase(), c]),
+);
+
+/** Split a stored norm description into its reference prefix and work name. */
+export const splitNormDescription = (desc: string): { ref: string; name: string } => {
+  const s = String(desc ?? "");
+  const idx = s.indexOf(" — ");
+  if (idx > 0) return { ref: s.slice(0, idx).trim(), name: s.slice(idx + 3).trim() };
+  return { ref: "", name: s.trim() };
+};
+
+/** Minimal norm shape needed for code enrichment (structural — no import cycle). */
+export type CodedNorm = {
+  desc: string;
+  nrmId?: string;
+  dorCode?: string;
+  nameNe?: string;
+  ucRate?: number;
+  contractorRate?: number;
+  [key: string]: unknown;
+};
+
+/**
+ * Attach official NRM ID / DOR-DUDBC code / Nepali name to every norm that
+ * has a registered mapping. Existing (admin-edited) codes are preserved —
+ * only missing fields are filled in.
+ */
+export const enrichNormsWithOfficialCodes = <T extends CodedNorm>(norms: T[]): T[] =>
+  (Array.isArray(norms) ? norms : []).map((n) => {
+    const { ref } = splitNormDescription(n.desc);
+    const code = OFFICIAL_CODE_BY_REF[ref];
+    if (!code) return n;
+    return {
+      ...n,
+      nrmId: n.nrmId || code.nrmId,
+      dorCode: n.dorCode || code.dorCode,
+      nameNe: n.nameNe || code.nameNe,
+      ucRate: typeof n.ucRate === "number" && Number.isFinite(n.ucRate) ? n.ucRate : code.ucRate,
+      contractorRate:
+        typeof n.contractorRate === "number" && Number.isFinite(n.contractorRate)
+          ? n.contractorRate
+          : code.contractorRate,
+    };
+  });
+
+/** Search haystack for a coded norm (NRM + DOR/DUDBC + names). */
+export const normSearchText = (n: CodedNorm): string =>
+  `${n.nrmId ?? ""} ${n.dorCode ?? ""} ${n.nameNe ?? ""} ${n.desc ?? ""}`.toLowerCase();

@@ -40,7 +40,23 @@ export type { LetterheadSettings };
 /* ------------------------------------------------------------------ */
 
 export type Res = Record<string, number>;
-export type Norm = { id: string; sheet: 1 | 2; desc: string; unit: string; resources: Res };
+export type Norm = {
+  id: string;
+  sheet: 1 | 2;
+  desc: string;
+  unit: string;
+  resources: Res;
+  /** Official NRM ID (e.g. "NRM514") — Golanjor F/Y 2083/84. Optional for legacy/custom norms. */
+  nrmId?: string;
+  /** DOR / DUDBC reference code (e.g. "DOR 26.3 (C)", "DUDBC D1 7-2"). Optional for legacy/custom norms. */
+  dorCode?: string;
+  /** Nepali work name alias used for picker search. Optional. */
+  nameNe?: string;
+  /** Approved User Committee rate (NRs.) — F/Y 2083/84 Rate Summary Schedule. Optional. */
+  ucRate?: number;
+  /** Approved Contractor rate (NRs.) — F/Y 2083/84 Rate Summary Schedule. Optional. */
+  contractorRate?: number;
+};
 export type Row = { id: string; normId: string; quantity: number };
 export type Signature = { name: string; designation: string; date: string };
 export type RateCategory = "material" | "labour" | "equipment";
@@ -300,6 +316,12 @@ const normalizeNorm = (v: unknown): Norm | null => {
     desc: asStr(o.desc),
     unit: asStr(o.unit),
     resources: normalizeNumberMap(o.resources),
+    nrmId: typeof o.nrmId === "string" && o.nrmId.trim() ? o.nrmId : undefined,
+    dorCode: typeof o.dorCode === "string" && o.dorCode.trim() ? o.dorCode : undefined,
+    nameNe: typeof o.nameNe === "string" && o.nameNe.trim() ? o.nameNe : undefined,
+    ucRate: typeof o.ucRate === "number" && Number.isFinite(o.ucRate) ? o.ucRate : undefined,
+    contractorRate:
+      typeof o.contractorRate === "number" && Number.isFinite(o.contractorRate) ? o.contractorRate : undefined,
   };
 };
 
