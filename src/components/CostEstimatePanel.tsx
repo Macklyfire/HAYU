@@ -95,7 +95,10 @@ export default function CostEstimatePanel({
      Net Grant equals the Total Project Cost and UCP is 0 (mirrors
      computeSummaryOfCost in lib/estimate). */
   const contingencyAmt = totals.contingency;
-  const netGrant = isContract ? totals.grand : Math.max(0, allocatedBudget - contingencyAmt);
+  /* Allocated Budget falls back to the Total Project Cost when unset (0),
+     matching computeSummaryOfCost — so UCP = Contingency in that case. */
+  const effectiveAllocated = allocatedBudget > 0 ? allocatedBudget : totals.grand;
+  const netGrant = isContract ? totals.grand : Math.max(0, effectiveAllocated - contingencyAmt);
   const ucpAmt = isContract ? 0 : Math.max(0, totals.grand - netGrant);
   const ucpPct = totals.grand > 0 ? (ucpAmt / totals.grand) * 100 : 0;
 
@@ -241,8 +244,8 @@ export default function CostEstimatePanel({
           <h4 className="gov-funding-title">{L("कोष विभाजन (Funding Breakdown)", "Funding Breakdown")}</h4>
           <div className="aoc-line">
             <span>{L("विनियोजित बजेट", "Allocated Budget")}</span>
-            <b>NRs. {money(allocatedBudget)}</b>
-            <span className="gov-summary-pct">{pctOf(allocatedBudget)}</span>
+            <b>NRs. {money(effectiveAllocated)}</b>
+            <span className="gov-summary-pct">{pctOf(effectiveAllocated)}</span>
           </div>
           <div className="aoc-line">
             <span>

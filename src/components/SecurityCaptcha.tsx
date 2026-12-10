@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { Lock, RefreshCw } from "lucide-react";
 
 /* ------------------------------------------------------------------ */
 /* Canvas Security Captcha (सुरक्षा कोड)                                */
@@ -10,10 +10,33 @@ import { RefreshCw } from "lucide-react";
 /* The code exists only as canvas pixels (never as DOM text) and is  */
 /* reported to the parent via `onCodeChange` for strict validation   */
 /* before any Supabase auth call.                                    */
+/*                                                                     */
+/* Hardening:                                                          */
+/* - Expiry: the code auto-regenerates after 5 minutes; if the user  */
+/*   had already started typing, `onExpired` fires so the parent can */
+/*   show the expiry error.                                          */
+/* - Lockout: after 5 failed attempts (signalled via `failedSignal`) */
+/*   the captcha locks for 60 seconds — input + refresh disabled,    */
+/*   countdown shown, parent notified via `onLockedChange`.          */
+/* - `refreshSignal` (tab switch / modal open / success) fully       */
+/*   resets the code, attempt counter and lockout.                   */
 /* ------------------------------------------------------------------ */
 
 export const CAPTCHA_ERROR_MESSAGE =
   "सुरक्षा कोड (Captcha) मिलेन! कृपया पुनः प्रयास गर्नुहोस्। (Invalid Captcha code! Please try again.)";
+
+export const CAPTCHA_EXPIRED_MESSAGE =
+  "सुरक्षा कोडको समय सकियो! कृपया नयाँ कोड टाइप गर्नुहोस्। (Security code expired! Please enter the new code.)";
+
+export const CAPTCHA_LOCKOUT_MESSAGE = (seconds: number): string =>
+  `धेरै पटक गलत प्रयास! कृपया ${seconds} सेकेन्ड पर्खनुहोस्। (Too many failed attempts! Please wait ${seconds} seconds.)`;
+
+/** A code stays valid for 5 minutes, then auto-regenerates. */
+export const CAPTCHA_TTL_MS = 5 * 60 * 1000;
+/** Failed attempts allowed before the 60-second lockout kicks in. */
+export const CAPTCHA_MAX_ATTEMPTS = 5;
+/** Lockout duration after too many failed attempts. */
+export const CAPTCHA_LOCKOUT_MS = 60 * 1000;
 
 /** Alphabet excludes confusing characters: 0/O and 1/I/l. */
 const CAPTCHA_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -140,10 +163,24 @@ export type SecurityCaptchaProps = {
   /** Reports the current expected code to the parent for validation. */
   onCodeChange?: (code: string) => void;
   /**
-   * Increment this number from the parent to force a fresh code
-   * (e.g. on tab switch or after a failed login/signup attempt).
+   * Increment this number from the parent to force a FULL reset —
+   * fresh code, cleared input, attempt counter and lockout cleared
+   * (e.g. on tab switch, modal open, or after a successful signup).
    */
   refreshSignal?: number;
+  /**
+   * Increment this number from the parent to register ONE failed
+   * attempt: fresh code + cleared input, and after
+   * `CAPTCHA_MAX_ATTEMPTS` failures the 60s lockout engages.
+   */
+  failedSignal?: number;
+  /**
+   * Fired when the code expires (5 min) while the user had already
+   * typed something — the parent typically shows the expiry error.
+   */
+  onExpired?: () => void;
+  /** Fired whenever the lockout state changes (parent disables submit). */
+  onLockedChange?: (locked: boolean) => void;
   disabled?: boolean;
   id?: string;
   /** When true, the input gets a red invalid border + aria-invalid. */
@@ -155,6 +192,9 @@ export default function SecurityCaptcha({
   onChange,
   onCodeChange,
   refreshSignal = 0,
+  failedSignal = 0,
+  onExpired,
+  onLockedChange,
   disabled,
   id,
   invalid,
@@ -162,11 +202,37 @@ export default function SecurityCaptcha({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [code, setCode] = useState<string>(() => generateCaptchaCode());
+  const [issuedAt, setIssuedAt] = useState<number>(() => Date.now());
+  const [attempts, setAttempts] = useState(0);
+  const [lockedUntil, setLockedUntil] = useState(0);
+  const [now, setNow] = useState<number>(() => Date.now());
   const prevSignalRef = useRef(refreshSignal);
+  const prevFailedRef = useRef(failedSignal);
 
+  // Latest-value refs so timer/signal effects never go stale.
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  const onExpiredRef = useRef(onExpired);
+  onExpiredRef.current = onExpired;
+  const onLockedChangeRef = useRef(onLockedChange);
+  onLockedChangeRef.current = onLockedChange;
+  const attemptsRef = useRef(attempts);
+  attemptsRef.current = attempts;
+  const lockedUntilRef = useRef(lockedUntil);
+  lockedUntilRef.current = lockedUntil;
+
+  /** Fresh code + cleared input + restarted 5-minute expiry window. */
   const regenerate = () => {
     setCode(generateCaptchaCode());
+    setIssuedAt(Date.now());
     onChange("");
+  };
+
+  /** Full reset: fresh code plus attempts/lockout cleared. */
+  const fullReset = () => {
+    setAttempts(0);
+    setLockedUntil(0);
+    regenerate();
   };
 
   // Keep the parent's expected code in sync for pre-submit validation.
@@ -174,19 +240,77 @@ export default function SecurityCaptcha({
     onCodeChange?.(code);
   }, [code, onCodeChange]);
 
-  // External refresh requests (tab switch / failed attempt).
+  // External refresh requests (tab switch / modal open / success).
   useEffect(() => {
     if (refreshSignal !== prevSignalRef.current) {
       prevSignalRef.current = refreshSignal;
-      regenerate();
+      fullReset();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refreshSignal]);
+
+  // Failed-attempt signal: count it, engage lockout at the limit,
+  // and always issue a fresh code with a cleared input.
+  useEffect(() => {
+    if (failedSignal !== prevFailedRef.current) {
+      prevFailedRef.current = failedSignal;
+      if (lockedUntilRef.current && Date.now() < lockedUntilRef.current) return;
+      const next = attemptsRef.current + 1;
+      setAttempts(next);
+      if (next >= CAPTCHA_MAX_ATTEMPTS) {
+        setLockedUntil(Date.now() + CAPTCHA_LOCKOUT_MS);
+        setNow(Date.now());
+      }
+      regenerate();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [failedSignal]);
 
   // Redraw whenever a new code is generated.
   useEffect(() => {
     if (canvasRef.current) drawCaptcha(canvasRef.current, code);
   }, [code]);
+
+  // Expiry: auto-regenerate after the TTL. If the user had already
+  // typed something, notify the parent so it can show the expiry error.
+  useEffect(() => {
+    const remaining = issuedAt + CAPTCHA_TTL_MS - Date.now();
+    if (remaining <= 0) return;
+    const t = window.setTimeout(() => {
+      if (valueRef.current) onExpiredRef.current?.();
+      regenerate();
+    }, remaining);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [issuedAt]);
+
+  const isLocked = !!lockedUntil && now < lockedUntil;
+  const lockSecondsLeft = isLocked
+    ? Math.max(1, Math.ceil((lockedUntil - now) / 1000))
+    : 0;
+
+  // Tick once per second while locked (drives the countdown display).
+  useEffect(() => {
+    if (!lockedUntil) return;
+    const iv = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(iv);
+  }, [lockedUntil]);
+
+  // Unlock once the lockout window has passed: clear the counter and
+  // issue a fresh code so the user can try again.
+  useEffect(() => {
+    if (lockedUntil && now >= lockedUntil) {
+      setLockedUntil(0);
+      setAttempts(0);
+      regenerate();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [now, lockedUntil]);
+
+  // Notify the parent whenever the lock state flips (submit disabling).
+  useEffect(() => {
+    onLockedChangeRef.current?.(isLocked);
+  }, [isLocked]);
 
   // When the parent flags the captcha invalid (mismatch), move focus
   // back into the input so the user can immediately retype the new code.
@@ -195,6 +319,7 @@ export default function SecurityCaptcha({
   }, [invalid]);
 
   const inputId = id || "security-captcha-input";
+  const inputDisabled = disabled || isLocked;
 
   return (
     <div className="flex flex-col gap-2">
@@ -217,7 +342,7 @@ export default function SecurityCaptcha({
             regenerate();
             inputRef.current?.focus();
           }}
-          disabled={disabled}
+          disabled={inputDisabled}
           title="Refresh Captcha — नयाँ कोड बनाउनुहोस् (Generate a new code)"
           aria-label="Refresh Captcha"
           className="inline-flex h-[42px] shrink-0 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-[11px] font-bold text-[#1e3a5f] transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e3a5f]/40 disabled:cursor-not-allowed disabled:opacity-50"
@@ -231,8 +356,16 @@ export default function SecurityCaptcha({
         id={inputId}
         type="text"
         value={value}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.value)}
+        disabled={inputDisabled}
+        onChange={(e) => {
+          // Code expired between renders (e.g. throttled background tab):
+          // regenerate instead of accepting a stale-code keystroke.
+          if (Date.now() > issuedAt + CAPTCHA_TTL_MS) {
+            regenerate();
+            return;
+          }
+          onChange(e.target.value);
+        }}
         placeholder="माथिको कोड टाइप गर्नुहोस् / Enter Captcha"
         autoComplete="off"
         autoCorrect="off"
@@ -247,6 +380,15 @@ export default function SecurityCaptcha({
             : "border-slate-300 focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/20"
         }`}
       />
+      {isLocked && (
+        <p
+          className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-[13px] font-medium text-red-800"
+          role="alert"
+        >
+          <Lock size={15} className="mt-0.5 shrink-0" aria-hidden />
+          <span>{CAPTCHA_LOCKOUT_MESSAGE(lockSecondsLeft)}</span>
+        </p>
+      )}
     </div>
   );
 }

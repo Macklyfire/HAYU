@@ -208,4 +208,7 @@
   .detail-photo-preview, .detail-photo-empty { display: none !important; }
   .summary-of-cost { box-shadow: none; }
   .soc-inline-input { display: none !important; }
+  /* Legacy AOC (summary tab): keep the Summary of Cost box bottom-right in print */
+  .aoc-summary-wrap { align-items: flex-end; }
+  .aoc-summary-wrap .summary-of-cost { break-inside: avoid; page-break-inside: avoid; }
 }
