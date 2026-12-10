@@ -1,19 +1,23 @@
 /* ------------------------------------------------------------------ */
 /* Multi-Role Authentication & Approval Workflow                       */
 /*                                                                     */
-/* Three login roles (Sub-Engineer -> Engineer -> CAO):                */
+/* Authentication is Supabase-only: users sign in with                 */
+/* `supabase.auth.signInWithPassword`, and their role                  */
+/* (`sub_engineer` | `engineer_admin` | `cao`) is read strictly from   */
+/* the `public.user_profiles` table. There are NO hardcoded or         */
+/* environment-variable fallback credentials.                          */
+/*                                                                     */
+/* Three roles (Sub-Engineer -> Engineer -> CAO):                      */
 /*  - Sub-Engineer / Operator: prepares estimates, checks IPCs,        */
 /*    submits to Engineer.                                             */
 /*  - Engineer / System Admin: full Master Rates & Norms editing       */
 /*    rights PLUS engineering check/review (Verify & Forward to CAO /  */
-/*    Return to Sub-Engineer). The legacy single Admin login is        */
-/*    merged into this role — no second login is needed.               */
+/*    Return to Sub-Engineer).                                         */
 /*  - CAO / Chief Administrative Officer: final approving authority    */
 /*    only (Approve Estimate / Bill, unlock for revision). CAO cannot  */
 /*    edit Master Rates & Norms.                                       */
-/* Credentials come from Vercel Environment Variables with sensible    */
-/* defaults; real names & designations live in an editable Staff       */
-/* Directory (Settings) so they print automatically on every document. */
+/* Real names & designations come from the user's `user_profiles` row  */
+/* (and an editable local Staff Directory fallback for print labels).  */
 /* ------------------------------------------------------------------ */
 
 export type RoleId = "subeng" | "engineer" | "cao";
@@ -122,10 +126,6 @@ export type RoleMeta = {
   badge: string;
   /** Full role title. */
   title: string;
-  /** Default login ID (overridable via Vercel env vars). */
-  defaultId: string;
-  /** Default password (overridable via Vercel env vars). */
-  defaultPass: string;
   /** Default staff profile (editable in Settings → Staff Directory). */
   defaultProfile: StaffProfile;
 };
@@ -135,24 +135,18 @@ export const ROLE_META: Record<RoleId, RoleMeta> = {
     id: "subeng",
     badge: "Sub-Engineer",
     title: "Sub-Engineer / Operator",
-    defaultId: "subeng",
-    defaultPass: "subeng123",
     defaultProfile: { name: "Sub-Engineer", designation: "Sub-Engineer (5th Level)" },
   },
   engineer: {
     id: "engineer",
     badge: "Engineer (Admin)",
     title: "Engineer / System Admin",
-    defaultId: "admin",
-    defaultPass: "Golanjor@2083",
     defaultProfile: { name: "Engineer", designation: "Engineer (6th/7th Level)" },
   },
   cao: {
     id: "cao",
     badge: "CAO",
     title: "CAO / Chief Administrative Officer",
-    defaultId: "cao",
-    defaultPass: "cao123",
     defaultProfile: { name: "Chief Administrative Officer", designation: "Chief Administrative Officer (CAO)" },
   },
 };
@@ -161,63 +155,6 @@ export const ROLE_ORDER: RoleId[] = ["subeng", "engineer", "cao"];
 
 /** Numeric seniority — used for permission checks (cao > engineer > subeng). */
 export const ROLE_LEVEL: Record<RoleId, number> = { subeng: 1, engineer: 2, cao: 3 };
-
-/* ------------------------------------------------------------------ */
-/* Credentials (Vercel env vars with sensible defaults)                */
-/* ------------------------------------------------------------------ */
-
-const env = (key: string): string | undefined => {
-  try {
-    const v = (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.[key];
-    return v && v.trim() ? v : undefined;
-  } catch {
-    return undefined;
-  }
-};
-
-export type RoleCredentials = Record<RoleId, { id: string; pass: string }>;
-
-export const getRoleCredentials = (): RoleCredentials => ({
-  subeng: {
-    id: env("VITE_SUBENG_ID") || ROLE_META.subeng.defaultId,
-    pass: env("VITE_SUBENG_PASS") || ROLE_META.subeng.defaultPass,
-  },
-  engineer: {
-    // Engineer is the System Admin: VITE_ADMIN_* takes precedence, with
-    // VITE_ENG_* kept as a fallback for existing deployments.
-    id: env("VITE_ADMIN_ID") || env("VITE_ENG_ID") || ROLE_META.engineer.defaultId,
-    pass: env("VITE_ADMIN_PASSWORD") || env("VITE_ENG_PASS") || ROLE_META.engineer.defaultPass,
-  },
-  cao: {
-    id: env("VITE_CAO_ID") || ROLE_META.cao.defaultId,
-    pass: env("VITE_CAO_PASS") || ROLE_META.cao.defaultPass,
-  },
-});
-
-/** Legacy single-admin credentials (kept so old VITE_ADMIN_* deployments still work). */
-export const getLegacyAdminCredentials = (): { id: string; pass: string } => ({
-  id: env("VITE_ADMIN_ID") || "admin",
-  pass: env("VITE_ADMIN_PASSWORD") || "Golanjor@2083",
-});
-
-/**
- * Authenticate a login attempt. Returns the matched role, or null.
- * The legacy admin ID/password (VITE_ADMIN_ID / VITE_ADMIN_PASSWORD) is
- * accepted as the Engineer (System Admin) role — Admin is merged into
- * Engineer, so the old admin login now also unlocks engineering review.
- */
-export const authenticate = (id: string, pass: string): RoleId | null => {
-  const cleanId = id.trim();
-  if (!cleanId || !pass) return null;
-  const creds = getRoleCredentials();
-  for (const role of ROLE_ORDER) {
-    if (cleanId === creds[role].id && pass === creds[role].pass) return role;
-  }
-  const legacy = getLegacyAdminCredentials();
-  // Also accept the old lowercase default password when no env password is set.
-  if (cleanId === legacy.id && (pass === legacy.pass || (!env("VITE_ADMIN_PASSWORD") && pass === "golanjor@2083"))) return "engineer";
-  return null;
-};
 
 /* ------------------------------------------------------------------ */
 /* Staff Directory (editable in Settings, persisted locally)           */
@@ -265,39 +202,6 @@ export const writeStaffDirectory = (dir: StaffDirectory): void => {
     localStorage.setItem(STAFF_DIRECTORY_KEY, JSON.stringify(normalizeStaffDirectory(dir)));
   } catch {
     /* storage unavailable — directory simply won't persist */
-  }
-};
-
-/* ------------------------------------------------------------------ */
-/* Session (who is logged in right now)                                */
-/* ------------------------------------------------------------------ */
-
-export const SESSION_KEY = "golanjor-session-role";
-
-export const readSessionRole = (): RoleId | null => {
-  try {
-    const v = sessionStorage.getItem(SESSION_KEY);
-    if (v === "subeng" || v === "engineer" || v === "cao") return v;
-    // Legacy single-admin session flag → Engineer (System Admin).
-    if (sessionStorage.getItem("golanjor-admin") === "1") return "engineer";
-  } catch {
-    /* ignore */
-  }
-  return null;
-};
-
-export const writeSessionRole = (role: RoleId | null): void => {
-  try {
-    if (role) {
-      sessionStorage.setItem(SESSION_KEY, role);
-      if (role === "engineer") sessionStorage.setItem("golanjor-admin", "1");
-      else sessionStorage.removeItem("golanjor-admin");
-    } else {
-      sessionStorage.removeItem(SESSION_KEY);
-      sessionStorage.removeItem("golanjor-admin");
-    }
-  } catch {
-    /* ignore */
   }
 };
 
