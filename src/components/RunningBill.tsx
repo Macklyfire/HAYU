@@ -1,12 +1,32 @@
 import { useState } from "react";
-import { Plus, Trash2, ChevronDown, ChevronRight, ReceiptText, Calculator } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  ChevronDown,
+  ChevronRight,
+  ReceiptText,
+  Calculator,
+  RefreshCw,
+  Link2,
+  Ruler,
+  ListOrdered,
+  Minus,
+} from "lucide-react";
 import {
   type IpcBill,
   type IpcBoqItem,
+  type IpcMeasureMode,
   type MeasureRow,
   computeIpcItems,
   computeIpcSummary,
   measuredTotal,
+  rowQtyAbs,
+  ipcItemMode,
+  ipcEffectiveQty,
+  isExpression,
+  evalExpression,
+  parseCellNumber,
+  formatCellValue,
 } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 
@@ -22,6 +42,7 @@ type Props = {
   onUpdateSubRow: (billIndex: number, rowId: string, mId: string, patch: Partial<MeasureRow>) => void;
   onAddSubRow: (billIndex: number, rowId: string) => void;
   onDeleteSubRow: (billIndex: number, rowId: string, mId: string) => void;
+  onSyncFromEstimate: (billIndex: number) => void;
   vatMode: "selective" | "full";
   vatableShare: number;
   precision: Precision;
@@ -32,6 +53,8 @@ const num = (v: string): number => {
   const n = Number(String(v).replace(/,/g, ""));
   return Number.isFinite(n) ? n : 0;
 };
+
+type SubView = "measure" | "summary";
 
 export default function RunningBill({
   items,
@@ -45,12 +68,16 @@ export default function RunningBill({
   onUpdateSubRow,
   onAddSubRow,
   onDeleteSubRow,
+  onSyncFromEstimate,
   vatMode,
   vatableShare,
   precision,
   amountWords,
 }: Props) {
   const [expanded, setExpanded] = useState<string[]>([]);
+  const [subView, setSubView] = useState<SubView>("measure");
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Record<string, string>>({});
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
   const bill = bills[activeIndex];
@@ -60,15 +87,82 @@ export default function RunningBill({
   const toggleExpand = (rowId: string) =>
     setExpanded((x) => (x.includes(rowId) ? x.filter((v) => v !== rowId) : [...x, rowId]));
 
+  const setMode = (rowId: string, mode: IpcMeasureMode) => {
+    if (!bill) return;
+    onUpdateBill(activeIndex, {
+      measurementMode: { ...(bill.measurementMode || {}), [rowId]: mode },
+    });
+    if (mode === "rows") setExpanded((x) => (x.includes(rowId) ? x : [...x, rowId]));
+  };
+
+  const cellKey = (rowId: string, mId: string, field: string) => `${rowId}:${mId}:${field}`;
+
+  /** Excel-style numeric cell: type a number or an expression like =2*5.4. */
+  const numericCell = (rowId: string, r: MeasureRow, field: "no" | "length" | "breadth" | "height") => {
+    const expr = r[`${field}Expr` as const];
+    const key = cellKey(rowId, r.id, field);
+    const isEditing = editing === key;
+    const value = isEditing ? (draft[key] ?? (expr || formatCellValue(r[field] || 0))) : formatCellValue(r[field] || 0);
+    const apply = (raw: string) => {
+      const trimmed = raw.trim();
+      if (isExpression(trimmed)) {
+        const ev = evalExpression(trimmed);
+        if (ev !== null) {
+          onUpdateSubRow(activeIndex, rowId, r.id, { [field]: ev, [`${field}Expr`]: trimmed } as Partial<MeasureRow>);
+          return;
+        }
+      }
+      onUpdateSubRow(activeIndex, rowId, r.id, { [field]: parseCellNumber(trimmed), [`${field}Expr`]: undefined } as Partial<MeasureRow>);
+    };
+    return (
+      <input
+        className="measure-input measure-num xl-cell ipc-num-input"
+        value={value}
+        title={expr ? `${expr} = ${formatCellValue(r[field] || 0)}` : "Type a number or expression, e.g. =2*5.4"}
+        disabled={r.rebar}
+        onFocus={() => {
+          setEditing(key);
+          setDraft((d) => ({ ...d, [key]: expr || formatCellValue(r[field] || 0) }));
+        }}
+        onBlur={(e) => {
+          setEditing(null);
+          setDraft((d) => {
+            const next = { ...d };
+            delete next[key];
+            return next;
+          });
+          apply(e.target.value);
+        }}
+        onChange={(e) => {
+          const raw = e.target.value;
+          setDraft((d) => ({ ...d, [key]: raw }));
+          apply(raw);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            (e.target as HTMLInputElement).blur();
+          }
+        }}
+      />
+    );
+  };
+
   return (
     <div className="suite-panel print-area" data-print-area="ipc">
       <div className="panel-heading">
         <div>
           <div className="section-eyebrow">MODULE 4 · RUNNING & THEKKA BILL (IPC)</div>
           <h2>रनिङ र ठेक्का बिल (Running Bill — IPC)</h2>
-          <p>Sequential running bills with up-to-date measurement, VAT, retention, TDS and mobilization advance recovery.</p>
+          <p>
+            Interactive IPC measurement sheet auto-linked from the Estimate (नापी खाता). Edit No × L × B × H rows — the
+            Thekka Bill summary, Work Completion and Excel export update instantly.
+          </p>
         </div>
         <div className="heading-actions print:hidden">
+          <button className="btn btn-outline" onClick={() => onSyncFromEstimate(activeIndex)} title="Pull Estimate sub-measurements into this bill (untouched items only)">
+            <RefreshCw size={15} /> Sync from Estimate
+          </button>
           <button className="btn btn-primary" onClick={onAddBill}>
             <Plus size={15} /> Add Running Bill
           </button>
@@ -84,12 +178,7 @@ export default function RunningBill({
               {b.date ? <small>{b.date}</small> : null}
             </button>
             {bills.length > 1 && (
-              <button
-                type="button"
-                className="ipc-chip-delete"
-                title="Delete this bill"
-                onClick={() => onDeleteBill(i)}
-              >
+              <button type="button" className="ipc-chip-delete" title="Delete this bill" onClick={() => onDeleteBill(i)}>
                 <Trash2 size={12} />
               </button>
             )}
@@ -111,63 +200,62 @@ export default function RunningBill({
               </label>
               <label className="field">
                 <span>Bill Date (मिति)</span>
-                <input
-                  value={bill.date}
-                  placeholder="DD/MM/YYYY"
-                  onChange={(e) => onUpdateBill(activeIndex, { date: e.target.value })}
-                />
+                <input value={bill.date} placeholder="DD/MM/YYYY" onChange={(e) => onUpdateBill(activeIndex, { date: e.target.value })} />
               </label>
               <label className="field wide">
                 <span>Note / Work Done Up To (टिप्पणी)</span>
-                <input
-                  value={bill.note || ""}
-                  placeholder="e.g. Work done up to chainage 0+120"
-                  onChange={(e) => onUpdateBill(activeIndex, { note: e.target.value })}
-                />
+                <input value={bill.note || ""} placeholder="e.g. Work done up to chainage 0+120" onChange={(e) => onUpdateBill(activeIndex, { note: e.target.value })} />
               </label>
             </div>
             <div className="ipc-deductions print:hidden">
               <label className="field">
                 <span>Retention % (धरौटी)</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="any"
-                  value={bill.retentionPct}
-                  onChange={(e) => onUpdateBill(activeIndex, { retentionPct: num(e.target.value) })}
-                />
+                <input type="number" min="0" step="any" value={bill.retentionPct} onChange={(e) => onUpdateBill(activeIndex, { retentionPct: num(e.target.value) })} />
               </label>
               <label className="field">
                 <span>TDS % (अग्रिम आयकर)</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="any"
-                  value={bill.tdsPct}
-                  onChange={(e) => onUpdateBill(activeIndex, { tdsPct: num(e.target.value) })}
-                />
+                <input type="number" min="0" step="any" value={bill.tdsPct} onChange={(e) => onUpdateBill(activeIndex, { tdsPct: num(e.target.value) })} />
               </label>
               <label className="field">
                 <span>Mob. Advance Recovery (NRs.)</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="any"
-                  value={bill.mobAdvanceRecovery}
-                  onChange={(e) => onUpdateBill(activeIndex, { mobAdvanceRecovery: num(e.target.value) })}
-                />
+                <input type="number" min="0" step="any" value={bill.mobAdvanceRecovery} onChange={(e) => onUpdateBill(activeIndex, { mobAdvanceRecovery: num(e.target.value) })} />
               </label>
             </div>
           </div>
 
-          {/* Measurement Cost Sheet */}
-          <div className="report-section print-section">
+          {/* Sub-view tabs */}
+          <div className="ipc-subtabs print:hidden" role="tablist" aria-label="IPC views">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={subView === "measure"}
+              className={`ipc-subtab ${subView === "measure" ? "active" : ""}`}
+              onClick={() => setSubView("measure")}
+            >
+              <Ruler size={15} /> १) रनिङ बिल नापी खाता (IPC Measurement Sheet)
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={subView === "summary"}
+              className={`ipc-subtab ${subView === "summary" ? "active" : ""}`}
+              onClick={() => setSubView("summary")}
+            >
+              <ListOrdered size={15} /> २) ठेक्का बिल तथा भुक्तानी सारांश (Thekka Bill Summary)
+            </button>
+          </div>
+
+          {/* १) IPC Measurement Sheet */}
+          <div className={`report-section print-section ${subView === "measure" ? "" : "ipc-view-hidden"}`}>
             <div className="report-title">
               <div>
                 <span className="report-letter print:hidden">IPC</span>
                 <div>
-                  <h3>Measurement Cost Sheet — {bill.label}</h3>
-                  <p className="print:hidden">Enter current quantities directly, or expand an item for sub-measurements (No × L × B × H).</p>
+                  <h3>रनिङ बिल नापी खाता — {bill.label} (IPC Measurement Sheet)</h3>
+                  <p className="print:hidden">
+                    Sub-measurements are auto-pulled from the Estimate Sheet. Edit No × L × B × H (expressions like{" "}
+                    <code>=2*5.4</code> work), toggle Deduction, or switch an item to a lump-sum quantity.
+                  </p>
                 </div>
               </div>
               <span className="row-count print:hidden">{items.length} items</span>
@@ -180,9 +268,9 @@ export default function RunningBill({
                     <th>S.N.</th>
                     <th>BOQ Item Description</th>
                     <th>Unit</th>
-                    <th className="num">Agreement Qty</th>
-                    <th className="num">Previous Bill Qty</th>
-                    <th className="num">Current Bill Qty (This IPC)</th>
+                    <th className="num">Estimated Qty</th>
+                    <th className="num">Previous Certified Qty</th>
+                    <th className="num">This Bill Qty</th>
                     <th className="num">Up-to-Date Qty</th>
                     <th className="num">Remaining Qty</th>
                     <th className="num">Rate (NRs.)</th>
@@ -193,6 +281,9 @@ export default function RunningBill({
                   {calcs.map((c, i) => {
                     const isOpen = expanded.includes(c.item.rowId);
                     const subRows = bill.measurements?.[c.item.rowId] || [];
+                    const mode = ipcItemMode(bill, c.item.rowId);
+                    const synced = (bill.syncedRowIds || []).includes(c.item.rowId);
+                    const thisQty = ipcEffectiveQty(bill, c.item.rowId);
                     return (
                       <>
                         <tr key={c.item.rowId} className={c.remainingQty < -1e-9 ? "ipc-over-row" : ""}>
@@ -205,22 +296,37 @@ export default function RunningBill({
                           <td>
                             {c.item.desc}
                             {c.remainingQty < -1e-9 && <span className="ipc-over-badge">Excess over agreement</span>}
+                            {synced && (
+                              <span className="ipc-sync-badge print:hidden" title="Sub-measurements pulled from the Estimate Sheet">
+                                <Link2 size={10} /> From Estimate
+                              </span>
+                            )}
                           </td>
                           <td>{c.item.unit}</td>
-                          <td className="num">{fmt(c.agreementQty)}</td>
-                          <td className="num">{fmt(c.previousQty)}</td>
                           <td className="num">
-                            <input
-                              className="ipc-qty-input print:hidden"
-                              type="number"
-                              min="0"
-                              step="any"
-                              value={c.currentQty || ""}
-                              placeholder="0"
-                              onChange={(e) => onUpdateQty(activeIndex, c.item.rowId, num(e.target.value))}
-                              aria-label={`Current quantity for ${c.item.desc}`}
-                            />
-                            <span className="ipc-qty-print">{fmt(c.currentQty)}</span>
+                            <span className="ipc-qty-badge">{fmt(c.agreementQty)}</span>
+                          </td>
+                          <td className="num">
+                            <span className="ipc-qty-badge ipc-qty-badge-prev">{fmt(c.previousQty)}</span>
+                          </td>
+                          <td className="num">
+                            {mode === "lump" ? (
+                              <>
+                                <input
+                                  className="ipc-qty-input print:hidden"
+                                  type="number"
+                                  min="0"
+                                  step="any"
+                                  value={thisQty || ""}
+                                  placeholder="0"
+                                  onChange={(e) => onUpdateQty(activeIndex, c.item.rowId, num(e.target.value))}
+                                  aria-label={`This bill quantity for ${c.item.desc}`}
+                                />
+                                <span className="ipc-qty-print">{fmt(thisQty)}</span>
+                              </>
+                            ) : (
+                              <span className="ipc-qty-print ipc-qty-print-always">{fmt(thisQty)}</span>
+                            )}
                           </td>
                           <td className="num strong">{fmt(c.upToDateQty)}</td>
                           <td className={`num ${c.remainingQty < 0 ? "ipc-negative" : ""}`}>{fmt(c.remainingQty)}</td>
@@ -236,26 +342,67 @@ export default function RunningBill({
                                   <span>
                                     Total: <b>{fmt(measuredTotal(subRows))} {c.item.unit}</b>
                                   </span>
-                                  <button type="button" className="btn btn-outline" onClick={() => onAddSubRow(activeIndex, c.item.rowId)}>
-                                    <Plus size={13} /> Add row
-                                  </button>
+                                  <div className="ipc-mode-toggle" role="tablist" aria-label="Quantity entry mode">
+                                    <button
+                                      type="button"
+                                      role="tab"
+                                      aria-selected={mode === "rows"}
+                                      className={`ipc-mode-btn ${mode === "rows" ? "active" : ""}`}
+                                      onClick={() => setMode(c.item.rowId, "rows")}
+                                    >
+                                      <Ruler size={12} /> Detailed (No × L × B × H)
+                                    </button>
+                                    <button
+                                      type="button"
+                                      role="tab"
+                                      aria-selected={mode === "lump"}
+                                      className={`ipc-mode-btn ${mode === "lump" ? "active" : ""}`}
+                                      onClick={() => setMode(c.item.rowId, "lump")}
+                                    >
+                                      Lump Sum Qty
+                                    </button>
+                                  </div>
+                                  {mode === "rows" && (
+                                    <button type="button" className="btn btn-outline" onClick={() => onAddSubRow(activeIndex, c.item.rowId)}>
+                                      <Plus size={13} /> + Add Measurement Row
+                                    </button>
+                                  )}
                                 </div>
-                                {subRows.length ? (
+                                {mode === "lump" ? (
+                                  <div className="ipc-lump-wrap">
+                                    <label className="field">
+                                      <span>This Bill Qty ({c.item.unit}) — lump sum</span>
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        step="any"
+                                        value={thisQty || ""}
+                                        placeholder="0"
+                                        onChange={(e) => onUpdateQty(activeIndex, c.item.rowId, num(e.target.value))}
+                                      />
+                                    </label>
+                                    <p className="muted-cell">
+                                      Lump-sum entry — the detailed rows below are kept but not counted. Switch back to
+                                      “Detailed” to bill from No × L × B × H rows.
+                                    </p>
+                                  </div>
+                                ) : subRows.length ? (
                                   <table className="report-table ipc-sub-table">
                                     <thead>
                                       <tr>
-                                        <th>Description</th>
+                                        <th>Sub-Description / Location</th>
                                         <th className="num">No.</th>
                                         <th className="num">L</th>
                                         <th className="num">B</th>
                                         <th className="num">H</th>
-                                        <th className="num">Qty</th>
-                                        <th></th>
+                                        <th className="num">Row Qty</th>
+                                        <th className="print:hidden">Deduction</th>
+                                        <th className="print:hidden"></th>
                                       </tr>
                                     </thead>
                                     <tbody>
                                       {subRows.map((m) => (
-                                        <tr key={m.id}>
+                                        <tr key={m.id} className={m.deduction ? "row-deduction" : ""}>
                                           <td>
                                             <input
                                               value={m.description}
@@ -263,30 +410,45 @@ export default function RunningBill({
                                               onChange={(e) => onUpdateSubRow(activeIndex, c.item.rowId, m.id, { description: e.target.value })}
                                             />
                                           </td>
-                                          <td className="num">
-                                            <input type="number" step="any" value={m.no || ""} onChange={(e) => onUpdateSubRow(activeIndex, c.item.rowId, m.id, { no: num(e.target.value) })} />
+                                          <td className="num">{numericCell(c.item.rowId, m, "no")}</td>
+                                          <td className="num">{numericCell(c.item.rowId, m, "length")}</td>
+                                          <td className="num">{numericCell(c.item.rowId, m, "breadth")}</td>
+                                          <td className="num">{numericCell(c.item.rowId, m, "height")}</td>
+                                          <td className="num strong">
+                                            {m.deduction ? "−" : ""}
+                                            {fmt(rowQtyAbs(m))}
                                           </td>
-                                          <td className="num">
-                                            <input type="number" step="any" value={m.length || ""} onChange={(e) => onUpdateSubRow(activeIndex, c.item.rowId, m.id, { length: num(e.target.value) })} />
+                                          <td className="print:hidden">
+                                            <button
+                                              type="button"
+                                              className={`ipc-deduction-btn ${m.deduction ? "active" : ""}`}
+                                              title={m.deduction ? "Deduction row — click to make it additive" : "Click to mark as deduction (subtract)"}
+                                              onClick={() => onUpdateSubRow(activeIndex, c.item.rowId, m.id, { deduction: !m.deduction })}
+                                            >
+                                              <Minus size={12} /> {m.deduction ? "Deduction" : "Add"}
+                                            </button>
                                           </td>
-                                          <td className="num">
-                                            <input type="number" step="any" value={m.breadth || ""} onChange={(e) => onUpdateSubRow(activeIndex, c.item.rowId, m.id, { breadth: num(e.target.value) })} />
-                                          </td>
-                                          <td className="num">
-                                            <input type="number" step="any" value={m.height || ""} onChange={(e) => onUpdateSubRow(activeIndex, c.item.rowId, m.id, { height: num(e.target.value) })} />
-                                          </td>
-                                          <td className="num strong">{fmt(Math.abs(measuredTotal([m])))}</td>
-                                          <td>
-                                            <button type="button" className="icon-btn delete" onClick={() => onDeleteSubRow(activeIndex, c.item.rowId, m.id)}>
+                                          <td className="print:hidden">
+                                            <button type="button" className="icon-btn delete" title="Delete measurement row" onClick={() => onDeleteSubRow(activeIndex, c.item.rowId, m.id)}>
                                               <Trash2 size={13} />
                                             </button>
                                           </td>
                                         </tr>
                                       ))}
                                     </tbody>
+                                    <tfoot>
+                                      <tr>
+                                        <td colSpan={5}>This Bill Qty (Σ rows)</td>
+                                        <td className="num strong">{fmt(measuredTotal(subRows))}</td>
+                                        <td colSpan={2} className="print:hidden"></td>
+                                      </tr>
+                                    </tfoot>
                                   </table>
                                 ) : (
-                                  <p className="muted-cell">No sub-measurement rows yet — add rows or type the current quantity directly above.</p>
+                                  <p className="muted-cell">
+                                    No sub-measurement rows yet — add rows above, or use “Sync from Estimate” to pull the
+                                    Estimate Sheet rows for this item.
+                                  </p>
                                 )}
                               </div>
                             </td>
@@ -313,16 +475,19 @@ export default function RunningBill({
             </div>
           </div>
 
-          {/* Thekka Bill Summary */}
-          <div className="report-section print-section">
+          {/* २) Thekka Bill / IPC Summary */}
+          <div className={`report-section print-section ${subView === "summary" ? "" : "ipc-view-hidden"}`}>
             <div className="report-title">
               <div>
                 <span className="report-letter print:hidden">
                   <ReceiptText size={14} />
                 </span>
                 <div>
-                  <h3>Thekka Bill — Contractor Payment Certificate (ठेक्का बिल)</h3>
-                  <p className="print:hidden">Auto-calculated from up-to-date quantities with VAT ({vatMode === "full" ? "Full Contract" : "Selective"}), retention, TDS & advance recovery.</p>
+                  <h3>ठेक्का बिल तथा भुक्तानी सारांश — {bill.label} (Thekka Bill / IPC Summary)</h3>
+                  <p className="print:hidden">
+                    Auto-calculated live from the measurement sheet — Current Gross, VAT 13% (
+                    {vatMode === "full" ? "Full Contract" : "Selective"}), Retention, TDS & Advance Recovery.
+                  </p>
                 </div>
               </div>
             </div>
@@ -365,6 +530,7 @@ export default function RunningBill({
               </div>
               <div className="thekka-note print:hidden">
                 <Calculator size={13} /> Retention, TDS % and advance recovery are editable above and saved with this bill.
+                Every quantity edited in the measurement sheet flows here instantly.
               </div>
             </div>
           </div>
@@ -380,7 +546,7 @@ export default function RunningBill({
             <ReceiptText size={26} />
           </div>
           <b>No running bill yet</b>
-          <span>Create IPC-1 to start billing executed work against the agreement BOQ.</span>
+          <span>Create IPC-1 — its measurement rows are auto-filled from the Estimate Sheet.</span>
           <button className="btn btn-primary" onClick={onAddBill}>
             <Plus size={15} /> Create IPC-1
           </button>

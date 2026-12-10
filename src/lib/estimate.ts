@@ -495,6 +495,10 @@ export type IpcBill = {
   quantities: Record<string, number>;
   /** Optional sub-measurement rows per BOQ item (No × L × B × H) for this IPC. */
   measurements?: Record<string, MeasureRow[]>;
+  /** Per-item quantity entry mode: detailed measurement rows vs lump-sum quantity. */
+  measurementMode?: Record<string, IpcMeasureMode>;
+  /** BOQ row ids whose Estimate sub-measurements have already been pulled into this bill. */
+  syncedRowIds?: string[];
   /** Editable deductions for this bill. */
   retentionPct: number;
   tdsPct: number;
@@ -551,12 +555,101 @@ export type IpcItemCalc = {
   remainingAmount: number;
 };
 
+/** How a BOQ item's quantity is entered in an IPC: detailed rows or a lump sum. */
+export type IpcMeasureMode = "rows" | "lump";
+
+/** Effective entry mode for one item in one bill (explicit mode wins; rows imply "rows"). */
+export const ipcItemMode = (bill: IpcBill | undefined, rowId: string): IpcMeasureMode => {
+  const m = bill?.measurementMode?.[rowId];
+  if (m === "rows" || m === "lump") return m;
+  return (bill?.measurements?.[rowId]?.length || 0) > 0 ? "rows" : "lump";
+};
+
+/**
+ * Quantity of one item executed in one bill ("This Bill Qty").
+ * Rows mode → sum of the No×L×B×H sub-measurements; lump mode → the typed quantity.
+ */
+export const ipcEffectiveQty = (bill: IpcBill | undefined, rowId: string): number => {
+  if (!bill) return 0;
+  if (ipcItemMode(bill, rowId) === "rows") return measuredTotal(bill.measurements?.[rowId]);
+  const q = Number(bill.quantities?.[rowId]);
+  return Number.isFinite(q) ? q : 0;
+};
+
+/** Deep-clone Estimate measurement rows with fresh ids (the IPC starting template). */
+export const cloneMeasureRows = (rows: MeasureRow[] | undefined, makeId: () => string): MeasureRow[] =>
+  (rows || []).map((r) => ({ ...r, id: makeId() }));
+
+/** Create a new IPC bill pre-filled with cloned Estimate sub-measurements. */
+export const buildIpcBillFromEstimate = (args: {
+  id: string;
+  label: string;
+  estimateMeasurements: Record<string, MeasureRow[]>;
+  makeId: () => string;
+}): IpcBill => {
+  const measurements: Record<string, MeasureRow[]> = {};
+  const quantities: Record<string, number> = {};
+  const measurementMode: Record<string, IpcMeasureMode> = {};
+  const syncedRowIds: string[] = [];
+  Object.entries(args.estimateMeasurements || {}).forEach(([rowId, rows]) => {
+    if (!rows?.length) return;
+    const cloned = cloneMeasureRows(rows, args.makeId);
+    measurements[rowId] = cloned;
+    quantities[rowId] = measuredTotal(cloned);
+    measurementMode[rowId] = "rows";
+    syncedRowIds.push(rowId);
+  });
+  return {
+    id: args.id,
+    label: args.label,
+    date: "",
+    quantities,
+    measurements,
+    measurementMode,
+    syncedRowIds,
+    retentionPct: DEFAULT_IPC_SETTINGS.retentionPct,
+    tdsPct: DEFAULT_IPC_SETTINGS.tdsPct,
+    mobAdvanceRecovery: 0,
+    note: "",
+  };
+};
+
+/**
+ * Additively pull Estimate sub-measurements into an existing bill.
+ * Items already entered (rows present, lump quantity typed, or previously synced)
+ * are never overwritten — only untouched items receive the Estimate template.
+ */
+export const syncBillFromEstimate = (
+  bill: IpcBill,
+  estimateMeasurements: Record<string, MeasureRow[]>,
+  makeId: () => string,
+): { bill: IpcBill; added: number } => {
+  const synced = new Set(bill.syncedRowIds || []);
+  const measurements = { ...(bill.measurements || {}) };
+  const quantities = { ...(bill.quantities || {}) };
+  const measurementMode = { ...(bill.measurementMode || {}) };
+  let added = 0;
+  Object.entries(estimateMeasurements || {}).forEach(([rowId, rows]) => {
+    if (synced.has(rowId)) return;
+    synced.add(rowId);
+    const hasRows = (bill.measurements?.[rowId]?.length || 0) > 0;
+    const hasLumpQty = Number(bill.quantities?.[rowId]) > 0;
+    if (hasRows || hasLumpQty || !rows?.length) return;
+    const cloned = cloneMeasureRows(rows, makeId);
+    measurements[rowId] = cloned;
+    quantities[rowId] = measuredTotal(cloned);
+    measurementMode[rowId] = "rows";
+    added += 1;
+  });
+  if (added === 0 && synced.size === (bill.syncedRowIds || []).length) return { bill, added: 0 };
+  return { bill: { ...bill, measurements, quantities, measurementMode, syncedRowIds: [...synced] }, added };
+};
+
 /** Sum of quantities for a row id across all bills before `beforeIndex`. */
 export const ipcPreviousQty = (bills: IpcBill[], beforeIndex: number, rowId: string): number => {
   let s = 0;
   for (let i = 0; i < beforeIndex && i < bills.length; i++) {
-    const q = bills[i]?.quantities?.[rowId];
-    if (Number.isFinite(q)) s += Number(q);
+    s += ipcEffectiveQty(bills[i], rowId);
   }
   return s;
 };
@@ -567,7 +660,7 @@ export const computeIpcItems = (items: IpcBoqItem[], bills: IpcBill[], billIndex
   return items.map((item) => {
     const agreementQty = Number.isFinite(item.qty) ? item.qty : 0;
     const previousQty = ipcPreviousQty(bills, billIndex, item.rowId);
-    const currentQty = Number(bill?.quantities?.[item.rowId]) || 0;
+    const currentQty = ipcEffectiveQty(bill, item.rowId);
     const upToDateQty = previousQty + currentQty;
     const remainingQty = agreementQty - upToDateQty;
     const rate = Number.isFinite(item.rate) ? item.rate : 0;
@@ -625,7 +718,7 @@ export const computeIpcSummary = (args: {
   let previousCertified = 0;
   for (let i = 0; i < billIndex && i < bills.length; i++) {
     previousCertified += items.reduce((s, c) => {
-      const q = Number(bills[i]?.quantities?.[c.item.rowId]) || 0;
+      const q = ipcEffectiveQty(bills[i], c.item.rowId);
       return s + q * (Number.isFinite(c.item.rate) ? c.item.rate : 0);
     }, 0);
   }
