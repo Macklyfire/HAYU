@@ -11,7 +11,9 @@ import {
   Ruler,
   ListOrdered,
   Download,
+  FileSpreadsheet,
 } from "lucide-react";
+import * as XLSX from "xlsx";
 import {
   type IpcBill,
   type IpcBoqItem,
@@ -19,6 +21,9 @@ import {
   type MeasureRow,
   computeIpcItems,
   computeIpcSummary,
+  computeOfficialIpcRows,
+  computeOfficialIpcSummary,
+  IPC_BILL_SEQUENCES,
   measuredTotal,
   rowQtyAbs,
   ipcItemMode,
@@ -84,6 +89,8 @@ type Props = {
   /** Staff directory + workflow trail for the 4-column IPC print signatures. */
   staffDirectory?: StaffDirectory;
   workflow?: WorkflowState;
+  /** Completion settings — feeds the official contract-mode header + variation columns. */
+  completion?: CompletionSettings;
 };
 
 const num = (v: string): number => {
@@ -120,6 +127,7 @@ export default function RunningBill({
   printHeader,
   staffDirectory,
   workflow,
+  completion,
 }: Props) {
   const [expanded, setExpanded] = useState<string[]>([]);
   const [internalSubView, setInternalSubView] = useState<SubView>("measure");
@@ -144,6 +152,94 @@ export default function RunningBill({
   const measureTitle = isUserCommittee ? "रनिङ बिल नापी खाता" : "Running Bill — IPC Measurement Sheet";
   const calcs = computeIpcItems(safeItems, safeBills, safeActiveIndex);
   const summary = computeIpcSummary({ items: calcs, bills: safeBills, billIndex: safeActiveIndex, vatMode, vatableShare, executionMode, publicContributionPct });
+  /* Official contract-mode figures (16-col table + Summary of IPC). Computed
+     unconditionally but only RENDERED when executionMode === 'contract' —
+     the user_committee UI below is completely untouched. */
+  const officialRows = computeOfficialIpcRows({ items: safeItems, bills: safeBills, billIndex: safeActiveIndex, completion });
+  const officialSummary = computeOfficialIpcSummary({ rows: officialRows, bill });
+  const isApproved = workflow?.status === "Approved by CAO";
+  const headerLocked = isApproved;
+  const billSequenceValue = bill?.billSequence || (safeActiveIndex === 0 ? "1st Running Bill" : `${safeActiveIndex + 1}th Running Bill`);
+  const headerProjectName = bill?.projectName || printHeader?.projectName || "";
+  const headerWardLocation = bill?.wardLocation || printHeader?.location || "";
+  const headerContractorName = bill?.contractorName || completion?.contractorName || "";
+
+  /** Export the official Thekka Bill (16-column) + Summary of IPC sheets (.xlsx). */
+  const exportOfficialExcel = () => {
+    const wb = XLSX.utils.book_new();
+    const meta: (string | number)[][] = [
+      ["ठेक्का सम्बन्धी बिल (Thekka Bill / Interim Payment Certificate)"],
+      ["Project Name", headerProjectName],
+      ["Ward / Location", headerWardLocation],
+      ["Contractor Name", headerContractorName],
+      ["Contract ID", bill?.contractId || completion?.agreementNo || ""],
+      ["Bill Sequence", billSequenceValue],
+      ["Work Order Date (BS)", bill?.workOrderDate || completion?.workOrderNo || ""],
+      ["Scheduled Completion Date (BS)", bill?.scheduledCompletionDate || ""],
+      ["Time Extension / Variation Date (BS)", bill?.timeExtensionDate || completion?.variationOrderDate || ""],
+      ["Actual Completion Date (BS)", bill?.actualCompletionDate || completion?.completionDate || ""],
+      ["Completion of Work % Upto This IPC", `${fmt(officialSummary.completionPct)}%`],
+      [],
+    ];
+    const header1 = ["SN", "Description of Work", "Unit", "As per BoQ", "", "", "As per Variation (if any)", "", "", "Upto Date Work Done", "", "Previous Bill", "", "This Bill (Current IPC)", "", "Remaining Qty", "Remarks"];
+    const header2 = ["", "", "", "Qty", "Contract Rate", "Amount", "Qty", "Approved Rate", "Amount", "Qty", "Amount", "Qty", "Amount", "Qty", "Amount", "", ""];
+    const dataRows: (string | number)[][] = officialRows.map((r) => [
+      r.sn,
+      r.item.desc,
+      r.item.unit,
+      r.boqQty,
+      r.boqRate,
+      r.boqAmount,
+      r.variationQty || "",
+      r.variationQty ? r.variationRate : "",
+      r.variationQty ? r.variationAmount : "",
+      r.uptoQty,
+      r.uptoAmount,
+      r.previousQty,
+      r.previousAmount,
+      r.thisQty,
+      r.thisAmount,
+      r.remainingQty,
+      r.remarks,
+    ]);
+    const partARow: (string | number)[][] = [
+      ["", "Part A: Provisional Sum (This Bill)", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.partA, "", ""],
+    ];
+    const partBRow: (string | number)[][] = [
+      ["", "Part B: Civil Works — Sub-Total (This Bill)", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.partB, "", ""],
+    ];
+    const billSheet = XLSX.utils.aoa_to_sheet([...meta, header1, header2, ...dataRows, ...partARow, ...partBRow]);
+    billSheet["!cols"] = [
+      { wch: 6 }, { wch: 52 }, { wch: 10 }, { wch: 12 }, { wch: 14 }, { wch: 16 },
+      { wch: 12 }, { wch: 14 }, { wch: 16 }, { wch: 14 }, { wch: 16 }, { wch: 12 },
+      { wch: 16 }, { wch: 12 }, { wch: 16 }, { wch: 14 }, { wch: 24 },
+    ];
+    XLSX.utils.book_append_sheet(wb, billSheet, "Thekka Bill (16-Col)");
+    const sumRows: (string | number)[][] = [
+      ["SUMMARY OF IPC"],
+      ["Part A: Provisional Sum (This Bill)", officialSummary.partA],
+      ["Part B: Civil Work Sub-Total (This Bill)", officialSummary.partB],
+      ["VAT @ 13% on Civil Work (B)", officialSummary.vat],
+      ["Total Civil Work with VAT (B + VAT)", officialSummary.civilWithVat],
+      ["Grand Total with PS (A + B + VAT)", officialSummary.grandTotal],
+      [],
+      ["Less: TDS @ 1.5% (on Civil Work Sub-Total B)", officialSummary.tds],
+      ["Less: VAT Deduction @ 30% of VAT Amount (FCGO)", officialSummary.vatDeduction],
+      ["Less: Retention Money @ 5% of Civil Work Sub-Total B", officialSummary.retention],
+      ["Less: Mobilization Advance Deduction", officialSummary.mobAdvance],
+      ["Less: Material / Equipment Advance & Other Deductions", officialSummary.otherDeductions],
+      ["Net Payable Amount", officialSummary.netPayable],
+      [],
+      ["Contingency @ 3% of Civil Work (separate budget line)", officialSummary.contingency3],
+      ["Completion of Work % Upto This IPC", `${fmt(officialSummary.completionPct)}%`],
+      ["Amount in words (Net Payable)", amountWords(officialSummary.netPayable)],
+    ];
+    const sumSheet = XLSX.utils.aoa_to_sheet(sumRows);
+    sumSheet["!cols"] = [{ wch: 58 }, { wch: 24 }];
+    XLSX.utils.book_append_sheet(wb, sumSheet, "Summary of IPC");
+    const safeLabel = (bill?.label || "IPC").replace(/[^\w-]+/g, "-");
+    XLSX.writeFile(wb, `Thekka-Bill-${safeLabel}.xlsx`);
+  };
 
   const toggleExpand = (rowId: string) =>
     setExpanded((x) => (x.includes(rowId) ? x.filter((v) => v !== rowId) : [...x, rowId]));
@@ -308,6 +404,11 @@ export default function RunningBill({
           <button className="btn btn-outline" onClick={() => onSyncFromEstimate(activeIndex)} title="Pull Estimate sub-measurements into this bill — untouched items are auto-filled, already-edited IPC rows are never overwritten">
           <Download size={15} /> {isUserCommittee ? "इस्टिमेटबाट नापी तान्नुहोस्" : "Pull / Sync from Estimate"}
         </button>
+          {!isUserCommittee && (
+            <button className="btn btn-outline" onClick={exportOfficialExcel} title="Export the official 16-column Thekka Bill and Summary of IPC sheets (.xlsx)">
+              <FileSpreadsheet size={15} /> Export to Excel (.xlsx)
+            </button>
+          )}
           <button className="btn btn-primary" onClick={onAddBill}>
             <Plus size={15} /> Add Running Bill
           </button>
@@ -336,6 +437,84 @@ export default function RunningBill({
 
       {bill ? (
         <>
+          {/* Official Thekka Bill header metadata (contract mode only).
+              Editable in Draft; read-only once Approved by CAO. */}
+          {!isUserCommittee && (
+            <div className="ipc-header-card official-ipc-header">
+              <div className="official-ipc-header-title">
+                <b>ठेक्का सम्बन्धी बिल (Thekka Bill / IPC)</b>
+                <span>{headerLocked ? "Approved — read-only (स्वीकृत)" : "Draft — editable (मस्यौदा)"}</span>
+              </div>
+              <div className="ipc-header-fields">
+                <label className="field wide">
+                  <span>Project Name</span>
+                  <input value={headerProjectName} disabled={headerLocked} placeholder="Project name" onChange={(e) => onUpdateBill(activeIndex, { projectName: e.target.value })} />
+                </label>
+                <label className="field">
+                  <span>Ward / Location</span>
+                  <input value={headerWardLocation} disabled={headerLocked} placeholder="Ward / location" onChange={(e) => onUpdateBill(activeIndex, { wardLocation: e.target.value })} />
+                </label>
+                <label className="field wide">
+                  <span>Contractor Name</span>
+                  <input value={headerContractorName} disabled={headerLocked} placeholder="Contractor / firm name" onChange={(e) => onUpdateBill(activeIndex, { contractorName: e.target.value })} />
+                </label>
+                <label className="field wide">
+                  <span>Contract ID</span>
+                  <input value={bill.contractId ?? completion?.agreementNo ?? ""} disabled={headerLocked} placeholder="GRM/SIN/WORKS/NCB/…" onChange={(e) => onUpdateBill(activeIndex, { contractId: e.target.value })} />
+                </label>
+                <label className="field">
+                  <span>Bill Sequence</span>
+                  <select value={billSequenceValue} disabled={headerLocked} onChange={(e) => onUpdateBill(activeIndex, { billSequence: e.target.value })}>
+                    {IPC_BILL_SEQUENCES.map((s) => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
+                    {!IPC_BILL_SEQUENCES.includes(billSequenceValue as (typeof IPC_BILL_SEQUENCES)[number]) && (
+                      <option value={billSequenceValue}>{billSequenceValue}</option>
+                    )}
+                  </select>
+                </label>
+                <label className="field">
+                  <span>Work Order Date (BS)</span>
+                  <input value={bill.workOrderDate ?? completion?.workOrderNo ?? ""} disabled={headerLocked} placeholder="DD/MM/YYYY" onChange={(e) => onUpdateBill(activeIndex, { workOrderDate: e.target.value })} />
+                </label>
+                <label className="field">
+                  <span>Scheduled Completion Date (BS)</span>
+                  <input value={bill.scheduledCompletionDate ?? ""} disabled={headerLocked} placeholder="DD/MM/YYYY" onChange={(e) => onUpdateBill(activeIndex, { scheduledCompletionDate: e.target.value })} />
+                </label>
+                <label className="field">
+                  <span>Time Extension / Variation Date (BS)</span>
+                  <input value={bill.timeExtensionDate ?? completion?.variationOrderDate ?? ""} disabled={headerLocked} placeholder="DD/MM/YYYY" onChange={(e) => onUpdateBill(activeIndex, { timeExtensionDate: e.target.value })} />
+                </label>
+                <label className="field">
+                  <span>Actual Completion Date (BS)</span>
+                  <input value={bill.actualCompletionDate ?? completion?.completionDate ?? ""} disabled={headerLocked} placeholder="DD/MM/YYYY" onChange={(e) => onUpdateBill(activeIndex, { actualCompletionDate: e.target.value })} />
+                </label>
+                <label className="field">
+                  <span>Completion of Work % Upto This IPC</span>
+                  <input value={`${fmt(officialSummary.completionPct)}%`} readOnly aria-label="Completion of Work % Upto This IPC (auto-calculated)" />
+                </label>
+              </div>
+              <div className="ipc-header-fields official-ipc-header-adv">
+                <label className="field">
+                  <span>Part A: Provisional Sum — This Bill (NRs.)</span>
+                  <input type="number" min="0" step="any" value={bill.provisionalSumThisBill || ""} placeholder="—" disabled={headerLocked} onFocus={(e) => e.currentTarget.select()} onChange={(e) => onUpdateBill(activeIndex, { provisionalSumThisBill: num(e.target.value) })} />
+                </label>
+                <label className="field">
+                  <span>Material / Equipment Advance &amp; Other Deductions (NRs.)</span>
+                  <input type="number" min="0" step="any" value={bill.otherDeductions || ""} placeholder="—" disabled={headerLocked} onFocus={(e) => e.currentTarget.select()} onChange={(e) => onUpdateBill(activeIndex, { otherDeductions: num(e.target.value) })} />
+                </label>
+                <label className="field">
+                  <span>Cheque No. (receipt)</span>
+                  <input value={bill.chequeNo ?? ""} disabled={headerLocked} placeholder="Cheque no." onChange={(e) => onUpdateBill(activeIndex, { chequeNo: e.target.value })} />
+                </label>
+                <label className="field">
+                  <span>Cheque Date (receipt)</span>
+                  <input value={bill.chequeDate ?? ""} disabled={headerLocked} placeholder="DD/MM/YYYY" onChange={(e) => onUpdateBill(activeIndex, { chequeDate: e.target.value })} />
+                </label>
+              </div>
+            </div>
+          )}
+
           {/* Bill header */}
           <div className="ipc-header-card">
             <div className="ipc-header-fields">

@@ -472,6 +472,24 @@ const normalizeIpcBills = (v: unknown): IpcBill[] =>
         tdsPct: safeNumber(bo.tdsPct),
         mobAdvanceRecovery: safeNumber(bo.mobAdvanceRecovery),
         note: typeof bo.note === "string" ? bo.note : undefined,
+        /* Official Thekka Bill header metadata (additive, contract mode) —
+           preserved when present, undefined for legacy bills. */
+        contractId: typeof bo.contractId === "string" ? bo.contractId : undefined,
+        billSequence: typeof bo.billSequence === "string" ? bo.billSequence : undefined,
+        workOrderDate: typeof bo.workOrderDate === "string" ? bo.workOrderDate : undefined,
+        scheduledCompletionDate: typeof bo.scheduledCompletionDate === "string" ? bo.scheduledCompletionDate : undefined,
+        timeExtensionDate: typeof bo.timeExtensionDate === "string" ? bo.timeExtensionDate : undefined,
+        actualCompletionDate: typeof bo.actualCompletionDate === "string" ? bo.actualCompletionDate : undefined,
+        contractorName: typeof bo.contractorName === "string" ? bo.contractorName : undefined,
+        projectName: typeof bo.projectName === "string" ? bo.projectName : undefined,
+        wardLocation: typeof bo.wardLocation === "string" ? bo.wardLocation : undefined,
+        otherDeductions: bo.otherDeductions !== undefined ? safeNumber(bo.otherDeductions) : undefined,
+        provisionalSumThisBill: bo.provisionalSumThisBill !== undefined ? safeNumber(bo.provisionalSumThisBill) : undefined,
+        chequeNo: typeof bo.chequeNo === "string" ? bo.chequeNo : undefined,
+        chequeDate: typeof bo.chequeDate === "string" ? bo.chequeDate : undefined,
+        remarks: isPlainObj(bo.remarks)
+          ? Object.fromEntries(Object.entries(bo.remarks as Record<string, unknown>).map(([k, v]) => [k, asStr(v)]))
+          : undefined,
       } as IpcBill;
     });
 
@@ -487,6 +505,12 @@ const normalizeAoc = (v: unknown): AocSettings => {
 
 const normalizeCompletion = (v: unknown): CompletionSettings => {
   const o = asObj(v);
+  const numMap = (x: unknown): Record<string, number> =>
+    isPlainObj(x) ? normalizeNumberMap(x) : {};
+  const strMap = (x: unknown): Record<string, string> =>
+    isPlainObj(x)
+      ? Object.fromEntries(Object.entries(x as Record<string, unknown>).map(([k, val]) => [k, asStr(val)]))
+      : {};
   return {
     certificateTitle: asStr(o.certificateTitle) || DEFAULT_COMPLETION.certificateTitle,
     contractorName: asStr(o.contractorName),
@@ -495,6 +519,13 @@ const normalizeCompletion = (v: unknown): CompletionSettings => {
     workOrderNo: asStr(o.workOrderNo),
     completionDate: asStr(o.completionDate),
     remarks: asStr(o.remarks),
+    /* Official Variation Order (अनुसूची ७.१) fields — additive, contract mode. */
+    variationOrderNo: asStr(o.variationOrderNo),
+    variationOrderDate: asStr(o.variationOrderDate),
+    variationQuantities: numMap(o.variationQuantities),
+    variationRates: numMap(o.variationRates),
+    voAbove25Rates: numMap(o.voAbove25Rates),
+    variationRemarks: strMap(o.variationRemarks),
   };
 };
 

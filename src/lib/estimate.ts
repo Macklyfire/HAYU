@@ -744,6 +744,37 @@ export type IpcBill = {
   mobAdvanceRecovery: number;
   /** Optional note (e.g. "Work done up to chainage 0+120"). */
   note?: string;
+  /* ---- Official Thekka Bill (ठेक्का सम्बन्धी बिल) header metadata ----
+     All optional/additive: legacy bills without them keep working and the
+     UI falls back to project/completion particulars. Contract mode only. */
+  /** Contract ID, e.g. "GRM/SIN/WORKS/NCB/2083/084/12". */
+  contractId?: string;
+  /** Bill sequence label: "1st Running Bill" | "2nd Running Bill" | "Final Bill" … */
+  billSequence?: string;
+  /** Work Order Date (BS, free text DD/MM/YYYY). */
+  workOrderDate?: string;
+  /** Scheduled Completion Date (BS, free text). */
+  scheduledCompletionDate?: string;
+  /** Time Extension / Variation Date (BS, free text). */
+  timeExtensionDate?: string;
+  /** Actual Completion Date (BS, free text). */
+  actualCompletionDate?: string;
+  /** Contractor name override for this bill (falls back to completion settings). */
+  contractorName?: string;
+  /** Project name override for this bill (falls back to project particulars). */
+  projectName?: string;
+  /** Ward / location override for this bill (falls back to project particulars). */
+  wardLocation?: string;
+  /** Material / Equipment Advance & Other Deductions (NRs., editable). */
+  otherDeductions?: number;
+  /** Provisional Sum billed in THIS IPC (NRs.) — Part A of the official bill. */
+  provisionalSumThisBill?: number;
+  /** Cheque number shown in the receipt acknowledgement (यो बिलबमोजिम …). */
+  chequeNo?: string;
+  /** Cheque date shown in the receipt acknowledgement. */
+  chequeDate?: string;
+  /** Per-item remarks for the official 16-column IPC table, keyed by BOQ row id. */
+  remarks?: Record<string, string>;
 };
 
 /** Editable header fields of the Work Completion Certificate. */
@@ -755,6 +786,19 @@ export type CompletionSettings = {
   workOrderNo: string;
   completionDate: string;
   remarks: string;
+  /* ---- Official Variation Order (अनुसूची ७.१) — additive, contract mode ---- */
+  /** Variation Order number (e.g. "VO-1"). */
+  variationOrderNo?: string;
+  /** Variation Order date (BS, free text). */
+  variationOrderDate?: string;
+  /** Per-item revised (variation) quantities, keyed by BOQ row id. */
+  variationQuantities?: Record<string, number>;
+  /** Per-item approved variation rates (NRs.), keyed by BOQ row id. */
+  variationRates?: Record<string, number>;
+  /** Per-item new analyzed rates for the quantity above 125% of BoQ (PPMO +25% rule). */
+  voAbove25Rates?: Record<string, number>;
+  /** Per-item remarks for the Variation Order / Completion Report, keyed by BOQ row id. */
+  variationRemarks?: Record<string, string>;
 };
 
 export const DEFAULT_COMPLETION: CompletionSettings = {
@@ -765,6 +809,12 @@ export const DEFAULT_COMPLETION: CompletionSettings = {
   workOrderNo: "",
   completionDate: "",
   remarks: "",
+  variationOrderNo: "",
+  variationOrderDate: "",
+  variationQuantities: {},
+  variationRates: {},
+  voAbove25Rates: {},
+  variationRemarks: {},
 };
 
 /** Final Bill settings — retention release & defect liability period (DLP). */
@@ -1437,7 +1487,333 @@ export const computeFinalBill = (args: {
     };
   };
   
-  /** Quoted-rate map = departmental rates adjusted by a tender % (e.g. -12.5 or +5). */
+/* ------------------------------------------------------------------ */
+/* Official Thekka Bill (ठेक्का सम्बन्धी बिल) — 16-column IPC + Summary */
+/* Contract mode only. Additive: existing computeIpc* helpers above    */
+/* are untouched; these wrap them with the official Nepal Govt format. */
+/* ------------------------------------------------------------------ */
+
+/** Bill sequence options for the official IPC header. */
+export const IPC_BILL_SEQUENCES = ["1st Running Bill", "2nd Running Bill", "3rd Running Bill", "4th Running Bill", "Final Bill"] as const;
+
+/** One row of the official 16-column IPC table. */
+export type OfficialIpcRow = {
+  item: IpcBoqItem;
+  sn: number;
+  /** As per BoQ (agreement). */
+  boqQty: number;
+  boqRate: number;
+  boqAmount: number;
+  /** As per Variation (if any) — revised qty / approved rate. */
+  variationQty: number;
+  variationRate: number;
+  variationAmount: number;
+  /** Upto Date Work Done. */
+  uptoQty: number;
+  uptoAmount: number;
+  /** Previous Bill. */
+  previousQty: number;
+  previousAmount: number;
+  /** This Bill (Current IPC) = Upto Date − Previous. */
+  thisQty: number;
+  thisAmount: number;
+  /** Remaining Qty = BoQ Qty − Upto Date Qty. */
+  remainingQty: number;
+  remarks: string;
+};
+
+/** Official Summary of IPC figures (auto-calculated from This Bill amounts). */
+export type OfficialIpcSummary = {
+  /** Part A: Provisional Sum (This Bill) (NRs.). */
+  partA: number;
+  /** Part B: Civil Work Sub-Total (This Bill) (NRs.). */
+  partB: number;
+  /** VAT @ 13% on Civil Work (B) (NRs.). */
+  vat: number;
+  /** Total Civil Work with VAT (B + VAT) (NRs.). */
+  civilWithVat: number;
+  /** Grand Total with PS (A + B + VAT) (NRs.). */
+  grandTotal: number;
+  /** TDS @ 1.5% on Civil Work Sub-Total B (NRs.). */
+  tds: number;
+  /** VAT Deduction @ 30% of VAT Amount — FCGO withholding (NRs.). */
+  vatDeduction: number;
+  /** Retention Money @ 5% of Civil Work Sub-Total B (NRs.). */
+  retention: number;
+  /** Mobilization Advance Deduction (NRs., editable on the bill). */
+  mobAdvance: number;
+  /** Material / Equipment Advance & Other Deductions (NRs., editable). */
+  otherDeductions: number;
+  /** Net Payable = Grand Total − (TDS + 30% VAT Ded. + Retention + Mob./Other) (NRs.). */
+  netPayable: number;
+  /** Contingency @ 3% of Civil Work — separate budget line (NRs.). */
+  contingency3: number;
+  /** Completion of Work % Upto This IPC (financial, % of agreement amount). */
+  completionPct: number;
+  /** Agreement (BoQ) total amount (NRs.). */
+  agreementTotal: number;
+  /** Upto-date gross work done amount (NRs.). */
+  uptoGross: number;
+};
+
+/**
+ * Build the official 16-column IPC rows for one bill.
+ * - BoQ columns come from the agreement item (qty × contract rate).
+ * - Variation columns come from CompletionSettings.variationQuantities /
+ *   variationRates (blank = no variation → qty 0, rate = contract rate).
+ * - Upto Date / Previous / This Bill quantities reuse the existing IPC
+ *   engine (computeIpcItems) so measurement edits flow through unchanged.
+ * - This Bill Qty = Upto Date Qty − Previous Qty (by construction).
+ * - Remaining Qty = BoQ Qty − Upto Date Qty.
+ */
+export const computeOfficialIpcRows = (args: {
+  items: IpcBoqItem[];
+  bills: IpcBill[];
+  billIndex: number;
+  completion?: CompletionSettings;
+}): OfficialIpcRow[] => {
+  const a = args || ({} as typeof args);
+  const calcs = computeIpcItems(a.items, a.bills, a.billIndex);
+  const comp = a.completion && typeof a.completion === "object" ? a.completion : DEFAULT_COMPLETION;
+  const bill = (Array.isArray(a.bills) ? a.bills : [])[a.billIndex];
+  return calcs.map((c, i) => {
+    const rowId = c.item.rowId;
+    const vQtyRaw = Number(comp.variationQuantities?.[rowId]);
+    const variationQty = Number.isFinite(vQtyRaw) ? vQtyRaw : 0;
+    const vRateRaw = Number(comp.variationRates?.[rowId]);
+    const variationRate = Number.isFinite(vRateRaw) && vRateRaw > 0 ? vRateRaw : c.item.rate;
+    return {
+      item: c.item,
+      sn: i + 1,
+      boqQty: c.agreementQty,
+      boqRate: c.item.rate,
+      boqAmount: c.agreementAmount,
+      variationQty,
+      variationRate,
+      variationAmount: variationQty * variationRate,
+      uptoQty: c.upToDateQty,
+      uptoAmount: c.upToDateAmount,
+      previousQty: c.previousQty,
+      previousAmount: c.previousAmount,
+      thisQty: c.currentQty,
+      thisAmount: c.currentAmount,
+      remainingQty: c.remainingQty,
+      remarks: bill?.remarks?.[rowId] ?? "",
+    };
+  });
+};
+
+/**
+ * Official Summary of IPC (Nepal Govt tax/deduction box), calculated from
+ * the This Bill amounts of the official rows:
+ *   VAT = 13% × B · TDS = 1.5% × B · VAT Deduction = 30% × VAT ·
+ *   Retention = 5% × B · Contingency (separate line) = 3% × B ·
+ *   Net Payable = (A + B + VAT) − (TDS + VAT Ded. + Retention + Mob. + Other)
+ * Retention/TDS percentages default to the statutory 5% / 1.5% and honour
+ * the bill's editable retentionPct/tdsPct when set.
+ */
+export const computeOfficialIpcSummary = (args: {
+  rows: OfficialIpcRow[];
+  bill?: IpcBill;
+}): OfficialIpcSummary => {
+  const a = args || ({} as typeof args);
+  const rows = Array.isArray(a.rows) ? a.rows : [];
+  const bill = a.bill;
+  const num = (v: unknown): number => {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : 0;
+  };
+  const partB = rows.reduce((s, r) => s + num(r?.thisAmount), 0);
+  const partA = num(bill?.provisionalSumThisBill);
+  const vat = partB * 0.13;
+  const civilWithVat = partB + vat;
+  const grandTotal = partA + civilWithVat;
+  const retentionPct = Number.isFinite(Number(bill?.retentionPct)) ? Number(bill!.retentionPct) : 5;
+  const tdsPct = Number.isFinite(Number(bill?.tdsPct)) ? Number(bill!.tdsPct) : 1.5;
+  const tds = (partB * tdsPct) / 100;
+  const vatDeduction = vat * 0.3;
+  const retention = (partB * retentionPct) / 100;
+  const mobAdvance = num(bill?.mobAdvanceRecovery);
+  const otherDeductions = num(bill?.otherDeductions);
+  const netPayable = grandTotal - (tds + vatDeduction + retention + mobAdvance + otherDeductions);
+  const agreementTotal = rows.reduce((s, r) => s + num(r?.boqAmount), 0);
+  const uptoGross = rows.reduce((s, r) => s + num(r?.uptoAmount), 0);
+  return {
+    partA,
+    partB,
+    vat,
+    civilWithVat,
+    grandTotal,
+    tds,
+    vatDeduction,
+    retention,
+    mobAdvance,
+    otherDeductions,
+    netPayable,
+    contingency3: partB * 0.03,
+    completionPct: agreementTotal !== 0 ? (uptoGross / agreementTotal) * 100 : 0,
+    agreementTotal,
+    uptoGross,
+  };
+};
+
+/* ------------------------------------------------------------------ */
+/* Variation Order (अनुसूची ७.१) — PPMO +25% rule + Completion Report   */
+/* ------------------------------------------------------------------ */
+
+/** One Variation Order line (अनुसूची ७.१). */
+export type VariationOrderRow = {
+  item: IpcBoqItem;
+  sn: number;
+  /** Initial BoQ quantity (agreement). */
+  initialQty: number;
+  /** Initial contract rate (NRs.). */
+  initialRate: number;
+  /** Revised quantity (as per variation). */
+  revisedQty: number;
+  /** Quantity up to 125% of BoQ — billed at the initial contract rate. */
+  upto125Qty: number;
+  /** Quantity above 125% of BoQ — billed at the new analyzed rate. */
+  above25Qty: number;
+  /** New analyzed rate for the above-25% quantity (NRs., editable). */
+  above25Rate: number;
+  /** Approved variation rate (NRs.) — defaults to the initial rate. */
+  variationRate: number;
+  /** True when Revised Qty exceeds Initial BoQ Qty by more than +25%. */
+  exceeds25: boolean;
+  /** % increase of revised over initial. */
+  increasePct: number;
+  /** Amount at initial rate for the up-to-125% portion (NRs.). */
+  upto125Amount: number;
+  /** Amount at the new analyzed rate for the above-25% portion (NRs.). */
+  above25Amount: number;
+  /** Total variation amount (NRs.). */
+  variationAmount: number;
+  remarks: string;
+};
+
+/**
+ * Variation Order lines with the PPMO +25% split:
+ * - Revised Qty ≤ 125% of BoQ → whole revised qty at the initial contract rate.
+ * - Revised Qty > 125% of BoQ → first 125% at the initial contract rate, the
+ *   excess ("VO Qty above 25% in original BoQ") at the editable new analyzed
+ *   rate (CompletionSettings.voAbove25Rates, defaulting to the initial rate).
+ */
+export const computeVariationOrderRows = (args: {
+  items: IpcBoqItem[];
+  completion?: CompletionSettings;
+}): VariationOrderRow[] => {
+  const a = args || ({} as typeof args);
+  const items = Array.isArray(a.items) ? a.items.filter((it) => !!it && typeof it === "object") : [];
+  const comp = a.completion && typeof a.completion === "object" ? a.completion : DEFAULT_COMPLETION;
+  return items.map((item, i) => {
+    const initialQty = Number.isFinite(Number(item.qty)) ? Number(item.qty) : 0;
+    const initialRate = Number.isFinite(Number(item.rate)) ? Number(item.rate) : 0;
+    const revRaw = Number(comp.variationQuantities?.[item.rowId]);
+    const revisedQty = Number.isFinite(revRaw) ? revRaw : initialQty;
+    const cap125 = initialQty * 1.25;
+    const upto125Qty = Math.min(revisedQty, cap125);
+    const above25Qty = Math.max(0, revisedQty - cap125);
+    const exceeds25 = initialQty > 0 && revisedQty > cap125 + 1e-9;
+    const aboveRaw = Number(comp.voAbove25Rates?.[item.rowId]);
+    const above25Rate = Number.isFinite(aboveRaw) && aboveRaw > 0 ? aboveRaw : initialRate;
+    const varRaw = Number(comp.variationRates?.[item.rowId]);
+    const variationRate = Number.isFinite(varRaw) && varRaw > 0 ? varRaw : initialRate;
+    const upto125Amount = upto125Qty * initialRate;
+    const above25Amount = above25Qty * above25Rate;
+    return {
+      item,
+      sn: i + 1,
+      initialQty,
+      initialRate,
+      revisedQty,
+      upto125Qty,
+      above25Qty,
+      above25Rate,
+      variationRate,
+      exceeds25,
+      increasePct: initialQty !== 0 ? ((revisedQty - initialQty) / initialQty) * 100 : 0,
+      upto125Amount,
+      above25Amount,
+      variationAmount: upto125Amount + above25Amount,
+      remarks: comp.variationRemarks?.[item.rowId] ?? "",
+    };
+  });
+};
+
+/** One Work Completion Report (कार्य स्वीकार प्रतिवेदन) comparison row. */
+export type CompletionReportRow = {
+  item: IpcBoqItem;
+  sn: number;
+  /** As per Agreement (initial BoQ). */
+  agreementQty: number;
+  agreementRate: number;
+  agreementAmount: number;
+  /** As per Variation (revised qty at approved variation rate). */
+  variationQty: number;
+  variationRate: number;
+  variationAmount: number;
+  /** Actual Work Done (up-to-date billed qty at contract rate). */
+  actualQty: number;
+  actualAmount: number;
+  /** Difference (Initial vs Actual) = Actual − Agreement. */
+  diffInitialQty: number;
+  diffInitialAmount: number;
+  /** Difference (Variation vs Actual) = Actual − Variation. */
+  diffVariationQty: number;
+  diffVariationAmount: number;
+  /** % Increase/Decrease of Actual vs Agreement. */
+  pctVsAgreement: number;
+  /** % Increase/Decrease of Actual vs Variation. */
+  pctVsVariation: number;
+};
+
+/**
+ * Side-by-side Work Completion Report rows:
+ * As per Agreement vs As per Variation vs Actual Work Done, with both
+ * differences and % increase/decrease. Actual quantities reuse the
+ * existing completion engine (up-to-date billed quantities).
+ */
+export const computeCompletionReportRows = (args: {
+  items: IpcBoqItem[];
+  bills: IpcBill[];
+  completion?: CompletionSettings;
+}): CompletionReportRow[] => {
+  const a = args || ({} as typeof args);
+  const comp = a.completion && typeof a.completion === "object" ? a.completion : DEFAULT_COMPLETION;
+  const executed = computeCompletionItems(a.items, a.bills);
+  return executed.map((e, i) => {
+    const rowId = e.item.rowId;
+    const rate = Number.isFinite(Number(e.item.rate)) ? Number(e.item.rate) : 0;
+    const revRaw = Number(comp.variationQuantities?.[rowId]);
+    const variationQty = Number.isFinite(revRaw) ? revRaw : e.agreementQty;
+    const varRaw = Number(comp.variationRates?.[rowId]);
+    const variationRate = Number.isFinite(varRaw) && varRaw > 0 ? varRaw : rate;
+    const variationAmount = variationQty * variationRate;
+    const diffInitialQty = e.executedQty - e.agreementQty;
+    const diffVariationQty = e.executedQty - variationQty;
+    return {
+      item: e.item,
+      sn: i + 1,
+      agreementQty: e.agreementQty,
+      agreementRate: rate,
+      agreementAmount: e.agreementAmount,
+      variationQty,
+      variationRate,
+      variationAmount,
+      actualQty: e.executedQty,
+      actualAmount: e.executedAmount,
+      diffInitialQty,
+      diffInitialAmount: e.executedAmount - e.agreementAmount,
+      diffVariationQty,
+      diffVariationAmount: e.executedAmount - variationAmount,
+      pctVsAgreement: e.agreementQty !== 0 ? (diffInitialQty / e.agreementQty) * 100 : 0,
+      pctVsVariation: variationQty !== 0 ? (diffVariationQty / variationQty) * 100 : 0,
+    };
+  });
+};
+
+/** Quoted-rate map = departmental rates adjusted by a tender % (e.g. -12.5 or +5). */
   export const applyTenderAdjustment = (
     deptItems: IpcBoqItem[],
     pct: number,
