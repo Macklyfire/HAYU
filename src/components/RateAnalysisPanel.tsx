@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Printer, Package, Users, Cog, FileSpreadsheet, Search, ListOrdered, BadgeCheck, Calculator } from "lucide-react";
-import type { IpcBoqItem } from "@/lib/estimate";
+import { Printer, Package, Users, Cog, FileSpreadsheet, Search, ListOrdered, BadgeCheck, Calculator, BookOpen } from "lucide-react";
+import type { ExecutionMode, IpcBoqItem } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import type { Language } from "@/lib/translations";
 import { OFFICIAL_OVERHEAD_PCT } from "@/data/rates";
@@ -8,8 +8,11 @@ import { OFFICIAL_CODE_BY_REF } from "@/data/norms";
 import { EstimateSignatureBlock } from "@/components/SignatureBlocks";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import type { LetterheadSettings } from "@/lib/letterhead";
+import type { DistrictEquipmentInputs, DorEquipmentNorm } from "@/data/dorEquipment";
+import type { NormItem } from "@/lib/norms-types";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
 import SpecDrawer, { SpecButton, type SpecItemRef } from "@/components/SpecDrawer";
+import RateAnalysisNormSelector from "@/components/RateAnalysisNormSelector";
 
 type ResourceRow = { key: string; label: string; unit: string; qty: number; rate: number; amount: number };
 
@@ -58,6 +61,26 @@ type Props = {
   fiscalYear?: string;
   /** Opens the DoR Plant & Machinery Hourly Rate Calculator (Tab 3 button). */
   onOpenDorCalculator?: () => void;
+  /** Bilingual driver for the norm selector: pure Nepali (user_committee) / pure English (contract). */
+  executionMode?: ExecutionMode;
+  /** Full norms library for the DWRI/DOR/DUDBC norm selector. */
+  norms?: NormItem[];
+  /** Master rates map (for selector unit-rate preview). */
+  rates?: Record<string, number>;
+  resourceLabel?: (key: string) => string;
+  resourceCategory?: (key: string) => "material" | "labour" | "equipment";
+  /** True only for engineer_admin — gates saving DoR district inputs. */
+  isAdmin?: boolean;
+  /** Saved district inputs (master_settings.rates.dor_equipment_inputs). */
+  dorEquipmentInputs?: DistrictEquipmentInputs;
+  /** Persist district inputs (engineer_admin only) without overwriting existing rates. */
+  onSaveDorEquipmentInputs?: (inputs: DistrictEquipmentInputs) => void;
+  /** Apply calculated DoR hourly rates into Master Rates (engineer_admin only). */
+  onApplyToMasterRates?: (rates: Record<string, number>) => void;
+  /** Change the norm of a BOQ row (selector pick). */
+  onChangeNorm?: (rowId: string, normId: string) => void;
+  /** Append a DoR equipment row to a BOQ item's norm resources. */
+  onApplyEquipment?: (rowId: string, norm: DorEquipmentNorm, totalHourlyRate: number) => void;
 };
 
 type SubTab = "analysis" | "materials" | "summary";
@@ -94,13 +117,15 @@ const splitDesc = (desc: string): { ref: string; name: string } => {
  *      उपभोक्ता समिति एकाइ दर. Single-item and full-rate print buttons.
  *  (B) Consolidated Materials (Tonnes & Bags), Manpower (md), Equipment (Hours).
  */
-export default function RateAnalysisPanel({ items, itemResources, materials, labour, equipment, precision, language, summaryRows, staffDirectory, workflow, signatures, letterhead, fiscalYear, onOpenDorCalculator }: Props) {
+export default function RateAnalysisPanel({ items, itemResources, materials, labour, equipment, precision, language, summaryRows, staffDirectory, workflow, signatures, letterhead, fiscalYear, onOpenDorCalculator, executionMode, norms, rates, resourceLabel, resourceCategory, isAdmin = false, dorEquipmentInputs, onSaveDorEquipmentInputs, onApplyToMasterRates, onChangeNorm, onApplyEquipment }: Props) {
   const [subTab, setSubTab] = useState<SubTab>("analysis");
   const [printItemId, setPrintItemId] = useState<string | null>(null);
   /** Technical specification drawer (DUDBC/DOR measurement rules) — item currently shown. */
   const [specItem, setSpecItem] = useState<SpecItemRef | null>(null);
   const [summarySearch, setSummarySearch] = useState("");
   const [summaryCategory, setSummaryCategory] = useState<SummaryCategory>("all");
+  /** DWRI/DOR/DUDBC norm selector target row (null = closed). */
+  const [selectorRowId, setSelectorRowId] = useState<string | null>(null);
   const ne = language === "ne";
   const L = (neText: string, enText: string) => (ne ? neText : enText);
   const money = (n: number) => formatMoney(n, precision);
@@ -347,6 +372,16 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                   </div>
                 </div>
                 <div className="gov-rate-item-actions print:hidden">
+                  {norms && norms.length > 0 && (
+                    <button
+                      type="button"
+                      className="btn btn-outline print:hidden"
+                      onClick={() => setSelectorRowId(it.rowId)}
+                      title={L("DWRI / DOR / DUDBC नर्म्स छान्नुहोस्", "Select a DWRI / DOR / DUDBC norm")}
+                    >
+                      <BookOpen size={14} /> {L("नर्म्स छान्नुहोस्", "Select Norm")}
+                    </button>
+                  )}
                   {onOpenDorCalculator && (
                     <button
                       type="button"
@@ -613,6 +648,30 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
 
       {/* Technical specification drawer (DUDBC/DOR measurement rules) */}
       <SpecDrawer item={specItem} isUC={ne} onClose={() => setSpecItem(null)} />
+
+      {/* DWRI 2081 / DOR 2075 / DUDBC norm selector + DoR 48 equipment panel */}
+      {norms && norms.length > 0 && (
+        <RateAnalysisNormSelector
+          open={selectorRowId !== null}
+          onClose={() => setSelectorRowId(null)}
+          norms={norms}
+          rates={rates ?? {}}
+          resourceLabel={resourceLabel ?? ((key: string) => key)}
+          resourceCategory={resourceCategory}
+          precision={precision}
+          executionMode={executionMode ?? (ne ? "user_committee" : "contract")}
+          isAdmin={isAdmin}
+          dorEquipmentInputs={dorEquipmentInputs}
+          onSaveDorEquipmentInputs={onSaveDorEquipmentInputs}
+          onApplyToMasterRates={onApplyToMasterRates}
+          onSelectNorm={(norm) => {
+            if (selectorRowId) onChangeNorm?.(selectorRowId, norm.id);
+          }}
+          onApplyEquipment={(norm, totalHourlyRate) => {
+            if (selectorRowId) onApplyEquipment?.(selectorRowId, norm, totalHourlyRate);
+          }}
+        />
+      )}
     </div>
   );
 }
