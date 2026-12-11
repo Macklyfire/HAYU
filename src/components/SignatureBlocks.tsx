@@ -80,8 +80,8 @@ export function EstimateSignatureBlock({ directory, workflow, signatures }: Prop
 
 /**
  * Running Bill / Thekka Bill (IPC) print signature block (4 columns):
- * Prepared by (Contractor) — completely blank · Checked by (Sub-Engineer) ·
- * Reviewed by (Engineer) · Approved by (CAO).
+ * Contractor Signature (निर्माण व्यवसायीको सही) — completely blank ·
+ * Prepared by (Sub-Engineer) · Checked by (Engineer) · Approved by (CAO).
  */
 export function IpcSignatureBlock({ directory, workflow }: Props) {
   const subD = dirPerson(directory, "subeng");
@@ -93,26 +93,26 @@ export function IpcSignatureBlock({ directory, workflow }: Props) {
   return (
     <div className="print-signatures-suite print-signatures-4">
       <div className="sig-col">
-        <span>Prepared by (Contractor):</span>
+        <span>Contractor Signature (निर्माण व्यवसायीको सही):</span>
         <div className="sig-line" />
         <small>Contractor Signature &amp; Stamp</small>
       </div>
       <div className="sig-col">
-        <span>Checked by:</span>
+        <span>Prepared by (Sub-Engineer):</span>
         <div className="sig-line" />
         <b className="sig-name-print">{sub.name}</b>
         <small>{sub.designation}</small>
         {sub.date ? <small className="sig-date-print">Date: {sub.date}</small> : null}
       </div>
       <div className="sig-col">
-        <span>Reviewed by:</span>
+        <span>Checked by (Engineer):</span>
         <div className="sig-line" />
         <b className="sig-name-print">{eng.name}</b>
         <small>{eng.designation}</small>
         {eng.date ? <small className="sig-date-print">Date: {eng.date}</small> : null}
       </div>
       <div className="sig-col">
-        <span>Approved by:</span>
+        <span>Approved by (CAO):</span>
         <div className="sig-line" />
         <b className="sig-name-print">{cao.name}</b>
         <small>{cao.designation}</small>

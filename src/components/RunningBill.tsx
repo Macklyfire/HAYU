@@ -155,14 +155,14 @@ export default function RunningBill({
   /* Official contract-mode figures (16-col table + Summary of IPC). Computed
      unconditionally but only RENDERED when executionMode === 'contract' —
      the user_committee UI below is completely untouched. */
-  const officialRows = computeOfficialIpcRows({ items: safeItems, bills: safeBills, billIndex: safeActiveIndex, completion });
+  const officialRows = computeOfficialIpcRows({ items: safeItems, bills: safeBills, billIndex: safeActiveIndex, completion: completion ?? printHeader?.completion });
   const officialSummary = computeOfficialIpcSummary({ rows: officialRows, bill });
   const isApproved = workflow?.status === "Approved by CAO";
   const headerLocked = isApproved;
   const billSequenceValue = bill?.billSequence || (safeActiveIndex === 0 ? "1st Running Bill" : `${safeActiveIndex + 1}th Running Bill`);
   const headerProjectName = bill?.projectName || printHeader?.projectName || "";
   const headerWardLocation = bill?.wardLocation || printHeader?.location || "";
-  const headerContractorName = bill?.contractorName || completion?.contractorName || "";
+  const headerContractorName = bill?.contractorName || completion?.contractorName || printHeader?.completion?.contractorName || "";
 
   /** Export the official Thekka Bill (16-column) + Summary of IPC sheets (.xlsx). */
   const exportOfficialExcel = () => {
@@ -172,12 +172,12 @@ export default function RunningBill({
       ["Project Name", headerProjectName],
       ["Ward / Location", headerWardLocation],
       ["Contractor Name", headerContractorName],
-      ["Contract ID", bill?.contractId || completion?.agreementNo || ""],
+      ["Contract ID", bill?.contractId || completion?.agreementNo || printHeader?.completion?.agreementNo || ""],
       ["Bill Sequence", billSequenceValue],
-      ["Work Order Date (BS)", bill?.workOrderDate || completion?.workOrderNo || ""],
+      ["Work Order Date (BS)", bill?.workOrderDate || completion?.workOrderNo || printHeader?.completion?.workOrderNo || ""],
       ["Scheduled Completion Date (BS)", bill?.scheduledCompletionDate || ""],
-      ["Time Extension / Variation Date (BS)", bill?.timeExtensionDate || completion?.variationOrderDate || ""],
-      ["Actual Completion Date (BS)", bill?.actualCompletionDate || completion?.completionDate || ""],
+      ["Time Extension / Variation Date (BS)", bill?.timeExtensionDate || completion?.variationOrderDate || printHeader?.completion?.variationOrderDate || ""],
+      ["Actual Completion Date (BS)", bill?.actualCompletionDate || completion?.completionDate || printHeader?.completion?.completionDate || ""],
       ["Completion of Work % Upto This IPC", `${fmt(officialSummary.completionPct)}%`],
       [],
     ];
@@ -460,7 +460,7 @@ export default function RunningBill({
                 </label>
                 <label className="field wide">
                   <span>Contract ID</span>
-                  <input value={bill.contractId ?? completion?.agreementNo ?? ""} disabled={headerLocked} placeholder="GRM/SIN/WORKS/NCB/…" onChange={(e) => onUpdateBill(activeIndex, { contractId: e.target.value })} />
+                  <input value={bill.contractId ?? completion?.agreementNo ?? printHeader?.completion?.agreementNo ?? ""} disabled={headerLocked} placeholder="GRM/SIN/WORKS/NCB/…" onChange={(e) => onUpdateBill(activeIndex, { contractId: e.target.value })} />
                 </label>
                 <label className="field">
                   <span>Bill Sequence</span>
@@ -475,7 +475,7 @@ export default function RunningBill({
                 </label>
                 <label className="field">
                   <span>Work Order Date (BS)</span>
-                  <input value={bill.workOrderDate ?? completion?.workOrderNo ?? ""} disabled={headerLocked} placeholder="DD/MM/YYYY" onChange={(e) => onUpdateBill(activeIndex, { workOrderDate: e.target.value })} />
+                  <input value={bill.workOrderDate ?? completion?.workOrderNo ?? printHeader?.completion?.workOrderNo ?? ""} disabled={headerLocked} placeholder="DD/MM/YYYY" onChange={(e) => onUpdateBill(activeIndex, { workOrderDate: e.target.value })} />
                 </label>
                 <label className="field">
                   <span>Scheduled Completion Date (BS)</span>
@@ -483,11 +483,11 @@ export default function RunningBill({
                 </label>
                 <label className="field">
                   <span>Time Extension / Variation Date (BS)</span>
-                  <input value={bill.timeExtensionDate ?? completion?.variationOrderDate ?? ""} disabled={headerLocked} placeholder="DD/MM/YYYY" onChange={(e) => onUpdateBill(activeIndex, { timeExtensionDate: e.target.value })} />
+                  <input value={bill.timeExtensionDate ?? completion?.variationOrderDate ?? printHeader?.completion?.variationOrderDate ?? ""} disabled={headerLocked} placeholder="DD/MM/YYYY" onChange={(e) => onUpdateBill(activeIndex, { timeExtensionDate: e.target.value })} />
                 </label>
                 <label className="field">
                   <span>Actual Completion Date (BS)</span>
-                  <input value={bill.actualCompletionDate ?? completion?.completionDate ?? ""} disabled={headerLocked} placeholder="DD/MM/YYYY" onChange={(e) => onUpdateBill(activeIndex, { actualCompletionDate: e.target.value })} />
+                  <input value={bill.actualCompletionDate ?? completion?.completionDate ?? printHeader?.completion?.completionDate ?? ""} disabled={headerLocked} placeholder="DD/MM/YYYY" onChange={(e) => onUpdateBill(activeIndex, { actualCompletionDate: e.target.value })} />
                 </label>
                 <label className="field">
                   <span>Completion of Work % Upto This IPC</span>
@@ -888,6 +888,134 @@ export default function RunningBill({
             </div>
           )}
 
+          {/* Official 16-column Thekka Bill (contract mode only) */}
+          {!isUserCommittee && (
+            <div className={`report-section print-section ${subView === "summary" ? "" : "ipc-view-hidden"}`}>
+              <div className="report-title">
+                <div>
+                  <span className="report-letter print:hidden">
+                    <ReceiptText size={14} />
+                  </span>
+                  <div>
+                    <h3>ठेक्का सम्बन्धी बिल — {bill.label}</h3>
+                    <p className="print:hidden">
+                      Official 16-column IPC — Part A: Provisional Sum · Part B: Civil Works. This Bill Qty = Upto Date Qty − Previous Qty.
+                    </p>
+                  </div>
+                </div>
+                <span className="row-count print:hidden">{officialRows.length} items</span>
+              </div>
+              <div className="table-wrap official-ipc-wrap">
+                <table className="report-table official-ipc-table">
+                  <thead>
+                    <tr>
+                      <th rowSpan={2}>SN</th>
+                      <th rowSpan={2}>Description of Work</th>
+                      <th rowSpan={2}>Unit</th>
+                      <th colSpan={3}>As per BoQ</th>
+                      <th colSpan={3}>As per Variation (if any)</th>
+                      <th colSpan={2}>Upto Date Work Done</th>
+                      <th colSpan={2}>Previous Bill</th>
+                      <th colSpan={2}>This Bill (Current IPC)</th>
+                      <th rowSpan={2}>Remaining Qty</th>
+                      <th rowSpan={2}>Remarks</th>
+                    </tr>
+                    <tr>
+                      <th className="num">Qty</th>
+                      <th className="num">Contract Rate</th>
+                      <th className="num">Amount</th>
+                      <th className="num">Qty</th>
+                      <th className="num">Approved Rate</th>
+                      <th className="num">Amount</th>
+                      <th className="num">Qty</th>
+                      <th className="num">Amount</th>
+                      <th className="num">Qty</th>
+                      <th className="num">Amount</th>
+                      <th className="num">Qty</th>
+                      <th className="num">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr className="official-ipc-part-row">
+                      <td colSpan={17}>Part A: Provisional Sum</td>
+                    </tr>
+                    <tr className="official-ipc-ps-row">
+                      <td>—</td>
+                      <td>Provisional Sum (This Bill)</td>
+                      <td>LS</td>
+                      <td className="num">—</td>
+                      <td className="num">—</td>
+                      <td className="num">—</td>
+                      <td className="num">—</td>
+                      <td className="num">—</td>
+                      <td className="num">—</td>
+                      <td className="num">—</td>
+                      <td className="num">—</td>
+                      <td className="num">—</td>
+                      <td className="num">—</td>
+                      <td className="num">—</td>
+                      <td className="num strong">{money(officialSummary.partA)}</td>
+                      <td className="num">—</td>
+                      <td></td>
+                    </tr>
+                    <tr className="official-ipc-part-row">
+                      <td colSpan={17}>Part B: Civil Works</td>
+                    </tr>
+                    {officialRows.map((r) => (
+                      <tr key={r.item.rowId} className={r.remainingQty < -1e-9 ? "ipc-over-row" : ""}>
+                        <td>{r.sn}</td>
+                        <td>
+                          {r.item.desc}
+                          {r.remainingQty < -1e-9 && <span className="ipc-over-badge">Excess over agreement</span>}
+                        </td>
+                        <td>{r.item.unit}</td>
+                        <td className="num">{fmt(r.boqQty)}</td>
+                        <td className="num">{money(r.boqRate)}</td>
+                        <td className="num">{money(r.boqAmount)}</td>
+                        <td className="num">{r.variationQty ? fmt(r.variationQty) : "—"}</td>
+                        <td className="num">{r.variationQty ? money(r.variationRate) : "—"}</td>
+                        <td className="num">{r.variationQty ? money(r.variationAmount) : "—"}</td>
+                        <td className="num strong">{fmt(r.uptoQty)}</td>
+                        <td className="num strong">{money(r.uptoAmount)}</td>
+                        <td className="num">{fmt(r.previousQty)}</td>
+                        <td className="num">{money(r.previousAmount)}</td>
+                        <td className="num strong">{fmt(r.thisQty)}</td>
+                        <td className="num strong">{money(r.thisAmount)}</td>
+                        <td className={`num ${r.remainingQty < 0 ? "ipc-negative" : ""}`}>{fmt(r.remainingQty)}</td>
+                        <td>
+                          <input
+                            className="measure-input xl-cell official-ipc-remarks print:hidden"
+                            value={r.remarks}
+                            placeholder="Remarks…"
+                            disabled={headerLocked}
+                            onFocus={(e) => e.currentTarget.select()}
+                            onChange={(e) => onUpdateBill(activeIndex, { remarks: { ...(bill.remarks || {}), [r.item.rowId]: e.target.value } })}
+                            aria-label={`Remarks for ${r.item.desc}`}
+                          />
+                          <span className="official-ipc-remarks-print">{r.remarks}</span>
+                        </td>
+                      </tr>
+                    ))}
+                    {!officialRows.length && (
+                      <tr>
+                        <td colSpan={17} className="muted-cell">
+                          Add BOQ items in Module 2 / 3 first — they appear here automatically.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td colSpan={14} className="num">Part B: Civil Work Sub-Total (This Bill)</td>
+                      <td className="num strong">{money(officialSummary.partB)}</td>
+                      <td colSpan={2}></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+          )}
+
           {/* २) Thekka Bill / IPC Summary */}
           <div className={`report-section print-section ${subView === "summary" ? "" : "ipc-view-hidden"}`}>
             {initialSubView === "summary" && onNavigateTab && (
@@ -980,10 +1108,84 @@ export default function RunningBill({
                   : "Retention, TDS % and advance recovery are editable above and saved with this bill. Every quantity edited in the measurement sheet flows here instantly."}
               </div>
             </div>
+
+            {/* Official Summary of IPC & Nepal Govt tax/deduction box (contract mode only) */}
+            {!isUserCommittee && (
+              <div className="thekka-card official-summary-card">
+                <div className="official-summary-head">
+                  <b>SUMMARY OF IPC</b>
+                  <span>ठेक्का बिल सारांश — auto-calculated from This Bill amounts</span>
+                </div>
+                <div className="thekka-line">
+                  <span>Part A: Provisional Sum (This Bill)</span>
+                  <b>NRs. {money(officialSummary.partA)}</b>
+                </div>
+                <div className="thekka-line">
+                  <span>Part B: Civil Work Sub-Total (This Bill)</span>
+                  <b>NRs. {money(officialSummary.partB)}</b>
+                </div>
+                <div className="thekka-line">
+                  <span>VAT @ 13% on Civil Work (B)</span>
+                  <b>NRs. {money(officialSummary.vat)}</b>
+                </div>
+                <div className="thekka-line thekka-subtotal">
+                  <span>Total Civil Work with VAT (B + VAT)</span>
+                  <b>NRs. {money(officialSummary.civilWithVat)}</b>
+                </div>
+                <div className="thekka-line thekka-subtotal">
+                  <span>Grand Total with PS (A + B + VAT)</span>
+                  <b>NRs. {money(officialSummary.grandTotal)}</b>
+                </div>
+                <div className="thekka-line">
+                  <span>Less: TDS @ 1.5% (on Civil Work Sub-Total B)</span>
+                  <b>NRs. {money(officialSummary.tds)}</b>
+                </div>
+                <div className="thekka-line">
+                  <span>Less: VAT Deduction @ 30% of VAT Amount (FCGO withholding)</span>
+                  <b>NRs. {money(officialSummary.vatDeduction)}</b>
+                </div>
+                <div className="thekka-line">
+                  <span>Less: Retention Money @ 5% of Civil Work Sub-Total B</span>
+                  <b>NRs. {money(officialSummary.retention)}</b>
+                </div>
+                <div className="thekka-line">
+                  <span>Less: Mobilization Advance Deduction</span>
+                  <b>NRs. {money(officialSummary.mobAdvance)}</b>
+                </div>
+                <div className="thekka-line">
+                  <span>Less: Material / Equipment Advance &amp; Other Deductions</span>
+                  <b>NRs. {money(officialSummary.otherDeductions)}</b>
+                </div>
+                <div className="thekka-net">
+                  <span>Net Payable Amount</span>
+                  <b>NRs. {money(officialSummary.netPayable)}</b>
+                </div>
+                <div className="thekka-words">
+                  <span>Amount in words</span>
+                  <b>{amountWords(officialSummary.netPayable)}</b>
+                </div>
+                <div className="thekka-line official-contingency-line">
+                  <span>Contingency @ 3% of Civil Work (separate budget line)</span>
+                  <b>NRs. {money(officialSummary.contingency3)}</b>
+                </div>
+                <div className="thekka-note print:hidden">
+                  <Calculator size={13} /> Net Payable = Grand Total with PS − (TDS 1.5% + 30% VAT Deduction + 5% Retention + Mobilization/Other Deductions). Mobilization &amp; other deductions are editable in the header above.
+                </div>
+              </div>
+            )}
           </div>
           <WorkflowStamp workflow={workflow} />
           {staffDirectory && (
             <IpcSignatureBlock directory={staffDirectory} workflow={workflow} />
+          )}
+          {/* Receipt acknowledgement (contract mode) — printed with the bill */}
+          {!isUserCommittee && (
+            <div className="ipc-receipt">
+              <p>
+                यो बिलबमोजिम जम्मा रू {money(officialSummary.netPayable)} चेक नं {bill.chequeNo || "…………"} मिति {bill.chequeDate || "…………"} बुझिलिएँ।
+              </p>
+              <p className="ipc-receipt-sub">(Received the above amount as per this bill — Cheque No. {bill.chequeNo || "…………"}, Date: {bill.chequeDate || "…………"})</p>
+            </div>
           )}
         </>
       ) : (

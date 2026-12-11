@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BadgeCheck, FileCheck2, TrendingDown, TrendingUp, Camera } from "lucide-react";
+import { BadgeCheck, FileCheck2, TrendingDown, TrendingUp, Camera, GitBranch } from "lucide-react";
 import {
   type CompletionSettings,
   type FinalBillSettings,
@@ -9,6 +9,8 @@ import {
   computeCompletionTotals,
   computeExecutiveSummary,
   computeFinalBill,
+  computeVariationOrderRows,
+  computeCompletionReportRows,
 } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import PrintHeader from "@/components/PrintHeader";
@@ -82,6 +84,27 @@ export default function CompletionSheet({
   const safeFinalBill = finalBill && typeof finalBill === "object" ? finalBill : ({} as FinalBillSettings);
   const rows = computeCompletionItems(safeItems, safeBills);
   const totals = computeCompletionTotals(rows);
+  /* Official contract-mode panels (Variation Order + Completion Report).
+     Computed unconditionally, rendered only when executionMode === 'contract'. */
+  const voRows = computeVariationOrderRows({ items: safeItems, completion: safeCompletion });
+  const reportRows = computeCompletionReportRows({ items: safeItems, bills: safeBills, completion: safeCompletion });
+  const voExceedsCount = voRows.filter((r) => r.exceeds25).length;
+  const voTotalAmount = voRows.reduce((s, r) => s + r.variationAmount, 0);
+  const reportTotals = {
+    agreementAmount: reportRows.reduce((s, r) => s + r.agreementAmount, 0),
+    variationAmount: reportRows.reduce((s, r) => s + r.variationAmount, 0),
+    actualAmount: reportRows.reduce((s, r) => s + r.actualAmount, 0),
+    diffInitialAmount: reportRows.reduce((s, r) => s + r.diffInitialAmount, 0),
+    diffVariationAmount: reportRows.reduce((s, r) => s + r.diffVariationAmount, 0),
+  };
+  const patchVariationQty = (rowId: string, qty: number) =>
+    onChangeCompletion({ variationQuantities: { ...(safeCompletion.variationQuantities || {}), [rowId]: qty } });
+  const patchVariationRate = (rowId: string, rate: number) =>
+    onChangeCompletion({ variationRates: { ...(safeCompletion.variationRates || {}), [rowId]: rate } });
+  const patchVoAbove25Rate = (rowId: string, rate: number) =>
+    onChangeCompletion({ voAbove25Rates: { ...(safeCompletion.voAbove25Rates || {}), [rowId]: rate } });
+  const patchVariationRemark = (rowId: string, text: string) =>
+    onChangeCompletion({ variationRemarks: { ...(safeCompletion.variationRemarks || {}), [rowId]: text } });
   const exec = computeExecutiveSummary({ items: safeItems, bills: safeBills, vatMode, vatableShare, executionMode, publicContributionPct });
   const fb = computeFinalBill({ items: safeItems, bills: safeBills, vatMode, vatableShare, settings: safeFinalBill, executionMode, publicContributionPct });
   const num = (v: string): number => {
@@ -160,6 +183,269 @@ export default function CompletionSheet({
           </label>
         </div>
       </div>
+
+      {/* Official Variation Order (अनुसूची ७.१) — PPMO +25% rule (contract mode only) */}
+      {!isUserCommittee && (
+        <div className="report-section print-section">
+          <div className="report-title">
+            <div>
+              <span className="report-letter print:hidden">
+                <GitBranch size={14} />
+              </span>
+              <div>
+                <h3>Variation Order (अनुसूची ७.१)</h3>
+                <p className="print:hidden">
+                  PPMO +25% rule: quantity up to 125% of BoQ uses the Initial Contract Rate; quantity above 125% splits into a separate line at the New Analyzed Rate.
+                </p>
+              </div>
+            </div>
+            <span className="row-count print:hidden">{voRows.length} items</span>
+          </div>
+          <div className="completion-fields vo-meta-fields">
+            <label className="field">
+              <span>Variation Order No.</span>
+              <input value={safeCompletion.variationOrderNo ?? ""} onChange={(e) => onChangeCompletion({ variationOrderNo: e.target.value })} placeholder="e.g. VO-1" />
+            </label>
+            <label className="field">
+              <span>Variation Order Date (BS)</span>
+              <input value={safeCompletion.variationOrderDate ?? ""} onChange={(e) => onChangeCompletion({ variationOrderDate: e.target.value })} placeholder="DD/MM/YYYY" />
+            </label>
+          </div>
+          {voExceedsCount > 0 && (
+            <div className="vo-alert" role="alert">
+              <b>{voExceedsCount} item{voExceedsCount === 1 ? "" : "s"}</b> exceed +25% of the BoQ quantity — the quantity above 125% is split below at the New Analyzed Rate (PPMO rule).
+            </div>
+          )}
+          <div className="table-wrap">
+            <table className="report-table variation-order-table">
+              <thead>
+                <tr>
+                  <th>S.N.</th>
+                  <th>BOQ Item Description</th>
+                  <th>Unit</th>
+                  <th className="num">Initial BoQ Qty</th>
+                  <th className="num">Initial Contract Rate (NRs.)</th>
+                  <th className="num">Revised Qty</th>
+                  <th className="num">% Increase</th>
+                  <th className="num">Qty up to 125% @ Initial Rate</th>
+                  <th className="num">Amount (NRs.)</th>
+                  <th className="num">VO Qty above 25% in original BoQ</th>
+                  <th className="num">New Analyzed Rate (NRs.)</th>
+                  <th className="num">Amount (NRs.)</th>
+                  <th className="num">Total Variation Amount (NRs.)</th>
+                  <th>Remarks</th>
+                </tr>
+              </thead>
+              <tbody>
+                {voRows.map((r) => (
+                  <tr key={r.item.rowId} className={r.exceeds25 ? "var-excess-row" : ""}>
+                    <td>{r.sn}</td>
+                    <td>
+                      {r.item.desc}
+                      {r.exceeds25 && (
+                        <span className="var-badge var-excess">
+                          <TrendingUp size={11} /> Above +25% — split applied
+                        </span>
+                      )}
+                    </td>
+                    <td>{r.item.unit}</td>
+                    <td className="num">{fmt(r.initialQty)}</td>
+                    <td className="num">{money(r.initialRate)}</td>
+                    <td className="num">
+                      <input
+                        className="measure-input xl-cell vo-qty-input print:hidden"
+                        type="number"
+                        min="0"
+                        step="any"
+                        value={r.revisedQty || ""}
+                        placeholder={fmt(r.initialQty)}
+                        title="Revised quantity — blank = initial BoQ quantity"
+                        onFocus={(e) => e.currentTarget.select()}
+                        onChange={(e) => patchVariationQty(r.item.rowId, num(e.target.value))}
+                        aria-label={`Revised quantity for ${r.item.desc}`}
+                      />
+                      <span className="vo-qty-print">{fmt(r.revisedQty)}</span>
+                    </td>
+                    <td className={`num ${r.increasePct > 25 ? "var-excess-text" : ""}`}>{r.initialQty !== 0 ? `${signed(r.increasePct)}%` : "—"}</td>
+                    <td className="num">{fmt(r.upto125Qty)}</td>
+                    <td className="num">{money(r.upto125Amount)}</td>
+                    <td className={`num strong ${r.exceeds25 ? "var-excess-text" : ""}`}>{r.above25Qty > 0 ? fmt(r.above25Qty) : "—"}</td>
+                    <td className="num">
+                      {r.above25Qty > 0 ? (
+                        <>
+                          <input
+                            className="measure-input xl-cell vo-rate-input print:hidden"
+                            type="number"
+                            min="0"
+                            step="any"
+                            value={r.above25Rate || ""}
+                            placeholder="—"
+                            title="New Analyzed Rate for the quantity above 125% of BoQ"
+                            onFocus={(e) => e.currentTarget.select()}
+                            onChange={(e) => patchVoAbove25Rate(r.item.rowId, num(e.target.value))}
+                            aria-label={`New analyzed rate for ${r.item.desc}`}
+                          />
+                          <span className="vo-rate-print">{money(r.above25Rate)}</span>
+                        </>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                    <td className="num">{r.above25Qty > 0 ? money(r.above25Amount) : "—"}</td>
+                    <td className="num strong">{money(r.variationAmount)}</td>
+                    <td>
+                      <input
+                        className="measure-input xl-cell vo-remarks-input print:hidden"
+                        value={r.remarks}
+                        placeholder="Remarks…"
+                        onFocus={(e) => e.currentTarget.select()}
+                        onChange={(e) => patchVariationRemark(r.item.rowId, e.target.value)}
+                        aria-label={`Variation remarks for ${r.item.desc}`}
+                      />
+                      <span className="vo-remarks-print">{r.remarks}</span>
+                    </td>
+                  </tr>
+                ))}
+                {!voRows.length && (
+                  <tr>
+                    <td colSpan={14} className="muted-cell">
+                      Add BOQ items first — revised quantities default to the initial BoQ quantities.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colSpan={12}>TOTAL VARIATION AMOUNT</td>
+                  <td className="num strong">{money(voTotalAmount)}</td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <div className="variation-legend print:hidden">
+            <span className="var-badge var-excess">
+              <TrendingUp size={11} /> Revised Qty &gt; 125% of BoQ — excess split at New Analyzed Rate
+            </span>
+            <span>Approved variation rate (for the Completion Report) defaults to the Initial Contract Rate — edit it in the report below.</span>
+          </div>
+        </div>
+      )}
+
+      {/* Official Work Completion Report (कार्य स्वीकार प्रतिवेदन) — contract mode only */}
+      {!isUserCommittee && (
+        <div className="report-section print-section">
+          <div className="report-title">
+            <div>
+              <span className="report-letter print:hidden">
+                <BadgeCheck size={14} />
+              </span>
+              <div>
+                <h3>Work Completion Report (कार्य स्वीकार प्रतिवेदन)</h3>
+                <p className="print:hidden">
+                  As per Agreement vs As per Variation vs Actual Work Done, with both differences and % increase/decrease.
+                </p>
+              </div>
+            </div>
+            <span className="row-count print:hidden">{reportRows.length} items</span>
+          </div>
+          <div className="table-wrap">
+            <table className="report-table completion-report-table">
+              <thead>
+                <tr>
+                  <th rowSpan={2}>S.N.</th>
+                  <th rowSpan={2}>BOQ Item Description</th>
+                  <th rowSpan={2}>Unit</th>
+                  <th colSpan={3}>As per Agreement</th>
+                  <th colSpan={3}>As per Variation</th>
+                  <th colSpan={2}>Actual Work Done</th>
+                  <th colSpan={2}>Difference (Initial vs Actual)</th>
+                  <th colSpan={2}>Difference (Variation vs Actual)</th>
+                  <th rowSpan={2}>% Increase/Decrease (vs Agreement)</th>
+                  <th rowSpan={2}>% Increase/Decrease (vs Variation)</th>
+                </tr>
+                <tr>
+                  <th className="num">Qty</th>
+                  <th className="num">Rate (NRs.)</th>
+                  <th className="num">Amount (NRs.)</th>
+                  <th className="num">Qty</th>
+                  <th className="num">Approved Rate (NRs.)</th>
+                  <th className="num">Amount (NRs.)</th>
+                  <th className="num">Qty</th>
+                  <th className="num">Amount (NRs.)</th>
+                  <th className="num">Qty</th>
+                  <th className="num">Amount (NRs.)</th>
+                  <th className="num">Qty</th>
+                  <th className="num">Amount (NRs.)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {reportRows.map((r) => (
+                  <tr key={r.item.rowId}>
+                    <td>{r.sn}</td>
+                    <td>{r.item.desc}</td>
+                    <td>{r.item.unit}</td>
+                    <td className="num">{fmt(r.agreementQty)}</td>
+                    <td className="num">{money(r.agreementRate)}</td>
+                    <td className="num">{money(r.agreementAmount)}</td>
+                    <td className="num">{fmt(r.variationQty)}</td>
+                    <td className="num">
+                      <input
+                        className="measure-input xl-cell vo-rate-input print:hidden"
+                        type="number"
+                        min="0"
+                        step="any"
+                        value={r.variationRate || ""}
+                        placeholder="—"
+                        title="Approved variation rate — defaults to the initial contract rate"
+                        onFocus={(e) => e.currentTarget.select()}
+                        onChange={(e) => patchVariationRate(r.item.rowId, num(e.target.value))}
+                        aria-label={`Approved variation rate for ${r.item.desc}`}
+                      />
+                      <span className="vo-rate-print">{money(r.variationRate)}</span>
+                    </td>
+                    <td className="num">{money(r.variationAmount)}</td>
+                    <td className="num strong">{fmt(r.actualQty)}</td>
+                    <td className="num strong">{money(r.actualAmount)}</td>
+                    <td className={`num ${r.diffInitialQty > 0 ? "var-excess-text" : r.diffInitialQty < 0 ? "var-saving-text" : ""}`}>{signed(r.diffInitialQty)}</td>
+                    <td className={`num ${r.diffInitialAmount > 0 ? "var-excess-text" : r.diffInitialAmount < 0 ? "var-saving-text" : ""}`}>{signedMoney(r.diffInitialAmount)}</td>
+                    <td className={`num ${r.diffVariationQty > 0 ? "var-excess-text" : r.diffVariationQty < 0 ? "var-saving-text" : ""}`}>{signed(r.diffVariationQty)}</td>
+                    <td className={`num ${r.diffVariationAmount > 0 ? "var-excess-text" : r.diffVariationAmount < 0 ? "var-saving-text" : ""}`}>{signedMoney(r.diffVariationAmount)}</td>
+                    <td className={`num ${r.pctVsAgreement > 0 ? "var-excess-text" : r.pctVsAgreement < 0 ? "var-saving-text" : ""}`}>
+                      {r.agreementQty !== 0 ? `${signed(r.pctVsAgreement)}%` : "—"}
+                    </td>
+                    <td className={`num ${r.pctVsVariation > 0 ? "var-excess-text" : r.pctVsVariation < 0 ? "var-saving-text" : ""}`}>
+                      {r.variationQty !== 0 ? `${signed(r.pctVsVariation)}%` : "—"}
+                    </td>
+                  </tr>
+                ))}
+                {!reportRows.length && (
+                  <tr>
+                    <td colSpan={17} className="muted-cell">
+                      Add BOQ items and running bills to generate the completion report.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colSpan={5}>TOTAL</td>
+                  <td className="num strong">{money(reportTotals.agreementAmount)}</td>
+                  <td colSpan={2}></td>
+                  <td className="num strong">{money(reportTotals.variationAmount)}</td>
+                  <td colSpan={2}></td>
+                  <td className="num strong">{money(reportTotals.actualAmount)}</td>
+                  <td colSpan={2}></td>
+                  <td className="num strong">{signedMoney(reportTotals.diffInitialAmount)}</td>
+                  <td colSpan={2}></td>
+                  <td className="num strong">{signedMoney(reportTotals.diffVariationAmount)}</td>
+                  <td colSpan={2}></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* Variation comparison */}
       <div className="report-section print-section">
