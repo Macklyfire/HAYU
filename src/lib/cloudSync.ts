@@ -559,16 +559,26 @@ export const pushMasterSettingsPatch = async (
       payload.vat_overrides = patch.vatOverrides!.vatOverrides;
     }
 
+    /* Letterhead / totalWards live INSIDE the norms JSONB. When a norms
+       payload is already being written in this same patch, merge into it
+       (never replace it — replacing would silently drop the norms save);
+       otherwise merge into the current DB norms object. */
     if (hasLetterhead) {
+      const base = isPlainRecord(payload.norms)
+        ? (payload.norms as Record<string, unknown>)
+        : current.norms;
       payload.norms = {
-        ...current.norms,
+        ...base,
         letterhead: normalizeLetterhead(patch.letterhead!.letterhead),
       };
     }
 
     if (hasTotalWards) {
+      const base = isPlainRecord(payload.norms)
+        ? (payload.norms as Record<string, unknown>)
+        : current.norms;
       payload.norms = {
-        ...(isPlainRecord(payload.norms) ? (payload.norms as Record<string, unknown>) : current.norms),
+        ...base,
         totalWards: normalizeTotalWards(patch.totalWards!.totalWards),
       };
     }
