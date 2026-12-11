@@ -351,6 +351,47 @@ export const fetchMasterSettings = async (): Promise<CloudMasterSettings | null>
 };
 
 /**
+ * Persist ONLY the DoR district equipment inputs into
+ * `master_settings.rates.dor_equipment_inputs` (engineer_admin only,
+ * enforced by RLS + the caller). Reads the current row first and merges
+ * — existing master rates are never overwritten. Returns true on success.
+ */
+export const pushDorEquipmentInputs = async (
+  inputs: DistrictEquipmentInputs,
+  userId: string | null,
+): Promise<boolean> => {
+  if (!supabase) return false;
+  try {
+    const { data, error: readError } = await supabase
+      .from("master_settings")
+      .select("rates")
+      .eq("id", MASTER_ID)
+      .maybeSingle();
+    if (readError) {
+      console.warn("[cloudSync] pushDorEquipmentInputs read failed", readError.message);
+      return false;
+    }
+    const currentRates =
+      data?.rates && typeof data.rates === "object" && !Array.isArray(data.rates)
+        ? (data.rates as Record<string, unknown>)
+        : {};
+    const mergedRates: Record<string, unknown> = {
+      ...currentRates,
+      dor_equipment_inputs: normalizeDistrictEquipmentInputs(inputs),
+    };
+    const { error } = await supabase.from("master_settings").upsert(
+      { id: MASTER_ID, rates: mergedRates, updated_by: userId },
+      { onConflict: "id" },
+    );
+    if (error) console.warn("[cloudSync] pushDorEquipmentInputs failed", error.message);
+    return !error;
+  } catch (e) {
+    console.warn("[cloudSync] pushDorEquipmentInputs threw", e instanceof Error ? e.message : e);
+    return false;
+  }
+};
+
+/**
  * Persist the shared master data. Only the Engineer (Admin) can write
  * (RLS); other roles silently skip. `norms` carries the full global
  * library payload (norms + custom norms + custom rates + removed keys
@@ -365,7 +406,12 @@ export const pushMasterSettings = async (
     const { error } = await supabase.from("master_settings").upsert(
       {
         id: MASTER_ID,
-        rates: globalData.rates,
+        /* Preserve dor_equipment_inputs written by pushDorEquipmentInputs
+           (and any other rates keys) — never drop existing rate entries. */
+        rates: {
+          ...(globalData.rates as Record<string, unknown>),
+          dor_equipment_inputs: normalizeDistrictEquipmentInputs(globalData.dorEquipmentInputs),
+        },
         norms: {
           norms: globalData.norms,
           custom: globalData.custom,
