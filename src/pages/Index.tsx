@@ -660,7 +660,7 @@ const App = () => {
      const cloudVatMode=sanitized.vatMode;
      const safeRates:Record<string,number>={...defaultRates};Object.entries(sanitized.rates||{}).forEach(([k,v])=>{safeRates[k]=safeNumber(v);});
      setPortfolio(p=>{
-       const mergedGlobal:GlobalData={...p.globalData,rates:safeRates,norms:cloudNorms??p.globalData.norms,custom:cloudCustom,customRates:cloudCustomRates,removedRateKeys:cloudRemoved,vatOverrides:sanitized.vatOverrides||{},vatMode:cloudVatMode,fees:{...p.globalData.fees,...cloudFees},precision:cloudPrecision,totalWards:normalizeTotalWards(master.totalWards??sanitized.totalWards),letterhead:master.letterhead?normalizeLetterhead(master.letterhead):p.globalData.letterhead};
+       const mergedGlobal:GlobalData={...p.globalData,rates:safeRates,norms:cloudNorms??p.globalData.norms,custom:cloudCustom,customRates:cloudCustomRates,removedRateKeys:cloudRemoved,vatOverrides:sanitized.vatOverrides||{},vatMode:cloudVatMode,fees:{...p.globalData.fees,...cloudFees},precision:cloudPrecision,totalWards:normalizeTotalWards(master.totalWards??sanitized.totalWards),letterhead:master.letterhead?normalizeLetterhead(master.letterhead):p.globalData.letterhead,dorEquipmentInputs:sanitized.dorEquipmentInputs};
        lastMasterPushRef.current=masterKeyOf(mergedGlobal);
        if(cloudProjects.length){
          const byId=new Map<string,ProjectRecord>();
@@ -678,7 +678,7 @@ const App = () => {
          if(active)setData(normalizeModeState(mergeState(merged,active.workspaceState)));
          return {...p,globalData:merged,projectsList,activeProjectId:activeId};
        }
-       setData(prev=>normalizeModeState({...prev,rates:safeRates,norms:cloudNorms??prev.norms,custom:cloudCustom,customRates:cloudCustomRates,removedRateKeys:cloudRemoved,vatOverrides:sanitized.vatOverrides||{},vatMode:cloudVatMode,fees:{...prev.fees,...cloudFees},precision:cloudPrecision,totalWards:normalizeTotalWards(master.totalWards??sanitized.totalWards),letterhead:master.letterhead?normalizeLetterhead(master.letterhead):prev.letterhead}));
+       setData(prev=>normalizeModeState({...prev,rates:safeRates,norms:cloudNorms??prev.norms,custom:cloudCustom,customRates:cloudCustomRates,removedRateKeys:cloudRemoved,vatOverrides:sanitized.vatOverrides||{},vatMode:cloudVatMode,fees:{...prev.fees,...cloudFees},precision:cloudPrecision,totalWards:normalizeTotalWards(master.totalWards??sanitized.totalWards),letterhead:master.letterhead?normalizeLetterhead(master.letterhead):prev.letterhead,dorEquipmentInputs:sanitized.dorEquipmentInputs}));
        return {...p,globalData:mergedGlobal};
      });
    }else if(cloudProjects.length){
@@ -760,7 +760,7 @@ const App = () => {
    /* Defensive: a malformed record (e.g. circular ref from a bad import)
       must never reject this fire-and-forget sync — treat as "changed". */
    const safeStringify=(v:unknown):string=>{try{return JSON.stringify(v);}catch{return "__unstringifiable__";}};
-   const masterKey=safeStringify({rates:g.rates,norms:g.norms,custom:g.custom,customRates:g.customRates,removedRateKeys:g.removedRateKeys,vatOverrides:g.vatOverrides,vatMode:g.vatMode,fees:g.fees,precision:g.precision,totalWards:g.totalWards,letterhead:g.letterhead});
+   const masterKey=safeStringify({rates:g.rates,norms:g.norms,custom:g.custom,customRates:g.customRates,removedRateKeys:g.removedRateKeys,vatOverrides:g.vatOverrides,vatMode:g.vatMode,fees:g.fees,precision:g.precision,totalWards:g.totalWards,letterhead:g.letterhead,dorEquipmentInputs:g.dorEquipmentInputs});
    const changedProjects=p.projectsList.filter(rec=>lastProjectPushRef.current[rec.id]!==safeStringify(rec));
    const masterChanged=masterKey!==lastMasterPushRef.current;
    const pendingCount=changedProjects.length+(masterChanged&&currentRoleRef.current==="engineer"?1:0);
@@ -1141,7 +1141,7 @@ const App = () => {
    /* Land on the Project List Dashboard after a restore (activeProjectId=null). */
    nextPortfolio.activeProjectId=null;
    setPortfolio(nextPortfolio);
-   if(supabase&&isSupabaseConfigured&&cloudUserIdRef.current){void (async()=>{for(const rec of nextPortfolio.projectsList){const pushed=await pushCloudProject(rec,cloudUserIdRef.current);if(pushed)lastProjectPushRef.current[rec.id]=JSON.stringify(rec);}if(currentRoleRef.current==="engineer"){const pushed=await pushMasterSettings(nextPortfolio.globalData,cloudUserIdRef.current);if(pushed)lastMasterPushRef.current=JSON.stringify({rates:nextPortfolio.globalData.rates,norms:nextPortfolio.globalData.norms,custom:nextPortfolio.globalData.custom,customRates:nextPortfolio.globalData.customRates,removedRateKeys:nextPortfolio.globalData.removedRateKeys,vatOverrides:nextPortfolio.globalData.vatOverrides,vatMode:nextPortfolio.globalData.vatMode,fees:nextPortfolio.globalData.fees,precision:nextPortfolio.globalData.precision,totalWards:nextPortfolio.globalData.totalWards,letterhead:nextPortfolio.globalData.letterhead});}})();}
+   if(supabase&&isSupabaseConfigured&&cloudUserIdRef.current){void (async()=>{for(const rec of nextPortfolio.projectsList){const pushed=await pushCloudProject(rec,cloudUserIdRef.current);if(pushed)lastProjectPushRef.current[rec.id]=JSON.stringify(rec);}if(currentRoleRef.current==="engineer"){const pushed=await pushMasterSettings(nextPortfolio.globalData,cloudUserIdRef.current);if(pushed)lastMasterPushRef.current=JSON.stringify({rates:nextPortfolio.globalData.rates,norms:nextPortfolio.globalData.norms,custom:nextPortfolio.globalData.custom,customRates:nextPortfolio.globalData.customRates,removedRateKeys:nextPortfolio.globalData.removedRateKeys,vatOverrides:nextPortfolio.globalData.vatOverrides,vatMode:nextPortfolio.globalData.vatMode,fees:nextPortfolio.globalData.fees,precision:nextPortfolio.globalData.precision,totalWards:nextPortfolio.globalData.totalWards,letterhead:nextPortfolio.globalData.letterhead,dorEquipmentInputs:nextPortfolio.globalData.dorEquipmentInputs});}})();}
    const act=nextPortfolio.projectsList.find(x=>x.id===nextPortfolio.activeProjectId);
    setData(normalizeModeState(act?mergeState(nextPortfolio.globalData,act.workspaceState):initial));
    setRestorePending(null);
