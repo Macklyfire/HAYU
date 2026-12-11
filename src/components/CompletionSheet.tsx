@@ -155,6 +155,17 @@ export default function CompletionSheet({
     ? safeCompletion.dlpInspectionStatus : "none";
   const retentionHeldTotal = fb.totalRetention;
   const retentionReleaseEligible = dlpStatus !== "none" && retentionHeldTotal > 0;
+  /* DLP readiness (Stage 2 gate): certificate may be issued only when the
+     construction completion date is recorded, the DLP end date has been
+     calculated, and the DLP inspection is satisfactory. */
+  const dlpReady = !!reportActualDate && !!dlpEndDate && dlpStatus !== "none";
+  const dlpReadyLabel = !reportActualDate
+    ? "Awaiting Actual Construction Completion Date"
+    : !dlpEndDate
+      ? "DLP End Date could not be calculated — check the completion date format (DD/MM/YYYY)"
+      : dlpStatus === "none"
+        ? "DLP in progress — inspection pending"
+        : "Ready to issue — DLP concluded & inspection satisfactory";
   /** Export Variation Order + Work Completion Report sheets (.xlsx). */
   const exportVoCompletionExcel = () => {
     const wb = XLSX.utils.book_new();
@@ -835,6 +846,11 @@ export default function CompletionSheet({
                   ? "ready for release after DLP (DLP inspection satisfactory)."
                   : "release after DLP once the DLP inspection is recorded above."}
               </small>
+            </div>
+            {/* DLP readiness gate (screen only — the printed certificate is the official record) */}
+            <div className={`dlp-readiness ${dlpReady ? "dlp-readiness-ok" : "dlp-readiness-pending"} print:hidden`} role="status">
+              <span className="dlp-readiness-label">Certificate Readiness</span>
+              <b>{dlpReadyLabel}</b>
             </div>
           </div>
           {/* Official certificate body (Stage 2) */}

@@ -599,6 +599,11 @@
 .dlp-retention-box b{font-size:17px;color:var(--ink)}
 .dlp-retention-box small{font-size:12px;color:var(--muted)}
 .dlp-retention-eligible{border-color:#6ee7b7;background:#ecfdf5}
+.dlp-readiness{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#fff}
+.dlp-readiness-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.dlp-readiness b{font-size:13px;color:var(--ink)}
+.dlp-readiness-pending{border-color:#fcd34d;background:#fffbeb}
+.dlp-readiness-ok{border-color:#6ee7b7;background:#ecfdf5}
 .completion-certificate-body{margin:0 0 16px;padding:18px 20px;border:2px solid var(--line);border-radius:12px;background:#fff;font-size:14.5px;line-height:1.85;color:var(--ink)}
 .completion-certificate-body p{margin:0 0 10px}
 .completion-certificate-body p:last-child{margin-bottom:0}
