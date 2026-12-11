@@ -1075,6 +1075,10 @@ const App = () => {
      single-line JSX block) can read it as a fallback when the prop is
      not passed inline. The prop is also passed directly where possible. */
   useEffect(()=>{document.body.dataset.executionMode=executionMode;},[executionMode]);
+  /* Stamp AOC Provisional Sum on <body> so CompletionSheet (rendered on a
+     giant single-line JSX block) can read it as the VO totals default
+     without editing that line. Explicit VO override still wins. */
+  useEffect(()=>{document.body.dataset.aocProvisionalSum=String(Number(data.aoc?.provisionalSum)||0);},[data.aoc?.provisionalSum]);
   useEffect(()=>{const h=(e:Event)=>{const t=e.target as HTMLElement;const btn=t.closest("button");if(btn&&/Print report|Print \/ PDF/.test(btn.textContent||"")){e.preventDefault();e.stopPropagation();printActiveReport();}};document.addEventListener("click",h,true);return ()=>document.removeEventListener("click",h,true);},[tab]);
   /* --- DWRI/DOR/DUDBC selector bridges (RateAnalysisPanel → workspace) --- */
   const handleSelectorChangeNorm=(rowId:string,normId:string)=>{const sheet=data.rows.building.some(r=>r.id===rowId)?1:2;patchRow(sheet,rowId,{normId});showNotice(language==="ne"?"नर्म्स परिवर्तन भयो":"Norm changed");};

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BadgeCheck, FileCheck2, FileSpreadsheet, TrendingDown, TrendingUp, Camera, GitBranch } from "lucide-react";
 import * as XLSX from "xlsx";
 import {
@@ -113,11 +113,14 @@ export default function CompletionSheet({
     onChangeCompletion({ voAbove25Rates: { ...(safeCompletion.voAbove25Rates || {}), [rowId]: rate } });
   const patchVariationRemark = (rowId: string, text: string) =>
     onChangeCompletion({ variationRemarks: { ...(safeCompletion.variationRemarks || {}), [rowId]: text } });
-  /* VO totals (अनुसूची ७.१): PS = VO override if set, else AOC Provisional Sum. */
+  /* VO totals (अनुसूची ७.१): PS = VO override if set, else AOC Provisional Sum
+     (prop first, then the <body data-aoc-provisional-sum> stamp from Index). */
   const voPsOverride = safeCompletion.voProvisionalSum;
+  const bodyPs = typeof document !== "undefined" ? Number(document.body?.dataset?.aocProvisionalSum) : NaN;
   const voProvisionalSum = Number.isFinite(Number(voPsOverride)) && voPsOverride !== undefined && voPsOverride !== null
     ? Number(voPsOverride)
-    : Number.isFinite(Number(provisionalSum)) ? Number(provisionalSum) : 0;
+    : Number.isFinite(Number(provisionalSum)) ? Number(provisionalSum)
+    : Number.isFinite(bodyPs) ? bodyPs : 0;
   const voSummary = computeVariationOrderSummary({ rows: voRows, provisionalSum: voProvisionalSum });
   /* Completion Report header dates — completion fields first, then latest IPC bill. */
   const lastBill = safeBills.length ? safeBills[safeBills.length - 1] : undefined;
@@ -130,7 +133,9 @@ export default function CompletionSheet({
   const pctVsRevisedEstimate = reportTotals.variationAmount !== 0
     ? ((reportTotals.actualAmount - reportTotals.variationAmount) / reportTotals.variationAmount) * 100 : 0;
   /* Toggleable sub-view inside Tab 8 (contract mode): VO | Report | Photos.
-     Screen-only — in print every section renders (see Suite.css). */
+     Screen-only filter — sections are always mounted (hidden on screen via
+     .tab8-screen-hidden) so @media print shows VO + Report + Photos together
+     regardless of the active sub-view. */
   const [subView, setSubView] = useState<"vo" | "report" | "photos">("vo");
   const showVo = isUserCommittee || subView === "vo";
   const showReport = isUserCommittee || subView === "report";
@@ -205,6 +210,9 @@ export default function CompletionSheet({
   const signed = (n: number) => `${n > 0 ? "+" : ""}${fmt(n)}`;
   const signedMoney = (n: number) => `${n > 0 ? "+" : ""}${money(n)}`;
   const [specItem, setSpecItem] = useState<SpecItemRef | null>(null);
+  /* Re-read the AOC Provisional Sum stamp once Index has mounted (first-load timing). */
+  const [, setPsTick] = useState(0);
+  useEffect(() => { setPsTick((t) => t + 1); }, []);
 
   return (
     <div className="suite-panel print-area" data-print-area="completion">
@@ -294,8 +302,8 @@ export default function CompletionSheet({
       )}
 
       {/* Official Variation Order (अनुसूची ७.१) — PPMO +25% rule (contract mode only) */}
-      {!isUserCommittee && showVo && (
-        <div className="report-section print-section">
+      {!isUserCommittee && (
+        <div className={`report-section print-section ${showVo ? "" : "tab8-screen-hidden"}`}>
           <div className="report-title">
             <div>
               <span className="report-letter print:hidden">
@@ -496,8 +504,8 @@ export default function CompletionSheet({
       )}
 
       {/* Official Work Completion Report (कार्य स्वीकार प्रतिवेदन) — contract mode only */}
-      {!isUserCommittee && showReport && (
-        <div className="report-section print-section">
+      {!isUserCommittee && (
+        <div className={`report-section print-section ${showReport ? "" : "tab8-screen-hidden"}`}>
           <div className="report-title">
             <div>
               <span className="report-letter print:hidden">
@@ -942,8 +950,8 @@ export default function CompletionSheet({
         )}
       </div>
       {/* Progress photos (from Tab 1) — printed with the certificate */}
-      {showPhotos && photos && (photos.pre || photos.mid || photos.final) && (
-        <div className="report-section print-section">
+      {photos && (photos.pre || photos.mid || photos.final) && (
+        <div className={`report-section print-section ${showPhotos ? "" : "tab8-screen-hidden"}`}>
           <div className="report-title">
             <div>
               <span className="report-letter print:hidden">

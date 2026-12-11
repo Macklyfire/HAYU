@@ -543,6 +543,7 @@
 .tab8-subview-btn:hover{border-color:var(--teal);color:var(--teal-dark)}
 .tab8-subview-btn.active{background:var(--teal);border-color:var(--teal);color:#fff}
 .tab8-export-btn{margin-left:auto}
+.tab8-screen-hidden{display:none!important}
 /* VO totals block */
 .vo-summary-card{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fbfdfc;max-width:640px;margin-left:auto}
 .vo-summary-line{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:6px 0;font-size:13px;color:var(--ink);border-bottom:1px dashed #e2e8f0}
@@ -578,6 +579,7 @@
   .vo-qty-print,.vo-rate-print,.vo-remarks-print{display:inline!important}
   /* Tab 8 sub-view toggle is screen-only — print always shows VO + Report + Photos */
   .tab8-subview-toggle{display:none!important}
+  .tab8-screen-hidden{display:block!important}
   .vo-ps-edit{display:none!important}
   .vo-ps-print{display:inline!important}
   .vo-summary-card{border:1px solid #000!important;background:#fff!important;break-inside:avoid!important}
