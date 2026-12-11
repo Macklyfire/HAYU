@@ -526,6 +526,16 @@ const normalizeCompletion = (v: unknown): CompletionSettings => {
     variationRates: numMap(o.variationRates),
     voAbove25Rates: numMap(o.voAbove25Rates),
     variationRemarks: strMap(o.variationRemarks),
+    /* Work Completion Report (कार्य स्वीकार प्रतिवेदन) header — additive. */
+    workOrderDate: asStr(o.workOrderDate),
+    scheduledCompletionDate: asStr(o.scheduledCompletionDate),
+    timeExtensionVoDate: asStr(o.timeExtensionVoDate),
+    actualCompletionDate: asStr(o.actualCompletionDate),
+    justificationVariation: asStr(o.justificationVariation),
+    voProvisionalSum:
+      o.voProvisionalSum !== undefined && o.voProvisionalSum !== null && Number.isFinite(Number(o.voProvisionalSum))
+        ? Number(o.voProvisionalSum)
+        : undefined,
   };
 };
 

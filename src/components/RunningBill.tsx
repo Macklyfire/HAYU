@@ -38,7 +38,7 @@ import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import PrintHeader from "@/components/PrintHeader";
 import { IpcSignatureBlock, WorkflowStamp } from "@/components/SignatureBlocks";
 import SpecDrawer, { SpecButton, type SpecItemRef } from "@/components/SpecDrawer";
-import type { StaffDirectory, WorkflowState } from "@/lib/auth";
+import { ROLE_META, type StaffDirectory, type WorkflowState } from "@/lib/auth";
 import type { CompletionSettings } from "@/lib/estimate";
 import type { LetterheadSettings } from "@/lib/letterhead";
 
@@ -164,16 +164,25 @@ export default function RunningBill({
   const headerWardLocation = bill?.wardLocation || printHeader?.location || "";
   const headerContractorName = bill?.contractorName || completion?.contractorName || printHeader?.completion?.contractorName || "";
 
-  /** Export the official Thekka Bill (16-column) + Summary of IPC sheets (.xlsx). */
+  /** Export the official Thekka Bill (16-column) + Summary of IPC sheets (.xlsx).
+      Contract mode only — reuses officialRows/officialSummary verbatim, so
+      every figure matches the on-screen Tab 7 table and summary block. */
   const exportOfficialExcel = () => {
     const wb = XLSX.utils.book_new();
-    const meta: (string | number)[][] = [
+    const letterheadRows: (string | number)[][] = [
+      ["Golanjor Rural Municipality"],
+      ["Office of the Municipal Executive"],
+      ["Gwaltar, Sindhuli"],
+      ["Bagmati Province, Nepal"],
       ["ठेक्का सम्बन्धी बिल (Thekka Bill / Interim Payment Certificate)"],
+      [],
+    ];
+    const meta: (string | number)[][] = [
       ["Project Name", headerProjectName],
       ["Ward / Location", headerWardLocation],
       ["Contractor Name", headerContractorName],
       ["Contract ID", bill?.contractId || completion?.agreementNo || printHeader?.completion?.agreementNo || ""],
-      ["Bill Sequence", billSequenceValue],
+      ["Bill No. / Sequence", billSequenceValue],
       ["Work Order Date (BS)", bill?.workOrderDate || completion?.workOrderNo || printHeader?.completion?.workOrderNo || ""],
       ["Scheduled Completion Date (BS)", bill?.scheduledCompletionDate || ""],
       ["Time Extension / Variation Date (BS)", bill?.timeExtensionDate || completion?.variationOrderDate || printHeader?.completion?.variationOrderDate || ""],
@@ -181,8 +190,16 @@ export default function RunningBill({
       ["Completion of Work % Upto This IPC", `${fmt(officialSummary.completionPct)}%`],
       [],
     ];
-    const header1 = ["SN", "Description of Work", "Unit", "As per BoQ", "", "", "As per Variation (if any)", "", "", "Upto Date Work Done", "", "Previous Bill", "", "This Bill (Current IPC)", "", "Remaining Qty", "Remarks"];
+    const header1 = ["SN (क्र.सं.)", "Description of Work (कामको विवरण)", "Unit (एकाइ)", "As per BoQ (परिमाण सूची बमोजिम)", "", "", "As per Variation (भेरिएसन भएकोमा)", "", "", "Upto Date Work Done (हालसम्म अद्यावधिक काम)", "", "Previous Bill (अघिल्लो बिलमा चढेको)", "", "This Bill (Current IPC) (हाल भएको काम)", "", "Remaining Qty", "Remarks"];
     const header2 = ["", "", "", "Qty", "Contract Rate", "Amount", "Qty", "Approved Rate", "Amount", "Qty", "Amount", "Qty", "Amount", "Qty", "Amount", "", ""];
+    const partARow: (string | number)[][] = [
+      ["", "Part A: Provisional Sum", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""],
+      ["", "Provisional Sum (This Bill)", "LS", "", "", "", "", "", "", "", "", "", "", "", officialSummary.partA, "", ""],
+      ["", "Sub-Total (A): Provisional Sum", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.partA, "", ""],
+    ];
+    const partBHeader: (string | number)[][] = [
+      ["", "Part B: Civil Works", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""],
+    ];
     const dataRows: (string | number)[][] = officialRows.map((r) => [
       r.sn,
       r.item.desc,
@@ -202,32 +219,68 @@ export default function RunningBill({
       r.remainingQty,
       r.remarks,
     ]);
-    const partARow: (string | number)[][] = [
-      ["", "Part A: Provisional Sum (This Bill)", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.partA, "", ""],
-    ];
     const partBRow: (string | number)[][] = [
-      ["", "Part B: Civil Works — Sub-Total (This Bill)", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.partB, "", ""],
+      ["", "Sub-Total (B): Civil Works", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.partB, "", ""],
     ];
-    const billSheet = XLSX.utils.aoa_to_sheet([...meta, header1, header2, ...dataRows, ...partARow, ...partBRow]);
+    const deductions: (string | number)[][] = [
+      [],
+      ["SUMMARY & DEDUCTIONS"],
+      ["Part A: Provisional Sum (This Bill)", "", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.partA, "", ""],
+      ["Part B: Civil Work Sub-Total (This Bill)", "", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.partB, "", ""],
+      ["VAT @ 13% on Civil Work (B)", "", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.vat, "", ""],
+      ["Total Civil Work with VAT (B + VAT)", "", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.civilWithVat, "", ""],
+      ["Grand Total with PS (A + B + VAT)", "", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.grandTotal, "", ""],
+      ["Less: TDS @ 1.5% (on Civil Work Sub-Total B)", "", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.tds, "", ""],
+      ["Less: VAT Deduction @ 30% of VAT Amount (FCGO)", "", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.vatDeduction, "", ""],
+      ["Less: Retention Money @ 5% of Civil Work Sub-Total B", "", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.retention, "", ""],
+      ["Less: Mobilization Advance Deduction", "", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.mobAdvance, "", ""],
+      ["Less: Material / Equipment Advance & Other Deductions", "", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.otherDeductions, "", ""],
+      ["Net Payable Amount", "", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.netPayable, "", ""],
+      ["Amount in words (Net Payable)", amountWords(officialSummary.netPayable)],
+      [],
+    ];
+    const sigPerson = (role: "subeng" | "engineer" | "cao") => {
+      const ev = role === "subeng" ? workflow?.submittedBy : role === "engineer" ? workflow?.checkedBy : workflow?.approvedBy;
+      const dir = staffDirectory?.[role];
+      const name = (typeof ev?.name === "string" ? ev.name.trim() : "") || (typeof dir?.name === "string" ? dir.name.trim() : "") || ROLE_META[role].defaultProfile.name;
+      const designation = (typeof ev?.designation === "string" ? ev.designation.trim() : "") || (typeof dir?.designation === "string" ? dir.designation.trim() : "") || ROLE_META[role].defaultProfile.designation;
+      const date = typeof ev?.date === "string" ? ev.date.trim() : "";
+      return { name, designation, date };
+    };
+    const prepared = sigPerson("subeng");
+    const checked = sigPerson("engineer");
+    const approved = sigPerson("cao");
+    const signatureRows: (string | number)[][] = [
+      ["Contractor", "", "", "", "Prepared by", "", "", "", "Checked by", "", "", "", "Approved by", "", "", "", ""],
+      ["Contractor Signature & Stamp", "", "", "", prepared.name, "", "", "", checked.name, "", "", "", approved.name, "", "", "", ""],
+      ["", "", "", "", prepared.designation, "", "", "", checked.designation, "", "", "", approved.designation, "", "", "", ""],
+      ["", "", "", "", prepared.date ? `Date: ${prepared.date}` : "", "", "", "", checked.date ? `Date: ${checked.date}` : "", "", "", "", approved.date ? `Date: ${approved.date}` : "", "", "", "", ""],
+    ];
+    const billSheet = XLSX.utils.aoa_to_sheet([...letterheadRows, ...meta, header1, header2, ...partARow, ...partBHeader, ...dataRows, ...partBRow, ...deductions, ...signatureRows]);
     billSheet["!cols"] = [
       { wch: 6 }, { wch: 52 }, { wch: 10 }, { wch: 12 }, { wch: 14 }, { wch: 16 },
       { wch: 12 }, { wch: 14 }, { wch: 16 }, { wch: 14 }, { wch: 16 }, { wch: 12 },
       { wch: 16 }, { wch: 12 }, { wch: 16 }, { wch: 14 }, { wch: 24 },
     ];
-    XLSX.utils.book_append_sheet(wb, billSheet, "Thekka Bill (16-Col)");
+    billSheet["!merges"] = [
+      { s: { r: 0, c: 0 }, e: { r: 0, c: 16 } },
+      { s: { r: 1, c: 0 }, e: { r: 1, c: 16 } },
+      { s: { r: 2, c: 0 }, e: { r: 2, c: 16 } },
+      { s: { r: 3, c: 0 }, e: { r: 3, c: 16 } },
+      { s: { r: 4, c: 0 }, e: { r: 4, c: 16 } },
+    ];
+    XLSX.utils.book_append_sheet(wb, billSheet, "Thekka Bill");
     const sumRows: (string | number)[][] = [
       ["SUMMARY OF IPC"],
-      ["Part A: Provisional Sum (This Bill)", officialSummary.partA],
-      ["Part B: Civil Work Sub-Total (This Bill)", officialSummary.partB],
-      ["VAT @ 13% on Civil Work (B)", officialSummary.vat],
-      ["Total Civil Work with VAT (B + VAT)", officialSummary.civilWithVat],
-      ["Grand Total with PS (A + B + VAT)", officialSummary.grandTotal],
+      ["Part A: PS", officialSummary.partA],
+      ["Part B: Civil Work", officialSummary.partB],
+      ["VAT @ 13%", officialSummary.vat],
+      ["Total with VAT & PS", officialSummary.grandTotal],
       [],
-      ["Less: TDS @ 1.5% (on Civil Work Sub-Total B)", officialSummary.tds],
-      ["Less: VAT Deduction @ 30% of VAT Amount (FCGO)", officialSummary.vatDeduction],
-      ["Less: Retention Money @ 5% of Civil Work Sub-Total B", officialSummary.retention],
-      ["Less: Mobilization Advance Deduction", officialSummary.mobAdvance],
-      ["Less: Material / Equipment Advance & Other Deductions", officialSummary.otherDeductions],
+      ["TDS 1.5%", officialSummary.tds],
+      ["30% VAT Deduction", officialSummary.vatDeduction],
+      ["Retention 5%", officialSummary.retention],
+      ["Mobilization/Other Deductions", officialSummary.mobAdvance + officialSummary.otherDeductions],
       ["Net Payable Amount", officialSummary.netPayable],
       [],
       ["Contingency @ 3% of Civil Work (separate budget line)", officialSummary.contingency3],
@@ -406,7 +459,7 @@ export default function RunningBill({
         </button>
           {!isUserCommittee && (
             <button className="btn btn-outline" onClick={exportOfficialExcel} title="Export the official 16-column Thekka Bill and Summary of IPC sheets (.xlsx)">
-              <FileSpreadsheet size={15} /> Export to Excel (.xlsx)
+              <FileSpreadsheet size={15} /> Export Thekka Bill (.xlsx)
             </button>
           )}
           <button className="btn btn-primary" onClick={onAddBill}>
@@ -909,14 +962,14 @@ export default function RunningBill({
                 <table className="report-table official-ipc-table">
                   <thead>
                     <tr>
-                      <th rowSpan={2}>SN</th>
-                      <th rowSpan={2}>Description of Work</th>
-                      <th rowSpan={2}>Unit</th>
-                      <th colSpan={3}>As per BoQ</th>
-                      <th colSpan={3}>As per Variation (if any)</th>
-                      <th colSpan={2}>Upto Date Work Done</th>
-                      <th colSpan={2}>Previous Bill</th>
-                      <th colSpan={2}>This Bill (Current IPC)</th>
+                      <th rowSpan={2}>SN<br />(क्र.सं.)</th>
+                      <th rowSpan={2}>Description of Work<br />(कामको विवरण)</th>
+                      <th rowSpan={2}>Unit<br />(एकाइ)</th>
+                      <th colSpan={3}>As per BoQ<br />(परिमाण सूची बमोजिम)</th>
+                      <th colSpan={3}>As per Variation<br />(भेरिएसन भएकोमा)</th>
+                      <th colSpan={2}>Upto Date Work Done<br />(हालसम्म अद्यावधिक काम)</th>
+                      <th colSpan={2}>Previous Bill<br />(अघिल्लो बिलमा चढेको)</th>
+                      <th colSpan={2}>This Bill (Current IPC)<br />(हाल भएको काम)</th>
                       <th rowSpan={2}>Remaining Qty</th>
                       <th rowSpan={2}>Remarks</th>
                     </tr>
@@ -956,6 +1009,25 @@ export default function RunningBill({
                       <td className="num">—</td>
                       <td className="num strong">{money(officialSummary.partA)}</td>
                       <td className="num">—</td>
+                      <td></td>
+                    </tr>
+                    <tr className="official-ipc-subtotal-row">
+                      <td></td>
+                      <td>Sub-Total (A): Provisional Sum</td>
+                      <td></td>
+                      <td className="num"></td>
+                      <td className="num"></td>
+                      <td className="num"></td>
+                      <td className="num"></td>
+                      <td className="num"></td>
+                      <td className="num"></td>
+                      <td className="num"></td>
+                      <td className="num"></td>
+                      <td className="num"></td>
+                      <td className="num"></td>
+                      <td className="num"></td>
+                      <td className="num strong">{money(officialSummary.partA)}</td>
+                      <td className="num"></td>
                       <td></td>
                     </tr>
                     <tr className="official-ipc-part-row">
@@ -1005,8 +1077,8 @@ export default function RunningBill({
                     )}
                   </tbody>
                   <tfoot>
-                    <tr>
-                      <td colSpan={14} className="num">Part B: Civil Work Sub-Total (This Bill)</td>
+                    <tr className="official-ipc-subtotal-row">
+                      <td colSpan={14} className="num">Sub-Total (B): Civil Works (This Bill)</td>
                       <td className="num strong">{money(officialSummary.partB)}</td>
                       <td colSpan={2}></td>
                     </tr>

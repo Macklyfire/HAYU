@@ -518,6 +518,7 @@
 .official-ipc-table td:nth-child(2){white-space:normal;min-width:260px}
 .official-ipc-part-row td{background:#eef4f2;font-weight:800;color:var(--teal-dark);text-transform:uppercase;letter-spacing:.04em}
 .official-ipc-ps-row td{background:#fbfdfc}
+.official-ipc-subtotal-row td{background:#f4faf8;font-weight:700}
 .official-ipc-remarks{width:150px}
 .official-ipc-remarks-print{display:none}
 .official-summary-card{margin-top:16px}
@@ -538,6 +539,8 @@
 .completion-report-table{min-width:1500px;font-size:11.5px}
 @media print{
   .official-ipc-table,.variation-order-table,.completion-report-table{min-width:0!important;font-size:9px!important}
+  .official-ipc-table{font-size:10px!important}
+  .official-ipc-subtotal-row td{background:#fff!important;color:#000!important}
   .official-ipc-table th,.official-ipc-table td,.variation-order-table th,.variation-order-table td,.completion-report-table th,.completion-report-table td{white-space:normal!important;color:#000!important;border:1px solid #000!important}
   .official-ipc-part-row td{background:#fff!important;color:#000!important}
   .official-ipc-remarks-print{display:inline!important}

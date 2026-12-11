@@ -799,6 +799,23 @@ export type CompletionSettings = {
   voAbove25Rates?: Record<string, number>;
   /** Per-item remarks for the Variation Order / Completion Report, keyed by BOQ row id. */
   variationRemarks?: Record<string, string>;
+  /* ---- Work Completion Report (कार्य स्वीकार प्रतिवेदन) header — additive ---- */
+  /** Work Order Date (BS, free text). Falls back to workOrderNo / latest IPC bill. */
+  workOrderDate?: string;
+  /** Scheduled Completion Date (BS, free text). */
+  scheduledCompletionDate?: string;
+  /** Time Extension / VO Date (BS, free text). Falls back to variationOrderDate. */
+  timeExtensionVoDate?: string;
+  /** Actual Completion Date (BS, free text). Falls back to completionDate. */
+  actualCompletionDate?: string;
+  /** Justification for Variation / Savings (घटी / बढीको पुस्ट्याइँ) — free text. */
+  justificationVariation?: string;
+  /**
+   * Provisional Sum (NRs.) used in the Variation Order totals block.
+   * When undefined the AOC Provisional Sum is used; editing the VO field
+   * stores an explicit override here (0 is respected).
+   */
+  voProvisionalSum?: number;
 };
 
 export const DEFAULT_COMPLETION: CompletionSettings = {
@@ -815,6 +832,11 @@ export const DEFAULT_COMPLETION: CompletionSettings = {
   variationRates: {},
   voAbove25Rates: {},
   variationRemarks: {},
+  workOrderDate: "",
+  scheduledCompletionDate: "",
+  timeExtensionVoDate: "",
+  actualCompletionDate: "",
+  justificationVariation: "",
 };
 
 /** Final Bill settings — retention release & defect liability period (DLP). */
@@ -1517,7 +1539,7 @@ export type OfficialIpcRow = {
   /** This Bill (Current IPC) = Upto Date − Previous. */
   thisQty: number;
   thisAmount: number;
-  /** Remaining Qty = BoQ Qty − Upto Date Qty. */
+  /** Remaining Qty = (Variation Qty || BoQ Qty) − Upto Date Qty. */
   remainingQty: number;
   remarks: string;
 };
@@ -1564,7 +1586,7 @@ export type OfficialIpcSummary = {
  * - Upto Date / Previous / This Bill quantities reuse the existing IPC
  *   engine (computeIpcItems) so measurement edits flow through unchanged.
  * - This Bill Qty = Upto Date Qty − Previous Qty (by construction).
- * - Remaining Qty = BoQ Qty − Upto Date Qty.
+ * - Remaining Qty = (Variation Qty || BoQ Qty) − Upto Date Qty.
  */
 export const computeOfficialIpcRows = (args: {
   items: IpcBoqItem[];
@@ -1597,7 +1619,8 @@ export const computeOfficialIpcRows = (args: {
       previousAmount: c.previousAmount,
       thisQty: c.currentQty,
       thisAmount: c.currentAmount,
-      remainingQty: c.remainingQty,
+      /* Remaining Qty = (Variation Qty || BoQ Qty) − Upto Date Qty (official IPC). */
+      remainingQty: (variationQty || c.agreementQty) - c.upToDateQty,
       remarks: bill?.remarks?.[rowId] ?? "",
     };
   });
@@ -1755,6 +1778,8 @@ export type CompletionReportRow = {
   variationAmount: number;
   /** Actual Work Done (up-to-date billed qty at contract rate). */
   actualQty: number;
+  /** Actual rate (NRs.) — contract rate; Actual Amount = Actual Qty × Actual Rate. */
+  actualRate: number;
   actualAmount: number;
   /** Difference (Initial vs Actual) = Actual − Agreement. */
   diffInitialQty: number;
@@ -1802,6 +1827,7 @@ export const computeCompletionReportRows = (args: {
       variationRate,
       variationAmount,
       actualQty: e.executedQty,
+      actualRate: rate,
       actualAmount: e.executedAmount,
       diffInitialQty,
       diffInitialAmount: e.executedAmount - e.agreementAmount,
@@ -1811,6 +1837,63 @@ export const computeCompletionReportRows = (args: {
       pctVsVariation: variationQty !== 0 ? (diffVariationQty / variationQty) * 100 : 0,
     };
   });
+};
+
+/** Variation Order totals block (अनुसूची ७.१) — PPMO +25% split amounts. */
+export type VariationOrderSummary = {
+  /** Σ Initial BoQ Qty × Initial Contract Rate (NRs.). */
+  initialContractAmount: number;
+  /** Σ Contract Amount After Variation (NRs.). */
+  variationContractAmount: number;
+  /** Change in Amount = After Variation − Initial (NRs.). */
+  changeInAmount: number;
+  /** % of Change Against Contract Amount (NRs. basis). */
+  pctChangeAgainstContract: number;
+  /** Sub-Total Civil Works after variation (NRs.). */
+  subTotalCivilWorks: number;
+  /** 13% VAT on Sub-Total Civil Works (NRs.). */
+  vat13: number;
+  /** Provisional Sum (NRs.) — VO override or AOC value. */
+  provisionalSum: number;
+  /** Grand Total Including PS & VAT (NRs.). */
+  grandTotalIncludingPsVat: number;
+};
+
+/**
+ * Totals for the Variation Order (अनुसूची ७.१) footer:
+ * Contract Amount After Variation = Σ[(Qty upto +25% × R_contract) +
+ * (Qty above +25% × R_new)], then Sub-Total Civil Works, 13% VAT,
+ * Provisional Sum and Grand Total Including PS & VAT.
+ * `provisionalSum` arg: explicit VO override wins; otherwise the AOC
+ * Provisional Sum passed by the caller is used.
+ */
+export const computeVariationOrderSummary = (args: {
+  rows: VariationOrderRow[];
+  provisionalSum?: number;
+}): VariationOrderSummary => {
+  const a = args || ({} as typeof args);
+  const rows = Array.isArray(a.rows) ? a.rows : [];
+  const n = (v: unknown): number => {
+    const x = Number(v);
+    return Number.isFinite(x) ? x : 0;
+  };
+  const initialContractAmount = rows.reduce((s, r) => s + n(r?.initialQty) * n(r?.initialRate), 0);
+  const variationContractAmount = rows.reduce((s, r) => s + n(r?.variationAmount), 0);
+  const changeInAmount = variationContractAmount - initialContractAmount;
+  const psRaw = Number(a.provisionalSum);
+  const provisionalSum = Number.isFinite(psRaw) ? psRaw : 0;
+  const subTotalCivilWorks = variationContractAmount;
+  const vat13 = subTotalCivilWorks * 0.13;
+  return {
+    initialContractAmount,
+    variationContractAmount,
+    changeInAmount,
+    pctChangeAgainstContract: initialContractAmount !== 0 ? (changeInAmount / initialContractAmount) * 100 : 0,
+    subTotalCivilWorks,
+    vat13,
+    provisionalSum,
+    grandTotalIncludingPsVat: subTotalCivilWorks + vat13 + provisionalSum,
+  };
 };
 
 /** Quoted-rate map = departmental rates adjusted by a tender % (e.g. -12.5 or +5). */

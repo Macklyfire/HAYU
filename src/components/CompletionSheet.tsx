@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { BadgeCheck, FileCheck2, TrendingDown, TrendingUp, Camera, GitBranch } from "lucide-react";
+import { BadgeCheck, FileCheck2, FileSpreadsheet, TrendingDown, TrendingUp, Camera, GitBranch } from "lucide-react";
+import * as XLSX from "xlsx";
 import {
   type CompletionSettings,
   type FinalBillSettings,
@@ -10,6 +11,7 @@ import {
   computeExecutiveSummary,
   computeFinalBill,
   computeVariationOrderRows,
+  computeVariationOrderSummary,
   computeCompletionReportRows,
 } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
@@ -54,6 +56,11 @@ type Props = {
   };
   /** Progress photos from Tab 1 (Pre / Mid / Final) — shown on the certificate. */
   photos?: { pre: string; mid: string; final: string };
+  /**
+   * AOC Provisional Sum (NRs.) — used in the Variation Order totals block
+   * unless the VO has its own override (completion.voProvisionalSum).
+   */
+  provisionalSum?: number;
 };
 
 export default function CompletionSheet({
@@ -74,6 +81,7 @@ export default function CompletionSheet({
   workflow,
   signatures,
   photos,
+  provisionalSum,
 }: Props) {
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
