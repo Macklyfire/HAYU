@@ -247,7 +247,14 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
         </div>
         <div className="heading-actions print:hidden">
           {onOpenDorCalculator && (
-            <button type="button" className="btn btn-primary" onClick={onOpenDorCalculator}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                delete document.body.dataset.focusRateRow;
+                onOpenDorCalculator();
+              }}
+            >
               <Calculator size={15} /> {L("सडक विभाग मेसिनरी दररेट क्याल्कुलेटर", "DoR Plant & Machinery Calculator")}
             </button>
           )}
@@ -340,6 +347,19 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                   </div>
                 </div>
                 <div className="gov-rate-item-actions print:hidden">
+                  {onOpenDorCalculator && (
+                    <button
+                      type="button"
+                      className="btn btn-outline print:hidden"
+                      onClick={() => {
+                        document.body.dataset.focusRateRow = it.rowId;
+                        onOpenDorCalculator();
+                      }}
+                      title={L("यो आइटमका लागि DoR मेसिनरी दर गणना गर्नुहोस्", "Calculate DoR machinery rate for this item")}
+                    >
+                      <Calculator size={14} /> {L("DoR क्याल्कुलेटर", "DoR Calculator")}
+                    </button>
+                  )}
                   <SpecButton
                     isUC={ne}
                     onClick={() => setSpecItem({ desc: it.desc, unit: it.unit, ref: ref || undefined })}

@@ -127,7 +127,8 @@ export default function DorEquipmentCalculator({
   const [appliedSn, setAppliedSn] = useState<number | null>(null);
 
   const setInput = (key: keyof DistrictEquipmentInputs, value: string) => {
-    if (!canEdit) return;
+    /* Local what-if edits are allowed for every role; only SAVING the
+       shared defaults (and applying to Master Rates) is Engineer/Admin-only. */
     const n = Number(String(value).replace(/,/g, ""));
     setInputs((prev) => ({ ...prev, [key]: Number.isFinite(n) ? n : 0 }));
     setApplied(false);
@@ -466,22 +467,22 @@ export default function DorEquipmentCalculator({
             </div>
             <button
               type="button"
-              disabled={!canEdit}
-              title={!canEdit ? MASTER_LOCK_TOOLTIP : undefined}
               onClick={() => {
-                if (!canEdit) return;
                 setInputs(DEFAULT_DISTRICT_INPUTS);
                 setApplied(false);
                 setSaved(false);
               }}
-              className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"
             >
               <RotateCcw size={14} /> {L("पूर्वनिर्धारितमा फर्काउनुहोस्", "Reset defaults")}
             </button>
           </div>
-          {!canEdit && (
+          {!canEdit && onSaveInputs && (
             <p className="mb-3 flex items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
-              <Lock size={13} /> {MASTER_LOCK_TOOLTIP}
+              <Lock size={13} /> {L(
+                "तपाईं यो परियोजनाका लागि दरहरू परिवर्तन गरेर गणना गर्न सक्नुहुन्छ, तर साझा पूर्वनिर्धारित दरहरू Engineer (Admin) ले मात्र सुरक्षित गर्न सक्छन्।",
+                "You can adjust rates locally for this project, but only the Engineer (Admin) can save the shared defaults.",
+              )}
             </p>
           )}
 
@@ -504,12 +505,9 @@ export default function DorEquipmentCalculator({
                       inputMode="decimal"
                       value={inputs[f.key] === 0 ? "" : inputs[f.key]}
                       placeholder="0"
-                      readOnly={!canEdit}
-                      disabled={!canEdit}
-                      title={!canEdit ? MASTER_LOCK_TOOLTIP : undefined}
                       onFocus={(e) => e.currentTarget.select()}
                       onChange={(e) => setInput(f.key, e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-base font-bold tabular-nums text-slate-900 outline-none focus:border-teal-600 disabled:bg-slate-100 disabled:text-slate-500"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-base font-bold tabular-nums text-slate-900 outline-none focus:border-teal-600"
                     />
                     <span className="shrink-0 text-xs font-semibold text-slate-500">{ne ? f.unit.replace("NRs", "रु.") : f.unit}</span>
                   </span>
