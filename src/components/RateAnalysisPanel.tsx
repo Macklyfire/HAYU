@@ -71,7 +71,7 @@ type Props = {
   resourceCategory?: (key: string) => "material" | "labour" | "equipment";
   /** True only for engineer_admin — gates saving DoR district inputs. */
   isAdmin?: boolean;
-  /** Saved district inputs (master_settings.norms.dorEquipmentInputs). */
+  /** Saved district inputs (master_settings.rates.dor_equipment_inputs). */
   dorEquipmentInputs?: DistrictEquipmentInputs;
   /** Persist district inputs (engineer_admin only) without overwriting existing rates. */
   onSaveDorEquipmentInputs?: (inputs: DistrictEquipmentInputs) => void;
@@ -383,9 +383,15 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                     type="button"
                     className="btn btn-outline print:hidden"
                     onClick={() => {
-                      setSelectorRowId(it.rowId);
                       document.body.dataset.focusRateRow = it.rowId;
-                      window.dispatchEvent(new CustomEvent("rate-analysis-open-selector", { detail: { rowId: it.rowId } }));
+                      /* When the full norms library is passed inline, this
+                         panel's own selector opens; otherwise Index.tsx's
+                         injected selector opens via the event. Never both. */
+                      if (norms && norms.length > 0) {
+                        setSelectorRowId(it.rowId);
+                      } else {
+                        window.dispatchEvent(new CustomEvent("rate-analysis-open-selector", { detail: { rowId: it.rowId } }));
+                      }
                     }}
                     title={L("DWRI / DOR / DUDBC नर्म्स छान्नुहोस्", "Select a DWRI / DOR / DUDBC norm")}
                   >
