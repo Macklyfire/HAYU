@@ -50,10 +50,23 @@ const splitDescription = (desc: string) => {
 export default function NormsManager({ norms, rates, resourceLabel, resourceCategory, precision = DEFAULT_PRECISION, isAdmin = false, executionMode, onSave, onDuplicate, onReset }: Props) {
   /* Bilingual UI by executionMode: pure Nepali when user_committee,
      pure English when contract. Falls back to the <body> stamp set by
-     Index.tsx when the prop is not passed inline. Uses the existing
-     Vite `supabase` client from @/lib/supabase — never Next.js helpers. */
-  const mode: ExecutionMode =
-    executionMode ?? (document.body?.dataset.executionMode === "user_committee" ? "user_committee" : "contract");
+     Index.tsx when the prop is not passed inline (the usage sits on a
+     giant single-line JSX block). The stamp is observed so switching
+     the project mode re-renders this manager in the right language.
+     Uses the existing Vite `supabase` client from @/lib/supabase —
+     never Next.js helpers. */
+  const [bodyMode, setBodyMode] = useState<ExecutionMode>(() =>
+    document.body?.dataset.executionMode === "user_committee" ? "user_committee" : "contract",
+  );
+  useEffect(() => {
+    const sync = () =>
+      setBodyMode(document.body?.dataset.executionMode === "user_committee" ? "user_committee" : "contract");
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.body, { attributes: true, attributeFilter: ["data-execution-mode"] });
+    return () => observer.disconnect();
+  }, []);
+  const mode: ExecutionMode = executionMode ?? bodyMode;
   const ne = mode === "user_committee";
   const L = (neText: string, enText: string) => (ne ? neText : enText);
   const categoryOf = (key: string) =>

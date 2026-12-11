@@ -280,6 +280,10 @@ const asStr = (v: unknown): string => (typeof v === "string" ? v : v == null ? "
 const normalizeRatesMap = (v: unknown): Record<string, number> => {
   const out: Record<string, number> = {};
   Object.entries(asObj(v)).forEach(([k, val]) => {
+    // `dor_equipment_inputs` is a nested object (district DoR inputs), not a
+    // numeric rate — keep it out of the numeric rates map so it is never
+    // coerced to 0 or treated as a resource rate.
+    if (k === "dor_equipment_inputs") return;
     // Legacy key migration: pre-Golanjor saves used `hdpe_110mm`; the
     // canonical key is now `hdpe_110mm_rm` (DWSSM 17-2 (IV)).
     const key = k === "hdpe_110mm" ? "hdpe_110mm_rm" : k;
@@ -287,6 +291,20 @@ const normalizeRatesMap = (v: unknown): Record<string, number> => {
   });
   return out;
 };
+
+/**
+ * Read the district DoR equipment inputs from a raw `master_settings.rates`
+ * payload (`rates.dor_equipment_inputs`), falling back to the legacy
+ * `norms.dorEquipmentInputs` location. Non-destructive: existing numeric
+ * rates are never touched.
+ */
+export const dorEquipmentInputsFromRates = (
+  rates: unknown,
+  fallback?: unknown,
+): DistrictEquipmentInputs =>
+  normalizeDistrictEquipmentInputs(
+    asObj(rates).dor_equipment_inputs ?? fallback,
+  );
 
 /** Coerce a boolean map (vat_overrides): non-boolean values are dropped. */
 const normalizeBoolMap = (v: unknown): Record<string, boolean> => {
@@ -558,7 +576,7 @@ export const normalizeGlobalData = (v: unknown): GlobalData => {
       : 2,
     totalWards: normalizeTotalWards(o.totalWards),
     letterhead: normalizeLetterhead(o.letterhead),
-    dorEquipmentInputs: normalizeDistrictEquipmentInputs(o.dorEquipmentInputs),
+    dorEquipmentInputs: dorEquipmentInputsFromRates(o.rates, o.dorEquipmentInputs),
     projects: asArr<unknown>(o.projects)
       .filter((p) => isPlainObj(p))
       .map((p) => {
@@ -642,7 +660,7 @@ export const splitState = (s: State): { globalData: GlobalData; workspaceState: 
     precision: ([2, 3, 4] as Precision[]).includes(safe.precision) ? safe.precision : 2,
     totalWards: normalizeTotalWards(safe.totalWards),
     letterhead: normalizeLetterhead(safe.letterhead),
-    dorEquipmentInputs: normalizeDistrictEquipmentInputs(safe.dorEquipmentInputs),
+    dorEquipmentInputs: dorEquipmentInputsFromRates(safe.rates, safe.dorEquipmentInputs),
     projects: asArr<unknown>(safe.projects)
       .filter((p) => isPlainObj(p))
       .map((p) => {

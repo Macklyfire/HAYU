@@ -374,20 +374,23 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                   </div>
                 </div>
                 <div className="gov-rate-item-actions print:hidden">
-                  {norms && norms.length > 0 && (
-                    <button
-                      type="button"
-                      className="btn btn-outline print:hidden"
-                      onClick={() => {
-                        setSelectorRowId(it.rowId);
-                        document.body.dataset.focusRateRow = it.rowId;
-                        window.dispatchEvent(new CustomEvent("rate-analysis-open-selector", { detail: { rowId: it.rowId } }));
-                      }}
-                      title={L("DWRI / DOR / DUDBC नर्म्स छान्नुहोस्", "Select a DWRI / DOR / DUDBC norm")}
-                    >
-                      <BookOpen size={14} /> {L("नर्म्स छान्नुहोस्", "Select Norm")}
-                    </button>
-                  )}
+                  {/* Always shown: when `norms` is not passed inline (the
+                      main page renders this panel on a giant single-line
+                      JSX block), the click dispatches
+                      "rate-analysis-open-selector" and Index.tsx opens the
+                      injected selector with the full norms library. */}
+                  <button
+                    type="button"
+                    className="btn btn-outline print:hidden"
+                    onClick={() => {
+                      setSelectorRowId(it.rowId);
+                      document.body.dataset.focusRateRow = it.rowId;
+                      window.dispatchEvent(new CustomEvent("rate-analysis-open-selector", { detail: { rowId: it.rowId } }));
+                    }}
+                    title={L("DWRI / DOR / DUDBC नर्म्स छान्नुहोस्", "Select a DWRI / DOR / DUDBC norm")}
+                  >
+                    <BookOpen size={14} /> {L("नर्म्स छान्नुहोस्", "Select Norm")}
+                  </button>
                   {onOpenDorCalculator && (
                     <button
                       type="button"

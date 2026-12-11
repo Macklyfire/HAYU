@@ -22,6 +22,7 @@ import {
 import type { GlobalData, ProjectRecord, WorkspaceState } from "@/lib/projects";
 import {
   deriveStatus,
+  dorEquipmentInputsFromRates,
   normalizeGlobalData,
   normalizeProjectRecord,
   normalizeTotalWards,
@@ -66,7 +67,7 @@ export type CloudMasterSettings = {
   totalWards: number;
   /** Official print letterhead (norms.letterhead) — null when never set. */
   letterhead: LetterheadSettings | null;
-  /** DoR Plant & Machinery district input rates (norms.dorEquipmentInputs). */
+  /** DoR Plant & Machinery district input rates (rates.dor_equipment_inputs). */
   dorEquipmentInputs: DistrictEquipmentInputs;
   updatedAt: string | null;
   updatedBy: string | null;
