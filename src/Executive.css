@@ -126,6 +126,36 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
 .precision-option b{display:block;font-size:12px;color:#1e3445}
 .precision-option small{display:block;color:#73817c;font-size:11px;margin-top:2px}
 .settings-modal{max-height:90vh;overflow-y:auto}
+/* ===== Master Settings — near full-screen panel (layout only) =====
+   Scoped to the settings backdrop via :has() so no other modal changes.
+   Normal mode: 1200px / 88vh · Expanded (⛶ toggle in NormsManager): 1600px / 94vh.
+   Mobile: full-bleed 100dvh, no radius, no padding. */
+.modal-backdrop:has(>.settings-modal){display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(10,25,40,.6);backdrop-filter:blur(3px)}
+.modal-backdrop:has(>.settings-modal)>.settings-modal{width:100%;max-width:1200px;height:88vh;max-height:88vh;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;padding:0;border-radius:16px;background:#fff}
+.modal-backdrop:has(>.settings-modal)>.settings-modal .modal-head{flex-shrink:0;padding:18px 22px 12px;margin-bottom:0;border-bottom:1px solid #e5eaf0}
+.modal-backdrop:has(>.settings-modal)>.settings-modal .settings-tabs{flex-shrink:0}
+.modal-backdrop:has(>.settings-modal)>.settings-modal>.settings-section,.modal-backdrop:has(>.settings-modal)>.settings-modal>.modal-actions{flex-shrink:0}
+.modal-backdrop:has(>.settings-modal)>.settings-modal .norms-manager-section,.modal-backdrop:has(>.settings-modal)>.settings-modal .master-rates-section{margin-top:0}
+.modal-backdrop:has(>.settings-modal)>.settings-modal .norms-manager-section{flex:1 0 auto;min-height:0;display:flex;flex-direction:column;padding:0 22px 18px}
+.modal-backdrop:has(>.settings-modal)>.settings-modal .norms-manager-section>h4{flex-shrink:0;padding-top:14px}
+.modal-backdrop:has(>.settings-modal)>.settings-modal .norms-manager-section>.norms-manager{flex:1;min-height:0}
+.modal-backdrop:has(>.settings-modal)>.settings-modal .master-rates-section{flex:1 0 auto;min-height:0;padding:0 22px 18px}
+.modal-backdrop:has(>.settings-modal)>.settings-modal .master-rates-section>h4{padding-top:14px}
+.modal-backdrop:has(>.settings-modal)>.settings-modal .master-rates-section .table-wrap{max-height:none;overflow:visible}
+.modal-backdrop:has(>.settings-modal)>.settings-modal .master-rate-table{min-width:860px}
+.modal-backdrop:has(>.settings-modal)>.settings-modal .master-rate-table thead th{position:sticky;top:0;z-index:2;background:#0f2a44;color:#fff}
+.modal-backdrop:has(>.settings-modal)>.settings-modal .master-rate-table tbody td{padding:12px 16px;font-size:14px}
+.modal-backdrop:has(>.settings-modal)>.settings-modal .master-rate-table tbody tr:nth-child(even){background:#f8fafc}
+.modal-backdrop:has(>.settings-modal)>.settings-modal .master-rate-table tbody tr:hover{background:#eef6f3}
+.modal-backdrop:has(>.settings-modal)>.settings-modal .master-rate-table .rate-inline-wrap input{height:40px;font-size:15px}
+.modal-backdrop:has(>.settings-modal)>.settings-modal .norms-layout.is-expanded{--norms-panel-max:1600px}
+.modal-backdrop:has(>.settings-modal)>.settings-modal:has(.norms-layout.is-expanded){max-width:1600px;height:94vh;max-height:94vh}
+@media(max-width:767px){
+ .modal-backdrop:has(>.settings-modal){padding:0;align-items:stretch}
+ .modal-backdrop:has(>.settings-modal)>.settings-modal{max-width:none;height:100dvh;max-height:100dvh;border-radius:0}
+ .modal-backdrop:has(>.settings-modal)>.settings-modal .norms-manager-section{padding:0 12px 12px}
+ .modal-backdrop:has(>.settings-modal)>.settings-modal .master-rates-section{padding:0 12px 12px}
+}
 /* ===== Official Letterhead Builder (Settings) ===== */
 .letterhead-settings{border:1px solid #dbe4e0;border-radius:12px;padding:16px;background:#fbfdfc}
 .letterhead-toggle{display:flex;align-items:center;gap:12px;cursor:pointer;margin:12px 0 16px}
