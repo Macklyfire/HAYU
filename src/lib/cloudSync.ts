@@ -30,6 +30,10 @@ import {
 } from "@/lib/projects";
 import { safeNumber } from "@/lib/format";
 import { normalizeLetterhead, type LetterheadSettings } from "@/lib/letterhead";
+import {
+  normalizeDistrictEquipmentInputs,
+  type DistrictEquipmentInputs,
+} from "@/data/dorEquipment";
 
 export { isSupabaseConfigured };
 
@@ -62,6 +66,8 @@ export type CloudMasterSettings = {
   totalWards: number;
   /** Official print letterhead (norms.letterhead) — null when never set. */
   letterhead: LetterheadSettings | null;
+  /** DoR Plant & Machinery district input rates (norms.dorEquipmentInputs). */
+  dorEquipmentInputs: DistrictEquipmentInputs;
   updatedAt: string | null;
   updatedBy: string | null;
 };
@@ -303,6 +309,7 @@ const rowToMasterSettings = (row: Record<string, unknown>): CloudMasterSettings 
     precision: normsPayload.precision,
     totalWards: normsPayload.totalWards,
     letterhead: normsPayload.letterhead,
+    dorEquipmentInputs: normsPayload.dorEquipmentInputs,
   });
   return {
     rates: sanitized.rates,
@@ -316,10 +323,12 @@ const rowToMasterSettings = (row: Record<string, unknown>): CloudMasterSettings 
       precision: sanitized.precision,
       totalWards: sanitized.totalWards,
       letterhead: sanitized.letterhead,
+      dorEquipmentInputs: sanitized.dorEquipmentInputs,
     },
     vatOverrides: sanitized.vatOverrides,
     totalWards: sanitized.totalWards,
     letterhead: sanitized.letterhead,
+    dorEquipmentInputs: sanitized.dorEquipmentInputs,
     updatedAt: typeof row.updated_at === "string" ? row.updated_at : null,
     updatedBy: typeof row.updated_by === "string" ? row.updated_by : null,
   };
@@ -367,6 +376,7 @@ export const pushMasterSettings = async (
           precision: globalData.precision,
           totalWards: normalizeTotalWards(globalData.totalWards),
           letterhead: normalizeLetterhead(globalData.letterhead),
+          dorEquipmentInputs: normalizeDistrictEquipmentInputs(globalData.dorEquipmentInputs),
         },
         vat_overrides: globalData.vatOverrides,
         updated_by: userId,

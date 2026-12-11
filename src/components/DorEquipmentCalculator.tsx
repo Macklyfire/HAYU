@@ -15,6 +15,9 @@ import {
   ArrowLeft,
   Check,
   Building2,
+  Plus,
+  Save,
+  Lock,
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import {
@@ -22,10 +25,13 @@ import {
   DOR_NORM_TO_RESOURCE_KEY,
   DEFAULT_DISTRICT_INPUTS,
   calculateDorEquipmentHourlyRate,
+  normalizeDistrictEquipmentInputs,
   type DistrictEquipmentInputs,
   type DorEquipmentNorm,
 } from "@/data/dorEquipment";
-import { formatNum } from "@/lib/format";
+import { formatNum, type Precision } from "@/lib/format";
+import type { Language } from "@/lib/translations";
+import { MASTER_LOCK_TOOLTIP } from "@/lib/auth";
 
 const INPUT_FIELDS: Array<{
   key: keyof DistrictEquipmentInputs;
@@ -77,26 +83,61 @@ const INPUT_FIELDS: Array<{
   },
 ];
 
-const fmt = (n: number) => formatNum(n, 2);
-const fmtQty = (n: number) => (n === 0 ? "—" : formatNum(n, 2));
-
 interface Props {
   /** When provided, shows "Apply to Master Rates" and calls this with key → hourly rate. */
   onApplyToMasterRates?: (rates: Record<string, number>) => void;
   /** When provided, shows a back button (e.g. back to the estimator). */
   onBack?: () => void;
+  /** Interface language — pure English in contract mode, pure Nepali in user-committee mode. */
+  language?: Language;
+  /** Saved district defaults (master_settings). Seeds the input bar. */
+  savedInputs?: DistrictEquipmentInputs;
+  /** Engineer (Admin) only: persist the district inputs as the shared defaults. */
+  onSaveInputs?: (inputs: DistrictEquipmentInputs) => void;
+  /** True only for engineer_admin — gates saving defaults and applying to Master Rates. */
+  canEdit?: boolean;
+  /** Per-row action: append this equipment (with its calculated hourly rate) to the current Rate Analysis item. */
+  onApplyToRateAnalysis?: (norm: DorEquipmentNorm, totalHourlyRate: number) => void;
+  /** Display precision for money/quantity formatting. */
+  precision?: Precision;
 }
 
-export default function DorEquipmentCalculator({ onApplyToMasterRates, onBack }: Props) {
-  const [inputs, setInputs] = useState<DistrictEquipmentInputs>(DEFAULT_DISTRICT_INPUTS);
+export default function DorEquipmentCalculator({
+  onApplyToMasterRates,
+  onBack,
+  language = "en",
+  savedInputs,
+  onSaveInputs,
+  canEdit = false,
+  onApplyToRateAnalysis,
+  precision = 2,
+}: Props) {
+  const ne = language === "ne";
+  const L = (neText: string, enText: string) => (ne ? neText : enText);
+  const fmt = (n: number) => formatNum(n, precision);
+  const fmtQty = (n: number) => (n === 0 ? "—" : formatNum(n, precision));
+
+  const [inputs, setInputs] = useState<DistrictEquipmentInputs>(() =>
+    normalizeDistrictEquipmentInputs(savedInputs ?? DEFAULT_DISTRICT_INPUTS),
+  );
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState<number | null>(20); // Excavator open by default
   const [applied, setApplied] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [appliedSn, setAppliedSn] = useState<number | null>(null);
 
   const setInput = (key: keyof DistrictEquipmentInputs, value: string) => {
+    if (!canEdit) return;
     const n = Number(String(value).replace(/,/g, ""));
     setInputs((prev) => ({ ...prev, [key]: Number.isFinite(n) ? n : 0 }));
     setApplied(false);
+    setSaved(false);
+  };
+
+  const saveInputs = () => {
+    if (!canEdit || !onSaveInputs) return;
+    onSaveInputs(normalizeDistrictEquipmentInputs(inputs));
+    setSaved(true);
   };
 
   const crewHourlyRate = (30 * inputs.skilledCrewDailyRate) / (8 * 26);
@@ -115,7 +156,7 @@ export default function DorEquipmentCalculator({ onApplyToMasterRates, onBack }:
   }, [search, inputs]);
 
   const applyToMaster = () => {
-    if (!onApplyToMasterRates) return;
+    if (!onApplyToMasterRates || !canEdit) return;
     const rates: Record<string, number> = {};
     DOR_EQUIPMENT_NORMS.forEach((norm) => {
       const key = DOR_NORM_TO_RESOURCE_KEY[norm.sn];
@@ -123,6 +164,13 @@ export default function DorEquipmentCalculator({ onApplyToMasterRates, onBack }:
     });
     onApplyToMasterRates(rates);
     setApplied(true);
+  };
+
+  const applyRow = (norm: DorEquipmentNorm, totalHourlyRate: number) => {
+    if (!onApplyToRateAnalysis) return;
+    onApplyToRateAnalysis(norm, totalHourlyRate);
+    setAppliedSn(norm.sn);
+    window.setTimeout(() => setAppliedSn((cur) => (cur === norm.sn ? null : cur)), 2200);
   };
 
   const exportExcel = () => {
@@ -246,39 +294,53 @@ export default function DorEquipmentCalculator({ onApplyToMasterRates, onBack }:
       <div className="rounded-xl bg-teal-50/70 border border-teal-100 px-4 py-3">
         <div className="grid gap-x-8 md:grid-cols-2">
           <div>
-            {line("Ownership Cost", "Fixed DoR norm (NRs/Hr)", norm.ownershipCost)}
-            {line("Servicing Cost", "Fixed DoR norm (NRs/Hr)", norm.servicingCost)}
-            {line("Maintenance Cost", "Fixed DoR norm (NRs/Hr)", norm.maintenanceCost)}
+            {line(L("स्वामित्व लागत", "Ownership Cost"), L("स्थिर सडक विभाग नर्म (रु./घण्टा)", "Fixed DoR norm (NRs/Hr)"), norm.ownershipCost)}
+            {line(L("सर्भिसिङ लागत", "Servicing Cost"), L("स्थिर सडक विभाग नर्म (रु./घण्टा)", "Fixed DoR norm (NRs/Hr)"), norm.servicingCost)}
+            {line(L("मर्मत लागत", "Maintenance Cost"), L("स्थिर सडक विभाग नर्म (रु./घण्टा)", "Fixed DoR norm (NRs/Hr)"), norm.maintenanceCost)}
             {line(
-              "Fuel Cost",
-              `${fmtQty(norm.fuelLph)} L/hr × NRs. ${fmt(inputs.dieselRatePerLiter)}/L ÷ 1.13`,
+              L("इन्धन लागत", "Fuel Cost"),
+              `${fmtQty(norm.fuelLph)} ${L("लि./घण्टा", "L/hr")} × ${L("रु.", "NRs.")} ${fmt(inputs.dieselRatePerLiter)}/${L("लि.", "L")} ÷ 1.13`,
               c.fuelCost,
             )}
             {line(
-              "Heating Oil Cost",
-              `${fmtQty(norm.fuelOilHeatingLph)} L/hr × NRs. ${fmt(inputs.heatingOilRatePerLiter)}/L ÷ 1.13`,
+              L("हिटिङ तेल लागत", "Heating Oil Cost"),
+              `${fmtQty(norm.fuelOilHeatingLph)} ${L("लि./घण्टा", "L/hr")} × ${L("रु.", "NRs.")} ${fmt(inputs.heatingOilRatePerLiter)}/${L("लि.", "L")} ÷ 1.13`,
               c.heatingOilCost,
             )}
           </div>
           <div>
             {line(
-              "Electricity Cost",
-              `${fmtQty(norm.electricityUnits)} Units/hr × NRs. ${fmt(inputs.electricityRatePerUnit)}/Unit`,
+              L("विद्युत लागत", "Electricity Cost"),
+              `${fmtQty(norm.electricityUnits)} ${L("युनिट/घण्टा", "Units/hr")} × ${L("रु.", "NRs.")} ${fmt(inputs.electricityRatePerUnit)}/${L("युनिट", "Unit")}`,
               c.electricityCost,
             )}
             {line(
-              "Crew & Assistant Cost",
-              `${fmtQty(norm.crewSkilledHr)} hr × NRs. ${fmt(crewHourlyRate)}/hr + ${fmtQty(norm.assistantHelperHr)} hr × NRs. ${fmt(assistantHourlyRate)}/hr`,
+              L("क्रु तथा सहायक लागत", "Crew & Assistant Cost"),
+              `${fmtQty(norm.crewSkilledHr)} ${L("घण्टा", "hr")} × ${L("रु.", "NRs.")} ${fmt(crewHourlyRate)}/${L("घण्टा", "hr")} + ${fmtQty(norm.assistantHelperHr)} ${L("घण्टा", "hr")} × ${L("रु.", "NRs.")} ${fmt(assistantHourlyRate)}/${L("घण्टा", "hr")}`,
               c.crewAssistantCost,
             )}
             {line(
-              "Operational Cost",
-              "Servicing + Maintenance + Crew/Assistant + Fuel + Heating Oil + Electricity",
+              L("सञ्चालन लागत", "Operational Cost"),
+              L("सर्भिसिङ + मर्मत + क्रु/सहायक + इन्धन + हिटिङ तेल + विद्युत", "Servicing + Maintenance + Crew/Assistant + Fuel + Heating Oil + Electricity"),
               c.operationalCost,
             )}
-            {line("TOTAL HOURLY RATE", "Ownership + Operational Cost (NRs/Hr)", c.totalHourlyRate, true)}
+            {line(L("कुल घण्टा दर", "TOTAL HOURLY RATE"), L("स्वामित्व + सञ्चालन लागत (रु./घण्टा)", "Ownership + Operational Cost (NRs/Hr)"), c.totalHourlyRate, true)}
           </div>
         </div>
+        {onApplyToRateAnalysis && (
+          <button
+            type="button"
+            onClick={() => applyRow(norm, c.totalHourlyRate)}
+            className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold ${
+              appliedSn === norm.sn ? "bg-emerald-500 text-white" : "bg-teal-800 text-white hover:bg-teal-700"
+            }`}
+          >
+            {appliedSn === norm.sn ? <Check size={15} /> : <Plus size={15} />}
+            {appliedSn === norm.sn
+              ? L("दर विश्लेषणमा थपियो ✓", "Added to Rate Analysis ✓")
+              : L("दर विश्लेषणमा थप्नुहोस्", "Apply to Rate Analysis")}
+          </button>
+        )}
       </div>
     );
   };
@@ -294,7 +356,7 @@ export default function DorEquipmentCalculator({ onApplyToMasterRates, onBack }:
               onClick={onBack}
               className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-sm font-semibold hover:bg-white/20"
             >
-              <ArrowLeft size={15} /> Estimator
+              <ArrowLeft size={15} /> {L("अनुमानक", "Estimator")}
             </button>
           )}
           <div className="flex items-center gap-3">
@@ -303,10 +365,10 @@ export default function DorEquipmentCalculator({ onApplyToMasterRates, onBack }:
             </span>
             <div>
               <h1 className="text-base font-extrabold leading-tight sm:text-lg">
-                DoR Equipment Hourly Rate Calculator
+                {L("सडक विभाग मेसिनरी दररेट क्याल्कुलेटर", "DoR Plant & Machinery Hourly Rate Calculator")}
               </h1>
               <p className="text-xs text-teal-100/90">
-                सडक विभाग प्लान्ट तथा मेसिनरी दर · 48 Official Norms · Page 2 Formula
+                {L("सडक विभाग प्लान्ट तथा मेसिनरी दर · ४८ आधिकारिक नर्म्स · पृष्ठ २ सूत्र", "Department of Roads Plant & Machinery Rates · 48 Official Norms · Page 2 Formula")}
               </p>
             </div>
           </div>
@@ -394,22 +456,34 @@ export default function DorEquipmentCalculator({ onApplyToMasterRates, onBack }:
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <div>
-              <h2 className="text-lg font-extrabold text-teal-950">District Rates (जिल्ला दर)</h2>
+              <h2 className="text-lg font-extrabold text-teal-950">{L("जिल्ला आधार दरहरू", "District Base Rates")}</h2>
               <p className="text-sm text-slate-500">
-                Enter the current district rates — every hourly rate below recalculates instantly.
+                {L(
+                  "हालको जिल्ला दरहरू प्रविष्ट गर्नुहोस् — तलका सबै घण्टा दरहरू तुरुन्तै पुनः गणना हुन्छन्।",
+                  "Enter the current district rates — every hourly rate below recalculates instantly.",
+                )}
               </p>
             </div>
             <button
               type="button"
+              disabled={!canEdit}
+              title={!canEdit ? MASTER_LOCK_TOOLTIP : undefined}
               onClick={() => {
+                if (!canEdit) return;
                 setInputs(DEFAULT_DISTRICT_INPUTS);
                 setApplied(false);
+                setSaved(false);
               }}
-              className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+              className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <RotateCcw size={14} /> Reset defaults
+              <RotateCcw size={14} /> {L("पूर्वनिर्धारितमा फर्काउनुहोस्", "Reset defaults")}
             </button>
           </div>
+          {!canEdit && (
+            <p className="mb-3 flex items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+              <Lock size={13} /> {MASTER_LOCK_TOOLTIP}
+            </p>
+          )}
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {INPUT_FIELDS.map((f) => {
@@ -420,9 +494,8 @@ export default function DorEquipmentCalculator({ onApplyToMasterRates, onBack }:
                   className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 focus-within:border-teal-600 focus-within:ring-2 focus-within:ring-teal-600/20"
                 >
                   <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-teal-800">
-                    <Icon size={14} /> {f.labelEn}
+                    <Icon size={14} /> {ne ? f.labelNe : f.labelEn}
                   </span>
-                  <span className="block text-[11px] text-slate-500">{f.labelNe}</span>
                   <span className="mt-2 flex items-center gap-1">
                     <input
                       type="number"
@@ -431,11 +504,14 @@ export default function DorEquipmentCalculator({ onApplyToMasterRates, onBack }:
                       inputMode="decimal"
                       value={inputs[f.key] === 0 ? "" : inputs[f.key]}
                       placeholder="0"
+                      readOnly={!canEdit}
+                      disabled={!canEdit}
+                      title={!canEdit ? MASTER_LOCK_TOOLTIP : undefined}
                       onFocus={(e) => e.currentTarget.select()}
                       onChange={(e) => setInput(f.key, e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-base font-bold tabular-nums text-slate-900 outline-none focus:border-teal-600"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-base font-bold tabular-nums text-slate-900 outline-none focus:border-teal-600 disabled:bg-slate-100 disabled:text-slate-500"
                     />
-                    <span className="shrink-0 text-xs font-semibold text-slate-500">{f.unit}</span>
+                    <span className="shrink-0 text-xs font-semibold text-slate-500">{ne ? f.unit.replace("NRs", "रु.") : f.unit}</span>
                   </span>
                   <span className="mt-1.5 block text-[11px] leading-snug text-slate-400">{f.hint}</span>
                 </label>
@@ -445,32 +521,54 @@ export default function DorEquipmentCalculator({ onApplyToMasterRates, onBack }:
 
           <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl bg-teal-900 px-4 py-3 text-sm text-teal-50">
             <span>
-              Crew hourly rate:{" "}
-              <b className="tabular-nums text-amber-300">NRs. {fmt(crewHourlyRate)}/hr</b>{" "}
+              {L("क्रु घण्टा दर:", "Crew hourly rate:")}{" "}
+              <b className="tabular-nums text-amber-300">{L("रु.", "NRs.")} {fmt(crewHourlyRate)}/{L("घण्टा", "hr")}</b>{" "}
               <span className="text-teal-200">(30 × {fmt(inputs.skilledCrewDailyRate)}) / (8 × 26)</span>
             </span>
             <span>
-              Assistant hourly rate:{" "}
-              <b className="tabular-nums text-amber-300">NRs. {fmt(assistantHourlyRate)}/hr</b>{" "}
+              {L("सहायक घण्टा दर:", "Assistant hourly rate:")}{" "}
+              <b className="tabular-nums text-amber-300">{L("रु.", "NRs.")} {fmt(assistantHourlyRate)}/{L("घण्टा", "hr")}</b>{" "}
               <span className="text-teal-200">(30 × {fmt(inputs.unskilledAssistantDailyRate)}) / (8 × 26)</span>
             </span>
+            {onSaveInputs && (
+              <button
+                type="button"
+                onClick={saveInputs}
+                disabled={!canEdit}
+                title={!canEdit ? MASTER_LOCK_TOOLTIP : undefined}
+                className={`ml-auto inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50 ${
+                  saved ? "bg-emerald-400 text-emerald-950" : "bg-white/15 text-white hover:bg-white/25"
+                }`}
+              >
+                {saved ? <Check size={15} /> : <Save size={15} />}
+                {saved
+                  ? L("पूर्वनिर्धारित सुरक्षित भयो ✓", "Defaults saved ✓")
+                  : L("पूर्वनिर्धारित सुरक्षित गर्नुहोस्", "Save as Defaults")}
+              </button>
+            )}
             {onApplyToMasterRates && (
               <button
                 type="button"
                 onClick={applyToMaster}
-                className={`ml-auto inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold ${
+                disabled={!canEdit}
+                title={!canEdit ? MASTER_LOCK_TOOLTIP : undefined}
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50 ${
                   applied ? "bg-emerald-400 text-emerald-950" : "bg-amber-400 text-teal-950 hover:bg-amber-300"
                 }`}
               >
                 {applied ? <Check size={15} /> : <Building2 size={15} />}
-                {applied ? "Applied to Master Rates ✓" : "Apply to Master Rates"}
+                {applied
+                  ? L("मुख्य दररेटमा लागू भयो ✓", "Applied to Master Rates ✓")
+                  : L("मुख्य दररेटमा लागू गर्नुहोस्", "Apply to Master Rates")}
               </button>
             )}
           </div>
           {onApplyToMasterRates && (
             <p className="mt-2 text-xs text-slate-400">
-              Applies the calculated hourly rates for Excavator, Loader, Grader, Tipper, Tractor, Roller, Mixer,
-              Generator, Dozer, Screw Jack &amp; Heating Plate into the estimator's Master Rates.
+              {L(
+                "एक्स्काभेटर, लोडर, ग्रेडर, टिपर, ट्र्याक्टर, रोलर, मिक्सर, जेनेरेटर, डोजर, स्क्रु ज्याक र हिटिङ प्लेटका गणना गरिएका घण्टा दरहरू मुख्य दररेटमा लागू हुन्छन्।",
+                "Applies the calculated hourly rates for Excavator, Loader, Grader, Tipper, Tractor, Roller, Mixer, Generator, Dozer, Screw Jack & Heating Plate into the estimator's Master Rates.",
+              )}
             </p>
           )}
         </section>
@@ -482,21 +580,22 @@ export default function DorEquipmentCalculator({ onApplyToMasterRates, onBack }:
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search equipment — e.g. excavator, क्रेन, compaction…"
+              placeholder={L("मेसिन खोज्नुहोस् — जस्तै एक्स्काभेटर, क्रेन, कम्प्याक्सन…", "Search equipment — e.g. excavator, crane, compaction…")}
               className="w-full bg-transparent text-sm outline-none placeholder:text-slate-400"
             />
           </label>
           <span className="text-sm font-semibold text-slate-500">
-            Showing {rows.length} of {DOR_EQUIPMENT_NORMS.length} norms
+            {L("देखाइँदै", "Showing")} {rows.length} / {DOR_EQUIPMENT_NORMS.length} {L("नर्म्स", "norms")}
           </span>
         </div>
 
         {/* Formula note */}
         <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900">
-          <b>Official DoR formula (Page 2 Note):</b> Total Hourly Rate = Ownership + Servicing + Maintenance +
-          Crew/Assistant + Fuel + Heating Oil + Electricity, where Fuel &amp; Heating Oil costs divide the
-          VAT-inclusive site rate by 1.13, and crew/assistant hourly rates = (30 × daily rate) / (8 × 26).
-          Tap any row to see its full cost breakdown.
+          <b>{L("आधिकारिक सडक विभाग सूत्र (पृष्ठ २ टिप्पणी):", "Official DoR formula (Page 2 Note):")}</b>{" "}
+          {L(
+            "कुल घण्टा दर = स्वामित्व + सर्भिसिङ + मर्मत + क्रु/सहायक + इन्धन + हिटिङ तेल + विद्युत, जहाँ इन्धन र हिटिङ तेल लागतमा VAT सहितको साइट दरलाई १.१३ ले भाग गरिन्छ, र क्रु/सहायक घण्टा दर = (३० × दैनिक दर) / (८ × २६)। पूर्ण लागत विवरण हेर्न कुनै पनि पङ्क्ति थिच्नुहोस्।",
+            "Total Hourly Rate = Ownership + Servicing + Maintenance + Crew/Assistant + Fuel + Heating Oil + Electricity, where Fuel & Heating Oil costs divide the VAT-inclusive site rate by 1.13, and crew/assistant hourly rates = (30 × daily rate) / (8 × 26). Tap any row to see its full cost breakdown.",
+          )}
         </div>
 
         {/* Table */}
@@ -505,19 +604,20 @@ export default function DorEquipmentCalculator({ onApplyToMasterRates, onBack }:
             <table className="w-full min-w-[880px] text-sm">
               <thead>
                 <tr className="bg-teal-900 text-left text-xs uppercase tracking-wide text-teal-50">
-                  <th className="px-3 py-3 font-bold">S.N.</th>
-                  <th className="px-3 py-3 font-bold">Equipment</th>
-                  <th className="px-3 py-3 font-bold">Activity</th>
-                  <th className="px-3 py-3 text-right font-bold">Ownership</th>
-                  <th className="px-3 py-3 text-right font-bold">Servicing</th>
-                  <th className="px-3 py-3 text-right font-bold">Maintenance</th>
-                  <th className="px-3 py-3 text-right font-bold">Fuel</th>
-                  <th className="px-3 py-3 text-right font-bold">Heat Oil</th>
-                  <th className="px-3 py-3 text-right font-bold">Elec.</th>
-                  <th className="px-3 py-3 text-right font-bold">Crew/Asst</th>
-                  <th className="px-3 py-3 text-right font-bold">Operational</th>
-                  <th className="px-3 py-3 text-right font-bold text-amber-300">Total NRs/Hr</th>
-                  <th className="px-3 py-3" aria-label="Expand" />
+                  <th className="px-3 py-3 font-bold">{L("क्र.सं.", "S.N.")}</th>
+                  <th className="px-3 py-3 font-bold">{L("मेसिन", "Equipment")}</th>
+                  <th className="px-3 py-3 font-bold">{L("गतिविधि", "Activity")}</th>
+                  <th className="px-3 py-3 text-right font-bold">{L("स्वामित्व", "Ownership")}</th>
+                  <th className="px-3 py-3 text-right font-bold">{L("सर्भिसिङ", "Servicing")}</th>
+                  <th className="px-3 py-3 text-right font-bold">{L("मर्मत", "Maintenance")}</th>
+                  <th className="px-3 py-3 text-right font-bold">{L("इन्धन", "Fuel")}</th>
+                  <th className="px-3 py-3 text-right font-bold">{L("हिटिङ तेल", "Heat Oil")}</th>
+                  <th className="px-3 py-3 text-right font-bold">{L("विद्युत", "Elec.")}</th>
+                  <th className="px-3 py-3 text-right font-bold">{L("क्रु/सहायक", "Crew/Asst")}</th>
+                  <th className="px-3 py-3 text-right font-bold">{L("सञ्चालन", "Operational")}</th>
+                  <th className="px-3 py-3 text-right font-bold text-amber-300">{L("कुल रु./घण्टा", "Total NRs/Hr")}</th>
+                  {onApplyToRateAnalysis && <th className="px-3 py-3 font-bold">{L("कार्य", "Action")}</th>}
+                  <th className="px-3 py-3" aria-label={L("विस्तार", "Expand")} />
                 </tr>
               </thead>
               <tbody>
@@ -534,8 +634,8 @@ export default function DorEquipmentCalculator({ onApplyToMasterRates, onBack }:
                       >
                         <td className="px-3 py-2.5 font-semibold text-slate-500">{norm.sn}</td>
                         <td className="px-3 py-2.5">
-                          <span className="font-semibold text-slate-800">{norm.equipment}</span>
-                          <span className="block text-xs text-slate-500">{norm.equipmentNp}</span>
+                          <span className="font-semibold text-slate-800">{ne ? norm.equipmentNp : norm.equipment}</span>
+                          <span className="block text-xs text-slate-500">{ne ? norm.equipment : norm.equipmentNp}</span>
                         </td>
                         <td className="px-3 py-2.5 text-slate-600">{norm.activity}</td>
                         <td className="px-3 py-2.5 text-right tabular-nums">{fmt(norm.ownershipCost)}</td>
@@ -549,13 +649,30 @@ export default function DorEquipmentCalculator({ onApplyToMasterRates, onBack }:
                         <td className="px-3 py-2.5 text-right tabular-nums font-extrabold text-teal-800">
                           {fmt(calc.totalHourlyRate)}
                         </td>
+                        {onApplyToRateAnalysis && (
+                          <td className="px-3 py-2.5">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                applyRow(norm, calc.totalHourlyRate);
+                              }}
+                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${
+                                appliedSn === norm.sn ? "bg-emerald-500 text-white" : "bg-teal-800 text-white hover:bg-teal-700"
+                              }`}
+                            >
+                              {appliedSn === norm.sn ? <Check size={12} /> : <Plus size={12} />}
+                              {L("दर विश्लेषणमा थप्नुहोस्", "Apply to Rate Analysis")}
+                            </button>
+                          </td>
+                        )}
                         <td className="px-3 py-2.5 text-slate-400">
                           {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                         </td>
                       </tr>
                       {open && (
                         <tr key={`${norm.sn}-detail`} className="border-t border-teal-100 bg-teal-50/40">
-                          <td colSpan={13} className="px-4 py-3">
+                          <td colSpan={onApplyToRateAnalysis ? 14 : 13} className="px-4 py-3">
                             <Breakdown norm={norm} />
                           </td>
                         </tr>
@@ -565,8 +682,8 @@ export default function DorEquipmentCalculator({ onApplyToMasterRates, onBack }:
                 })}
                 {rows.length === 0 && (
                   <tr>
-                    <td colSpan={13} className="px-4 py-10 text-center text-slate-400">
-                      No equipment matches “{search}”.
+                    <td colSpan={onApplyToRateAnalysis ? 14 : 13} className="px-4 py-10 text-center text-slate-400">
+                      {L("खोजसँग मिल्ने मेसिन भेटिएन:", "No equipment matches")} “{search}”.
                     </td>
                   </tr>
                 )}
@@ -576,8 +693,10 @@ export default function DorEquipmentCalculator({ onApplyToMasterRates, onBack }:
         </section>
 
         <footer className="mt-6 pb-4 text-center text-xs text-slate-400">
-          Department of Roads (DoR), Nepal — Plant &amp; Machinery norms · Rates in NRs/Hr · Fuel &amp; heating oil
-          shown net of VAT (÷1.13)
+          {L(
+            "सडक विभाग (DoR), नेपाल — प्लान्ट तथा मेसिनरी नर्म्स · दरहरू रु./घण्टामा · इन्धन र हिटिङ तेल VAT बाहेक (÷१.१३)",
+            "Department of Roads (DoR), Nepal — Plant & Machinery norms · Rates in NRs/Hr · Fuel & heating oil shown net of VAT (÷1.13)",
+          )}
         </footer>
       </main>
     </div>

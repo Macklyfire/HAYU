@@ -31,6 +31,10 @@ import {
   normalizeLetterhead,
   type LetterheadSettings,
 } from "@/lib/letterhead";
+import {
+  normalizeDistrictEquipmentInputs,
+  type DistrictEquipmentInputs,
+} from "@/data/dorEquipment";
 
 export type { LetterheadSettings };
 
@@ -111,6 +115,8 @@ export type State = {
   detail?: ProjectDetail;
   /** Total number of wards (कुल वडा संख्या) — Admin-configurable, 1–35. Optional for legacy saves. */
   totalWards?: number;
+  /** DoR Plant & Machinery district input rates (diesel, heating oil, electricity, crew daily rates). Optional for legacy saves. */
+  dorEquipmentInputs?: DistrictEquipmentInputs;
   projects: Array<{ id: string; name: string; location: string; year: string; executionMode: ExecutionMode }>;
 };
 
@@ -133,6 +139,8 @@ export type GlobalData = {
   totalWards: number;
   /** Official print letterhead (shared across all projects; Engineer/Admin editable). */
   letterhead: LetterheadSettings;
+  /** DoR Plant & Machinery district input rates (shared; Engineer/Admin editable, others view-only). */
+  dorEquipmentInputs: DistrictEquipmentInputs;
   /** Lightweight registry of project names/modes (kept in sync with projectsList). */
   projects: State["projects"];
 };
@@ -191,6 +199,7 @@ export const GLOBAL_KEYS: (keyof State)[] = [
   "precision",
   "totalWards",
   "letterhead",
+  "dorEquipmentInputs",
   "projects",
 ];
 
@@ -541,6 +550,7 @@ export const normalizeGlobalData = (v: unknown): GlobalData => {
       : 2,
     totalWards: normalizeTotalWards(o.totalWards),
     letterhead: normalizeLetterhead(o.letterhead),
+    dorEquipmentInputs: normalizeDistrictEquipmentInputs(o.dorEquipmentInputs),
     projects: asArr<unknown>(o.projects)
       .filter((p) => isPlainObj(p))
       .map((p) => {
@@ -624,6 +634,7 @@ export const splitState = (s: State): { globalData: GlobalData; workspaceState: 
     precision: ([2, 3, 4] as Precision[]).includes(safe.precision) ? safe.precision : 2,
     totalWards: normalizeTotalWards(safe.totalWards),
     letterhead: normalizeLetterhead(safe.letterhead),
+    dorEquipmentInputs: normalizeDistrictEquipmentInputs(safe.dorEquipmentInputs),
     projects: asArr<unknown>(safe.projects)
       .filter((p) => isPlainObj(p))
       .map((p) => {
@@ -674,6 +685,7 @@ export const mergeState = (g: GlobalData, w: WorkspaceState): State => {
     precision: globalData.precision,
     totalWards: normalizeTotalWards(globalData.totalWards),
     letterhead: normalizeLetterhead(globalData.letterhead),
+    dorEquipmentInputs: normalizeDistrictEquipmentInputs(globalData.dorEquipmentInputs),
     projects: globalData.projects,
   };
 };

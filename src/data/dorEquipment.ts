@@ -169,3 +169,23 @@ export const DEFAULT_DISTRICT_INPUTS: DistrictEquipmentInputs = {
   skilledCrewDailyRate: 1272,
   unskilledAssistantDailyRate: 924,
 };
+
+/**
+ * Coerce any persisted value (master_settings JSONB, localStorage, backup)
+ * into a complete DistrictEquipmentInputs. Missing/invalid fields fall back
+ * to DEFAULT_DISTRICT_INPUTS — never NaN, never null.
+ */
+export const normalizeDistrictEquipmentInputs = (v: unknown): DistrictEquipmentInputs => {
+  const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
+  const num = (x: unknown, fallback: number): number => {
+    const n = Number(x);
+    return Number.isFinite(n) && n >= 0 ? n : fallback;
+  };
+  return {
+    dieselRatePerLiter: num(o.dieselRatePerLiter, DEFAULT_DISTRICT_INPUTS.dieselRatePerLiter),
+    heatingOilRatePerLiter: num(o.heatingOilRatePerLiter, DEFAULT_DISTRICT_INPUTS.heatingOilRatePerLiter),
+    electricityRatePerUnit: num(o.electricityRatePerUnit, DEFAULT_DISTRICT_INPUTS.electricityRatePerUnit),
+    skilledCrewDailyRate: num(o.skilledCrewDailyRate, DEFAULT_DISTRICT_INPUTS.skilledCrewDailyRate),
+    unskilledAssistantDailyRate: num(o.unskilledAssistantDailyRate, DEFAULT_DISTRICT_INPUTS.unskilledAssistantDailyRate),
+  };
+};

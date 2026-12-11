@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Printer, Package, Users, Cog, FileSpreadsheet, Search, ListOrdered, BadgeCheck } from "lucide-react";
+import { Printer, Package, Users, Cog, FileSpreadsheet, Search, ListOrdered, BadgeCheck, Calculator } from "lucide-react";
 import type { IpcBoqItem } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import type { Language } from "@/lib/translations";
@@ -56,6 +56,8 @@ type Props = {
   letterhead?: LetterheadSettings | null;
   /** Fiscal year label for the schedule heading (e.g. "2083/84"). */
   fiscalYear?: string;
+  /** Opens the DoR Plant & Machinery Hourly Rate Calculator (Tab 3 button). */
+  onOpenDorCalculator?: () => void;
 };
 
 type SubTab = "analysis" | "materials" | "summary";
@@ -92,7 +94,7 @@ const splitDesc = (desc: string): { ref: string; name: string } => {
  *      उपभोक्ता समिति एकाइ दर. Single-item and full-rate print buttons.
  *  (B) Consolidated Materials (Tonnes & Bags), Manpower (md), Equipment (Hours).
  */
-export default function RateAnalysisPanel({ items, itemResources, materials, labour, equipment, precision, language, summaryRows, staffDirectory, workflow, signatures, letterhead, fiscalYear }: Props) {
+export default function RateAnalysisPanel({ items, itemResources, materials, labour, equipment, precision, language, summaryRows, staffDirectory, workflow, signatures, letterhead, fiscalYear, onOpenDorCalculator }: Props) {
   const [subTab, setSubTab] = useState<SubTab>("analysis");
   const [printItemId, setPrintItemId] = useState<string | null>(null);
   /** Technical specification drawer (DUDBC/DOR measurement rules) — item currently shown. */
@@ -244,6 +246,11 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
           </p>
         </div>
         <div className="heading-actions print:hidden">
+          {onOpenDorCalculator && (
+            <button type="button" className="btn btn-primary" onClick={onOpenDorCalculator}>
+              <Calculator size={15} /> {L("सडक विभाग मेसिनरी दररेट क्याल्कुलेटर", "DoR Plant & Machinery Calculator")}
+            </button>
+          )}
           <button type="button" className="btn btn-outline" onClick={printFull}>
             <Printer size={15} /> {L("पूर्ण दर विश्लेषण प्रिन्ट", "Print Full Rate Analysis")}
           </button>
