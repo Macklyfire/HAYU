@@ -1,12 +1,38 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { Printer, Package, Users, Cog, FileSpreadsheet } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Printer, Package, Users, Cog, FileSpreadsheet, Search, ListOrdered, BadgeCheck } from "lucide-react";
 import type { IpcBoqItem } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import type { Language } from "@/lib/translations";
 import { OFFICIAL_OVERHEAD_PCT } from "@/data/rates";
 import { OFFICIAL_CODE_BY_REF } from "@/data/norms";
+import { EstimateSignatureBlock } from "@/components/SignatureBlocks";
+import type { StaffDirectory, WorkflowState } from "@/lib/auth";
+import type { LetterheadSettings } from "@/lib/letterhead";
+import OfficialLetterhead from "@/components/OfficialLetterhead";
+import SpecDrawer, { SpecButton, type SpecItemRef } from "@/components/SpecDrawer";
 
 type ResourceRow = { key: string; label: string; unit: string; qty: number; rate: number; amount: number };
+
+/** One row of the official Approved Rate Summary Schedule (दररेट सारांश सूची). */
+export type RateSummaryRow = {
+  /** Official NRM ID (e.g. "NRM320") — "" when the norm has no registered code. */
+  nrmId: string;
+  /** DOR / DUDBC / DWSSM reference code (e.g. "DWSSM 17-2"). */
+  code: string;
+  /** Work description (English, from the norm description). */
+  name: string;
+  /** Nepali work name alias (search + display). */
+  nameNe?: string;
+  unit: string;
+  /** Live computed unit rate from resources × Master Rates (NRs.). */
+  computedRate: number;
+  /** Approved User Committee rate (NRs.) — official schedule value when registered. */
+  ucRate?: number;
+  /** Approved Contractor rate (NRs.) — official schedule value when registered. */
+  contractorRate?: number;
+  /** True when the norm carries an official NRM ID (प्रमाणित / Verified). */
+  verified: boolean;
+};
 
 type Props = {
   /** Departmental BOQ items (qty × estimate rate). */
@@ -18,9 +44,33 @@ type Props = {
   equipment: ResourceRow[];
   precision: Precision;
   language: Language;
+  /** Full norms library for the दररेट सारांश तालिका (Rate Summary Schedule) sub-tab. */
+  summaryRows?: RateSummaryRow[];
+  /** Staff directory for the summary signature block (तयार गर्ने / जाँच गर्ने / स्वीकृत गर्ने). */
+  staffDirectory?: StaffDirectory;
+  /** Recorded workflow events — preferred signature source. */
+  workflow?: WorkflowState;
+  /** Legacy editable signature fields (Estimate/Cost Report screen block). */
+  signatures?: { prepared: { name: string; designation: string; date?: string }; checked: { name: string; designation: string; date?: string }; approved: { name: string; designation: string; date?: string } };
+  /** Official print letterhead shown at the top of the printed summary schedule. */
+  letterhead?: LetterheadSettings | null;
+  /** Fiscal year label for the schedule heading (e.g. "2083/84"). */
+  fiscalYear?: string;
 };
 
-type SubTab = "analysis" | "materials";
+type SubTab = "analysis" | "materials" | "summary";
+
+type SummaryCategory = "all" | "road" | "building" | "water" | "masonry";
+
+/** Classify a summary row into a schedule category from its code + description. */
+const summaryCategoryOf = (row: RateSummaryRow): Exclude<SummaryCategory, "all"> => {
+  const code = String(row.code ?? "").toUpperCase();
+  const text = `${row.name} ${row.nameNe ?? ""}`.toLowerCase();
+  if (/DWSSM|DWSS|DWRI/.test(code) || /hdpe|gi pipe|pipe laying|trench excavation/.test(text)) return "water";
+  if (/gabion|masonry|soling|pointing|stone|brick|cseb/.test(text)) return "masonry";
+  if (/^DOR\b/.test(code) || /roadway|sub-?base|gsb|wbm|macadam|culvert|embankment|landslide|hill side drain|drain clearance|hand pack|cobble|dismantling/.test(text)) return "road";
+  return "building";
+};
 
 /** Resource category for the official Golanjor print grouping. */
 const categoryOf = (key: string): "material" | "labour" | "equipment" =>
@@ -42,9 +92,13 @@ const splitDesc = (desc: string): { ref: string; name: string } => {
  *      उपभोक्ता समिति एकाइ दर. Single-item and full-rate print buttons.
  *  (B) Consolidated Materials (Tonnes & Bags), Manpower (md), Equipment (Hours).
  */
-export default function RateAnalysisPanel({ items, itemResources, materials, labour, equipment, precision, language }: Props) {
+export default function RateAnalysisPanel({ items, itemResources, materials, labour, equipment, precision, language, summaryRows, staffDirectory, workflow, signatures, letterhead, fiscalYear }: Props) {
   const [subTab, setSubTab] = useState<SubTab>("analysis");
   const [printItemId, setPrintItemId] = useState<string | null>(null);
+  /** Technical specification drawer (DUDBC/DOR measurement rules) — item currently shown. */
+  const [specItem, setSpecItem] = useState<SpecItemRef | null>(null);
+  const [summarySearch, setSummarySearch] = useState("");
+  const [summaryCategory, setSummaryCategory] = useState<SummaryCategory>("all");
   const ne = language === "ne";
   const L = (neText: string, enText: string) => (ne ? neText : enText);
   const money = (n: number) => formatMoney(n, precision);
@@ -70,6 +124,26 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
     document.body.dataset.printTab = "resources";
     window.setTimeout(() => window.print(), 60);
   };
+
+  const printSummary = () => {
+    setPrintItemId(null);
+    document.body.dataset.printTab = "resources";
+    window.setTimeout(() => window.print(), 60);
+  };
+
+  /* दररेट सारांश तालिका (Approved Rate Summary Schedule) — filtered rows. */
+  const safeSummaryRows = useMemo(
+    () => (Array.isArray(summaryRows) ? summaryRows.filter((r) => !!r && typeof r === "object") : []),
+    [summaryRows],
+  );
+  const filteredSummaryRows = useMemo(() => {
+    const q = summarySearch.trim().toLowerCase();
+    return safeSummaryRows.filter((r) => {
+      if (summaryCategory !== "all" && summaryCategoryOf(r) !== summaryCategory) return false;
+      if (!q) return true;
+      return `${r.nrmId} ${r.code} ${r.name} ${r.nameNe ?? ""} ${r.unit}`.toLowerCase().includes(q);
+    });
+  }, [safeSummaryRows, summarySearch, summaryCategory]);
 
   /* Reset the single-item print filter after printing so later prints show all items. */
   useEffect(() => {
@@ -185,7 +259,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
           className={`gov-subtab ${subTab === "analysis" ? "active" : ""}`}
           onClick={() => setSubTab("analysis")}
         >
-          <FileSpreadsheet size={15} /> {L("(क) आइटम दर विश्लेषण", "(A) Item Rate Analysis")}
+          <FileSpreadsheet size={15} /> {L("विस्तृत दर विश्लेषण (Detailed Rate Analysis)", "Detailed Rate Analysis")}
         </button>
         <button
           type="button"
@@ -195,6 +269,15 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
           onClick={() => setSubTab("materials")}
         >
           <Package size={15} /> {L("(ख) योजना सामग्री र जनशक्ति", "(B) Consolidated Materials & Manpower")}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subTab === "summary"}
+          className={`gov-subtab ${subTab === "summary" ? "active" : ""}`}
+          onClick={() => setSubTab("summary")}
+        >
+          <ListOrdered size={15} /> {L("दररेट सारांश तालिका (Summary Rate Table)", "Summary Rate Table")}
         </button>
       </div>
 
@@ -249,14 +332,20 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  className="btn btn-outline print:hidden"
-                  onClick={() => printSingle(it.rowId)}
-                  title={L("यो आइटम मात्र प्रिन्ट गर्नुहोस्", "Print only this item")}
-                >
-                  <Printer size={14} /> {L("यो आइटम प्रिन्ट", "Print Item")}
-                </button>
+                <div className="gov-rate-item-actions print:hidden">
+                  <SpecButton
+                    isUC={ne}
+                    onClick={() => setSpecItem({ desc: it.desc, unit: it.unit, ref: ref || undefined })}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-outline print:hidden"
+                    onClick={() => printSingle(it.rowId)}
+                    title={L("यो आइटम मात्र प्रिन्ट गर्नुहोस्", "Print only this item")}
+                  >
+                    <Printer size={14} /> {L("यो आइटम प्रिन्ट", "Print Item")}
+                  </button>
+                </div>
               </div>
               <div className="table-wrap">
                 <table className="report-table gov-rate-official">
@@ -366,6 +455,137 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
           L("मेसिनरी भाडाको परिमाण यहाँ देखिन्छ।", "Equipment hire quantities will appear here."),
         )}
       </div>
+
+      {/* (C) दररेट सारांश सूची — Approved Rate Summary Schedule (F/Y 2083/84) */}
+      <div className={subTab === "summary" ? "" : "gov-subtab-hidden"}>
+        <div className="report-section print-section gov-rate-summary">
+          <div className="gov-rate-summary-print-head">
+            <OfficialLetterhead letterhead={letterhead} />
+            <div className="gov-rate-summary-title">
+              <h3>{L("दररेट सारांश सूची", "Approved Rate Summary Schedule")}</h3>
+              <p>
+                {L("गोलन्जोर गाउँपालिका · स्वीकृत दररेट सारांश", "Golanjor Rural Municipality · Approved Rate Summary")}
+                {fiscalYear ? ` · ${L("आ.व.", "F/Y")} ${fiscalYear}` : ""}
+              </p>
+            </div>
+          </div>
+          <div className="report-title">
+            <div>
+              <span className="report-letter print:hidden"><ListOrdered size={14} /></span>
+              <div>
+                <h3>{L("दररेट सारांश तालिका", "Summary Rate Table")}</h3>
+                <p className="print:hidden">
+                  {L(
+                    "आधिकारिक स्वीकृत दररेट सूची — खोज र वर्ग फिल्टर प्रयोग गर्नुहोस्।",
+                    "Official approved rate schedule — use search and category filters.",
+                  )}
+                </p>
+              </div>
+            </div>
+            <span className="row-count print:hidden">{filteredSummaryRows.length} / {safeSummaryRows.length} {L("दरहरू", "rates")}</span>
+          </div>
+
+          <div className="gov-rate-summary-tools print:hidden">
+            <label className="norm-search gov-rate-summary-search">
+              <Search size={15} />
+              <input
+                value={summarySearch}
+                onChange={(e) => setSummarySearch(e.target.value)}
+                placeholder={L("NRM आईडी, कोड वा काम खोज्नुहोस्…", "Search NRM ID, code or work…")}
+                aria-label={L("दररेट सारांश खोज्नुहोस्", "Search rate summary")}
+              />
+            </label>
+            <div className="gov-rate-summary-filters" role="group" aria-label={L("वर्ग फिल्टर", "Category filter")}>
+              {([
+                ["all", L("सबै (All)", "All")],
+                ["road", L("सडक / DOR", "Road / DOR")],
+                ["building", L("भवन / DUDBC", "Building / DUDBC")],
+                ["water", L("खानेपानी / DWSSM र DWRI", "Water Supply / DWSSM & DWRI")],
+                ["masonry", L("गाह्रो र ग्याबियन", "Masonry & Gabion")],
+              ] as Array<[SummaryCategory, string]>).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={`gov-subtab ${summaryCategory === value ? "active" : ""}`}
+                  aria-pressed={summaryCategory === value}
+                  onClick={() => setSummaryCategory(value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <button type="button" className="btn btn-primary" onClick={printSummary}>
+              <Printer size={15} /> {L("सारांश सूची प्रिन्ट गर्नुहोस्", "Print Summary Schedule")}
+            </button>
+          </div>
+
+          <div className="table-wrap">
+            <table className="report-table gov-rate-summary-table">
+              <thead>
+                <tr>
+                  <th>{L("क्र.सं.", "S.N.")}</th>
+                  <th>{L("नाम (कामको विवरण)", "Work Description")}</th>
+                  <th>{L("आईडी", "NRM ID")}</th>
+                  <th>{L("कोड", "DOR/DUDBC/DWSSM Code")}</th>
+                  <th>{L("प्रति", "Unit")}</th>
+                  <th className="num">{L("उपभोक्ता समिति दर (रु.)", "User Committee Rate (NRs.)")}</th>
+                  <th className="num">{L("निर्माणकर्ता दर (रु.)", "Contractor Rate (NRs.)")}</th>
+                  <th>{L("प्रमाणिकरण", "Status")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredSummaryRows.map((r, idx) => {
+                  const uc = typeof r.ucRate === "number" && Number.isFinite(r.ucRate) ? r.ucRate : r.computedRate;
+                  const contractor =
+                    typeof r.contractorRate === "number" && Number.isFinite(r.contractorRate)
+                      ? r.contractorRate
+                      : r.computedRate * (1 + OFFICIAL_OVERHEAD_PCT / 100);
+                  return (
+                    <tr key={`${r.nrmId || r.code || r.name}-${idx}`}>
+                      <td>{idx + 1}</td>
+                      <td>
+                        {r.name}
+                        {r.nameNe && <small className="gov-rate-summary-name-ne">{r.nameNe}</small>}
+                      </td>
+                      <td>{r.nrmId || "—"}</td>
+                      <td>{r.code || "—"}</td>
+                      <td>{r.unit}</td>
+                      <td className="num strong">{money(uc)}</td>
+                      <td className="num strong">{money(contractor)}</td>
+                      <td>
+                        {r.verified ? (
+                          <span className="gov-rate-summary-verified"><BadgeCheck size={13} /> {L("प्रमाणित", "Verified")}</span>
+                        ) : (
+                          <span className="muted-cell">{L("गणना गरिएको", "Computed")}</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {!filteredSummaryRows.length && (
+                  <tr>
+                    <td colSpan={8} className="muted-cell">
+                      {L("खोजसँग मिल्ने दररेट भेटिएन।", "No rates match this search/filter.")}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <p className="gov-rate-summary-note">
+            {L(
+              "टिप्पणी: प्रमाणित दरहरू आ.व. २०८३/८४ स्वीकृत दररेट सारांश सूचीबाट लिइएका हुन्। अन्य नर्म्सका दरहरू स्रोत गुणांक × मुख्य दररेटबाट गणना गरिएका हुन् (निर्माणकर्ता दरमा १५.००% ओभरहेड समावेश)।",
+              "Note: Verified rates are taken from the F/Y 2083/84 Approved Rate Summary Schedule. Other norms are computed from resource coefficients × Master Rates (Contractor Rate includes 15.00% overhead).",
+            )}
+          </p>
+
+          <EstimateSignatureBlock directory={staffDirectory} workflow={workflow} signatures={signatures} />
+        </div>
+      </div>
+
+      {/* Technical specification drawer (DUDBC/DOR measurement rules) */}
+      <SpecDrawer item={specItem} isUC={ne} onClose={() => setSpecItem(null)} />
     </div>
   );
 }

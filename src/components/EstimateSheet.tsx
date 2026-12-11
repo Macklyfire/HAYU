@@ -33,6 +33,7 @@ import {
 import { formatNum, type Precision } from "@/lib/format";
 import { translateText } from "@/lib/translations";
 import { OFFICIAL_CODE_BY_REF } from "@/data/norms";
+import SpecDrawer, { SpecButton, type SpecItemRef } from "@/components/SpecDrawer";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
 import type { LetterheadSettings } from "@/lib/letterhead";
 
@@ -146,6 +147,8 @@ export default function EstimateSheet({
       ? "user_committee"
       : "contract");
   const isUC = execMode === "user_committee";
+  /** Technical specification drawer (DUDBC/DOR measurement rules) — item currently shown. */
+  const [specItem, setSpecItem] = useState<SpecItemRef | null>(null);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   /* Smart norm picker (top + bottom instances share this state shape). */
   const [pickQuery, setPickQuery] = useState<Record<string, string>>({});
@@ -739,6 +742,10 @@ export default function EstimateSheet({
                 >
                   {isUC ? "दर विश्लेषण हेर्नुहोस्" : "View Rate Analysis"} <ArrowUpRight size={12} />
                 </button>
+                <SpecButton
+                  isUC={isUC}
+                  onClick={() => setSpecItem({ desc: item.normDesc || "", unit: item.unit, ref: splitNormDesc(item.normDesc || "").ref || undefined })}
+                />
                 <span className="estimate-amount-badge" title="Estimated Amount = Total Measured Qty × Departmental Rate">
                   Estimated Amount: <b>NRs. {fmt(displayTotal * (item.deptRate || 0))}</b>
                 </span>
@@ -1040,6 +1047,9 @@ export default function EstimateSheet({
 
       {/* Bottom smart picker — add another item without scrolling to the top */}
       {renderNormCombobox("bottom")}
+
+      {/* Technical specification drawer (DUDBC/DOR measurement rules) */}
+      <SpecDrawer item={specItem} isUC={isUC} onClose={() => setSpecItem(null)} />
     </div>
   );
 }

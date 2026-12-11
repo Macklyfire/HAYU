@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Copy, Percent, FileSignature, Link2, RotateCcw, Eraser, FileText } from "lucide-react";
+import { Copy, Percent, FileSignature, Link2, RotateCcw, Eraser, FileText, BookOpen, Printer } from "lucide-react";
 import {
   type ContractBoqItem,
   type ContractBoqCalc,
@@ -10,6 +10,8 @@ import {
 } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
+import SpecDrawer, { SpecButton, type SpecItemRef } from "@/components/SpecDrawer";
+import { specForNorm } from "@/lib/specs";
 import type { LetterheadSettings } from "@/lib/letterhead";
 
 type Props = {
@@ -55,6 +57,10 @@ export default function ContractBoq({
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
   const isUserCommittee = executionMode === "user_committee";
+  /** Technical specification drawer (DUDBC/DOR measurement rules) — item currently shown. */
+  const [specItem, setSpecItem] = useState<SpecItemRef | null>(null);
+  /** Print-only technical specification summary for tender/contract documentation. */
+  const [printSpecSummary, setPrintSpecSummary] = useState(false);
 
   const safeDeptItems = Array.isArray(deptItems) ? deptItems.filter((it) => !!it && typeof it === "object") : [];
   const safeQuotedRates = quotedRates && typeof quotedRates === "object" ? quotedRates : {};
@@ -126,6 +132,9 @@ export default function ContractBoq({
           </button>
           <button className="btn btn-outline" onClick={clearAllRates} disabled={!enteredCount} title="Clear all Contractor Quoted Rates — every item falls back to its Departmental Rate">
             <Eraser size={15} /> Clear Quoted Rates
+          </button>
+          <button className="btn btn-primary" onClick={() => setPrintSpecSummary(true)} title="Print Technical Specification Summary for tender/contract documentation">
+            <FileText size={15} /> Print Technical Specification Summary
           </button>
         </div>
       </div>
@@ -235,7 +244,13 @@ export default function ContractBoq({
                 return (
                   <tr key={it.rowId}>
                     <td>{i + 1}</td>
-                    <td>{it.desc}</td>
+                    <td>
+                      {it.desc}
+                      <SpecButton
+                        isUC={isUserCommittee}
+                        onClick={() => setSpecItem({ desc: it.desc, unit: it.unit, ref: undefined })}
+                      />
+                    </td>
                     <td>{it.unit}</td>
                     <td className="num">{fmt(it.qty)}</td>
                     <td className="num muted-cell">{money(it.deptRate)}</td>
@@ -364,7 +379,53 @@ export default function ContractBoq({
             </p>
           </div>
         )}
+
+        {/* Print-only Technical Specification Summary (tender/contract documentation) */}
+        {printSpecSummary && items.length > 0 && (
+          <div className="contractboq-spec-summary print-section">
+            <h3>Technical Specification &amp; Measurement Rule Summary</h3>
+            <p className="print:hidden">
+              Official DUDBC Building Norms / DOR Road &amp; Bridge Norms 2075 measurement rules and quality-control
+              standards for each BOQ item. Print this page for tender/contract documentation.
+            </p>
+            <table className="report-table contractboq-spec-table">
+              <thead>
+                <tr>
+                  <th>S.N.</th>
+                  <th>Work Description</th>
+                  <th>Ref Code &amp; Section</th>
+                  <th>Official Measurement Rule (नापी नियम)</th>
+                  <th>Quality Control &amp; Material Standards</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((it, i) => {
+                  const spec = specForNorm(it.desc);
+                  const qc = isUserCommittee ? spec.qcNe : spec.qcEn;
+                  return (
+                    <tr key={it.rowId}>
+                      <td>{i + 1}</td>
+                      <td>{it.desc}</td>
+                      <td>{spec.refCode}</td>
+                      <td>{isUserCommittee ? spec.measureNe : spec.measureEn}</td>
+                      <td>
+                        <ul className="spec-qc-list">
+                          {qc.map((line, j) => (
+                            <li key={j}>{line}</li>
+                          ))}
+                        </ul>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
+
+      {/* Technical specification drawer (DUDBC/DOR measurement rules) */}
+      <SpecDrawer item={specItem} isUC={isUserCommittee} onClose={() => setSpecItem(null)} />
     </div>
   );
 }

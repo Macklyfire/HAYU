@@ -119,3 +119,44 @@ export const enrichNormsWithOfficialCodes = <T extends CodedNorm>(norms: T[]): T
 /** Search haystack for a coded norm (NRM + DOR/DUDBC + names). */
 export const normSearchText = (n: CodedNorm): string =>
   `${n.nrmId ?? ""} ${n.dorCode ?? ""} ${n.nameNe ?? ""} ${n.desc ?? ""}`.toLowerCase();
+
+/**
+ * Additional DUDBC Building (H & J series — finishing, flooring & painting)
+ * and DOR 2075 Bio-Engineering / Road Maintenance (Sec 2800 & 2900) norms.
+ *
+ * Coefficients are per unit (Sqm / Rm), converted from the official norm
+ * batch quantities (10 Sqm / 100 Sqm / 600 Sqm / 10 Rm) following the same
+ * conventions as the existing library in Index.tsx (5% wastage on supply
+ * items, labour per unit as per DUDBC/DOR practice). Index.tsx appends
+ * these to its `N` array so they appear in the norms picker, search and
+ * rate analysis — and merge into existing saved projects by description.
+ */
+export type AdditionalNorm = {
+  sheet: 1 | 2;
+  /** Reference code, e.g. "DUDBC H1" or "DOR 28.7C". */
+  ref: string;
+  name: string;
+  unit: string;
+  resources: Record<string, number>;
+};
+
+export const ADDITIONAL_DUDBC_DOR_NORMS: AdditionalNorm[] = [
+  // ---- DUDBC Building Finishing, Flooring & Painting (H & J Series) — Sheet 1 ----
+  { sheet: 1, ref: "DUDBC H1", name: "38mm Thick PCC (1:2:4) IPS Flooring with Neat Cement Finish", unit: "Sqm", resources: { cement_tonne: 0.013, sand_cum: 0.018, broken_agg_10mm: 0.036, skilled_md: 0.125, unskilled_md: 0.20 } },
+  { sheet: 1, ref: "DUDBC H1 (50mm)", name: "50mm Thick PCC (1:2:4) IPS Flooring with Neat Cement Finish", unit: "Sqm", resources: { cement_tonne: 0.017, sand_cum: 0.024, broken_agg_10mm: 0.048, skilled_md: 0.14, unskilled_md: 0.22 } },
+  { sheet: 1, ref: "DUDBC H6", name: "Porcelain Glazed Tile Flooring in 1:4 Cement Mortar", unit: "Sqm", resources: { porcelain_tile_sqm: 1.10, cement_tonne: 0.0056, sand_cum: 0.0152, white_cement_kg: 0.3228, skilled_md: 1.30, unskilled_md: 0.45 } },
+  { sheet: 1, ref: "DUDBC H22", name: "50mm Heavy Duty Interlocking Concrete Block Paving on 50mm Crusher Dust", unit: "Sqm", resources: { interlock_50mm_sqm: 1.10, stone_dust: 0.055, fine_sand_cum: 0.071, skilled_md: 0.10, unskilled_md: 1.00 } },
+  { sheet: 1, ref: "DUDBC H23", name: "60mm Heavy Duty Interlocking Concrete Block Paving on 50mm Crusher Dust", unit: "Sqm", resources: { interlock_60mm_sqm: 1.10, stone_dust: 0.055, fine_sand_cum: 0.071, skilled_md: 0.10, unskilled_md: 1.00 } },
+  { sheet: 1, ref: "DUDBC H26", name: "16mm Granite Flooring with Grinding & Polishing", unit: "Sqm", resources: { granite_16mm_sqm: 1.10, cement_tonne: 0.0133, sand_cum: 0.0183, skilled_md: 0.20, unskilled_md: 2.15 } },
+  { sheet: 1, ref: "DUDBC H34", name: "15mm Marble Flooring with Grinding & Polishing", unit: "Sqm", resources: { marble_15mm_sqm: 1.10, cement_tonne: 0.0133, sand_cum: 0.0183, skilled_md: 0.20, unskilled_md: 2.15 } },
+  { sheet: 1, ref: "DUDBC J3", name: "Washable Distemper (1 Primer + 2 Coats) on Plastered Wall Surface", unit: "Sqm", resources: { primer_ltr: 0.08, distemper_kg: 0.115, skilled_md: 0.058, unskilled_md: 0.058 } },
+  { sheet: 1, ref: "DUDBC J26", name: "Washable Distemper (1 Primer + 2 Coats) on Plastered Ceiling Surface", unit: "Sqm", resources: { primer_ltr: 0.08, distemper_kg: 0.115, skilled_md: 0.065, unskilled_md: 0.065 } },
+  { sheet: 1, ref: "DUDBC J5", name: "Plastic Emulsion Paint (1 Primer + 2 Coats) on Plastered Surface", unit: "Sqm", resources: { primer_ltr: 0.081, emulsion_ltr: 0.16, skilled_md: 0.12, unskilled_md: 0.08 } },
+  // ---- DOR 2075 Bio-Engineering & Road Maintenance (Sec 2800 & 2900) — Sheet 2 ----
+  { sheet: 2, ref: "DOR 28.7C", name: "Broadcasting Grass Seeds on Slopes with Mulch & Jute Netting", unit: "Sqm", resources: { grass_seed_kg: 0.02, jute_netting_sqm: 1.05, water_kl: 0.002, skilled_md: 0.01, unskilled_md: 0.05 } },
+  { sheet: 2, ref: "DOR 28.8E", name: "Planting Rooted Grass Slips on Slopes < 45°", unit: "Sqm", resources: { grass_slips_no: 25, skilled_md: 0.02, unskilled_md: 0.08 } },
+  { sheet: 2, ref: "DOR 28.10E", name: "Laying Live Fascines Using Hardwood Cuttings", unit: "Rm", resources: { fascine_rm: 1.0, skilled_md: 0.05, unskilled_md: 0.15 } },
+  { sheet: 2, ref: "DOR 28.14C", name: "Turfing with Live Grass Sods", unit: "Sqm", resources: { grass_sods_sqm: 1.05, skilled_md: 0.03, unskilled_md: 0.10 } },
+  { sheet: 2, ref: "DOR 29.11A", name: "Filling Pot-Holes & Patch Repairs with 20mm Open-Graded Premix", unit: "Sqm", resources: { premix_20mm_cum: 0.03, skilled_md: 0.02, unskilled_md: 0.06 } },
+  { sheet: 2, ref: "DOR 29.18", name: "Hill Side Drain Clearance Manually", unit: "Rm", resources: { skilled_md: 0.10, unskilled_md: 0.10 } },
+];

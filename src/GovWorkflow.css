@@ -262,6 +262,36 @@
 .gov-subtab.active { background: #176b63; border-color: #176b63; color: #ffffff; }
 .gov-subtab-hidden { display: none; }
 
+/* ---------- Tab 3: दररेट सारांश सूची (Approved Rate Summary Schedule) ---------- */
+.gov-rate-summary-print-head { display: none; }
+.gov-rate-summary-title { text-align: center; margin-bottom: 10px; }
+.gov-rate-summary-title h3 { margin: 0; font-size: 18px; font-weight: 800; color: #104f49; }
+.gov-rate-summary-title p { margin: 2px 0 0; font-size: 12px; color: #4b5a55; }
+.gov-rate-summary-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+.gov-rate-summary-search { flex: 1 1 240px; min-width: 200px; }
+.gov-rate-summary-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.gov-rate-summary-table .gov-rate-summary-name-ne {
+  display: block;
+  font-size: 11px;
+  color: #73817c;
+  margin-top: 2px;
+}
+.gov-rate-summary-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  color: #176b63;
+  white-space: nowrap;
+}
+.gov-rate-summary-note { font-size: 12px; color: #4b5a55; margin: 10px 0 0; }
+
 /* ---------- Tab 4: Summary of Cost (bottom-right) ---------- */
 .gov-summary-wrap { display: flex; justify-content: flex-end; margin-top: 16px; }
 .gov-summary-box {
@@ -335,6 +365,11 @@
   /* Tab 3: print BOTH sub-tab sections (rate analysis + consolidated
      materials/manpower/equipment) regardless of the active sub-tab. */
   .gov-subtab-hidden { display: block !important; }
+  /* Tab 3: the Rate Summary Schedule prints with its own letterhead +
+     title and signature block; screen-only tools stay hidden. */
+  .gov-rate-summary-print-head { display: block !important; }
+  .gov-rate-summary-tools { display: none !important; }
+  .gov-rate-summary { break-before: page; }
   /* Tab 1: hide the empty photo upload boxes in print. */
   .gov-photo-box:has(.gov-photo-empty) { display: none !important; }
   /* Tab 1: if NO photos were uploaded, hide the whole photos card
@@ -372,4 +407,217 @@
   .gov-ribbon-name { font-size: 13px; }
   .gov-steps { padding: 6px; gap: 5px; }
   .gov-tab, .gov-step-tab { font-size: 12px; padding: 8px 10px; }
+}
+
+/* ================================================================== */
+/* Spec / नापी नियम drawer (DUDBC Building & DOR Road/Bridge Norms 2075) */
+/* ================================================================== */
+
+/* Spec pill button on every item row (Quantity Estimate / Rate Analysis / Contract BoQ) */
+.spec-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid #cfe3dc;
+  border-radius: 999px;
+  background: #f2f6f3;
+  color: #176b63;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.spec-btn:hover { background: #dcefe8; border-color: #176b63; }
+.spec-btn:focus-visible { outline: 2px solid #176b63; outline-offset: 1px; }
+
+/* Slide-over drawer portal */
+.spec-drawer-portal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+}
+.spec-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.35);
+  backdrop-filter: blur(2px);
+  z-index: 61;
+}
+.spec-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: min(720px, 92vw);
+  height: 100vh;
+  max-height: 100vh;
+  background: #ffffff;
+  border-left: 1px solid #d8e2dc;
+  box-shadow: -8px 0 24px rgba(15, 23, 42, 0.18);
+  z-index: 62;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: spec-slide-in 0.22s ease-out;
+}
+@keyframes spec-slide-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+.spec-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid #d8e2dc;
+  background: #f8fafc;
+  flex-shrink: 0;
+}
+.spec-drawer-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #176b63;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.spec-drawer-head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: #104f49;
+  line-height: 1.3;
+}
+.spec-drawer-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.spec-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid #cfe3dc;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #4b5a55;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.spec-chip-ref { background: #eef2ff; color: #3730a3; border-color: #c7d2fe; }
+.spec-chip-cat { background: #e8f5ee; color: #14663f; border-color: #bfe3cf; }
+
+.spec-drawer-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: #e2e8f0;
+  color: #334155;
+  cursor: pointer;
+}
+.spec-drawer-close:hover { background: #cbd5e1; color: #0f172a; }
+
+.spec-drawer-body {
+  overflow-y: auto;
+  padding: 18px;
+  flex: 1;
+}
+.spec-section { margin: 0 0 16px; }
+.spec-section:last-child { margin-bottom: 0; }
+.spec-section h4 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #104f49;
+}
+.spec-section p {
+  margin: 0;
+  color: #334155;
+  line-height: 1.55;
+  font-size: 13px;
+}
+.spec-refcode {
+  font-weight: 800;
+  color: #0f172a;
+  font-size: 13px;
+  letter-spacing: 0.01em;
+}
+.spec-section ul {
+  margin: 0;
+  padding-left: 18px;
+  color: #334155;
+  line-height: 1.6;
+  font-size: 13px;
+}
+.spec-section li { margin: 0 0 5px; }
+
+.spec-drawer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  border-top: 1px solid #d8e2dc;
+  background: #f8fafc;
+  flex-shrink: 0;
+  gap: 10px;
+}
+
+/* Print-only: drawer content fills the page when printing a single spec */
+@media print {
+  .printing-spec-drawer .spec-drawer-portal { position: static; height: auto; width: 100%; }
+  .printing-spec-drawer .spec-drawer-backdrop { display: none; }
+  .printing-spec-drawer .spec-drawer {
+    position: static;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  .printing-spec-drawer .spec-drawer-head,
+  .printing-spec-drawer .spec-drawer-foot { border: none; background: #fff; }
+  .printing-spec-drawer .print:hidden { display: none !important; }
+  .printing-spec-drawer .spec-drawer-body { padding: 0; }
+  .printing-spec-drawer .spec-section { break-inside: avoid; page-break-inside: avoid; }
+}
+
+/* Contract BoQ: print-only Technical Specification Summary table */
+.contractboq-spec-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+.contractboq-spec-table th,
+.contractboq-spec-table td {
+  border: 1px solid #b9c4c0;
+  padding: 6px 8px;
+  vertical-align: top;
+  text-align: left;
+}
+.contractboq-spec-table th {
+  background: #eef6f2;
+  color: #176b63;
+  font-weight: 800;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.contractboq-spec-table td { color: #334155; }
+.contractboq-spec-table .spec-qc-list { margin: 0; padding-left: 14px; font-size: 11.5px; line-height: 1.5; }
+.contractboq-spec-table .spec-qc-list li { margin: 0 0 3px; }
+@media print {
+  .contractboq-spec-summary { break-inside: avoid; page-break-inside: avoid; }
+  .contractboq-spec-table tr { break-inside: avoid; page-break-inside: avoid; }
 }
