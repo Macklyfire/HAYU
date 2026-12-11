@@ -1,3 +1,8 @@
+.settings-tabs{display:flex;gap:6px;padding:10px 18px 0;flex-wrap:wrap}
+.settings-tab{padding:8px 14px;border:1px solid #d7e2ea;border-bottom:0;border-radius:10px 10px 0 0;background:#eef3f7;color:#4a6072;font:600 12px Manrope,sans-serif;cursor:pointer}
+.settings-tab.active{background:#fff;color:#176b63;border-color:#176b63}
+.settings-tab:hover{color:#176b63}
+.norms-manager-section~.settings-section,.norms-manager-section~.modal-actions{display:none}
 .norms-manager{margin:18px 0 28px;padding:24px;background:#fff;border:1px solid #e5eaf0;border-radius:11px;box-shadow:0 2px 8px #1e354708}
 .norms-manager-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:18px}
 .norms-manager-head h2{margin:6px 0;color:#183344;font:700 20px Manrope,sans-serif}

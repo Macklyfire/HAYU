@@ -12,7 +12,7 @@ export interface DorEquipmentCalculatorModalProps {
   precision?: Precision;
   /** True only for engineer_admin — gates saving defaults + applying to Master Rates. */
   canEdit?: boolean;
-  /** Saved district defaults (master_settings.norms.dorEquipmentInputs). */
+  /** Saved district defaults (master_settings.rates.dor_equipment_inputs). */
   savedInputs?: DistrictEquipmentInputs;
   /** Engineer (Admin) only: persist district inputs without overwriting existing rates. */
   onSaveInputs?: (inputs: DistrictEquipmentInputs) => void;
@@ -30,7 +30,7 @@ export interface DorEquipmentCalculatorModalProps {
  *   Crew/hr   = 30 × Daily Rate / (8 × 26)
  * District inputs (diesel, heating oil, electricity, crew daily rates)
  * are saved by engineer_admin into
- * `master_settings.norms.dorEquipmentInputs` via `onSaveInputs` —
+ * `master_settings.rates.dor_equipment_inputs` via `onSaveInputs` —
  * existing master rates are never overwritten by saving inputs.
  */
 export default function DorEquipmentCalculatorModal({
