@@ -272,11 +272,19 @@ export default function EstimateSheet({
     } catch {
       liveRates = {};
     }
+    /* Official NRM/DOR codes stamped on <body> by Index.tsx (normId → "NRM320 · DWSSM 17-2"). */
+    let liveCodes: Record<string, string> = {};
+    try {
+      liveCodes = JSON.parse(document.body.dataset.normCodes || "{}");
+    } catch {
+      liveCodes = {};
+    }
     return safeNorms.map((n) => {
       const { ref, name } = splitNormDesc(n.desc);
       const official = OFFICIAL_CODE_BY_REF[ref];
-      const nrmId = n.nrmId || official?.nrmId || "";
-      const dorCode = n.dorCode || official?.dorCode || "";
+      const stamped = String(liveCodes[n.id] || "").split(" · ").map((s) => s.trim()).filter(Boolean);
+      const nrmId = n.nrmId || official?.nrmId || stamped.find((s) => /^NRM/i.test(s)) || "";
+      const dorCode = n.dorCode || official?.dorCode || stamped.find((s) => !/^NRM/i.test(s)) || "";
       const head = AOC_HEADS.find((h) => h.id === classifyAocHead(n.desc, n.sheet)) ?? AOC_HEADS[2];
       const liveRate = Number(liveRates[n.id]) || 0;
       const nameNe = n.nameNe || official?.nameNe || toNepaliName(name);

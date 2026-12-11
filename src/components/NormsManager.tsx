@@ -3,6 +3,7 @@ import { Copy, Lock, Pencil, Plus, RotateCcw, Search, Trash2, X } from "lucide-r
 import { MASTER_LOCK_TOOLTIP } from "@/lib/auth";
 import { formatNum, DEFAULT_PRECISION, type Precision } from "@/lib/format";
 import { OFFICIAL_CODE_BY_REF } from "@/data/norms";
+import NormsImporter from "./NormsImporter";
 import "./NormsManager.css";
 
 type Norm = { id: string; sheet: 1 | 2; desc: string; unit: string; resources: Record<string, number>; nrmId?: string; dorCode?: string; nameNe?: string };
@@ -100,6 +101,8 @@ export default function NormsManager({ norms, rates, resourceLabel, resourceCate
           <span className="norms-locked-badge" title={MASTER_LOCK_TOOLTIP}><Lock size={13} /> Read-Only</span>
         )}
       </div>
+
+      <NormsImporter isAdmin={isAdmin} />
 
       <div className="norms-tools print:hidden">
         <div className="norms-filters">

@@ -1,0 +1,36 @@
+/* DoR Equipment Rate Calculator — print rules */
+@media print {
+  .dor-no-print {
+    display: none !important;
+  }
+  .dor-page {
+    background: #fff !important;
+    padding: 0 !important;
+  }
+  .dor-print-table {
+    display: table !important;
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10px;
+  }
+  .dor-print-table th,
+  .dor-print-table td {
+    border: 1px solid #94a3b8;
+    padding: 3px 5px;
+    text-align: left;
+  }
+  .dor-print-table td.num,
+  .dor-print-table th.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .dor-print-head {
+    display: block !important;
+    margin-bottom: 10px;
+  }
+}
+
+.dor-print-table,
+.dor-print-head {
+  display: none;
+}
