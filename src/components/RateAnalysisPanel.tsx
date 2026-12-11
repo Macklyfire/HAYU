@@ -71,7 +71,7 @@ type Props = {
   resourceCategory?: (key: string) => "material" | "labour" | "equipment";
   /** True only for engineer_admin — gates saving DoR district inputs. */
   isAdmin?: boolean;
-  /** Saved district inputs (master_settings.rates.dor_equipment_inputs). */
+  /** Saved district inputs (master_settings.norms.dorEquipmentInputs). */
   dorEquipmentInputs?: DistrictEquipmentInputs;
   /** Persist district inputs (engineer_admin only) without overwriting existing rates. */
   onSaveDorEquipmentInputs?: (inputs: DistrictEquipmentInputs) => void;

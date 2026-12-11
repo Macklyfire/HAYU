@@ -43,11 +43,14 @@ const splitDescription = (desc: string) => {
   return { code: ref, work: name };
 };
 
-export default function NormsManager({ norms, rates, resourceLabel, resourceCategory, precision = DEFAULT_PRECISION, isAdmin = false, executionMode = "contract", onSave, onDuplicate, onReset }: Props) {
+export default function NormsManager({ norms, rates, resourceLabel, resourceCategory, precision = DEFAULT_PRECISION, isAdmin = false, executionMode, onSave, onDuplicate, onReset }: Props) {
   /* Bilingual UI by executionMode: pure Nepali when user_committee,
-     pure English when contract. Uses the existing Vite `supabase`
-     client from @/lib/supabase — never Next.js auth helpers. */
-  const ne = executionMode === "user_committee";
+     pure English when contract. Falls back to the <body> stamp set by
+     Index.tsx when the prop is not passed inline. Uses the existing
+     Vite `supabase` client from @/lib/supabase — never Next.js helpers. */
+  const mode: ExecutionMode =
+    executionMode ?? (document.body?.dataset.executionMode === "user_committee" ? "user_committee" : "contract");
+  const ne = mode === "user_committee";
   const L = (neText: string, enText: string) => (ne ? neText : enText);
   const categoryOf = (key: string) =>
     resourceCategory ? resourceCategory(key) : key.endsWith("_md") ? "labour" : key.endsWith("_hr") ? "equipment" : "material";

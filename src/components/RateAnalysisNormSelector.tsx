@@ -33,7 +33,7 @@ export interface RateAnalysisNormSelectorProps {
   executionMode?: ExecutionMode;
   /** True only for engineer_admin — gates saving DoR district inputs. */
   isAdmin?: boolean;
-  /** Saved district inputs (master_settings.rates.dor_equipment_inputs). */
+  /** Saved district inputs (master_settings.norms.dorEquipmentInputs). */
   dorEquipmentInputs?: DistrictEquipmentInputs;
   /** Persist district inputs (engineer_admin only) without overwriting existing rates. */
   onSaveDorEquipmentInputs?: (inputs: DistrictEquipmentInputs) => void;
@@ -59,7 +59,7 @@ type PanelTab = "norms" | "equipment";
  *   Calculator (official formulas: Fuel Cost = Fuel Demand × Rate / 1.13,
  *   Crew/hr = 30 × Daily Rate / (8 × 26)). engineer_admin may save the
  *   district diesel / heating oil / electricity / crew daily rates into
- *   `master_settings.rates.dor_equipment_inputs` without overwriting
+ *   `master_settings.norms.dorEquipmentInputs` without overwriting
  *   existing master rates.
  */
 export default function RateAnalysisNormSelector({
