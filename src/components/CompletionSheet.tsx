@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BadgeCheck, FileCheck2, FileSpreadsheet, TrendingDown, TrendingUp, Camera, GitBranch } from "lucide-react";
+import { BadgeCheck, FileCheck2, FileSpreadsheet, TrendingDown, TrendingUp, Camera, GitBranch, ShieldCheck, Award } from "lucide-react";
 import * as XLSX from "xlsx";
 import {
   type CompletionSettings,
@@ -13,6 +13,7 @@ import {
   computeVariationOrderRows,
   computeVariationOrderSummary,
   computeCompletionReportRows,
+  addDaysToBsDate,
 } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import PrintHeader from "@/components/PrintHeader";
@@ -132,14 +133,28 @@ export default function CompletionSheet({
     ? ((reportTotals.actualAmount - reportTotals.agreementAmount) / reportTotals.agreementAmount) * 100 : 0;
   const pctVsRevisedEstimate = reportTotals.variationAmount !== 0
     ? ((reportTotals.actualAmount - reportTotals.variationAmount) / reportTotals.variationAmount) * 100 : 0;
-  /* Toggleable sub-view inside Tab 8 (contract mode): VO | Report | Photos.
+  const exec = computeExecutiveSummary({ items: safeItems, bills: safeBills, vatMode, vatableShare, executionMode, publicContributionPct });
+  const fb = computeFinalBill({ items: safeItems, bills: safeBills, vatMode, vatableShare, settings: safeFinalBill, executionMode, publicContributionPct });
+  /* Two-stage sub-tabs inside Tab 8 (contract mode) — Rules 117 & 118:
+     1. Work Acceptance Report (post-construction) · 2. Work Completion
+     Certificate (post-DLP) · 3. Variation Order & Site Photos.
      Screen-only filter — sections are always mounted (hidden on screen via
-     .tab8-screen-hidden) so @media print shows VO + Report + Photos together
-     regardless of the active sub-view. */
-  const [subView, setSubView] = useState<"vo" | "report" | "photos">("vo");
+     .tab8-screen-hidden) so @media print shows every stage together
+     regardless of the active sub-tab. */
+  const [subView, setSubView] = useState<"acceptance" | "certificate" | "vo">("acceptance");
+  const showAcceptance = isUserCommittee || subView === "acceptance";
+  const showCertificate = isUserCommittee || subView === "certificate";
   const showVo = isUserCommittee || subView === "vo";
-  const showReport = isUserCommittee || subView === "report";
-  const showPhotos = isUserCommittee || subView === "photos";
+  const showPhotos = isUserCommittee || subView === "vo";
+  /* DLP tracking (Stage 1 → Stage 2): duration defaults to 365 days; the end
+     date auto-calculates from the Actual Construction Completion Date. */
+  const dlpDays = Number.isFinite(Number(safeCompletion.dlpDays)) && Number(safeCompletion.dlpDays) > 0
+    ? Number(safeCompletion.dlpDays) : 365;
+  const dlpEndDate = addDaysToBsDate(reportActualDate, dlpDays);
+  const dlpStatus = safeCompletion.dlpInspectionStatus === "no-defects" || safeCompletion.dlpInspectionStatus === "rectified"
+    ? safeCompletion.dlpInspectionStatus : "none";
+  const retentionHeldTotal = fb.totalRetention;
+  const retentionReleaseEligible = dlpStatus !== "none" && retentionHeldTotal > 0;
   /** Export Variation Order + Work Completion Report sheets (.xlsx). */
   const exportVoCompletionExcel = () => {
     const wb = XLSX.utils.book_new();
@@ -181,15 +196,18 @@ export default function CompletionSheet({
       r.diffVariationQty, r.diffVariationAmount,
     ]);
     const repSheet = XLSX.utils.aoa_to_sheet([
-      ["Work Completion Report (कार्य स्वीकार प्रतिवेदन)"],
-      ["Total Estimated Amount (NRs.)", reportTotals.agreementAmount],
-      ["Actual Expenditure Amount (NRs.)", reportTotals.actualAmount],
-      ["% Increase/Decrease vs Initial Estimate", `${fmt(pctVsInitialEstimate)}%`],
-      ["% Increase/Decrease vs Revised Estimate", `${fmt(pctVsRevisedEstimate)}%`],
+      ["Work Acceptance Report (कार्य स्वीकार प्रतिवेदन) — Stage 1: Post Construction (Rule 117)"],
+      ["Report Date (प्रतिवेदन मिति) (BS)", safeCompletion.reportDate ?? ""],
+      ["Initial Estimated Cost (NRs.)", reportTotals.agreementAmount],
+      ["Actual Expenditure (NRs.)", reportTotals.actualAmount],
+      ["% Variation vs Initial Estimate", `${fmt(pctVsInitialEstimate)}%`],
+      ["% Variation vs Revised Estimate", `${fmt(pctVsRevisedEstimate)}%`],
       ["Work Order Date (BS)", reportWorkOrderDate],
       ["Scheduled Completion Date (BS)", reportScheduledDate],
       ["Time Extension/VO Date (BS)", reportTimeExtDate],
-      ["Actual Completion Date (BS)", reportActualDate],
+      ["Actual Construction Completion Date (BS)", reportActualDate],
+      ["Defect Liability Period (त्रुटि सच्याउने अवधि) (days)", dlpDays],
+      ["DLP End Date (DLP सकिने मिति) (BS)", dlpEndDate],
       ["Justification for Variation / Savings (घटी / बढीको पुस्ट्याइँ)", safeCompletion.justificationVariation ?? ""],
       [],
       repHeader1,
@@ -197,12 +215,29 @@ export default function CompletionSheet({
       ["", "TOTAL", "", "", "", reportTotals.agreementAmount, "", "", reportTotals.variationAmount, "", "", reportTotals.actualAmount, "", reportTotals.diffInitialAmount, "", reportTotals.diffVariationAmount],
     ]);
     repSheet["!cols"] = [{ wch: 6 }, { wch: 52 }, { wch: 10 }, { wch: 16 }, { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }];
-    XLSX.utils.book_append_sheet(wb, repSheet, "Work Completion Report");
+    XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
+    /* Stage 2 sheet — Work Completion Certificate (post-DLP, Rule 118). */
+    const certSheet = XLSX.utils.aoa_to_sheet([
+      ["Work Completion Certificate (कार्य सम्पन्न प्रमाणपत्र) — Stage 2: Post DLP (Rule 118)"],
+      ["Project", printHeader?.projectName ?? ""],
+      ["Contractor / Firm", safeCompletion.contractorName ?? ""],
+      ["Agreement No.", safeCompletion.agreementNo ?? ""],
+      ["Construction Completion Date (BS)", reportActualDate],
+      ["DLP Duration (days)", dlpDays],
+      ["DLP Expiry Date (BS)", dlpEndDate],
+      ["DLP Inspection Status", dlpStatus === "no-defects" ? "No Defects Found" : dlpStatus === "rectified" ? "Defects Rectified" : "Not Inspected"],
+      ["DLP Inspection Date (BS)", safeCompletion.dlpInspectionDate ?? ""],
+      ["DLP Inspection Remarks", safeCompletion.dlpInspectionRemarks ?? ""],
+      ["Retention Money Held across Running Bills (5%) (NRs.)", retentionHeldTotal],
+      ["Retention Money Release Eligibility", retentionReleaseEligible ? "Eligible for release after DLP" : "Not yet eligible"],
+      [],
+      ["The Defect Liability Period has successfully concluded as per the Public Procurement Rules, and the work is certified as finally completed."],
+    ]);
+    certSheet["!cols"] = [{ wch: 52 }, { wch: 44 }];
+    XLSX.utils.book_append_sheet(wb, certSheet, "Work Completion Certificate");
     const safeName = (printHeader?.projectName || "project").replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "") || "project";
     XLSX.writeFile(wb, `Variation-Order-Completion-${safeName}.xlsx`);
   };
-  const exec = computeExecutiveSummary({ items: safeItems, bills: safeBills, vatMode, vatableShare, executionMode, publicContributionPct });
-  const fb = computeFinalBill({ items: safeItems, bills: safeBills, vatMode, vatableShare, settings: safeFinalBill, executionMode, publicContributionPct });
   const num = (v: string): number => {
     const n = Number(String(v).replace(/,/g, ""));
     return Number.isFinite(n) ? n : 0;
@@ -283,19 +318,19 @@ export default function CompletionSheet({
         </div>
       </div>
 
-      {/* Tab 8 sub-view toggle (contract mode, screen only — print shows all) */}
+      {/* Tab 8 two-stage sub-tab switcher (contract mode, screen only — print shows all stages) */}
       {!isUserCommittee && (
-        <div className="tab8-subview-toggle print:hidden" role="tablist" aria-label="Variations and Work Completion views">
+        <div className="tab8-subview-toggle print:hidden" role="tablist" aria-label="Work Acceptance and Completion stages">
+          <button type="button" role="tab" aria-selected={subView === "acceptance"} className={subView === "acceptance" ? "tab8-subview-btn active" : "tab8-subview-btn"} onClick={() => setSubView("acceptance")}>
+            <BadgeCheck size={14} /> 1. Work Acceptance Report (कार्य स्वीकार प्रतिवेदन - Post Construction)
+          </button>
+          <button type="button" role="tab" aria-selected={subView === "certificate"} className={subView === "certificate" ? "tab8-subview-btn active" : "tab8-subview-btn"} onClick={() => setSubView("certificate")}>
+            <Award size={14} /> 2. Work Completion Certificate (कार्य सम्पन्न प्रमाणपत्र - Post DLP)
+          </button>
           <button type="button" role="tab" aria-selected={subView === "vo"} className={subView === "vo" ? "tab8-subview-btn active" : "tab8-subview-btn"} onClick={() => setSubView("vo")}>
-            <GitBranch size={14} /> Variation Order (VO)
+            <GitBranch size={14} /> 3. Variation Order (अनुसूची ७.१) &amp; Site Photos
           </button>
-          <button type="button" role="tab" aria-selected={subView === "report"} className={subView === "report" ? "tab8-subview-btn active" : "tab8-subview-btn"} onClick={() => setSubView("report")}>
-            <BadgeCheck size={14} /> Work Completion Report (कार्य स्वीकार प्रतिवेदन)
-          </button>
-          <button type="button" role="tab" aria-selected={subView === "photos"} className={subView === "photos" ? "tab8-subview-btn active" : "tab8-subview-btn"} onClick={() => setSubView("photos")}>
-            <Camera size={14} /> Site Photos
-          </button>
-          <button type="button" className="btn btn-outline tab8-export-btn" onClick={exportVoCompletionExcel} title="Export Variation Order and Work Completion Report sheets (.xlsx)">
+          <button type="button" className="btn btn-outline tab8-export-btn" onClick={exportVoCompletionExcel} title="Export Variation Order, Work Acceptance Report and Work Completion Certificate sheets (.xlsx)">
             <FileSpreadsheet size={15} /> Export VO &amp; Completion (.xlsx)
           </button>
         </div>
@@ -503,18 +538,19 @@ export default function CompletionSheet({
         </div>
       )}
 
-      {/* Official Work Completion Report (कार्य स्वीकार प्रतिवेदन) — contract mode only */}
+      {/* Stage 1 — Work Acceptance Report (कार्य स्वीकार प्रतिवेदन), Rule 117:
+          issued immediately after construction finishes (contract mode only) */}
       {!isUserCommittee && (
-        <div className={`report-section print-section ${showReport ? "" : "tab8-screen-hidden"}`}>
+        <div className={`report-section print-section ${showAcceptance ? "" : "tab8-screen-hidden"}`}>
           <div className="report-title">
             <div>
               <span className="report-letter print:hidden">
                 <BadgeCheck size={14} />
               </span>
               <div>
-                <h3>Work Completion Report (कार्य स्वीकार प्रतिवेदन)</h3>
+                <h3>Work Acceptance Report (कार्य स्वीकार प्रतिवेदन)</h3>
                 <p className="print:hidden">
-                  As per Agreement vs As per Variation vs Actual Work Done, with both differences and % increase/decrease.
+                  Stage 1 (Rule 117) — issued immediately after construction finishes. As per Agreement vs As per Variation vs Actual Work Done, with both differences and % variation.
                 </p>
               </div>
             </div>
@@ -524,39 +560,70 @@ export default function CompletionSheet({
           <div className="completion-report-summary">
             <div className="completion-report-summary-grid">
               <div className="completion-report-stat">
-                <span>Total Estimated Amount</span>
+                <span>Initial Estimated Cost</span>
                 <b>NRs. {money(reportTotals.agreementAmount)}</b>
               </div>
               <div className="completion-report-stat">
-                <span>Actual Expenditure Amount</span>
+                <span>Actual Expenditure</span>
                 <b>NRs. {money(reportTotals.actualAmount)}</b>
               </div>
               <div className={`completion-report-stat ${pctVsInitialEstimate > 0 ? "var-excess-text" : pctVsInitialEstimate < 0 ? "var-saving-text" : ""}`}>
-                <span>% Increase/Decrease vs Initial Estimate</span>
+                <span>% Variation vs Initial Estimate</span>
                 <b>{signed(pctVsInitialEstimate)}%</b>
               </div>
               <div className={`completion-report-stat ${pctVsRevisedEstimate > 0 ? "var-excess-text" : pctVsRevisedEstimate < 0 ? "var-saving-text" : ""}`}>
-                <span>% Increase/Decrease vs Revised Estimate</span>
+                <span>% Variation vs Revised Estimate</span>
                 <b>{signed(pctVsRevisedEstimate)}%</b>
               </div>
             </div>
             <div className="completion-fields completion-report-dates">
               <label className="field">
-                <span>Work Order Date</span>
+                <span>Report Date (प्रतिवेदन मिति)</span>
+                <input value={safeCompletion.reportDate ?? ""} onChange={(e) => onChangeCompletion({ reportDate: e.target.value })} placeholder="DD/MM/YYYY" />
+              </label>
+              <label className="field">
+                <span>Work Order Date (कार्य आदेश मिति)</span>
                 <input value={reportWorkOrderDate} onChange={(e) => onChangeCompletion({ workOrderDate: e.target.value })} placeholder="DD/MM/YYYY" />
               </label>
               <label className="field">
-                <span>Scheduled Completion Date</span>
+                <span>Scheduled Completion Date (सम्पन्न गर्नुपर्ने मिति)</span>
                 <input value={reportScheduledDate} onChange={(e) => onChangeCompletion({ scheduledCompletionDate: e.target.value })} placeholder="DD/MM/YYYY" />
               </label>
               <label className="field">
-                <span>Time Extension/VO Date</span>
+                <span>Time Extension / VO Date (म्याद थप/भेरिएसन मिति)</span>
                 <input value={reportTimeExtDate} onChange={(e) => onChangeCompletion({ timeExtensionVoDate: e.target.value })} placeholder="DD/MM/YYYY" />
               </label>
               <label className="field">
-                <span>Actual Completion Date</span>
+                <span>Actual Construction Completion Date (काम सम्पन्न भएको मिति)</span>
                 <input value={reportActualDate} onChange={(e) => onChangeCompletion({ actualCompletionDate: e.target.value })} placeholder="DD/MM/YYYY" />
               </label>
+            </div>
+            {/* DLP Tracking Box — Stage 1 hands over to Stage 2 after the DLP ends */}
+            <div className="dlp-tracking-box">
+              <div className="dlp-tracking-title">
+                <ShieldCheck size={15} />
+                <span>Defect Liability Period Tracking (त्रुटि सच्याउने अवधि)</span>
+              </div>
+              <div className="dlp-tracking-grid">
+                <label className="field">
+                  <span>Defect Liability Period (त्रुटि सच्याउने अवधि - default 365 days)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={dlpDays || ""}
+                    placeholder="365"
+                    title="DLP duration in days — default 365"
+                    onFocus={(e) => e.currentTarget.select()}
+                    onChange={(e) => onChangeCompletion({ dlpDays: num(e.target.value) })}
+                  />
+                </label>
+                <div className="dlp-end-field">
+                  <span>DLP End Date (DLP सकिने मिति)</span>
+                  <b>{dlpEndDate || "—"}</b>
+                  <small className="print:hidden">Auto-calculated from Actual Construction Completion Date + DLP days</small>
+                </div>
+              </div>
             </div>
             <label className="field completion-report-justification">
               <span>Justification for Variation / Savings (घटी / बढीको पुस्ट्याइँ)</span>
@@ -580,8 +647,8 @@ export default function CompletionSheet({
                   <th colSpan={3}>Actual Work Done (खुद भएको काम)</th>
                   <th colSpan={2}>Difference (Initial vs Actual)</th>
                   <th colSpan={2}>Difference (Variation vs Actual)</th>
-                  <th rowSpan={2}>% Increase/Decrease (vs Agreement)</th>
-                  <th rowSpan={2}>% Increase/Decrease (vs Variation)</th>
+                  <th rowSpan={2}>% Variation (vs Agreement)</th>
+                  <th rowSpan={2}>% Variation (vs Variation)</th>
                 </tr>
                 <tr>
                   <th className="num">Qty</th>
@@ -665,6 +732,133 @@ export default function CompletionSheet({
               </tfoot>
             </table>
           </div>
+          {/* Acceptance declaration (Stage 1) */}
+          <p className="acceptance-declaration">
+            उपर्युक्त बमोजिम भएको कार्य सुरु सम्झौताको स्वीकृत डिजाइन, स्पेसिफिकेसन र भेरिएसन आदेश बमोजिम सम्पन्न भएको हुँदा कार्य स्वीकार (Work Acceptance) गरिएको छ।
+          </p>
+          {/* Stage 1 signatures: Prepared/Checked (Sub-Engineer) · Reviewed (Engineer) · Approved (CAO) + Office Stamp — NO Contractor */}
+          {staffDirectory && (
+            <CompletionSignatureBlock
+              directory={staffDirectory}
+              workflow={workflow}
+              signatures={signatures}
+              officeName={printHeader?.officeName}
+              officeAddress={printHeader?.officeAddress}
+              approvalDate={workflow?.approvedBy?.date}
+            />
+          )}
+        </div>
+      )}
+
+      {/* Stage 2 — Work Completion Certificate (कार्य सम्पन्न प्रमाणपत्र), Rule 118:
+          issued ONLY after the Defect Liability Period ends (contract mode only) */}
+      {!isUserCommittee && (
+        <div className={`report-section print-section ${showCertificate ? "" : "tab8-screen-hidden"}`}>
+          <div className="report-title">
+            <div>
+              <span className="report-letter print:hidden">
+                <Award size={14} />
+              </span>
+              <div>
+                <h3>Work Completion Certificate (कार्य सम्पन्न प्रमाणपत्र)</h3>
+                <p className="print:hidden">
+                  Stage 2 (Rule 118) — issued only after the Defect Liability Period ends and the DLP inspection is satisfactory.
+                </p>
+              </div>
+            </div>
+          </div>
+          {/* DLP Verification Checklist */}
+          <div className="dlp-checklist">
+            <div className="dlp-checklist-title">
+              <ShieldCheck size={15} />
+              <span>DLP Verification Checklist (त्रुटि दायित्व अवधि प्रमाणीकरण)</span>
+            </div>
+            <div className="dlp-checklist-grid">
+              <div className="dlp-check-item">
+                <span>Construction Completion Date</span>
+                <b>{reportActualDate || "—"}</b>
+              </div>
+              <div className="dlp-check-item">
+                <span>DLP Duration (365 Days)</span>
+                <b>{dlpDays} days</b>
+              </div>
+              <div className="dlp-check-item">
+                <span>DLP Expiry Date</span>
+                <b>{dlpEndDate || "—"}</b>
+              </div>
+              <div className="dlp-check-item">
+                <span>DLP Inspection Date</span>
+                <input
+                  value={safeCompletion.dlpInspectionDate ?? ""}
+                  onChange={(e) => onChangeCompletion({ dlpInspectionDate: e.target.value })}
+                  placeholder="DD/MM/YYYY"
+                  aria-label="DLP Inspection Date"
+                />
+              </div>
+            </div>
+            <div className="dlp-inspection-status">
+              <span className="dlp-inspection-label">DLP Inspection Status</span>
+              <label className="dlp-check-option">
+                <input
+                  type="checkbox"
+                  checked={dlpStatus === "no-defects"}
+                  onChange={(e) => onChangeCompletion({ dlpInspectionStatus: e.target.checked ? "no-defects" : "none" })}
+                />
+                <span>No Defects Found</span>
+              </label>
+              <label className="dlp-check-option">
+                <input
+                  type="checkbox"
+                  checked={dlpStatus === "rectified"}
+                  onChange={(e) => onChangeCompletion({ dlpInspectionStatus: e.target.checked ? "rectified" : "none" })}
+                />
+                <span>Defects Rectified</span>
+              </label>
+              <span className={`dlp-status-badge ${dlpStatus === "none" ? "dlp-status-pending" : "dlp-status-ok"}`}>
+                {dlpStatus === "no-defects" ? "No Defects Found" : dlpStatus === "rectified" ? "Defects Rectified" : "Not Inspected"}
+              </span>
+            </div>
+            <label className="field dlp-inspection-remarks">
+              <span>DLP Inspection Remarks</span>
+              <input
+                value={safeCompletion.dlpInspectionRemarks ?? ""}
+                onChange={(e) => onChangeCompletion({ dlpInspectionRemarks: e.target.value })}
+                placeholder="DLP inspection remarks…"
+              />
+            </label>
+            <div className={`dlp-retention-box ${retentionReleaseEligible ? "dlp-retention-eligible" : ""}`}>
+              <span>Retention Money Release Eligibility</span>
+              <b>NRs. {money(retentionHeldTotal)}</b>
+              <small>
+                Total 5% Retention held across Running Bills —{" "}
+                {retentionReleaseEligible
+                  ? "ready for release after DLP (DLP inspection satisfactory)."
+                  : "release after DLP once the DLP inspection is recorded above."}
+              </small>
+            </div>
+          </div>
+          {/* Official certificate body (Stage 2) */}
+          <div className="completion-certificate-body">
+            <p>
+              यो प्रमाणित गरिन्छ कि मिति <b>{reportActualDate || "…………"}</b> मा सम्पन्न भएको कार्यको त्रुटि सच्याउने अवधि (Defect Liability Period){" "}
+              <b>{dlpDays} दिन</b> (मिति <b>{dlpEndDate || "…………"}</b> सम्म) सफलतापूर्वक समाप्त भएको छ। सार्वजनिक खरिद नियमावली बमोजिम त्रुटि दायित्व अवधि सफलतापूर्वक सम्पन्न भएको हुँदा उक्त कार्य अन्तिम रूपमा सम्पन्न भएको प्रमाणित गरिएको छ।
+            </p>
+            <p className="completion-certificate-body-en">
+              It is certified that the Defect Liability Period of <b>{dlpDays} days</b> (up to <b>{dlpEndDate || "…………"}</b>) for the work completed on <b>{reportActualDate || "…………"}</b> has successfully concluded as per the Public Procurement Rules, and the work is certified as finally completed.
+            </p>
+          </div>
+          {/* Stage 2 signatures: Checked (Sub-Engineer) · Reviewed (Engineer) · Approved (CAO) + Office Stamp — NO Contractor */}
+          {staffDirectory && (
+            <CompletionSignatureBlock
+              directory={staffDirectory}
+              workflow={workflow}
+              signatures={signatures}
+              officeName={printHeader?.officeName}
+              officeAddress={printHeader?.officeAddress}
+              approvalDate={workflow?.approvedBy?.date}
+              firstLabel="Checked by (Sub-Engineer)"
+            />
+          )}
         </div>
       )}
 
@@ -983,9 +1177,11 @@ export default function CompletionSheet({
 
       {/* Completion sign-off: NO contractor signature — 3-column office staff
           block (Checked / Reviewed / Approved) + official office stamp.
-          Shown on screen as a preview and in print. */}
+          Shown on screen as a preview and in print. In contract mode the
+          Stage 1 & Stage 2 blocks above carry their own signatures, so this
+          shared block renders only for user_committee mode. */}
       <WorkflowStamp workflow={workflow} />
-      {staffDirectory && (
+      {isUserCommittee && staffDirectory && (
         <CompletionSignatureBlock
           directory={staffDirectory}
           workflow={workflow}

@@ -536,6 +536,18 @@ const normalizeCompletion = (v: unknown): CompletionSettings => {
       o.voProvisionalSum !== undefined && o.voProvisionalSum !== null && Number.isFinite(Number(o.voProvisionalSum))
         ? Number(o.voProvisionalSum)
         : undefined,
+    /* Two-stage acceptance & completion (Rules 117 & 118) — additive. */
+    reportDate: asStr(o.reportDate),
+    dlpDays:
+      o.dlpDays !== undefined && o.dlpDays !== null && Number.isFinite(Number(o.dlpDays)) && Number(o.dlpDays) > 0
+        ? Number(o.dlpDays)
+        : DEFAULT_COMPLETION.dlpDays,
+    dlpInspectionStatus:
+      o.dlpInspectionStatus === "no-defects" || o.dlpInspectionStatus === "rectified"
+        ? o.dlpInspectionStatus
+        : "none",
+    dlpInspectionDate: asStr(o.dlpInspectionDate),
+    dlpInspectionRemarks: asStr(o.dlpInspectionRemarks),
   };
 };
 

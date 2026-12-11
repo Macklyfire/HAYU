@@ -569,6 +569,42 @@
 .completion-report-justification textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--ink);background:#fff;resize:vertical}
 @media(max-width:900px){.completion-report-summary-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){.completion-report-summary-grid{grid-template-columns:1fr}.tab8-export-btn{margin-left:0}}
+/* Two-stage acceptance & completion (Rules 117 & 118) */
+.dlp-tracking-box{margin-bottom:12px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}
+.dlp-tracking-title{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;color:var(--teal-dark);margin-bottom:10px}
+.dlp-tracking-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dlp-end-field{display:flex;flex-direction:column;gap:4px;border:1px dashed var(--line);border-radius:10px;padding:10px 12px;background:#fbfdfc}
+.dlp-end-field span{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.dlp-end-field b{font-size:16px;color:var(--ink)}
+.dlp-end-field small{font-size:11px;color:var(--muted)}
+.acceptance-declaration{margin:16px 0 0;padding:14px 16px;border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:10px;background:#fbfdfc;font-size:14px;line-height:1.7;color:var(--ink)}
+.dlp-checklist{margin-bottom:14px;border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fbfdfc}
+.dlp-checklist-title{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;color:var(--teal-dark);margin-bottom:12px}
+.dlp-checklist-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+.dlp-check-item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;display:flex;flex-direction:column;gap:4px}
+.dlp-check-item span{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.dlp-check-item b{font-size:15px;color:var(--ink)}
+.dlp-check-item input{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;color:var(--ink);background:#fff}
+.dlp-inspection-status{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-bottom:12px}
+.dlp-inspection-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.dlp-check-option{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer}
+.dlp-check-option input{width:16px;height:16px;accent-color:var(--teal);cursor:pointer}
+.dlp-status-badge{margin-left:auto;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;border-radius:999px;padding:4px 12px;border:1px solid var(--line);color:var(--muted);background:#fff}
+.dlp-status-ok{color:#065f46;border-color:#6ee7b7;background:#ecfdf5}
+.dlp-inspection-remarks{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.dlp-inspection-remarks span{font-size:12px;font-weight:700;color:var(--ink)}
+.dlp-inspection-remarks input{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--ink);background:#fff}
+.dlp-retention-box{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fff}
+.dlp-retention-box span{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.dlp-retention-box b{font-size:17px;color:var(--ink)}
+.dlp-retention-box small{font-size:12px;color:var(--muted)}
+.dlp-retention-eligible{border-color:#6ee7b7;background:#ecfdf5}
+.completion-certificate-body{margin:0 0 16px;padding:18px 20px;border:2px solid var(--line);border-radius:12px;background:#fff;font-size:14.5px;line-height:1.85;color:var(--ink)}
+.completion-certificate-body p{margin:0 0 10px}
+.completion-certificate-body p:last-child{margin-bottom:0}
+.completion-certificate-body-en{font-size:13.5px;color:var(--muted)}
+@media(max-width:900px){.dlp-checklist-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.dlp-checklist-grid,.dlp-tracking-grid{grid-template-columns:1fr}.dlp-status-badge{margin-left:0}}
 @media print{
   .official-ipc-table,.variation-order-table,.completion-report-table{min-width:0!important;font-size:9px!important}
   .official-ipc-table{font-size:10px!important}
@@ -589,6 +625,12 @@
   .completion-report-stat{border:1px solid #000!important;background:#fff!important}
   .completion-report-stat span,.completion-report-stat b{color:#000!important}
   .completion-report-justification textarea{border:1px solid #000!important;color:#000!important;background:#fff!important}
+  /* Two-stage acceptance & completion print rules */
+  .dlp-tracking-box,.dlp-checklist,.dlp-check-item,.dlp-end-field,.dlp-retention-box,.completion-certificate-body{border:1px solid #000!important;background:#fff!important;break-inside:avoid!important}
+  .dlp-tracking-title,.dlp-checklist-title,.dlp-end-field span,.dlp-end-field b,.dlp-end-field small,.dlp-check-item span,.dlp-check-item b,.dlp-check-item input,.dlp-inspection-label,.dlp-check-option,.dlp-inspection-remarks span,.dlp-inspection-remarks input,.dlp-retention-box span,.dlp-retention-box b,.dlp-retention-box small,.completion-certificate-body,.completion-certificate-body-en{color:#000!important}
+  .dlp-check-item input,.dlp-inspection-remarks input{border:1px solid #000!important;background:#fff!important}
+  .dlp-status-badge{border:1px solid #000!important;background:#fff!important;color:#000!important}
+  .acceptance-declaration{border:1px solid #000!important;border-left:4px solid #000!important;background:#fff!important;color:#000!important;break-inside:avoid!important}
   .official-summary-head{background:#fff!important;border-bottom:2px solid #000!important}
   .official-summary-head b,.official-summary-head span{color:#000!important}
   .official-contingency-line{background:#fff!important}

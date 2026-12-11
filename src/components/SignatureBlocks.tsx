@@ -15,6 +15,8 @@ type Props = {
   officeAddress?: string;
   /** Approval date shown in the Completion office block (CAO approval date). */
   approvalDate?: string;
+  /** Optional override for the first column label (e.g. "Checked by (Sub-Engineer)"). */
+  firstLabel?: string;
 };
 
 const person = (p?: SigPerson, fallbackName = "", fallbackDesig = ""): SigPerson => ({
@@ -132,7 +134,7 @@ export function IpcSignatureBlock({ directory, workflow }: Props) {
  * editable signature fields, then the Staff Directory.
  * Renders on screen (preview) and in print.
  */
-export function CompletionSignatureBlock({ directory, workflow, signatures, officeName, officeAddress, approvalDate }: Props) {
+export function CompletionSignatureBlock({ directory, workflow, signatures, officeName, officeAddress, approvalDate, firstLabel }: Props) {
   const subD = dirPerson(directory, "subeng");
   const engD = dirPerson(directory, "engineer");
   const caoD = dirPerson(directory, "cao");
@@ -152,7 +154,7 @@ export function CompletionSignatureBlock({ directory, workflow, signatures, offi
     caoD.designation,
   );
   const cols: Array<{ label: string; p: SigPerson }> = [
-    { label: "Prepared/Checked by (Sub-Engineer)", p: sub },
+    { label: firstLabel || "Prepared/Checked by (Sub-Engineer)", p: sub },
     { label: "Reviewed by (Engineer)", p: eng },
     { label: "Approved by (CAO)", p: cao },
   ];

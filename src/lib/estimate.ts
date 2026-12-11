@@ -816,6 +816,17 @@ export type CompletionSettings = {
    * stores an explicit override here (0 is respected).
    */
   voProvisionalSum?: number;
+  /* ---- Two-stage acceptance & completion (Rules 117 & 118) — additive ---- */
+  /** Work Acceptance Report date (प्रतिवेदन मिति, BS free text). */
+  reportDate?: string;
+  /** Defect Liability Period in days (त्रुटि सच्याउने अवधि) — default 365. */
+  dlpDays?: number;
+  /** DLP inspection status: "none" | "no-defects" | "rectified". */
+  dlpInspectionStatus?: "none" | "no-defects" | "rectified";
+  /** DLP inspection date (BS free text). */
+  dlpInspectionDate?: string;
+  /** DLP inspection remarks (free text). */
+  dlpInspectionRemarks?: string;
 };
 
 export const DEFAULT_COMPLETION: CompletionSettings = {
@@ -837,6 +848,75 @@ export const DEFAULT_COMPLETION: CompletionSettings = {
   timeExtensionVoDate: "",
   actualCompletionDate: "",
   justificationVariation: "",
+  reportDate: "",
+  dlpDays: 365,
+  dlpInspectionStatus: "none",
+  dlpInspectionDate: "",
+  dlpInspectionRemarks: "",
+};
+
+/* ------------------------------------------------------------------ */
+/* BS date helpers — DLP end date (Rules 117 & 118)                     */
+/* ------------------------------------------------------------------ */
+
+/** Days in each BS month (2080–2090) — used only for DLP date arithmetic. */
+const BS_MONTH_DAYS: Record<number, number[]> = {
+  2080: [30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31],
+  2081: [30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31],
+  2082: [30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31],
+  2083: [31, 31, 32, 32, 31, 30, 30, 30, 29, 30, 29, 31],
+  2084: [31, 31, 32, 32, 31, 30, 30, 30, 29, 30, 30, 30],
+  2085: [31, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31],
+  2086: [30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31],
+  2087: [31, 31, 32, 32, 31, 30, 30, 30, 29, 30, 29, 31],
+  2088: [31, 32, 31, 32, 31, 30, 30, 30, 29, 30, 30, 30],
+  2089: [31, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31],
+  2090: [30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31],
+};
+
+/** Parse a BS date string ("DD/MM/YYYY", "YYYY-MM-DD" or "DD-MM-YYYY") → {y,m,d} or null. */
+export const parseBsDate = (s: unknown): { y: number; m: number; d: number } | null => {
+  const t = String(s ?? "").trim();
+  if (!t) return null;
+  const iso = t.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+  if (iso) {
+    const y = Number(iso[1]), m = Number(iso[2]), d = Number(iso[3]);
+    return y >= 2000 && m >= 1 && m <= 12 && d >= 1 && d <= 31 ? { y, m, d } : null;
+  }
+  const dmy = t.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  if (dmy) {
+    const d = Number(dmy[1]), m = Number(dmy[2]), y = Number(dmy[3]);
+    return y >= 2000 && m >= 1 && m <= 12 && d >= 1 && d <= 31 ? { y, m, d } : null;
+  }
+  return null;
+};
+
+/** Add `days` to a BS date string; returns "DD/MM/YYYY" or "" when unparseable. */
+export const addDaysToBsDate = (s: unknown, days: number): string => {
+  const p = parseBsDate(s);
+  const n = Math.trunc(Number(days));
+  if (!p || !Number.isFinite(n)) return "";
+  let { y, m, d } = p;
+  const monthLen = (yy: number, mm: number): number => BS_MONTH_DAYS[yy]?.[mm - 1] ?? 30;
+  let rem = n;
+  while (rem > 0) {
+    const left = monthLen(y, m) - d;
+    if (rem <= left) { d += rem; rem = 0; }
+    else {
+      rem -= left + 1; d = 1; m += 1;
+      if (m > 12) { m = 1; y += 1; }
+    }
+  }
+  while (rem < 0) {
+    if (-rem < d) { d += rem; rem = 0; }
+    else {
+      rem += d; m -= 1;
+      if (m < 1) { m = 12; y -= 1; }
+      d = monthLen(y, m);
+    }
+  }
+  const pad = (x: number) => String(x).padStart(2, "0");
+  return `${pad(d)}/${pad(m)}/${y}`;
 };
 
 /** Final Bill settings — retention release & defect liability period (DLP). */
