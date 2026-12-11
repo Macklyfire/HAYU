@@ -74,6 +74,16 @@ export interface NormItem {
   baseQuantity?: number;
   outputUnit?: string;
   toolsAndPlantsPct?: number;
+  /** Issuing source label, e.g. "DWRI 2081", "DOR 2075", "DUDBC". */
+  source?: NormSource;
+  /** Work variant — manual norms are preferred for user_committee, mechanical for contract. */
+  variant?: NormVariant;
+  /** Optional sub-items / variants of this norm (chosen in the Rate Analysis selector). */
+  subItems?: NormSubItem[];
+  /** Section code this norm belongs to (e.g. "20", "26.3", "DWSSM 17"). */
+  section?: string;
+  /** Free-text remarks (English / Nepali). */
+  remarks?: NormRemarks;
 }
 
 /** Unified (Claude-code) norm shape — accepted by generateNormsLookup too. */

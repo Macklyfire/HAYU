@@ -309,10 +309,17 @@ const rowToMasterSettings = (row: Record<string, unknown>): CloudMasterSettings 
     precision: normsPayload.precision,
     totalWards: normsPayload.totalWards,
     letterhead: normsPayload.letterhead,
-    dorEquipmentInputs: normsPayload.dorEquipmentInputs,
+    /* Canonical home is master_settings.rates.dor_equipment_inputs;
+       fall back to the legacy norms.dorEquipmentInputs payload. */
+    dorEquipmentInputs:
+      (row.rates && typeof row.rates === "object" && !Array.isArray(row.rates)
+        ? (row.rates as Record<string, unknown>).dor_equipment_inputs
+        : undefined) ?? normsPayload.dorEquipmentInputs,
   });
+  const cleanRates: Record<string, number> = { ...sanitized.rates };
+  delete cleanRates.dor_equipment_inputs;
   return {
-    rates: sanitized.rates,
+    rates: cleanRates,
     norms: {
       norms: sanitized.norms,
       custom: sanitized.custom,
