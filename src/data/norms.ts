@@ -31,6 +31,12 @@ export type OfficialNormCode = {
 };
 
 /**
+ * Additional DOR/DUDBC norms not in the core NRM list but referenced
+ * by the official Golanjor F/Y 2083/84 schedule. Indexed by norm ref.
+ */
+export const ADDITIONAL_DUDBC_DOR_NORMS: OfficialNormCode[] = [];
+
+/**
  * Official NRM ↔ DOR/DUDBC mapping for the standard norms.
  * Keys are the exact description prefixes used in Index.tsx (`N`).
  */
