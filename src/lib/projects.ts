@@ -61,6 +61,23 @@ export type Norm = {
   ucRate?: number;
   /** Approved Contractor rate (NRs.) — F/Y 2083/84 Rate Summary Schedule. Optional. */
   contractorRate?: number;
+  /* --- Extended DWRI 2081 / DOR 2075 / DUDBC fields (optional, preserved
+     through normalization so cloud `items` never lose their identity) --- */
+  authority?: string;
+  normRefCode?: string;
+  category?: string;
+  descriptionEn?: string;
+  descriptionNp?: string;
+  nameEn?: string;
+  nameNp?: string;
+  baseQuantity?: number;
+  outputUnit?: string;
+  toolsAndPlantsPct?: number;
+  source?: string;
+  variant?: string;
+  subItems?: unknown[];
+  section?: string;
+  remarks?: { en?: string; np?: string };
 };
 export type Row = { id: string; normId: string; quantity: number };
 export type Signature = { name: string; designation: string; date: string };
@@ -118,6 +135,8 @@ export type State = {
   totalWards?: number;
   /** DoR Plant & Machinery district input rates (diesel, heating oil, electricity, crew daily rates). Optional for legacy saves. */
   dorEquipmentInputs?: DistrictEquipmentInputs;
+  /** Per-project Tab 3 rate overrides (rowId → resourceKey → NRs.) — editable per project, never written to master_settings. Optional for legacy saves. */
+  rateOverrides?: Record<string, Record<string, number>>;
   projects: Array<{ id: string; name: string; location: string; year: string; executionMode: ExecutionMode }>;
 };
 
@@ -142,8 +161,180 @@ export type GlobalData = {
   letterhead: LetterheadSettings;
   /** DoR Plant & Machinery district input rates (shared; Engineer/Admin editable, others view-only). */
   dorEquipmentInputs: DistrictEquipmentInputs;
+  /** Grouped district master rates (master_settings.rates.manpower/materials/equipment_rental/transportation) — preserved verbatim on save so the grouped shape is never lost. */
+  districtRates?: DistrictRatesPayload;
   /** Lightweight registry of project names/modes (kept in sync with projectsList). */
   projects: State["projects"];
+};
+
+/* ------------------------------------------------------------------ */
+/* District master rates (grouped master_settings.rates shape)         */
+/* ------------------------------------------------------------------ */
+
+/** One grouped district rate item (master_settings.rates.<group>.<key>). */
+export type DistrictRateItem = {
+  key: string;
+  nameEn: string;
+  nameNp: string;
+  unit: string;
+  rate: number;
+  isVatable: boolean;
+};
+
+/** The four grouped sections of the Golanjor district rate schedule. */
+export type DistrictRatesPayload = {
+  manpower: Record<string, DistrictRateItem>;
+  materials: Record<string, DistrictRateItem>;
+  equipment_rental: Record<string, DistrictRateItem>;
+  transportation: Record<string, DistrictRateItem>;
+  fiscal_year?: string;
+  municipality?: string;
+};
+
+export const DISTRICT_RATE_GROUPS = ["manpower", "materials", "equipment_rental", "transportation"] as const;
+export type DistrictRateGroup = (typeof DISTRICT_RATE_GROUPS)[number];
+
+/** Group → app RateCategory (transportation is equipment hire). */
+export const DISTRICT_GROUP_CATEGORY: Record<DistrictRateGroup, RateCategory> = {
+  manpower: "labour",
+  materials: "material",
+  equipment_rental: "equipment",
+  transportation: "equipment",
+};
+
+/** Keys inside `master_settings.rates` that are NOT numeric resource rates. */
+export const DISTRICT_NON_RATE_KEYS = new Set<string>([
+  "dor_equipment_inputs",
+  "manpower",
+  "materials",
+  "equipment_rental",
+  "transportation",
+  "fiscal_year",
+  "municipality",
+]);
+
+const districtItemFromRaw = (key: string, raw: unknown, group: DistrictRateGroup): DistrictRateItem | null => {
+  const o = asObj(raw);
+  const rate = safeNumber(o.rate ?? o.value ?? o.amount);
+  const nameEn = asStr(o.nameEn ?? o.name_en ?? o.name ?? o.labelEn);
+  const nameNp = asStr(o.nameNp ?? o.name_ne ?? o.labelNp);
+  if (!nameEn && !nameNp && rate === 0 && !("rate" in o)) return null;
+  return {
+    key,
+    nameEn: nameEn || nameNp || key,
+    nameNp: nameNp || nameEn || key,
+    unit: asStr(o.unit) || (group === "manpower" ? "md" : group === "materials" ? "No" : "Hour"),
+    rate,
+    isVatable: typeof o.isVatable === "boolean" ? o.isVatable : true,
+  };
+};
+
+/**
+ * Parse the grouped district sections out of a raw `master_settings.rates`
+ * payload. Accepts both the canonical object shape
+ * (`{ manpower: { skilled_md: { rate, unit, nameEn, nameNp, isVatable } } }`)
+ * and a flat numeric map per group. Returns null when no grouped section
+ * carries any item (legacy flat-only rows).
+ */
+export const districtRatesFromRates = (rates: unknown): DistrictRatesPayload | null => {
+  const o = asObj(rates);
+  const payload: DistrictRatesPayload = { manpower: {}, materials: {}, equipment_rental: {}, transportation: {} };
+  let found = false;
+  DISTRICT_RATE_GROUPS.forEach((group) => {
+    const section = o[group];
+    if (Array.isArray(section)) {
+      section.forEach((raw) => {
+        const item = districtItemFromRaw(asStr(asObj(raw).key), raw, group);
+        if (item && item.key) { payload[group][item.key] = item; found = true; }
+      });
+    } else if (isPlainObj(section)) {
+      Object.entries(section).forEach(([key, raw]) => {
+        const item = isPlainObj(raw)
+          ? districtItemFromRaw(key, raw, group)
+          : { key, nameEn: key, nameNp: key, unit: group === "manpower" ? "md" : "No", rate: safeNumber(raw), isVatable: true };
+        if (item) { payload[group][item.key] = item; found = true; }
+      });
+    }
+  });
+  if (!found) return null;
+  const fy = o.fiscal_year;
+  if (typeof fy === "string" && fy.trim()) payload.fiscal_year = fy;
+  const muni = o.municipality;
+  if (typeof muni === "string" && muni.trim()) payload.municipality = muni;
+  return payload;
+};
+
+/**
+ * Flatten grouped district rates into the app's flat `rates` map +
+ * `vatOverrides` + registry `RateItem`s. Flat numeric keys already present
+ * in `rates` WIN over grouped values (existing state/custom overrides are
+ * never overwritten); grouped items only fill gaps and register metadata
+ * (names/unit/VAT) for keys the app does not know yet.
+ */
+export const flattenDistrictRates = (
+  payload: DistrictRatesPayload | null | undefined,
+  flatRates: Record<string, number>,
+  vatOverrides: Record<string, boolean>,
+): { rates: Record<string, number>; vatOverrides: Record<string, boolean>; items: RateItem[] } => {
+  const rates = { ...flatRates };
+  const overrides = { ...vatOverrides };
+  const items: RateItem[] = [];
+  if (!payload) return { rates, vatOverrides: overrides, items };
+  DISTRICT_RATE_GROUPS.forEach((group) => {
+    Object.values(payload[group] ?? {}).forEach((item) => {
+      const key = item.key === "hdpe_110mm" ? "hdpe_110mm_rm" : item.key;
+      if (rates[key] === undefined) rates[key] = item.rate;
+      if (overrides[key] === undefined) overrides[key] = item.isVatable;
+      items.push({
+        key,
+        category: DISTRICT_GROUP_CATEGORY[group],
+        name_ne: item.nameNp,
+        name_en: item.nameEn,
+        unit: item.unit,
+        rate: rates[key] ?? item.rate,
+        isDefault: false,
+        isVatable: overrides[key] ?? item.isVatable,
+      });
+    });
+  });
+  return { rates, vatOverrides: overrides, items };
+};
+
+/**
+ * Rebuild the grouped district payload from the live flat rates + registry
+ * so a save writes BOTH shapes consistently. Existing grouped items keep
+ * their names/unit; flat-only keys are appended to their category group.
+ * `dor_equipment_inputs` is never touched here.
+ */
+export const buildDistrictRatesPayload = (
+  existing: DistrictRatesPayload | null | undefined,
+  flatRates: Record<string, number>,
+  registry: RateItem[],
+  vatOverrides: Record<string, boolean>,
+): DistrictRatesPayload => {
+  const payload: DistrictRatesPayload = {
+    manpower: { ...(existing?.manpower ?? {}) },
+    materials: { ...(existing?.materials ?? {}) },
+    equipment_rental: { ...(existing?.equipment_rental ?? {}) },
+    transportation: { ...(existing?.transportation ?? {}) },
+    fiscal_year: existing?.fiscal_year,
+    municipality: existing?.municipality,
+  };
+  const groupOf = (item: RateItem): DistrictRateGroup =>
+    item.category === "labour" ? "manpower" : item.category === "equipment" ? "equipment_rental" : "materials";
+  registry.forEach((item) => {
+    const group = groupOf(item);
+    const prev = payload[group][item.key];
+    payload[group][item.key] = {
+      key: item.key,
+      nameEn: prev?.nameEn || item.name_en || item.key,
+      nameNp: prev?.nameNp || item.name_ne || item.key,
+      unit: prev?.unit || item.unit,
+      rate: flatRates[item.key] ?? item.rate,
+      isVatable: vatOverrides[item.key] ?? item.isVatable,
+    };
+  });
+  return payload;
 };
 
 /** Isolated per project: BOQ, measurements, IPC bills, signatures, metadata. */
@@ -164,6 +355,8 @@ export type WorkspaceState = {
   workflow: WorkflowState;
   /** Tab 1 project-detail fields (budget head, dates, scope, photos). Optional for legacy saves — normalized on merge. */
   detail?: ProjectDetail;
+  /** Per-project Tab 3 rate overrides (rowId → resourceKey → NRs.). Optional for legacy saves. */
+  rateOverrides?: Record<string, Record<string, number>>;
 };
 
 export type ProjectStatus = "Not Started" | "Estimate Ready" | "Ongoing (IPC)" | "Completed";
@@ -284,11 +477,22 @@ const normalizeRatesMap = (v: unknown): Record<string, number> => {
     // numeric rate — keep it out of the numeric rates map so it is never
     // coerced to 0 or treated as a resource rate.
     if (k === "dor_equipment_inputs") return;
+    // Grouped district sections (manpower/materials/equipment_rental/
+    // transportation) and their meta keys are objects/strings, not numeric
+    // rates — flatten them via flattenDistrictRates instead of coercing
+    // to 0 (which previously polluted the flat map with `manpower: 0`).
+    if (DISTRICT_NON_RATE_KEYS.has(k)) return;
     // Legacy key migration: pre-Golanjor saves used `hdpe_110mm`; the
     // canonical key is now `hdpe_110mm_rm` (DWSSM 17-2 (IV)).
     const key = k === "hdpe_110mm" ? "hdpe_110mm_rm" : k;
     out[key] = safeNumber(val);
   });
+  // Fill gaps from the grouped district sections (flat keys win).
+  const grouped = districtRatesFromRates(v);
+  if (grouped) {
+    const flat = flattenDistrictRates(grouped, out, {});
+    Object.assign(out, flat.rates);
+  }
   return out;
 };
 
@@ -311,6 +515,19 @@ const normalizeBoolMap = (v: unknown): Record<string, boolean> => {
   const out: Record<string, boolean> = {};
   Object.entries(asObj(v)).forEach(([k, val]) => {
     if (typeof val === "boolean") out[k] = val;
+  });
+  return out;
+};
+
+/** Coerce per-project Tab 3 rate overrides (rowId → resourceKey → NRs.). */
+const normalizeRateOverrides = (v: unknown): Record<string, Record<string, number>> => {
+  const out: Record<string, Record<string, number>> = {};
+  Object.entries(asObj(v)).forEach(([rowId, inner]) => {
+    const map: Record<string, number> = {};
+    Object.entries(asObj(inner)).forEach(([k, val]) => {
+      map[k === "hdpe_110mm" ? "hdpe_110mm_rm" : k] = safeNumber(val);
+    });
+    if (Object.keys(map).length) out[rowId] = map;
   });
   return out;
 };
@@ -343,18 +560,46 @@ const normalizeSignatures = (v: unknown): State["signatures"] => {
 const normalizeNorm = (v: unknown): Norm | null => {
   const o = asObj(v);
   if (!o.id && !o.desc) return null;
+  const str = (x: unknown): string | undefined =>
+    typeof x === "string" && x.trim() ? x : undefined;
+  const num = (x: unknown): number | undefined =>
+    typeof x === "number" && Number.isFinite(x) ? x : undefined;
+  const remarks =
+    o.remarks && typeof o.remarks === "object" && !Array.isArray(o.remarks)
+      ? {
+          en: str((o.remarks as Record<string, unknown>).en),
+          np: str((o.remarks as Record<string, unknown>).np),
+        }
+      : undefined;
   return {
     id: asStr(o.id),
     sheet: o.sheet === 2 ? 2 : 1,
     desc: asStr(o.desc),
     unit: asStr(o.unit),
     resources: normalizeNumberMap(o.resources),
-    nrmId: typeof o.nrmId === "string" && o.nrmId.trim() ? o.nrmId : undefined,
-    dorCode: typeof o.dorCode === "string" && o.dorCode.trim() ? o.dorCode : undefined,
-    nameNe: typeof o.nameNe === "string" && o.nameNe.trim() ? o.nameNe : undefined,
-    ucRate: typeof o.ucRate === "number" && Number.isFinite(o.ucRate) ? o.ucRate : undefined,
-    contractorRate:
-      typeof o.contractorRate === "number" && Number.isFinite(o.contractorRate) ? o.contractorRate : undefined,
+    nrmId: str(o.nrmId),
+    dorCode: str(o.dorCode),
+    nameNe: str(o.nameNe),
+    ucRate: num(o.ucRate),
+    contractorRate: num(o.contractorRate),
+    /* Extended DWRI 2081 / DOR 2075 / DUDBC fields — preserved (never
+       stripped) so cloud `master_settings.norms.items` keep their
+       source / variant / sub-items / section / remarks identity. */
+    authority: str(o.authority),
+    normRefCode: str(o.normRefCode),
+    category: str(o.category),
+    descriptionEn: str(o.descriptionEn),
+    descriptionNp: str(o.descriptionNp),
+    nameEn: str(o.nameEn),
+    nameNp: str(o.nameNp),
+    baseQuantity: num(o.baseQuantity),
+    outputUnit: str(o.outputUnit),
+    toolsAndPlantsPct: num(o.toolsAndPlantsPct),
+    source: str(o.source),
+    variant: str(o.variant),
+    subItems: Array.isArray(o.subItems) ? (o.subItems as unknown[]) : undefined,
+    section: str(o.section),
+    remarks: remarks && (remarks.en || remarks.np) ? remarks : undefined,
   };
 };
 
@@ -600,6 +845,7 @@ export const normalizeWorkspaceState = (v: unknown): WorkspaceState => {
     executionMode: o.executionMode === "user_committee" ? "user_committee" : "contract",
     workflow: normalizeWorkflow(o.workflow),
     detail: normalizeProjectDetail(o.detail),
+    rateOverrides: normalizeRateOverrides(o.rateOverrides),
   };
 };
 
@@ -611,13 +857,29 @@ export const normalizeWorkspaceState = (v: unknown): WorkspaceState => {
 export const normalizeGlobalData = (v: unknown): GlobalData => {
   const o = asObj(v);
   const fees = asObj(o.fees);
+  const districtRates = districtRatesFromRates(o.rates) ?? (o.districtRates ? (o.districtRates as DistrictRatesPayload) : undefined);
+  const flatRates = normalizeRatesMap(o.rates);
+  const baseVatOverrides = normalizeBoolMap(o.vatOverrides);
+  const flattened = flattenDistrictRates(districtRates, flatRates, baseVatOverrides);
+  /* Norms may arrive as the legacy `norms` array and/or as a newer
+     NormsDatabase (`items` + `sections[].items`) — union both so cloud
+     DWRI 2081 / DOR 2075 / DUDBC items are never dropped. */
+  const dbItems: unknown[] = [
+    ...(Array.isArray(o.items) ? (o.items as unknown[]) : []),
+    ...(Array.isArray(o.sections)
+      ? (o.sections as Array<Record<string, unknown>>).flatMap((s) =>
+          Array.isArray(s?.items) ? (s.items as unknown[]) : [],
+        )
+      : []),
+  ];
   return {
-    rates: normalizeRatesMap(o.rates),
+    rates: flattened.rates,
     customRates: normalizeRateItems(o.customRates),
     removedRateKeys: asArr<unknown>(o.removedRateKeys).map((x) => asStr(x)),
-    vatOverrides: normalizeBoolMap(o.vatOverrides),
+    vatOverrides: flattened.vatOverrides,
+    districtRates,
     vatMode: o.vatMode === "full" ? "full" : "selective",
-    norms: normalizeNorms(o.norms),
+    norms: normalizeNorms([...asArr<unknown>(o.norms), ...dbItems]),
     custom: normalizeNorms(o.custom),
     fees: {
       tp: fees.tp !== false,
@@ -702,6 +964,7 @@ export const splitState = (s: State): { globalData: GlobalData; workspaceState: 
     customRates: normalizeRateItems(safe.customRates),
     removedRateKeys: asArr<unknown>(safe.removedRateKeys).map((x) => asStr(x)),
     vatOverrides: normalizeBoolMap(safe.vatOverrides),
+    districtRates: (safe as unknown as GlobalData).districtRates,
     vatMode: safe.vatMode === "full" ? "full" : "selective",
     norms: normalizeNorms(safe.norms),
     custom: normalizeNorms(safe.custom),
@@ -742,6 +1005,7 @@ export const splitState = (s: State): { globalData: GlobalData; workspaceState: 
     executionMode: safe.executionMode,
     workflow: safe.workflow,
     detail: safe.detail,
+    rateOverrides: safe.rateOverrides,
   });
   return { globalData, workspaceState };
 };
@@ -765,6 +1029,8 @@ export const mergeState = (g: GlobalData, w: WorkspaceState): State => {
     totalWards: normalizeTotalWards(globalData.totalWards),
     letterhead: normalizeLetterhead(globalData.letterhead),
     dorEquipmentInputs: normalizeDistrictEquipmentInputs(globalData.dorEquipmentInputs),
+    districtRates: globalData.districtRates,
+    rateOverrides: workspace.rateOverrides ?? {},
     projects: globalData.projects,
   };
 };
@@ -787,6 +1053,7 @@ export const emptyWorkspace = (base: State, meta: { name: string; location: stri
     executionMode: safeBase.executionMode,
     workflow: { ...DEFAULT_WORKFLOW },
     detail: { ...DEFAULT_PROJECT_DETAIL, photos: { ...DEFAULT_PROJECT_DETAIL.photos } },
+    rateOverrides: {},
   };
 };
 

@@ -31,7 +31,7 @@ import RateAnalysisPanel from "@/components/RateAnalysisPanel";
 import CostEstimatePanel from "@/components/CostEstimatePanel";
 import ProjectRibbon from "@/components/ProjectRibbon";
 import { ProjectPortfolio, BudgetBar } from "@/components/ProjectPortfolio";
-import { splitState, mergeState, deriveStatus, workflowStatusOf, normalizeTotalWards, DEFAULT_TOTAL_WARDS, normalizePortfolioData, normalizeProjectRecord, normalizeWorkspaceState, normalizeGlobalData, type GlobalData, type ProjectRecord, type PortfolioData, type WorkspaceState } from "@/lib/projects";
+import { splitState, mergeState, deriveStatus, workflowStatusOf, normalizeTotalWards, DEFAULT_TOTAL_WARDS, normalizePortfolioData, normalizeProjectRecord, normalizeWorkspaceState, normalizeGlobalData, flattenDistrictRates, buildDistrictRatesPayload, DISTRICT_RATE_GROUPS, DISTRICT_GROUP_CATEGORY, type GlobalData, type ProjectRecord, type PortfolioData, type WorkspaceState, type DistrictRatesPayload, type DistrictRateGroup } from "@/lib/projects";
 import { DEFAULT_LETTERHEAD, normalizeLetterhead, isAcceptedLogoFile, LETTERHEAD_LOGO_ACCEPT, LETTERHEAD_LOGO_MAX_BYTES, type LetterheadSettings } from "@/lib/letterhead";
 import { compressAndUploadImage, formatFileSize, dataUrlByteSize, LOGO_MAX_DIMENSION } from "@/lib/imageCompressor";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
@@ -45,6 +45,7 @@ import RateAnalysisNormSelector from "@/components/RateAnalysisNormSelector";
 import { normalizeDistrictEquipmentInputs, type DorEquipmentNorm, type DistrictEquipmentInputs } from "@/data/dorEquipment";
 import "@/DorEquipment.css";
 import { enrichNormsWithOfficialCodes, ADDITIONAL_DUDBC_DOR_NORMS, OFFICIAL_CODE_BY_REF, splitNormDescription } from "@/data/norms";
+import { mergeNormItems, extractMasterNormItems, type NormItem } from "@/lib/norms-types";
 import { type MeasureRow, type AocSettings, DEFAULT_AOC, measuredTotal, hasMeasurements, groupAoc, computeAocTotals, type PastedMeasureRow, type CrossSectionData, type PastedCrossSectionRow, crossSectionLinkedQty, hasCrossSection, type IpcBill, type IpcBoqItem, type CompletionSettings, DEFAULT_COMPLETION, DEFAULT_IPC_SETTINGS, computeIpcItems, computeIpcSummary, computeCompletionItems, computeCompletionTotals, computeExecutiveSummary, buildIpcBillFromEstimate, syncBillFromEstimate, pullEstimateRowsIntoBill, autoCloneMissingIpcRows, ipcItemMode, type FinalBillSettings, DEFAULT_FINAL_BILL, computeFinalBill, computeContractBoq, type ExecutionMode, EXECUTION_MODE_LABELS, clampPublicContributionPct, detectExecutionMode, ipcDeductionsForMode, type ProjectDetail, DEFAULT_PROJECT_DETAIL, normalizeProjectDetail, computeSummaryOfCost, clampContingencyPct } from "@/lib/estimate";
 
 type Res = Record<string, number>;
@@ -54,7 +55,7 @@ type Signature = { name: string; designation: string; date: string };
 type RateCategory = "material" | "labour" | "equipment";
 type RateItem = { key: string; category: RateCategory; name_ne: string; name_en: string; unit: string; rate: number; isDefault: boolean; isVatable: boolean };
 type VatMode = "selective" | "full";
-type State = { project: { name: string; location: string; year: string; prepared: string; title: string; municipality: string; officeName: string; officeAddress: string; reportDate: string }; signatures: { prepared: Signature; checked: Signature; approved: Signature }; rates: Record<string, number>; customRates: RateItem[]; removedRateKeys: string[]; vatOverrides: Record<string, boolean>; vatMode: VatMode; rows: { building: Row[]; road: Row[] }; norms: Norm[]; custom: Norm[]; fees: { tp: boolean; overhead: boolean; vat: boolean }; precision: Precision; totalWards?: number; letterhead?: LetterheadSettings; measurements: Record<string, MeasureRow[]>; crossSections: Record<string, CrossSectionData>; aoc: AocSettings; ipcBills: IpcBill[]; activeIpcIndex: number; completion: CompletionSettings; finalBill: FinalBillSettings; quotedRates: Record<string, number>; executionMode: ExecutionMode; workflow?: WorkflowState; detail?: ProjectDetail; projects: Array<{ id: string; name: string; location: string; year: string; executionMode: ExecutionMode }> };
+type State = { project: { name: string; location: string; year: string; prepared: string; title: string; municipality: string; officeName: string; officeAddress: string; reportDate: string }; signatures: { prepared: Signature; checked: Signature; approved: Signature }; rates: Record<string, number>; customRates: RateItem[]; removedRateKeys: string[]; vatOverrides: Record<string, boolean>; vatMode: VatMode; rows: { building: Row[]; road: Row[] }; norms: Norm[]; custom: Norm[]; fees: { tp: boolean; overhead: boolean; vat: boolean }; precision: Precision; totalWards?: number; letterhead?: LetterheadSettings; dorEquipmentInputs?: DistrictEquipmentInputs; districtRates?: DistrictRatesPayload | null; rateOverrides?: Record<string, Record<string, number>>; measurements: Record<string, MeasureRow[]>; crossSections: Record<string, CrossSectionData>; aoc: AocSettings; ipcBills: IpcBill[]; activeIpcIndex: number; completion: CompletionSettings; finalBill: FinalBillSettings; quotedRates: Record<string, number>; executionMode: ExecutionMode; workflow?: WorkflowState; detail?: ProjectDetail; projects: Array<{ id: string; name: string; location: string; year: string; executionMode: ExecutionMode }> };
 type UploadItem = { description: string; quantity: number; unit: string; normId: string; converted: boolean; selected: boolean };
 const defaultRates: Record<string, number> = {
  skilled_md:1272, semiskilled_md:1155, unskilled_md:924, excavator_hr:5018.75, excavator_breaker_hr:5318.75, loader_hr:4718.75, tractor_hr:1454, tipper_hr:2477.5, grader_hr:4418.75, roller_hr:2365, mixer_hr:2656.5, vibrator_hr:843, generator_hr:687.5, screw_jack_hr:587.5, heating_plate_hr:587.5,
@@ -282,11 +283,15 @@ const exactCoefficients: Record<string, Record<string, number>> = {
  "Norms 2.5(II-A)": { skilled_md: 0.05, unskilled_md: 0.45, tractor_hr: 0.6 },
  "Norms 2.4(iii-B)": { skilled_md: 0.1, unskilled_md: 1, tractor_hr: 0.6 }
 };
+/* Original built-in Rate Analysis library (N + ADDITIONAL_DUDBC_DOR_NORMS),
+   enriched with official codes — the permanent fallback that must ALWAYS
+   stay visible/selectable alongside any cloud norms. */
+const BUILT_IN_NORMS: Norm[] = enrichNormsWithOfficialCodes(N.map(n => ({ ...n, resources: { ...n.resources } })));
 const applyExactCoefficients = (norms: Norm[]): Norm[] => {
  const safeNorms = (Array.isArray(norms) ? norms : []).filter(n => n && typeof n === "object").map(n => ({ ...n, resources: (n.resources && typeof n.resources === "object") ? n.resources : {} }));
- const known = new Set(safeNorms.map(n => n.desc));
- const merged = [...safeNorms];
- N.forEach(n => { if (!known.has(n.desc)) merged.push(n); });
+ /* Non-destructive union: caller/cloud norms win conflicts, built-ins fill
+    every gap — original norms are never hidden or deleted. */
+ const merged = mergeNormItems(safeNorms as NormItem[], BUILT_IN_NORMS as NormItem[]) as Norm[];
  const patched = merged.map(n => {
   const patch = exactCoefficients[n.desc];
   return patch ? { ...n, resources: { ...n.resources, ...patch } } : n;
@@ -300,7 +305,7 @@ const readSaved = (): State => { try { const raw=localStorage.getItem("golanjor-
  } catch {} return initial; };
 const uid=()=>`${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
 /* Normalize a loaded/restored state so VAT mode + overhead always match its execution mode. */
-const normalizeModeState=(s:State):State=>{const safe=s&&typeof s==="object"?s:initial;const mode:ExecutionMode=safe.executionMode==="user_committee"?"user_committee":"contract";const ded=ipcDeductionsForMode(mode);const title=typeof safe.project?.title==="string"?safe.project.title.trim():"";const ws=normalizeWorkspaceState(safe);const aoc={...DEFAULT_AOC,...ws.aoc};const safeGlobal=normalizeGlobalData(safe);return {...safe,...ws,...safeGlobal,workflow:normalizeWorkflow(safe.workflow),executionMode:mode,vatMode:mode==="user_committee"?"selective":"full",fees:{tp:safe.fees?.tp!==false,overhead:mode==="contract",vat:safe.fees?.vat!==false},quotedRates:mode==="user_committee"?{}:ws.quotedRates,project:{...ws.project,title:!title||LEGACY_WORKBOOK_TITLES.has(title)?DEFAULT_WORKBOOK_TITLE:title},detail:normalizeProjectDetail(safe.detail),aoc:{...aoc,contingencyPct:clampContingencyPct(aoc.contingencyPct),provisionalSum:safeNumber(aoc.provisionalSum),publicContributionPct:clampPublicContributionPct(aoc.publicContributionPct)},ipcBills:ws.ipcBills.map(b=>({...b,retentionPct:ded.retentionPct,tdsPct:ded.tdsPct,mobAdvanceRecovery:safeNumber(b.mobAdvanceRecovery),otherDeductions:b.otherDeductions!==undefined?safeNumber(b.otherDeductions):undefined,provisionalSumThisBill:b.provisionalSumThisBill!==undefined?safeNumber(b.provisionalSumThisBill):undefined}))};};
+const normalizeModeState=(s:State):State=>{const safe=s&&typeof s==="object"?s:initial;const mode:ExecutionMode=safe.executionMode==="user_committee"?"user_committee":"contract";const ded=ipcDeductionsForMode(mode);const title=typeof safe.project?.title==="string"?safe.project.title.trim():"";const ws=normalizeWorkspaceState(safe);const aoc={...DEFAULT_AOC,...ws.aoc};const safeGlobal=normalizeGlobalData(safe);/* Non-destructive norms union: built-in originals + loaded/cloud norms together — nothing is ever hidden. */const mergedNorms=applyExactCoefficients(safeGlobal.norms);return {...safe,...ws,...safeGlobal,norms:mergedNorms,workflow:normalizeWorkflow(safe.workflow),executionMode:mode,vatMode:mode==="user_committee"?"selective":"full",fees:{tp:safe.fees?.tp!==false,overhead:mode==="contract",vat:safe.fees?.vat!==false},quotedRates:mode==="user_committee"?{}:ws.quotedRates,project:{...ws.project,title:!title||LEGACY_WORKBOOK_TITLES.has(title)?DEFAULT_WORKBOOK_TITLE:title},detail:normalizeProjectDetail(safe.detail),aoc:{...aoc,contingencyPct:clampContingencyPct(aoc.contingencyPct),provisionalSum:safeNumber(aoc.provisionalSum),publicContributionPct:clampPublicContributionPct(aoc.publicContributionPct)},ipcBills:ws.ipcBills.map(b=>({...b,retentionPct:ded.retentionPct,tdsPct:ded.tdsPct,mobAdvanceRecovery:safeNumber(b.mobAdvanceRecovery),otherDeductions:b.otherDeductions!==undefined?safeNumber(b.otherDeductions):undefined,provisionalSumThisBill:b.provisionalSumThisBill!==undefined?safeNumber(b.provisionalSumThisBill):undefined}))};};
 /* --- Multi-Project Portfolio persistence (global rates/norms shared; workspace per project) --- */
 const PORTFOLIO_KEY="golanjor-portfolio-v1";
 const readPortfolio=(): PortfolioData|null=>{try{const raw=localStorage.getItem(PORTFOLIO_KEY);if(!raw)return null;const parsed=JSON.parse(raw);const normalized=normalizePortfolioData(parsed);if(!normalized)return null;/* Always land on the Project List Dashboard first (activeProjectId=null) — a project workspace opens only when the user clicks a project row. */return {...normalized,activeProjectId:null};}catch{return null;}};
@@ -623,10 +628,11 @@ const App = () => {
      showNotice(`दर्ता सफल भयो! (${ROLE_META[supabaseRoleToAppRole(profile.role)].badge} Mode सक्रिय — ${profile.fullName||email})`);
    }catch{setSignupError("दर्ता असफल भयो — नेटवर्क जाँच गर्नुहोस्। (Sign up failed — check your connection.)");setSignupBusy(false);setSignupCaptcha("");setSignupCaptchaFailed(n=>n+1);setSignupTurnstileToken("");setSignupCaptchaRefresh(n=>n+1);}};
  /* --- Supabase cloud: session restore, initial load, realtime, autosave --- */
- const applyCloudMaster=(settings:{rates:Record<string,number>;norms:unknown;vatOverrides:Record<string,boolean>;totalWards?:number;letterhead?:LetterheadSettings|null;dorEquipmentInputs?:unknown})=>{
+ const applyCloudMaster=(settings:{rates:Record<string,number>;norms:unknown;vatOverrides:Record<string,boolean>;totalWards?:number;letterhead?:LetterheadSettings|null;dorEquipmentInputs?:unknown;districtRates?:DistrictRatesPayload|null})=>{
    const payload=(settings.norms&&typeof settings.norms==="object"&&!Array.isArray(settings.norms))?settings.norms as Record<string,unknown>:{};
-   const sanitized=normalizeGlobalData({rates:settings.rates,norms:payload.norms,custom:payload.custom,customRates:payload.customRates,removedRateKeys:payload.removedRateKeys,vatOverrides:settings.vatOverrides,vatMode:payload.vatMode,fees:payload.fees,precision:payload.precision,totalWards:settings.totalWards??payload.totalWards,letterhead:settings.letterhead??payload.letterhead,dorEquipmentInputs:settings.dorEquipmentInputs??payload.dorEquipmentInputs??(settings.rates as Record<string,unknown>|undefined)?.dor_equipment_inputs});
-   const cloudNorms=sanitized.norms.length?applyExactCoefficients(sanitized.norms):null;
+   const sanitized=normalizeGlobalData({rates:settings.rates,norms:payload.norms,items:payload.items,sections:payload.sections,custom:payload.custom,customRates:payload.customRates,removedRateKeys:payload.removedRateKeys,vatOverrides:settings.vatOverrides,vatMode:payload.vatMode,fees:payload.fees,precision:payload.precision,totalWards:settings.totalWards??payload.totalWards,letterhead:settings.letterhead??payload.letterhead,dorEquipmentInputs:settings.dorEquipmentInputs??payload.dorEquipmentInputs??(settings.rates as Record<string,unknown>|undefined)?.dor_equipment_inputs,districtRates:settings.districtRates??undefined});
+   /* Merge (never replace): cloud norms + built-in originals together. */
+   const cloudNorms=applyExactCoefficients(sanitized.norms);
    const cloudCustom=sanitized.custom;
    const cloudCustomRates=sanitized.customRates;
    const cloudRemoved=sanitized.removedRateKeys;
@@ -634,9 +640,13 @@ const App = () => {
    const cloudPrecision=sanitized.precision;
    const cloudVatMode=sanitized.vatMode;
    const safeRates:Record<string,number>={...defaultRates};Object.entries(sanitized.rates||{}).forEach(([k,v])=>{if(k==="dor_equipment_inputs")return;safeRates[k]=safeNumber(v);});
+   /* Grouped district items register metadata (names/unit/VAT) for keys the
+      flat map does not know yet — flat values always win. */
+   const districtItems=flattenDistrictRates(sanitized.districtRates,safeRates,sanitized.vatOverrides||{}).items;
+   const mergedCustomRates=[...cloudCustomRates,...districtItems.filter(di=>!cloudCustomRates.some(cr=>cr.key===di.key))];
    cloudApplyingRef.current=true;
-   setPortfolio(p=>{const mergedGlobal:GlobalData={...p.globalData,rates:safeRates,norms:cloudNorms??p.globalData.norms,custom:cloudCustom,customRates:cloudCustomRates,removedRateKeys:cloudRemoved,vatOverrides:sanitized.vatOverrides||{},vatMode:cloudVatMode,fees:{...p.globalData.fees,...cloudFees},precision:cloudPrecision,totalWards:normalizeTotalWards(settings.totalWards??sanitized.totalWards),letterhead:settings.letterhead?normalizeLetterhead(settings.letterhead):p.globalData.letterhead,dorEquipmentInputs:sanitized.dorEquipmentInputs};lastMasterPushRef.current=JSON.stringify({rates:mergedGlobal.rates,norms:mergedGlobal.norms,custom:mergedGlobal.custom,customRates:mergedGlobal.customRates,removedRateKeys:mergedGlobal.removedRateKeys,vatOverrides:mergedGlobal.vatOverrides,vatMode:mergedGlobal.vatMode,fees:mergedGlobal.fees,precision:mergedGlobal.precision,totalWards:mergedGlobal.totalWards,letterhead:mergedGlobal.letterhead,dorEquipmentInputs:mergedGlobal.dorEquipmentInputs});return {...p,globalData:mergedGlobal};});
-   setData(prev=>{const next={...prev,rates:safeRates,norms:cloudNorms??prev.norms,custom:cloudCustom,customRates:cloudCustomRates,removedRateKeys:cloudRemoved,vatOverrides:sanitized.vatOverrides||{},vatMode:cloudVatMode,fees:{...prev.fees,...cloudFees},precision:cloudPrecision,totalWards:normalizeTotalWards(settings.totalWards??sanitized.totalWards),letterhead:settings.letterhead?normalizeLetterhead(settings.letterhead):prev.letterhead,dorEquipmentInputs:sanitized.dorEquipmentInputs};return normalizeModeState(next);});
+   setPortfolio(p=>{const mergedGlobal:GlobalData={...p.globalData,rates:safeRates,norms:cloudNorms??p.globalData.norms,custom:cloudCustom,customRates:mergedCustomRates,removedRateKeys:cloudRemoved,vatOverrides:sanitized.vatOverrides||{},vatMode:cloudVatMode,fees:{...p.globalData.fees,...cloudFees},precision:cloudPrecision,totalWards:normalizeTotalWards(settings.totalWards??sanitized.totalWards),letterhead:settings.letterhead?normalizeLetterhead(settings.letterhead):p.globalData.letterhead,dorEquipmentInputs:sanitized.dorEquipmentInputs,districtRates:sanitized.districtRates??p.globalData.districtRates};lastMasterPushRef.current=JSON.stringify({rates:mergedGlobal.rates,norms:mergedGlobal.norms,custom:mergedGlobal.custom,customRates:mergedGlobal.customRates,removedRateKeys:mergedGlobal.removedRateKeys,vatOverrides:mergedGlobal.vatOverrides,vatMode:mergedGlobal.vatMode,fees:mergedGlobal.fees,precision:mergedGlobal.precision,totalWards:mergedGlobal.totalWards,letterhead:mergedGlobal.letterhead,dorEquipmentInputs:mergedGlobal.dorEquipmentInputs,districtRates:mergedGlobal.districtRates});return {...p,globalData:mergedGlobal};});
+   setData(prev=>{const next={...prev,rates:safeRates,norms:cloudNorms??prev.norms,custom:cloudCustom,customRates:mergedCustomRates,removedRateKeys:cloudRemoved,vatOverrides:sanitized.vatOverrides||{},vatMode:cloudVatMode,fees:{...prev.fees,...cloudFees},precision:cloudPrecision,totalWards:normalizeTotalWards(settings.totalWards??sanitized.totalWards),letterhead:settings.letterhead?normalizeLetterhead(settings.letterhead):prev.letterhead,dorEquipmentInputs:sanitized.dorEquipmentInputs,districtRates:sanitized.districtRates??prev.districtRates};return normalizeModeState(next);});
    window.setTimeout(()=>{cloudApplyingRef.current=false;},50);
  };
  const refreshCloudProfiles=async()=>{if(!supabase)return;const list=await fetchAllUserProfiles();setCloudProfiles(list);};
@@ -649,11 +659,12 @@ const App = () => {
    const [rawCloudProjects,master]=await Promise.all([fetchCloudProjects(),fetchMasterSettings()]);
    const cloudProjects=(Array.isArray(rawCloudProjects)?rawCloudProjects:[]).map(r=>normalizeProjectRecord(r)).filter(r=>r.id!=="");
    cloudApplyingRef.current=true;
-   const masterKeyOf=(g:GlobalData)=>JSON.stringify({rates:g.rates,norms:g.norms,custom:g.custom,customRates:g.customRates,removedRateKeys:g.removedRateKeys,vatOverrides:g.vatOverrides,vatMode:g.vatMode,fees:g.fees,precision:g.precision,totalWards:g.totalWards,letterhead:g.letterhead,dorEquipmentInputs:g.dorEquipmentInputs});
+   const masterKeyOf=(g:GlobalData)=>JSON.stringify({rates:g.rates,norms:g.norms,custom:g.custom,customRates:g.customRates,removedRateKeys:g.removedRateKeys,vatOverrides:g.vatOverrides,vatMode:g.vatMode,fees:g.fees,precision:g.precision,totalWards:g.totalWards,letterhead:g.letterhead,dorEquipmentInputs:g.dorEquipmentInputs,districtRates:g.districtRates});
    if(master){
      const payload=(master.norms&&typeof master.norms==="object"&&!Array.isArray(master.norms))?master.norms as Record<string,unknown>:{};
-     const sanitized=normalizeGlobalData({rates:master.rates,norms:payload.norms,custom:payload.custom,customRates:payload.customRates,removedRateKeys:payload.removedRateKeys,vatOverrides:master.vatOverrides,vatMode:payload.vatMode,fees:payload.fees,precision:payload.precision,totalWards:master.totalWards??payload.totalWards,letterhead:master.letterhead??payload.letterhead,dorEquipmentInputs:master.dorEquipmentInputs??payload.dorEquipmentInputs});
-     const cloudNorms=sanitized.norms.length?applyExactCoefficients(sanitized.norms):null;
+     const sanitized=normalizeGlobalData({rates:master.rates,norms:payload.norms,items:payload.items,sections:payload.sections,custom:payload.custom,customRates:payload.customRates,removedRateKeys:payload.removedRateKeys,vatOverrides:master.vatOverrides,vatMode:payload.vatMode,fees:payload.fees,precision:payload.precision,totalWards:master.totalWards??payload.totalWards,letterhead:master.letterhead??payload.letterhead,dorEquipmentInputs:master.dorEquipmentInputs??payload.dorEquipmentInputs,districtRates:master.districtRates??undefined});
+     /* Merge (never replace): cloud norms + built-in originals together. */
+     const cloudNorms=applyExactCoefficients(sanitized.norms);
      const cloudCustom=sanitized.custom;
      const cloudCustomRates=sanitized.customRates;
      const cloudRemoved=sanitized.removedRateKeys;
@@ -661,8 +672,10 @@ const App = () => {
      const cloudPrecision=sanitized.precision;
      const cloudVatMode=sanitized.vatMode;
      const safeRates:Record<string,number>={...defaultRates};Object.entries(sanitized.rates||{}).forEach(([k,v])=>{if(k==="dor_equipment_inputs")return;safeRates[k]=safeNumber(v);});
+     const districtItems=flattenDistrictRates(sanitized.districtRates,safeRates,sanitized.vatOverrides||{}).items;
+     const mergedCustomRates=[...cloudCustomRates,...districtItems.filter(di=>!cloudCustomRates.some(cr=>cr.key===di.key))];
      setPortfolio(p=>{
-       const mergedGlobal:GlobalData={...p.globalData,rates:safeRates,norms:cloudNorms??p.globalData.norms,custom:cloudCustom,customRates:cloudCustomRates,removedRateKeys:cloudRemoved,vatOverrides:sanitized.vatOverrides||{},vatMode:cloudVatMode,fees:{...p.globalData.fees,...cloudFees},precision:cloudPrecision,totalWards:normalizeTotalWards(master.totalWards??sanitized.totalWards),letterhead:master.letterhead?normalizeLetterhead(master.letterhead):p.globalData.letterhead,dorEquipmentInputs:sanitized.dorEquipmentInputs};
+       const mergedGlobal:GlobalData={...p.globalData,rates:safeRates,norms:cloudNorms??p.globalData.norms,custom:cloudCustom,customRates:mergedCustomRates,removedRateKeys:cloudRemoved,vatOverrides:sanitized.vatOverrides||{},vatMode:cloudVatMode,fees:{...p.globalData.fees,...cloudFees},precision:cloudPrecision,totalWards:normalizeTotalWards(master.totalWards??sanitized.totalWards),letterhead:master.letterhead?normalizeLetterhead(master.letterhead):p.globalData.letterhead,dorEquipmentInputs:sanitized.dorEquipmentInputs,districtRates:sanitized.districtRates??p.globalData.districtRates};
        lastMasterPushRef.current=masterKeyOf(mergedGlobal);
        if(cloudProjects.length){
          const byId=new Map<string,ProjectRecord>();
@@ -680,7 +693,7 @@ const App = () => {
          if(active)setData(normalizeModeState(mergeState(merged,active.workspaceState)));
          return {...p,globalData:merged,projectsList,activeProjectId:activeId};
        }
-       setData(prev=>normalizeModeState({...prev,rates:safeRates,norms:cloudNorms??prev.norms,custom:cloudCustom,customRates:cloudCustomRates,removedRateKeys:cloudRemoved,vatOverrides:sanitized.vatOverrides||{},vatMode:cloudVatMode,fees:{...prev.fees,...cloudFees},precision:cloudPrecision,totalWards:normalizeTotalWards(master.totalWards??sanitized.totalWards),letterhead:master.letterhead?normalizeLetterhead(master.letterhead):prev.letterhead,dorEquipmentInputs:sanitized.dorEquipmentInputs}));
+       setData(prev=>normalizeModeState({...prev,rates:safeRates,norms:cloudNorms??prev.norms,custom:cloudCustom,customRates:mergedCustomRates,removedRateKeys:cloudRemoved,vatOverrides:sanitized.vatOverrides||{},vatMode:cloudVatMode,fees:{...prev.fees,...cloudFees},precision:cloudPrecision,totalWards:normalizeTotalWards(master.totalWards??sanitized.totalWards),letterhead:master.letterhead?normalizeLetterhead(master.letterhead):prev.letterhead,dorEquipmentInputs:sanitized.dorEquipmentInputs,districtRates:sanitized.districtRates??prev.districtRates}));
        return {...p,globalData:mergedGlobal};
      });
    }else if(cloudProjects.length){
@@ -762,7 +775,7 @@ const App = () => {
    /* Defensive: a malformed record (e.g. circular ref from a bad import)
       must never reject this fire-and-forget sync — treat as "changed". */
    const safeStringify=(v:unknown):string=>{try{return JSON.stringify(v);}catch{return "__unstringifiable__";}};
-   const masterKey=safeStringify({rates:g.rates,norms:g.norms,custom:g.custom,customRates:g.customRates,removedRateKeys:g.removedRateKeys,vatOverrides:g.vatOverrides,vatMode:g.vatMode,fees:g.fees,precision:g.precision,totalWards:g.totalWards,letterhead:g.letterhead,dorEquipmentInputs:g.dorEquipmentInputs});
+   const masterKey=safeStringify({rates:g.rates,norms:g.norms,custom:g.custom,customRates:g.customRates,removedRateKeys:g.removedRateKeys,vatOverrides:g.vatOverrides,vatMode:g.vatMode,fees:g.fees,precision:g.precision,totalWards:g.totalWards,letterhead:g.letterhead,dorEquipmentInputs:g.dorEquipmentInputs,districtRates:g.districtRates});
    const changedProjects=p.projectsList.filter(rec=>lastProjectPushRef.current[rec.id]!==safeStringify(rec));
    const masterChanged=masterKey!==lastMasterPushRef.current;
    const pendingCount=changedProjects.length+(masterChanged&&currentRoleRef.current==="engineer"?1:0);
@@ -902,7 +915,7 @@ const App = () => {
  const handleApprove=()=>{if(currentRole!=="cao")return;const ev=makeWorkflowEvent("cao","Approved Estimate / Bill",staffDirectory);patchWorkflow({status:"Approved by CAO",approvedBy:ev,events:[...workflowAuditTrail(workflow),ev]});showNotice("CAO द्वारा स्वीकृत (Approved by CAO)");};
  const handleUnlockForRevision=()=>{if(currentRole!=="cao")return;const ev=makeWorkflowEvent("cao","Unlocked for Revision",staffDirectory);patchWorkflow({status:"Draft (Sub-Engineer)",unlockedBy:ev,events:[...workflowAuditTrail(workflow),ev]});showNotice("पुनरावलोकनको लागि अनलक भयो (Unlocked for revision)");};
  const norms=useMemo(()=>[...data.norms,...data.custom], [data.norms,data.custom]);
- const rateRegistry=useMemo<RateItem[]>(()=>{const removed=new Set(data.removedRateKeys);const withVat=(r:RateItem):RateItem=>({...r,rate:data.rates[r.key]??r.rate,isVatable:data.vatOverrides[r.key]??r.isVatable});const defaults=DEFAULT_RATE_ITEMS.filter(r=>!removed.has(r.key)).map(withVat);const customs=data.customRates.filter(r=>!removed.has(r.key)).map(withVat);return [...defaults,...customs];},[data.customRates,data.removedRateKeys,data.rates,data.vatOverrides]);
+ const rateRegistry=useMemo<RateItem[]>(()=>{const removed=new Set(data.removedRateKeys);const withVat=(r:RateItem):RateItem=>({...r,rate:data.rates[r.key]??r.rate,isVatable:data.vatOverrides[r.key]??r.isVatable});const defaults=DEFAULT_RATE_ITEMS.filter(r=>!removed.has(r.key)).map(withVat);const customs=data.customRates.filter(r=>!removed.has(r.key)).map(withVat);const known=new Set([...defaults,...customs].map(r=>r.key));const districtItems=flattenDistrictRates(data.districtRates,data.rates,data.vatOverrides).items.filter(r=>!known.has(r.key)&&!removed.has(r.key)).map(withVat);return [...defaults,...customs,...districtItems];},[data.customRates,data.removedRateKeys,data.rates,data.vatOverrides,data.districtRates]);
  const rateByKey=useMemo(()=>{const m:Record<string,RateItem>={};rateRegistry.forEach(r=>{m[r.key]=r;});return m;},[rateRegistry]);
  const rateLabel=(key:string,lang:Language=language)=>{const item=rateByKey[key];if(item)return lang==="ne"?item.name_ne:item.name_en||item.name_ne;return resourceLabel(key,lang);};
  const rateUnit=(key:string)=>rateByKey[key]?.unit||materialInfo[key]?.[1]||equipmentInfo[key]?.[1]||(key.endsWith("_md")?"md":"");
@@ -960,7 +973,14 @@ const App = () => {
     A function declaration is hoisted, so it can never hit the TDZ
     ("Cannot access 'unitCost' before initialization") even if a future
     useMemo/effect above this point starts referencing it. */
- function unitCost(norm:Norm):number{return Object.entries(norm.resources).reduce((sum,[k,v])=>{const c=v*(data.rates[k]||0);return sum+(Number.isFinite(c)?c:0);},0);}
+ /* Per-project Tab 3 rate resolution: a row-level override (rateOverrides)
+    wins over the shared master rate; otherwise the master rate auto-matches
+    the norm's resource key. Overrides are per-project only — master_settings
+    is never written from Tab 3 edits. */
+ const effectiveRate=(rowId:string|undefined,key:string):number=>{const ov=rowId?data.rateOverrides?.[rowId]?.[key]:undefined;return ov!==undefined?ov:(data.rates[key]||0);};
+ const setRateOverride=(rowId:string,key:string,value:number)=>update(s=>{const next={...(s.rateOverrides||{})};const rowMap={...(next[rowId]||{})};if(Number.isFinite(value))rowMap[key]=value;else delete rowMap[key];if(Object.keys(rowMap).length)next[rowId]=rowMap;else delete next[rowId];return {...s,rateOverrides:next};});
+ const clearRateOverrides=(rowId:string)=>update(s=>{const next={...(s.rateOverrides||{})};delete next[rowId];return {...s,rateOverrides:next};});
+ function unitCost(norm:Norm,rowId?:string):number{return Object.entries(norm.resources).reduce((sum,[k,v])=>{const c=v*effectiveRate(rowId,k);return sum+(Number.isFinite(c)?c:0);},0);}
  /* Stamp live unit rates (normId → NRs.) on <body> for the EstimateSheet smart picker,
     which sits on a giant single-line JSX block where props cannot be passed. */
  useEffect(()=>{const m:Record<string,number>={};norms.forEach(n=>{m[n.id]=unitCost(n);});document.body.dataset.normRates=JSON.stringify(m);},[norms,data.rates]);
@@ -1012,8 +1032,8 @@ const App = () => {
  const executionMode:ExecutionMode=data.executionMode==="user_committee"?"user_committee":"contract";
  const effectiveVatMode:VatMode=executionMode==="user_committee"?"selective":"full";
  const publicContributionPct=clampPublicContributionPct(data.aoc.publicContributionPct);
- const safe=(n:number)=>Number.isFinite(n)?n:0; const subTotal=safe(flat.reduce((sum,r)=>sum+r.quantity*unitCost(r.norm!),0)); const labour=safe(Object.entries(totals).filter(([k])=>rateCategoryOf(k)==="labour").reduce((sum,[k,v])=>sum+v*(data.rates[k]||0),0)); const tp=data.fees.tp?labour*.03:0; const overhead=executionMode==="contract"?(subTotal+tp)*.15:0; const localCost=safe(Object.entries(totals).filter(([k])=>!isVatableOf(k)).reduce((sum,[k,v])=>sum+v*(data.rates[k]||0),0)); const vatableCost=safe(subTotal-localCost); const vatBase=effectiveVatMode==="full"?subTotal+tp+overhead:vatableCost+tp+overhead*(subTotal>0?vatableCost/subTotal:0); const vat=data.fees.vat?safe(vatBase*.13):0; const grand=safe(subTotal+tp+overhead+vat);
-  const aocLines=groupAoc(flat.map(r=>({desc:r.norm!.desc,sheet:r.sheet,amount:r.quantity*unitCost(r.norm!)})),subTotal);
+ const safe=(n:number)=>Number.isFinite(n)?n:0; const subTotal=safe(flat.reduce((sum,r)=>sum+r.quantity*unitCost(r.norm!,r.id),0)); const labour=safe(Object.entries(totals).filter(([k])=>rateCategoryOf(k)==="labour").reduce((sum,[k,v])=>sum+v*(data.rates[k]||0),0)); const tp=data.fees.tp?labour*.03:0; const overhead=executionMode==="contract"?(subTotal+tp)*.15:0; const localCost=safe(Object.entries(totals).filter(([k])=>!isVatableOf(k)).reduce((sum,[k,v])=>sum+v*(data.rates[k]||0),0)); const vatableCost=safe(subTotal-localCost); const vatBase=effectiveVatMode==="full"?subTotal+tp+overhead:vatableCost+tp+overhead*(subTotal>0?vatableCost/subTotal:0); const vat=data.fees.vat?safe(vatBase*.13):0; const grand=safe(subTotal+tp+overhead+vat);
+  const aocLines=groupAoc(flat.map(r=>({desc:r.norm!.desc,sheet:r.sheet,amount:r.quantity*unitCost(r.norm!,r.id)})),subTotal);
    const aocTotals=computeAocTotals({direct:subTotal,tp,overhead,vatBase,vat,aoc:data.aoc,executionMode});
   /* --- Summary of Cost (Grant vs Public Participation) — live in ribbon + Tab 4 --- */
   const summaryOfCost=computeSummaryOfCost({direct:subTotal,contingencyAmount:aocTotals.contingency,contingencyPct:data.aoc.contingencyPct,totalProjectCost:aocTotals.grand,allocatedBudget:activeProject?.allocatedBudget||0,executionMode});
@@ -1021,7 +1041,7 @@ const App = () => {
   const patchDetail=(patch:Partial<ProjectDetail>)=>update(s=>({...s,detail:{...normalizeProjectDetail(s.detail),...patch}}));
   /* (summaryOfCost / patchAoc / patchDetail are used by the ribbon + SuiteModules below) */
   /* --- Suite: IPC / Completion derived data --- */
-  const deptItems:IpcBoqItem[]=flat.map(r=>({rowId:r.id,desc:r.norm!.desc,unit:r.norm!.unit,qty:r.quantity,rate:unitCost(r.norm!)}));
+  const deptItems:IpcBoqItem[]=flat.map(r=>({rowId:r.id,desc:r.norm!.desc,unit:r.norm!.unit,qty:r.quantity,rate:unitCost(r.norm!,r.id)}));
   const contractCalc=computeContractBoq(deptItems,data.quotedRates,{executionMode,publicContributionPct,vatableShare:subTotal>0?vatableCost/subTotal:1});
   const contractItems:IpcBoqItem[]=contractCalc.items;
   const ipcItems:IpcBoqItem[]=contractItems;
@@ -1033,6 +1053,8 @@ const App = () => {
   const completionTotals=computeCompletionTotals(completionRows);
   const executiveSummary=computeExecutiveSummary({items:ipcItems,bills:data.ipcBills,vatMode:effectiveVatMode,vatableShare,executionMode,publicContributionPct});
   const resourceRows=(cat:RateCategory)=>Object.entries(totals).filter(([k])=>rateCategoryOf(k)===cat).map(([k,v])=>({key:k,label:rateLabel(k,language),unit:rateUnit(k),qty:v,rate:data.rates[k]||0,amount:v*(data.rates[k]||0)}));
+  /* Tab 3 per-item resources use the row-effective rate (override ?? master). */
+  const itemResourceRows=(rowId:string,norm:Norm)=>Object.entries(norm.resources).map(([k,v])=>({key:k,label:rateLabel(k,language),unit:rateUnit(k),qty:v,rate:effectiveRate(rowId,k),amount:v*effectiveRate(rowId,k)}));
   const addIpcBill=()=>update(s=>{const n=s.ipcBills.length+1;const label=n===1?"IPC-1":`IPC-${n}`;const bill=buildIpcBillFromEstimate({id:uid(),label,estimateMeasurements:s.measurements,makeId:uid});const ded=ipcDeductionsForMode(s.executionMode);return {...s,ipcBills:[...s.ipcBills,{...bill,retentionPct:ded.retentionPct,tdsPct:ded.tdsPct}],activeIpcIndex:s.ipcBills.length};});
   const deleteIpcBill=(index:number)=>update(s=>{const ipcBills=s.ipcBills.filter((_,i)=>i!==index);return {...s,ipcBills,activeIpcIndex:Math.max(0,Math.min(s.activeIpcIndex,ipcBills.length-1))};});
   const updateIpcBill=(index:number,patch:Partial<IpcBill>)=>update(s=>({...s,ipcBills:s.ipcBills.map((b,i)=>i===index?{...b,...patch}:b)}));
@@ -1523,7 +1545,7 @@ const App = () => {
  const tabLabels=workspaceTabLabels(executionMode);
  const tabOptions=[{id:"dashboard",label:tabLabels.dashboard,icon:Gauge},{id:"detail",label:tabLabels.detail,icon:ClipboardList},{id:"boq",label:tabLabels.boq,icon:ClipboardList},{id:"estimate",label:tabLabels.estimate,icon:Ruler},{id:"resources",label:tabLabels.resources,icon:Package},{id:"aoc",label:tabLabels.aoc,icon:FileSpreadsheet},{id:"runningbill",label:tabLabels.runningbill,icon:ReceiptText},{id:"thekkabill",label:tabLabels.thekkabill,icon:ListOrdered},{id:"completion",label:tabLabels.completion,icon:BadgeCheck}];
  const stepTabIds=["detail","boq","estimate","resources","aoc","runningbill","thekkabill","completion"];
- const settingsModal=<SettingsModal open={settingsOpen} onClose={()=>setSettingsOpen(false)} data={data} update={update} ratesEdit={ratesEdit} precision={precision} isAdmin={isAdmin} onDownloadBackup={downloadBackup} onRestoreClick={()=>backupInputRef.current?.click()} staffDirectory={staffDirectory} onStaffDirectoryChange={setStaffDirectory} cloudProfiles={cloudProfiles} staffForm={staffForm} setStaffForm={setStaffForm} staffBusy={staffBusy} staffError={staffError} onCreateStaff={createStaffAccount} onUpdateCloudProfile={updateCloudProfile} cloudStatus={cloudStatus} onOpenNormsImport={()=>{setSettingsOpen(false);setTab("rates");}} norms={norms} resourceLabel={(key:string)=>rateLabel(key,language)} resourceCategory={(key:string)=>rateCategoryOf(key)} executionMode={executionMode} onSaveNorm={edited=>update(s=>edited.id.startsWith("custom-")?{...s,custom:s.custom.map(n=>n.id===edited.id?edited:n)}:{...s,norms:s.norms.map(n=>n.id===edited.id?edited:n)})} onDuplicateNorm={copy=>update(s=>({...s,custom:[...s.custom,copy]}))} onResetNorms={()=>update(s=>({...s,norms:applyExactCoefficients(N)}))}/>;
+ const settingsModal=<SettingsModal open={settingsOpen} onClose={()=>setSettingsOpen(false)} data={data} update={update} ratesEdit={ratesEdit} precision={precision} isAdmin={isAdmin} onDownloadBackup={downloadBackup} onRestoreClick={()=>backupInputRef.current?.click()} staffDirectory={staffDirectory} onStaffDirectoryChange={setStaffDirectory} cloudProfiles={cloudProfiles} staffForm={staffForm} setStaffForm={setStaffForm} staffBusy={staffBusy} staffError={staffError} onCreateStaff={createStaffAccount} onUpdateCloudProfile={updateCloudProfile} cloudStatus={cloudStatus} onOpenNormsImport={()=>{setSettingsOpen(false);setTab("rates");}} norms={norms} resourceLabel={(key:string)=>rateLabel(key,language)} resourceCategory={(key:string)=>rateCategoryOf(key)} executionMode={executionMode} onSaveNorm={edited=>update(s=>edited.id.startsWith("custom-")?{...s,custom:s.custom.map(n=>n.id===edited.id?edited:n)}:{...s,norms:s.norms.map(n=>n.id===edited.id?edited:n)})} onDuplicateNorm={copy=>update(s=>({...s,custom:[...s.custom,copy]}))} onResetNorms={()=>update(s=>({...s,norms:applyExactCoefficients(s.norms)}))}/>;
  /* --- DoR Equipment Rate Calculator (full-screen overlay): applies the
         calculated hourly rates into Master Rates (global rates).
         District inputs save to master_settings.rates.dor_equipment_inputs

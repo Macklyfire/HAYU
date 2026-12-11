@@ -21,13 +21,17 @@ import {
 } from "@/lib/auth";
 import type { GlobalData, ProjectRecord, WorkspaceState } from "@/lib/projects";
 import {
+  buildDistrictRatesPayload,
   deriveStatus,
+  districtRatesFromRates,
   dorEquipmentInputsFromRates,
+  flattenDistrictRates,
   normalizeGlobalData,
   normalizeProjectRecord,
   normalizeTotalWards,
   normalizeWorkspaceState,
   workflowStatusOf,
+  type DistrictRatesPayload,
 } from "@/lib/projects";
 import { safeNumber } from "@/lib/format";
 import { normalizeLetterhead, type LetterheadSettings } from "@/lib/letterhead";
@@ -35,6 +39,7 @@ import {
   normalizeDistrictEquipmentInputs,
   type DistrictEquipmentInputs,
 } from "@/data/dorEquipment";
+import { toNormsDatabase } from "@/lib/norms-types";
 
 export { isSupabaseConfigured };
 
@@ -69,6 +74,8 @@ export type CloudMasterSettings = {
   letterhead: LetterheadSettings | null;
   /** DoR Plant & Machinery district input rates (rates.dor_equipment_inputs). */
   dorEquipmentInputs: DistrictEquipmentInputs;
+  /** Grouped district master rates (rates.manpower/materials/equipment_rental/transportation) — null when the row is flat-only. */
+  districtRates: DistrictRatesPayload | null;
   updatedAt: string | null;
   updatedBy: string | null;
 };
@@ -300,7 +307,12 @@ const rowToMasterSettings = (row: Record<string, unknown>): CloudMasterSettings 
       : {};
   const sanitized = normalizeGlobalData({
     rates: row.rates,
+    /* Legacy `norms` array AND newer NormsDatabase `items`/`sections`
+       (DWRI 2081 / DOR 2075 / DUDBC) — unioned inside normalizeGlobalData
+       so neither copy is ever hidden. */
     norms: normsPayload.norms,
+    items: normsPayload.items,
+    sections: normsPayload.sections,
     custom: normsPayload.custom,
     customRates: normsPayload.customRates,
     removedRateKeys: normsPayload.removedRateKeys,
@@ -318,6 +330,7 @@ const rowToMasterSettings = (row: Record<string, unknown>): CloudMasterSettings 
   delete cleanRates.dor_equipment_inputs;
   return {
     rates: cleanRates,
+    districtRates: sanitized.districtRates ?? districtRatesFromRates(row.rates),
     norms: {
       norms: sanitized.norms,
       custom: sanitized.custom,
@@ -380,6 +393,8 @@ export const pushDorEquipmentInputs = async (
       data?.rates && typeof data.rates === "object" && !Array.isArray(data.rates)
         ? (data.rates as Record<string, unknown>)
         : {};
+    /* Non-destructive: keep every existing key (flat rates AND grouped
+       district sections) — only dor_equipment_inputs is replaced. */
     const mergedRates: Record<string, unknown> = {
       ...currentRates,
       dor_equipment_inputs: normalizeDistrictEquipmentInputs(inputs),
@@ -408,17 +423,47 @@ export const pushMasterSettings = async (
 ): Promise<boolean> => {
   if (!supabase) return false;
   try {
+    /* Read-merge-write: never drop keys written by other flows
+       (dor_equipment_inputs, grouped district sections, meta keys).
+       The grouped payload is rebuilt from the live flat rates + registry
+       so both shapes stay consistent; flat keys win over grouped values. */
+    const { data: current } = await supabase
+      .from("master_settings")
+      .select("rates")
+      .eq("id", MASTER_ID)
+      .maybeSingle();
+    const currentRates =
+      current?.rates && typeof current.rates === "object" && !Array.isArray(current.rates)
+        ? (current.rates as Record<string, unknown>)
+        : {};
+    const existingGrouped = districtRatesFromRates(currentRates) ?? globalData.districtRates ?? null;
+    const registry = [
+      ...globalData.customRates,
+      ...flattenDistrictRates(existingGrouped, {}, {}).items,
+    ];
+    const grouped = buildDistrictRatesPayload(existingGrouped, globalData.rates, registry, globalData.vatOverrides);
+    const mergedRates: Record<string, unknown> = {
+      ...currentRates,
+      ...(globalData.rates as Record<string, unknown>),
+      manpower: grouped.manpower,
+      materials: grouped.materials,
+      equipment_rental: grouped.equipment_rental,
+      transportation: grouped.transportation,
+      dor_equipment_inputs: normalizeDistrictEquipmentInputs(globalData.dorEquipmentInputs),
+    };
+    if (grouped.fiscal_year) mergedRates.fiscal_year = grouped.fiscal_year;
+    if (grouped.municipality) mergedRates.municipality = grouped.municipality;
     const { error } = await supabase.from("master_settings").upsert(
       {
         id: MASTER_ID,
-        /* Preserve dor_equipment_inputs written by pushDorEquipmentInputs
-           (and any other rates keys) — never drop existing rate entries. */
-        rates: {
-          ...(globalData.rates as Record<string, unknown>),
-          dor_equipment_inputs: normalizeDistrictEquipmentInputs(globalData.dorEquipmentInputs),
-        },
+        rates: mergedRates,
         norms: {
           norms: globalData.norms,
+          /* NormsDatabase mirror (DWRI 2081 / DOR 2075 / DUDBC items +
+             sections) — written alongside the legacy array so both
+             shapes stay in sync and neither hides the other. */
+          items: globalData.norms,
+          sections: toNormsDatabase(globalData.norms).sections,
           custom: globalData.custom,
           customRates: globalData.customRates,
           removedRateKeys: globalData.removedRateKeys,

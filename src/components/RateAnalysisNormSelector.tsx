@@ -53,7 +53,7 @@ export interface RateAnalysisNormSelectorProps {
   onSelectNormDetailed?: (selection: SelectedNormForRateAnalysis) => void;
 }
 
-type PanelTab = "materials" | "manpower" | "equipment" | "approved";
+type PanelTab = "all" | "materials" | "manpower" | "equipment" | "approved";
 
 /**
  * Rate Analysis norm selector (DWRI 2081 / DOR 2075 / DUDBC) — Tab 3.
@@ -98,7 +98,7 @@ export default function RateAnalysisNormSelector({
   const fmt = (n: number) => formatNum(n, precision);
   const canSelect = isDraft || isAdmin;
 
-  const [tab, setTab] = useState<PanelTab>("materials");
+  const [tab, setTab] = useState<PanelTab>("all");
   const [search, setSearch] = useState("");
   const [sourceFilter, setSourceFilter] = useState<NormSource | "ALL">("ALL");
   const [dorOpen, setDorOpen] = useState(false);
@@ -311,6 +311,7 @@ export default function RateAnalysisNormSelector({
   );
 
   const tabs: Array<{ id: PanelTab; label: string; icon: typeof Package }> = [
+    { id: "all", label: L("सबै नर्म्स", "All Norms"), icon: Package },
     { id: "materials", label: L("सामग्री", "Materials"), icon: Package },
     { id: "manpower", label: L("जनशक्ति", "Manpower"), icon: Users },
     { id: "equipment", label: L("मेसिनरी", "Equipment"), icon: Cog },
@@ -409,6 +410,7 @@ export default function RateAnalysisNormSelector({
             )}
           </div>
 
+          {tab === "all" && renderNormTable(sortedNorms, false)}
           {tab === "materials" && renderNormTable(materialsNorms, false)}
           {tab === "manpower" && renderNormTable(manpowerNorms, false)}
           {tab === "approved" && renderNormTable(approvedNorms, true)}

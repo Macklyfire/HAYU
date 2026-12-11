@@ -516,3 +516,128 @@ export function searchNormsLookup(lookup: NormsLookup, query: string): NormItem[
   }
   return out;
 }
+
+/* ------------------------------------------------------------------ */
+/* Non-destructive norms merger (URGENT RECOVERY)                      */
+/*                                                                     */
+/* The original built-in Rate Analysis library (Index.tsx `N` +       */
+/* ADDITIONAL_DUDBC_DOR_NORMS) and the cloud library stored in        */
+/* `master_settings.norms` (legacy `norms` array AND/OR the newer     */
+/* `NormsDatabase.items` / `sections[].items` — DWRI 2081, DOR 2075,  */
+/* DUDBC) must ALWAYS appear together in Tab 3 (Rate Analysis) and    */
+/* Global Settings → Master Rates & Norms. Nothing is ever deleted:   */
+/* the merge is a union keyed by description (the stable identity     */
+/* BOQ rows already reference via `desc`), falling back to `id`.      */
+/* ------------------------------------------------------------------ */
+
+/** Stable identity key for merging norms: description first, then id. */
+export const normMergeKey = (item: NormItem | null | undefined): string => {
+  if (!item || typeof item !== "object") return "";
+  const desc = String(item.desc ?? "").trim().toLowerCase();
+  if (desc) return `desc:${desc}`;
+  const id = String(item.id ?? "").trim();
+  return id ? `id:${id}` : "";
+};
+
+/** Coerce any norms-shaped value into a flat NormItem[] (never throws). */
+export const coerceNormItems = (
+  input: NormItem[] | NormsDatabase | Record<string, unknown> | null | undefined,
+): NormItem[] => {
+  if (!input || typeof input !== "object") return [];
+  if (Array.isArray(input)) {
+    return (input as unknown[]).filter(
+      (n): n is NormItem => !!n && typeof n === "object",
+    );
+  }
+  const db = input as NormsDatabase & Record<string, unknown>;
+  const out: NormItem[] = [];
+  const seen = new Set<string>();
+  const push = (item: unknown) => {
+    if (!item || typeof item !== "object") return;
+    const norm = item as NormItem;
+    const key = normMergeKey(norm);
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    out.push(norm);
+  };
+  (Array.isArray(db.items) ? db.items : []).forEach(push);
+  (Array.isArray(db.sections) ? db.sections : []).forEach((section) => {
+    const items = (section as NormSection | null)?.items;
+    (Array.isArray(items) ? items : []).forEach(push);
+  });
+  // Legacy payloads may nest the array under `norms` / `custom`.
+  (Array.isArray(db.norms) ? (db.norms as unknown[]) : []).forEach(push);
+  (Array.isArray(db.custom) ? (db.custom as unknown[]) : []).forEach(push);
+  return out;
+};
+
+/**
+ * Merge two norms libraries non-destructively (union — never deletes).
+ *
+ * - `primary` wins for shared norms (admin-edited cloud coefficients and
+ *   official codes are preserved); missing scalar fields (nrmId, dorCode,
+ *   nameNe, ucRate, contractorRate, source, variant, section, subItems,
+ *   remarks, …) are filled from the secondary copy.
+ * - Resource coefficients are unioned per key with `primary` winning, so
+ *   an admin edit never loses a coefficient the other copy still has.
+ * - Every norm from BOTH lists appears exactly once in the result.
+ */
+export const mergeNormItems = (
+  primary: NormItem[] | NormsDatabase | null | undefined,
+  secondary: NormItem[] | NormsDatabase | null | undefined,
+): NormItem[] => {
+  const primaryList = coerceNormItems(primary);
+  const secondaryList = coerceNormItems(secondary);
+  const byKey = new Map<string, NormItem>();
+  const order: string[] = [];
+  const put = (item: NormItem) => {
+    const key = normMergeKey(item);
+    if (!key) return;
+    if (!byKey.has(key)) order.push(key);
+    byKey.set(key, item);
+  };
+  // Secondary first (fills gaps), then primary on top (wins conflicts).
+  secondaryList.forEach((item) => put({ ...item, resources: { ...(item.resources ?? {}) } }));
+  primaryList.forEach((item) => {
+    const key = normMergeKey(item);
+    const existing = key ? byKey.get(key) : undefined;
+    if (!existing) {
+      put({ ...item, resources: { ...(item.resources ?? {}) } });
+      return;
+    }
+    const merged: NormItem = { ...existing, ...item };
+    merged.resources = { ...(existing.resources ?? {}), ...(item.resources ?? {}) };
+    (Object.keys(item) as Array<keyof NormItem>).forEach((field) => {
+      if (merged[field] === undefined && existing[field] !== undefined) {
+        (merged as Record<string, unknown>)[field] = existing[field];
+      }
+    });
+    if (!merged.id) merged.id = existing.id;
+    if (!merged.desc) merged.desc = existing.desc;
+    if (!merged.unit) merged.unit = existing.unit;
+    if (merged.sheet !== 2 && existing.sheet === 2) merged.sheet = 2;
+    put(merged);
+  });
+  return order.map((key) => byKey.get(key)!).filter(Boolean);
+};
+
+/**
+ * Extract every norm item from a raw `master_settings.norms` payload —
+ * accepts the legacy `{ norms, custom }` shape, the newer
+ * `NormsDatabase` `{ items, sections }` shape, or a bare array.
+ * Returns [] for empty/missing payloads (callers fall back to built-ins).
+ */
+export const extractMasterNormItems = (
+  payload: unknown,
+): { norms: NormItem[]; custom: NormItem[] } => {
+  if (!payload || typeof payload !== "object") return { norms: [], custom: [] };
+  if (Array.isArray(payload)) {
+    return { norms: coerceNormItems(payload as NormItem[]), custom: [] };
+  }
+  const p = payload as Record<string, unknown>;
+  const norms = coerceNormItems(p as NormsDatabase);
+  const custom = coerceNormItems(
+    (Array.isArray(p.custom) ? p.custom : []) as NormItem[],
+  );
+  return { norms, custom };
+};
