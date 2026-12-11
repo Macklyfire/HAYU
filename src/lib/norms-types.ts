@@ -18,6 +18,136 @@
 
 export type NormAuthority = "DOR" | "DUDBC" | "DWRI" | "CUSTOM";
 
+/** Issuing source of a norm (DWRI 2081 / DOR 2075 / DUDBC / custom). */
+export type NormSource = "DWRI 2081" | "DOR 2075" | "DUDBC" | "CUSTOM";
+
+/** Work variant — manual norms are preferred for user_committee, mechanical for contract. */
+export type NormVariant = "manual" | "mechanical" | "mixed";
+
+/** Labour class used by the rate-analysis resource panels. */
+export type LabourClass = "skilled" | "semiskilled" | "unskilled" | "operator" | "helper";
+
+/** One labour input line of a norm (coefficient per output unit). */
+export interface LabourInput {
+  resourceCode: string;
+  labourClass: LabourClass;
+  nameEn: string;
+  nameNp: string;
+  unit: string;
+  coefficient: number;
+}
+
+/** One material input line of a norm (coefficient per output unit). */
+export interface MaterialInput {
+  resourceCode: string;
+  nameEn: string;
+  nameNp: string;
+  unit: string;
+  coefficient: number;
+  /** True when 13% VAT applies to this material in user_committee (selective VAT) mode. */
+  isVatable: boolean;
+}
+
+/** One machinery/equipment input line of a norm (coefficient per output unit). */
+export interface MachineryInput {
+  resourceCode: string;
+  nameEn: string;
+  nameNp: string;
+  unit: string;
+  coefficient: number;
+  /** DoR Plant & Machinery serial number (1–48) when this line comes from the DoR calculator. */
+  dorEquipmentSn?: number;
+}
+
+/** Bilingual remarks attached to a norm. */
+export interface NormRemarks {
+  en?: string;
+  np?: string;
+}
+
+/** A selectable sub-item / variant of a norm (e.g. manual vs mechanical execution). */
+export interface NormSubItem {
+  id: string;
+  nameEn: string;
+  nameNp: string;
+  variant?: NormVariant;
+  unit?: string;
+  /** Resource coefficients for this sub-item (resourceCode → qty per unit). */
+  resources?: Record<string, number>;
+  labour?: LabourInput[];
+  materials?: MaterialInput[];
+  machinery?: MachineryInput[];
+  remarks?: NormRemarks;
+}
+
+/** A section of the norms library (DWRI 2081 / DOR 2075 / DUDBC chapter). */
+export interface NormSection {
+  id: string;
+  source: NormSource;
+  code: string;
+  titleEn: string;
+  titleNp: string;
+  items: NormItem[];
+}
+
+/** The full norms library as stored in `master_settings.norms` (safe fallback when empty). */
+export interface NormsDatabase {
+  sections: NormSection[];
+  items: NormItem[];
+  updatedAt?: string;
+}
+
+/** A norm picked in Tab 3 (Rate Analysis), with its chosen sub-item/variant. */
+export interface SelectedNormForRateAnalysis {
+  normId: string;
+  subItemId?: string;
+  variant?: NormVariant;
+  /** Effective resource coefficients (sub-item resources when chosen, else the norm's). */
+  resources: Record<string, number>;
+}
+
+/** One computed resource line of a selected norm (coefficient × master rate). */
+export interface ComputedResource {
+  resourceCode: string;
+  nameEn: string;
+  nameNp: string;
+  category: "material" | "labour" | "equipment";
+  unit: string;
+  coefficient: number;
+  rate: number;
+  amount: number;
+  isVatable: boolean;
+}
+
+/** Search parameters for the norms library. */
+export interface NormSearchParams {
+  query?: string;
+  source?: NormSource | "ALL";
+  section?: string;
+  variant?: NormVariant;
+  sheet?: 1 | 2;
+}
+
+/** One DUDBC approved-rate line (Rate Summary Schedule). */
+export interface DUDBCRateItem {
+  code: string;
+  nameEn: string;
+  nameNp?: string;
+  unit: string;
+  ucRate?: number;
+  contractorRate?: number;
+  nrmId?: string;
+}
+
+/** A DUDBC section of approved rates. */
+export interface DUDBCSection {
+  id: string;
+  code: string;
+  titleEn: string;
+  titleNp: string;
+  items: DUDBCRateItem[];
+}
+
 export type NormCategory =
   | "Earthwork"
   | "Concrete"
@@ -127,6 +257,95 @@ export const splitNormRef = (desc: string): { ref: string; name: string } => {
   return { ref: "", name: s.trim() };
 };
 
+/** Infer the issuing source label from a norm's codes / description. */
+export const normSourceOf = (item: NormItem): NormSource => {
+  if (item.source) return item.source;
+  const authority = normAuthorityOf(item);
+  if (authority === "DWRI") return "DWRI 2081";
+  if (authority === "DUDBC") return "DUDBC";
+  if (authority === "CUSTOM") return "CUSTOM";
+  return "DOR 2075";
+};
+
+/** Infer the work variant (manual / mechanical) from a norm's description. */
+export const normVariantOf = (item: NormItem): NormVariant => {
+  if (item.variant) return item.variant;
+  const hay = `${item.desc ?? ""} ${item.nameEn ?? ""}`.toLowerCase();
+  if (/machine|mechanical|excavator|grader|roller|mixer|breaker|dozer|loader|tipper|tractor|crane|paver|compactor/.test(hay)) return "mechanical";
+  if (/manual|hand|हातले/.test(hay)) return "manual";
+  return "mixed";
+};
+
+/** Section code of a norm (explicit `section`, else the leading number of its ref). */
+export const normSectionOf = (item: NormItem): string => {
+  if (item.section) return item.section;
+  const { ref } = splitNormRef(item.desc);
+  return ref.match(/(\d+)/)?.[1] ?? "";
+};
+
+/** All norms of a database (sections flattened + top-level items, de-duplicated by id). */
+export const getAllNormItems = (db: NormsDatabase | null | undefined): NormItem[] => {
+  if (!db || typeof db !== "object") return [];
+  const out: NormItem[] = [];
+  const seen = new Set<string>();
+  const push = (item: NormItem | null | undefined) => {
+    if (!item || typeof item !== "object" || !item.id || seen.has(item.id)) return;
+    seen.add(item.id);
+    out.push(item);
+  };
+  (Array.isArray(db.items) ? db.items : []).forEach(push);
+  (Array.isArray(db.sections) ? db.sections : []).forEach((section) => {
+    (Array.isArray(section?.items) ? section.items : []).forEach(push);
+  });
+  return out;
+};
+
+/** Active (non-empty) norms of a database — safe fallback to [] when empty/missing. */
+export const getActiveNormItems = (db: NormsDatabase | null | undefined): NormItem[] =>
+  getAllNormItems(db).filter((item) => !!item.desc && Object.keys(item.resources ?? {}).length > 0);
+
+/** Norms belonging to one section code (e.g. "20", "26.3") of a database. */
+export const getNormItemsBySection = (
+  db: NormsDatabase | null | undefined,
+  section: string,
+): NormItem[] => {
+  const target = String(section ?? "").trim().toLowerCase();
+  if (!target) return [];
+  return getAllNormItems(db).filter(
+    (item) =>
+      normSectionOf(item).toLowerCase() === target ||
+      String(item.section ?? "").toLowerCase() === target,
+  );
+};
+
+/** Search a norms database by free text + optional source/section/variant/sheet filters. */
+export const searchNormItems = (
+  db: NormsDatabase | null | undefined,
+  params: NormSearchParams = {},
+): NormItem[] => {
+  const all = getAllNormItems(db);
+  const bySource = params.source && params.source !== "ALL"
+    ? all.filter((item) => normSourceOf(item) === params.source)
+    : all;
+  const bySection = params.section
+    ? bySource.filter((item) => normSectionOf(item) === params.section)
+    : bySource;
+  const byVariant = params.variant
+    ? bySection.filter((item) => normVariantOf(item) === params.variant)
+    : bySection;
+  const bySheet = params.sheet ? byVariant.filter((item) => item.sheet === params.sheet) : byVariant;
+  const q = String(params.query ?? "").trim();
+  if (!q) return bySheet;
+  const hits = searchNormsLookup(generateNormsLookup(bySheet), q);
+  if (hits.length) return hits;
+  const lower = q.toLowerCase();
+  return bySheet.filter((item) =>
+    `${item.desc} ${item.nrmId ?? ""} ${item.dorCode ?? ""} ${item.nameNe ?? ""} ${item.nameNp ?? ""} ${item.descriptionEn ?? ""} ${item.descriptionNp ?? ""}`
+      .toLowerCase()
+      .includes(lower),
+  );
+};
+
 /** Infer the issuing authority from a norm's codes / description. */
 export const normAuthorityOf = (item: NormItem): NormAuthority => {
   if (item.authority) return item.authority;
@@ -195,11 +414,17 @@ const keywordTokensOf = (item: NormItem): string[] => {
  * codes keep the first norm (existing BOQ rows reference norms by id, so
  * nothing is ever overwritten).
  */
-export function generateNormsLookup(items: NormItem[]): NormsLookup {
+export function generateNormsLookup(
+  input: NormItem[] | NormsDatabase | null | undefined,
+): NormsLookup {
   const bySection = new Map<string, NormItem[]>();
   const byRefSS = new Map<string, NormItem>();
   const byKeyword = new Map<string, NormItem[]>();
-  const list = Array.isArray(items) ? items : [];
+  const list: NormItem[] = Array.isArray(input)
+    ? input
+    : input && typeof input === "object"
+      ? getAllNormItems(input as NormsDatabase)
+      : [];
 
   const pushTo = (map: Map<string, NormItem[]>, key: string, item: NormItem) => {
     const bucket = map.get(key);
@@ -226,6 +451,42 @@ export function generateNormsLookup(items: NormItem[]): NormsLookup {
 
   return { bySection, byRefSS, byKeyword };
 }
+
+/**
+ * Build the lookup maps for a whole `NormsDatabase` (sections + items).
+ * Accepts the database shape stored in `master_settings.norms`; a plain
+ * `NormItem[]` is also accepted for convenience. Never throws on
+ * null/partial input — an empty database yields empty maps.
+ */
+export function generateNormsLookupFromDatabase(
+  db: NormsDatabase | NormItem[] | null | undefined,
+): NormsLookup {
+  const items = Array.isArray(db) ? db : getAllNormItems(db);
+  return generateNormsLookup(items);
+}
+
+/** Wrap a flat norms list into a `NormsDatabase` (grouped by source + section). */
+export const toNormsDatabase = (items: NormItem[]): NormsDatabase => {
+  const list = Array.isArray(items) ? items.filter((n) => !!n && typeof n === "object") : [];
+  const sections = new Map<string, NormSection>();
+  list.forEach((item) => {
+    const source = normSourceOf(item);
+    const code = normSectionOf(item) || "General";
+    const key = `${source}:${code}`;
+    const existing = sections.get(key);
+    if (existing) existing.items.push(item);
+    else
+      sections.set(key, {
+        id: key,
+        source,
+        code,
+        titleEn: `${source} — Section ${code}`,
+        titleNp: `${source} — खण्ड ${code}`,
+        items: [item],
+      });
+  });
+  return { sections: [...sections.values()], items: list };
+};
 
 /**
  * Search a lookup by free text: exact reference-code hit first

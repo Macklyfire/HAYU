@@ -38,6 +38,14 @@
 .norm-actions{display:flex;align-items:center;gap:5px}
 .norm-actions .btn{padding:6px 8px;font-size:9px}
 .norms-count{padding-top:10px;text-align:right;color:#7e8c99;font-size:9px}
+.norms-section{margin-bottom:14px}
+.norms-section-head{display:flex;align-items:center;gap:8px;width:100%;padding:10px 14px;border:1px solid #dfe7ed;border-radius:9px;background:#f4faf7;color:#134e4a;font-size:12px;font-weight:800;cursor:pointer;text-align:left}
+.norms-section-head:hover{background:#eaf4f1}
+.norms-section-title{flex:1}
+.norms-section-count{font-size:10px;font-weight:700;color:#5f7a70;background:#fff;border:1px solid #dfe7ed;border-radius:999px;padding:2px 9px}
+.norm-detail-meta{display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:12px;padding:11px 13px;border:1px solid #e7ecf0;border-radius:8px;background:#fafbfd;color:#405667;font-size:11px}
+.norm-detail-qty{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;color:#304c5b}
+.norm-detail-amt{text-align:right;font-variant-numeric:tabular-nums;color:#176b63;font-weight:700}
 .norms-locked-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:#fdf3e3;border:1px solid #ecd9ae;color:#9a6a1f;font-size:9px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;cursor:not-allowed}
 .norms-locked-note{display:inline-flex;align-items:center;gap:4px;color:#9a6a1f;font-weight:600;cursor:not-allowed}
 .norm-editor-backdrop{z-index:40}

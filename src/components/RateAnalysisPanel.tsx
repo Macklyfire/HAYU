@@ -79,6 +79,8 @@ type Props = {
   onApplyToMasterRates?: (rates: Record<string, number>) => void;
   /** Change the norm of a BOQ row (selector pick). */
   onChangeNorm?: (rowId: string, normId: string) => void;
+  /** True when the project workflow is Draft — sub_engineer may select norms only then. */
+  isDraft?: boolean;
   /** Append a DoR equipment row to a BOQ item's norm resources. */
   onApplyEquipment?: (rowId: string, norm: DorEquipmentNorm, totalHourlyRate: number) => void;
 };
@@ -117,7 +119,7 @@ const splitDesc = (desc: string): { ref: string; name: string } => {
  *      उपभोक्ता समिति एकाइ दर. Single-item and full-rate print buttons.
  *  (B) Consolidated Materials (Tonnes & Bags), Manpower (md), Equipment (Hours).
  */
-export default function RateAnalysisPanel({ items, itemResources, materials, labour, equipment, precision, language, summaryRows, staffDirectory, workflow, signatures, letterhead, fiscalYear, onOpenDorCalculator, executionMode, norms, rates, resourceLabel, resourceCategory, isAdmin = false, dorEquipmentInputs, onSaveDorEquipmentInputs, onApplyToMasterRates, onChangeNorm, onApplyEquipment }: Props) {
+export default function RateAnalysisPanel({ items, itemResources, materials, labour, equipment, precision, language, summaryRows, staffDirectory, workflow, signatures, letterhead, fiscalYear, onOpenDorCalculator, executionMode, norms, rates, resourceLabel, resourceCategory, isAdmin = false, dorEquipmentInputs, onSaveDorEquipmentInputs, onApplyToMasterRates, onChangeNorm, onApplyEquipment, isDraft = true }: Props) {
   const [subTab, setSubTab] = useState<SubTab>("analysis");
   const [printItemId, setPrintItemId] = useState<string | null>(null);
   /** Technical specification drawer (DUDBC/DOR measurement rules) — item currently shown. */
@@ -668,6 +670,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
           dorEquipmentInputs={dorEquipmentInputs}
           onSaveDorEquipmentInputs={onSaveDorEquipmentInputs}
           onApplyToMasterRates={onApplyToMasterRates}
+          isDraft={isDraft}
           onSelectNorm={(norm) => {
             if (selectorRowId) onChangeNorm?.(selectorRowId, norm.id);
           }}

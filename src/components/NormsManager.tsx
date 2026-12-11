@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Copy, Lock, Pencil, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Copy, Eye, Lock, Pencil, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
 import { MASTER_LOCK_TOOLTIP } from "@/lib/auth";
 import { formatNum, DEFAULT_PRECISION, type Precision } from "@/lib/format";
 import type { ExecutionMode } from "@/lib/estimate";
@@ -7,9 +7,13 @@ import { supabase } from "@/lib/supabase";
 import { OFFICIAL_CODE_BY_REF } from "@/data/norms";
 import {
   generateNormsLookup,
+  normSectionOf,
+  normSourceOf,
+  normVariantOf,
   searchNormsLookup,
   splitNormRef,
   type NormItem,
+  type NormSource,
 } from "@/lib/norms-types";
 import NormsImporter from "./NormsImporter";
 import "./NormsManager.css";
@@ -55,6 +59,9 @@ export default function NormsManager({ norms, rates, resourceLabel, resourceCate
   const categoryOf = (key: string) =>
     resourceCategory ? resourceCategory(key) : key.endsWith("_md") ? "labour" : key.endsWith("_hr") ? "equipment" : "material";
   const [filter, setFilter] = useState<"all" | 1 | 2>("all");
+  const [sourceFilter, setSourceFilter] = useState<NormSource | "ALL">("ALL");
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
+  const [detailNorm, setDetailNorm] = useState<Norm | null>(null);
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<Norm | null>(null);
   const [draft, setDraft] = useState<Norm | null>(null);
@@ -71,8 +78,10 @@ export default function NormsManager({ norms, rates, resourceLabel, resourceCate
   const officialOf = (n: Norm) => OFFICIAL_CODE_BY_REF[splitDescription(n.desc).code ? `Norms ${splitDescription(n.desc).code}` : ""];
   const filtered = useMemo(() => {
     const bySheet = (list: Norm[]) => (filter === "all" ? list : list.filter((n) => n.sheet === filter));
+    const bySource = (list: Norm[]) =>
+      sourceFilter === "ALL" ? list : list.filter((n) => normSourceOf(n) === sourceFilter);
     const q = search.trim();
-    if (!q) return bySheet(safeNorms);
+    if (!q) return bySource(bySheet(safeNorms));
     const hits = searchNormsLookup(lookup, q);
     const hitIds = new Set(hits.map((n) => n.id));
     const lower = q.toLowerCase();
@@ -81,9 +90,27 @@ export default function NormsManager({ norms, rates, resourceLabel, resourceCate
       const haystack = `${String(n.desc ?? "")} ${String(n.unit ?? "")} ${n.nrmId || official?.nrmId || ""} ${n.dorCode || official?.dorCode || ""} ${n.nameNe || official?.nameNe || ""}`.toLowerCase();
       return haystack.includes(lower);
     });
-    return bySheet([...hits, ...substring.filter((n) => !hitIds.has(n.id))]);
+    return bySource(bySheet([...hits, ...substring.filter((n) => !hitIds.has(n.id))]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [safeNorms, lookup, search, filter]);
+  }, [safeNorms, lookup, search, filter, sourceFilter]);
+
+  /* Section accordions: group the filtered norms by source + section code. */
+  const sectionGroups = useMemo(() => {
+    const groups = new Map<string, { key: string; source: NormSource; code: string; items: Norm[] }>();
+    filtered.forEach((norm) => {
+      const source = normSourceOf(norm);
+      const code = normSectionOf(norm) || "General";
+      const key = `${source}:${code}`;
+      const existing = groups.get(key);
+      if (existing) existing.items.push(norm);
+      else groups.set(key, { key, source, code, items: [norm] });
+    });
+    return [...groups.values()].sort((a, b) => a.source.localeCompare(b.source) || a.code.localeCompare(b.code, undefined, { numeric: true }));
+  }, [filtered]);
+
+  const toggleSection = (key: string) =>
+    setOpenSections((prev) => ({ ...prev, [key]: prev[key] === false ? true : false }));
+  const isSectionOpen = (key: string) => openSections[key] !== false;
 
   /* Read-only cloud probe via the Vite supabase client: confirms the
      shared master_settings row is reachable. Never writes here — saving
@@ -177,6 +204,17 @@ export default function NormsManager({ norms, rates, resourceLabel, resourceCate
       <NormsImporter isAdmin={isAdmin} />
 
       <div className="norms-tools print:hidden">
+        <div className="norms-filters" role="group" aria-label={L("स्रोत फिल्टर", "Source filter")}>
+          {([
+            ["ALL", L("सबै स्रोत", "All Sources")],
+            ["DWRI 2081", "DWRI 2081"],
+            ["DOR 2075", "DOR 2075"],
+            ["DUDBC", "DUDBC"],
+            ["CUSTOM", L("अनुकूलित", "Custom")],
+          ] as Array<[NormSource | "ALL", string]>).map(([value, label]) => (
+            <button key={value} className={sourceFilter === value ? "active" : ""} onClick={() => setSourceFilter(value)}>{label}</button>
+          ))}
+        </div>
         <div className="norms-filters">
           <button className={filter === "all" ? "active" : ""} onClick={() => setFilter("all")}>{L("सबै", "All")}</button>
           <button className={filter === 1 ? "active" : ""} onClick={() => setFilter(1)}>{L("भवन निर्माण", "Building")}</button>
@@ -193,6 +231,23 @@ export default function NormsManager({ norms, rates, resourceLabel, resourceCate
         </label>
       </div>
 
+      {sectionGroups.map((group) => {
+        const open = isSectionOpen(group.key);
+        return (
+          <div className="norms-section" key={group.key}>
+            <button
+              type="button"
+              className="norms-section-head print:hidden"
+              aria-expanded={open}
+              onClick={() => toggleSection(group.key)}
+            >
+              {open ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+              <span className="norms-section-title">
+                {group.source} — {L("खण्ड", "Section")} {group.code}
+              </span>
+              <span className="norms-section-count">{group.items.length} {L("नर्म्स", "norms")}</span>
+            </button>
+            {open && (
       <div className="table-wrap norms-table-wrap">
         <table className="report-table norms-table">
           <thead>
@@ -207,7 +262,7 @@ export default function NormsManager({ norms, rates, resourceLabel, resourceCate
             </tr>
           </thead>
           <tbody>
-            {filtered.map((norm) => {
+            {group.items.map((norm) => {
               const parts = splitDescription(norm.desc);
               const resKeys = Object.keys(safeResources(norm));
               const mats = resKeys.filter((k) => categoryOf(k) === "material").length;
@@ -235,24 +290,34 @@ export default function NormsManager({ norms, rates, resourceLabel, resourceCate
                   </td>
                   <td className="num norm-rate">{formatNum(rate(norm, safeRates), precision)}</td>
                   <td className="print:hidden">
-                    {isAdmin ? (
-                      <div className="norm-actions">
-                        <button className="btn btn-outline" onClick={() => open(norm)}><Pencil size={13} /> {L("सम्पादन", "Edit")}</button>
-                        <button className="icon-btn" title={L("प्रतिलिपि बनाउनुहोस्", "Duplicate")} onClick={() => duplicate(norm)}><Copy size={14} /></button>
-                      </div>
-                    ) : (
-                      <span className="norms-locked-badge" title={MASTER_LOCK_TOOLTIP}><Lock size={12} /> {L("पढ्न मात्र", "Read-Only")}</span>
-                    )}
+                    <div className="norm-actions">
+                      <button className="btn btn-outline" onClick={() => setDetailNorm(norm)} title={L("विवरण हेर्नुहोस्", "View details")}><Eye size={13} /> {L("विवरण", "Details")}</button>
+                      {isAdmin ? (
+                        <>
+                          <button className="btn btn-outline" onClick={() => open(norm)}><Pencil size={13} /> {L("सम्पादन", "Edit")}</button>
+                          <button className="icon-btn" title={L("प्रतिलिपि बनाउनुहोस्", "Duplicate")} onClick={() => duplicate(norm)}><Copy size={14} /></button>
+                        </>
+                      ) : (
+                        <span className="norms-locked-badge" title={MASTER_LOCK_TOOLTIP}><Lock size={12} /> {L("पढ्न मात्र", "Read-Only")}</span>
+                      )}
+                    </div>
                   </td>
                 </tr>
               );
             })}
-            {!filtered.length && (
+            {!group.items.length && (
               <tr><td colSpan={7} className="muted-cell">{L("खोजसँग मिल्ने नर्म्स भेटिएन।", "No norms match this search.")}</td></tr>
             )}
           </tbody>
         </table>
       </div>
+            )}
+          </div>
+        );
+      })}
+      {!filtered.length && (
+        <p className="muted-cell">{L("खोजसँग मिल्ने नर्म्स भेटिएन।", "No norms match this search.")}</p>
+      )}
 
       <div className="norms-count print:hidden">
         {filtered.length} / {safeNorms.length} {L("नर्म्स", "norms")}
@@ -260,6 +325,60 @@ export default function NormsManager({ norms, rates, resourceLabel, resourceCate
           <span className="norms-locked-note" title={MASTER_LOCK_TOOLTIP}> · <Lock size={11} /> {MASTER_LOCK_TOOLTIP}</span>
         )}
       </div>
+
+      {detailNorm && (
+        <div className="modal-backdrop norm-editor-backdrop print:hidden" onClick={() => setDetailNorm(null)}>
+          <div className="modal norm-editor-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head">
+              <div>
+                <span className="section-eyebrow">{L("नर्म्स विवरण", "NORM DETAILS")}</span>
+                <h3>{splitDescription(detailNorm.desc).work}</h3>
+                <p>{detailNorm.desc}</p>
+              </div>
+              <button className="icon-btn" onClick={() => setDetailNorm(null)} aria-label={L("बन्द गर्नुहोस्", "Close")}><X size={18} /></button>
+            </div>
+            <div className="norm-detail-meta">
+              <span><b>{L("स्रोत", "Source")}:</b> {normSourceOf(detailNorm)}</span>
+              <span><b>{L("खण्ड", "Section")}:</b> {normSectionOf(detailNorm) || "—"}</span>
+              <span><b>{L("प्रकार", "Variant")}:</b> {normVariantOf(detailNorm)}</span>
+              <span><b>{L("एकाइ", "Unit")}:</b> {detailNorm.unit}</span>
+              {detailNorm.nrmId && <span><b>NRM ID:</b> {detailNorm.nrmId}</span>}
+              {detailNorm.dorCode && <span><b>{L("कोड", "Code")}:</b> {detailNorm.dorCode}</span>}
+              {detailNorm.nameNe && <span><b>{L("नेपाली नाम", "Nepali Name")}:</b> {detailNorm.nameNe}</span>}
+            </div>
+            <div className="coefficient-list">
+              {Object.entries(safeResources(detailNorm)).map(([key, value]) => (
+                <div className="coefficient-row" key={key}>
+                  <div className="coefficient-resource">
+                    <b>{resourceLabel(key)}</b>
+                    <small>{categoryOf(key) === "labour" ? L("श्रम-दिन", "Man-days") : categoryOf(key) === "equipment" ? L("घण्टा", "Hours") : L("सामग्री", "Material")}</small>
+                  </div>
+                  <span className="norm-detail-qty">{formatNum(Number(value) || 0, precision)}</span>
+                  <span className="norm-detail-amt">{L("रु.", "NRs.")} {formatNum((Number(value) || 0) * (Number(safeRates[key]) || 0), precision)}</span>
+                </div>
+              ))}
+              {!Object.keys(safeResources(detailNorm)).length && (
+                <div className="empty-coefficients">{L("कुनै स्रोत छैन।", "No resources.")}</div>
+              )}
+            </div>
+            <div className="norm-preview">
+              <span>{L("गणना गरिएको एकाइ दर", "Calculated Unit Rate")}</span>
+              <b>{L("रु.", "NRs.")} {formatNum(rate(detailNorm, safeRates), precision)}</b>
+            </div>
+            {detailNorm.remarks?.en || detailNorm.remarks?.np ? (
+              <p className="form-hint">{ne ? detailNorm.remarks.np || detailNorm.remarks.en : detailNorm.remarks.en || detailNorm.remarks.np}</p>
+            ) : null}
+            <div className="modal-actions">
+              <button className="btn btn-outline" onClick={() => setDetailNorm(null)}>{L("बन्द गर्नुहोस्", "Close")}</button>
+              {isAdmin && (
+                <button className="btn btn-primary" onClick={() => { const target = detailNorm; setDetailNorm(null); open(target); }}>
+                  <Pencil size={14} /> {L("सम्पादन गर्नुहोस्", "Edit Norm")}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {draft && editing && isAdmin && (
         <div className="modal-backdrop norm-editor-backdrop print:hidden" onClick={close}>
