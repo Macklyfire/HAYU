@@ -14,7 +14,7 @@ import OfficialLetterhead from "@/components/OfficialLetterhead";
 import SpecDrawer, { SpecButton, type SpecItemRef } from "@/components/SpecDrawer";
 import RateAnalysisNormSelector from "@/components/RateAnalysisNormSelector";
 
-type ResourceRow = { key: string; label: string; unit: string; qty: number; rate: number; amount: number };
+type ResourceRow = { key: string; label: string; unit: string; qty: number; rate: number; amount: number; unmapped?: boolean };
 
 /** One row of the official Approved Rate Summary Schedule (दररेट सारांश सूची). */
 export type RateSummaryRow = {
@@ -242,7 +242,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                 </td>
                 <td>{r.unit}</td>
                 <td className="num">{fmt(r.qty)}</td>
-                <td className="num">{money(r.rate)}</td>
+                <td className="num">{r.unmapped ? <span className="no-rate-mapped" title={L("यो स्रोतका लागि कुनै दर म्याप गरिएको छैन — मास्टर दररेटमा थप्नुहोस्।", "No rate is mapped for this resource — add it in Master Rates.")}>{L("दर म्याप छैन", "No rate mapped")}</span> : money(r.rate)}</td>
                 <td className="num strong">{money(r.amount)}</td>
               </tr>
             ))}
@@ -360,9 +360,10 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
             rows.map((r) => {
               const overridden = rowOverrides[r.key] !== undefined;
               const masterRate = rates?.[r.key];
+              const unmapped = !overridden && (r.unmapped === true || (r.rate === 0 && masterRate === undefined));
               return (
               <tr key={r.key} className={overridden ? "gov-rate-row-overridden" : ""}>
-                <td>{r.label}{overridden && <span className="gov-rate-override-badge" title={L("यो परियोजनाका लागि मात्र परिवर्तन गरिएको दर", "Rate overridden for this project only")}>{L("परियोजना दर", "Project rate")}</span>}</td>
+                <td>{r.label}{overridden && <span className="gov-rate-override-badge" title={L("यो परियोजनाका लागि मात्र परिवर्तन गरिएको दर", "Rate overridden for this project only")}>{L("परियोजना दर", "Project rate")}</span>}{unmapped && <span className="no-rate-mapped" title={L("यो स्रोतका लागि कुनै दर म्याप गरिएको छैन — मास्टर दररेटमा थप्नुहोस्।", "No rate is mapped for this resource — add it in Master Rates.")}>{L("दर म्याप छैन", "No rate mapped")}</span>}</td>
                 <td>{r.unit}</td>
                 <td className="num">{fmt(perUnit(r))}</td>
                 <td className="num">{fmt(r.qty)}</td>
@@ -384,6 +385,8 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                         title={masterRate !== undefined ? `${L("मुख्य दर", "Master rate")}: ${money(masterRate)}` : undefined}
                       />
                     </span>
+                  ) : unmapped ? (
+                    <span className="no-rate-mapped">{L("दर म्याप छैन", "No rate mapped")}</span>
                   ) : (
                     money(r.rate)
                   )}

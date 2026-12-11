@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Calculator, Cog, Lock, Package, Plus, Search, Users, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { resolveResourceRate } from "@/lib/projects";
 import { MASTER_LOCK_TOOLTIP } from "@/lib/auth";
 import { formatNum, type Precision } from "@/lib/format";
 import type { ExecutionMode } from "@/lib/estimate";
@@ -123,8 +124,14 @@ export default function RateAnalysisNormSelector({
 
   const unitRateOf = (norm: NormItem, resources?: Record<string, number>): number =>
     Object.entries(resources ?? norm.resources ?? {}).reduce(
-      (sum, [key, coefficient]) => sum + (Number(coefficient) || 0) * (Number(safeRates[key]) || 0),
+      (sum, [key, coefficient]) => sum + (Number(coefficient) || 0) * (resolveResourceRate(key, safeRates) ?? 0),
       0,
+    );
+
+  /** True when every resource of the norm resolves to a mapped rate. */
+  const hasAllRatesMapped = (norm: NormItem, resources?: Record<string, number>): boolean =>
+    Object.keys(resources ?? norm.resources ?? {}).every(
+      (key) => resolveResourceRate(key, safeRates) !== undefined,
     );
 
   const filteredNorms = useMemo(() => {
@@ -268,7 +275,7 @@ export default function RateAnalysisNormSelector({
                   </small>
                 </td>
                 <td>{norm.unit}</td>
-                <td className="num norm-rate">{fmt(unitRateOf(norm))}</td>
+                <td className="num norm-rate">{hasAllRatesMapped(norm) ? fmt(unitRateOf(norm)) : <span className="no-rate-mapped" title={L("केही स्रोतहरूका लागि दर म्याप गरिएको छैन।", "Some resources have no mapped rate.")}>{L("दर म्याप छैन", "No rate mapped")}</span>}</td>
                 {showApproved && (
                   <td className="num norm-rate">
                     {typeof approvedRate === "number" && Number.isFinite(approvedRate) ? fmt(approvedRate) : "—"}
@@ -572,7 +579,7 @@ export default function RateAnalysisNormSelector({
                         <small className="rns-name-ne">{ne ? sub.nameEn : sub.nameNp}</small>
                       </td>
                       <td>{sub.variant ?? "—"}</td>
-                      <td className="num norm-rate">{fmt(unitRateOf(subItemNorm, sub.resources))}</td>
+                      <td className="num norm-rate">{hasAllRatesMapped(subItemNorm, sub.resources) ? fmt(unitRateOf(subItemNorm, sub.resources)) : <span className="no-rate-mapped" title={L("केही स्रोतहरूका लागि दर म्याप गरिएको छैन।", "Some resources have no mapped rate.")}>{L("दर म्याप छैन", "No rate mapped")}</span>}</td>
                       <td>
                         <button type="button" className="btn btn-primary rns-select-btn" disabled={!canSelect} onClick={() => pickNorm(subItemNorm, sub.id)}>
                           <Plus size={13} /> {L("छान्नुहोस्", "Select")}

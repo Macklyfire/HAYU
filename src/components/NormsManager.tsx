@@ -4,6 +4,7 @@ import { MASTER_LOCK_TOOLTIP } from "@/lib/auth";
 import { formatNum, DEFAULT_PRECISION, type Precision } from "@/lib/format";
 import type { ExecutionMode } from "@/lib/estimate";
 import { supabase } from "@/lib/supabase";
+import { resolveResourceRate } from "@/lib/projects";
 import { OFFICIAL_CODE_BY_REF } from "@/data/norms";
 import {
   generateNormsLookup,
@@ -38,7 +39,7 @@ const safeResources = (norm: Norm | null | undefined): Record<string, number> =>
 
 const rate = (norm: Norm, rates: Record<string, number>) =>
   Object.entries(safeResources(norm)).reduce(
-    (sum, [key, coefficient]) => sum + (Number(coefficient) || 0) * (Number(rates?.[key]) || 0),
+    (sum, [key, coefficient]) => sum + (Number(coefficient) || 0) * (resolveResourceRate(key, rates) ?? 0),
     0,
   );
 
@@ -367,7 +368,11 @@ export default function NormsManager({ norms, rates, resourceLabel, resourceCate
                     <small>{categoryOf(key) === "labour" ? L("श्रम-दिन", "Man-days") : categoryOf(key) === "equipment" ? L("घण्टा", "Hours") : L("सामग्री", "Material")}</small>
                   </div>
                   <span className="norm-detail-qty">{formatNum(Number(value) || 0, precision)}</span>
-                  <span className="norm-detail-amt">{L("रु.", "NRs.")} {formatNum((Number(value) || 0) * (Number(safeRates[key]) || 0), precision)}</span>
+                  {resolveResourceRate(key, safeRates) === undefined ? (
+                    <span className="norm-detail-amt no-rate-mapped" title={L("यो स्रोतका लागि कुनै दर म्याप गरिएको छैन — मास्टर दररेटमा थप्नुहोस्।", "No rate is mapped for this resource — add it in Master Rates.")}>{L("दर म्याप छैन", "No rate mapped")}</span>
+                  ) : (
+                    <span className="norm-detail-amt">{L("रु.", "NRs.")} {formatNum((Number(value) || 0) * (resolveResourceRate(key, safeRates) ?? 0), precision)}</span>
+                  )}
                 </div>
               ))}
               {!Object.keys(safeResources(detailNorm)).length && (

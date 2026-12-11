@@ -23,6 +23,8 @@ import type { GlobalData, ProjectRecord, WorkspaceState } from "@/lib/projects";
 import {
   buildDistrictRatesPayload,
   deriveStatus,
+  DISTRICT_NON_RATE_KEYS,
+  DISTRICT_RATE_GROUPS,
   districtRatesFromRates,
   dorEquipmentInputsFromRates,
   flattenDistrictRates,
@@ -30,6 +32,7 @@ import {
   normalizeProjectRecord,
   normalizeTotalWards,
   normalizeWorkspaceState,
+  sanitizeRatesForWrite,
   workflowStatusOf,
   type DistrictRatesPayload,
 } from "@/lib/projects";
@@ -328,6 +331,15 @@ const rowToMasterSettings = (row: Record<string, unknown>): CloudMasterSettings 
   });
   const cleanRates: Record<string, number> = { ...sanitized.rates };
   delete cleanRates.dor_equipment_inputs;
+  /* Grouped district sections must never leak into the flat map as
+     numbers (`manpower: 0` from a corrupted row) — drop them defensively
+     even though normalizeRatesMap already excludes them. */
+  DISTRICT_RATE_GROUPS.forEach((group) => {
+    delete cleanRates[group];
+  });
+  DISTRICT_NON_RATE_KEYS.forEach((key) => {
+    if (typeof cleanRates[key] !== "number") delete cleanRates[key];
+  });
   return {
     rates: cleanRates,
     districtRates: sanitized.districtRates ?? districtRatesFromRates(row.rates),
@@ -368,6 +380,39 @@ export const fetchMasterSettings = async (): Promise<CloudMasterSettings | null>
   }
 };
 
+/** Plain-object guard for raw JSONB payloads. */
+const isPlainRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+/**
+ * Read the current `master_settings` row (rates + norms + vat_overrides).
+ * Every master write starts here: saves merge into the live DB row instead
+ * of overwriting it with local/default state.
+ */
+const fetchMasterRowRaw = async (): Promise<{
+  rates: Record<string, unknown>;
+  norms: Record<string, unknown>;
+  vatOverrides: Record<string, unknown>;
+} | null> => {
+  if (!supabase) return null;
+  try {
+    const { data, error } = await supabase
+      .from("master_settings")
+      .select("rates, norms, vat_overrides")
+      .eq("id", MASTER_ID)
+      .maybeSingle();
+    if (error || !data) return null;
+    const row = data as Record<string, unknown>;
+    return {
+      rates: isPlainRecord(row.rates) ? row.rates : {},
+      norms: isPlainRecord(row.norms) ? row.norms : {},
+      vatOverrides: isPlainRecord(row.vat_overrides) ? row.vat_overrides : {},
+    };
+  } catch {
+    return null;
+  }
+};
+
 /**
  * Persist ONLY the DoR district equipment inputs into
  * `master_settings.rates.dor_equipment_inputs` (engineer_admin only,
@@ -380,23 +425,17 @@ export const pushDorEquipmentInputs = async (
 ): Promise<boolean> => {
   if (!supabase) return false;
   try {
-    const { data, error: readError } = await supabase
-      .from("master_settings")
-      .select("rates")
-      .eq("id", MASTER_ID)
-      .maybeSingle();
-    if (readError) {
-      console.warn("[cloudSync] pushDorEquipmentInputs read failed", readError.message);
+    const current = await fetchMasterRowRaw();
+    if (!current) {
+      console.warn("[cloudSync] pushDorEquipmentInputs read failed");
       return false;
     }
-    const currentRates =
-      data?.rates && typeof data.rates === "object" && !Array.isArray(data.rates)
-        ? (data.rates as Record<string, unknown>)
-        : {};
     /* Non-destructive: keep every existing key (flat rates AND grouped
-       district sections) — only dor_equipment_inputs is replaced. */
+       district sections) — only dor_equipment_inputs is replaced. The
+       grouped sections are sanitized so a previously corrupted numeric
+       group (`manpower: 0`) can never be re-written as a number. */
     const mergedRates: Record<string, unknown> = {
-      ...currentRates,
+      ...sanitizeRatesForWrite(current.rates),
       dor_equipment_inputs: normalizeDistrictEquipmentInputs(inputs),
     };
     const { error } = await supabase.from("master_settings").upsert(
@@ -412,10 +451,150 @@ export const pushDorEquipmentInputs = async (
 };
 
 /**
+ * Per-section master-settings patch. Each section is written independently:
+ * saving rates never touches norms/vat_overrides, saving norms never
+ * touches rates, etc. Every write reads the current row first and merges
+ * only the edited keys, so one section's save can never clobber another
+ * section with stale local/default state.
+ */
+export type MasterSettingsPatch = {
+  /** Flat + grouped district rates (written to `rates` only). */
+  rates?: GlobalData;
+  /** Norms library (written to `norms` only; `items`/`sections` mirrors kept in sync). */
+  norms?: GlobalData;
+  /** VAT overrides (written to `vat_overrides` only). */
+  vatOverrides?: GlobalData;
+  /** Letterhead (written to `norms.letterhead` only). */
+  letterhead?: GlobalData;
+  /** Total wards (written to `norms.totalWards` only). */
+  totalWards?: GlobalData;
+};
+
+/** Build the `norms` JSONB payload for a norms-section write. */
+const buildNormsPayload = (globalData: GlobalData): Record<string, unknown> => ({
+  norms: globalData.norms,
+  /* NormsDatabase mirror (DWRI 2081 / DOR 2075 / DUDBC items + sections)
+     — written alongside the legacy array so both shapes stay in sync and
+     neither hides the other. `items` must never be dropped. */
+  items: globalData.norms,
+  sections: toNormsDatabase(globalData.norms).sections,
+  custom: globalData.custom,
+  customRates: globalData.customRates,
+  removedRateKeys: globalData.removedRateKeys,
+  vatMode: globalData.vatMode,
+  fees: globalData.fees,
+  precision: globalData.precision,
+  totalWards: normalizeTotalWards(globalData.totalWards),
+  letterhead: normalizeLetterhead(globalData.letterhead),
+  dorEquipmentInputs: normalizeDistrictEquipmentInputs(globalData.dorEquipmentInputs),
+});
+
+/**
+ * Persist ONLY the sections present in `patch` (rates / norms /
+ * vat_overrides / letterhead / totalWards), each merged into the current
+ * DB row independently. Sections absent from the patch are never written.
+ * Only the Engineer (Admin) can write (RLS); other roles silently skip.
+ */
+export const pushMasterSettingsPatch = async (
+  patch: MasterSettingsPatch,
+  userId: string | null,
+): Promise<boolean> => {
+  if (!supabase) return false;
+  const hasRates = patch.rates !== undefined;
+  const hasNorms = patch.norms !== undefined;
+  const hasVat = patch.vatOverrides !== undefined;
+  const hasLetterhead = patch.letterhead !== undefined;
+  const hasTotalWards = patch.totalWards !== undefined;
+  if (!hasRates && !hasNorms && !hasVat && !hasLetterhead && !hasTotalWards) return true;
+  try {
+    /* Read-merge-write: start from the live DB row so keys written by
+       other flows (dor_equipment_inputs, grouped district sections,
+       letterhead, totalWards, …) are never dropped. */
+    const current = await fetchMasterRowRaw();
+    if (!current) {
+      console.warn("[cloudSync] pushMasterSettingsPatch read failed");
+      return false;
+    }
+    const payload: Record<string, unknown> = { id: MASTER_ID, updated_by: userId };
+
+    if (hasRates) {
+      const globalData = patch.rates!;
+      const currentRates = current.rates;
+      const existingGrouped =
+        districtRatesFromRates(currentRates) ?? globalData.districtRates ?? null;
+      const registry = [
+        ...globalData.customRates,
+        ...flattenDistrictRates(existingGrouped, {}, {}).items,
+      ];
+      const grouped = buildDistrictRatesPayload(
+        existingGrouped,
+        globalData.rates,
+        registry,
+        globalData.vatOverrides,
+      );
+      /* Flat rates merge over the DB row (DB keys not present locally are
+         kept); grouped sections are ALWAYS objects — a corrupted numeric
+         group in either source falls back to the other, never to 0. */
+      const mergedRates: Record<string, unknown> = {
+        ...currentRates,
+        ...(globalData.rates as Record<string, unknown>),
+        manpower: grouped.manpower,
+        materials: grouped.materials,
+        equipment_rental: grouped.equipment_rental,
+        transportation: grouped.transportation,
+        dor_equipment_inputs: normalizeDistrictEquipmentInputs(globalData.dorEquipmentInputs),
+      };
+      if (grouped.fiscal_year) mergedRates.fiscal_year = grouped.fiscal_year;
+      if (grouped.municipality) mergedRates.municipality = grouped.municipality;
+      payload.rates = sanitizeRatesForWrite(mergedRates, currentRates);
+    }
+
+    if (hasNorms) {
+      /* Norms save touches ONLY the norms payload — rates and
+         vat_overrides columns are left exactly as they are in the DB. */
+      payload.norms = buildNormsPayload(patch.norms!);
+    }
+
+    if (hasVat) {
+      payload.vat_overrides = patch.vatOverrides!.vatOverrides;
+    }
+
+    if (hasLetterhead) {
+      payload.norms = {
+        ...current.norms,
+        letterhead: normalizeLetterhead(patch.letterhead!.letterhead),
+      };
+    }
+
+    if (hasTotalWards) {
+      payload.norms = {
+        ...(isPlainRecord(payload.norms) ? (payload.norms as Record<string, unknown>) : current.norms),
+        totalWards: normalizeTotalWards(patch.totalWards!.totalWards),
+      };
+    }
+
+    const { error } = await supabase
+      .from("master_settings")
+      .upsert(payload, { onConflict: "id" });
+    if (error) console.warn("[cloudSync] pushMasterSettingsPatch failed", error.message);
+    return !error;
+  } catch (e) {
+    console.warn("[cloudSync] pushMasterSettingsPatch threw", e instanceof Error ? e.message : e);
+    return false;
+  }
+};
+
+/**
  * Persist the shared master data. Only the Engineer (Admin) can write
- * (RLS); other roles silently skip. `norms` carries the full global
- * library payload (norms + custom norms + custom rates + removed keys
- * + fees + precision) so every client rebuilds identical globals.
+ * (RLS); other roles silently skip.
+ *
+ * DEPRECATED full-row write — kept only for explicit full restores
+ * (backup restore). Normal autosave must use `pushMasterSettingsPatch`
+ * so each section (rates / norms / vat_overrides / letterhead /
+ * totalWards) is merged independently and one section's save can never
+ * overwrite another with stale local/default state. This wrapper still
+ * read-merge-writes and sanitizes the grouped sections (never numbers),
+ * and refuses to write an empty norms library over a populated DB row.
  */
 export const pushMasterSettings = async (
   globalData: GlobalData,
@@ -423,25 +602,35 @@ export const pushMasterSettings = async (
 ): Promise<boolean> => {
   if (!supabase) return false;
   try {
-    /* Read-merge-write: never drop keys written by other flows
-       (dor_equipment_inputs, grouped district sections, meta keys).
-       The grouped payload is rebuilt from the live flat rates + registry
-       so both shapes stay consistent; flat keys win over grouped values. */
-    const { data: current } = await supabase
-      .from("master_settings")
-      .select("rates")
-      .eq("id", MASTER_ID)
-      .maybeSingle();
-    const currentRates =
-      current?.rates && typeof current.rates === "object" && !Array.isArray(current.rates)
-        ? (current.rates as Record<string, unknown>)
-        : {};
-    const existingGrouped = districtRatesFromRates(currentRates) ?? globalData.districtRates ?? null;
+    const current = await fetchMasterRowRaw();
+    if (!current) {
+      console.warn("[cloudSync] pushMasterSettings read failed");
+      return false;
+    }
+    /* Guard: never overwrite a populated DB norms library with an empty
+       local one (the mount/default-state overwrite bug). */
+    const dbNormsCount = Array.isArray(current.norms.norms)
+      ? (current.norms.norms as unknown[]).length
+      : Array.isArray(current.norms.items)
+        ? (current.norms.items as unknown[]).length
+        : 0;
+    if (dbNormsCount > 0 && (!Array.isArray(globalData.norms) || globalData.norms.length === 0)) {
+      console.warn("[cloudSync] pushMasterSettings refused: empty local norms over populated DB row");
+      return false;
+    }
+    const currentRates = current.rates;
+    const existingGrouped =
+      districtRatesFromRates(currentRates) ?? globalData.districtRates ?? null;
     const registry = [
       ...globalData.customRates,
       ...flattenDistrictRates(existingGrouped, {}, {}).items,
     ];
-    const grouped = buildDistrictRatesPayload(existingGrouped, globalData.rates, registry, globalData.vatOverrides);
+    const grouped = buildDistrictRatesPayload(
+      existingGrouped,
+      globalData.rates,
+      registry,
+      globalData.vatOverrides,
+    );
     const mergedRates: Record<string, unknown> = {
       ...currentRates,
       ...(globalData.rates as Record<string, unknown>),
@@ -456,24 +645,8 @@ export const pushMasterSettings = async (
     const { error } = await supabase.from("master_settings").upsert(
       {
         id: MASTER_ID,
-        rates: mergedRates,
-        norms: {
-          norms: globalData.norms,
-          /* NormsDatabase mirror (DWRI 2081 / DOR 2075 / DUDBC items +
-             sections) — written alongside the legacy array so both
-             shapes stay in sync and neither hides the other. */
-          items: globalData.norms,
-          sections: toNormsDatabase(globalData.norms).sections,
-          custom: globalData.custom,
-          customRates: globalData.customRates,
-          removedRateKeys: globalData.removedRateKeys,
-          vatMode: globalData.vatMode,
-          fees: globalData.fees,
-          precision: globalData.precision,
-          totalWards: normalizeTotalWards(globalData.totalWards),
-          letterhead: normalizeLetterhead(globalData.letterhead),
-          dorEquipmentInputs: normalizeDistrictEquipmentInputs(globalData.dorEquipmentInputs),
-        },
+        rates: sanitizeRatesForWrite(mergedRates, currentRates),
+        norms: buildNormsPayload(globalData),
         vat_overrides: globalData.vatOverrides,
         updated_by: userId,
       },

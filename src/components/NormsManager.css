@@ -1,3 +1,4 @@
+.no-rate-mapped{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:999px;background:#fdf0ec;color:#a9443d;border:1px solid #f0c9c2;font-size:9px;font-weight:700;white-space:nowrap}
 .settings-tabs{display:flex;gap:6px;padding:10px 18px 0;flex-wrap:wrap}
 .settings-tab{padding:8px 14px;border:1px solid #d7e2ea;border-bottom:0;border-radius:10px 10px 0 0;background:#eef3f7;color:#4a6072;font:600 12px Manrope,sans-serif;cursor:pointer}
 .settings-tab.active{background:#fff;color:#176b63;border-color:#176b63}

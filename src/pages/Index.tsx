@@ -17,7 +17,7 @@ import { IMPORT_NORMS_EVENT, type ImportedNormRow } from "@/components/NormsImpo
 import WorkflowBar from "@/components/WorkflowBar";
 import { ROLE_META, ROLE_ORDER, canEditMasterRates, isProjectLocked, makeWorkflowEvent, normalizeStaffDirectory, normalizeUserProfile, normalizeWorkflow, readStaffDirectory, writeStaffDirectory, workflowAuditTrail, MASTER_LOCK_TOOLTIP, supabaseRoleToAppRole, APP_ROLE_TO_SUPABASE, staffProfileFromUserProfile, type RoleId, type StaffDirectory, type WorkflowState, type UserProfile, type SupabaseRole } from "@/lib/auth";
 import { supabase, isSupabaseConfigured, createSecondarySupabaseClient } from "@/lib/supabase";
-import { fetchUserProfileDetailed, ensureUserProfile, fetchAllUserProfiles, fetchCloudProjects, fetchMasterSettings, pushCloudProject, pushMasterSettings, pushDorEquipmentInputs, deleteCloudProject, subscribeToCloud, updateUserProfile, deleteUserProfile, sendPasswordResetEmail, updatePassword, adminResetUserPassword, type CloudSyncStatus } from "@/lib/cloudSync";
+import { fetchUserProfileDetailed, ensureUserProfile, fetchAllUserProfiles, fetchCloudProjects, fetchMasterSettings, pushCloudProject, pushMasterSettings, pushMasterSettingsPatch, pushDorEquipmentInputs, deleteCloudProject, subscribeToCloud, updateUserProfile, deleteUserProfile, sendPasswordResetEmail, updatePassword, adminResetUserPassword, type CloudSyncStatus, type MasterSettingsPatch } from "@/lib/cloudSync";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import EstimateSheet, { PrintMeasurementSheet, type EstimateItem } from "@/components/EstimateSheet";
 import AbstractOfCost from "@/components/AbstractOfCost";
@@ -31,7 +31,7 @@ import RateAnalysisPanel from "@/components/RateAnalysisPanel";
 import CostEstimatePanel from "@/components/CostEstimatePanel";
 import ProjectRibbon from "@/components/ProjectRibbon";
 import { ProjectPortfolio, BudgetBar } from "@/components/ProjectPortfolio";
-import { splitState, mergeState, deriveStatus, workflowStatusOf, normalizeTotalWards, DEFAULT_TOTAL_WARDS, normalizePortfolioData, normalizeProjectRecord, normalizeWorkspaceState, normalizeGlobalData, flattenDistrictRates, DISTRICT_RATE_GROUPS, DISTRICT_GROUP_CATEGORY, type GlobalData, type ProjectRecord, type PortfolioData, type WorkspaceState, type DistrictRatesPayload, type DistrictRateGroup } from "@/lib/projects";
+import { splitState, mergeState, deriveStatus, workflowStatusOf, normalizeTotalWards, DEFAULT_TOTAL_WARDS, normalizePortfolioData, normalizeProjectRecord, normalizeWorkspaceState, normalizeGlobalData, flattenDistrictRates, resolveResourceRate, DISTRICT_RATE_GROUPS, DISTRICT_GROUP_CATEGORY, type GlobalData, type ProjectRecord, type PortfolioData, type WorkspaceState, type DistrictRatesPayload, type DistrictRateGroup } from "@/lib/projects";
 import { DEFAULT_LETTERHEAD, normalizeLetterhead, isAcceptedLogoFile, LETTERHEAD_LOGO_ACCEPT, LETTERHEAD_LOGO_MAX_BYTES, type LetterheadSettings } from "@/lib/letterhead";
 import { compressAndUploadImage, formatFileSize, dataUrlByteSize, LOGO_MAX_DIMENSION } from "@/lib/imageCompressor";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
@@ -401,6 +401,13 @@ const App = () => {
  const cloudSyncingRef=useRef(false);
  const cloudRetryRef=useRef(0);
  const lastMasterPushRef=useRef("");
+ /* Per-section baselines for master_settings autosave. Each section is
+    tracked independently so saving one key (rates / norms /
+    vat_overrides / letterhead / totalWards) never rewrites the others.
+    `null` = baseline not yet seeded from the DB — autosave must NEVER
+    push master_settings before the cloud row has been loaded (the
+    mount-overwrite bug: local defaults clobbered real DB data). */
+ const masterBaselineRef=useRef<{rates:string;norms:string;vatOverrides:string;letterhead:string;totalWards:string}|null>(null);
  const lastProjectPushRef=useRef<Record<string,string>>({});
  const cloudUserIdRef=useRef<string|null>(null);
  const currentRoleRef=useRef<RoleId|null>(null);
@@ -639,13 +646,13 @@ const App = () => {
    const cloudFees=sanitized.fees;
    const cloudPrecision=sanitized.precision;
    const cloudVatMode=sanitized.vatMode;
-   const safeRates:Record<string,number>={...defaultRates};Object.entries(sanitized.rates||{}).forEach(([k,v])=>{if(k==="dor_equipment_inputs")return;safeRates[k]=safeNumber(v);});
+   const safeRates:Record<string,number>={...defaultRates};Object.entries(sanitized.rates||{}).forEach(([k,v])=>{if(k==="dor_equipment_inputs"||DISTRICT_RATE_GROUPS.includes(k as DistrictRateGroup))return;safeRates[k]=safeNumber(v);});
    /* Grouped district items register metadata (names/unit/VAT) for keys the
       flat map does not know yet — flat values always win. */
    const districtItems=flattenDistrictRates(sanitized.districtRates,safeRates,sanitized.vatOverrides||{}).items;
    const mergedCustomRates=[...cloudCustomRates,...districtItems.filter(di=>!cloudCustomRates.some(cr=>cr.key===di.key))];
    cloudApplyingRef.current=true;
-   setPortfolio(p=>{const mergedGlobal:GlobalData={...p.globalData,rates:safeRates,norms:cloudNorms??p.globalData.norms,custom:cloudCustom,customRates:mergedCustomRates,removedRateKeys:cloudRemoved,vatOverrides:sanitized.vatOverrides||{},vatMode:cloudVatMode,fees:{...p.globalData.fees,...cloudFees},precision:cloudPrecision,totalWards:normalizeTotalWards(settings.totalWards??sanitized.totalWards),letterhead:settings.letterhead?normalizeLetterhead(settings.letterhead):p.globalData.letterhead,dorEquipmentInputs:sanitized.dorEquipmentInputs,districtRates:sanitized.districtRates??p.globalData.districtRates};lastMasterPushRef.current=JSON.stringify({rates:mergedGlobal.rates,norms:mergedGlobal.norms,custom:mergedGlobal.custom,customRates:mergedGlobal.customRates,removedRateKeys:mergedGlobal.removedRateKeys,vatOverrides:mergedGlobal.vatOverrides,vatMode:mergedGlobal.vatMode,fees:mergedGlobal.fees,precision:mergedGlobal.precision,totalWards:mergedGlobal.totalWards,letterhead:mergedGlobal.letterhead,dorEquipmentInputs:mergedGlobal.dorEquipmentInputs,districtRates:mergedGlobal.districtRates});return {...p,globalData:mergedGlobal};});
+   setPortfolio(p=>{const mergedGlobal:GlobalData={...p.globalData,rates:safeRates,norms:cloudNorms??p.globalData.norms,custom:cloudCustom,customRates:mergedCustomRates,removedRateKeys:cloudRemoved,vatOverrides:sanitized.vatOverrides||{},vatMode:cloudVatMode,fees:{...p.globalData.fees,...cloudFees},precision:cloudPrecision,totalWards:normalizeTotalWards(settings.totalWards??sanitized.totalWards),letterhead:settings.letterhead?normalizeLetterhead(settings.letterhead):p.globalData.letterhead,dorEquipmentInputs:sanitized.dorEquipmentInputs,districtRates:sanitized.districtRates??p.globalData.districtRates};lastMasterPushRef.current=JSON.stringify({rates:mergedGlobal.rates,norms:mergedGlobal.norms,custom:mergedGlobal.custom,customRates:mergedGlobal.customRates,removedRateKeys:mergedGlobal.removedRateKeys,vatOverrides:mergedGlobal.vatOverrides,vatMode:mergedGlobal.vatMode,fees:mergedGlobal.fees,precision:mergedGlobal.precision,totalWards:mergedGlobal.totalWards,letterhead:mergedGlobal.letterhead,dorEquipmentInputs:mergedGlobal.dorEquipmentInputs,districtRates:mergedGlobal.districtRates});masterBaselineRef.current={rates:JSON.stringify(mergedGlobal.rates),norms:JSON.stringify({norms:mergedGlobal.norms,custom:mergedGlobal.custom,customRates:mergedGlobal.customRates,removedRateKeys:mergedGlobal.removedRateKeys,vatMode:mergedGlobal.vatMode,fees:mergedGlobal.fees,precision:mergedGlobal.precision}),vatOverrides:JSON.stringify(mergedGlobal.vatOverrides),letterhead:JSON.stringify(mergedGlobal.letterhead),totalWards:JSON.stringify(mergedGlobal.totalWards)};return {...p,globalData:mergedGlobal};});
    setData(prev=>{const next={...prev,rates:safeRates,norms:cloudNorms??prev.norms,custom:cloudCustom,customRates:mergedCustomRates,removedRateKeys:cloudRemoved,vatOverrides:sanitized.vatOverrides||{},vatMode:cloudVatMode,fees:{...prev.fees,...cloudFees},precision:cloudPrecision,totalWards:normalizeTotalWards(settings.totalWards??sanitized.totalWards),letterhead:settings.letterhead?normalizeLetterhead(settings.letterhead):prev.letterhead,dorEquipmentInputs:sanitized.dorEquipmentInputs,districtRates:sanitized.districtRates??prev.districtRates};return normalizeModeState(next);});
    window.setTimeout(()=>{cloudApplyingRef.current=false;},50);
  };
@@ -671,12 +678,15 @@ const App = () => {
      const cloudFees=sanitized.fees;
      const cloudPrecision=sanitized.precision;
      const cloudVatMode=sanitized.vatMode;
-     const safeRates:Record<string,number>={...defaultRates};Object.entries(sanitized.rates||{}).forEach(([k,v])=>{if(k==="dor_equipment_inputs")return;safeRates[k]=safeNumber(v);});
+     const safeRates:Record<string,number>={...defaultRates};Object.entries(sanitized.rates||{}).forEach(([k,v])=>{if(k==="dor_equipment_inputs"||DISTRICT_RATE_GROUPS.includes(k as DistrictRateGroup))return;safeRates[k]=safeNumber(v);});
      const districtItems=flattenDistrictRates(sanitized.districtRates,safeRates,sanitized.vatOverrides||{}).items;
      const mergedCustomRates=[...cloudCustomRates,...districtItems.filter(di=>!cloudCustomRates.some(cr=>cr.key===di.key))];
      setPortfolio(p=>{
        const mergedGlobal:GlobalData={...p.globalData,rates:safeRates,norms:cloudNorms??p.globalData.norms,custom:cloudCustom,customRates:mergedCustomRates,removedRateKeys:cloudRemoved,vatOverrides:sanitized.vatOverrides||{},vatMode:cloudVatMode,fees:{...p.globalData.fees,...cloudFees},precision:cloudPrecision,totalWards:normalizeTotalWards(master.totalWards??sanitized.totalWards),letterhead:master.letterhead?normalizeLetterhead(master.letterhead):p.globalData.letterhead,dorEquipmentInputs:sanitized.dorEquipmentInputs,districtRates:sanitized.districtRates??p.globalData.districtRates};
        lastMasterPushRef.current=masterKeyOf(mergedGlobal);
+       /* Seed per-section baselines from the loaded DB row so the first
+          autosave only pushes sections the user actually edited. */
+       masterBaselineRef.current={rates:JSON.stringify(mergedGlobal.rates),norms:JSON.stringify({norms:mergedGlobal.norms,custom:mergedGlobal.custom,customRates:mergedGlobal.customRates,removedRateKeys:mergedGlobal.removedRateKeys,vatMode:mergedGlobal.vatMode,fees:mergedGlobal.fees,precision:mergedGlobal.precision}),vatOverrides:JSON.stringify(mergedGlobal.vatOverrides),letterhead:JSON.stringify(mergedGlobal.letterhead),totalWards:JSON.stringify(mergedGlobal.totalWards)};
        if(cloudProjects.length){
          const byId=new Map<string,ProjectRecord>();
          cloudProjects.forEach(r=>byId.set(r.id,r));
@@ -777,7 +787,22 @@ const App = () => {
    const safeStringify=(v:unknown):string=>{try{return JSON.stringify(v);}catch{return "__unstringifiable__";}};
    const masterKey=safeStringify({rates:g.rates,norms:g.norms,custom:g.custom,customRates:g.customRates,removedRateKeys:g.removedRateKeys,vatOverrides:g.vatOverrides,vatMode:g.vatMode,fees:g.fees,precision:g.precision,totalWards:g.totalWards,letterhead:g.letterhead,dorEquipmentInputs:g.dorEquipmentInputs,districtRates:g.districtRates});
    const changedProjects=p.projectsList.filter(rec=>lastProjectPushRef.current[rec.id]!==safeStringify(rec));
-   const masterChanged=masterKey!==lastMasterPushRef.current;
+   /* Per-section change detection against the DB-seeded baseline. When the
+      baseline has not been seeded yet (cloud row not loaded), master
+      settings are NEVER pushed — local/default state must not overwrite
+      the DB on mount. Only sections the user actually edited are sent,
+      each merged independently server-side (read-merge-write). */
+   const baseline=masterBaselineRef.current;
+   const sectionKeys={rates:safeStringify(g.rates),norms:safeStringify({norms:g.norms,custom:g.custom,customRates:g.customRates,removedRateKeys:g.removedRateKeys,vatMode:g.vatMode,fees:g.fees,precision:g.precision}),vatOverrides:safeStringify(g.vatOverrides),letterhead:safeStringify(g.letterhead),totalWards:safeStringify(g.totalWards)};
+   const patch:MasterSettingsPatch={};
+   if(baseline){
+     if(sectionKeys.rates!==baseline.rates)patch.rates=g;
+     if(sectionKeys.norms!==baseline.norms)patch.norms=g;
+     if(sectionKeys.vatOverrides!==baseline.vatOverrides)patch.vatOverrides=g;
+     if(sectionKeys.letterhead!==baseline.letterhead)patch.letterhead=g;
+     if(sectionKeys.totalWards!==baseline.totalWards)patch.totalWards=g;
+   }
+   const masterChanged=Object.keys(patch).length>0;
    const pendingCount=changedProjects.length+(masterChanged&&currentRoleRef.current==="engineer"?1:0);
    setPendingSyncCount(pendingCount);
    if(!force&&pendingCount===0){if(cloudStatus!=="offline")setCloudStatus("synced");return;}
@@ -785,7 +810,7 @@ const App = () => {
    cloudSyncingRef.current=true;setCloudStatus("syncing");
    let ok=true;
    try{
-     if(masterChanged&&currentRoleRef.current==="engineer"){const pushed=await pushMasterSettings(g,cloudUserIdRef.current);if(pushed)lastMasterPushRef.current=masterKey;else ok=false;}
+     if(masterChanged&&currentRoleRef.current==="engineer"){const pushed=await pushMasterSettingsPatch(patch,cloudUserIdRef.current);if(pushed){lastMasterPushRef.current=masterKey;masterBaselineRef.current={...sectionKeys};}else ok=false;}
      for(const rec of changedProjects){const pushed=await pushCloudProject(rec,cloudUserIdRef.current);if(pushed)lastProjectPushRef.current[rec.id]=JSON.stringify(rec);else ok=false;}
    }catch{ok=false;}
    cloudSyncingRef.current=false;
@@ -977,7 +1002,8 @@ const App = () => {
     wins over the shared master rate; otherwise the master rate auto-matches
     the norm's resource key. Overrides are per-project only — master_settings
     is never written from Tab 3 edits. */
- const effectiveRate=(rowId:string|undefined,key:string):number=>{const ov=rowId?data.rateOverrides?.[rowId]?.[key]:undefined;return ov!==undefined?ov:(data.rates[key]||0);};
+ const effectiveRate=(rowId:string|undefined,key:string):number=>{const ov=rowId?data.rateOverrides?.[rowId]?.[key]:undefined;if(ov!==undefined)return ov;/* Resolve through the name→rate-key mapping (nested district schedule) so mapped resources calculate non-zero; unmapped resources stay 0 here and are flagged "No rate mapped" in the UI. */return resolveResourceRate(key,data.rates,data.districtRates as unknown)??0;};
+ const hasMappedRate=(key:string):boolean=>resolveResourceRate(key,data.rates,data.districtRates as unknown)!==undefined;
  const setRateOverride=(rowId:string,key:string,value:number)=>update(s=>{const next={...(s.rateOverrides||{})};const rowMap={...(next[rowId]||{})};if(Number.isFinite(value))rowMap[key]=value;else delete rowMap[key];if(Object.keys(rowMap).length)next[rowId]=rowMap;else delete next[rowId];return {...s,rateOverrides:next};});
  const clearRateOverrides=(rowId:string)=>update(s=>{const next={...(s.rateOverrides||{})};delete next[rowId];return {...s,rateOverrides:next};});
  function unitCost(norm:Norm,rowId?:string):number{return Object.entries(norm.resources).reduce((sum,[k,v])=>{const c=v*effectiveRate(rowId,k);return sum+(Number.isFinite(c)?c:0);},0);}
@@ -1052,7 +1078,7 @@ const App = () => {
   const completionRows=computeCompletionItems(ipcItems,data.ipcBills);
   const completionTotals=computeCompletionTotals(completionRows);
   const executiveSummary=computeExecutiveSummary({items:ipcItems,bills:data.ipcBills,vatMode:effectiveVatMode,vatableShare,executionMode,publicContributionPct});
-  const resourceRows=(cat:RateCategory)=>Object.entries(totals).filter(([k])=>rateCategoryOf(k)===cat).map(([k,v])=>({key:k,label:rateLabel(k,language),unit:rateUnit(k),qty:v,rate:data.rates[k]||0,amount:v*(data.rates[k]||0)}));
+  const resourceRows=(cat:RateCategory)=>Object.entries(totals).filter(([k])=>rateCategoryOf(k)===cat).map(([k,v])=>{const resolved=resolveResourceRate(k,data.rates,data.districtRates as unknown);const rate=resolved??0;return {key:k,label:rateLabel(k,language),unit:rateUnit(k),qty:v,rate,amount:v*rate,unmapped:resolved===undefined};});
   /* Tab 3 per-item resources use the row-effective rate (override ?? master)
      via effectiveRate() in the RateAnalysisPanel itemResources mapping. */
   const addIpcBill=()=>update(s=>{const n=s.ipcBills.length+1;const label=n===1?"IPC-1":`IPC-${n}`;const bill=buildIpcBillFromEstimate({id:uid(),label,estimateMeasurements:s.measurements,makeId:uid});const ded=ipcDeductionsForMode(s.executionMode);return {...s,ipcBills:[...s.ipcBills,{...bill,retentionPct:ded.retentionPct,tdsPct:ded.tdsPct}],activeIpcIndex:s.ipcBills.length};});
@@ -1194,7 +1220,7 @@ const App = () => {
    /* Land on the Project List Dashboard after a restore (activeProjectId=null). */
    nextPortfolio.activeProjectId=null;
    setPortfolio(nextPortfolio);
-   if(supabase&&isSupabaseConfigured&&cloudUserIdRef.current){void (async()=>{for(const rec of nextPortfolio.projectsList){const pushed=await pushCloudProject(rec,cloudUserIdRef.current);if(pushed)lastProjectPushRef.current[rec.id]=JSON.stringify(rec);}if(currentRoleRef.current==="engineer"){const pushed=await pushMasterSettings(nextPortfolio.globalData,cloudUserIdRef.current);if(pushed)lastMasterPushRef.current=JSON.stringify({rates:nextPortfolio.globalData.rates,norms:nextPortfolio.globalData.norms,custom:nextPortfolio.globalData.custom,customRates:nextPortfolio.globalData.customRates,removedRateKeys:nextPortfolio.globalData.removedRateKeys,vatOverrides:nextPortfolio.globalData.vatOverrides,vatMode:nextPortfolio.globalData.vatMode,fees:nextPortfolio.globalData.fees,precision:nextPortfolio.globalData.precision,totalWards:nextPortfolio.globalData.totalWards,letterhead:nextPortfolio.globalData.letterhead,dorEquipmentInputs:nextPortfolio.globalData.dorEquipmentInputs});}})();}
+   if(supabase&&isSupabaseConfigured&&cloudUserIdRef.current){void (async()=>{for(const rec of nextPortfolio.projectsList){const pushed=await pushCloudProject(rec,cloudUserIdRef.current);if(pushed)lastProjectPushRef.current[rec.id]=JSON.stringify(rec);}if(currentRoleRef.current==="engineer"){const pushed=await pushMasterSettings(nextPortfolio.globalData,cloudUserIdRef.current);if(pushed){lastMasterPushRef.current=JSON.stringify({rates:nextPortfolio.globalData.rates,norms:nextPortfolio.globalData.norms,custom:nextPortfolio.globalData.custom,customRates:nextPortfolio.globalData.customRates,removedRateKeys:nextPortfolio.globalData.removedRateKeys,vatOverrides:nextPortfolio.globalData.vatOverrides,vatMode:nextPortfolio.globalData.vatMode,fees:nextPortfolio.globalData.fees,precision:nextPortfolio.globalData.precision,totalWards:nextPortfolio.globalData.totalWards,letterhead:nextPortfolio.globalData.letterhead,dorEquipmentInputs:nextPortfolio.globalData.dorEquipmentInputs});masterBaselineRef.current={rates:JSON.stringify(nextPortfolio.globalData.rates),norms:JSON.stringify({norms:nextPortfolio.globalData.norms,custom:nextPortfolio.globalData.custom,customRates:nextPortfolio.globalData.customRates,removedRateKeys:nextPortfolio.globalData.removedRateKeys,vatMode:nextPortfolio.globalData.vatMode,fees:nextPortfolio.globalData.fees,precision:nextPortfolio.globalData.precision}),vatOverrides:JSON.stringify(nextPortfolio.globalData.vatOverrides),letterhead:JSON.stringify(nextPortfolio.globalData.letterhead),totalWards:JSON.stringify(nextPortfolio.globalData.totalWards)};}}})();}
    const act=nextPortfolio.projectsList.find(x=>x.id===nextPortfolio.activeProjectId);
    setData(normalizeModeState(act?mergeState(nextPortfolio.globalData,act.workspaceState):initial));
    setRestorePending(null);
