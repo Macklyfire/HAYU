@@ -152,9 +152,9 @@ export function CompletionSignatureBlock({ directory, workflow, signatures, offi
     caoD.designation,
   );
   const cols: Array<{ label: string; p: SigPerson }> = [
-    { label: "Checked by", p: sub },
-    { label: "Reviewed by", p: eng },
-    { label: "Approved by", p: cao },
+    { label: "Prepared/Checked by (Sub-Engineer)", p: sub },
+    { label: "Reviewed by (Engineer)", p: eng },
+    { label: "Approved by (CAO)", p: cao },
   ];
   const approval = (typeof approvalDate === "string" ? approvalDate.trim() : "") || cao.date;
   return (

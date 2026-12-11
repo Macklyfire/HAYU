@@ -113,6 +113,89 @@ export default function CompletionSheet({
     onChangeCompletion({ voAbove25Rates: { ...(safeCompletion.voAbove25Rates || {}), [rowId]: rate } });
   const patchVariationRemark = (rowId: string, text: string) =>
     onChangeCompletion({ variationRemarks: { ...(safeCompletion.variationRemarks || {}), [rowId]: text } });
+  /* VO totals (अनुसूची ७.१): PS = VO override if set, else AOC Provisional Sum. */
+  const voPsOverride = safeCompletion.voProvisionalSum;
+  const voProvisionalSum = Number.isFinite(Number(voPsOverride)) && voPsOverride !== undefined && voPsOverride !== null
+    ? Number(voPsOverride)
+    : Number.isFinite(Number(provisionalSum)) ? Number(provisionalSum) : 0;
+  const voSummary = computeVariationOrderSummary({ rows: voRows, provisionalSum: voProvisionalSum });
+  /* Completion Report header dates — completion fields first, then latest IPC bill. */
+  const lastBill = safeBills.length ? safeBills[safeBills.length - 1] : undefined;
+  const reportWorkOrderDate = safeCompletion.workOrderDate || lastBill?.workOrderDate || safeCompletion.workOrderNo || "";
+  const reportScheduledDate = safeCompletion.scheduledCompletionDate || lastBill?.scheduledCompletionDate || "";
+  const reportTimeExtDate = safeCompletion.timeExtensionVoDate || lastBill?.timeExtensionDate || safeCompletion.variationOrderDate || "";
+  const reportActualDate = safeCompletion.actualCompletionDate || lastBill?.actualCompletionDate || safeCompletion.completionDate || "";
+  const pctVsInitialEstimate = reportTotals.agreementAmount !== 0
+    ? ((reportTotals.actualAmount - reportTotals.agreementAmount) / reportTotals.agreementAmount) * 100 : 0;
+  const pctVsRevisedEstimate = reportTotals.variationAmount !== 0
+    ? ((reportTotals.actualAmount - reportTotals.variationAmount) / reportTotals.variationAmount) * 100 : 0;
+  /* Toggleable sub-view inside Tab 8 (contract mode): VO | Report | Photos.
+     Screen-only — in print every section renders (see Suite.css). */
+  const [subView, setSubView] = useState<"vo" | "report" | "photos">("vo");
+  const showVo = isUserCommittee || subView === "vo";
+  const showReport = isUserCommittee || subView === "report";
+  const showPhotos = isUserCommittee || subView === "photos";
+  /** Export Variation Order + Work Completion Report sheets (.xlsx). */
+  const exportVoCompletionExcel = () => {
+    const wb = XLSX.utils.book_new();
+    const voHeader1 = ["S.N.", "BOQ Item Description", "Unit", "Initial BoQ Qty (Q_boq)", "Initial Contract Rate (R_contract) (NRs.)", "Revised Qty (Q_rev)", "% Qty Change", "Qty upto +25% (NRs. @ R_contract)", "Amount (NRs.)", "VO Qty above 25% in original BoQ", "New Analyzed Rate (R_new) (NRs.)", "Amount (NRs.)", "Contract Amount After Variation (NRs.)", "Remarks"];
+    const voData = voRows.map((r) => [
+      r.sn, r.item.desc, r.item.unit, r.initialQty, r.initialRate, r.revisedQty,
+      r.initialQty !== 0 ? Number(r.increasePct.toFixed(2)) : "",
+      r.upto125Qty, r.upto125Amount, r.above25Qty > 0 ? r.above25Qty : "",
+      r.above25Qty > 0 ? r.above25Rate : "", r.above25Qty > 0 ? r.above25Amount : "",
+      r.variationAmount, r.remarks,
+    ]);
+    const voSheet = XLSX.utils.aoa_to_sheet([
+      ["Variation Order (अनुसूची ७.१) — PPMO +25% Rule"],
+      ["Variation Order No.", safeCompletion.variationOrderNo ?? ""],
+      ["Variation Order Date (BS)", safeCompletion.variationOrderDate ?? ""],
+      ["Project", printHeader?.projectName ?? ""],
+      [],
+      voHeader1,
+      ...voData,
+      [],
+      ["Initial Contract Amount (NRs.)", voSummary.initialContractAmount],
+      ["Contract Amount After Variation (NRs.)", voSummary.variationContractAmount],
+      ["Change in Amount (NRs.)", voSummary.changeInAmount],
+      ["% of Change Against Contract Amount", `${fmt(voSummary.pctChangeAgainstContract)}%`],
+      ["Sub-Total Civil Works (NRs.)", voSummary.subTotalCivilWorks],
+      ["13% VAT (NRs.)", voSummary.vat13],
+      ["Provisional Sum (NRs.)", voSummary.provisionalSum],
+      ["Grand Total Including PS & VAT (NRs.)", voSummary.grandTotalIncludingPsVat],
+    ]);
+    voSheet["!cols"] = [{ wch: 6 }, { wch: 52 }, { wch: 10 }, { wch: 16 }, { wch: 20 }, { wch: 14 }, { wch: 12 }, { wch: 18 }, { wch: 16 }, { wch: 20 }, { wch: 20 }, { wch: 16 }, { wch: 22 }, { wch: 24 }];
+    XLSX.utils.book_append_sheet(wb, voSheet, "Variation Order");
+    const repHeader1 = ["SN", "Description of Work", "Unit", "As per Agreement (सम्झौता बमोजिम) — Qty", "Rate (NRs.)", "Amount (NRs.)", "As per Variation (भेरिएसन बमोजिम) — Qty", "Rate (NRs.)", "Amount (NRs.)", "Actual Work Done (खुद भएको काम) — Qty", "Rate (NRs.)", "Amount (NRs.)", "Difference (Initial vs Actual) — Qty", "Amount (NRs.)", "Difference (Variation vs Actual) — Qty", "Amount (NRs.)"];
+    const repData = reportRows.map((r) => [
+      r.sn, r.item.desc, r.item.unit,
+      r.agreementQty, r.agreementRate, r.agreementAmount,
+      r.variationQty, r.variationRate, r.variationAmount,
+      r.actualQty, r.actualRate, r.actualAmount,
+      r.diffInitialQty, r.diffInitialAmount,
+      r.diffVariationQty, r.diffVariationAmount,
+    ]);
+    const repSheet = XLSX.utils.aoa_to_sheet([
+      ["Work Completion Report (कार्य स्वीकार प्रतिवेदन)"],
+      ["Total Estimated Amount (NRs.)", reportTotals.agreementAmount],
+      ["Actual Expenditure Amount (NRs.)", reportTotals.actualAmount],
+      ["% Increase/Decrease vs Initial Estimate", `${fmt(pctVsInitialEstimate)}%`],
+      ["% Increase/Decrease vs Revised Estimate", `${fmt(pctVsRevisedEstimate)}%`],
+      ["Work Order Date (BS)", reportWorkOrderDate],
+      ["Scheduled Completion Date (BS)", reportScheduledDate],
+      ["Time Extension/VO Date (BS)", reportTimeExtDate],
+      ["Actual Completion Date (BS)", reportActualDate],
+      ["Justification for Variation / Savings (घटी / बढीको पुस्ट्याइँ)", safeCompletion.justificationVariation ?? ""],
+      [],
+      repHeader1,
+      ...repData,
+      ["", "TOTAL", "", "", "", reportTotals.agreementAmount, "", "", reportTotals.variationAmount, "", "", reportTotals.actualAmount, "", reportTotals.diffInitialAmount, "", reportTotals.diffVariationAmount],
+    ]);
+    repSheet["!cols"] = [{ wch: 6 }, { wch: 52 }, { wch: 10 }, { wch: 16 }, { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }];
+    XLSX.utils.book_append_sheet(wb, repSheet, "Work Completion Report");
+    const safeName = (printHeader?.projectName || "project").replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "") || "project";
+    XLSX.writeFile(wb, `Variation-Order-Completion-${safeName}.xlsx`);
+  };
   const exec = computeExecutiveSummary({ items: safeItems, bills: safeBills, vatMode, vatableShare, executionMode, publicContributionPct });
   const fb = computeFinalBill({ items: safeItems, bills: safeBills, vatMode, vatableShare, settings: safeFinalBill, executionMode, publicContributionPct });
   const num = (v: string): number => {
@@ -192,8 +275,26 @@ export default function CompletionSheet({
         </div>
       </div>
 
-      {/* Official Variation Order (अनुसूची ७.१) — PPMO +25% rule (contract mode only) */}
+      {/* Tab 8 sub-view toggle (contract mode, screen only — print shows all) */}
       {!isUserCommittee && (
+        <div className="tab8-subview-toggle print:hidden" role="tablist" aria-label="Variations and Work Completion views">
+          <button type="button" role="tab" aria-selected={subView === "vo"} className={subView === "vo" ? "tab8-subview-btn active" : "tab8-subview-btn"} onClick={() => setSubView("vo")}>
+            <GitBranch size={14} /> Variation Order (VO)
+          </button>
+          <button type="button" role="tab" aria-selected={subView === "report"} className={subView === "report" ? "tab8-subview-btn active" : "tab8-subview-btn"} onClick={() => setSubView("report")}>
+            <BadgeCheck size={14} /> Work Completion Report (कार्य स्वीकार प्रतिवेदन)
+          </button>
+          <button type="button" role="tab" aria-selected={subView === "photos"} className={subView === "photos" ? "tab8-subview-btn active" : "tab8-subview-btn"} onClick={() => setSubView("photos")}>
+            <Camera size={14} /> Site Photos
+          </button>
+          <button type="button" className="btn btn-outline tab8-export-btn" onClick={exportVoCompletionExcel} title="Export Variation Order and Work Completion Report sheets (.xlsx)">
+            <FileSpreadsheet size={15} /> Export VO &amp; Completion (.xlsx)
+          </button>
+        </div>
+      )}
+
+      {/* Official Variation Order (अनुसूची ७.१) — PPMO +25% rule (contract mode only) */}
+      {!isUserCommittee && showVo && (
         <div className="report-section print-section">
           <div className="report-title">
             <div>
@@ -235,12 +336,12 @@ export default function CompletionSheet({
                   <th className="num">Initial Contract Rate (NRs.)</th>
                   <th className="num">Revised Qty</th>
                   <th className="num">% Increase</th>
-                  <th className="num">Qty up to 125% @ Initial Rate</th>
+                  <th className="num">Qty upto +25% @ Initial Rate</th>
                   <th className="num">Amount (NRs.)</th>
                   <th className="num">VO Qty above 25% in original BoQ</th>
-                  <th className="num">New Analyzed Rate (NRs.)</th>
+                  <th className="num">New Analyzed Rate (R_new) (NRs.)</th>
                   <th className="num">Amount (NRs.)</th>
-                  <th className="num">Total Variation Amount (NRs.)</th>
+                  <th className="num">Contract Amount After Variation (NRs.)</th>
                   <th>Remarks</th>
                 </tr>
               </thead>
@@ -331,6 +432,60 @@ export default function CompletionSheet({
               </tfoot>
             </table>
           </div>
+          {/* VO totals block: change vs contract + VAT/PS grand total */}
+          <div className="vo-summary-card">
+            <div className="vo-summary-line">
+              <span>Initial Contract Amount</span>
+              <b>NRs. {money(voSummary.initialContractAmount)}</b>
+            </div>
+            <div className="vo-summary-line">
+              <span>Contract Amount After Variation</span>
+              <b>NRs. {money(voSummary.variationContractAmount)}</b>
+            </div>
+            <div className={`vo-summary-line ${voSummary.changeInAmount > 0 ? "var-excess-text" : voSummary.changeInAmount < 0 ? "var-saving-text" : ""}`}>
+              <span>Change in Amount</span>
+              <b>NRs. {signedMoney(voSummary.changeInAmount)}</b>
+            </div>
+            <div className={`vo-summary-line ${voSummary.pctChangeAgainstContract > 0 ? "var-excess-text" : voSummary.pctChangeAgainstContract < 0 ? "var-saving-text" : ""}`}>
+              <span>% of Change Against Contract Amount</span>
+              <b>{signed(voSummary.pctChangeAgainstContract)}%</b>
+            </div>
+            <div className="vo-summary-line vo-summary-subtotal">
+              <span>Sub-Total Civil Works</span>
+              <b>NRs. {money(voSummary.subTotalCivilWorks)}</b>
+            </div>
+            <div className="vo-summary-line">
+              <span>13% VAT</span>
+              <b>NRs. {money(voSummary.vat13)}</b>
+            </div>
+            <div className="vo-summary-line">
+              <span>Provisional Sum</span>
+              <span className="vo-ps-edit print:hidden">
+                <input
+                  className="measure-input xl-cell vo-ps-input"
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={voProvisionalSum || ""}
+                  placeholder="0"
+                  title="Provisional Sum — defaults to the AOC Provisional Sum; edit to override for this VO"
+                  onFocus={(e) => e.currentTarget.select()}
+                  onChange={(e) => onChangeCompletion({ voProvisionalSum: num(e.target.value) })}
+                  aria-label="Provisional Sum for Variation Order totals"
+                />
+                <span>NRs.</span>
+              </span>
+              <b className="vo-ps-print">NRs. {money(voSummary.provisionalSum)}</b>
+            </div>
+            <div className="vo-summary-grand">
+              <span>Grand Total Including PS &amp; VAT</span>
+              <b>NRs. {money(voSummary.grandTotalIncludingPsVat)}</b>
+            </div>
+            <div className="vo-summary-words">
+              <span>Amount in words</span>
+              <b>{amountWords(voSummary.grandTotalIncludingPsVat)}</b>
+            </div>
+          </div>
           <div className="variation-legend print:hidden">
             <span className="var-badge var-excess">
               <TrendingUp size={11} /> Revised Qty &gt; 125% of BoQ — excess split at New Analyzed Rate
@@ -341,7 +496,7 @@ export default function CompletionSheet({
       )}
 
       {/* Official Work Completion Report (कार्य स्वीकार प्रतिवेदन) — contract mode only */}
-      {!isUserCommittee && (
+      {!isUserCommittee && showReport && (
         <div className="report-section print-section">
           <div className="report-title">
             <div>
@@ -357,16 +512,64 @@ export default function CompletionSheet({
             </div>
             <span className="row-count print:hidden">{reportRows.length} items</span>
           </div>
+          {/* Header Summary — Golanjor Rural Municipality completion format */}
+          <div className="completion-report-summary">
+            <div className="completion-report-summary-grid">
+              <div className="completion-report-stat">
+                <span>Total Estimated Amount</span>
+                <b>NRs. {money(reportTotals.agreementAmount)}</b>
+              </div>
+              <div className="completion-report-stat">
+                <span>Actual Expenditure Amount</span>
+                <b>NRs. {money(reportTotals.actualAmount)}</b>
+              </div>
+              <div className={`completion-report-stat ${pctVsInitialEstimate > 0 ? "var-excess-text" : pctVsInitialEstimate < 0 ? "var-saving-text" : ""}`}>
+                <span>% Increase/Decrease vs Initial Estimate</span>
+                <b>{signed(pctVsInitialEstimate)}%</b>
+              </div>
+              <div className={`completion-report-stat ${pctVsRevisedEstimate > 0 ? "var-excess-text" : pctVsRevisedEstimate < 0 ? "var-saving-text" : ""}`}>
+                <span>% Increase/Decrease vs Revised Estimate</span>
+                <b>{signed(pctVsRevisedEstimate)}%</b>
+              </div>
+            </div>
+            <div className="completion-fields completion-report-dates">
+              <label className="field">
+                <span>Work Order Date</span>
+                <input value={reportWorkOrderDate} onChange={(e) => onChangeCompletion({ workOrderDate: e.target.value })} placeholder="DD/MM/YYYY" />
+              </label>
+              <label className="field">
+                <span>Scheduled Completion Date</span>
+                <input value={reportScheduledDate} onChange={(e) => onChangeCompletion({ scheduledCompletionDate: e.target.value })} placeholder="DD/MM/YYYY" />
+              </label>
+              <label className="field">
+                <span>Time Extension/VO Date</span>
+                <input value={reportTimeExtDate} onChange={(e) => onChangeCompletion({ timeExtensionVoDate: e.target.value })} placeholder="DD/MM/YYYY" />
+              </label>
+              <label className="field">
+                <span>Actual Completion Date</span>
+                <input value={reportActualDate} onChange={(e) => onChangeCompletion({ actualCompletionDate: e.target.value })} placeholder="DD/MM/YYYY" />
+              </label>
+            </div>
+            <label className="field completion-report-justification">
+              <span>Justification for Variation / Savings (घटी / बढीको पुस्ट्याइँ)</span>
+              <textarea
+                value={safeCompletion.justificationVariation ?? ""}
+                onChange={(e) => onChangeCompletion({ justificationVariation: e.target.value })}
+                placeholder="घटी / बढीको कारण र पुस्ट्याइँ यहाँ लेख्नुहोस्… (Reason and justification for excess / saving…)"
+                rows={3}
+              />
+            </label>
+          </div>
           <div className="table-wrap">
             <table className="report-table completion-report-table">
               <thead>
                 <tr>
-                  <th rowSpan={2}>S.N.</th>
-                  <th rowSpan={2}>BOQ Item Description</th>
+                  <th rowSpan={2}>SN</th>
+                  <th rowSpan={2}>Description of Work</th>
                   <th rowSpan={2}>Unit</th>
-                  <th colSpan={3}>As per Agreement</th>
-                  <th colSpan={3}>As per Variation</th>
-                  <th colSpan={2}>Actual Work Done</th>
+                  <th colSpan={3}>As per Agreement (सम्झौता बमोजिम)</th>
+                  <th colSpan={3}>As per Variation (भेरिएसन बमोजिम)</th>
+                  <th colSpan={3}>Actual Work Done (खुद भएको काम)</th>
                   <th colSpan={2}>Difference (Initial vs Actual)</th>
                   <th colSpan={2}>Difference (Variation vs Actual)</th>
                   <th rowSpan={2}>% Increase/Decrease (vs Agreement)</th>
@@ -377,9 +580,10 @@ export default function CompletionSheet({
                   <th className="num">Rate (NRs.)</th>
                   <th className="num">Amount (NRs.)</th>
                   <th className="num">Qty</th>
-                  <th className="num">Approved Rate (NRs.)</th>
+                  <th className="num">Rate (NRs.)</th>
                   <th className="num">Amount (NRs.)</th>
                   <th className="num">Qty</th>
+                  <th className="num">Rate (NRs.)</th>
                   <th className="num">Amount (NRs.)</th>
                   <th className="num">Qty</th>
                   <th className="num">Amount (NRs.)</th>
@@ -414,6 +618,7 @@ export default function CompletionSheet({
                     </td>
                     <td className="num">{money(r.variationAmount)}</td>
                     <td className="num strong">{fmt(r.actualQty)}</td>
+                    <td className="num strong">{money(r.actualRate)}</td>
                     <td className="num strong">{money(r.actualAmount)}</td>
                     <td className={`num ${r.diffInitialQty > 0 ? "var-excess-text" : r.diffInitialQty < 0 ? "var-saving-text" : ""}`}>{signed(r.diffInitialQty)}</td>
                     <td className={`num ${r.diffInitialAmount > 0 ? "var-excess-text" : r.diffInitialAmount < 0 ? "var-saving-text" : ""}`}>{signedMoney(r.diffInitialAmount)}</td>
@@ -429,7 +634,7 @@ export default function CompletionSheet({
                 ))}
                 {!reportRows.length && (
                   <tr>
-                    <td colSpan={17} className="muted-cell">
+                    <td colSpan={18} className="muted-cell">
                       Add BOQ items and running bills to generate the completion report.
                     </td>
                   </tr>
@@ -737,7 +942,7 @@ export default function CompletionSheet({
         )}
       </div>
       {/* Progress photos (from Tab 1) — printed with the certificate */}
-      {photos && (photos.pre || photos.mid || photos.final) && (
+      {showPhotos && photos && (photos.pre || photos.mid || photos.final) && (
         <div className="report-section print-section">
           <div className="report-title">
             <div>
