@@ -376,7 +376,11 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                     <button
                       type="button"
                       className="btn btn-outline print:hidden"
-                      onClick={() => setSelectorRowId(it.rowId)}
+                      onClick={() => {
+                        setSelectorRowId(it.rowId);
+                        document.body.dataset.focusRateRow = it.rowId;
+                        window.dispatchEvent(new CustomEvent("rate-analysis-open-selector", { detail: { rowId: it.rowId } }));
+                      }}
                       title={L("DWRI / DOR / DUDBC नर्म्स छान्नुहोस्", "Select a DWRI / DOR / DUDBC norm")}
                     >
                       <BookOpen size={14} /> {L("नर्म्स छान्नुहोस्", "Select Norm")}

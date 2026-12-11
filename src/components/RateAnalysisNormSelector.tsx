@@ -146,8 +146,9 @@ export default function RateAnalysisNormSelector({
   }, [search, districtInputs]);
 
   /* Confirm the shared district inputs are reachable through the Vite
-     Supabase client (master_settings.rates.dor_equipment_inputs).
-     Read-only probe — never writes, never overwrites existing rates. */
+     Supabase client (master_settings.norms.dorEquipmentInputs — the same
+     location cloudSync writes). Read-only probe — never writes, never
+     overwrites existing rates. */
   useEffect(() => {
     if (!open || !supabase) return;
     let cancelled = false;
@@ -155,11 +156,11 @@ export default function RateAnalysisNormSelector({
       try {
         const { data, error } = await supabase
           .from("master_settings")
-          .select("rates")
+          .select("norms")
           .eq("id", "global_config")
           .maybeSingle();
         if (cancelled || error) return;
-        const saved = (data?.rates as Record<string, unknown> | undefined)?.dor_equipment_inputs;
+        const saved = (data?.norms as Record<string, unknown> | undefined)?.dorEquipmentInputs;
         if (saved && !cancelled) {
           setCloudMsg(
             ne

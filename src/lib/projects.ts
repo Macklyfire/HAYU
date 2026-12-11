@@ -35,6 +35,7 @@ import {
   normalizeDistrictEquipmentInputs,
   type DistrictEquipmentInputs,
 } from "@/data/dorEquipment";
+import { enrichNormsWithOfficialCodes } from "@/data/norms";
 
 export type { LetterheadSettings };
 
@@ -279,7 +280,10 @@ const asStr = (v: unknown): string => (typeof v === "string" ? v : v == null ? "
 const normalizeRatesMap = (v: unknown): Record<string, number> => {
   const out: Record<string, number> = {};
   Object.entries(asObj(v)).forEach(([k, val]) => {
-    out[k] = safeNumber(val);
+    // Legacy key migration: pre-Golanjor saves used `hdpe_110mm`; the
+    // canonical key is now `hdpe_110mm_rm` (DWSSM 17-2 (IV)).
+    const key = k === "hdpe_110mm" ? "hdpe_110mm_rm" : k;
+    out[key] = safeNumber(val);
   });
   return out;
 };
@@ -297,7 +301,9 @@ const normalizeBoolMap = (v: unknown): Record<string, boolean> => {
 const normalizeNumberMap = (v: unknown): Record<string, number> => {
   const out: Record<string, number> = {};
   Object.entries(asObj(v)).forEach(([k, val]) => {
-    out[k] = safeNumber(val);
+    // Legacy key migration (see normalizeRatesMap).
+    const key = k === "hdpe_110mm" ? "hdpe_110mm_rm" : k;
+    out[key] = safeNumber(val);
   });
   return out;
 };
@@ -335,9 +341,11 @@ const normalizeNorm = (v: unknown): Norm | null => {
 };
 
 const normalizeNorms = (v: unknown): Norm[] =>
-  asArr<unknown>(v)
-    .map(normalizeNorm)
-    .filter((n): n is Norm => n !== null);
+  enrichNormsWithOfficialCodes(
+    asArr<unknown>(v)
+      .map(normalizeNorm)
+      .filter((n): n is Norm => n !== null),
+  );
 
 const normalizeRateItem = (v: unknown): RateItem | null => {
   const o = asObj(v);

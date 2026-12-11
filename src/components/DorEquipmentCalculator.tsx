@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import {
   Calculator,
   ChevronDown,
@@ -622,9 +622,8 @@ export default function DorEquipmentCalculator({
                 {rows.map(({ norm, calc }) => {
                   const open = expanded === norm.sn;
                   return (
-                    <>
+                    <Fragment key={norm.sn}>
                       <tr
-                        key={norm.sn}
                         onClick={() => setExpanded(open ? null : norm.sn)}
                         className={`cursor-pointer border-t border-slate-100 transition-colors hover:bg-teal-50/60 ${
                           open ? "bg-teal-50" : ""
@@ -669,13 +668,13 @@ export default function DorEquipmentCalculator({
                         </td>
                       </tr>
                       {open && (
-                        <tr key={`${norm.sn}-detail`} className="border-t border-teal-100 bg-teal-50/40">
+                        <tr className="border-t border-teal-100 bg-teal-50/40">
                           <td colSpan={onApplyToRateAnalysis ? 14 : 13} className="px-4 py-3">
                             <Breakdown norm={norm} />
                           </td>
                         </tr>
                       )}
-                    </>
+                    </Fragment>
                   );
                 })}
                 {rows.length === 0 && (
