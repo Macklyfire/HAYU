@@ -45,7 +45,7 @@ import RateAnalysisNormSelector from "@/components/RateAnalysisNormSelector";
 import { normalizeDistrictEquipmentInputs, type DorEquipmentNorm, type DistrictEquipmentInputs } from "@/data/dorEquipment";
 import "@/DorEquipment.css";
 import { enrichNormsWithOfficialCodes, ADDITIONAL_DUDBC_DOR_NORMS, OFFICIAL_CODE_BY_REF, splitNormDescription } from "@/data/norms";
-import { mergeNormItems, extractMasterNormItems, type NormItem } from "@/lib/norms-types";
+import { mergeNormItems, extractMasterNormItems, mergeAllNormSources, normalizeNormDescKey, type NormItem } from "@/lib/norms-types";
 import { type MeasureRow, type AocSettings, DEFAULT_AOC, measuredTotal, hasMeasurements, groupAoc, computeAocTotals, type PastedMeasureRow, type CrossSectionData, type PastedCrossSectionRow, crossSectionLinkedQty, hasCrossSection, type IpcBill, type IpcBoqItem, type CompletionSettings, DEFAULT_COMPLETION, DEFAULT_IPC_SETTINGS, computeIpcItems, computeIpcSummary, computeCompletionItems, computeCompletionTotals, computeExecutiveSummary, buildIpcBillFromEstimate, syncBillFromEstimate, pullEstimateRowsIntoBill, autoCloneMissingIpcRows, ipcItemMode, type FinalBillSettings, DEFAULT_FINAL_BILL, computeFinalBill, computeContractBoq, type ExecutionMode, EXECUTION_MODE_LABELS, clampPublicContributionPct, detectExecutionMode, ipcDeductionsForMode, type ProjectDetail, DEFAULT_PROJECT_DETAIL, normalizeProjectDetail, computeSummaryOfCost, clampContingencyPct } from "@/lib/estimate";
 
 type Res = Record<string, number>;
@@ -290,8 +290,10 @@ const BUILT_IN_NORMS: Norm[] = enrichNormsWithOfficialCodes(N.map(n => ({ ...n, 
 const applyExactCoefficients = (norms: Norm[]): Norm[] => {
  const safeNorms = (Array.isArray(norms) ? norms : []).filter(n => n && typeof n === "object").map(n => ({ ...n, resources: (n.resources && typeof n.resources === "object") ? n.resources : {} }));
  /* Non-destructive union: caller/cloud norms win conflicts, built-ins fill
-    every gap — original norms are never hidden or deleted. */
- const merged = mergeNormItems(safeNorms as NormItem[], BUILT_IN_NORMS as NormItem[]) as Norm[];
+    every gap — original norms are never hidden or deleted. This is the
+    single chokepoint every load/reset/restore path flows through, so
+    even a "reset to defaults" call can never drop a cloud norm. */
+ const merged = mergeAllNormSources(BUILT_IN_NORMS as NormItem[], safeNorms as NormItem[]) as Norm[];
  const patched = merged.map(n => {
   const patch = exactCoefficients[n.desc];
   return patch ? { ...n, resources: { ...n.resources, ...patch } } : n;
@@ -638,8 +640,10 @@ const App = () => {
  const applyCloudMaster=(settings:{rates:Record<string,number>;norms:unknown;vatOverrides:Record<string,boolean>;totalWards?:number;letterhead?:LetterheadSettings|null;dorEquipmentInputs?:unknown;districtRates?:DistrictRatesPayload|null})=>{
    const payload=(settings.norms&&typeof settings.norms==="object"&&!Array.isArray(settings.norms))?settings.norms as Record<string,unknown>:{};
    const sanitized=normalizeGlobalData({rates:settings.rates,norms:payload.norms,items:payload.items,sections:payload.sections,custom:payload.custom,customRates:payload.customRates,removedRateKeys:payload.removedRateKeys,vatOverrides:settings.vatOverrides,vatMode:payload.vatMode,fees:payload.fees,precision:payload.precision,totalWards:settings.totalWards??payload.totalWards,letterhead:settings.letterhead??payload.letterhead,dorEquipmentInputs:settings.dorEquipmentInputs??payload.dorEquipmentInputs??(settings.rates as Record<string,unknown>|undefined)?.dor_equipment_inputs,districtRates:settings.districtRates??undefined});
-   /* Merge (never replace): cloud norms + built-in originals together. */
-   const cloudNorms=applyExactCoefficients(sanitized.norms);
+   /* Merge (never replace): cloud norms (every shape: legacy `norms`,
+      `items`, `sections[].items`) + built-in originals together. */
+   const cloudExtracted=extractMasterNormItems(payload);
+   const cloudNorms=applyExactCoefficients(mergeAllNormSources(sanitized.norms as NormItem[], cloudExtracted.norms) as Norm[]);
    const cloudCustom=sanitized.custom;
    const cloudCustomRates=sanitized.customRates;
    const cloudRemoved=sanitized.removedRateKeys;
@@ -670,8 +674,9 @@ const App = () => {
    if(master){
      const payload=(master.norms&&typeof master.norms==="object"&&!Array.isArray(master.norms))?master.norms as Record<string,unknown>:{};
      const sanitized=normalizeGlobalData({rates:master.rates,norms:payload.norms,items:payload.items,sections:payload.sections,custom:payload.custom,customRates:payload.customRates,removedRateKeys:payload.removedRateKeys,vatOverrides:master.vatOverrides,vatMode:payload.vatMode,fees:payload.fees,precision:payload.precision,totalWards:master.totalWards??payload.totalWards,letterhead:master.letterhead??payload.letterhead,dorEquipmentInputs:master.dorEquipmentInputs??payload.dorEquipmentInputs,districtRates:master.districtRates??undefined});
-     /* Merge (never replace): cloud norms + built-in originals together. */
-     const cloudNorms=applyExactCoefficients(sanitized.norms);
+     /* Merge (never replace): cloud norms (every shape) + built-ins together. */
+     const cloudExtracted=extractMasterNormItems(payload);
+     const cloudNorms=applyExactCoefficients(mergeAllNormSources(sanitized.norms as NormItem[], cloudExtracted.norms) as Norm[]);
      const cloudCustom=sanitized.custom;
      const cloudCustomRates=sanitized.customRates;
      const cloudRemoved=sanitized.removedRateKeys;

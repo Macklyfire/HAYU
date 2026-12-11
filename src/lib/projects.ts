@@ -795,12 +795,24 @@ const normalizeNorm = (v: unknown): Norm | null => {
   };
 };
 
-const normalizeNorms = (v: unknown): Norm[] =>
-  enrichNormsWithOfficialCodes(
-    asArr<unknown>(v)
-      .map(normalizeNorm)
-      .filter((n): n is Norm => n !== null),
-  );
+const normalizeNorms = (v: unknown): Norm[] => {
+  const list = asArr<unknown>(v)
+    .map(normalizeNorm)
+    .filter((n): n is Norm => n !== null);
+  /* De-duplicate by normalized description (trim + collapse whitespace +
+     lower-case) so the same norm arriving via both the legacy `norms`
+     array and the newer `items`/`sections` shapes appears exactly once —
+     never hidden, never duplicated. First copy wins. */
+  const seen = new Set<string>();
+  const deduped = list.filter((n) => {
+    const key = String(n.desc ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+    if (!key) return true;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  return enrichNormsWithOfficialCodes(deduped);
+};
 
 const normalizeRateItem = (v: unknown): RateItem | null => {
   const o = asObj(v);

@@ -2,6 +2,7 @@ import type { GlobalData, PortfolioData, ProjectRecord, WorkspaceState } from "@
 import { deriveStatus, normalizeTotalWards, workflowStatusOf, normalizeWorkspaceState, normalizeGlobalData, normalizePortfolioData, normalizeProjectRecord } from "@/lib/projects";
 import { normalizeWorkflow } from "@/lib/auth";
 import { ipcDeductionsForMode, type ExecutionMode } from "@/lib/estimate";
+import { mergeNormItems, type NormItem } from "@/lib/norms-types";
 
 /* ------------------------------------------------------------------ */
 /* Project Backup & Restore (.json)                                    */
@@ -258,12 +259,20 @@ export const mergeGlobalData = (current: GlobalData, incoming?: GlobalData): Glo
       normIds.add(n.id);
     }
   });
+  /* Non-destructive norms union: current norms win conflicts, backup
+     norms fill gaps — a restore can never hide the built-in originals
+     or any cloud norm already loaded. */
+  const norms = mergeNormItems(
+    (current.norms || []) as NormItem[],
+    (incoming.norms || []) as NormItem[],
+  ) as GlobalData["norms"];
   return {
     ...current,
     rates,
     customRates,
     removedRateKeys,
     vatOverrides: { ...(incoming.vatOverrides || {}), ...(current.vatOverrides || {}) },
+    norms,
     custom,
     totalWards: normalizeTotalWards(incoming.totalWards ?? current.totalWards),
   };
@@ -284,7 +293,16 @@ export const applyBackup = (
   if (parsed.type === "full" && mode === "replace") {
     const cloned = JSON.parse(JSON.stringify(parsed.portfolio ?? {})) as PortfolioData;
     const portfolio: PortfolioData = normalizePortfolioData(cloned) ?? cloned;
-    portfolio.globalData = { ...portfolio.globalData, totalWards: normalizeTotalWards(portfolio.globalData?.totalWards) };
+    /* Replace swaps PROJECTS only — norms are always unioned with the
+       current library so built-in originals + cloud norms can never be
+       hidden by a restore. */
+    const currentNorms = normalizeGlobalData(current.globalData).norms;
+    const backupNorms = normalizeGlobalData(portfolio.globalData).norms;
+    portfolio.globalData = {
+      ...portfolio.globalData,
+      norms: mergeNormItems(currentNorms as NormItem[], backupNorms as NormItem[]) as GlobalData["norms"],
+      totalWards: normalizeTotalWards(portfolio.globalData?.totalWards),
+    };
     const safeList = (Array.isArray(portfolio.projectsList) ? portfolio.projectsList : []).filter(
       (p) => !!p && typeof p === "object",
     ) as ProjectRecord[];

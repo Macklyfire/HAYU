@@ -530,10 +530,14 @@ export function searchNormsLookup(lookup: NormsLookup, query: string): NormItem[
 /* BOQ rows already reference via `desc`), falling back to `id`.      */
 /* ------------------------------------------------------------------ */
 
+/** Normalize a description for merge identity: trim, collapse whitespace, lower-case. */
+export const normalizeNormDescKey = (desc: string): string =>
+  String(desc ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+
 /** Stable identity key for merging norms: description first, then id. */
 export const normMergeKey = (item: NormItem | null | undefined): string => {
   if (!item || typeof item !== "object") return "";
-  const desc = String(item.desc ?? "").trim().toLowerCase();
+  const desc = normalizeNormDescKey(item.desc ?? "");
   if (desc) return `desc:${desc}`;
   const id = String(item.id ?? "").trim();
   return id ? `id:${id}` : "";
@@ -618,7 +622,27 @@ export const mergeNormItems = (
     if (merged.sheet !== 2 && existing.sheet === 2) merged.sheet = 2;
     put(merged);
   });
-  return order.map((key) => byKey.get(key)!).filter(Boolean);
+  const merged = order.map((key) => byKey.get(key)!).filter(Boolean);
+  /* ID-collision guard: BOQ rows reference norms by `id`, so two different
+     norms must never share one. If a cloud/imported norm reuses a built-in
+     id under a different description, re-id the later copy (keeping its
+     description) so BOTH stay visible and selectable. */
+  const seenIds = new Set<string>();
+  return merged.map((item) => {
+    const id = String(item.id ?? "").trim();
+    if (!id || !seenIds.has(id)) {
+      if (id) seenIds.add(id);
+      return item;
+    }
+    let n = 2;
+    let fresh = `${id}-m${n}`;
+    while (seenIds.has(fresh)) {
+      n += 1;
+      fresh = `${id}-m${n}`;
+    }
+    seenIds.add(fresh);
+    return { ...item, id: fresh };
+  });
 };
 
 /**
@@ -640,4 +664,21 @@ export const extractMasterNormItems = (
     (Array.isArray(p.custom) ? p.custom : []) as NormItem[],
   );
   return { norms, custom };
+};
+
+/**
+ * Union every norms source into one library (never deletes):
+ * `sources` are merged in order — later sources win conflicts, earlier
+ * sources fill gaps. Used to combine the built-in originals with every
+ * cloud shape (`norms` array, `items`, `sections[].items`, `custom`)
+ * so nothing is ever hidden by a shape change.
+ */
+export const mergeAllNormSources = (
+  ...sources: Array<NormItem[] | NormsDatabase | Record<string, unknown> | null | undefined>
+): NormItem[] => {
+  let acc: NormItem[] = [];
+  sources.forEach((src) => {
+    acc = mergeNormItems(coerceNormItems(src), acc);
+  });
+  return acc;
 };
