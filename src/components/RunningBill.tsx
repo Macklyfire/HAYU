@@ -32,6 +32,7 @@ import {
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import PrintHeader from "@/components/PrintHeader";
 import { IpcSignatureBlock, WorkflowStamp } from "@/components/SignatureBlocks";
+import SpecDrawer, { SpecButton, type SpecItemRef } from "@/components/SpecDrawer";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import type { CompletionSettings } from "@/lib/estimate";
 import type { LetterheadSettings } from "@/lib/letterhead";
@@ -130,6 +131,7 @@ export default function RunningBill({
   };
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
+  const [specItem, setSpecItem] = useState<SpecItemRef | null>(null);
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
   const safeItems = Array.isArray(items) ? items.filter((it) => !!it && typeof it === "object") : [];
@@ -473,6 +475,10 @@ export default function RunningBill({
                                 <Link2 size={10} /> From Estimate
                               </span>
                             )}
+                            <SpecButton
+                              isUC={isUserCommittee}
+                              onClick={() => setSpecItem({ desc: c.item.desc, unit: c.item.unit })}
+                            />
                             {!isOpen && newEstimateRowCount(c.item.rowId) > 0 && (
                               <button
                                 type="button"
@@ -813,6 +819,7 @@ export default function RunningBill({
           </button>
         </div>
       )}
+      <SpecDrawer item={specItem} isUC={isUserCommittee} onClose={() => setSpecItem(null)} />
     </div>
   );
 }

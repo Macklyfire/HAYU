@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { BadgeCheck, FileCheck2, TrendingDown, TrendingUp, Camera } from "lucide-react";
 import {
   type CompletionSettings,
@@ -12,6 +13,7 @@ import {
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import PrintHeader from "@/components/PrintHeader";
 import { CompletionSignatureBlock, WorkflowStamp } from "@/components/SignatureBlocks";
+import SpecDrawer, { SpecButton, type SpecItemRef } from "@/components/SpecDrawer";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import type { LetterheadSettings } from "@/lib/letterhead";
 
@@ -88,6 +90,7 @@ export default function CompletionSheet({
   };
   const signed = (n: number) => `${n > 0 ? "+" : ""}${fmt(n)}`;
   const signedMoney = (n: number) => `${n > 0 ? "+" : ""}${money(n)}`;
+  const [specItem, setSpecItem] = useState<SpecItemRef | null>(null);
 
   return (
     <div className="suite-panel print-area" data-print-area="completion">
@@ -205,6 +208,10 @@ export default function CompletionSheet({
                           <TrendingDown size={11} /> Saving (−)
                         </span>
                       )}
+                      <SpecButton
+                        isUC={isUserCommittee}
+                        onClick={() => setSpecItem({ desc: r.item.desc, unit: r.item.unit })}
+                      />
                     </td>
                     <td>{r.item.unit}</td>
                     <td className="num">{fmt(r.agreementQty)}</td>
@@ -481,6 +488,7 @@ export default function CompletionSheet({
           approvalDate={workflow?.approvedBy?.date}
         />
       )}
+      <SpecDrawer item={specItem} isUC={isUserCommittee} onClose={() => setSpecItem(null)} />
     </div>
   );
 }
