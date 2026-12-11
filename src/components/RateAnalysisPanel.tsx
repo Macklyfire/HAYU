@@ -83,6 +83,12 @@ type Props = {
   isDraft?: boolean;
   /** Append a DoR equipment row to a BOQ item's norm resources. */
   onApplyEquipment?: (rowId: string, norm: DorEquipmentNorm, totalHourlyRate: number) => void;
+  /** Per-project Tab 3 rate overrides (rowId → resourceKey → NRs.). */
+  rateOverrides?: Record<string, Record<string, number>>;
+  /** Edit a resource rate for ONE project item (never writes master_settings). */
+  onRateOverride?: (rowId: string, key: string, value: number) => void;
+  /** Clear all per-project overrides for an item (back to master rates). */
+  onClearRateOverrides?: (rowId: string) => void;
 };
 
 type SubTab = "analysis" | "materials" | "summary";
@@ -119,7 +125,7 @@ const splitDesc = (desc: string): { ref: string; name: string } => {
  *      उपभोक्ता समिति एकाइ दर. Single-item and full-rate print buttons.
  *  (B) Consolidated Materials (Tonnes & Bags), Manpower (md), Equipment (Hours).
  */
-export default function RateAnalysisPanel({ items, itemResources, materials, labour, equipment, precision, language, summaryRows, staffDirectory, workflow, signatures, letterhead, fiscalYear, onOpenDorCalculator, executionMode, norms, rates, resourceLabel, resourceCategory, isAdmin = false, dorEquipmentInputs, onSaveDorEquipmentInputs, onApplyToMasterRates, onChangeNorm, onApplyEquipment, isDraft = true }: Props) {
+export default function RateAnalysisPanel({ items, itemResources, materials, labour, equipment, precision, language, summaryRows, staffDirectory, workflow, signatures, letterhead, fiscalYear, onOpenDorCalculator, executionMode, norms, rates, resourceLabel, resourceCategory, isAdmin = false, dorEquipmentInputs, onSaveDorEquipmentInputs, onApplyToMasterRates, onChangeNorm, onApplyEquipment, isDraft = true, rateOverrides, onRateOverride, onClearRateOverrides }: Props) {
   const [subTab, setSubTab] = useState<SubTab>("analysis");
   const [printItemId, setPrintItemId] = useState<string | null>(null);
   /** Technical specification drawer (DUDBC/DOR measurement rules) — item currently shown. */
@@ -340,21 +346,52 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
           const labTotal = sumOf(labRows);
           const eqTotal = sumOf(eqRows);
           const direct = matTotal + labTotal + eqTotal;
-          const overheadAmt = (direct * OFFICIAL_OVERHEAD_PCT) / 100;
+          /* Execution-mode overhead: contract = 15% contractor overhead;
+             user_committee = 0% (mirrors the workspace engine totals). */
+          const isUC = executionMode === "user_committee";
+          const overheadPct = isUC ? 0 : OFFICIAL_OVERHEAD_PCT;
+          const overheadAmt = (direct * overheadPct) / 100;
           const finalTotal = direct + overheadAmt;
           const contractorRate = it.qty > 0 ? finalTotal / it.qty : 0;
           const ucRate = it.qty > 0 ? direct / it.qty : 0;
+          const rowOverrides = rateOverrides?.[it.rowId] ?? {};
+          const hasOverrides = Object.keys(rowOverrides).length > 0;
           const groupRows = (rows: ResourceRow[]) =>
-            rows.map((r) => (
-              <tr key={r.key}>
-                <td>{r.label}</td>
+            rows.map((r) => {
+              const overridden = rowOverrides[r.key] !== undefined;
+              const masterRate = rates?.[r.key];
+              return (
+              <tr key={r.key} className={overridden ? "gov-rate-row-overridden" : ""}>
+                <td>{r.label}{overridden && <span className="gov-rate-override-badge" title={L("यो परियोजनाका लागि मात्र परिवर्तन गरिएको दर", "Rate overridden for this project only")}>{L("परियोजना दर", "Project rate")}</span>}</td>
                 <td>{r.unit}</td>
                 <td className="num">{fmt(perUnit(r))}</td>
                 <td className="num">{fmt(r.qty)}</td>
-                <td className="num">{money(r.rate)}</td>
+                <td className="num">
+                  {onRateOverride ? (
+                    <span className="rate-inline-wrap gov-rate-edit-wrap">
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        value={r.rate || ""}
+                        placeholder="—"
+                        onFocus={(e) => e.currentTarget.select()}
+                        onChange={(e) => {
+                          const v = Number(String(e.target.value).replace(/,/g, ""));
+                          onRateOverride(it.rowId, r.key, Number.isFinite(v) ? v : 0);
+                        }}
+                        aria-label={`${r.label} rate`}
+                        title={masterRate !== undefined ? `${L("मुख्य दर", "Master rate")}: ${money(masterRate)}` : undefined}
+                      />
+                    </span>
+                  ) : (
+                    money(r.rate)
+                  )}
+                </td>
                 <td className="num strong">{money(r.amount)}</td>
               </tr>
-            ));
+              );
+            });
           return (
             <div
               key={it.rowId}
@@ -475,7 +512,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                   </tbody>
                   <tfoot>
                     <tr>
-                      <td colSpan={5}>{L("उपकरण खर्च (१५.००%)", "Equipment / Overhead (15.00%)")}</td>
+                      <td colSpan={5}>{isUC ? L("उपकरण खर्च (०.००% — उपभोक्ता समिति)", "Equipment / Overhead (0.00% — User Committee)") : L("उपकरण खर्च (१५.००%)", "Equipment / Overhead (15.00%)")}</td>
                       <td className="num strong">{money(overheadAmt)}</td>
                     </tr>
                     <tr className="gov-rate-final">
@@ -483,21 +520,31 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                       <td className="num strong">{money(finalTotal)}</td>
                     </tr>
                     <tr>
-                      <td colSpan={5}>{L("निर्माणकर्ता एकाइ दर (१५.००% ओभरहेड सहित)", "Contractor Unit Rate (incl. 15.00% overhead)")}</td>
-                      <td className="num strong">{money(contractorRate)}</td>
+                      <td colSpan={5}>{isUC ? L("उपभोक्ता समिति एकाइ दर (०% ओभरहेड)", "User Committee Unit Rate (0% overhead)") : L("निर्माणकर्ता एकाइ दर (१५.००% ओभरहेड सहित)", "Contractor Unit Rate (incl. 15.00% overhead)")}</td>
+                      <td className="num strong">{money(isUC ? ucRate : contractorRate)}</td>
                     </tr>
+                    {!isUC && (
+                      <tr>
+                        <td colSpan={5}>{L("उपभोक्ता समिति एकाइ दर", "User Committee Unit Rate")}</td>
+                        <td className="num strong">{money(ucRate)}</td>
+                      </tr>
+                    )}
                     <tr>
-                      <td colSpan={5}>{L("उपभोक्ता समिति एकाइ दर", "User Committee Unit Rate")}</td>
-                      <td className="num strong">{money(ucRate)}</td>
-                    </tr>
-                    <tr>
-                      <td colSpan={5}>{L("कुल रकम (परिमाण × निर्माणकर्ता दर)", "Total Amount (Qty × Contractor Rate)")}</td>
-                      <td className="num strong">{money(it.qty * contractorRate)}</td>
+                      <td colSpan={5}>{L("कुल रकम (परिमाण × एकाइ दर)", "Total Amount (Qty × Unit Rate)")}</td>
+                      <td className="num strong">{money(it.qty * (isUC ? ucRate : contractorRate))}</td>
                     </tr>
                   </tfoot>
                 </table>
               </div>
               <p className="gov-rate-workname print:hidden">{name}</p>
+              {hasOverrides && onClearRateOverrides && (
+                <div className="gov-rate-override-actions print:hidden">
+                  <span>{L("यो आइटमका दरहरू यो परियोजनाका लागि मात्र परिवर्तन गरिएका छन्।", "Rates for this item were overridden for this project only.")}</span>
+                  <button type="button" className="btn btn-outline" onClick={() => onClearRateOverrides(it.rowId)}>
+                    {L("मुख्य दरमा फर्काउनुहोस्", "Reset to Master Rates")}
+                  </button>
+                </div>
+              )}
             </div>
           );
         })}
@@ -651,10 +698,15 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
           </div>
 
           <p className="gov-rate-summary-note">
-            {L(
-              "टिप्पणी: प्रमाणित दरहरू आ.व. २०८३/८४ स्वीकृत दररेट सारांश सूचीबाट लिइएका हुन्। अन्य नर्म्सका दरहरू स्रोत गुणांक × मुख्य दररेटबाट गणना गरिएका हुन् (निर्माणकर्ता दरमा १५.००% ओभरहेड समावेश)।",
-              "Note: Verified rates are taken from the F/Y 2083/84 Approved Rate Summary Schedule. Other norms are computed from resource coefficients × Master Rates (Contractor Rate includes 15.00% overhead).",
-            )}
+            {executionMode === "user_committee"
+              ? L(
+                  "टिप्पणी: प्रमाणित दरहरू आ.व. २०८३/८४ स्वीकृत दररेट सारांश सूचीबाट लिइएका हुन्। अन्य नर्म्सका दरहरू स्रोत गुणांक × मुख्य दररेटबाट गणना गरिएका हुन् (उपभोक्ता समिति दरमा ०% ओभरहेड; VAT छनौट रूपमा VAT लाग्ने सामग्रीमा मात्र)।",
+                  "Note: Verified rates are taken from the F/Y 2083/84 Approved Rate Summary Schedule. Other norms are computed from resource coefficients × Master Rates (User Committee rate at 0% overhead; VAT selective on VAT-applicable items only).",
+                )
+              : L(
+                  "टिप्पणी: प्रमाणित दरहरू आ.व. २०८३/८४ स्वीकृत दररेट सारांश सूचीबाट लिइएका हुन्। अन्य नर्म्सका दरहरू स्रोत गुणांक × मुख्य दररेटबाट गणना गरिएका हुन् (निर्माणकर्ता दरमा १५.००% ओभरहेड समावेश)।",
+                  "Note: Verified rates are taken from the F/Y 2083/84 Approved Rate Summary Schedule. Other norms are computed from resource coefficients × Master Rates (Contractor Rate includes 15.00% overhead).",
+                )}
           </p>
 
           <EstimateSignatureBlock directory={staffDirectory} workflow={workflow} signatures={signatures} />

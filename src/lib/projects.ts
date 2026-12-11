@@ -213,6 +213,169 @@ export const DISTRICT_NON_RATE_KEYS = new Set<string>([
   "municipality",
 ]);
 
+/* ------------------------------------------------------------------ */
+/* Name → rate-key mapping (nested district schedule keys)             */
+/*                                                                     */
+/* The district schedule stores rates under canonical keys such as     */
+/* `LAB_UNSKILLED` / `EQP_EXCAVATOR_DRY` / `MAT_CEMENT_OPC_53` inside   */
+/* `rates.manpower` / `rates.equipment_rental` / `rates.materials`.    */
+/* Norm resources, however, reference the app's flat keys              */
+/* (`unskilled_md`, `excavator_hr`, `cement_tonne`, …). This mapping   */
+/* bridges the two so a norm line named e.g. "Unskilled" resolves to   */
+/* the nested `rates.manpower.LAB_UNSKILLED` value instead of 0.       */
+/* ------------------------------------------------------------------ */
+
+/** Display name (as shown in norms / rate tables) → canonical district rate key. */
+export const RESOURCE_NAME_TO_RATE_KEY: Record<string, string> = {
+  Unskilled: "LAB_UNSKILLED",
+  Skilled: "LAB_SKILLED",
+  "Semi-Skilled": "LAB_SEMI_SKILLED",
+  Excavator: "EQP_EXCAVATOR_DRY",
+  Dozer: "EQP_DOZER_DRY",
+  "Mixture machine": "EQP_MIXER",
+  Vibrator: "EQP_VIBRATOR_WET",
+  "OPC Cement": "MAT_CEMENT_OPC_53",
+  "Clean Sand": "MAT_SAND_CRUSHER",
+  "Boulder Stone": "MAT_BOULDER",
+  "TMT Steel": "MAT_TMT_MAIN",
+  Water: "MAT_WATER",
+};
+
+/** Canonical district rate key → app flat resource key (inverse of the name map). */
+export const RATE_KEY_TO_FLAT_KEY: Record<string, string> = {
+  LAB_UNSKILLED: "unskilled_md",
+  LAB_SKILLED: "skilled_md",
+  LAB_SEMI_SKILLED: "semiskilled_md",
+  EQP_EXCAVATOR_DRY: "excavator_hr",
+  EQP_DOZER_DRY: "dozer_hr",
+  EQP_MIXER: "mixer_hr",
+  EQP_VIBRATOR_WET: "vibrator_hr",
+  MAT_CEMENT_OPC_53: "cement_tonne",
+  MAT_SAND_CRUSHER: "crusher_sand_cum",
+  MAT_BOULDER: "boulder_cum",
+  MAT_TMT_MAIN: "rebar_tonne",
+  MAT_WATER: "water_kl",
+};
+
+/** App flat resource key → canonical district rate key (inverse of RATE_KEY_TO_FLAT_KEY). */
+export const FLAT_KEY_TO_RATE_KEY: Record<string, string> = Object.fromEntries(
+  Object.entries(RATE_KEY_TO_FLAT_KEY).map(([rateKey, flatKey]) => [flatKey, rateKey]),
+);
+
+/** Normalize a resource display name for mapping lookups (trim + collapse spaces). */
+const normalizeResourceName = (name: string): string =>
+  String(name ?? "").trim().replace(/\s+/g, " ");
+
+/**
+ * Resolve a resource display name (e.g. "Unskilled", "OPC Cement") to its
+ * canonical district rate key (`LAB_UNSKILLED`, `MAT_CEMENT_OPC_53`, …).
+ * Returns null when the name has no mapping — callers must show
+ * "No rate mapped" instead of silently using 0.
+ */
+export const rateKeyForResourceName = (name: string): string | null =>
+  RESOURCE_NAME_TO_RATE_KEY[normalizeResourceName(name)] ?? null;
+
+/**
+ * Resolve any resource reference — a display name ("Unskilled"), a canonical
+ * district key ("LAB_UNSKILLED"), or an app flat key ("unskilled_md") — to
+ * the canonical district rate key. Returns null when unmapped.
+ */
+export const canonicalRateKey = (ref: string): string | null => {
+  const name = normalizeResourceName(ref);
+  if (!name) return null;
+  if (RESOURCE_NAME_TO_RATE_KEY[name]) return RESOURCE_NAME_TO_RATE_KEY[name];
+  if (RATE_KEY_TO_FLAT_KEY[name]) return name;
+  if (FLAT_KEY_TO_RATE_KEY[name]) return FLAT_KEY_TO_RATE_KEY[name];
+  return null;
+};
+
+/** Group that owns a canonical district rate key. */
+export const districtGroupForRateKey = (rateKey: string): DistrictRateGroup | null => {
+  if (rateKey.startsWith("LAB_")) return "manpower";
+  if (rateKey.startsWith("EQP_")) return "equipment_rental";
+  if (rateKey.startsWith("MAT_")) return "materials";
+  if (rateKey.startsWith("TRN_")) return "transportation";
+  return null;
+};
+
+/**
+ * Read one nested district rate (`rates.<group>.<rateKey>.rate`) from a raw
+ * `master_settings.rates` payload. Accepts the canonical object shape
+ * (`{ rate: 924 }`) and plain numeric values. Returns undefined when the
+ * group/key is absent or the group was corrupted to a number (the
+ * `manpower: 0` bug) — never coerces a corrupted group to 0.
+ */
+export const nestedDistrictRate = (rates: unknown, rateKey: string): number | undefined => {
+  const group = districtGroupForRateKey(rateKey);
+  if (!group) return undefined;
+  const section = asObj(rates)[group];
+  if (!isPlainObj(section)) return undefined;
+  const raw = section[rateKey];
+  if (typeof raw === "number") return Number.isFinite(raw) ? raw : undefined;
+  if (isPlainObj(raw)) {
+    const n = Number(raw.rate ?? raw.value ?? raw.amount);
+    return Number.isFinite(n) ? n : undefined;
+  }
+  return undefined;
+};
+
+/**
+ * Resolve the effective rate for a resource reference (display name,
+ * canonical district key, or app flat key) against a flat rates map and/or
+ * a raw nested `master_settings.rates` payload.
+ *
+ * Resolution order: explicit flat value → nested district value (via the
+ * name→rate-key mapping) → undefined ("No rate mapped"). A flat value of 0
+ * is treated as unset when a nested value exists, so a corrupted/zeroed
+ * flat entry can never mask the real district rate.
+ */
+export const resolveResourceRate = (
+  ref: string,
+  flatRates: Record<string, number> | null | undefined,
+  nestedRates?: unknown,
+): number | undefined => {
+  const flat = flatRates ?? {};
+  const direct = flat[ref];
+  if (typeof direct === "number" && Number.isFinite(direct) && direct !== 0) return direct;
+  const rateKey = canonicalRateKey(ref);
+  if (rateKey) {
+    const flatKey = RATE_KEY_TO_FLAT_KEY[rateKey];
+    const viaFlat = flat[flatKey];
+    if (typeof viaFlat === "number" && Number.isFinite(viaFlat) && viaFlat !== 0) return viaFlat;
+    const viaNested = nestedRates !== undefined ? nestedDistrictRate(nestedRates, rateKey) : undefined;
+    if (viaNested !== undefined) return viaNested;
+  }
+  return typeof direct === "number" && Number.isFinite(direct) ? direct : undefined;
+};
+
+/**
+ * Sanitize a raw `master_settings.rates` payload for writing: the four
+ * grouped sections (`manpower`, `materials`, `equipment_rental`,
+ * `transportation`) must ALWAYS be objects — never numbers. A corrupted
+ * numeric group (the `manpower: 0` overwrite bug) is replaced by the
+ * matching group from `fallback` (the existing DB row) when available,
+ * otherwise by an empty object. Flat numeric rates pass through untouched;
+ * non-finite flat values are dropped rather than coerced to 0.
+ */
+export const sanitizeRatesForWrite = (
+  rates: unknown,
+  fallback?: unknown,
+): Record<string, unknown> => {
+  const out: Record<string, unknown> = { ...asObj(rates) };
+  const fb = asObj(fallback);
+  DISTRICT_RATE_GROUPS.forEach((group) => {
+    if (!isPlainObj(out[group])) {
+      out[group] = isPlainObj(fb[group]) ? { ...(fb[group] as Record<string, unknown>) } : {};
+    }
+  });
+  Object.keys(out).forEach((key) => {
+    if (DISTRICT_NON_RATE_KEYS.has(key)) return;
+    const v = out[key];
+    if (typeof v !== "number" || !Number.isFinite(v)) delete out[key];
+  });
+  return out;
+};
+
 const districtItemFromRaw = (key: string, raw: unknown, group: DistrictRateGroup): DistrictRateItem | null => {
   const o = asObj(raw);
   const rate = safeNumber(o.rate ?? o.value ?? o.amount);
@@ -297,6 +460,16 @@ export const flattenDistrictRates = (
       });
     });
   });
+  /* Bridge canonical district keys (LAB_UNSKILLED, MAT_CEMENT_OPC_53, …)
+     to the app's flat resource keys so norms referencing `unskilled_md` /
+     `cement_tonne` / … resolve non-zero rates from the nested schedule.
+     Flat values already present always win; a flat 0 never masks a real
+     nested rate. */
+  Object.entries(RATE_KEY_TO_FLAT_KEY).forEach(([rateKey, flatKey]) => {
+    const nested = nestedDistrictRate(payload as unknown, rateKey);
+    if (nested === undefined) return;
+    if (rates[flatKey] === undefined || rates[flatKey] === 0) rates[flatKey] = nested;
+  });
   return { rates, vatOverrides: overrides, items };
 };
 
@@ -332,6 +505,25 @@ export const buildDistrictRatesPayload = (
       unit: prev?.unit || item.unit,
       rate: flatRates[item.key] ?? item.rate,
       isVatable: vatOverrides[item.key] ?? item.isVatable,
+    };
+  });
+  /* Mirror mapped flat rates into their canonical nested keys
+     (unskilled_md → manpower.LAB_UNSKILLED, cement_tonne →
+     materials.MAT_CEMENT_OPC_53, …) so both shapes stay consistent and
+     the nested schedule is never left empty/zeroed by a flat-only save. */
+  Object.entries(FLAT_KEY_TO_RATE_KEY).forEach(([flatKey, rateKey]) => {
+    const group = districtGroupForRateKey(rateKey);
+    if (!group) return;
+    const flatValue = flatRates[flatKey];
+    const prev = payload[group][rateKey];
+    if (flatValue === undefined && !prev) return;
+    payload[group][rateKey] = {
+      key: rateKey,
+      nameEn: prev?.nameEn || flatKey,
+      nameNp: prev?.nameNp || flatKey,
+      unit: prev?.unit || (group === "manpower" ? "md" : group === "materials" ? "No" : "Hour"),
+      rate: flatValue ?? prev?.rate ?? 0,
+      isVatable: vatOverrides[flatKey] ?? prev?.isVatable ?? true,
     };
   });
   return payload;
@@ -1117,9 +1309,11 @@ export const computeProjectFinancials = (
 
   // Function declaration (hoisted) — declared before `flat`/`subTotal`/
   // `deptItems` below so it can never be accessed before initialization.
+  // Rates resolve through the name→rate-key mapping (nested district
+  // schedule) so mapped resources never silently calculate as 0.
   function unitCost(norm: Norm): number {
     return Object.entries(norm.resources || {}).reduce((sum, [k, v]) => {
-      const c = safeNumber(v) * safeNumber(rates[k]);
+      const c = safeNumber(v) * (resolveResourceRate(k, rates, safeGlobal.districtRates as unknown) ?? 0);
       return sum + (Number.isFinite(c) ? c : 0);
     }, 0);
   }
@@ -1163,13 +1357,13 @@ export const computeProjectFinancials = (
   const subTotal = flat.reduce((s, r) => s + safeNumber(r.quantity) * unitCost(r.norm!), 0);
   const labour = Object.entries(totals)
     .filter(([k]) => isLabour(k))
-    .reduce((s, [k, v]) => s + safeNumber(v) * safeNumber(rates[k]), 0);
+    .reduce((s, [k, v]) => s + safeNumber(v) * (resolveResourceRate(k, rates, safeGlobal.districtRates as unknown) ?? 0), 0);
   const tp = safeGlobal.fees?.tp ? labour * 0.03 : 0;
   // User Committee: contractor overhead is 0% (mirrors the workspace engine).
   const overhead = executionMode === "user_committee" ? 0 : (subTotal + tp) * 0.15;
   const localCost = Object.entries(totals)
     .filter(([k]) => !isVatable(k))
-    .reduce((s, [k, v]) => s + safeNumber(v) * safeNumber(rates[k]), 0);
+    .reduce((s, [k, v]) => s + safeNumber(v) * (resolveResourceRate(k, rates, safeGlobal.districtRates as unknown) ?? 0), 0);
   const vatableCost = subTotal - localCost;
   const vatBase =
     effectiveVatMode === "full"
