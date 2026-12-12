@@ -259,7 +259,19 @@ export default function BoqRates({
           <span className="row-count print:hidden">{safeItems.length} {isUC ? "आइटमहरू" : "items"}</span>
         </div>
         <div className="table-wrap">
-          <table className="report-table">
+          {/* bundle-boq-table: inside the Full Estimate Package the table
+              becomes w-full table-fixed with explicit column widths
+              (6/48/8/11/13/14%) so ESTIMATED AMOUNT never clips at the
+              right edge (see FullEstimateBundle.css @media print). */}
+          <table className="report-table bundle-boq-table">
+            <colgroup>
+              <col style={{ width: "6%" }} />
+              <col style={{ width: "48%" }} />
+              <col style={{ width: "8%" }} />
+              <col style={{ width: "11%" }} />
+              <col style={{ width: "13%" }} />
+              <col style={{ width: "14%" }} />
+            </colgroup>
             <thead>
               <tr>
                 <th>{pickPrintLabel(mode, "क्र.सं.", "S.N.")}</th>

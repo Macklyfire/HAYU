@@ -5,20 +5,28 @@
       - Custom banner image (master_settings.letterhead.bannerImage)
         rendered cleanly at full width, OR
       - Structured 3-column dynamic letterhead from
-        master_settings.municipality (Left: coat_of_arms emblem ·
-        Center: bilingual name/office/location in crimson #b91c1c ·
-        Right: municipality logo + province) with a crisp red bottom
-        rule (border-b-2 border-red-700).
+        master_settings.municipality as a crisp grid
+        (`grid-template-columns: 75px 1fr 75px; align-items: center;
+        border-bottom: 2px solid #b91c1c; padding-bottom: 6px;
+        margin-bottom: 10px`):
+          Left   — Nepal Government Emblem (coat_of_arms, max-height 62px)
+          Center — 5 centered crimson lines (Nepali + English municipality
+                   name, Nepali + English executive office, bilingual
+                   address)
+          Right  — municipality logo (max-height 60px) + province caption
    2. Repeating per-page signature footer:
-      - `position: fixed; bottom: 0` inside @media print repeats the
-        document-specific signature block at the bottom of EVERY A4
-        page (Cover, AoC, BoQ, Measurement, Rate Analysis, Technical
-        Specifications, Running Bill, Payment Certificate, Completion).
-      - Matching `padding-bottom` on the printable content reserves
-        space so table rows are never overlapped.
-      - The in-flow signature block keeps `break-inside: avoid` so it
-        never splits onto an orphan signature page.
-   3. @page A4 portrait with generous bottom margin for the footer.
+      - ONE unified block (PREPARED BY : + line + Name & Designation once |
+        CHECKED BY : + line + Name & Designation once | APPROVED BY : +
+        line + Name & Designation once) inside a single fixed bottom
+        footer (`position: fixed; bottom: 0; left: 0; right: 0;
+        height: 24mm; background: white`) so it renders cleanly at the
+        bottom of EVERY A4 page — never at the top, never overlapping
+        content, never split.
+      - `@page { size: A4 portrait; margin: 12mm 12mm 30mm 12mm; }`
+        reserves a clean 30mm bottom band for the footer on every page.
+   3. Blank-pad mode (`body[data-print-header-mode="blank_pad"]`): the
+      digital letterhead is hidden and an empty 38mm top spacer is
+      reserved on the first printed page only.
    ===================================================================== */
 
 /* ---------- Screen: footer is print-only ---------- */
@@ -44,20 +52,20 @@
 
 /* ---------- Letterhead: dynamic 3-column (screen preview) ---------- */
 .official-letterhead-dynamic {
-  align-items: flex-start;
+  align-items: center;
 }
 .official-letterhead-line1-en {
   font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif;
-  font-size: 15px;
-  font-weight: 800;
+  font-size: 14px;
+  font-weight: 700;
   line-height: 1.3;
   color: #b91c1c;
   margin-top: 1px;
 }
 .official-letterhead-line2-en {
   font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif;
-  font-size: 12.5px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
   line-height: 1.35;
   color: #b91c1c;
   margin-top: 1px;
@@ -89,9 +97,18 @@
   text-align: center;
   margin-top: 1px;
 }
+.official-letterhead-province-caption {
+  font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #b91c1c;
+  text-align: center;
+  margin-top: 4px;
+}
 .official-letterhead-right {
   flex-direction: column;
-  align-items: flex-end;
+  align-items: center;
 }
 
 /* =====================================================================
@@ -121,81 +138,99 @@
     object-fit: contain !important;
   }
 
-  /* ----- Official letterhead: dynamic 3-column (crimson) ----- */
+  /* ----- Official letterhead: crisp 3-column grid (crimson) -----
+     grid-template-columns: 75px 1fr 75px; align-items: center;
+     border-bottom: 2px solid #b91c1c; padding-bottom: 6px;
+     margin-bottom: 10px. */
   .official-letterhead-dynamic {
-    display: flex !important;
-    align-items: flex-start !important;
-    gap: 12px !important;
+    display: grid !important;
+    grid-template-columns: 75px 1fr 75px !important;
+    align-items: center !important;
+    gap: 8px !important;
     border-bottom: 2px solid #b91c1c !important;
-    padding-bottom: 8px !important;
-    margin-bottom: 12px !important;
+    padding-bottom: 6px !important;
+    margin-bottom: 10px !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }
   .official-letterhead-dynamic .official-letterhead-left {
-    width: 80px !important;
+    width: 75px !important;
     flex-shrink: 0 !important;
     display: flex !important;
-    justify-content: flex-start !important;
+    justify-content: center !important;
+    align-items: center !important;
   }
   .official-letterhead-dynamic .official-letterhead-right {
-    width: 80px !important;
+    width: 75px !important;
     flex-shrink: 0 !important;
     display: flex !important;
     flex-direction: column !important;
-    align-items: flex-end !important;
-    justify-content: flex-start !important;
+    align-items: center !important;
+    justify-content: center !important;
   }
   .official-letterhead-dynamic .official-letterhead-logo {
-    max-height: 64px !important;
-    max-width: 80px !important;
     width: auto !important;
     height: auto !important;
     object-fit: contain !important;
     display: block !important;
+  }
+  /* Left column — Nepal Government Emblem (coat_of_arms). */
+  .official-letterhead-dynamic .official-letterhead-emblem {
+    max-height: 62px !important;
+    max-width: 75px !important;
+  }
+  /* Right column — Municipality Logo. */
+  .official-letterhead-dynamic .official-letterhead-muni-logo {
+    max-height: 60px !important;
+    max-width: 75px !important;
   }
   .official-letterhead-dynamic .official-letterhead-center {
     flex: 1 !important;
     text-align: center !important;
     min-width: 0 !important;
   }
+  /* Line 1 — Nepali Municipality Name (text-base font-bold). */
   .official-letterhead-dynamic .official-letterhead-line1 {
     font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif !important;
-    font-size: 19px !important;
-    font-weight: 800 !important;
+    font-size: 16px !important;
+    font-weight: 700 !important;
     line-height: 1.3 !important;
     color: #b91c1c !important;
   }
+  /* Line 2 — English Municipality Name (text-sm font-bold). */
   .official-letterhead-dynamic .official-letterhead-line1-en {
     font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif !important;
-    font-size: 15px !important;
-    font-weight: 800 !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
     line-height: 1.3 !important;
     color: #b91c1c !important;
     margin-top: 1px !important;
   }
+  /* Line 3 — Nepali Executive Office (text-sm font-bold). */
   .official-letterhead-dynamic .official-letterhead-line2 {
     font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif !important;
-    font-size: 13.5px !important;
+    font-size: 14px !important;
     font-weight: 700 !important;
     line-height: 1.35 !important;
     color: #b91c1c !important;
     margin-top: 2px !important;
   }
+  /* Line 4 — English Executive Office (text-xs font-semibold). */
   .official-letterhead-dynamic .official-letterhead-line2-en {
-    font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif !important;
-    font-size: 12.5px !important;
-    font-weight: 700 !important;
-    line-height: 1.35 !important;
-    color: #b91c1c !important;
-    margin-top: 1px !important;
-  }
-  .official-letterhead-dynamic .official-letterhead-line3 {
     font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif !important;
     font-size: 12px !important;
     font-weight: 600 !important;
     line-height: 1.35 !important;
     color: #b91c1c !important;
+    margin-top: 1px !important;
+  }
+  /* Line 5 — Address (text-xs text-slate-700). */
+  .official-letterhead-dynamic .official-letterhead-line3 {
+    font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    line-height: 1.35 !important;
+    color: #334155 !important;
     margin-top: 2px !important;
   }
   .official-letterhead-dynamic .official-letterhead-line3-en {
@@ -213,6 +248,17 @@
     line-height: 1.35 !important;
     color: #475569 !important;
     margin-top: 2px !important;
+  }
+  /* Right-column caption — `बागमती प्रदेश, नेपाल / BAGMATI PROVINCE, NEPAL`
+     (text-[9px] text-red-700 text-center). */
+  .official-letterhead-dynamic .official-letterhead-province-caption {
+    font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif !important;
+    font-size: 9px !important;
+    font-weight: 700 !important;
+    line-height: 1.35 !important;
+    color: #b91c1c !important;
+    text-align: center !important;
+    margin-top: 4px !important;
   }
   .official-letterhead-dynamic .official-letterhead-province {
     font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif !important;
@@ -234,17 +280,103 @@
     margin-top: 1px !important;
   }
 
-  /* ----- Repeating signature footer (every A4 page) ----- */
+  /* ----- Legacy letterhead (no municipality profile): same crisp grid ----- */
+  .official-letterhead:not(.official-letterhead-dynamic):not(.official-letterhead-banner-wrap):not(.official-letterhead-preview) {
+    display: grid !important;
+    grid-template-columns: 75px 1fr 75px !important;
+    align-items: center !important;
+    gap: 8px !important;
+    border-bottom: 2px solid #b91c1c !important;
+    padding-bottom: 6px !important;
+    margin-bottom: 10px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  .official-letterhead:not(.official-letterhead-dynamic):not(.official-letterhead-banner-wrap):not(.official-letterhead-preview) .official-letterhead-left {
+    width: 75px !important;
+    flex-shrink: 0 !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+  }
+  .official-letterhead:not(.official-letterhead-dynamic):not(.official-letterhead-banner-wrap):not(.official-letterhead-preview) .official-letterhead-right {
+    width: 75px !important;
+    flex-shrink: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  .official-letterhead:not(.official-letterhead-dynamic):not(.official-letterhead-banner-wrap):not(.official-letterhead-preview) .official-letterhead-logo {
+    width: auto !important;
+    height: auto !important;
+    object-fit: contain !important;
+    display: block !important;
+  }
+  .official-letterhead:not(.official-letterhead-dynamic):not(.official-letterhead-banner-wrap):not(.official-letterhead-preview) .official-letterhead-emblem {
+    max-height: 62px !important;
+    max-width: 75px !important;
+  }
+  .official-letterhead:not(.official-letterhead-dynamic):not(.official-letterhead-banner-wrap):not(.official-letterhead-preview) .official-letterhead-muni-logo {
+    max-height: 60px !important;
+    max-width: 75px !important;
+  }
+  .official-letterhead:not(.official-letterhead-dynamic):not(.official-letterhead-banner-wrap):not(.official-letterhead-preview) .official-letterhead-center {
+    flex: 1 !important;
+    text-align: center !important;
+    min-width: 0 !important;
+  }
+  .official-letterhead:not(.official-letterhead-dynamic):not(.official-letterhead-banner-wrap):not(.official-letterhead-preview) .official-letterhead-line1 {
+    font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif !important;
+    font-size: 16px !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+    color: #b91c1c !important;
+  }
+  .official-letterhead:not(.official-letterhead-dynamic):not(.official-letterhead-banner-wrap):not(.official-letterhead-preview) .official-letterhead-line2 {
+    font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    line-height: 1.35 !important;
+    color: #b91c1c !important;
+    margin-top: 2px !important;
+  }
+  .official-letterhead:not(.official-letterhead-dynamic):not(.official-letterhead-banner-wrap):not(.official-letterhead-preview) .official-letterhead-line3 {
+    font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    line-height: 1.35 !important;
+    color: #334155 !important;
+    margin-top: 2px !important;
+  }
+  .official-letterhead:not(.official-letterhead-dynamic):not(.official-letterhead-banner-wrap):not(.official-letterhead-preview) .official-letterhead-line4 {
+    font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif !important;
+    font-size: 10.5px !important;
+    font-weight: 500 !important;
+    line-height: 1.35 !important;
+    color: #475569 !important;
+    margin-top: 2px !important;
+  }
+
+  /* ----- Repeating signature footer (every A4 page) -----
+     ONE single fixed bottom footer: position: fixed; bottom: 0;
+     left: 0; right: 0; height: 24mm; background: white. The @page
+     bottom margin (30mm) reserves the band, so the footer sits in the
+     reserved margin area of EVERY page — never at the top, never
+     overlapping content. */
   .print-signature-footer {
     display: block !important;
     position: fixed !important;
     left: 0 !important;
     right: 0 !important;
-    bottom: -22mm !important;
+    bottom: 0 !important;
+    height: 24mm !important;
     z-index: 20 !important;
     background: #fff !important;
     border-top: 1.5px solid #000 !important;
     padding-top: 6px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }
@@ -262,16 +394,28 @@
   .print-signature-footer .completion-office-block {
     margin-top: 8px !important;
   }
+  /* Keep the unified footer compact inside its fixed 24mm band so the
+     signature line + Name & Designation (once) never clip. */
+  .print-signature-footer .sig-line {
+    height: 22px !important;
+    margin-bottom: 4px !important;
+  }
+  .print-signature-footer .completion-sig-line {
+    height: 22px !important;
+    margin-bottom: 4px !important;
+  }
 
   /* Reserve footer space so table rows are never overlapped.
-     The @page bottom margin (30mm) already reserves the band; this
-     padding guarantees the last in-flow block clears the fixed footer
-     on the final page as well. */
+     The @page bottom margin (30mm) already reserves the band on every
+     page; this padding guarantees the last in-flow block clears the
+     fixed footer on the final page as well. The bundle root is
+     deliberately EXCLUDED here — its final section already ends inside
+     the reserved margin band, and extra bottom padding on the root
+     would spill an empty signature-only trailing page. */
   .print-area,
   .suite-panel,
   .report-section,
-  #printable-estimate-report,
-  #full-estimate-bundle-print {
+  #printable-estimate-report {
     padding-bottom: 26mm !important;
   }
   /* The bundle's final in-flow signature block must not create an

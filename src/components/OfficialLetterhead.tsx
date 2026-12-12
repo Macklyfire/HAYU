@@ -21,12 +21,13 @@ type Props = {
  *  1. Custom banner image (`master_settings.letterhead.bannerImage`) —
  *     rendered cleanly at full width at the top of the page.
  *  2. Structured 3-column dynamic letterhead populated from
- *     `master_settings.municipality`:
- *       Left   — Nepal Government Emblem (coat_of_arms)
- *       Center — bilingual municipality name + executive office title +
- *                location (official crimson #b91c1c / text-red-700)
- *       Right  — municipality logo + province subtitle
- *     with a crisp red bottom rule (border-b-2 border-red-700).
+ *     `master_settings.municipality` (crisp grid `75px 1fr 75px`,
+ *     `align-items: center`, `border-bottom: 2px solid #b91c1c`):
+ *       Left   — Nepal Government Emblem (coat_of_arms, max-height 62px)
+ *       Center — 5 centered crimson lines: Nepali municipality name,
+ *                English municipality name, Nepali executive office,
+ *                English executive office, bilingual address
+ *       Right  — municipality logo (max-height 60px) + province caption
  *  3. Legacy editable lines (line1–line4) when no municipality profile is
  *     supplied (backwards compatibility for older callers).
  *
@@ -53,6 +54,31 @@ const municipalityFromBody = (): MunicipalityProfile | null => {
   }
 };
 
+/**
+ * Line 5 (address) — ONE bilingual line, e.g.
+ * `ग्वाल्टार, सिन्धुली (Gwaltar, Sindhuli)`.
+ * `locationNp`/`locationEn` are built from the same profile fields, so
+ * parts that already appear in the Nepali half (e.g. a Latin-script
+ * address "Gwaltar, Sindhuli" stored in `address`) are de-duplicated
+ * instead of printing twice. When the Nepali half already contains the
+ * English half (or there is no Nepali half), a single clean line prints.
+ */
+const bilingualAddressLine = (locationNp: string, locationEn: string): string => {
+  const np = (locationNp || "").trim();
+  const en = (locationEn || "").trim();
+  if (!np) return en;
+  if (!en || en === np) return np;
+  if (np.toLowerCase().includes(en.toLowerCase())) return np;
+  /* Drop English parts already present verbatim in the Nepali half
+     (e.g. address "Gwaltar, Sindhuli" + district "Sindhuli"). */
+  const enParts = en
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s) => s && !np.toLowerCase().includes(s.toLowerCase()));
+  if (!enParts.length) return np;
+  return `${np} (${enParts.join(", ")})`;
+};
+
 export default function OfficialLetterhead({ letterhead, municipality, variant = "print" }: Props) {
   if (!isLetterheadActive(letterhead)) return null;
   const lh = normalizeLetterhead(letterhead);
@@ -71,27 +97,30 @@ export default function OfficialLetterhead({ letterhead, municipality, variant =
   /* 2) Dynamic 3-column letterhead from the municipality profile. */
   if (muni) {
     const p = letterheadPartsFromMunicipality(muni, lh);
+    const addressLine = bilingualAddressLine(p.locationNp, p.locationEn);
+    /* Right-column caption: `बागमती प्रदेश, नेपाल / BAGMATI PROVINCE, NEPAL`
+       (single 9px line). Falls back to the province parts when the
+       profile carries no province text. */
+    const provinceCaption = [p.provinceNp.trim(), p.provinceEn.trim()].filter(Boolean).join(" / ");
     return (
       <div className={`${cls} official-letterhead-dynamic`} aria-hidden={variant === "print" ? true : undefined}>
         <div className="official-letterhead-left">
-          {p.coatOfArms ? <img className="official-letterhead-logo" src={p.coatOfArms} alt="" /> : null}
+          {p.coatOfArms ? <img className="official-letterhead-logo official-letterhead-emblem" src={p.coatOfArms} alt="" /> : null}
         </div>
         <div className="official-letterhead-center">
           {p.nameNp.trim() && <div className="official-letterhead-line1">{p.nameNp}</div>}
           {p.nameEn.trim() && <div className="official-letterhead-line1-en">{p.nameEn}</div>}
           {p.officeNp.trim() && <div className="official-letterhead-line2">{p.officeNp}</div>}
           {p.officeEn.trim() && <div className="official-letterhead-line2-en">{p.officeEn}</div>}
-          {p.locationNp.trim() && <div className="official-letterhead-line3">{p.locationNp}</div>}
-          {p.locationEn.trim() && <div className="official-letterhead-line3-en">{p.locationEn}</div>}
+          {addressLine && <div className="official-letterhead-line3">{addressLine}</div>}
           {p.contactLine.trim() && <div className="official-letterhead-line4">{p.contactLine}</div>}
           {lh.line4.trim() && lh.line4.trim() !== p.contactLine && (
             <div className="official-letterhead-line4">{lh.line4}</div>
           )}
         </div>
         <div className="official-letterhead-right">
-          {p.logo ? <img className="official-letterhead-logo" src={p.logo} alt="" /> : null}
-          {p.provinceNp.trim() && <div className="official-letterhead-province">{p.provinceNp}</div>}
-          {p.provinceEn.trim() && <div className="official-letterhead-province-en">{p.provinceEn}</div>}
+          {p.logo ? <img className="official-letterhead-logo official-letterhead-muni-logo" src={p.logo} alt="" /> : null}
+          {provinceCaption && <div className="official-letterhead-province-caption">{provinceCaption}</div>}
         </div>
       </div>
     );
@@ -101,7 +130,7 @@ export default function OfficialLetterhead({ letterhead, municipality, variant =
   return (
     <div className={cls} aria-hidden={variant === "print" ? true : undefined}>
       <div className="official-letterhead-left">
-        {lh.leftLogo ? <img className="official-letterhead-logo" src={lh.leftLogo} alt="" /> : null}
+        {lh.leftLogo ? <img className="official-letterhead-logo official-letterhead-emblem" src={lh.leftLogo} alt="" /> : null}
       </div>
       <div className="official-letterhead-center">
         {lh.line1.trim() && <div className="official-letterhead-line1">{lh.line1}</div>}
@@ -110,7 +139,7 @@ export default function OfficialLetterhead({ letterhead, municipality, variant =
         {lh.line4.trim() && <div className="official-letterhead-line4">{lh.line4}</div>}
       </div>
       <div className="official-letterhead-right">
-        {lh.rightLogo ? <img className="official-letterhead-logo" src={lh.rightLogo} alt="" /> : null}
+        {lh.rightLogo ? <img className="official-letterhead-logo official-letterhead-muni-logo" src={lh.rightLogo} alt="" /> : null}
       </div>
     </div>
   );

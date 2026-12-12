@@ -1132,15 +1132,21 @@ export function PrintMeasurementSheet({
       : "contract");
   const isUC = mode === "user_committee";
   const safeItems = (Array.isArray(items) ? items : []).filter((i) => !!i && typeof i === "object");
+  /* EVERY norm item prints — not just items[0]. An item is included when
+     it carries measurement rows (positive quantities, deductions and
+     Rebar BBS rows alike) OR a road cross-section. Items with neither
+     still print a single "no measurements" row so the section is a
+     complete record of the whole BOQ (workspace_state.rows). */
   const withRows = safeItems.filter(
     (i) => (Array.isArray(i.measurements) ? i.measurements.length > 0 : false) || hasCrossSection(i.crossSection),
   );
-  if (!withRows.length) return null;
+  const printItems = withRows.length ? safeItems : [];
+  if (!printItems.length) return null;
   /* Group by sheet (Building → Road), preserving first-seen order within
      each group so every measurement section prints exactly once. */
   const grouped: Array<{ sheet: 1 | 2; label: string; items: EstimateItem[] }> = [
-    { sheet: 1, label: pickPrintLabel(mode, "भवन कार्यहरू", "Building Works"), items: withRows.filter((i) => i.sheet === 1) },
-    { sheet: 2, label: pickPrintLabel(mode, "सडक तथा संरक्षण कार्यहरू", "Road & Protection Works"), items: withRows.filter((i) => i.sheet !== 1) },
+    { sheet: 1, label: pickPrintLabel(mode, "भवन कार्यहरू", "Building Works"), items: printItems.filter((i) => i.sheet === 1) },
+    { sheet: 2, label: pickPrintLabel(mode, "सडक तथा संरक्षण कार्यहरू", "Road & Protection Works"), items: printItems.filter((i) => i.sheet !== 1) },
   ].filter((g) => g.items.length > 0);
   let runningNo = 0;
   return (
@@ -1221,6 +1227,14 @@ export function PrintMeasurementSheet({
                 </tr>
               </thead>
               <tbody>
+                {(Array.isArray(item.measurements) ? item.measurements : []).length === 0 && (
+                  <tr>
+                    <td colSpan={6}>
+                      {pickPrintLabel(mode, "नापी पङ्क्तिहरू छैनन् — परिमाण BOQ मा म्यानुअल रूपमा प्रविष्ट गरिएको छ।", "No measurement rows — quantity entered manually in the BOQ.")}
+                    </td>
+                    <td className="num strong">{fmt(item.quantity)} {item.unit}</td>
+                  </tr>
+                )}
                 {(Array.isArray(item.measurements) ? item.measurements : []).map((r) => (
                   <tr key={r.id} className={r.deduction ? "measure-row-deduction" : undefined}>
                     <td>

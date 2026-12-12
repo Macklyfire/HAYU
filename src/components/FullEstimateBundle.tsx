@@ -8,14 +8,12 @@ import {
 } from "@/lib/estimate";
 import { formatMoney, formatNum, type Precision } from "@/lib/format";
 import { formatDisplayProjectCode } from "@/lib/projects";
-import { normalizeLetterhead, type LetterheadSettings } from "@/lib/letterhead";
-import {
-  letterheadLinesFromMunicipality,
-  type MunicipalityProfile,
-} from "@/lib/municipality";
+import { type LetterheadSettings } from "@/lib/letterhead";
+import { type MunicipalityProfile } from "@/lib/municipality";
 import { specForItemDesc } from "@/lib/specs";
 import { normSpecCitation, stripNormSpecBracket } from "@/data/norms";
-import { EstimateSignatureBlock, PrintSignatureFooter } from "@/components/SignatureBlocks";
+import { PrintSignatureFooter } from "@/components/SignatureBlocks";
+import OfficialLetterhead from "@/components/OfficialLetterhead";
 import PrintHeaderModeToggle, { type PrintHeaderMode } from "@/components/PrintHeaderModeToggle";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import "./FullEstimateBundle.css";
@@ -283,40 +281,34 @@ export function BundleSectionSelector({
 function BundleCoverPage(props: BundleProps) {
   const isUC = props.executionMode === "user_committee";
   const m = props.municipality;
-  const lh = normalizeLetterhead(props.letterhead);
-  const lines = letterheadLinesFromMunicipality(m);
   const money = (n: number) => formatMoney(n, props.precision);
   const pct = (n: number) => `${formatNum(n, 2)}%`;
   /* Strict mode purity: UC cover is pure Nepali, Contract cover pure English. */
   const modeLabel = isUC ? "उपभोक्ता समिति" : "Contract / Tender";
-  const vatOverheadLabel = isUC
+  /* Financial Summary breakdown — mirrors the AoC exactly:
+     Grand = Direct + T&P + Overhead + Contingency + PS + VAT.
+     Contract mode shows the combined `Overhead (15%) & Contingency`
+     line (overhead + contingency); UC mode has 0% overhead, so the
+     contingency (when present) is shown on its own line instead. */
+  const overheadContingencyAmount = props.overhead + props.contingency;
+  const vatLabel = isUC
     ? `भ्याट (१३% — भ्याट लाग्ने सामग्रीमा मात्र)`
-    : `Value Added Tax (VAT — 13%, Full Contract)`;
-  const vatOverheadAmount = props.overhead + props.vat;
+    : `Value Added Tax (VAT — 13%)`;
   const soc = props.summaryOfCost;
   const grantAmt = soc ? soc.netGrant : 0;
   const grantPct = soc ? soc.netGrantPct : 0;
   const publicAmt = soc ? soc.publicParticipation : 0;
   const publicPct = soc ? soc.publicParticipationPct : 0;
-  /* Office line derived robustly from the profile type (no fragile split). */
-  const officeLine = isUC
-    ? lines.line2.split(" / ")[0] || lines.line2
-    : lines.line2.split(" / ")[1] || lines.line2;
-  const addressLine = isUC
-    ? [m.address, m.district, m.province, "नेपाल"].filter(Boolean).join(", ")
-    : [m.address, m.district ? `${m.district} District` : "", m.province, "Nepal"].filter(Boolean).join(", ");
-
   const cleanProjectName = cleanPrintProjectName(props.projectName);
   return (
     <section className="bundle-section bundle-cover" aria-label={isUC ? "आवरण पृष्ठ" : "Official Cover Page"}>
-      <div className="bundle-cover-emblem">
-        {lh.leftLogo ? <img src={lh.leftLogo} alt="" /> : null}
-        {lh.rightLogo ? <img src={lh.rightLogo} alt="" /> : null}
-      </div>
+      {/* Official 3-column municipal letterhead (with_letterhead mode):
+          the SAME crisp grid as every other bundle page — emblem left,
+          5 centered crimson lines, logo + province caption right.
+          In blank_pad mode PrintSignatureFooter.css hides it and the
+          38mm spacer at the bundle top takes its place. */}
+      <OfficialLetterhead letterhead={props.letterhead} municipality={m} />
       <div className="bundle-cover-gov">{isUC ? "नेपाल सरकार" : "Government of Nepal"}</div>
-      <div className="bundle-cover-muni">{isUC ? m.nameNp : m.nameEn}</div>
-      <div className="bundle-cover-office">{officeLine}</div>
-      <div className="bundle-cover-address">{addressLine}</div>
       <div className="bundle-cover-rule" />
       <h1 className="bundle-cover-title">
         {isUC ? "विस्तृत लागत अनुमान तथा प्राविधिक प्रतिवेदन" : "Detailed Project Estimate & Technical Report"}
@@ -356,12 +348,24 @@ function BundleCoverPage(props: BundleProps) {
           <span className="bundle-cover-value">{isUC ? "रु." : "NRs."} {money(props.allocatedBudget)}</span>
         </div>
         <div className="bundle-cover-row">
-          <span className="bundle-cover-label">{isUC ? "प्रत्यक्ष लागत अनुमान" : "Direct Estimate Cost"}</span>
+          <span className="bundle-cover-label">{isUC ? "प्रत्यक्ष लागत अनुमान" : "Direct Civil Cost"}</span>
           <span className="bundle-cover-value">{isUC ? "रु." : "NRs."} {money(props.directCost)}</span>
         </div>
+        {!isUC && (
+          <div className="bundle-cover-row">
+            <span className="bundle-cover-label">Overhead (15%) &amp; Contingency</span>
+            <span className="bundle-cover-value">NRs. {money(overheadContingencyAmount)}</span>
+          </div>
+        )}
+        {isUC && props.contingency > 0 && (
+          <div className="bundle-cover-row">
+            <span className="bundle-cover-label">आकस्मिक खर्च</span>
+            <span className="bundle-cover-value">रु. {money(props.contingency)}</span>
+          </div>
+        )}
         <div className="bundle-cover-row">
-          <span className="bundle-cover-label">{vatOverheadLabel}</span>
-          <span className="bundle-cover-value">{isUC ? "रु." : "NRs."} {money(vatOverheadAmount)}</span>
+          <span className="bundle-cover-label">{vatLabel}</span>
+          <span className="bundle-cover-value">{isUC ? "रु." : "NRs."} {money(props.vat)}</span>
         </div>
         <div className="bundle-cover-row bundle-cover-total">
           <span className="bundle-cover-label">{isUC ? "कुल लागत अनुमान" : "Total Estimated Cost"}</span>
@@ -625,8 +629,8 @@ export default function FullEstimateBundle(props: BundleProps) {
           <small>{cleanProjectName}</small>
         </div>
         {/* bundle-embedded: print CSS suppresses the embedded components'
-            own letterheads + signature blocks (the bundle supplies one
-            cover header and one final signature block). */}
+            own letterheads + signature blocks (the bundle supplies the
+            cover letterhead and the fixed per-page signature footer). */}
         <div className="bundle-embedded">{node}</div>
       </section>
     ) : null;
@@ -638,7 +642,10 @@ export default function FullEstimateBundle(props: BundleProps) {
           the first bundle page starts cleanly below it. Screen-hidden;
           in with_letterhead mode it collapses to nothing. */}
       <div className="print-blank-pad-spacer" aria-hidden="true" />
-      {/* One bundle-level repeating signature footer (every A4 page).
+      {/* ONE unified repeating signature footer (every A4 page):
+          PREPARED BY : + line + Name & Designation once | CHECKED BY : +
+          line + Name & Designation once | APPROVED BY : + line + Name &
+          Designation once — fixed at the bottom of every page.
           Embedded sections' own footers are suppressed by bundle CSS. */}
       {props.staffDirectory && (
         <PrintSignatureFooter
@@ -677,20 +684,10 @@ export default function FullEstimateBundle(props: BundleProps) {
         )}
       {has("specs") && <BundleSpecsSection {...props} />}
 
-      {/* Standard Estimate/AoC signature block — attached to the last
-          section (break-inside: avoid) so it never floats alone on an
-          empty final page. */}
-      {props.staffDirectory && (
-        <div className="bundle-signatures">
-          <EstimateSignatureBlock
-            directory={props.staffDirectory}
-            workflow={props.workflow}
-            signatures={props.signatures}
-            variant="bundle"
-            executionMode={props.executionMode}
-          />
-        </div>
-      )}
+      {/* NO trailing in-flow signature block: the complete unified
+          signature block lives ONLY in the fixed bottom footer above
+          (PrintSignatureFooter, repeated on every page). A trailing
+          block here would spill onto an empty signature-only Page 18. */}
     </div>
   );
 }

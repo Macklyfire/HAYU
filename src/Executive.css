@@ -360,7 +360,9 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
 /* ===== Always-mounted print report (screen: hidden unless Cost Report tab active) ===== */
 .report-screen-hidden{display:none}
 @media print{
- @page{size:A4 portrait;margin:12mm}
+ /* 30mm bottom margin reserves the fixed signature-footer band on
+    every page (PrintSignatureFooter.css owns the footer itself). */
+ @page{size:A4 portrait;margin:12mm 12mm 30mm 12mm}
  /* The always-mounted estimate report prints ONLY for the Estimate/AOC tabs.
     For every other module (IPC, Completion, Contract BOQ, Dashboard, BOQ,
     Resources) it stays hidden so its signature block can never leak into
