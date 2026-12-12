@@ -56,14 +56,18 @@ export type SignatureColumnLabel = {
 };
 
 /**
- * Document-specific signature columns:
+ * Document-specific signature columns. Top labels are CLEAN — no
+ * parenthetical role suffixes (the role/designation is shown once,
+ * underneath the signature line, via `designationHint` / the person's
+ * own designation):
  *  - estimate (Estimate / AoC / BoQ / Measurement / Rate Analysis /
- *    Technical Specification): Prepared (Sub-Engineer) · Checked
- *    (Engineer) · Approved (CAO)
+ *    Technical Specification): Prepared by · Checked by · Approved by
  *  - ipc (Running Bill / Payment Certificate): Contractor (blank) ·
- *    Checked (Sub-Engineer) · Reviewed (Engineer) · Approved (CAO)
- *  - completion (Work Completion Certificate): Checked (Sub-Engineer) ·
- *    Reviewed (Engineer) · Approved (CAO) + Office Stamp (NO contractor).
+ *    Checked by · Reviewed by · Approved by
+ *  - completion (Work Completion Certificate): Checked by ·
+ *    Reviewed by · Approved by + Office Stamp (NO contractor).
+ * UC mode (pure Nepali): तयार गर्ने · जाँच गर्ने · पुनरावलोकन गर्ने ·
+ * स्वीकृत गर्ने.
  */
 export const signatureColumnsFor = (
   kind: SignatureKind,
@@ -74,41 +78,41 @@ export const signatureColumnsFor = (
     return uc
       ? [
           { key: "contractor", label: "निर्माण व्यवसायीको सही", designationHint: "निर्माण व्यवसायीको सही र छाप" },
-          { key: "checked", label: "जाँच गर्ने (सब-इन्जिनियर)", designationHint: "सब-इन्जिनियर" },
-          { key: "reviewed", label: "पुनरावलोकन गर्ने (इन्जिनियर)", designationHint: "इन्जिनियर" },
-          { key: "approved", label: "स्वीकृत गर्ने (प्रमुख प्रशासकीय अधिकृत)", designationHint: "प्रमुख प्रशासकीय अधिकृत" },
+          { key: "checked", label: "जाँच गर्ने", designationHint: "सब-इन्जिनियर" },
+          { key: "reviewed", label: "पुनरावलोकन गर्ने", designationHint: "इन्जिनियर" },
+          { key: "approved", label: "स्वीकृत गर्ने", designationHint: "प्रमुख प्रशासकीय अधिकृत" },
         ]
       : [
           { key: "contractor", label: "Contractor Signature", designationHint: "Contractor Signature & Stamp" },
-          { key: "checked", label: "Checked by (Sub-Engineer)", designationHint: "Sub-Engineer" },
-          { key: "reviewed", label: "Reviewed by (Engineer)", designationHint: "Engineer" },
-          { key: "approved", label: "Approved by (CAO)", designationHint: "Chief Administrative Officer" },
+          { key: "checked", label: "Checked by", designationHint: "Sub-Engineer" },
+          { key: "reviewed", label: "Reviewed by", designationHint: "Engineer" },
+          { key: "approved", label: "Approved by", designationHint: "Chief Administrative Officer" },
         ];
   }
   if (kind === "completion") {
     return uc
       ? [
-          { key: "checked", label: "जाँच गर्ने (सब-इन्जिनियर)", designationHint: "सब-इन्जिनियर" },
-          { key: "reviewed", label: "पुनरावलोकन गर्ने (इन्जिनियर)", designationHint: "इन्जिनियर" },
-          { key: "approved", label: "स्वीकृत गर्ने (प्रमुख प्रशासकीय अधिकृत)", designationHint: "प्रमुख प्रशासकीय अधिकृत" },
+          { key: "checked", label: "जाँच गर्ने", designationHint: "सब-इन्जिनियर" },
+          { key: "reviewed", label: "पुनरावलोकन गर्ने", designationHint: "इन्जिनियर" },
+          { key: "approved", label: "स्वीकृत गर्ने", designationHint: "प्रमुख प्रशासकीय अधिकृत" },
         ]
       : [
-          { key: "checked", label: "Checked by (Sub-Engineer)", designationHint: "Sub-Engineer" },
-          { key: "reviewed", label: "Reviewed by (Engineer)", designationHint: "Engineer" },
-          { key: "approved", label: "Approved by (CAO)", designationHint: "Chief Administrative Officer" },
+          { key: "checked", label: "Checked by", designationHint: "Sub-Engineer" },
+          { key: "reviewed", label: "Reviewed by", designationHint: "Engineer" },
+          { key: "approved", label: "Approved by", designationHint: "Chief Administrative Officer" },
         ];
   }
   /* estimate */
   return uc
     ? [
-        { key: "prepared", label: "तयार गर्ने (सब-इन्जिनियर)", designationHint: "सब-इन्जिनियर" },
-        { key: "checked", label: "जाँच गर्ने (इन्जिनियर)", designationHint: "इन्जिनियर" },
-        { key: "approved", label: "स्वीकृत गर्ने (प्रमुख प्रशासकीय अधिकृत)", designationHint: "प्रमुख प्रशासकीय अधिकृत" },
+        { key: "prepared", label: "तयार गर्ने", designationHint: "सब-इन्जिनियर" },
+        { key: "checked", label: "जाँच गर्ने", designationHint: "इन्जिनियर" },
+        { key: "approved", label: "स्वीकृत गर्ने", designationHint: "प्रमुख प्रशासकीय अधिकृत" },
       ]
     : [
-        { key: "prepared", label: "Prepared by (Sub-Engineer)", designationHint: "Sub-Engineer" },
-        { key: "checked", label: "Checked by (Engineer)", designationHint: "Engineer" },
-        { key: "approved", label: "Approved by (CAO)", designationHint: "Chief Administrative Officer" },
+        { key: "prepared", label: "Prepared by", designationHint: "Sub-Engineer" },
+        { key: "checked", label: "Checked by", designationHint: "Engineer" },
+        { key: "approved", label: "Approved by", designationHint: "Chief Administrative Officer" },
       ];
 };
 

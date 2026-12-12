@@ -190,7 +190,7 @@ export default function CostEstimatePanel({
               <FileSpreadsheet size={14} />
             </span>
             <div>
-              <h3>{L("आइटम अनुसार लागत अनुमान", "Itemized Cost Estimate")}</h3>
+              <h3>{PL("आइटम अनुसार लागत अनुमान", "Itemized Cost Estimate")}</h3>
             </div>
           </div>
           <span className="row-count print:hidden">{safeItems.length} items</span>

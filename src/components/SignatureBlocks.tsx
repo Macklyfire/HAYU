@@ -24,7 +24,7 @@ type Props = {
   officeAddress?: string;
   /** Approval date shown in the Completion office block (CAO approval date). */
   approvalDate?: string;
-  /** Optional override for the first column label (e.g. "Checked by (Sub-Engineer)"). */
+  /** Optional override for the first column label (e.g. "Checked by"). */
   firstLabel?: string;
   /**
    * Execution mode — drives STRICT print language:
@@ -71,10 +71,9 @@ const resolveMode = (mode?: ExecutionMode): ExecutionMode => {
 /**
  * De-duplicate a designation against its column label so each signature
  * column shows the person's Name and Designation ONCE cleanly (no
- * duplicate role titles, e.g. label "Prepared by (Sub-Engineer)" +
- * designation "Sub-Engineer (5th Level)" is kept as-is because the level
- * adds information; an exact repeat of the label's parenthetical is
- * dropped).
+ * duplicate role titles, e.g. designation "Sub-Engineer (5th Level)" is
+ * kept as-is because the level adds information; an exact repeat of a
+ * legacy parenthetical role suffix in the label is dropped).
  */
 const cleanDesignation = (designation: string, label: string): string => {
   const d = (designation || "").trim();
