@@ -1147,6 +1147,82 @@ html[data-ec-theme="light"] .step-tab.active em{color:#FFFFFF!important}
 .master-rates .table-wrap::-webkit-scrollbar-thumb{background:var(--ec-border-strong)!important;border-color:var(--ec-panel)!important}
 .master-rates .table-wrap::-webkit-scrollbar-thumb:hover{background:var(--ec-emerald)!important}
 
+/* ---------- Screen typography floor: 12px minimum (audit) ----------
+   Every legacy screen class below was sized 8–11.5px in App.css /
+   Executive.css / Bilingual.css / Estimate.css / Suite.css /
+   Portfolio.css / GovWorkflow.css / Workspace.css. This block raises
+   them to the 12px enterprise minimum on SCREEN ONLY. @media print
+   rules (A4 layout, letterhead, signature blocks) are untouched.
+   Selectors already floored at 12px/14px above (brand, metric cards,
+   table headers/body, tabs, inputs) are intentionally excluded. */
+@media screen{
+  .save-status,.btn,.hero-kicker,.section-eyebrow,.project-tag,
+  .field>span,.labour-input>span,.labour-title b,.labour-title small,.labour-note,
+  .tab em,.resource-heading,.resource-chip,.resource-chip b,.empty-state span,
+  .sheet-footer,.text-action,.report-project small,.report-project b,.report-title p,
+  .row-count,.category,.bag-note,.cement-note,.cost-lines>div,.cost-lines b,
+  .fee-line small,.grand-bottom span,.rate-summary span,.rate-group-head p,
+  .rate-group-head>span,.rate-row,.rate-row>div,.material-rate>div,
+  .rate-row input,.material-rate input,.material-rate,.material-rate small,
+  .custom-heading p,.custom-row>div,.custom-row small,.custom-row select,
+  .custom-row input,.app-footer,.modal-head p,.paste-example,.form-hint,
+  .toast-notice,.upload-file-info,.upload-file-info select,.conversion-warning,
+  .upload-footer,
+  .amount-words,.amount-words span,.amount-words b,.category-filter button,
+  .rate-pill,.rate-cat-badge,.rate-custom-badge,.rate-key,.rate-inline-wrap b,
+  .vat-toggle-badge,.vat-tag,.vat-mode-title,.precision-option small,
+  .letterhead-toggle small,.letterhead-preview-label,.admin-pill,
+  .user-self-badge,.user-status-badge,.login-hero p,
+  .login-field>span,.login-footnote,.login-role-hint,.forgot-password-link,
+  .gov-rate-override-badge,.no-rate-mapped,.locked-banner,
+  .language-toggle,
+  .estimate-add-title,.norm-combo-ref,.norm-combo-cat,.norm-combo-unit,
+  .norm-combo-sheet-btn,.norm-combo-hint,.estimate-sn,.estimate-unit,
+  .estimate-rate-badge,.estimate-amount-badge,.estimate-rate-link,
+  .linked-badge,.rebar-toggle,.rebar-fields label,.rebar-tonne,
+  .print-measure-head span,.aoc-grand span,.aoc-words>div,.aoc-words span,
+  .aoc-words b,.qty-linked-badge,.xl-hints,.xl-hints code,.xl-grid thead th,
+  .xl-sn-cell,.cs-mode-label,.cs-gen-title,.cs-generator label,
+  .cs-link-selector label,.cs-hint,
+  .aoc-breakdown-badge,.smart-spec-regen,.ipc-chip>button:first-child small,
+  .ipc-over-badge,.ipc-pull-count,.ipc-row-pull,.ipc-sync-badge,
+  .ipc-deduction-btn,.dash-kpi-sub,.thekka-words span,.thekka-note,.var-badge,
+  .exec-card span,.exec-card small,.official-letterhead-line4,
+  .contractboq-fallback,.contractboq-summary span,.exec-mode-header-title small,
+  .exec-mode-select,.exec-mode-badge,.dash-project-current,
+  .new-project-mode-btn small,.role-pill,.role-pill-text b,.role-pill-text small,
+  .role-pill-badge,.cloud-status,.cloud-profile-who b,.cloud-profile-who small,
+  .cloud-profile-row select,.cloud-profile-row input,.workflow-step,
+  .workflow-step-dot,.workflow-trail-label,.workflow-trail-who small,
+  .workflow-role-badge,.workflow-remarks-field span,.workflow-history-who,
+  .workflow-history-remarks,.workflow-history-date,.workflow-stamp small,
+  .wf-badge,.staff-row-role small,.cloud-staff-id small,
+  .official-ipc-header-title span,.official-ipc-table,.official-summary-head span,
+  .ipc-receipt-sub,.variation-order-table,.completion-report-table,
+  .completion-report-stat span,.dlp-end-field span,.dlp-end-field small,
+  .dlp-check-item span,.dlp-inspection-label,.dlp-status-badge,
+  .dlp-retention-box span,.dlp-readiness-label,.cloud-sync-now,
+  .cloud-pending-badge,
+  .pf-card span,.pf-card small,.pf-filter span,.pf-fy,.pf-over-badge,
+  .pf-progress-sub,.pf-status,.gov-eyebrow,
+  .gov-ribbon-code-pending,.gov-tab-active-badge,.gov-step-num,.gov-tab-count,
+  .media-size-badge,.gov-photo-uploading small,.media-uploading,
+  .gov-rate-summary-name-ne,.spec-btn,.spec-drawer-eyebrow,.spec-chip,
+  .exec-lang-lock,.gov-rate-nrm,.gov-rate-dor,
+  .gov-rate-official .gov-rate-group-head td,.gov-rate-workname,
+  .contractboq-spec-table th,.contractboq-spec-table .spec-qc-list,
+  .project-ribbon-title small,.project-ribbon-stat small,.step-tab em,
+  .field-hint,.detail-photo-empty small,.summary-of-cost th,
+  .signature-row,.sig-date,.completion-sig-label,.completion-sig-desig,
+  .completion-sig-date,.completion-office-stamp small,.header-auth .btn
+  {font-size:12px!important}
+  /* Norms drawer footer buttons keep the larger 14px they already use */
+  .norm-drawer-foot .btn{font-size:14px!important}
+}
+/* Intentional icon-only mobile buttons keep their hidden labels */
+@media screen and (max-width:760px){.header-auth .header-logout-btn{font-size:0!important}}
+@media screen and (max-width:560px){.top-actions .btn{font-size:0!important}}
+
 /* ---------- Print: paper-white, signatures exactly as before ---------- */
 @media print{
   :root{--ink:#203431;--muted:#73817c;--line:#e2e9e5;--paper:#fffefa;--canvas:#f5f7f3;--teal:#176b63;--teal-dark:#104f49;--teal-pale:#eaf4f1;--amber:#b37a31;--red:#a9443d}
@@ -1185,4 +1261,12 @@ html[data-ec-theme="light"] .step-tab.active em{color:#FFFFFF!important}
   .pl-table-wrap .pl-action-cell{position:static!important;box-shadow:none!important}
   .pl-table-wrap thead th:last-child{position:static!important}
   .pl-proj-name{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+  /* Print sizes preserved exactly (screen floor above is screen-only):
+     signature blocks keep their original print typography. */
+  .signature-row{font-size:9px!important}
+  .sig-date{font-size:11px!important}
+  .completion-sig-label{font-size:11px!important}
+  .completion-sig-desig{font-size:11px!important}
+  .completion-sig-date{font-size:10px!important}
+  .completion-office-stamp small{font-size:10px!important}
 }

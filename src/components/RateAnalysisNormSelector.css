@@ -29,3 +29,8 @@
 .rns-eq-alt{display:block;color:var(--ec-muted);font-size:9px;margin-top:2px}
 .rns-equipment-note{margin:10px 0 0;color:var(--ec-muted);font-size:9px;line-height:1.5}
 @media(max-width:700px){.rns-modal{padding:15px}.rns-tools{align-items:stretch;flex-direction:column}.rns-search{width:100%}.rns-equipment-head{flex-direction:column}.rns-dor-btn{width:100%;justify-content:center}}
+/* Screen typography floor: 12px minimum (audit) */
+@media screen{
+  .no-rate-mapped,.rns-tab,.rns-name-ne,.rns-summary,.rns-select-btn,.rns-count,
+  .rns-equipment-head p,.rns-eq-alt,.rns-equipment-note{font-size:12px!important}
+}

@@ -70,6 +70,11 @@
   .pn-add-select{width:100%}
   .pn-add-select select{flex:1;max-width:none}
 }
+/* Screen typography floor: 12px minimum (audit) — print rules below untouched */
+@media screen{
+  .pn-line-name small,.pn-line-coeff,.pn-group-count,.pn-card-head small,
+  .pn-badge,.pn-local-badge{font-size:12px!important}
+}
 @media print{
   .pn-panel{display:none!important}
 }

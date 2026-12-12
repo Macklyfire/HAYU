@@ -52,7 +52,7 @@
 .bundle-section-row small {
   display: block;
   margin-top: 1px;
-  font-size: 11px;
+  font-size: 12px;
   color: #73817c;
 }
 .bundle-section-row.is-off {
@@ -62,7 +62,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: #176b63;
   background: none;

@@ -156,6 +156,14 @@
   .coefficient-row label input{width:88px}
   .norm-work{min-width:300px}
 }
+/* Screen typography floor: 12px minimum (audit) — print rules below untouched */
+@media screen{
+  .no-rate-mapped,.norms-sidebar-head p,.norms-sidebar-label,.norms-filters button,
+  .norms-importer-head p,.norms-importer .form-hint,.norms-importer-msg,
+  .norm-nrm-badge,.norm-dor-badge,.norm-summary span,.norms-count,
+  .norms-section-count,.norms-locked-badge,.coefficient-heading span,
+  .coefficient-resource small,.coefficient-row label{font-size:12px!important}
+}
 @media print{
   .norms-manager,.norms-layout,.norms-main,.norms-scroll{display:block!important;overflow:visible!important;height:auto!important;background:#fff!important;color:#000!important}
   .norms-sidebar,.norms-toolbar,.norms-sidebar-scrim{display:none!important}
