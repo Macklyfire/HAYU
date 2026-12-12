@@ -175,6 +175,9 @@ export type WorkbookInput = {
   quotedRates: Record<string, number>;
   /** Engineer-edited BoQ/AoC descriptions keyed by smartSpecItemKey. */
   customDescriptions?: Record<string, string>;
+  /** Item keys manually edited by the engineer (preserved verbatim in
+   *  exports); auto-generated descriptions are re-synthesized fresh. */
+  manualDescriptions?: Record<string, boolean>;
   /** Smart-spec inputs per BOQ row id (WH-question description synthesis). */
   specInputs: Record<string, SmartSpecInput>;
   /** Amount-in-words helpers (English / Nepali). */
@@ -909,11 +912,15 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     const deptRate = srcNorm ? r2(unitCostOf(srcNorm, line.sourceRowIds[0])) : line.rate;
     const smartKey = smartSpecItemKey({ desc: line.desc, unit: line.unit, rate: deptRate });
     const custom = input.customDescriptions?.[smartKey];
-    const fullDesc = custom
+    /* Manual edits are preserved verbatim; auto-generated descriptions are
+       re-synthesized from the current Rate Analysis so exports always carry
+       the latest clean phrasing (mirrors SmartSpecCell.resolveText). */
+    const isManual = !!input.manualDescriptions?.[smartKey];
+    const fullDesc = isManual && custom
       ? custom
       : specInput
         ? generateSmartItemDescription(specInput, input.executionMode)
-        : line.desc;
+        : custom ?? line.desc;
     const qtyCell: string | number | FCell = aocExcelRow ? F(`'AoC'!D${aocExcelRow}`) : num0(line.qty);
     const rateCell: string | number | FCell = aocExcelRow ? F(`'AoC'!E${aocExcelRow}`) : num0(line.rate);
     if (isUC) {

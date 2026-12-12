@@ -329,38 +329,119 @@ const buildGeneralClauses = (
 /* Part 2 — Item-wise particular specifications                        */
 /* ------------------------------------------------------------------ */
 
-const SCOPE_EN: Partial<Record<SpecCategoryId, string>> = {
-  general: "Executing the specified work complete in all respects as per approved drawing and specification, including all incidental works necessary for its completion.",
-  concrete: "Supplying and laying cement concrete of the specified grade and mix, including mixing, placing, compaction, finishing and curing, complete in all respects as per approved drawing.",
-  earthwork: "Excavation / filling in the specified class of soil or rock to the required line, level and slope, including dressing, trimming and disposal as specified.",
-  masonry: "Laying masonry in the specified mortar to the required line, level and plumb, including curing and protection, complete in all respects.",
-  "gabion-drainage": "Supplying and laying gabion / drainage protection works including foundation preparation, filling, lacing and dressing to the required line and level.",
-  "road-base": "Preparing and laying the specified pavement layer to the required thickness, line, level and cross-fall, including compaction and finishing.",
-  rebar: "Supplying, cutting, bending and fixing reinforcement steel as per the bar bending schedule and approved drawing, complete in all respects.",
-  formwork: "Supplying, fabricating, erecting, propping and striking formwork/shuttering for the specified concrete member, complete in all respects.",
-  flooring: "Laying the specified flooring/paving finish to the required line, level and slope, including jointing, grouting and curing where applicable.",
-  "plaster-paint": "Applying the specified plaster/paint system to the required thickness and finish, including surface preparation and curing where applicable.",
-  electrical: "Supplying and installing the specified electrical fittings/wiring, including testing and commissioning, complete in all respects.",
-  sanitary: "Supplying and installing the specified sanitary/water-supply fittings and pipework, including jointing and testing, complete in all respects.",
-  "bio-engineering": "Executing bio-engineering slope protection including planting of grass slips/fascines/sods and watering during establishment, as specified.",
-  maintenance: "Executing road maintenance / periodic repair works including clearance, patching and compaction as specified.",
+/* Detected mix/grade from the norm code + work name (mirrors smartSpec.ts
+   detection) so scope sentences cite the actual specified mix, never a
+   fabricated one. */
+const detectRatioOf = (hay: string): string => {
+  const m = hay.match(/\b(1\s*:\s*\d+(?:\.\d+)?(?:\s*:\s*\d+(?:\.\d+)?)?)\b/);
+  return m ? m[1].replace(/\s+/g, "") : "";
 };
 
-const SCOPE_NE: Partial<Record<SpecCategoryId, string>> = {
-  general: "स्वीकृत ड्रइङ र स्पेसिफिकेसन अनुसार निर्दिष्ट कार्य पूर्ण रूपमा सम्पन्न गर्ने, यसको सम्पन्नताको लागि आवश्यक सबै आनुषंगिक कार्यहरू सहित।",
-  concrete: "निर्दिष्ट ग्रेड र मिक्सको सिमेन्ट कंक्रिट आपूर्ति गरी राख्ने, मिसाउने, राख्ने, कम्प्याक्सन, फिनिसिङ र क्युरिङसहित स्वीकृत ड्रइङ अनुसार पूर्ण रूपमा सम्पन्न गर्ने।",
-  earthwork: "निर्दिष्ट वर्गको माटो वा चट्टानमा आवश्यक लाइन, तह र ढलानसम्म खन्ने/भर्ने, ड्रेसिङ, मिलाउने र फाल्ने कामसहित।",
-  masonry: "निर्दिष्ट मोर्टारमा आवश्यक लाइन, तह र ठाडोपनमा गाह्रो लगाउने, क्युरिङ र संरक्षणसहित पूर्ण रूपमा सम्पन्न गर्ने।",
-  "gabion-drainage": "जग तयार गर्ने, भर्ने, बाँध्ने र आवश्यक लाइन तथा तहमा ड्रेसिङ गर्ने कामसहित ग्याबियन/नाली संरक्षण कार्य आपूर्ति गरी राख्ने।",
-  "road-base": "आवश्यक बाक्लोपन, लाइन, तह र क्रस-फलमा निर्दिष्ट पेभमेन्ट तह तयार गरी राख्ने, कम्प्याक्सन र फिनिसिङसहित।",
-  rebar: "बार बेन्डिङ तालिका र स्वीकृत ड्रइङ अनुसार रिबार स्टील आपूर्ति गरी काट्ने, बङ्ग्याउने र फिक्स गर्ने, पूर्ण रूपमा सम्पन्न गर्ने।",
-  formwork: "निर्दिष्ट कंक्रिट सदस्यको लागि फर्मवर्क/शटरिङ आपूर्ति गरी निर्माण गर्ने, जडान गर्ने, प्रपिङ गर्ने र खोल्ने, पूर्ण रूपमा सम्पन्न गर्ने।",
-  flooring: "आवश्यक लाइन, तह र ढलानमा निर्दिष्ट फ्लोरिङ/पेभिङ फिनिस राख्ने, जोर्नी, ग्राउटिङ र लागू भएमा क्युरिङसहित।",
-  "plaster-paint": "सतह तयार गर्ने र लागू भएमा क्युरिङ गर्ने कामसहित आवश्यक बाक्लोपन र फिनिसमा निर्दिष्ट प्लास्टर/पेन्ट प्रणाली लगाउने।",
-  electrical: "निर्दिष्ट विद्युतीय फिटिङ/वायरिङ आपूर्ति गरी जडान गर्ने, परीक्षण र चालु गर्ने कामसहित पूर्ण रूपमा सम्पन्न गर्ने।",
-  sanitary: "निर्दिष्ट सरसफाइ/पानी आपूर्ति फिटिङ र पाइप कार्य आपूर्ति गरी जडान गर्ने, जोर्नी र परीक्षणसहित।",
-  "bio-engineering": "घाँसका बिरुवा/फासिन/सोड रोप्ने र स्थापना अवधिमा पानी हाल्ने कामसहित जैविक इन्जिनियरिङ ढलान संरक्षण कार्यान्वयन गर्ने।",
-  maintenance: "सफाइ, प्याचिङ र कम्प्याक्सनसहित निर्दिष्ट सडक मर्मत/आवधिक मर्मत कार्यान्वयन गर्ने।",
+const detectGradeOf = (hay: string): string => {
+  const m = hay.match(/\bm\s*(10|15|20|25|30)\b/);
+  return m ? `M${m[1]}` : "";
+};
+
+/**
+ * Clean FIDIC/PPMO scope sentences — each starts directly with the standard
+ * action phrase and injects the detected grade/mix/mortar/soil class. The
+ * raw norm title is never prepended (the block title already carries it),
+ * so no "X for X" duplication can occur.
+ */
+const scopeSentenceOf = (
+  category: SpecCategoryId,
+  isUC: boolean,
+  hay: string,
+): string => {
+  const ratio = detectRatioOf(hay);
+  const grade = detectGradeOf(hay);
+  const isPlum = /plum|cyclopean/.test(hay);
+  const isBrick = /\bbrick\b/.test(hay);
+  const isFill = /fill|embankment|borrow/.test(hay);
+  const soil = /hard rock/.test(hay)
+    ? "Hard Rock"
+    : /ordinary rock/.test(hay)
+      ? "Ordinary Rock"
+      : /gbm/.test(hay)
+        ? "GBM Soil"
+        : "Ordinary Soil";
+  const soilNe = /hard rock/.test(hay)
+    ? "कडा चट्टान"
+    : /ordinary rock/.test(hay)
+      ? "साधारण चट्टान"
+      : /gbm/.test(hay)
+        ? "GBM माटो"
+        : "साधारण माटो";
+  if (isUC) {
+    switch (category) {
+      case "concrete":
+        return isPlum
+          ? `उपलब्ध गराई राख्ने साइक्लोपियन/प्लम कंक्रिट${ratio ? ` मिक्स ${ratio}` : ""}${grade ? ` (${grade} ग्रेड)` : ""}सहित, सफा, कडा, धोइएको प्लम/बोल्डर सम्पूर्ण पिण्डमा समान रूपमा राख्ने, ढुवानी, राख्ने, कम्प्याक्सन, फिनिसिङ, संरक्षण र कम्तीमा ७ दिन क्युरिङसहित स्वीकृत ड्रइङ अनुसार पूर्ण रूपमा सम्पन्न गर्ने।`
+          : `उपलब्ध गराई स्थानमा राख्ने सिमेन्ट कंक्रिट${ratio ? ` मिक्स ${ratio}` : ""}${grade ? ` (${grade} ग्रेड)` : ""}, स्वीकृत OPC/PPC सिमेन्ट, सफा नदी बालुवा र ग्रेड गरिएको कुचिएको ढुङ्गा गिट्टी प्रयोग गरी, ढुवानी, राख्ने, कम्प्याक्सन, फिनिसिङ, संरक्षण र कम्तीमा ७ दिन क्युरिङसहित स्वीकृत ड्रइङ अनुसार पूर्ण रूपमा सम्पन्न गर्ने।`;
+      case "earthwork":
+        return isFill
+          ? `${soilNe}मा भर्ने माटोको काम, तह-तहमा फैलाउने, पानी हाल्ने, कम्प्याक्सन गर्ने, ढलान मिलाउने र साँचो लाइन तथा तहमा ड्रेसिङ गर्ने, बढी माटो प्रारम्भिक लिडभित्र फाल्ने कामसहित।`
+          : `${soilNe}मा खन्ने माटोको काम आवश्यक गहिराइसम्म, छेउ र पिँध साँचो लाइन र तहमा ड्रेसिङ गर्ने, आवश्यक परेमा शोरिङ/स्ट्रटिङ र पानी निकास गर्ने, र बढी माटो प्रारम्भिक लिडभित्र थुपार्ने/फाल्ने कामसहित।`;
+      case "masonry":
+        return `उपलब्ध गराई राख्ने ${isBrick ? "पहिलो दर्जाको इँटा" : "ढुङ्गा"} गाह्रो सिमेन्ट-बालुवा मोर्टार${ratio ? ` (${ratio})` : ""}मा, मोर्टार तयार गर्ने, भिजाउने, लाइन, तह र ठाडोपनमा राख्ने, जोर्नी खोस्रिने, कम्तीमा ७ दिन क्युरिङ गर्ने र क्षतिबाट जोगाउने कामसहित पूर्ण रूपमा सम्पन्न गर्ने।`;
+      case "gabion-drainage":
+        return "उपलब्ध गराई जम्मा गर्ने, तन्काउने र स्थानमा भर्ने GI तारको ग्याबियन बक्स/म्याट्रेस, निर्दिष्ट जाली आकार र तार गेजसहित कडा, स्वस्थ, टिकाउ बोल्डरले कडा गरी प्याक गर्ने, उचित ब्रेसिङ तार र बाँध्ने, जग तयार गर्ने र आवश्यक लाइन तथा तहमा ड्रेसिङ गर्ने कामसहित।";
+      case "road-base":
+        return "उपलब्ध गराई राख्ने निर्दिष्ट पेभमेन्ट तह, सब-ग्रेड तयार गर्ने, आवश्यक बाक्लोपनमा फैलाउने, पानी हाल्ने, कम्प्याक्सन गर्ने र लाइन, तह तथा क्रस-फलमा फिनिस गर्ने कामसहित।";
+      case "rebar":
+        return "उपलब्ध गराई सोझ्याउने, काट्ने, बङ्ग्याउने, क्र्याङ्क गर्ने, स्थानमा राख्ने र बाँध्ने HYSD/TMT Fe500 स्टील रिबार डण्डीहरू स्वीकृत बार बेन्डिङ तालिका (BBS) अनुसार, बाइन्डिङ तार, कभर ब्लक, ल्याप र चेयरसहित पूर्ण रूपमा सम्पन्न गर्ने।";
+      case "formwork":
+        return "उपलब्ध गराई निर्माण गर्ने, जडान गर्ने र हटाउने सेन्टरिङ, शटरिङ र फाल्सवर्क कंक्रिट संरचनाको लागि, प्रपिङ, ब्रेसिङ, स्टेजिङ, रिलिज एजेन्ट लगाउने र हरियो कंक्रिट नबिगारी खोल्ने कामसहित पूर्ण रूपमा सम्पन्न गर्ने।";
+      case "flooring":
+        return "उपलब्ध गराई राख्ने फ्लोरिङ/पेभिङ फिनिस, आधार तयार गर्ने, आवश्यक लाइन, तह र ढलानमा राख्ने, जोर्नी र ग्राउटिङ गर्ने, सिमेन्टयुक्त भएमा कम्तीमा ७ दिन क्युरिङ गर्ने र क्षतिबाट जोगाउने कामसहित।";
+      case "plaster-paint":
+        return `उपलब्ध गराई लगाउने प्लास्टर/पेन्ट प्रणाली${ratio ? ` ${ratio} मोर्टारमा` : ""}, सतह तयार गर्ने, आवश्यक बाक्लोपन र फिनिसमा लगाउने, कम्तीमा ७ दिन क्युरिङ गर्ने र क्षतिबाट जोगाउने कामसहित।`;
+      case "electrical":
+        return "निर्दिष्ट विद्युतीय फिटिङ/वायरिङ आपूर्ति गरी जडान गर्ने, परीक्षण र चालु गर्ने कामसहित पूर्ण रूपमा सम्पन्न गर्ने।";
+      case "sanitary":
+        return "निर्दिष्ट सरसफाइ/पानी आपूर्ति फिटिङ र पाइप कार्य आपूर्ति गरी जडान गर्ने, जोर्नी र परीक्षणसहित।";
+      case "bio-engineering":
+        return "घाँसका बिरुवा/फासिन/सोड रोप्ने र स्थापना अवधिमा पानी हाल्ने कामसहित जैविक इन्जिनियरिङ ढलान संरक्षण कार्यान्वयन गर्ने।";
+      case "maintenance":
+        return "सफाइ, प्याचिङ र कम्प्याक्सनसहित निर्दिष्ट सडक मर्मत/आवधिक मर्मत कार्यान्वयन गर्ने।";
+      default:
+        return "स्वीकृत ड्रइङ र स्पेसिफिकेसन अनुसार निर्दिष्ट कार्य पूर्ण रूपमा सम्पन्न गर्ने, यसको सम्पन्नताको लागि आवश्यक सबै आनुषंगिक कार्यहरू सहित।";
+    }
+  }
+  switch (category) {
+    case "concrete":
+      return isPlum
+        ? `Providing and laying cyclopean/plum concrete consisting of cement concrete${ratio ? ` of mix ${ratio}` : ""}${grade ? ` (${grade})` : ""} with clean, hard, washed plums/boulders embedded uniformly throughout the mass, including transportation, placing, compaction, finishing to line and level, protection, and curing for at least 7 days, complete in all respects as per approved drawing.`
+        : `Providing and laying in position cement concrete${ratio ? ` of mix ${ratio}` : ""}${grade ? ` (${grade})` : ""} using approved OPC/PPC cement, clean river sand, and graded crushed stone aggregate in various locations and heights, including transportation, placing, compaction, finishing to line and level, protection, and curing for at least 7 days, complete in all respects as per approved drawing.`;
+    case "earthwork":
+      return isFill
+        ? `Earthwork in filling in ${soil} up to required depth, including spreading in layers not exceeding 200mm, watering to optimum moisture content, compaction to not less than 95% of Standard Proctor density, trimming of slopes and dressing to true line and level, and stacking/disposing surplus material within the initial lead as directed by the Engineer.`
+        : `Earthwork in excavation in ${soil} up to required depth, including cutting, dressing sides and bottom to true line and level, shoring/strutting and dewatering where necessary, and stacking/disposing surplus excavated material within the initial lead as directed by the Engineer.`;
+    case "masonry":
+      return `Providing and laying ${isBrick ? "first-class brick" : "stone"} masonry in cement-sand mortar${ratio ? ` (${ratio})` : ""} using approved sound ${isBrick ? "bricks" : "stones"}, including mortar preparation, wetting, laying to line, level and plumb, raking joints, curing for at least 7 days, and protection, complete in all respects.`;
+    case "gabion-drainage":
+      return "Providing, assembling, stretching, and filling in position GI wire gabion boxes/mattresses of specified mesh size and wire gauge with hard, sound, durable boulders (minimum size larger than mesh opening), hand-packed tightly with proper bracing wires and lacing, including foundation preparation and dressing to the required line and level.";
+    case "road-base":
+      return "Providing and laying the specified pavement layer including preparation of sub-grade, spreading to required thickness, watering, compaction to not less than 98% of Standard Proctor density, and finishing to line, level and cross-fall, complete in all respects.";
+    case "rebar":
+      return "Providing, straightening, cutting, bending, cranking, placing in position, and binding HYSD/TMT Fe500 steel reinforcement bars as per approved Bar Bending Schedule (BBS), including binding wire, concrete cover blocks, laps, and chairs, complete in all respects.";
+    case "formwork":
+      return "Providing, fabricating, erecting, and removing centering, shuttering, and falsework for concrete structures including propping, bracing, staging, applying release agent, and striking without damaging green concrete, complete in all respects.";
+    case "flooring":
+      return "Providing and laying the specified flooring/paving finish including preparation of base, laying to required line, level and slope, jointing and grouting, curing for at least 7 days where cementitious, and protection from damage until handover.";
+    case "plaster-paint":
+      return `Providing and applying plaster/paint system${ratio ? ` in ${ratio} cement-sand mortar` : ""} including surface preparation, hacking and wetting of background, plastering to required thickness and true surface, curing for at least 7 days, and protection from damage.`;
+    case "electrical":
+      return "Supplying and installing the specified electrical fittings/wiring, including testing and commissioning, complete in all respects.";
+    case "sanitary":
+      return "Supplying and installing the specified sanitary/water-supply fittings and pipework, including jointing and testing, complete in all respects.";
+    case "bio-engineering":
+      return "Executing bio-engineering slope protection including planting of grass slips/fascines/sods and watering during establishment, as specified.";
+    case "maintenance":
+      return "Executing road maintenance / periodic repair works including clearance, patching and compaction as specified.";
+    default:
+      return "Executing the specified work complete in all respects as per approved drawing and specification, including all incidental works necessary for its completion.";
+  }
 };
 
 const EXCLUSION_EN: Partial<Record<SpecCategoryId, string>> = {
@@ -405,7 +486,8 @@ const buildItemBlock = (
   const dryKind: DryStoneKind | "" = dryStoneKindOf(inp);
   const isDry = dryKind !== "";
   const hasCement = anyRes(inp, /cement/i);
-  const clauseEn = smartSpecClauseOf(category, authority, isDry ? dryKind : undefined);
+  const hay = `${normCode} ${base}`.toLowerCase();
+  const clauseEn = smartSpecClauseOf(category, authority, isDry ? dryKind : undefined, base);
 
   /* --- 1. Specification Reference & Norm Code --- */
   const reference = isUC
@@ -414,8 +496,8 @@ const buildItemBlock = (
 
   /* --- 2. Scope of Work --- */
   const dryScopeEn = dryKind === "soling"
-    ? "Providing and laying hand-packed dry stone soling on a prepared, leveled and compacted bed, wedging all interstices tightly with smaller stone chips/spalls and ramming to true line, level and camber — without cement mortar, curing or pointing."
-    : "Providing and laying hand-packed dry random rubble stone masonry without mortar, with bond stones/through stones at regular intervals and all voids tightly filled with stone chips/spalls — without curing or pointing.";
+    ? "Providing and laying hand-packed dry stone soling in foundation/sub-base using hard, sound, durable quarry or river boulders/stones free from cracks and weathering, laid closely on prepared, leveled, and compacted bed, wedging all interstices tightly with smaller stone chips/spalls, ramming and finishing to true line, level, and camber as per drawings, specifications, and instructions of the Engineer — without cement mortar, curing or pointing."
+    : "Providing and laying hand-packed dry random rubble stone masonry (without mortar) in courses/uncoursed using approved hard, durable stones with proper through/bond stones and wedging all voids with stone chips, finished to true line, level, and plumb as per drawings, specifications, and instructions of the Engineer — without curing or pointing.";
   const dryScopeNe = dryKind === "soling"
     ? "तयार, समतल र कम्प्याक्ट गरिएको बेडमा हातले प्याक गरिएको सुक्खा ढुङ्गा सोलिङ उपलब्ध गराई राख्ने, सबै खाली ठाउँ साना ढुङ्गा चिप्स/स्पल्सले कडा गरी भरी साँचो लाइन, तह र क्याम्बरमा ठोक्काउने — सिमेन्ट मोर्टार, क्युरिङ वा पोइन्टिङ बिना।"
     : "मोर्टार बिना हातले प्याक गरिएको सुक्खा अनियमित ढुङ्गा गाह्रो उपलब्ध गराई राख्ने, नियमित अन्तरमा बन्धन ढुङ्गा/थ्रु ढुङ्गा राख्ने र सबै खाली ठाउँ ढुङ्गा चिप्स/स्पल्सले कडा गरी भर्ने — क्युरिङ वा पोइन्टिङ बिना।";
@@ -423,8 +505,10 @@ const buildItemBlock = (
     ? isUC
       ? dryScopeNe
       : dryScopeEn
-    : (isUC ? SCOPE_NE[category] : SCOPE_EN[category]) ?? (isUC ? SCOPE_NE.general : SCOPE_EN.general) ?? "";
-  const scope = `${base} — ${scopeSentence}`.trim();
+    : scopeSentenceOf(category, isUC, hay);
+  /* Scope stands alone as a clean action phrase — the block title already
+     carries the item name, so no "<ItemName> — <ItemName>…" duplication. */
+  const scope = scopeSentence.trim();
 
   /* --- 3. Materials & Quality Standards (from Rate Analysis) --- */
   const mats = (Array.isArray(inp.materials) ? inp.materials : []).filter((m) => m && (m.label || m.key));
@@ -468,7 +552,8 @@ const buildItemBlock = (
         parts.push("Curing shall be carried out for at least 7 days (OPC) / 10 days (PPC) for concrete, and at least 7 days for masonry/plaster, and the work shall be protected from damage, rain and premature loading until handover.");
       }
       if (!isDry && category === "masonry" && hasCement) {
-        parts.push("Mortar shall be prepared in the specified cement-sand mix, joints shall be packed full, and pointing, where specified, shall be done in 1:3 mortar after raking joints 12 mm deep.");
+        const pointingMix = detectRatioOf(hay) || "1:3";
+        parts.push(`Mortar shall be prepared in the specified cement-sand mix, joints shall be packed full, and pointing, where specified, shall be done in ${pointingMix} mortar after raking joints 12 mm deep.`);
       }
       if (category === "earthwork") parts.push("Excavated faces shall be trimmed true to line and level; unsuitable material shall be replaced with approved borrow material compacted to not less than 95% of Standard Proctor density.");
       if (category === "gabion-drainage") parts.push("Gabion boxes shall be filled with sound durable stone, laced and tied on all edges, and compacted in layers to the required line, level and slope.");
@@ -492,7 +577,8 @@ const buildItemBlock = (
         parts.push("कंक्रिटको लागि कम्तीमा ७ दिन (OPC) / १० दिन (PPC) र गाह्रो/प्लास्टरको लागि कम्तीमा ७ दिन क्युरिङ गरिनेछ, र हस्तान्तरण नभएसम्म क्षति, वर्षा र समयअघि लोडबाट जोगाइनेछ।");
       }
       if (!isDry && category === "masonry" && hasCement) {
-        parts.push("मोर्टार निर्दिष्ट सिमेन्ट-बालुवा मिक्समा तयार गरिनेछ, जोर्नी पूर्ण रूपमा भरिनेछ, र निर्दिष्ट भएमा १२ मिमी गहिरो जोर्नी खोस्रिएपछि १:३ मोर्टारमा पोइन्टिङ गरिनेछ।");
+        const pointingMix = detectRatioOf(hay) || "1:3";
+        parts.push(`मोर्टार निर्दिष्ट सिमेन्ट-बालुवा मिक्समा तयार गरिनेछ, जोर्नी पूर्ण रूपमा भरिनेछ, र निर्दिष्ट भएमा १२ मिमी गहिरो जोर्नी खोस्रिएपछि ${pointingMix} मोर्टारमा पोइन्टिङ गरिनेछ।`);
       }
       if (category === "earthwork") parts.push("खनेको सतह लाइन र तहमा मिलाइनेछ; अनुपयुक्त सामग्री स्वीकृत उधारो सामग्रीले प्रतिस्थापन गरी मानक प्रोक्टर घनत्वको कम्तीमा ९५% सम्म कम्प्याक्ट गरिनेछ।");
       if (category === "gabion-drainage") parts.push("ग्याबियन बक्स स्वस्थ टिकाउ ढुङ्गाले भरिनेछ, सबै किनारमा बाँधिनेछ, र आवश्यक लाइन, तह र ढलानमा तह-तहमा कम्प्याक्ट गरिनेछ।");

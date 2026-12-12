@@ -193,12 +193,23 @@ export default function SmartSpecCell({
     withNormSpecBracket(desc, { ...item, desc });
 
   const resolveText = (): string => {
+    /* Manually edited descriptions are preserved verbatim. Auto-generated
+       descriptions (persisted by Regenerate) are always re-synthesized from
+       the current Rate Analysis input, so they pick up generator
+       improvements automatically — stale phrasing never survives a reload.
+       The "↻ Regenerate All Specs" buttons remain for an explicit refresh. */
+    if (isManualDescription(itemKey, manualDescriptions)) {
+      if (propCustom !== undefined && propCustom !== "") return propCustom;
+      if (memory[itemKey]) return memory[itemKey];
+      const stamped = readCustomDescriptions()[itemKey];
+      if (stamped) return stamped;
+    }
+    const input = resolveInput();
+    if (input) return generateSmartItemDescription(input, mode);
     if (propCustom !== undefined && propCustom !== "") return propCustom;
     if (memory[itemKey]) return memory[itemKey];
     const stamped = readCustomDescriptions()[itemKey];
     if (stamped) return stamped;
-    const input = resolveInput();
-    if (input) return generateSmartItemDescription(input, mode);
     return String(item.desc ?? "");
   };
 
