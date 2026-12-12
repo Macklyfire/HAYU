@@ -609,6 +609,7 @@ export const GLOBAL_KEYS: (keyof State)[] = [
   "vatMode",
   "norms",
   "custom",
+  "pendingNorms",
   "fees",
   "precision",
   "totalWards",
