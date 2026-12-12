@@ -148,6 +148,7 @@ export const smartSpecClauseOf = (
     }
   }
   if (authority === "DOR") {
+    if (/bitumin|asphalt|premix|\bdbm\b|\bbc\b/.test(h)) return "DoR Sec. 1300";
     switch (work) {
       case "concrete": return isPlum ? "DoR Cl. 3113" : "DoR Sec. 2000";
       case "rebar": return "DoR Sec. 2000";
@@ -211,6 +212,7 @@ const smartSpecClauseNeOf = (
     }
   }
   if (authority === "DOR") {
+    if (/bitumin|asphalt|premix|\bdbm\b|\bbc\b/.test(h)) return "DoR खण्ड १३००";
     switch (work) {
       case "concrete": return isPlum ? "DoR क्लज ३११३" : "DoR खण्ड २०००";
       case "rebar": return "DoR खण्ड २०००";
