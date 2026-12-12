@@ -302,6 +302,7 @@
   body[data-print-header-mode="blank_pad"] .official-letterhead,
   body[data-print-header-mode="blank_pad"] .official-letterhead-dynamic,
   body[data-print-header-mode="blank_pad"] .official-letterhead-banner-wrap {
+    display: none !important;
     visibility: hidden !important;
     height: 0 !important;
     min-height: 0 !important;
@@ -361,6 +362,16 @@
      top of the Tailwind print:hidden class). */
   body[data-print-header-mode="blank_pad"] .print-header-mode-toggle,
   body[data-print-header-mode="blank_pad"] .print-header-mode-modal {
+    display: none !important;
+  }
+}
+
+/* The toggle chrome must never print in EITHER mode (mode-independent
+   belt & braces on top of the Tailwind print:hidden class). */
+@media print {
+  .print-header-mode-toggle,
+  .print-header-mode-modal,
+  .print-header-mode-host {
     display: none !important;
   }
 }

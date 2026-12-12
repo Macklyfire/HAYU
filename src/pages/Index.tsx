@@ -365,7 +365,7 @@ const App = () => {
     blank top spacer for pre-printed pads. Signature footer untouched. */
  const [printHeaderMode,setPrintHeaderMode]=useState<PrintHeaderMode>(()=>readStoredPrintHeaderMode());
  const setPrintHeaderModeBoth=(mode:PrintHeaderMode)=>{setPrintHeaderMode(mode);storePrintHeaderMode(mode);};
- useEffect(()=>{document.body.dataset.printHeaderMode=printHeaderMode;},[printHeaderMode]);
+ useEffect(()=>{document.body.dataset.printHeaderMode=printHeaderMode;const restamp=()=>{document.body.dataset.printHeaderMode=printHeaderMode;};window.addEventListener("beforeprint",restamp);return ()=>window.removeEventListener("beforeprint",restamp);},[printHeaderMode]);
  const [newProjectOpen,setNewProjectOpen]=useState(false);
  /* Mobile project-sidebar drawer (desktop sidebar is always visible). */
  const [sidebarMobileOpen,setSidebarMobileOpen]=useState(false);
