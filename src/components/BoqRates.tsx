@@ -4,7 +4,7 @@ import { type IpcBoqItem, consolidateBoqItems } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import SmartSpecCell, { regenerateAllSmartSpecs } from "@/components/SmartSpecCell";
 import type { SmartSpecInput } from "@/lib/smartSpec";
-import TechnicalSpecification from "@/components/TechnicalSpecification";
+import TechnicalSpecification, { TECHSPEC_FLUSH_EVENT } from "@/components/TechnicalSpecification";
 import type { TechnicalSpecifications } from "@/lib/techSpec";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import type { MunicipalityProfile } from "@/lib/municipality";
@@ -124,14 +124,23 @@ export default function BoqRates({
       onPrintTechnicalSpecification();
       return;
     }
-    document.body.dataset.printTab = "techspec";
+    /* Flush any pending debounced edits in the spec sub-view copy, then
+       defer one tick so the print-host copy re-renders before printing. */
     try {
-      window.print();
+      window.dispatchEvent(new Event(TECHSPEC_FLUSH_EVENT));
     } catch {
-      /* print dialog unavailable */
-    } finally {
-      delete document.body.dataset.printTab;
+      /* flush unavailable — print current state */
     }
+    window.setTimeout(() => {
+      document.body.dataset.printTab = "techspec";
+      try {
+        window.print();
+      } catch {
+        /* print dialog unavailable */
+      } finally {
+        delete document.body.dataset.printTab;
+      }
+    }, 0);
   };
 
   return (

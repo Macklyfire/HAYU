@@ -18,6 +18,11 @@ import { EstimateSignatureBlock } from "@/components/SignatureBlocks";
  *  (Index.tsx listens and writes workspace_state.technicalSpecifications). */
 export const TECHSPEC_EVENT = "techspec-specifications";
 
+/** Window event asking every mounted TechnicalSpecification copy to flush
+ *  its pending debounced persist immediately (dispatched by Index.tsx
+ *  before printing from the header menu). */
+export const TECHSPEC_FLUSH_EVENT = "techspec-flush";
+
 const readDatasetJson = <T,>(name: string): T | undefined => {
   try {
     const raw = document.body?.dataset?.[name];
@@ -232,6 +237,15 @@ export default function TechnicalSpecification({
     persistNow(localOverrides);
   };
 
+  /* Header-menu printing (Index.tsx) dispatches TECHSPEC_FLUSH_EVENT so
+     this copy's pending edits reach the parent before the print snapshot. */
+  useEffect(() => {
+    const h = () => flushPersist();
+    window.addEventListener(TECHSPEC_FLUSH_EVENT, h);
+    return () => window.removeEventListener(TECHSPEC_FLUSH_EVENT, h);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [localOverrides]);
+
   const setGeneralOverride = (id: string, text: string) => {
     const nextGeneral = { ...generalOverrides };
     if (text.trim() === "") delete nextGeneral[id];
@@ -251,7 +265,10 @@ export default function TechnicalSpecification({
 
   const handleReset = () => {
     if (!window.confirm(isUC ? "सबै सम्पादन हटाएर BOQ बाट पुनः तयार गर्ने?" : "Clear all edits and regenerate from the current BoQ?")) return;
-    if (persistTimerRef.current) clearTimeout(persistTimerRef.current);
+    if (persistTimerRef.current) {
+      clearTimeout(persistTimerRef.current);
+      persistTimerRef.current = null;
+    }
     setLocalOverrides({});
     lastPropJsonRef.current = JSON.stringify({});
     persistNow(null);

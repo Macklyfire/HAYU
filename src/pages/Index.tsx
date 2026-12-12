@@ -34,7 +34,7 @@ import WardProjectList from "@/components/WardProjectList";
 import ProjectWorkspaceDashboard from "@/components/ProjectWorkspaceDashboard";
 import CompletionSheet from "@/components/CompletionSheet";
 import BoqRates from "@/components/BoqRates";
-import TechnicalSpecification, { TECHSPEC_EVENT } from "@/components/TechnicalSpecification";
+import TechnicalSpecification, { TECHSPEC_EVENT, TECHSPEC_FLUSH_EVENT } from "@/components/TechnicalSpecification";
 import { normalizeTechnicalSpecifications, type TechnicalSpecifications } from "@/lib/techSpec";
 import ContractBoq from "@/components/ContractBoq";
 import ProjectDetailPanel from "@/components/ProjectDetailPanel";
@@ -1217,7 +1217,7 @@ const App = () => {
   /* Technical Specification (Bid Document Section VI) — print only that
      document regardless of the active tab. The always-mounted print host
      below renders it so the header Print menu works from any tab. */
-  const printTechnicalSpecification=()=>{document.body.dataset.printTab="techspec";try{window.print();}catch{/* print dialog unavailable — ignore */}finally{delete document.body.dataset.printTab;}};
+  const printTechnicalSpecification=()=>{try{window.dispatchEvent(new Event(TECHSPEC_FLUSH_EVENT));}catch{/* flush unavailable — print current state */}window.setTimeout(()=>{document.body.dataset.printTab="techspec";try{window.print();}catch{/* print dialog unavailable — ignore */}finally{delete document.body.dataset.printTab;}},0);};
   const [techSpecPrintOpen,setTechSpecPrintOpen]=useState(false);
   /* Close the header Technical Specification menu on outside click / Escape. */
   useEffect(()=>{if(!techSpecPrintOpen)return;const onDown=(e:MouseEvent)=>{const host=document.getElementById("techspec-print-menu-host");if(host&&!host.contains(e.target as Node))setTechSpecPrintOpen(false);};const onKey=(e:KeyboardEvent)=>{if(e.key==="Escape")setTechSpecPrintOpen(false);};document.addEventListener("mousedown",onDown);document.addEventListener("keydown",onKey);return ()=>{document.removeEventListener("mousedown",onDown);document.removeEventListener("keydown",onKey);};},[techSpecPrintOpen]);
