@@ -1,26 +1,45 @@
 import { useMemo, useState } from "react";
-import { FolderOpen, Home, Plus, Search, X } from "lucide-react";
+import {
+  Building2,
+  Database,
+  FolderOpen,
+  Gauge,
+  LogOut,
+  Plus,
+  Ruler,
+  Search,
+  Settings,
+  Users,
+  X,
+} from "lucide-react";
 import { formatMoney, safeNumber, type Precision } from "@/lib/format";
 import {
   buildWardOptions,
   normalizeProjectRecord,
   normalizeTotalWards,
+  workflowStatusOf,
   type ProjectRecord,
 } from "@/lib/projects";
+import { ROLE_META, type RoleId } from "@/lib/auth";
 import type { Language } from "@/lib/translations";
+import { shortMoney } from "@/components/OverallDashboard";
 
 /**
- * Global project navigation sidebar.
- *
- * - Desktop (md+): always-visible sticky column, 320px wide.
- * - Mobile: hidden off-canvas drawer (`.project-sidebar` in
- *   DashboardLayout.css), opened from the topbar "Projects" button.
- *
- * Cards show ONLY the project name + allocated budget. Clicking a card
- * opens that project's workspace at Tab 0 (Dashboard) immediately —
- * the previously open project is closed (handled by `onSelectProject`
- * in Index.tsx via `openProject`).
+ * Executive Console sidebar (original grouping).
+ * Desktop: 272px, collapses to 76px icons-only. Mobile: slide-in drawer.
+ * Sections link ONLY to real existing screens:
+ *  Overview (Overall Dashboard) · Projects (list + Add) · Estimation
+ *  (selected project workspace) · Master Data (Settings → Rates & Norms)
+ *  · Administration (Users / Settings). No dead modules.
  */
+
+const STATUS_DOT: Record<string, string> = {
+  "Draft (Sub-Engineer)": "#94A3B8",
+  "Submitted to Engineer": "#F59E0B",
+  "Checked by Engineer (Sent to CAO)": "#22D3EE",
+  "Approved by CAO": "#10B981",
+};
+
 export default function ProjectSidebar({
   projects,
   activeProjectId,
@@ -32,52 +51,65 @@ export default function ProjectSidebar({
   totalWards = 7,
   mobileOpen = false,
   onCloseMobile,
+  collapsed = false,
+  onToggleCollapse,
+  userName,
+  userDesignation,
+  userRole,
+  onLogout,
+  onOpenSettings,
+  onOpenUsers,
+  isAdmin = false,
+  municipalityName,
+  fiscalYearLabel,
+  logoSrc,
+  wardFilter = "all",
 }: {
   projects: ProjectRecord[];
-  /** Currently open project id, or null when on the Overall Dashboard. */
   activeProjectId: string | null;
   onSelectProject: (id: string) => void;
   onAddProject: () => void;
-  /** Return to the Overall (Global) Dashboard landing. */
   onGoHome: () => void;
   language?: Language;
   precision: Precision;
   totalWards?: number;
   mobileOpen?: boolean;
   onCloseMobile?: () => void;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
+  userName?: string;
+  userDesignation?: string;
+  userRole?: RoleId | null;
+  onLogout?: () => void;
+  onOpenSettings?: () => void;
+  onOpenUsers?: () => void;
+  isAdmin?: boolean;
+  municipalityName?: string;
+  fiscalYearLabel?: string;
+  logoSrc?: string;
+  wardFilter?: string;
 }) {
   const ne = language === "ne";
   const L = (neText: string, enText: string) => (ne ? neText : enText);
   const money = (n: number) => formatMoney(safeNumber(n), precision);
 
   const [search, setSearch] = useState("");
-  const [wardFilter, setWardFilter] = useState("all");
 
   const safeProjects = useMemo(
     () => (Array.isArray(projects) ? projects : []).map((p) => normalizeProjectRecord(p)),
     [projects],
   );
 
-  /* Standard ward options (वडा नं. १ … + Municipal Level) plus any legacy
-     free-text ward values already stored on projects. */
-  const wardOptions = useMemo(() => {
-    const standard = buildWardOptions(normalizeTotalWards(totalWards));
-    const legacy = Array.from(new Set(safeProjects.map((p) => p.wardLocation).filter(Boolean)))
-      .filter((w) => !standard.includes(w))
-      .sort();
-    return [...standard, ...legacy];
-  }, [totalWards, safeProjects]);
-
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return safeProjects.filter((p) => {
-      const matchesSearch =
+      const okQ =
         !q ||
         String(p.projectName ?? "").toLowerCase().includes(q) ||
         String(p.projectCode ?? "").toLowerCase().includes(q) ||
         String(p.wardLocation ?? "").toLowerCase().includes(q);
-      const matchesWard = wardFilter === "all" || p.wardLocation === wardFilter;
-      return matchesSearch && matchesWard;
+      const okWard = wardFilter === "all" || p.wardLocation === wardFilter;
+      return okQ && okWard;
     });
   }, [safeProjects, search, wardFilter]);
 
@@ -85,11 +117,19 @@ export default function ProjectSidebar({
     onSelectProject(id);
     onCloseMobile?.();
   };
-
   const handleHome = () => {
     onGoHome();
     onCloseMobile?.();
   };
+
+  const initials = (userName || "U")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? "")
+    .join("") || "U";
+
+  const roleBadge = userRole ? ROLE_META[userRole]?.badge ?? "" : "";
 
   return (
     <>
@@ -102,23 +142,26 @@ export default function ProjectSidebar({
         />
       )}
       <aside
-        className={`project-sidebar print:hidden ${mobileOpen ? "open" : ""}`}
+        className={`project-sidebar print:hidden ${mobileOpen ? "open" : ""} ${collapsed ? "ec-collapsed" : ""}`}
         aria-label={L("आयोजना सूची", "Project list")}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
-          <div className="flex items-center gap-2">
-            <FolderOpen size={17} className="text-teal-700" />
-            <h2 className="text-sm font-bold text-slate-800">
-              {L("आयोजनाहरू", "Projects")}
-            </h2>
-            <span className="rounded-full bg-teal-700 px-2 py-0.5 text-[11px] font-bold text-white">
-              {safeProjects.length}
+        {/* Municipality identity */}
+        <div className="ec-muni">
+          <span className="ec-muni-mark">
+            {logoSrc ? <img src={logoSrc} alt="" /> : <Building2 size={20} />}
+          </span>
+          <span className="ec-side-hide" style={{ minWidth: 0 }}>
+            <span className="ec-muni-name" style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              {municipalityName || (ne ? "गोलन्जोर गाउँपालिका" : "Golanjor Rural Municipality")}
             </span>
-          </div>
+            <span className="ec-muni-sub" style={{ display: "block" }}>
+              Executive Console{fiscalYearLabel ? ` · F/Y ${fiscalYearLabel}` : ""}
+            </span>
+          </span>
           <button
             type="button"
             className="icon-btn md:hidden"
+            style={{ marginLeft: "auto" }}
             aria-label={L("बन्द गर्नुहोस्", "Close")}
             onClick={onCloseMobile}
           >
@@ -126,115 +169,174 @@ export default function ProjectSidebar({
           </button>
         </div>
 
-        {/* Home / Global Dashboard + Add New Project */}
-        <div className="space-y-2 border-b border-slate-200 px-4 py-3">
-          <button
-            type="button"
-            onClick={handleHome}
-            className={`flex w-full items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition ${
-              activeProjectId === null
-                ? "border-teal-700 bg-teal-700 text-white"
-                : "border-slate-300 bg-white text-slate-700 hover:border-teal-600 hover:text-teal-700"
-            }`}
-          >
-            <Home size={16} />
-            {L("गृह · समग्र ड्यासबोर्ड", "Home · Global Dashboard")}
+        <div className="ec-side-scroll">
+          {/* Search */}
+          <label className="ec-side-search">
+            <Search size={15} style={{ flexShrink: 0 }} />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={L("आयोजना खोज्नुहोस्…", "Search projects…")}
+              aria-label={L("आयोजना खोज्नुहोस्", "Search projects")}
+            />
+            {search && !collapsed && (
+              <button type="button" onClick={() => setSearch("")} aria-label={L("खोज हटाउनुहोस्", "Clear search")} style={{ background: "none", border: 0, color: "var(--ec-muted)", cursor: "pointer", display: "inline-flex" }}>
+                <X size={14} />
+              </button>
+            )}
+          </label>
+
+          {/* Overview */}
+          <div className="ec-side-section ec-side-hide">{L("अवलोकन", "Overview")}</div>
+          <button type="button" onClick={handleHome} className={`ec-side-item ${activeProjectId === null ? "active" : ""}`} title={L("समग्र ड्यासबोर्ड", "Executive Dashboard")}>
+            <Gauge size={18} />
+            <span className="ec-side-label">{L("कार्यकारी ड्यासबोर्ड", "Executive Dashboard")}</span>
           </button>
+
+          {/* Projects */}
+          <div className="ec-side-section ec-side-hide">{L("आयोजनाहरू", "Projects")}</div>
           <button
             type="button"
             onClick={() => {
               onAddProject();
               onCloseMobile?.();
             }}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-800"
+            className="ec-side-item"
+            title={L("नयाँ आयोजना थप्नुहोस्", "Add Project")}
           >
-            <Plus size={16} />
-            {L("नयाँ आयोजना थप्नुहोस्", "Add New Project")}
+            <Plus size={18} />
+            <span className="ec-side-label">{L("नयाँ आयोजना थप्नुहोस्", "Add Project")}</span>
+            <span className="ec-side-badge ec-side-hide">{safeProjects.length}</span>
           </button>
-        </div>
 
-        {/* Search + Ward filter */}
-        <div className="space-y-2 border-b border-slate-200 px-4 py-3">
-          <label className="flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 focus-within:border-teal-600">
-            <Search size={15} className="shrink-0 text-slate-400" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={L("आयोजना खोज्नुहोस्…", "Search projects…")}
-              className="w-full bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400"
-              aria-label={L("आयोजना खोज्नुहोस्", "Search projects")}
-            />
-            {search && (
-              <button
-                type="button"
-                className="shrink-0 text-slate-400 hover:text-slate-600"
-                aria-label={L("खोज हटाउनुहोस्", "Clear search")}
-                onClick={() => setSearch("")}
-              >
-                <X size={14} />
-              </button>
+          <div style={{ display: "flex", flexDirection: "column", gap: 2, marginTop: 6 }}>
+            {filtered.map((p) => {
+              const isActive = p.id === activeProjectId;
+              const ws = workflowStatusOf(p.workspaceState);
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => handleSelect(p.id)}
+                  aria-current={isActive ? "true" : undefined}
+                  className={`ec-proj ${isActive ? "active" : ""}`}
+                  title={`${p.projectName || ""} — रु. ${money(p.allocatedBudget)} · ${ws}`}
+                >
+                  <span className="ec-dot" style={{ background: STATUS_DOT[ws] ?? "#94A3B8" }} />
+                  <span className="ec-side-hide" style={{ minWidth: 0 }}>
+                    <span className="ec-proj-name">{p.projectName || L("शीर्षकविहीन आयोजना", "Untitled Project")}</span>
+                    <span className="ec-proj-meta">
+                      रु. {shortMoney(p.allocatedBudget)} · {ws}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+            {!filtered.length && (
+              <p className="ec-side-hide" style={{ padding: "10px 8px", fontSize: 12, color: "var(--ec-muted)", textAlign: "center" }}>
+                {safeProjects.length
+                  ? L("मिल्ने आयोजना भेटिएन।", "No projects match.")
+                  : L("अहिलेसम्म कुनै आयोजना छैन।", "No projects yet.")}
+              </p>
             )}
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-              {L("वडा अनुसार छान्नुहोस्", "Filter by ward")}
-            </span>
-            <select
-              value={wardFilter}
-              onChange={(e) => setWardFilter(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-teal-600"
-              aria-label={L("वडा अनुसार छान्नुहोस्", "Filter by ward")}
-            >
-              <option value="all">{L("सबै वडा", "All Wards")}</option>
-              {wardOptions.map((w) => (
-                <option key={w} value={w}>
-                  {w}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
+          </div>
 
-        {/* Project cards: name + budget only */}
-        <div className="flex-1 space-y-2 overflow-y-auto px-3 py-3">
-          {filtered.map((p) => {
-            const isActive = p.id === activeProjectId;
-            return (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => handleSelect(p.id)}
-                aria-current={isActive ? "true" : undefined}
-                title={isActive ? L("हाल खुला छ", "Currently open") : L("यो आयोजना खोल्नुहोस्", "Open this project")}
-                className={`w-full rounded-xl border px-3 py-2.5 text-left transition ${
-                  isActive
-                    ? "border-teal-700 bg-teal-50 ring-1 ring-teal-700"
-                    : "border-slate-200 bg-white hover:border-teal-500 hover:bg-teal-50/60"
-                }`}
-              >
-                <span className="block truncate text-sm font-semibold text-slate-800">
-                  {p.projectName || L("शीर्षकविहीन आयोजना", "Untitled Project")}
-                </span>
-                <span className="mt-0.5 block text-xs text-slate-500">
-                  {L("बजेट", "Budget")}:{" "}
-                  <b className="font-semibold text-teal-800">रु. {money(p.allocatedBudget)}</b>
-                </span>
-              </button>
-            );
-          })}
-          {!filtered.length && (
-            <p className="px-2 py-6 text-center text-xs text-slate-400">
-              {safeProjects.length
-                ? L("मिल्ने आयोजना भेटिएन। खोज/फिल्टर परिवर्तन गर्नुहोस्।", "No projects match — adjust search/filter.")
-                : L("अहिलेसम्म कुनै आयोजना छैन। नयाँ आयोजना थप्नुहोस्।", "No projects yet — add a new project.")}
-            </p>
+          {/* Estimation */}
+          <div className="ec-side-section ec-side-hide">{L("अनुमान", "Estimation")}</div>
+          <button
+            type="button"
+            disabled={!activeProjectId}
+            onClick={() => activeProjectId && handleSelect(activeProjectId)}
+            className={`ec-side-item ${activeProjectId ? "active" : ""}`}
+            title={activeProjectId ? L("खुला आयोजनाको कार्यक्षेत्र", "Open project's workspace") : L("पहिले आयोजना छान्नुहोस्", "Select a project first")}
+            style={!activeProjectId ? { opacity: 0.45, cursor: "not-allowed" } : undefined}
+          >
+            <Ruler size={18} />
+            <span className="ec-side-label">{L("आयोजना कार्यक्षेत्र (९ ट्याब)", "Project Workspace (9 tabs)")}</span>
+          </button>
+
+          {/* Master Data */}
+          <div className="ec-side-section ec-side-hide">{L("मुख्य तथ्याङ्क", "Master Data")}</div>
+          <button
+            type="button"
+            onClick={() => {
+              onOpenSettings?.();
+              onCloseMobile?.();
+            }}
+            className="ec-side-item"
+            title={L("दररेट र नर्म्स / मास्टर सेटिङ", "Rates & Norms / Master Settings")}
+          >
+            <Database size={18} />
+            <span className="ec-side-label">{L("दररेट र नर्म्स", "Rates & Norms")}</span>
+            {!isAdmin && <span className="ec-side-badge ec-side-hide">{L("हेर्न मात्र", "Read-only")}</span>}
+          </button>
+
+          {/* Administration */}
+          <div className="ec-side-section ec-side-hide">{L("प्रशासन", "Administration")}</div>
+          {isAdmin && onOpenUsers && (
+            <button
+              type="button"
+              onClick={() => {
+                onOpenUsers();
+                onCloseMobile?.();
+              }}
+              className="ec-side-item"
+              title={L("कर्मचारी व्यवस्थापन", "Users")}
+            >
+              <Users size={18} />
+              <span className="ec-side-label">{L("प्रयोगकर्ताहरू", "Users")}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              onOpenSettings?.();
+              onCloseMobile?.();
+            }}
+            className="ec-side-item"
+            title={L("सेटिङ", "Settings")}
+          >
+            <Settings size={18} />
+            <span className="ec-side-label">{L("सेटिङ", "Settings")}</span>
+          </button>
+          {onToggleCollapse && (
+            <button type="button" onClick={onToggleCollapse} className="ec-side-item ec-side-hide" title={collapsed ? L("साइडबार विस्तार गर्नुहोस्", "Expand sidebar") : L("साइडबार खुम्च्याउनुहोस्", "Collapse sidebar")}>
+              <FolderOpen size={18} />
+              <span className="ec-side-label">{collapsed ? L("विस्तार गर्नुहोस्", "Expand") : L("खुम्च्याउनुहोस्", "Collapse")}</span>
+            </button>
           )}
         </div>
 
-        {/* Footer count */}
-        <div className="border-t border-slate-200 px-4 py-2.5 text-[11px] text-slate-500">
-          {L("देखाइँदै", "Showing")} <b>{filtered.length}</b> / {safeProjects.length}{" "}
-          {L("आयोजनाहरू", "projects")}
+        {/* User chip + logout */}
+        {userName && (
+          <div className="ec-user-chip">
+            <span className="ec-avatar">{initials}</span>
+            <span className="ec-side-hide" style={{ minWidth: 0, flex: 1 }}>
+              <span style={{ display: "block", fontSize: 13, fontWeight: 700, color: "var(--ec-text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                {userName}
+              </span>
+              <span style={{ display: "block", fontSize: 11, color: "var(--ec-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                {[userDesignation, roleBadge].filter(Boolean).join(" · ")}
+              </span>
+            </span>
+            {onLogout && (
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => void onLogout()}
+                title={L("बाहिरिनुहोस्", "Logout")}
+                aria-label={L("बाहिरिनुहोस्", "Logout")}
+              >
+                <LogOut size={16} />
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Branding */}
+        <div className="ec-brand ec-side-hide">
+          <div className="ec-brand-name">Proudly Developed by Sudip</div>
+          <div className="ec-brand-sub">Golanjor Rural Municipality • Executive Console</div>
         </div>
       </aside>
     </>

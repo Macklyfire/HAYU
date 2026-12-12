@@ -163,12 +163,12 @@ export default function ProjectWorkspaceDashboard({
       {/* Identity widgets: Code · FY · Mode · Status */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {identity.map((w) => (
-          <div key={w.label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="flex items-center gap-2 text-teal-700">
+          <div key={w.label} className="ec-kpi">
+            <div className="flex items-center gap-2" style={{ color: "var(--ec-cyan)" }}>
               <w.icon size={16} />
-              <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{w.label}</span>
+              <span className="ec-kpi-label">{w.label}</span>
             </div>
-            <div className="mt-2 truncate text-base font-extrabold text-slate-900" title={w.value}>
+            <div className="mt-2 truncate text-base font-bold" style={{ color: "var(--ec-text)" }} title={w.value}>
               {w.badge ? <span className={workflowBadgeClass(workflowStatus)}>{w.value}</span> : w.value}
             </div>
           </div>
@@ -222,52 +222,54 @@ export default function ProjectWorkspaceDashboard({
       <div className="grid gap-3 md:grid-cols-3 mt-5">
         <button
           type="button"
-          className="rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-teal-500"
+          className="ec-kpi"
+          style={{ textAlign: "left", cursor: "pointer", width: "100%" }}
           onClick={() => onGoTab("detail")}
         >
-          <div className="flex items-center gap-2 text-teal-700">
+          <div className="flex items-center gap-2" style={{ color: "var(--ec-emerald)" }}>
             <IndianRupee size={16} />
-            <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+            <span className="ec-kpi-label">
               {L("विनियोजित बजेट", "Allocated Budget")}
             </span>
           </div>
-          <div className="mt-2 text-lg font-extrabold text-slate-900">NRs. {money(safeAllocated)}</div>
-          <div className="mt-0.5 text-[11px] text-slate-400">
+          <div className="mt-2 text-lg font-bold ec-num" style={{ color: "var(--ec-text)" }}>NRs. {money(safeAllocated)}</div>
+          <div className="mt-0.5 text-[11px]" style={{ color: "var(--ec-muted)" }}>
             {L("सम्झौता", "Agreement")} NRs. {money(safeAgreement)} · {L("प्रत्यक्ष लागत", "Direct")} NRs. {money(safeDirect)}
           </div>
         </button>
 
         <button
           type="button"
-          className="rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-teal-500"
+          className="ec-kpi"
+          style={{ textAlign: "left", cursor: "pointer", width: "100%" }}
           onClick={() => onGoTab("runningbill")}
         >
-          <div className="flex items-center gap-2 text-teal-700">
+          <div className="flex items-center gap-2" style={{ color: "var(--ec-cyan)" }}>
             <ReceiptText size={16} />
-            <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+            <span className="ec-kpi-label">
               {isUserCommittee ? L("गाउँपालिकाले भुक्तानी गर्ने", "Municipality Payable") : L("हालसम्मको भुक्तानी", "Paid So Far")}
             </span>
           </div>
-          <div className="mt-2 text-lg font-extrabold text-slate-900">NRs. {money(paid)}</div>
-          <div className="mt-0.5 text-[11px] text-slate-400">
+          <div className="mt-2 text-lg font-bold ec-num" style={{ color: "var(--ec-text)" }}>NRs. {money(paid)}</div>
+          <div className="mt-0.5 text-[11px]" style={{ color: "var(--ec-muted)" }}>
             {safeBills.length} {L("रनिङ बिल", "running bill(s)")} · {L("कुल बिल (Gross)", "Gross billed")} NRs. {money(exec.totalBilledGross)}
           </div>
         </button>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center gap-2 text-teal-700">
+        <div className="ec-kpi">
+          <div className="flex items-center gap-2" style={{ color: "var(--ec-violet)" }}>
             <TrendingUp size={16} />
-            <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+            <span className="ec-kpi-label">
               {L("बाँकी बजेट", "Remaining Budget")}
             </span>
           </div>
-          <div className={`mt-2 text-lg font-extrabold ${balance < 0 ? "text-red-600" : "text-slate-900"}`}>
+          <div className="mt-2 text-lg font-bold ec-num" style={{ color: balance < 0 ? "var(--ec-rose)" : "var(--ec-text)" }}>
             NRs. {money(balance)}
           </div>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
-            <div className="h-full rounded-full bg-teal-600" style={{ width: `${paidPctOfBudget}%` }} />
+          <div className="mt-2 h-2 overflow-hidden rounded-full" style={{ background: "rgba(148,163,184,.18)" }}>
+            <div className="h-full rounded-full" style={{ width: `${paidPctOfBudget}%`, background: "linear-gradient(90deg,var(--ec-emerald),var(--ec-cyan))" }} />
           </div>
-          <div className="mt-1 text-[11px] text-slate-400">
+          <div className="mt-1 text-[11px]" style={{ color: "var(--ec-muted)" }}>
             {fmt(paidPctOfBudget)}% {L("बजेट खर्च भएको", "of budget paid")}
           </div>
         </div>
@@ -307,21 +309,20 @@ export default function ProjectWorkspaceDashboard({
             const sig = signatures?.[key] ?? { name: "", designation: "", date: "" };
             const signed = Boolean(sig.name?.trim() || sig.date?.trim());
             return (
-              <div key={key} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <div key={key} className="ec-kpi">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                  <span className="ec-kpi-label">
                     {ne ? labelNe : labelEn}
                   </span>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                      signed ? "bg-teal-700 text-white" : "bg-amber-100 text-amber-800"
-                    }`}
+                    className="ec-pill"
+                    style={signed ? { background: "rgba(16,185,129,.16)", color: "var(--ec-emerald)", borderColor: "rgba(16,185,129,.45)" } : { background: "rgba(245,158,11,.16)", color: "var(--ec-amber)", borderColor: "rgba(245,158,11,.4)" }}
                   >
                     {signed ? L("हस्ताक्षर भयो", "Signed") : L("बाँकी", "Pending")}
                   </span>
                 </div>
-                <div className="mt-2 text-sm font-semibold text-slate-800">{sig.name?.trim() || "—"}</div>
-                <div className="text-xs text-slate-400">
+                <div className="mt-2 text-sm font-semibold" style={{ color: "var(--ec-text)" }}>{sig.name?.trim() || "—"}</div>
+                <div className="text-xs" style={{ color: "var(--ec-muted)" }}>
                   {sig.designation?.trim() || "—"}
                   {sig.date?.trim() ? ` · ${sig.date}` : ""}
                 </div>

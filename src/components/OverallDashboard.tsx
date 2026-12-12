@@ -1,17 +1,4 @@
-import { useMemo } from "react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Legend,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { useMemo, useState } from "react";
 import {
   BadgeCheck,
   Clock3,
@@ -20,11 +7,19 @@ import {
   IndianRupee,
   Layers,
   MapPin,
+  Scale,
+  Search,
+  Users,
+  FileSignature,
+  ArrowRight,
+  X,
 } from "lucide-react";
 import { formatMoney, safeNumber, type Precision } from "@/lib/format";
 import {
+  buildWardOptions,
   computeProjectFinancials,
   normalizeProjectRecord,
+  normalizeTotalWards,
   workflowStatusOf,
   type GlobalData,
   type ProjectRecord,
@@ -33,36 +28,27 @@ import { WORKFLOW_STATUSES, workflowBadgeClass, type WorkflowStatus } from "@/li
 import type { Language } from "@/lib/translations";
 
 /**
- * Overall (Global) Dashboard — the main landing screen after login.
- *
- * Aggregate widgets across ALL projects:
- *  - Summary tiles: total projects, total allocated budget (sum),
- *    ward-wise project counts, Draft/Approved counts.
- *  - Workflow status donut: how many projects sit in each stage.
- *  - Ward-wise bar chart + table.
- *  - Recent activities: most recently edited projects (derived from the
- *    latest workflow audit event date; projects without any event fall
- *    back to list order).
- *
- * Pure presentation over the existing portfolio data shape — no runtime
- * logic, auth, roles or master_settings merge behaviour is touched.
+ * Overall (Global) Dashboard — Executive Console landing screen.
+ * REAL aggregates only, computed from the live portfolio (Supabase-backed
+ * `projects` + shared global rates/norms). No demo numbers.
+ * Filters (search / fiscal year / ward) are owned by Index.tsx topbar +
+ * this panel's search box; KPIs + table always reflect the same filtered set.
  */
 
-const TEAL = "#176b63";
-const TEAL_LIGHT = "#3aa08f";
-const AMBER = "#d97706";
-const RED = "#c0392b";
-const SLATE = "#64748b";
-const PIE_COLORS = [TEAL, TEAL_LIGHT, AMBER, RED, SLATE, "#0f766e", "#f59e0b", "#94a3b8"];
+const EMERALD = "#10B981";
+const CYAN = "#22D3EE";
+const AMBER = "#F59E0B";
+const ROSE = "#FB7185";
+const VIOLET = "#A78BFA";
+const SLATE = "#94A3B8";
 
 const WORKFLOW_COLORS: Record<WorkflowStatus, string> = {
   "Draft (Sub-Engineer)": SLATE,
   "Submitted to Engineer": AMBER,
-  "Checked by Engineer (Sent to CAO)": TEAL_LIGHT,
-  "Approved by CAO": TEAL,
+  "Checked by Engineer (Sent to CAO)": CYAN,
+  "Approved by CAO": EMERALD,
 };
 
-/** Parse a DD/MM/YYYY workflow-event date into a sortable timestamp (0 when unparseable). */
 const parseEventDate = (d?: string): number => {
   if (!d) return 0;
   const m = String(d).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
@@ -71,319 +57,561 @@ const parseEventDate = (d?: string): number => {
   return Number.isFinite(t) ? t : 0;
 };
 
+/** NRs. short form: 1.25 Cr / 45.6 Lakh / 12.3K */
+export const shortMoney = (n: number): string => {
+  const v = Math.abs(safeNumber(n));
+  if (v >= 1e7) return `${(v / 1e7).toFixed(2).replace(/\.?0+$/, "")} Cr`;
+  if (v >= 1e5) return `${(v / 1e5).toFixed(2).replace(/\.?0+$/, "")} Lakh`;
+  if (v >= 1e3) return `${(v / 1e3).toFixed(1).replace(/\.0$/, "")}K`;
+  return `${Math.round(v)}`;
+};
+
 export default function OverallDashboard({
   projects,
   globalData,
   precision,
   language = "ne",
   onOpenProject,
+  onAddProject,
+  search,
+  setSearch,
+  fiscalYear,
+  setFiscalYear,
+  wardFilter,
+  setWardFilter,
 }: {
   projects: ProjectRecord[];
   globalData: GlobalData;
   precision: Precision;
   language?: Language;
   onOpenProject: (id: string) => void;
+  onAddProject?: () => void;
+  search?: string;
+  setSearch?: (v: string) => void;
+  fiscalYear?: string;
+  setFiscalYear?: (v: string) => void;
+  wardFilter?: string;
+  setWardFilter?: (v: string) => void;
 }) {
   const ne = language === "ne";
   const L = (neText: string, enText: string) => (ne ? neText : enText);
   const money = (n: number) => formatMoney(safeNumber(n), precision);
+
+  const [localSearch, setLocalSearch] = useState("");
+  const effSearch = search ?? localSearch;
+  const effSetSearch = setSearch ?? setLocalSearch;
+  const effFY = fiscalYear ?? "all";
+  const effWard = wardFilter ?? "all";
 
   const safeProjects = useMemo(
     () => (Array.isArray(projects) ? projects : []).map((p) => normalizeProjectRecord(p)),
     [projects],
   );
 
-  const enriched = useMemo(
+  const enrichedAll = useMemo(
     () =>
       safeProjects.map((p) => ({
         project: p,
         fin: computeProjectFinancials(globalData, p.workspaceState, safeNumber(p.allocatedBudget)),
         workflowStatus: workflowStatusOf(p.workspaceState),
+        mode: p.workspaceState.executionMode === "user_committee" ? ("user_committee" as const) : ("contract" as const),
+        ts: (() => {
+          const ev = p.workspaceState.workflow?.events ?? [];
+          return ev.length ? parseEventDate(ev[ev.length - 1]?.date) : 0;
+        })(),
       })),
     [safeProjects, globalData],
   );
 
+  const fiscalYears = useMemo(
+    () => Array.from(new Set(safeProjects.map((p) => p.fiscalYear).filter(Boolean))).sort(),
+    [safeProjects],
+  );
+  const wardOptions = useMemo(() => {
+    const standard = buildWardOptions(normalizeTotalWards(globalData.totalWards));
+    const legacy = Array.from(new Set(safeProjects.map((p) => p.wardLocation).filter(Boolean)))
+      .filter((w) => !standard.includes(w))
+      .sort();
+    return [...standard, ...legacy];
+  }, [globalData.totalWards, safeProjects]);
+
+  const enriched = useMemo(() => {
+    const q = effSearch.trim().toLowerCase();
+    return enrichedAll.filter((e) => {
+      const p = e.project;
+      const okQ =
+        !q ||
+        String(p.projectName ?? "").toLowerCase().includes(q) ||
+        String(p.projectCode ?? "").toLowerCase().includes(q) ||
+        String(p.wardLocation ?? "").toLowerCase().includes(q);
+      const okFY = effFY === "all" || p.fiscalYear === effFY;
+      const okWard = effWard === "all" || p.wardLocation === effWard;
+      return okQ && okFY && okWard;
+    });
+  }, [enrichedAll, effSearch, effFY, effWard]);
+
   const totals = useMemo(() => {
     let budget = 0;
+    let estimate = 0;
+    let within = 0;
+    let over = 0;
+    let uc = 0;
     let contract = 0;
-    let paid = 0;
-    enriched.forEach(({ project, fin }) => {
+    let ucAmt = 0;
+    let contractAmt = 0;
+    enriched.forEach(({ project, fin, mode }) => {
       budget += safeNumber(project.allocatedBudget);
-      contract += safeNumber(fin.contractGrand) > 0 ? safeNumber(fin.contractGrand) : safeNumber(fin.estimateGrand);
-      paid += safeNumber(fin.netPaid);
+      const est = safeNumber(fin.contractGrand) > 0 ? safeNumber(fin.contractGrand) : safeNumber(fin.estimateGrand);
+      estimate += est;
+      if (safeNumber(project.allocatedBudget) > 0) {
+        if (est <= safeNumber(project.allocatedBudget)) within += 1;
+        else over += 1;
+      }
+      if (mode === "user_committee") {
+        uc += 1;
+        ucAmt += est;
+      } else {
+        contract += 1;
+        contractAmt += est;
+      }
     });
-    return { budget, contract, paid };
+    return { budget, estimate, within, over, uc, contract, ucAmt, contractAmt };
   }, [enriched]);
 
-  /* Workflow stage counts (all four stages always present for a stable legend). */
+  const draftCount = enriched.filter((e) => e.workflowStatus === "Draft (Sub-Engineer)").length;
+  const inWorkflow = enriched.filter(
+    (e) => e.workflowStatus === "Submitted to Engineer" || e.workflowStatus === "Checked by Engineer (Sent to CAO)",
+  ).length;
+  const approvedCount = enriched.filter((e) => e.workflowStatus === "Approved by CAO").length;
+  const approvedPct = enriched.length ? Math.round((approvedCount / enriched.length) * 100) : 0;
+
   const workflowData = useMemo(
     () =>
       WORKFLOW_STATUSES.map((status) => ({
         name: status,
         value: enriched.filter((e) => e.workflowStatus === status).length,
+        color: WORKFLOW_COLORS[status],
       })).filter((d) => d.value > 0),
     [enriched],
   );
 
-  const draftCount = enriched.filter((e) => e.workflowStatus === "Draft (Sub-Engineer)").length;
-  const approvedCount = enriched.filter((e) => e.workflowStatus === "Approved by CAO").length;
+  /* Donut geometry (accessible SVG, real values in title/tooltip) */
+  const donut = useMemo(() => {
+    const total = enriched.length;
+    const R = 62;
+    const C = 2 * Math.PI * R;
+    let acc = 0;
+    const segs = workflowData.map((d) => {
+      const frac = total ? d.value / total : 0;
+      const seg = { ...d, frac, dash: frac * C, offset: -acc * C };
+      acc += frac;
+      return seg;
+    });
+    return { total, R, C, segs };
+  }, [workflowData, enriched.length]);
 
-  /* Ward-wise project counts + budget. */
   const wardData = useMemo(() => {
-    const map = new Map<string, { ward: string; count: number; budget: number }>();
-    enriched.forEach(({ project }) => {
+    const map = new Map<string, { ward: string; count: number; budget: number; estimate: number }>();
+    enrichedAll.forEach(({ project, fin }) => {
       const ward = project.wardLocation?.trim() || (ne ? "वडा उल्लेख नभएको" : "Ward not specified");
-      const row = map.get(ward) ?? { ward, count: 0, budget: 0 };
+      const row = map.get(ward) ?? { ward, count: 0, budget: 0, estimate: 0 };
       row.count += 1;
       row.budget += safeNumber(project.allocatedBudget);
+      row.estimate += safeNumber(fin.contractGrand) > 0 ? safeNumber(fin.contractGrand) : safeNumber(fin.estimateGrand);
       map.set(ward, row);
     });
-    return Array.from(map.values()).sort((a, b) => b.count - a.count || a.ward.localeCompare(b.ward));
-  }, [enriched, ne]);
-
-  /* Recent activities: latest workflow event date desc; ties keep list order. */
-  const recent = useMemo(() => {
-    const withTs = enriched.map((e, idx) => {
-      const events = e.project.workspaceState.workflow?.events ?? [];
-      const last = events.length ? events[events.length - 1] : undefined;
-      return { ...e, idx, ts: parseEventDate(last?.date), lastAction: last?.action };
+    /* Always show every configured ward (totalWards) even at zero */
+    buildWardOptions(normalizeTotalWards(globalData.totalWards)).forEach((w) => {
+      if (!map.has(w)) map.set(w, { ward: w, count: 0, budget: 0, estimate: 0 });
     });
-    return withTs
-      .sort((a, b) => b.ts - a.ts || a.idx - b.idx)
-      .slice(0, 8);
-  }, [enriched]);
+    return Array.from(map.values()).sort((a, b) => b.budget - a.budget || b.count - a.count);
+  }, [enrichedAll, globalData.totalWards, ne]);
 
-  const tooltipStyle = {
-    background: "#fff",
-    border: "1px solid #dbe4e0",
-    borderRadius: 10,
-    fontSize: 12,
-    boxShadow: "0 8px 24px rgba(15,40,35,.12)",
-  } as const;
+  const maxWardBudget = Math.max(1, ...wardData.map((w) => w.budget));
+
+  const recent = useMemo(
+    () => [...enriched].sort((a, b) => b.ts - a.ts).slice(0, 12),
+    [enriched],
+  );
 
   const tiles = [
     {
       icon: Layers,
-      label: L("कुल आयोजना संख्या", "Total Projects"),
-      value: `${safeProjects.length}`,
-      sub: L("दर्ता भएका सबै आयोजनाहरू", "All registered projects"),
+      color: CYAN,
+      bg: "rgba(34,211,238,.12)",
+      label: L("कुल आयोजना", "Total Projects"),
+      value: `${enriched.length}`,
+      sub: `${draftCount} ${L("मस्यौदा", "Draft")} · ${enriched.length - draftCount} ${L("प्रगतिमा", "in progress")}`,
     },
     {
       icon: IndianRupee,
-      label: L("कुल विनियोजित बजेट (रु.)", "Total Allocated Budget"),
-      value: `रु. ${money(totals.budget)}`,
-      sub: L("सबै आयोजनाको बजेट जम्मा", "Sum of all project budgets"),
+      color: EMERALD,
+      bg: "rgba(16,185,129,.12)",
+      label: L("कुल विनियोजित बजेट", "Total Allocated Budget"),
+      value: `रु. ${shortMoney(totals.budget)}`,
+      full: `रु. ${money(totals.budget)}`,
+      sub: L("सबै आयोजनाको बजेट जम्मा", "Sum of allocated budgets"),
     },
     {
-      icon: FileEdit,
-      label: L("मस्यौदा (Draft)", "Draft"),
-      value: `${draftCount}`,
-      sub: L("सब-इन्जिनियर तहमा रहेका", "At Sub-Engineer stage"),
+      icon: Scale,
+      color: VIOLET,
+      bg: "rgba(167,139,250,.12)",
+      label: L("कुल अनुमानित लागत", "Total Estimated Cost"),
+      value: `रु. ${shortMoney(totals.estimate)}`,
+      full: `रु. ${money(totals.estimate)}`,
+      sub: `${totals.within} ${L("बजेटभित्र", "within budget")} · ${totals.over} ${L("बजेटमाथि", "over budget")}`,
     },
     {
       icon: BadgeCheck,
-      label: L("स्वीकृत (Approved)", "Approved"),
+      color: EMERALD,
+      bg: "rgba(16,185,129,.12)",
+      label: L("CAO द्वारा स्वीकृत", "Approved by CAO"),
       value: `${approvedCount}`,
-      sub: L("CAO द्वारा स्वीकृत", "Approved by CAO"),
+      sub: `${approvedPct}% ${L("आयोजनाहरू", "of projects")}`,
     },
     {
-      icon: FolderOpen,
-      label: L("कुल सम्झौता / अनुमान (रु.)", "Total Contract / Estimate"),
-      value: `रु. ${money(totals.contract)}`,
-      sub: L("ठेक्का BOQ अनुसार", "As per Contract BOQ"),
+      icon: Clock3,
+      color: AMBER,
+      bg: "rgba(245,158,11,.12)",
+      label: L("कार्यप्रवाहमा", "In Workflow"),
+      value: `${inWorkflow}`,
+      sub: L("पेश / जाँच चरणमा", "Submitted / Checked stages"),
     },
     {
-      icon: IndianRupee,
-      label: L("हालसम्मको भुक्तानी (रु.)", "Paid So Far"),
-      value: `रु. ${money(totals.paid)}`,
-      sub: L("खुद भुक्तानी जम्मा", "Total net paid"),
+      icon: FileEdit,
+      color: SLATE,
+      bg: "rgba(148,163,184,.12)",
+      label: L("उपभोक्ता समिति / ठेक्का", "User Committee / Contract"),
+      value: `${totals.uc} / ${totals.contract}`,
+      sub: L("कार्यान्वयन विधि विभाजन", "Execution-mode split"),
     },
   ];
 
+  const hasFilter = effSearch.trim() !== "" || effFY !== "all" || effWard !== "all";
+  const clearFilters = () => {
+    effSetSearch("");
+    setFiscalYear?.("all");
+    setWardFilter?.("all");
+  };
+
   return (
-    <div className="space-y-5">
+    <div className="ec-fade" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       {/* Heading */}
-      <div>
-        <div className="text-[11px] font-bold uppercase tracking-widest text-teal-700">
-          {L("समग्र ड्यासबोर्ड · सबै आयोजनाहरू", "Overall Dashboard · All Projects")}
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
+        <div>
+          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".14em", textTransform: "uppercase", color: "var(--ec-cyan)" }}>
+            {L("Executive Console · समग्र ड्यासबोर्ड", "Executive Console · Overall Dashboard")}
+          </div>
+          <h1 style={{ margin: "4px 0 0", fontSize: 26, fontWeight: 700, letterSpacing: "-.02em", color: "var(--ec-text)" }}>
+            {L("समग्र अवलोकन", "Overall Overview")}
+          </h1>
+          <p style={{ margin: "4px 0 0", fontSize: 13.5, color: "var(--ec-muted)" }}>
+            {L(
+              "सबै आयोजनाको वास्तविक तथ्याङ्क — आयोजना खोल्न तालिका वा साइडबारबाट छान्नुहोस्।",
+              "Live aggregates across every project — open a project from the table or the sidebar.",
+            )}
+          </p>
         </div>
-        <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">
-          {L("समग्र अवलोकन", "Overall Overview")}
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          {L(
-            "सबै आयोजनाको समग्र तथ्याङ्क — कुनै आयोजना खोल्न बायाँ साइडबारबाट छान्नुहोस्।",
-            "Aggregate statistics across all projects — pick a project from the left sidebar to open it.",
-          )}
-        </p>
+        {onAddProject && (
+          <button type="button" onClick={onAddProject} className="btn btn-primary" style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+            <FolderOpen size={15} /> {L("नयाँ आयोजना थप्नुहोस्", "Add Project")}
+          </button>
+        )}
       </div>
 
-      {/* Summary tiles */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
-        {tiles.map((tile) => (
-          <div
-            key={tile.label}
-            className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
-          >
-            <div className="flex items-center gap-2 text-teal-700">
-              <tile.icon size={16} />
-              <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
-                {tile.label}
+      {/* KPI row */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12 }}>
+        {tiles.map((t) => (
+          <div key={t.label} className="ec-kpi">
+            <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
+              <span className="ec-kpi-icon" style={{ background: t.bg, color: t.color }}>
+                <t.icon size={17} />
               </span>
+              <span className="ec-kpi-label">{t.label}</span>
             </div>
-            <div className="mt-2 truncate text-lg font-extrabold text-slate-900" title={tile.value}>
-              {tile.value}
+            <div className="ec-kpi-value ec-num" style={{ marginTop: 10 }} title={"full" in t ? (t as { full?: string }).full : t.value}>
+              {t.value}
             </div>
-            <div className="mt-0.5 text-[11px] text-slate-400">{tile.sub}</div>
+            <div className="ec-kpi-sub">{t.sub}</div>
           </div>
         ))}
       </div>
 
-      {/* Workflow donut + Ward chart */}
-      <div className="grid gap-5 xl:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h3 className="text-sm font-bold text-slate-800">
-            {L("कार्यप्रवाह अवस्था", "Workflow Status")}
+      {/* Row 2: Ward bars / Donut / Mode split */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))", gap: 14 }}>
+        {/* Budget by Ward */}
+        <section className="ec-panel" aria-label={L("वडा अनुसार बजेट", "Budget by Ward")}>
+          <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700, display: "flex", alignItems: "center", gap: 8 }}>
+            <MapPin size={16} style={{ color: "var(--ec-cyan)" }} /> {L("वडा अनुसार बजेट", "Budget by Ward")}
           </h3>
-          <p className="text-xs text-slate-400">
-            {L("कतिवटा योजना कुन चरणमा छन्", "How many projects are in each stage")}
+          <p style={{ margin: "3px 0 10px", fontSize: 12, color: "var(--ec-muted)" }}>
+            {L("वडा थिच्नुहोस् — सूची र साइडबार फिल्टर हुन्छ।", "Click a ward to filter the list and sidebar.")}
           </p>
-          {workflowData.length ? (
-            <ResponsiveContainer width="100%" height={280}>
-              <PieChart>
-                <Pie
-                  data={workflowData}
-                  dataKey="value"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={95}
-                  innerRadius={55}
-                  paddingAngle={2}
-                  label={({ name, percent }: { name?: string; percent?: number }) =>
-                    `${name ?? ""} ${percent ? `${(safeNumber(percent) * 100).toFixed(1)}%` : ""}`
-                  }
+          <div style={{ display: "flex", flexDirection: "column", gap: 2, maxHeight: 320, overflowY: "auto" }}>
+            {wardData.map((w) => {
+              const active = effWard === w.ward;
+              return (
+                <button
+                  key={w.ward}
+                  type="button"
+                  className={`ec-ward-row ${active ? "active" : ""}`}
+                  onClick={() => setWardFilter?.(active ? "all" : w.ward)}
+                  title={`${w.ward} — रु. ${money(w.budget)} · ${w.count} ${L("आयोजना", "projects")}`}
                 >
-                  {workflowData.map((d) => (
-                    <Cell key={d.name} fill={WORKFLOW_COLORS[d.name as WorkflowStatus] ?? TEAL} />
-                  ))}
-                </Pie>
-                <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => `${v} ${L("आयोजनाहरू", "projects")}`} />
-                <Legend wrapperStyle={{ fontSize: 12 }} />
-              </PieChart>
-            </ResponsiveContainer>
-          ) : (
-            <p className="py-10 text-center text-sm text-slate-400">
-              {L("अहिलेसम्म कुनै आयोजना छैन।", "No projects yet.")}
-            </p>
-          )}
-        </div>
+                  <span style={{ width: 150, fontSize: 12, fontWeight: 600, color: "var(--ec-text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    {w.ward}
+                  </span>
+                  <span className="ec-ward-bar">
+                    <span className="ec-ward-fill" style={{ display: "block", width: `${Math.round((w.budget / maxWardBudget) * 100)}%` }} />
+                  </span>
+                  <span className="ec-num" style={{ fontSize: 12, color: "var(--ec-muted)", whiteSpace: "nowrap" }}>
+                    रु. {shortMoney(w.budget)} · {w.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h3 className="text-sm font-bold text-slate-800">
-            {L("वडा-गत आयोजना संख्या", "Projects by Ward")}
-          </h3>
-          <p className="text-xs text-slate-400">
-            {L("प्रत्येक वडामा कतिवटा आयोजना छन्", "Number of projects in each ward")}
+        {/* Workflow donut */}
+        <section className="ec-panel" aria-label={L("कार्यप्रवाह अवस्था", "Workflow Status")}>
+          <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700 }}>{L("कार्यप्रवाह अवस्था", "Workflow Status")}</h3>
+          <p style={{ margin: "3px 0 6px", fontSize: 12, color: "var(--ec-muted)" }}>
+            {L("कतिवटा योजना कुन चरणमा छन्", "How many projects sit in each stage")}
           </p>
-          {wardData.length ? (
-            <ResponsiveContainer width="100%" height={280}>
-              <BarChart data={wardData} margin={{ top: 8, right: 12, left: 8, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                <XAxis dataKey="ward" tick={{ fontSize: 11 }} interval={0} angle={-18} textAnchor="end" height={56} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                <Tooltip
-                  contentStyle={tooltipStyle}
-                  formatter={(v: number, name: string) =>
-                    name === "budget" ? `रु. ${money(v)}` : `${v} ${L("आयोजनाहरू", "projects")}`
-                  }
-                />
-                <Legend wrapperStyle={{ fontSize: 12 }} />
-                <Bar dataKey="count" name={L("आयोजना संख्या", "Project count")} fill={TEAL} radius={[6, 6, 0, 0]} />
-                <Bar dataKey="budget" name={L("विनियोजित बजेट (रु.)", "Allocated budget (NRs.)")} fill={TEAL_LIGHT} radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+          {donut.total > 0 ? (
+            <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+              <svg width="168" height="168" viewBox="0 0 168 168" role="img" aria-label={`${donut.total} projects`}>
+                <circle cx="84" cy="84" r={donut.R} fill="none" stroke="rgba(148,163,184,.18)" strokeWidth="20" />
+                {donut.segs.map((s) => (
+                  <circle
+                    key={s.name}
+                    cx="84"
+                    cy="84"
+                    r={donut.R}
+                    fill="none"
+                    stroke={s.color}
+                    strokeWidth="20"
+                    strokeDasharray={`${Math.max(0, s.dash - 2)} ${donut.C}`}
+                    strokeDashoffset={s.offset}
+                    transform="rotate(-90 84 84)"
+                  >
+                    <title>{`${s.name}: ${s.value} (${Math.round(s.frac * 100)}%)`}</title>
+                  </circle>
+                ))}
+                <text x="84" y="80" textAnchor="middle" style={{ fill: "var(--ec-text)", fontSize: 26, fontWeight: 700 }}>
+                  {donut.total}
+                </text>
+                <text x="84" y="100" textAnchor="middle" style={{ fill: "var(--ec-muted)", fontSize: 11 }}>
+                  {L("आयोजनाहरू", "projects")}
+                </text>
+              </svg>
+              <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 7, fontSize: 12.5 }}>
+                {WORKFLOW_STATUSES.map((st) => {
+                  const v = enriched.filter((e) => e.workflowStatus === st).length;
+                  return (
+                    <li key={st} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <span style={{ width: 10, height: 10, borderRadius: 3, background: WORKFLOW_COLORS[st], flexShrink: 0 }} />
+                      <span style={{ color: "var(--ec-body)" }}>{st}</span>
+                      <b className="ec-num" style={{ color: "var(--ec-text)", marginLeft: "auto", paddingLeft: 10 }}>
+                        {v}
+                      </b>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           ) : (
-            <p className="py-10 text-center text-sm text-slate-400">
+            <p style={{ padding: "28px 0", textAlign: "center", fontSize: 13, color: "var(--ec-muted)" }}>
               {L("अहिलेसम्म कुनै आयोजना छैन।", "No projects yet.")}
             </p>
           )}
-        </div>
+        </section>
+
+        {/* Execution mode split */}
+        <section className="ec-panel" aria-label={L("कार्यान्वयन विधि", "Execution Mode")}>
+          <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700 }}>{L("कार्यान्वयन विधि", "Execution Mode Split")}</h3>
+          <p style={{ margin: "3px 0 12px", fontSize: 12, color: "var(--ec-muted)" }}>
+            {L("उपभोक्ता समिति बनाम ठेक्का", "User Committee vs Contract")}
+          </p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <div className="ec-mode-tile">
+              <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 700, color: "var(--ec-text)" }}>
+                <Users size={15} style={{ color: EMERALD }} /> {L("उपभोक्ता समिति", "User Committee")}
+                <span className="ec-num" style={{ marginLeft: "auto", color: "var(--ec-muted)", fontWeight: 600 }}>
+                  {totals.uc} · रु. {shortMoney(totals.ucAmt)}
+                </span>
+              </div>
+              <div style={{ fontSize: 11.5, color: "var(--ec-muted)", marginTop: 3 }}>
+                {L("ओभरहेड ०% · छनौट VAT · जनसहभागिता", "0% overhead · Selective VAT · Public contribution")}
+              </div>
+            </div>
+            <div className="ec-mode-tile">
+              <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 700, color: "var(--ec-text)" }}>
+                <FileSignature size={15} style={{ color: VIOLET }} /> {L("ठेक्का", "Contract")}
+                <span className="ec-num" style={{ marginLeft: "auto", color: "var(--ec-muted)", fontWeight: 600 }}>
+                  {totals.contract} · रु. {shortMoney(totals.contractAmt)}
+                </span>
+              </div>
+              <div style={{ fontSize: 11.5, color: "var(--ec-muted)", marginTop: 3 }}>
+                {L("ओभरहेड १५% · पूर्ण VAT · धरौटी ५% · TDS १.५%", "15% overhead · Full VAT · 5% retention · 1.5% TDS")}
+              </div>
+            </div>
+            <div className="ec-mode-bar" role="img" aria-label={`${totals.uc} user committee, ${totals.contract} contract`}>
+              <span style={{ width: `${enriched.length ? (totals.uc / enriched.length) * 100 : 0}%`, background: EMERALD }} title={`User Committee: ${totals.uc}`} />
+              <span style={{ width: `${enriched.length ? (totals.contract / enriched.length) * 100 : 0}%`, background: VIOLET }} title={`Contract: ${totals.contract}`} />
+            </div>
+            <div style={{ fontSize: 12, color: "var(--ec-muted)" }}>
+              {L("कुल अनुमानित", "Total estimated")} <b className="ec-num" style={{ color: "var(--ec-text)" }}>रु. {money(totals.estimate)}</b>
+            </div>
+          </div>
+        </section>
       </div>
 
-      {/* Ward table + Recent activities */}
-      <div className="grid gap-5 xl:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h3 className="flex items-center gap-2 text-sm font-bold text-slate-800">
-            <MapPin size={15} className="text-teal-700" />
-            {L("वडा-गत विवरण", "Ward-wise Breakdown")}
+      {/* Row 3: Recent projects table */}
+      <section className="ec-panel" aria-label={L("हालका आयोजनाहरू", "Recent Projects")}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, marginBottom: 12 }}>
+          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, marginRight: "auto" }}>
+            {L("हालका आयोजनाहरू", "Recent Projects")}
+            <span style={{ fontSize: 12, color: "var(--ec-muted)", fontWeight: 500, marginLeft: 8 }}>
+              {enriched.length} / {safeProjects.length}
+            </span>
           </h3>
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-sm">
+          <label className="ec-search">
+            <Search size={15} />
+            <input
+              value={effSearch}
+              onChange={(e) => effSetSearch(e.target.value)}
+              placeholder={L("आयोजना खोज्नुहोस्…", "Search projects…")}
+              aria-label={L("आयोजना खोज्नुहोस्", "Search projects")}
+            />
+            {effSearch && (
+              <button type="button" onClick={() => effSetSearch("")} aria-label={L("खोज हटाउनुहोस्", "Clear search")} style={{ background: "none", border: 0, color: "var(--ec-muted)", cursor: "pointer", display: "inline-flex" }}>
+                <X size={14} />
+              </button>
+            )}
+          </label>
+          {setFiscalYear && (
+            <select className="ec-select" value={effFY} onChange={(e) => setFiscalYear(e.target.value)} aria-label={L("आर्थिक वर्ष", "Fiscal Year")}>
+              <option value="all">{L("सबै आ.व.", "All F/Y")}</option>
+              {fiscalYears.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+          )}
+          {setWardFilter && (
+            <select className="ec-select" value={effWard} onChange={(e) => setWardFilter(e.target.value)} aria-label={L("वडा", "Ward")}>
+              <option value="all">{L("सबै वडा", "All Wards")}</option>
+              {wardOptions.map((w) => (
+                <option key={w} value={w}>
+                  {w}
+                </option>
+              ))}
+            </select>
+          )}
+          {hasFilter && (
+            <button type="button" onClick={clearFilters} className="btn btn-outline" style={{ height: 40 }}>
+              {L("फिल्टर हटाउनुहोस्", "Clear filters")}
+            </button>
+          )}
+        </div>
+
+        {recent.length ? (
+          <div className="ec-table-wrap">
+            <table className="ec-table">
               <thead>
-                <tr className="border-b border-slate-200 text-left text-[11px] uppercase tracking-wide text-slate-400">
-                  <th className="py-2 pr-3 font-semibold">{L("वडा", "Ward")}</th>
-                  <th className="py-2 pr-3 text-right font-semibold">{L("आयोजना संख्या", "Projects")}</th>
-                  <th className="py-2 text-right font-semibold">{L("विनियोजित बजेट (रु.)", "Allocated Budget (NRs.)")}</th>
+                <tr>
+                  <th>{L("कोड", "Code")}</th>
+                  <th>{L("आयोजनाको नाम", "Project Name")}</th>
+                  <th>{L("वडा", "Ward")}</th>
+                  <th>{L("आ.व.", "F/Y")}</th>
+                  <th style={{ textAlign: "right" }}>{L("बजेट (रु.)", "Budget")}</th>
+                  <th style={{ textAlign: "right" }}>{L("अनुमान (रु.)", "Estimated")}</th>
+                  <th>{L("विधि", "Mode")}</th>
+                  <th>{L("अवस्था", "Status")}</th>
+                  <th>{L("कार्य", "Action")}</th>
                 </tr>
               </thead>
               <tbody>
-                {wardData.map((w) => (
-                  <tr key={w.ward} className="border-b border-slate-100 last:border-0">
-                    <td className="py-2 pr-3 font-medium text-slate-700">{w.ward}</td>
-                    <td className="py-2 pr-3 text-right text-slate-700">{w.count}</td>
-                    <td className="py-2 text-right font-semibold text-slate-800">रु. {money(w.budget)}</td>
-                  </tr>
-                ))}
-                {!wardData.length && (
-                  <tr>
-                    <td colSpan={3} className="py-6 text-center text-slate-400">
-                      {L("अहिलेसम्म कुनै आयोजना छैन।", "No projects yet.")}
-                    </td>
-                  </tr>
-                )}
+                {recent.map(({ project, fin, workflowStatus, mode }) => {
+                  const est = safeNumber(fin.contractGrand) > 0 ? safeNumber(fin.contractGrand) : safeNumber(fin.estimateGrand);
+                  return (
+                    <tr key={project.id} onClick={() => onOpenProject(project.id)} title={L("यो आयोजना खोल्नुहोस्", "Open this project")}>
+                      <td className="ec-num" style={{ fontFamily: "ui-monospace,monospace", fontSize: 12, color: "var(--ec-cyan)" }}>
+                        {project.projectCode || "—"}
+                      </td>
+                      <td style={{ fontWeight: 600, color: "var(--ec-text)", maxWidth: 280 }}>
+                        <span style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                          {project.projectName || L("शीर्षकविहीन आयोजना", "Untitled Project")}
+                        </span>
+                      </td>
+                      <td style={{ maxWidth: 170 }}>
+                        <span style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{project.wardLocation || "—"}</span>
+                      </td>
+                      <td className="ec-num">{project.fiscalYear || "—"}</td>
+                      <td className="ec-num" style={{ textAlign: "right", fontWeight: 600, color: "var(--ec-text)" }}>
+                        रु. {money(project.allocatedBudget)}
+                      </td>
+                      <td className="ec-num" style={{ textAlign: "right" }}>
+                        रु. {money(est)}
+                      </td>
+                      <td>
+                        <span className={`ec-pill ${mode === "user_committee" ? "ec-pill-uc" : "ec-pill-contract"}`}>
+                          {mode === "user_committee" ? L("उपभोक्ता समिति", "User Committee") : L("ठेक्का", "Contract")}
+                        </span>
+                      </td>
+                      <td>
+                        <span className={workflowBadgeClass(workflowStatus)}>{workflowStatus}</span>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="ec-open-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenProject(project.id);
+                          }}
+                        >
+                          {L("खोल्नुहोस्", "Open")} <ArrowRight size={13} />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h3 className="flex items-center gap-2 text-sm font-bold text-slate-800">
-            <Clock3 size={15} className="text-teal-700" />
-            {L("हालका गतिविधिहरू", "Recent Activities")}
-          </h3>
-          <p className="text-xs text-slate-400">
-            {L("पछिल्लो पटक सम्पादन/कार्य भएका आयोजनाहरू", "Most recently edited projects")}
-          </p>
-          <ul className="mt-3 divide-y divide-slate-100">
-            {recent.map(({ project, workflowStatus, lastAction }) => (
-              <li key={project.id}>
-                <button
-                  type="button"
-                  onClick={() => onOpenProject(project.id)}
-                  className="flex w-full items-center justify-between gap-3 py-2.5 text-left transition hover:bg-teal-50/60"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold text-slate-800">
-                      {project.projectName || L("शीर्षकविहीन आयोजना", "Untitled Project")}
-                    </span>
-                    <span className="block truncate text-[11px] text-slate-400">
-                      {project.wardLocation || "—"}
-                      {lastAction ? ` · ${lastAction}` : ""}
-                    </span>
-                  </span>
-                  <span className={workflowBadgeClass(workflowStatus)}>{workflowStatus}</span>
+        ) : (
+          <div className="ec-empty">
+            <FolderOpen size={28} style={{ margin: "0 auto 8px", display: "block", color: "var(--ec-faint)" }} />
+            <div style={{ fontWeight: 700, color: "var(--ec-text)", fontSize: 14 }}>
+              {safeProjects.length ? L("मिल्ने आयोजना भेटिएन", "No projects match these filters") : L("अहिलेसम्म कुनै आयोजना छैन", "No projects yet")}
+            </div>
+            <p style={{ margin: "6px 0 12px", fontSize: 12.5 }}>
+              {safeProjects.length
+                ? L("खोज वा फिल्टर परिवर्तन गरेर पुनः प्रयास गर्नुहोस्।", "Try a different search or clear the filters.")
+                : L("पहिलो आयोजना थप्नुहोस् — अनुमान कार्यक्षेत्र त्यहीँबाट खुल्छ।", "Add your first project — its estimation workspace opens from here.")}
+            </p>
+            {safeProjects.length ? (
+              <button type="button" onClick={clearFilters} className="btn btn-outline">
+                {L("फिल्टर हटाउनुहोस्", "Clear filters")}
+              </button>
+            ) : (
+              onAddProject && (
+                <button type="button" onClick={onAddProject} className="btn btn-primary">
+                  <FolderOpen size={15} /> {L("नयाँ आयोजना थप्नुहोस्", "Add Project")}
                 </button>
-              </li>
-            ))}
-            {!recent.length && (
-              <li className="py-6 text-center text-sm text-slate-400">
-                {L("अहिलेसम्म कुनै आयोजना छैन।", "No projects yet.")}
-              </li>
+              )
             )}
-          </ul>
-        </div>
-      </div>
+          </div>
+        )}
+      </section>
+
+      <footer className="ec-footer print:hidden">
+        <b>Proudly Developed by Sudip</b> · Golanjor Rural Municipality • Executive Console
+      </footer>
     </div>
   );
 }
