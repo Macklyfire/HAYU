@@ -82,7 +82,7 @@ export const readManualDescriptions = (): Record<string, boolean> =>
   readDatasetMap<boolean>("manualDescriptions");
 
 /** True when the item's description was manually edited by the engineer —
- *  "↻ Regenerate Spec" must preserve it instead of overwriting. */
+ *  "Regenerate Spec" must preserve it instead of overwriting. */
 export const isManualDescription = (
   key: string,
   manualDescriptions?: Record<string, boolean>,
@@ -203,7 +203,7 @@ export default function SmartSpecCell({
        descriptions (persisted by Regenerate) are always re-synthesized from
        the current Rate Analysis input, so they pick up generator
        improvements automatically — stale phrasing never survives a reload.
-       The "↻ Regenerate All Specs" buttons remain for an explicit refresh. */
+       The "Regenerate All Specs" buttons remain for an explicit refresh. */
     if (isManualDescription(itemKey, manualDescriptions)) {
       if (propCustom !== undefined && propCustom !== "") return propCustom;
       if (memory[itemKey]) return memory[itemKey];
@@ -299,33 +299,20 @@ export default function SmartSpecCell({
     <div className="smart-spec-wrap">
       <div className="print:hidden">
         {adminEditable ? (
-          <>
-            {/* Admin (engineer): editable description incl. spec references.
-                Single-line <input> per the strict fix; the auto-resizing
-                textarea below remains for long generated specs. */}
-            <input
-              type="text"
-              className="smart-spec-input"
-              value={text}
-              placeholder="Edit description including spec references"
-              spellCheck={false}
-              aria-label={isUC ? "कार्य विवरण (स्पेसिफिकेसन)" : "Work description (specification)"}
-              title={isUC ? "सम्पादन गर्नुहोस् — परिवर्तन स्वतः सुरक्षित हुन्छ" : "Edit — changes save automatically"}
-              onChange={(e) => handleChange(e.target.value)}
-              onClick={(e) => e.stopPropagation()}
-            />
-            <textarea
-              ref={textareaRef}
-              className="smart-spec-textarea"
-              value={text}
-              rows={2}
-              spellCheck={false}
-              aria-label={isUC ? "कार्य विवरण (स्पेसिफिकेसन)" : "Work description (specification)"}
-              title={isUC ? "सम्पादन गर्नुहोस् — परिवर्तन स्वतः सुरक्षित हुन्छ" : "Edit — changes save automatically"}
-              onChange={(e) => handleChange(e.target.value)}
-              onClick={(e) => e.stopPropagation()}
-            />
-          </>
+          /* Admin (engineer): single clean auto-resizing editable textarea
+             holding the full technical description (no duplicate line). */
+          <textarea
+            ref={textareaRef}
+            className="smart-spec-textarea"
+            value={text}
+            rows={2}
+            placeholder={isUC ? "विवरण सम्पादन गर्नुहोस्" : "Edit description including spec references"}
+            spellCheck={false}
+            aria-label={isUC ? "कार्य विवरण (स्पेसिफिकेसन)" : "Work description (specification)"}
+            title={isUC ? "सम्पादन गर्नुहोस् — परिवर्तन स्वतः सुरक्षित हुन्छ" : "Edit — changes save automatically"}
+            onChange={(e) => handleChange(e.target.value)}
+            onClick={(e) => e.stopPropagation()}
+          />
         ) : (
           /* Non-admin: plain read-only text (no editor chrome). */
           <span className="smart-spec-readonly">{text}</span>
@@ -344,7 +331,7 @@ export default function SmartSpecCell({
                 : "Regenerate the specification from the current Rate Analysis"
             }
           >
-            <RefreshCw size={11} /> {isUC ? "↻ स्पेसिफिकेसन पुनः तयार गर्नुहोस्" : "↻ Regenerate Spec"}
+            <RefreshCw size={11} /> {isUC ? "स्पेसिफिकेसन पुनः तयार गर्नुहोस्" : "Regenerate Spec"}
           </button>
         )}
       </div>

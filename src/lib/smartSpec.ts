@@ -141,6 +141,15 @@ export const smartSpecClauseOf = (
   const isBrick = /\bbrick\b/.test(h);
   const isPlum = /plum|cyclopean/.test(h);
   const isPipe = /pipe|culvert/.test(h);
+  /* Mud-mortar masonry (26.2) cites the dry-rubble clause — never the
+     generic cement-mortar masonry clause. */
+  const isMud = /mud mortar|clay mortar|माटो मोर्टार/.test(h);
+  if (isMud && !dryKind) {
+    if (authority === "DWRI") return "DWRI Sec. 700";
+    if (authority === "DOR") return "DoR Cl. 2608";
+    if (authority === "DUDBC") return "DUDBC Building Specifications";
+    return "Project Specification";
+  }
   if (dryKind) {
     if (authority === "DWRI") return "DWRI Sec. 700";
     if (authority === "DOR") return dryKind === "soling" ? "DoR Cl. 3111" : "DoR Cl. 2608";
@@ -220,6 +229,15 @@ const smartSpecClauseNeOf = (
   const isBrick = /\bbrick\b/.test(h);
   const isPlum = /plum|cyclopean/.test(h);
   const isPipe = /pipe|culvert/.test(h);
+  /* Mud-mortar masonry (26.2) cites the dry-rubble clause — never the
+     generic cement-mortar masonry clause. */
+  const isMud = /mud mortar|clay mortar|माटो मोर्टार/.test(h);
+  if (isMud && !dryKind) {
+    if (authority === "DWRI") return "DWRI खण्ड ७००";
+    if (authority === "DOR") return "DoR क्लज २६०८";
+    if (authority === "DUDBC") return "DUDBC भवन स्पेसिफिकेसन";
+    return "परियोजना स्पेसिफिकेसन";
+  }
   if (dryKind) {
     if (authority === "DWRI") return "DWRI खण्ड ७००";
     if (authority === "DOR") return dryKind === "soling" ? "DoR क्लज ३१११" : "DoR क्लज २६०८";
@@ -363,7 +381,7 @@ const detect = (input: SmartSpecInput, base: string): Detected => {
   const dryHay = norm(`${input.normCode} ${base} ${input.desc ?? ""}`);
   const isSoling = /soling|boulder packing|hand pack|hand-pack|cobble stone paving|सोलिङ/.test(dryHay);
   const isDryRubble = /dry rubble|dry stone|dry masonry|सुक्खा ढुङ्गा/.test(dryHay);
-  const bareCode = String(input.normCode ?? "").trim().replace(/^norms\s+/i, "");
+  const bareCode = String(input.normCode ?? "").trim().replace(/^(?:norms|dor)\s+/i, "");
   const codeDryKind: DryStoneKind | "" = !hasCement
     ? /^(?:24\.21\(b-2\)|10\.8)$/i.test(bareCode)
       ? "soling"

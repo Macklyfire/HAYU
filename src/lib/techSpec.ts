@@ -262,7 +262,7 @@ const buildGeneralClauses = (
         title: "1.6 Measurement & Payment (General)",
         body:
           `Measurement shall be taken net in place in the unit stated against each item in Part 2, in accordance with the measurement rules of DWRI 2081 (Rev. 1), DoR 2073 (3rd Amendment 2082) and the DUDBC Building Civil Specifications as applicable. ` +
-          `No payment shall be made for work executed without measurement, for wastage beyond the norm allowance, or for materials rejected by the Engineer. The BOQ rates are deemed to include the cost of materials, labour, equipment, execution, curing/protection and disposal as specified item-wise in Part 2, together with all taxes and duties as per the Contract.`,
+          `No payment shall be made for work executed without measurement, for wastage beyond the norm allowance, or for materials rejected by the Engineer. The BOQ rates are deemed to include the cost of materials, labour, equipment, execution, curing/protection (where applicable — dry stone soling/masonry and mud-mortar masonry require no curing) and disposal as specified item-wise in Part 2, together with all taxes and duties as per the Contract.`,
       },
     ];
   }
@@ -320,7 +320,7 @@ const buildGeneralClauses = (
       title: "१.६ नापी तथा भुक्तानी (सामान्य)",
       body:
         `नापी भाग २ मा प्रत्येक आइटमको लागि उल्लेखित एकाइमा खुद ठाउँमा लिइनेछ, लागू हुने DWRI २०८१ (संशोधन १), DoR २०७३ (तेस्रो संशोधन २०८२) र DUDBC भवन निर्माण स्पेसिफिकेसनका नापी नियमहरू अनुसार। ` +
-        `नापी नगरी गरिएको काम, नर्म भत्ताभन्दा बढी खेर जाने सामग्री, वा इन्जिनियरले अस्वीकार गरेको सामग्रीको लागि भुक्तानी गरिने छैन। BOQ दरमा भाग २ मा आइटम अनुसार निर्दिष्ट सामग्री, श्रम, उपकरण, कार्यान्वयन, क्युरिङ/संरक्षण र फाल्ने कामको लागत समावेश मानिनेछ।`,
+        `नापी नगरी गरिएको काम, नर्म भत्ताभन्दा बढी खेर जाने सामग्री, वा इन्जिनियरले अस्वीकार गरेको सामग्रीको लागि भुक्तानी गरिने छैन। BOQ दरमा भाग २ मा आइटम अनुसार निर्दिष्ट सामग्री, श्रम, उपकरण, कार्यान्वयन, क्युरिङ/संरक्षण (लागू हुने ठाउँमा — सुक्खा ढुङ्गा सोलिङ/गाह्रो र माटो मोर्टार गाह्रोमा क्युरिङ आवश्यक छैन) र फाल्ने कामको लागत समावेश मानिनेछ।`,
     },
   ];
 };
@@ -528,8 +528,10 @@ const buildItemBlock = (
   const dryKind: DryStoneKind | "" = dryStoneKindOf(inp);
   const isDry = dryKind !== "";
   const hasCement = anyRes(inp, /cement/i);
-  /* Mud-mortar masonry (26.2) — clay mortar, no cement: never cement text. */
-  const isMud = !hasCement && !isDry && /mud mortar|clay mortar|माटो मोर्टार/.test(`${normCode} ${base}`.toLowerCase()) && anyRes(inp, /clay|mud/i);
+  /* Mud-mortar masonry (26.2) — clay mortar, no cement: never cement text.
+     The description check uses the normalized hay (lowercased, whitespace
+     collapsed) so "Mud  Mortar" / "MUD MORTAR" variants still match. */
+  const isMud = !hasCement && !isDry && /mud mortar|clay mortar|माटो मोर्टार/.test(`${normCode} ${base}`.toLowerCase().replace(/\s+/g, " ")) && anyRes(inp, /clay|mud/i);
   const hay = `${normCode} ${base}`.toLowerCase();
   const clauseEn = smartSpecClauseOf(category, authority, isDry ? dryKind : undefined, base);
 
@@ -628,7 +630,7 @@ const buildItemBlock = (
   const methodology = (() => {
     const parts: string[] = [];
     if (!isUC) {
-      if (hasRes(inp.equipment, /mixer/i)) parts.push("Concrete/mortar shall be mixed in a mechanical mixer and shall not be mixed on the ground.");
+      if (hasRes(inp.equipment, /mixer/i) && !isDry && !isMud) parts.push("Concrete/mortar shall be mixed in a mechanical mixer and shall not be mixed on the ground.");
       if (hasRes(inp.equipment, /vibrator/i)) parts.push("Concrete shall be compacted with a needle vibrator, worked systematically without segregation or honeycombing.");
       if (hasRes(inp.equipment, /excavator.*breaker|breaker/i)) parts.push("Rock shall be broken by hydraulic breaker mounted on excavator; blasting is prohibited unless expressly permitted.");
       else if (hasRes(inp.equipment, /excavator/i)) parts.push("Excavation shall be carried out by hydraulic excavator to the required line, level and slope.");
@@ -655,7 +657,7 @@ const buildItemBlock = (
       } else if (category === "concrete" || category === "masonry" || category === "plaster-paint" || category === "flooring") {
         parts.push("Curing shall be carried out for at least 7 days (OPC) / 10 days (PPC) for concrete, and at least 7 days for masonry/plaster, and the work shall be protected from damage, rain and premature loading until handover.");
       }
-      if (!isDry && category === "masonry" && hasCement) {
+      if (!isDry && !isMud && category === "masonry" && hasCement) {
         const pointingMix = detectRatioOf(hay);
         parts.push(`Mortar shall be prepared in the specified cement-sand mix, joints shall be packed full, and pointing, where specified, shall be done in ${pointingMix ? `${pointingMix} ` : "specified "}mortar after raking joints 12 mm deep.`);
       }
@@ -666,7 +668,7 @@ const buildItemBlock = (
       if (anyRes(inp, /rebar|reinforcement/i) && category === "concrete") parts.push("Reinforcement, where shown in the drawing, shall be fixed as per the bar bending schedule before concreting and checked by the Engineer.");
       parts.push("Work shall be executed strictly as per approved drawing and to the satisfaction of the Engineer, who may order removal and replacement of defective work at no extra cost.");
     } else {
-      if (hasRes(inp.equipment, /mixer/i)) parts.push("कंक्रिट/मोर्टार मेसिन मिक्सरमा मिसाइनेछ र जमिनमा मिसाइने छैन।");
+      if (hasRes(inp.equipment, /mixer/i) && !isDry && !isMud) parts.push("कंक्रिट/मोर्टार मेसिन मिक्सरमा मिसाइनेछ र जमिनमा मिसाइने छैन।");
       if (hasRes(inp.equipment, /vibrator/i)) parts.push("कंक्रिट निडल भाइब्रेटरले व्यवस्थित रूपमा कम्प्याक्ट गरिनेछ, छुट्टिने वा खाली ठाउँ नबनाई।");
       if (hasRes(inp.equipment, /excavator.*breaker|breaker/i)) parts.push("चट्टान एक्साभेटरमा जडान गरिएको हाइड्रोलिक ब्रेकरले फुटाइनेछ; स्पष्ट अनुमति नभएसम्म ब्लास्टिङ निषेध छ।");
       else if (hasRes(inp.equipment, /excavator/i)) parts.push("खन्ने काम हाइड्रोलिक एक्साभेटरद्वारा आवश्यक लाइन, तह र ढलानसम्म गरिनेछ।");
@@ -693,7 +695,7 @@ const buildItemBlock = (
       } else if (category === "concrete" || category === "masonry" || category === "plaster-paint" || category === "flooring") {
         parts.push("कंक्रिटको लागि कम्तीमा ७ दिन (OPC) / १० दिन (PPC) र गाह्रो/प्लास्टरको लागि कम्तीमा ७ दिन क्युरिङ गरिनेछ, र हस्तान्तरण नभएसम्म क्षति, वर्षा र समयअघि लोडबाट जोगाइनेछ।");
       }
-      if (!isDry && category === "masonry" && hasCement) {
+      if (!isDry && !isMud && category === "masonry" && hasCement) {
         const pointingMix = detectRatioOf(hay);
         parts.push(`मोर्टार निर्दिष्ट सिमेन्ट-बालुवा मिक्समा तयार गरिनेछ, जोर्नी पूर्ण रूपमा भरिनेछ, र निर्दिष्ट भएमा १२ मिमी गहिरो जोर्नी खोस्रिएपछि ${pointingMix ? `${pointingMix} ` : "निर्दिष्ट "}मोर्टारमा पोइन्टिङ गरिनेछ।`);
       }

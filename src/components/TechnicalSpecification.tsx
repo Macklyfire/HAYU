@@ -344,7 +344,7 @@ export default function TechnicalSpecification({
         </div>
         <div className="techspec-toolbar-actions">
           <button type="button" className="btn btn-outline" onClick={handleReset} title={isUC ? "BOQ बाट पुनः तयार गर्नुहोस्" : "Regenerate from the current BoQ"}>
-            <RefreshCw size={14} /> {isUC ? "↻ पुनः तयार गर्नुहोस् / Reset" : "↻ Reset / Regenerate from BoQ"}
+            <RefreshCw size={14} /> {isUC ? "पुनः तयार गर्नुहोस् / Reset" : "Reset / Regenerate from BoQ"}
           </button>
           <button type="button" className="btn btn-primary" onClick={handlePrint}>
             <Printer size={14} /> {isUC ? "प्राविधिक स्पेसिफिकेसन प्रिन्ट गर्नुहोस्" : "Print Technical Specification"}

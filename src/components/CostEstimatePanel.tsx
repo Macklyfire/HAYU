@@ -191,7 +191,7 @@ export default function CostEstimatePanel({
             onClick={handleRegenerateAllSpecs}
             title={PL("दर विश्लेषणबाट सबै आइटमका विस्तृत स्पेसिफिकेसन पुनः तयार गर्नुहोस्", "Regenerate detailed specs for all items from the current Rate Analysis")}
           >
-            <RefreshCw size={14} /> {PL("सबै आइटमका विस्तृत स्पेसिफिकेसन तयार गर्नुहोस्", "↻ Regenerate All Specs")}
+            <RefreshCw size={14} /> {PL("सबै आइटमका विस्तृत स्पेसिफिकेसन तयार गर्नुहोस्", "Regenerate All Specs")}
           </button>
         </div>
         <div className="table-wrap">

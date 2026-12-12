@@ -173,7 +173,7 @@ export default function BoqRates({
         </div>
         <div className="heading-actions print:hidden">
           <button className="btn btn-outline" onClick={handleRegenerateAllSpecs} title={isUC ? "दर विश्लेषणबाट सबै आइटमका विस्तृत स्पेसिफिकेसन पुनः तयार गर्नुहोस्" : "Regenerate detailed specs for all items from the current Rate Analysis"}>
-            <RefreshCw size={15} /> {isUC ? "सबै आइटमका विस्तृत स्पेसिफिकेसन तयार गर्नुहोस्" : "↻ Regenerate All Specs"}
+            <RefreshCw size={15} /> {isUC ? "सबै आइटमका विस्तृत स्पेसिफिकेसन तयार गर्नुहोस्" : "Regenerate All Specs"}
           </button>
           <button className="btn btn-outline" onClick={onOpenUpload}>
             <Upload size={15} /> Upload BOQ (Excel)

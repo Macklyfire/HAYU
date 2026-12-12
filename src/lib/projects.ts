@@ -158,7 +158,7 @@ export type State = {
    *  smartSpecItemKey (normalized desc + unit + rate). Optional for legacy saves. */
   customDescriptions?: Record<string, string>;
   /** Item keys whose description was manually edited by the engineer.
-   *  "↻ Regenerate Spec" refreshes auto-generated text but preserves these.
+   *  "Regenerate Spec" refreshes auto-generated text but preserves these.
    *  Optional for legacy saves. */
   manualDescriptions?: Record<string, boolean>;
   /** Engineer-edited Technical Specification (Bid Document Section VI)
@@ -589,7 +589,7 @@ export type WorkspaceState = {
    *  smartSpecItemKey (normalized desc + unit + rate). Optional for legacy saves. */
   customDescriptions?: Record<string, string>;
   /** Item keys whose description was manually edited by the engineer.
-   *  "↻ Regenerate Spec" refreshes auto-generated text but preserves these.
+   *  "Regenerate Spec" refreshes auto-generated text but preserves these.
    *  Optional for legacy saves. */
   manualDescriptions?: Record<string, boolean>;
   /** Engineer-edited Technical Specification (Bid Document Section VI)

@@ -552,7 +552,7 @@ const MUD_MORTAR_RE = /mud mortar|clay mortar|माटो मोर्टार
 /** Classify a description as dry/mud stone work ("" = ordinary work). */
 export const stoneWorkKindOf = (desc: string): StoneWorkKind => {
   const s = String(desc ?? "");
-  const bare = s.replace(/^norms\s+/i, "").split(" — ")[0].trim();
+  const bare = s.replace(/^(?:norms|dor)\s+/i, "").split(" — ")[0].trim();
   if (DRY_SOLING_RE.test(s) || /^(?:24\.21\(b-2\)|10\.8)$/i.test(bare)) return "dry-soling";
   if (DRY_RRM_RE.test(s) || /^26\.1$/i.test(bare)) return "dry-rrm";
   if (MUD_MORTAR_RE.test(s)) return "mud-masonry";
