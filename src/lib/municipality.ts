@@ -66,7 +66,7 @@ export const DEFAULT_MUNICIPALITY: MunicipalityProfile = {
   panNo: "",
   fiscalYear: "083/84",
   totalWards: 7,
-  developerCredit: "Proudly Developed by Sudip",
+  developerCredit: "Proudly Developed by Sudip Hayu",
   appTitleNp: "योजना व्यवस्थापन प्रणाली",
   appTitleEn: "Project Management System",
 };
@@ -113,8 +113,14 @@ export const normalizeMunicipality = (v: unknown): MunicipalityProfile => {
     totalWards,
     /* Developer credit is intentionally NOT default-filled when the key is
        present-but-blank (a palika may clear it); only a missing key falls
-       back to the default. */
-    developerCredit: o.developerCredit === undefined ? d.developerCredit : str(o.developerCredit),
+       back to the default. Legacy stored value "Proudly Developed by Sudip"
+       is migrated to the full name so existing installs update automatically. */
+    developerCredit:
+      o.developerCredit === undefined
+        ? d.developerCredit
+        : str(o.developerCredit).trim() === "Proudly Developed by Sudip"
+          ? d.developerCredit
+          : str(o.developerCredit),
     appTitleNp: pick("appTitleNp"),
     appTitleEn: pick("appTitleEn"),
   };

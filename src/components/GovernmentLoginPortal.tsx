@@ -193,7 +193,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
 
   const lh = letterhead;
   const emblemSrc = (typeof lh?.leftLogo === "string" ? lh.leftLogo : "") || (typeof lh?.rightLogo === "string" ? lh.rightLogo : "");
-  const developerCredit = (municipality?.developerCredit || "").trim() || "Proudly Developed by Sudip";
+  const developerCredit = (municipality?.developerCredit || "").trim() || "Proudly Developed by Sudip Hayu";
 
   const switchTab = (tab: AuthTab) => {
     setAuthTab(tab);

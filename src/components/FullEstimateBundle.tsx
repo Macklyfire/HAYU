@@ -365,7 +365,7 @@ function BundleCoverPage(props: BundleProps) {
 
       <div className="bundle-cover-footer">
         {isUC ? m.appTitleNp || "योजना व्यवस्थापन प्रणाली" : m.appTitleEn || "Project Management System"} •{" "}
-        <b>Proudly Developed by Sudip</b>
+        <b>Proudly Developed by Sudip Hayu</b>
       </div>
     </section>
   );
