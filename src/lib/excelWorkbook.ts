@@ -8,10 +8,13 @@
  *   1. Summary            — project metadata + letterhead + financial summary
  *                           linked to the AoC totals + signature blocks.
  *   2. District_Rates     — every manpower / material / equipment rate used
- *                           (Unit, Rate, Is_Vatable, Total Qty Used) — the
- *                           single source Rate_Analysis prices against.
+ *                           (Rate in D, Is_Vatable TRUE/FALSE in E, Total Qty
+ *                           Used as a live SUMPRODUCT over Rate_Analysis ×
+ *                           Quantity_Estimate) — the single source
+ *                           Rate_Analysis prices against.
  *   3. Rate_Analysis      — norm-by-norm breakdown: resource amount
- *                           `=Coeff * District_Rates!D<row>` (a Tab 3
+ *                           `=C<row>*District_Rates!D<row>` (the coefficient
+ *                           cell itself, so editing it recalculates; a Tab 3
  *                           per-row override, when present, is embedded
  *                           statically instead), Sub-Total `=SUM(...)`,
  *                           Contractor Overhead `=ROUND(SubTotal * 0.15, 2)`
@@ -20,12 +23,12 @@
  *                           2)` — coefficients are already per-unit-output,
  *                           so no base-quantity division (mirrors unitCost).
  *   4. Quantity_Estimate  — No × L × B × H measurement grid; every row qty is
- *                           `=ROUND(IF(No="",1,No)*IF(L="",1,L)*IF(B="",1,B)*
- *                           IF(H="",1,H), 3)` (an all-blank row contributes
- *                           0; deductions are negated) and section
- *                           sub-totals are `=SUM(...)`. Measurement rows
- *                           take precedence over cross-section volumes,
- *                           mirroring the app engine.
+ *                           `=ROUND(IF(ISBLANK(No),1,No)*IF(ISBLANK(L),1,L)*
+ *                           IF(ISBLANK(B),1,B)*IF(ISBLANK(H),1,H), 3)` (an
+ *                           all-blank row contributes 0; deductions are
+ *                           negated) and section sub-totals are `=SUM(...)`.
+ *                           Measurement rows take precedence over
+ *                           cross-section volumes, mirroring the app engine.
  *   5. AoC                — Abstract & Summary of Cost: Quantity via direct
  *                           cell-sum references to the Quantity_Estimate
  *                           sub-total cells of the line's source rows (the
@@ -199,13 +202,35 @@ const num = (v: unknown): number => {
 };
 const r2 = (v: number): number => Math.round((num(v) + Number.EPSILON) * 100) / 100;
 
-/** Excel cell object carrying a live formula (SheetJS `{ f }` convention). */
-type FCell = { f: string };
-const F = (f: string): FCell => ({ f });
-
 const MONEY_FMT = "#,##0.00";
 const QTY_FMT = "#,##0.000";
 const PCT_FMT = "0.00%";
+
+/**
+ * Write a TRUE live Excel formula cell into a worksheet.
+ *
+ * SheetJS (`xlsx`) only registers a formula when the cell object carries
+ * `{ t: 'n', f: '<formula WITHOUT leading "=">', v: <cached value> }`:
+ *  - `f` MUST NOT start with "=" (e.g. `ROUND(E10*F10,2)`, not `=ROUND(...)`).
+ *  - `t` MUST be 'n' (numeric) — 's' would render the formula as text.
+ *  - `v` is the cached result so the file displays correct numbers before
+ *    Excel recalculates; `fullCalcOnLoad` (set on the workbook) then forces
+ *    Excel to recompute every formula on open, and any upstream edit
+ *    (measurement, coefficient, district rate) recalculates live.
+ */
+const setFormulaCell = (
+  ws: XLSX.WorkSheet,
+  rowIdx: number,
+  colIdx: number,
+  formulaWithoutEquals: string,
+  cachedNumberValue: number,
+  numFmt = "#,##0.00",
+): void => {
+  const cleanFormula = String(formulaWithoutEquals ?? "").replace(/^=/, "").trim();
+  const addr = XLSX.utils.encode_cell({ r: rowIdx, c: colIdx });
+  const v = Number(cachedNumberValue);
+  ws[addr] = { t: "n", f: cleanFormula, v: Number.isFinite(v) ? v : 0, z: numFmt };
+};
 
 /** Apply an accounting number format to a cell (formula or value). */
 const fmtCell = (ws: XLSX.WorkSheet, ref: string, z: string): void => {
@@ -279,7 +304,11 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
   const unitCostOf = (norm: WorkbookNorm, rowId?: string): number =>
     Object.entries(norm.resources || {}).reduce((s, [k, v]) => s + num(v) * effRate(rowId, k), 0);
 
-  /* ---- District_Rates: every resource used by the project norms ---- */
+  /* ---- District_Rates: every resource used by the project norms ----
+     Layout (columns): A S.N. · B Description · C Description (other lang) ·
+     D Rate (NRs.) · E Is_Vatable (TRUE/FALSE boolean) · F Unit ·
+     G Category · H Key · I Total Qty Used (live SUMPRODUCT, set below).
+     Rate_Analysis prices every resource against District_Rates!D<row>. */
   const usedKeys = new Set<string>();
   const qtyUsedByKey = new Map<string, number>();
   input.rows.forEach((r) => {
@@ -293,7 +322,7 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
   const registryByKey = new Map<string, WorkbookRateItem>();
   input.rateRegistry.forEach((r) => registryByKey.set(r.key, r));
   const rateRowOf = new Map<string, number>(); // resource key -> District_Rates Excel row
-  const drRows: Array<Array<string | number>> = [];
+  const drRows: Array<Array<string | number | boolean>> = [];
   let drRow = DR_HDR + 1;
   const drPush = (key: string): void => {
     const item = registryByKey.get(key);
@@ -316,9 +345,9 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
       isUC ? nameNp : nameEn,
       isUC ? nameEn : nameNp,
       num0(item?.rate ?? input.resolveRate(key)),
+      !!(item?.isVatable ?? input.isVatableOf(key)),
       item?.unit || input.rateUnit(key),
       catLabel,
-      (item?.isVatable ?? input.isVatableOf(key)) ? "Yes" : "No",
       key,
       num0(qtyUsedByKey.get(key) || 0),
     ]);
@@ -339,7 +368,17 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
   const drFirstData = DR_HDR + 1;
   const drLastData = drRow - 1;
 
-  /* ---- Rate_Analysis blocks (one per BOQ row, in row order) ---- */
+  /* ---- Rate_Analysis blocks (one per BOQ row, in row order) ----
+     The AOA carries plain cached values only; every calculated cell is
+     overwritten afterwards with setFormulaCell ({t:'n', f, v, z}) so the
+     workbook holds TRUE live formulas:
+       Rate (D)   = District_Rates!D<row>            (master rate link)
+       Amount (F) = C<row>*District_Rates!D<row>     (coefficient cell × rate)
+       Sub-Total  = SUM(F<first>:F<last>)
+       Overhead   = ROUND(F<subtotal>*0.15,2)        (contract) / 0 (UC)
+       Final Rate = ROUND(F<subtotal>+F<overhead>,2)
+     A Tab 3 per-row override (when present) is embedded statically in the
+     Rate cell instead of the District_Rates link, mirroring effectiveRate. */
   type RaBlock = {
     rowId: string;
     norm: WorkbookNorm;
@@ -350,9 +389,14 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     finalRow: number;
     baseQty: number;
     finalRate: number;
+    /** Cached JS mirrors for the formula cells (display before recalc). */
+    subtotal: number;
+    overhead: number;
+    /** Per-resource cached amounts, keyed by Excel row. */
+    amountByRow: Map<number, number>;
   };
   const raBlocks: RaBlock[] = [];
-  const raRows: Array<Array<string | number | FCell>> = [];
+  const raRows: Array<Array<string | number>> = [];
   let raRow = RA_HDR + 1;
   const overheadApplies = !isUC && input.fees.overhead;
   input.rows.forEach((row) => {
@@ -373,65 +417,59 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     ]);
     raRow += 1;
     const firstResRow = raRow;
+    const amountByRow = new Map<number, number>();
     Object.entries(norm.resources || {}).forEach(([k, coeff]) => {
       const dr = rateRowOf.get(k);
       const cat = input.rateCategoryOf(k);
-      // A Tab 3 per-row override wins over the master District_Rates cell
-      // (mirrors effectiveRate) — the override value is embedded statically
-      // so the Excel final rate matches the app's unitCost exactly.
       const overridden = hasOverride(row.id, k);
-      const rateCell: string | number | FCell = overridden
-        ? num0(effRate(row.id, k))
-        : dr
-          ? F(`District_Rates!D${dr}`)
-          : num0(effRate(row.id, k));
-      const amountCell: string | number | FCell = overridden
-        ? F(`${num(coeff)}*D${raRow}`)
-        : dr
-          ? F(`${num(coeff)}*District_Rates!D${dr}`)
-          : 0;
+      const rateVal = num0(effRate(row.id, k));
+      const amountVal = num(coeff) * rateVal;
+      amountByRow.set(raRow, amountVal);
       raRows.push([
         input.rateLabel(k, lang),
         k,
         num(coeff),
-        rateCell,
+        rateVal,
         input.rateUnit(k),
-        amountCell,
+        amountVal,
         cat === "labour" ? (isUC ? "जनशक्ति" : "Manpower") : cat === "equipment" ? (isUC ? "उपकरण" : "Equipment") : isUC ? "सामग्री" : "Material",
       ]);
       raRow += 1;
     });
     const lastResRow = raRow - 1;
     const subtotalRow = raRow;
+    const subtotalVal = unitCostOf(norm, row.id);
     raRows.push([
       isUC ? "उप-जम्मा (स्रोत लागत)" : "Sub-Total (Resource Cost)",
       "",
       "",
       "",
       "",
-      lastResRow >= firstResRow ? F(`SUM(F${firstResRow}:F${lastResRow})`) : 0,
+      subtotalVal,
       "",
     ]);
     raRow += 1;
     const overheadRow = raRow;
+    const overheadVal = overheadApplies ? r2(subtotalVal * 0.15) : 0;
     raRows.push([
       isUC ? "ठेकेदार ओभरहेड (०%)" : "Contractor Overhead (15%)",
       "",
       "",
       "",
       "",
-      F(overheadApplies ? `ROUND(F${subtotalRow}*0.15,2)` : "0"),
+      overheadVal,
       "",
     ]);
     raRow += 1;
     const finalRow = raRow;
+    const finalVal = r2(subtotalVal + overheadVal);
     raRows.push([
       isUC ? "अन्तिम स्वीकृत एकाइ दर" : "Final Approved Unit Rate",
       "",
       baseQty,
       norm.unit,
       "",
-      F(`ROUND(F${subtotalRow}+F${overheadRow},2)`),
+      finalVal,
       "",
     ]);
     raRow += 1;
@@ -448,7 +486,10 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
       baseQty,
       // JS mirror of the Excel final-rate formula (grouping / words only).
       // Coefficients are already per-unit-output, so no baseQty division.
-      finalRate: r2(unitCostOf(norm, row.id) * (overheadApplies ? 1.15 : 1)),
+      finalRate: finalVal,
+      subtotal: subtotalVal,
+      overhead: overheadVal,
+      amountByRow,
     });
   });
   const raBlockByRowId = new Map<string, RaBlock>();
@@ -458,9 +499,16 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
      The work description is repeated on every measurement row for display;
      the AoC quantity links to each section's sub-total cell directly (see
      the AoC builder below), and the sub-total row carries a blank
-     description (display only, never double-counted). */
-  const qeRows: Array<Array<string | number | FCell>> = [];
+     description (display only, never double-counted).
+     Columns: A S.N. · B Description · C Unit · D Sub-Description ·
+     E No. · F L · G B · H H · I Quantity (live formula) · J Remarks.
+     Every measurement row qty is a live product formula handling blank
+     L/B/H (counts as 1) and negative deductions; section totals are SUM. */
+  const qeRows: Array<Array<string | number>> = [];
   const qeTotalCellByRowId = new Map<string, string>(); // rowId -> "I<row>" subtotal cell
+  const qeTotalQtyByRowId = new Map<string, number>(); // rowId -> cached JS total
+  type QeFormula = { row: number; formula: string; cached: number };
+  const qeFormulas: QeFormula[] = [];
   let qeRow = QE_HDR + 1;
   const qeSubtotalLabel = isUC ? "उप-जम्मा" : "Sub-Total";
   input.rows.forEach((row, idx) => {
@@ -476,18 +524,23 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     if (!hasMeas && hasCrossSection(cs)) {
       // Cross-section linked volume: single row carrying the app-computed
       // linked quantity (Average End Area totals live in the app engine).
-      qeRows.push([idx + 1, desc, unit, isUC ? "सडक क्रस-सेक्सन (औसत अन्त क्षेत्रफल)" : "Road Cross-Section (Average End Area)", "", "", "", "", num0(crossSectionLinkedQty(cs)), ""]);
+      const csQty = num0(crossSectionLinkedQty(cs));
+      qeRows.push([idx + 1, desc, unit, isUC ? "सडक क्रस-सेक्सन (औसत अन्त क्षेत्रफल)" : "Road Cross-Section (Average End Area)", "", "", "", "", csQty, ""]);
       qeTotalCellByRowId.set(row.id, `I${qeRow}`);
+      qeTotalQtyByRowId.set(row.id, csQty);
       qeRow += 1;
       return;
     }
     if (!hasMeas) {
-      qeRows.push([idx + 1, desc, unit, "", "", "", "", "", num0(row.quantity), ""]);
+      const plainQty = num0(row.quantity);
+      qeRows.push([idx + 1, desc, unit, "", "", "", "", "", plainQty, ""]);
       qeTotalCellByRowId.set(row.id, `I${qeRow}`);
+      qeTotalQtyByRowId.set(row.id, plainQty);
       qeRow += 1;
       return;
     }
     const firstRow = qeRow;
+    let sectionTotal = 0;
     meas.forEach((m, mi) => {
       const r = qeRow;
       const isRebar = !!m.rebar;
@@ -496,11 +549,20 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
       // (dia²/162) / 1000, 0 when bars/cutLength are blank.
       const allBlank = !isRebar && num(m.no) === 0 && num(m.length) === 0 && num(m.breadth) === 0 && num(m.height) === 0;
       const qtyFormula = isRebar
-        ? `IF(OR(E${r}="",F${r}=""),0,ROUND(E${r}*F${r}*(G${r}^2/162)/1000,3))`
+        ? `IF(OR(ISBLANK(E${r}),ISBLANK(F${r})),0,ROUND(E${r}*F${r}*(G${r}^2/162)/1000,3))`
         : allBlank
           ? "0"
-          : `ROUND(IF(E${r}="",1,E${r})*IF(F${r}="",1,F${r})*IF(G${r}="",1,G${r})*IF(H${r}="",1,H${r}),3)`;
+          : `ROUND(IF(ISBLANK(E${r}),1,E${r})*IF(ISBLANK(F${r}),1,F${r})*IF(ISBLANK(G${r}),1,G${r})*IF(ISBLANK(H${r}),1,H${r}),3)`;
       const signed = m.deduction ? `-${qtyFormula}` : qtyFormula;
+      // Cached JS mirror of the signed formula (rowQty semantics).
+      const cachedQty = isRebar
+        ? (num(m.bars) * num(m.cutLength) * ((num(m.dia) || 12) ** 2 / 162)) / 1000
+        : allBlank
+          ? 0
+          : (num(m.no) || 1) * (num(m.length) || 1) * (num(m.breadth) || 1) * (num(m.height) || 1);
+      const signedCached = m.deduction ? -cachedQty : cachedQty;
+      sectionTotal += signedCached;
+      qeFormulas.push({ row: r, formula: signed, cached: signedCached });
       qeRows.push([
         mi === 0 ? idx + 1 : "",
         desc,
@@ -510,14 +572,16 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
         isRebar ? num(m.cutLength) : num(m.length) === 0 ? "" : num(m.length),
         isRebar ? num(m.dia) || 12 : num(m.breadth) === 0 ? "" : num(m.breadth),
         isRebar ? "" : num(m.height) === 0 ? "" : num(m.height),
-        F(signed),
+        signedCached,
         m.remarks || "",
       ]);
       qeRow += 1;
     });
     const lastRow = qeRow - 1;
-    qeRows.push(["", "", "", qeSubtotalLabel, "", "", "", "", F(`SUM(I${firstRow}:I${lastRow})`), ""]);
+    qeRows.push(["", "", "", qeSubtotalLabel, "", "", "", "", sectionTotal, ""]);
+    qeFormulas.push({ row: qeRow, formula: `SUM(I${firstRow}:I${lastRow})`, cached: sectionTotal });
     qeTotalCellByRowId.set(row.id, `I${qeRow}`);
+    qeTotalQtyByRowId.set(row.id, sectionTotal);
     qeRow += 1;
   });
   const qeFirstData = QE_HDR + 1;
@@ -653,18 +717,51 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
       isUC ? "विवरण" : "Description",
       isUC ? "विवरण (अङ्ग्रेजी)" : "Description (Nepali)",
       isUC ? "दर (रु.)" : "Rate (NRs.)",
+      isUC ? "भ्याट लाग्ने" : "Is_Vatable",
       isUC ? "एकाइ" : "Unit",
       isUC ? "वर्ग" : "Category",
-      isUC ? "भ्याट लाग्ने" : "Is_Vatable",
       isUC ? "कुञ्जी" : "Key",
       isUC ? "कुल प्रयोग परिमाण" : "Total Qty Used",
     ],
     ...drRows,
   ]);
-  drSheet["!cols"] = [{ wch: 7 }, { wch: 38 }, { wch: 38 }, { wch: 16 }, { wch: 10 }, { wch: 14 }, { wch: 12 }, { wch: 26 }, { wch: 16 }];
+  drSheet["!cols"] = [{ wch: 7 }, { wch: 38 }, { wch: 38 }, { wch: 16 }, { wch: 12 }, { wch: 10 }, { wch: 14 }, { wch: 26 }, { wch: 16 }];
   for (let r = drFirstData; r <= drLastData; r++) {
     fmtCell(drSheet, `D${r}`, MONEY_FMT);
     fmtCell(drSheet, `I${r}`, QTY_FMT);
+  }
+  // Total Qty Used (I) is a LIVE SUMPRODUCT: Σ over every Rate_Analysis
+  // resource row with this key of Coefficient × (that BOQ row's
+  // Quantity_Estimate total). Editing any coefficient or measurement in
+  // Excel therefore flows straight into District_Rates — and the UC VAT
+  // base SUMPRODUCT on the AoC sheet prices against it.
+  if (raBlocks.length && drLastData >= drFirstData) {
+    const raFirst = raBlocks[0].firstResRow;
+    const raLast = raBlocks[raBlocks.length - 1].lastResRow;
+    const qeFirst = qeFirstData;
+    const qeLast = qeLastData;
+    rateRowOf.forEach((drExcelRow, key) => {
+      const terms = raBlocks
+        .filter((b) => b.amountByRow.size > 0 && Object.prototype.hasOwnProperty.call(b.norm.resources || {}, key))
+        .map((b) => {
+          // Coefficient cells for this key inside the block (usually one).
+          const coeffCells: string[] = [];
+          for (let r = b.firstResRow; r <= b.lastResRow; r++) {
+            const rowArr = raRows[r - (RA_HDR + 1)];
+            if (rowArr && rowArr[1] === key) coeffCells.push(`C${r}`);
+          }
+          const qeCell = qeTotalCellByRowId.get(b.rowId) || "I1";
+          const coeffExpr = coeffCells.length ? coeffCells.join("+") : "0";
+          return `(${coeffExpr})*'Quantity_Estimate'!${qeCell}`;
+        });
+      if (terms.length) {
+        setFormulaCell(drSheet, drExcelRow - 1, 8, terms.join("+"), num0(qtyUsedByKey.get(key) || 0), QTY_FMT);
+      }
+      void raFirst;
+      void raLast;
+      void qeFirst;
+      void qeLast;
+    });
   }
   setupPrint(drSheet, { orientation: "portrait", repeatRows: `${DR_HDR}:${DR_HDR}` });
   XLSX.utils.book_append_sheet(wb, drSheet, "District_Rates");
@@ -693,10 +790,34 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
       fmtCell(raSheet, `C${r}`, "#,##0.0000");
       fmtCell(raSheet, `D${r}`, MONEY_FMT);
       fmtCell(raSheet, `F${r}`, MONEY_FMT);
+      // Rate (D): live link to the District_Rates master rate cell — unless
+      // this BOQ row carries a Tab 3 override, which stays a static value.
+      const key = (raRows[r - (RA_HDR + 1)] || [])[1] as string | undefined;
+      const dr = key ? rateRowOf.get(key) : undefined;
+      if (key && dr && !hasOverride(b.rowId, key)) {
+        setFormulaCell(raSheet, r - 1, 3, `District_Rates!D${dr}`, num0(effRate(b.rowId, key)), MONEY_FMT);
+      }
+      // Amount (F): coefficient cell × District_Rates rate (override rows
+      // price against the static override Rate cell D instead).
+      if (key && dr && !hasOverride(b.rowId, key)) {
+        setFormulaCell(raSheet, r - 1, 5, `C${r}*District_Rates!D${dr}`, b.amountByRow.get(r) || 0, MONEY_FMT);
+      } else if (key) {
+        setFormulaCell(raSheet, r - 1, 5, `C${r}*D${r}`, b.amountByRow.get(r) || 0, MONEY_FMT);
+      }
     }
-    fmtCell(raSheet, `F${b.subtotalRow}`, MONEY_FMT);
-    fmtCell(raSheet, `F${b.overheadRow}`, MONEY_FMT);
-    fmtCell(raSheet, `F${b.finalRow}`, MONEY_FMT);
+    // Sub-Total / Overhead / Final Approved Unit Rate — all live formulas.
+    if (b.lastResRow >= b.firstResRow) {
+      setFormulaCell(raSheet, b.subtotalRow - 1, 5, `SUM(F${b.firstResRow}:F${b.lastResRow})`, b.subtotal, MONEY_FMT);
+    }
+    setFormulaCell(
+      raSheet,
+      b.overheadRow - 1,
+      5,
+      overheadApplies ? `ROUND(F${b.subtotalRow}*0.15,2)` : "0",
+      b.overhead,
+      MONEY_FMT,
+    );
+    setFormulaCell(raSheet, b.finalRow - 1, 5, `ROUND(F${b.subtotalRow}+F${b.overheadRow},2)`, b.finalRate, MONEY_FMT);
   });
   setupPrint(raSheet, { orientation: "portrait", repeatRows: `${RA_HDR}:${RA_HDR}` });
   XLSX.utils.book_append_sheet(wb, raSheet, "Rate_Analysis");
@@ -730,13 +851,37 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     fmtCell(qeSheet, `H${r}`, QTY_FMT);
     fmtCell(qeSheet, `I${r}`, QTY_FMT);
   }
+  // Quantity (I): every measurement row + section sub-total is a live
+  // formula (product of No×L×B×H with blank-as-1, or SUM of the section).
+  qeFormulas.forEach(({ row, formula, cached }) => {
+    setFormulaCell(qeSheet, row - 1, 8, formula, cached, QTY_FMT);
+  });
   setupPrint(qeSheet, { orientation: "landscape", repeatRows: `${QE_HDR}:${QE_HDR}` });
   XLSX.utils.book_append_sheet(wb, qeSheet, "Quantity_Estimate");
 
-  /* ================= 5. AoC ================= */
+  /* ================= 5. AoC =================
+     Columns: A S.N. · B Description · C Unit · D Quantity · E Rate ·
+     F Amount. The AOA carries plain cached values; every calculated cell
+     is overwritten with setFormulaCell afterwards:
+       Quantity = 'Quantity_Estimate'!I<total> (+ … for merged sources)
+       Rate     = 'Rate_Analysis'!F<finalRow>
+       Amount   = ROUND(D<row>*E<row>,2)
+       Direct   = SUM(F<first>:F<last>)
+       T&P      = ROUND(SUMPRODUCT(labour rows)*0.03,2)  (live, see below)
+       Conting. = ROUND((F<direct>+F<tp>)*<pct>/100,2)
+       VAT Base = UC: SUMPRODUCT over District_Rates (Category=सामग्री,
+                  Is_Vatable=TRUE) × Total Qty Used × Rate + T&P
+                  Contract: Direct+T&P+Contingency+PS
+       VAT      = ROUND(F<vatBase>*0.13,2)
+       Grand    = Direct+T&P+Contingency+PS+VAT
+       Grant    = MAX(0,AllocatedBudget-F<contingency>)   (UC)
+       Public   = MAX(0,F<grand>-F<grant>)                (UC)
+       Public % = IF(F<grand>=0,0,F<public>/F<grand>)     (UC) */
   const aocFirstData = AOC_HDR + 1;
-  const aocRows: Array<Array<string | number | FCell>> = [];
+  const aocRows: Array<Array<string | number>> = [];
   const aocRowByLine = new Map<AocLine, number>();
+  type AocFormula = { row: number; col: number; formula: string; cached: number; fmt?: string };
+  const aocFormulas: AocFormula[] = [];
   let aocRow = aocFirstData;
   aocLines.forEach((line) => {
     const block = raBlockByRowId.get(line.sourceRowIds[0]);
@@ -744,17 +889,22 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
        line's source rows directly — the displayed description is the full
        generated spec, which never matches the raw norm text in column B,
        so a description-keyed SUMIF would return zero. */
-    const qtyFormula: string | number | FCell = F(
-      line.sourceRowIds.map((id) => `'Quantity_Estimate'!${qeTotalCellByRowId.get(id) || "I1"}`).join("+"),
-    );
-    const rateFormula: string | number | FCell = block ? F(`'Rate_Analysis'!F${block.finalRow}`) : num0(line.rate);
+    const qtyFormula = line.sourceRowIds
+      .map((id) => `'Quantity_Estimate'!${qeTotalCellByRowId.get(id) || "I1"}`)
+      .join("+");
+    const qtyCached = line.sourceRowIds.reduce((s, id) => s + (qeTotalQtyByRowId.get(id) || 0), 0);
+    aocFormulas.push({ row: aocRow, col: 3, formula: qtyFormula, cached: qtyCached, fmt: QTY_FMT });
+    if (block) {
+      aocFormulas.push({ row: aocRow, col: 4, formula: `'Rate_Analysis'!F${block.finalRow}`, cached: block.finalRate, fmt: MONEY_FMT });
+    }
+    aocFormulas.push({ row: aocRow, col: 5, formula: `ROUND(D${aocRow}*E${aocRow},2)`, cached: line.amount, fmt: MONEY_FMT });
     aocRows.push([
       aocRow - aocFirstData + 1,
       excelDescForLine(line),
       line.unit,
-      qtyFormula,
-      rateFormula,
-      F(`ROUND(D${aocRow}*E${aocRow},2)`),
+      qtyCached,
+      line.rate,
+      line.amount,
     ]);
     aocRowByLine.set(line, aocRow);
     aocRow += 1;
@@ -767,8 +917,11 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     "",
     "",
     "",
-    aocLastData >= aocFirstData ? F(`SUM(F${aocFirstData}:F${aocLastData})`) : 0,
+    directJS,
   ]);
+  if (aocLastData >= aocFirstData) {
+    aocFormulas.push({ row: aocDirectRow, col: 5, formula: `SUM(F${aocFirstData}:F${aocLastData})`, cached: directJS, fmt: MONEY_FMT });
+  }
   aocRow += 1;
   const aocTpRow = aocRow;
   aocRows.push([
@@ -777,8 +930,16 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     "",
     "",
     "",
-    input.fees.tp ? F(`ROUND(${r2(labourCost)}*0.03,2)`) : 0,
+    tpJS,
   ]);
+  // T&P = 3% of labour cost, LIVE: SUMPRODUCT over District_Rates labour
+  // rows (Category = जनशक्ति/Manpower) × Total Qty Used × Rate. Falls back
+  // to a static 0 formula when the T&P fee toggle is off.
+  const labourCatLabel = isUC ? "जनशक्ति" : "Manpower";
+  const tpFormula = input.fees.tp && drLastData >= drFirstData
+    ? `ROUND(SUMPRODUCT((District_Rates!$G$${drFirstData}:$G$${drLastData}="${labourCatLabel}")*District_Rates!$I$${drFirstData}:$I$${drLastData}*District_Rates!$D$${drFirstData}:$D$${drLastData})*0.03,2)`
+    : "0";
+  aocFormulas.push({ row: aocTpRow, col: 5, formula: tpFormula, cached: tpJS, fmt: MONEY_FMT });
   aocRow += 1;
   const aocContRow = aocRow;
   aocRows.push([
@@ -787,8 +948,9 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     "",
     "",
     "",
-    F(`ROUND((F${aocDirectRow}+F${aocTpRow})*${contPct}/100,2)`),
+    contJS,
   ]);
+  aocFormulas.push({ row: aocContRow, col: 5, formula: `ROUND((F${aocDirectRow}+F${aocTpRow})*${contPct}/100,2)`, cached: contJS, fmt: MONEY_FMT });
   aocRow += 1;
   const aocPsRow = aocRow;
   aocRows.push([
@@ -799,26 +961,33 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     "",
     "",
     "",
-    num0(input.aoc.provisionalSum),
+    psJS,
   ]);
   aocRow += 1;
   const aocVatBaseRow = aocRow;
   // UC: 13% VAT only on vatable materials — live SUMPRODUCT over
-  // District_Rates (Category = सामग्री, Is_Vatable = Yes) × Total Qty Used
+  // District_Rates (Category = सामग्री, Is_Vatable = TRUE) × Total Qty Used
   // × Rate, plus T&P. Contract: VAT on the full pre-VAT total (Direct +
-  // T&P + Overhead + Contingency + PS). Overhead is embedded in the
-  // Rate_Analysis unit rates, so the contract base is Direct + T&P +
-  // Contingency + PS with contingency computed on (Direct + T&P) — the
-  // embedded overhead is already inside Direct.
-  const ucVatBaseFormula = `ROUND(SUMPRODUCT((District_Rates!$F$${drFirstData}:$F$${drLastData}="सामग्री")*(District_Rates!$G$${drFirstData}:$G$${drLastData}="Yes")*District_Rates!$I$${drFirstData}:$I$${drLastData}*District_Rates!$D$${drFirstData}:$D$${drLastData})+F${aocTpRow},2)`;
+  // T&P + Contingency + PS). Overhead is embedded in the Rate_Analysis
+  // unit rates, so the contract base is Direct + T&P + Contingency + PS
+  // with contingency computed on (Direct + T&P) — the embedded overhead
+  // is already inside Direct.
+  const ucVatBaseFormula = `ROUND(SUMPRODUCT((District_Rates!$G$${drFirstData}:$G$${drLastData}="सामग्री")*(District_Rates!$E$${drFirstData}:$E$${drLastData}=TRUE)*District_Rates!$I$${drFirstData}:$I$${drLastData}*District_Rates!$D$${drFirstData}:$D$${drLastData})+F${aocTpRow},2)`;
   aocRows.push([
     "",
     isUC ? "भ्याट आधार (भ्याट लाग्ने सामग्री मात्र)" : "VAT Base",
     "",
     "",
     "",
-    F(isUC ? ucVatBaseFormula : `F${aocDirectRow}+F${aocTpRow}+F${aocContRow}+F${aocPsRow}`),
+    vatBaseJS,
   ]);
+  aocFormulas.push({
+    row: aocVatBaseRow,
+    col: 5,
+    formula: isUC ? ucVatBaseFormula : `F${aocDirectRow}+F${aocTpRow}+F${aocContRow}+F${aocPsRow}`,
+    cached: vatBaseJS,
+    fmt: MONEY_FMT,
+  });
   aocRow += 1;
   const aocVatRow = aocRow;
   aocRows.push([
@@ -827,8 +996,15 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     "",
     "",
     "",
-    input.fees.vat ? F(`ROUND(F${aocVatBaseRow}*0.13,2)`) : 0,
+    vatJS,
   ]);
+  aocFormulas.push({
+    row: aocVatRow,
+    col: 5,
+    formula: input.fees.vat ? `ROUND(F${aocVatBaseRow}*0.13,2)` : "0",
+    cached: vatJS,
+    fmt: MONEY_FMT,
+  });
   aocRow += 1;
   const aocGrandRow = aocRow;
   // Grand = Direct + T&P + Contingency + PS + VAT (overhead embedded in
@@ -840,8 +1016,15 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     "",
     "",
     "",
-    F(`F${aocDirectRow}+F${aocTpRow}+F${aocContRow}+F${aocPsRow}+F${aocVatRow}`),
+    grandJS,
   ]);
+  aocFormulas.push({
+    row: aocGrandRow,
+    col: 5,
+    formula: `F${aocDirectRow}+F${aocTpRow}+F${aocContRow}+F${aocPsRow}+F${aocVatRow}`,
+    cached: grandJS,
+    fmt: MONEY_FMT,
+  });
   aocRow += 1;
   let aocGrantRow = 0;
   let aocPublicRow = 0;
@@ -851,7 +1034,10 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     // Mirror computeSummaryOfCost: Net Grant = Allocated − Contingency
     // (floored at 0); Public = Grand − Net Grant. Allocated falls back to
     // the Grand Total when no budget is set (public = contingency share).
-    const allocCell = num0(input.allocatedBudget) > 0 ? `${r2(input.allocatedBudget)}` : `F${aocGrandRow}`;
+    // Allocated Budget lives on the Summary sheet (C<H+16>) so editing it
+    // in Excel re-splits Grant/Public live; falls back to the Grand Total
+    // cell when no budget was set in the app.
+    const allocCell = num0(input.allocatedBudget) > 0 ? `Summary!C${H + 16}` : `F${aocGrandRow}`;
     aocGrantRow = aocRow;
     aocRows.push([
       "",
@@ -859,8 +1045,9 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
       "",
       "",
       "",
-      F(`MAX(0,${allocCell}-F${aocContRow})`),
+      grantJS,
     ]);
+    aocFormulas.push({ row: aocGrantRow, col: 5, formula: `MAX(0,${allocCell}-F${aocContRow})`, cached: grantJS, fmt: MONEY_FMT });
     aocRow += 1;
     aocPublicRow = aocRow;
     aocRows.push([
@@ -869,8 +1056,9 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
       "",
       "",
       "",
-      F(`MAX(0,F${aocGrandRow}-F${aocGrantRow})`),
+      publicJS,
     ]);
+    aocFormulas.push({ row: aocPublicRow, col: 5, formula: `MAX(0,F${aocGrandRow}-F${aocGrantRow})`, cached: publicJS, fmt: MONEY_FMT });
     aocRow += 1;
     aocPublicPctRow = aocRow;
     aocRows.push([
@@ -879,8 +1067,9 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
       "",
       "",
       "",
-      F(`IF(F${aocGrandRow}=0,0,F${aocPublicRow}/F${aocGrandRow})`),
+      grandJS > 0 ? publicJS / grandJS : 0,
     ]);
+    aocFormulas.push({ row: aocPublicPctRow, col: 5, formula: `IF(F${aocGrandRow}=0,0,F${aocPublicRow}/F${aocGrandRow})`, cached: grandJS > 0 ? publicJS / grandJS : 0, fmt: PCT_FMT });
     aocRow += 1;
     aocNetRow = aocRow;
     aocRows.push([
@@ -889,8 +1078,9 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
       "",
       "",
       "",
-      F(`F${aocGrantRow}`),
+      grantJS,
     ]);
+    aocFormulas.push({ row: aocNetRow, col: 5, formula: `F${aocGrantRow}`, cached: grantJS, fmt: MONEY_FMT });
     aocRow += 1;
   }
   const aocTitle = isUC ? "लागत सार-संक्षेप (AoC)" : "Abstract & Summary of Cost (AoC)";
@@ -916,56 +1106,104 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     fmtCell(aocSheet, `F${r}`, MONEY_FMT);
   }
   if (isUC && aocPublicPctRow) fmtCell(aocSheet, `F${aocPublicPctRow}`, PCT_FMT);
+  // Overwrite every calculated AoC cell with a TRUE live formula object.
+  aocFormulas.forEach(({ row, col, formula, cached, fmt }) => {
+    setFormulaCell(aocSheet, row - 1, col, formula, cached, fmt || MONEY_FMT);
+  });
   setupPrint(aocSheet, { orientation: "portrait", repeatRows: `${AOC_HDR}:${AOC_HDR}` });
   XLSX.utils.book_append_sheet(wb, aocSheet, "AoC");
 
-  /* ================= 6. BoQ ================= */
+  /* ================= 6. BoQ =================
+     Columns: A S.N. · B Description · C Unit · D Quantity · E Rate ·
+     F Amount (UC) — contract adds F Contractor Quoted Rate (editable
+     input) and G Amount. Every calculated cell is a live formula:
+       Quantity = 'AoC'!D<row> · Rate = 'AoC'!E<row>
+       Amount   = ROUND(D<row>*E<row>,2)  (UC) / ROUND(D<row>*F<row>,2) (contract)
+       Sub-Total / VAT / Grand Total link to the AoC totals. */
   const boqFirstData = BOQ_HDR + 1;
-  const boqRows: Array<Array<string | number | FCell>> = [];
+  const boqRows: Array<Array<string | number>> = [];
+  type BoqFormula = { row: number; col: number; formula: string; cached: number; fmt?: string };
+  const boqFormulas: BoqFormula[] = [];
   let boqRow = boqFirstData;
   aocLines.forEach((line, i) => {
     const aocExcelRow = aocRowByLine.get(line) || 0;
     /* Identical clean phrasing as the AoC sheet (excelDescForLine). */
     const fullDesc = excelDescForLine(line);
-    const qtyCell: string | number | FCell = aocExcelRow ? F(`'AoC'!D${aocExcelRow}`) : num0(line.qty);
-    const rateCell: string | number | FCell = aocExcelRow ? F(`'AoC'!E${aocExcelRow}`) : num0(line.rate);
+    if (aocExcelRow) {
+      boqFormulas.push({ row: boqRow, col: 3, formula: `'AoC'!D${aocExcelRow}`, cached: line.qty, fmt: QTY_FMT });
+      boqFormulas.push({ row: boqRow, col: 4, formula: `'AoC'!E${aocExcelRow}`, cached: line.rate, fmt: MONEY_FMT });
+    }
     if (isUC) {
-      boqRows.push([i + 1, fullDesc, line.unit, qtyCell, rateCell, F(`ROUND(D${boqRow}*E${boqRow},2)`)]);
+      boqFormulas.push({ row: boqRow, col: 5, formula: `ROUND(D${boqRow}*E${boqRow},2)`, cached: line.amount, fmt: MONEY_FMT });
+      boqRows.push([i + 1, fullDesc, line.unit, line.qty, line.rate, line.amount]);
     } else {
       const quoted = num(input.quotedRates[line.sourceRowIds[0]]);
-      const quotedCell: string | number = quoted > 0 ? quoted : num0(line.rate);
+      const quotedCell = quoted > 0 ? quoted : num0(line.rate);
+      const quotedAmount = r2(line.qty * quotedCell);
+      boqFormulas.push({ row: boqRow, col: 6, formula: `ROUND(D${boqRow}*F${boqRow},2)`, cached: quotedAmount, fmt: MONEY_FMT });
       boqRows.push([
         i + 1,
         fullDesc,
         line.unit,
-        qtyCell,
-        rateCell,
+        line.qty,
+        line.rate,
         quotedCell,
-        F(`ROUND(D${boqRow}*F${boqRow},2)`),
+        quotedAmount,
       ]);
     }
     boqRow += 1;
   });
   const boqLastData = boqRow - 1;
   const boqSubtotalRow = boqRow;
+  const boqDirectCached = directJS;
   if (isUC) {
-    boqRows.push(["", isUC ? "प्रत्यक्ष लागत उप-जम्मा" : "Direct Cost Sub-Total", "", "", "", boqLastData >= boqFirstData ? F(`SUM(F${boqFirstData}:F${boqLastData})`) : 0]);
+    boqRows.push(["", "प्रत्यक्ष लागत उप-जम्मा", "", "", "", boqDirectCached]);
+    if (boqLastData >= boqFirstData) {
+      boqFormulas.push({ row: boqSubtotalRow, col: 5, formula: `SUM(F${boqFirstData}:F${boqLastData})`, cached: boqDirectCached, fmt: MONEY_FMT });
+    }
   } else {
-    boqRows.push(["", "Direct Cost Sub-Total", "", "", "", "", boqLastData >= boqFirstData ? F(`SUM(G${boqFirstData}:G${boqLastData})`) : 0]);
+    const quotedSubtotal = r2(aocLines.reduce((s, l) => {
+      const q = num(input.quotedRates[l.sourceRowIds[0]]);
+      return s + l.qty * (q > 0 ? q : l.rate);
+    }, 0));
+    boqRows.push(["", "Direct Cost Sub-Total", "", "", "", "", quotedSubtotal]);
+    if (boqLastData >= boqFirstData) {
+      boqFormulas.push({ row: boqSubtotalRow, col: 6, formula: `SUM(G${boqFirstData}:G${boqLastData})`, cached: quotedSubtotal, fmt: MONEY_FMT });
+    }
   }
   boqRow += 1;
   const boqVatRow = boqRow;
   if (isUC) {
-    boqRows.push(["", "भ्याट (१३%)", "", "", "", F(`'AoC'!F${aocVatRow}`)]);
+    boqRows.push(["", "भ्याट (१३%)", "", "", "", vatJS]);
+    boqFormulas.push({ row: boqVatRow, col: 5, formula: `'AoC'!F${aocVatRow}`, cached: vatJS, fmt: MONEY_FMT });
   } else {
-    boqRows.push(["", "VAT (13%)", "", "", "", "", input.fees.vat ? F(`ROUND(G${boqSubtotalRow}*0.13,2)`) : 0]);
+    const quotedSubtotal = r2(aocLines.reduce((s, l) => {
+      const q = num(input.quotedRates[l.sourceRowIds[0]]);
+      return s + l.qty * (q > 0 ? q : l.rate);
+    }, 0));
+    const boqVatCached = input.fees.vat ? r2(quotedSubtotal * 0.13) : 0;
+    boqRows.push(["", "VAT (13%)", "", "", "", "", boqVatCached]);
+    boqFormulas.push({
+      row: boqVatRow,
+      col: 6,
+      formula: input.fees.vat ? `ROUND(G${boqSubtotalRow}*0.13,2)` : "0",
+      cached: boqVatCached,
+      fmt: MONEY_FMT,
+    });
   }
   boqRow += 1;
   const boqGrandRow = boqRow;
   if (isUC) {
-    boqRows.push(["", "कुल जम्मा", "", "", "", F(`'AoC'!F${aocGrandRow}`)]);
+    boqRows.push(["", "कुल जम्मा", "", "", "", grandJS]);
+    boqFormulas.push({ row: boqGrandRow, col: 5, formula: `'AoC'!F${aocGrandRow}`, cached: grandJS, fmt: MONEY_FMT });
   } else {
-    boqRows.push(["", "GRAND TOTAL", "", "", "", "", F(`G${boqSubtotalRow}+G${boqVatRow}`)]);
+    const quotedSubtotal = r2(aocLines.reduce((s, l) => {
+      const q = num(input.quotedRates[l.sourceRowIds[0]]);
+      return s + l.qty * (q > 0 ? q : l.rate);
+    }, 0));
+    const boqVatCached = input.fees.vat ? r2(quotedSubtotal * 0.13) : 0;
+    boqRows.push(["", "GRAND TOTAL", "", "", "", "", r2(quotedSubtotal + boqVatCached)]);
+    boqFormulas.push({ row: boqGrandRow, col: 6, formula: `G${boqSubtotalRow}+G${boqVatRow}`, cached: r2(quotedSubtotal + boqVatCached), fmt: MONEY_FMT });
   }
   boqRow += 1;
   void boqGrandRow;
@@ -994,32 +1232,39 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
       fmtCell(boqSheet, `G${r}`, MONEY_FMT);
     }
   }
+  // Overwrite every calculated BoQ cell with a TRUE live formula object.
+  boqFormulas.forEach(({ row, col, formula, cached, fmt }) => {
+    setFormulaCell(boqSheet, row - 1, col, formula, cached, fmt || MONEY_FMT);
+  });
   setupPrint(boqSheet, { orientation: "landscape", repeatRows: `${BOQ_HDR}:${BOQ_HDR}` });
   XLSX.utils.book_append_sheet(wb, boqSheet, "BoQ");
 
-  /* ================= 1. Summary (built last, appended first) ================= */
+  /* ================= 1. Summary (built last, appended first) =================
+     Every financial figure is a live cross-sheet formula into the AoC
+     sheet (Direct Cost, T&P, Contingency, PS, VAT, Grand Total, and for
+     UC the Allocated Budget / Grant / Public Contribution split). */
   const sumTitle = isUC ? "आयोजना सारांश" : "Project Summary";
   const sig = input.signatures;
-  const sumRows: Array<Array<string | number | FCell>> = [
+  const sumRows: Array<Array<string | number>> = [
     ...headerLines.map((l) => [l]),
     [sumTitle],
     ...metaRows,
     [],
     [isUC ? "वित्तीय सारांश" : "Financial Summary", "", isUC ? "रकम (रु.)" : "Amount (NRs.)"],
-    [isUC ? "प्रत्यक्ष लागत" : "Direct Cost", "", F(`'AoC'!F${aocDirectRow}`)],
-    [isUC ? "औजार तथा उपकरण" : "Tools & Plants", "", F(`'AoC'!F${aocTpRow}`)],
-    [isUC ? `भौतिक आकस्मिकता (${contPct}%)` : `Physical Contingency (${contPct}%)`, "", F(`'AoC'!F${aocContRow}`)],
-    [isUC ? "प्रावधान रकम (PS)" : "Provisional Sum (PS)", "", F(`'AoC'!F${aocPsRow}`)],
-    [isUC ? "भ्याट (१३%)" : "VAT (13%)", "", F(`'AoC'!F${aocVatRow}`)],
-    [isUC ? "कुल लागत" : "Grand Total", "", F(`'AoC'!F${aocGrandRow}`)],
+    [isUC ? "प्रत्यक्ष लागत" : "Direct Cost", "", directJS],
+    [isUC ? "औजार तथा उपकरण" : "Tools & Plants", "", tpJS],
+    [isUC ? `भौतिक आकस्मिकता (${contPct}%)` : `Physical Contingency (${contPct}%)`, "", contJS],
+    [isUC ? "प्रावधान रकम (PS)" : "Provisional Sum (PS)", "", psJS],
+    [isUC ? "भ्याट (१३%)" : "VAT (13%)", "", vatJS],
+    [isUC ? "कुल लागत" : "Grand Total", "", grandJS],
   ];
   if (isUC) {
     sumRows.push(
-      ["विनियोजित बजेट", "", num0(allocJS)],
-      ["गाउँपालिका अनुदान", "", F(`'AoC'!F${aocGrantRow}`)],
-      ["जनसहभागिता रकम", "", F(`'AoC'!F${aocPublicRow}`)],
-      ["जनसहभागिता प्रतिशत", "", F(`'AoC'!F${aocPublicPctRow}`)],
-      ["खुद गाउँपालिका भुक्तानी रकम", "", F(`'AoC'!F${aocNetRow}`)],
+      ["विनियोजित बजेट", "", allocJS],
+      ["गाउँपालिका अनुदान", "", grantJS],
+      ["जनसहभागिता रकम", "", publicJS],
+      ["जनसहभागिता प्रतिशत", "", grandJS > 0 ? publicJS / grandJS : 0],
+      ["खुद गाउँपालिका भुक्तानी रकम", "", grantJS],
     );
   }
   sumRows.push(
@@ -1038,16 +1283,47 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
   const sumDirectRow = H + 11;
   for (let r = sumDirectRow; r <= sumDirectRow + 5; r++) fmtCell(sumSheet, `C${r}`, MONEY_FMT);
   if (isUC) {
-    fmtCell(sumSheet, `C${sumDirectRow + 6}`, MONEY_FMT); // allocated budget
-    fmtCell(sumSheet, `C${sumDirectRow + 7}`, MONEY_FMT); // grant
-    fmtCell(sumSheet, `C${sumDirectRow + 8}`, MONEY_FMT); // public amount
-    fmtCell(sumSheet, `C${sumDirectRow + 9}`, PCT_FMT); // public %
-    fmtCell(sumSheet, `C${sumDirectRow + 10}`, MONEY_FMT); // net payable
+    fmtCell(sumSheet, `C${sumDirectRow + 5}`, MONEY_FMT); // allocated budget
+    fmtCell(sumSheet, `C${sumDirectRow + 6}`, MONEY_FMT); // grant
+    fmtCell(sumSheet, `C${sumDirectRow + 7}`, MONEY_FMT); // public amount
+    fmtCell(sumSheet, `C${sumDirectRow + 8}`, PCT_FMT); // public %
+    fmtCell(sumSheet, `C${sumDirectRow + 9}`, MONEY_FMT); // net payable
+  }
+  // Overwrite every Summary financial cell with a TRUE live formula object
+  // linked to the AoC sheet. Row map (1-based Excel rows, col C = idx 2):
+  //   Direct = sumDirectRow-1 · T&P = +0 · Contingency = +1 · PS = +2 ·
+  //   VAT = +3 · Grand = +4 · Allocated = +5 · Grant = +6 · Public = +7 ·
+  //   Public % = +8 · Net Payable = +9.
+  // (Allocated Budget is an editable input cell the AoC grant formula
+  // reads back, so editing it in Excel re-splits the grant live.)
+  setFormulaCell(sumSheet, sumDirectRow - 1, 2, `'AoC'!F${aocDirectRow}`, directJS, MONEY_FMT);
+  setFormulaCell(sumSheet, sumDirectRow, 2, `'AoC'!F${aocTpRow}`, tpJS, MONEY_FMT);
+  setFormulaCell(sumSheet, sumDirectRow + 1, 2, `'AoC'!F${aocContRow}`, contJS, MONEY_FMT);
+  setFormulaCell(sumSheet, sumDirectRow + 2, 2, `'AoC'!F${aocPsRow}`, psJS, MONEY_FMT);
+  setFormulaCell(sumSheet, sumDirectRow + 3, 2, `'AoC'!F${aocVatRow}`, vatJS, MONEY_FMT);
+  setFormulaCell(sumSheet, sumDirectRow + 4, 2, `'AoC'!F${aocGrandRow}`, grandJS, MONEY_FMT);
+  if (isUC) {
+    // Allocated Budget (row sumDirectRow+5 = H+16): editable input cell
+    // the AoC grant formula reads back (Summary!C<H+16>), so changing it
+    // in Excel instantly re-splits Grant vs Public Contribution. When no
+    // budget was set in the app it mirrors the AoC Grand Total live (app
+    // fallback: allocated = grand) instead of a frozen number.
+    if (!(num0(input.allocatedBudget) > 0)) {
+      setFormulaCell(sumSheet, sumDirectRow + 5, 2, `'AoC'!F${aocGrandRow}`, allocJS, MONEY_FMT);
+    }
+    setFormulaCell(sumSheet, sumDirectRow + 6, 2, `'AoC'!F${aocGrantRow}`, grantJS, MONEY_FMT);
+    setFormulaCell(sumSheet, sumDirectRow + 7, 2, `'AoC'!F${aocPublicRow}`, publicJS, MONEY_FMT);
+    setFormulaCell(sumSheet, sumDirectRow + 8, 2, `'AoC'!F${aocPublicPctRow}`, grandJS > 0 ? publicJS / grandJS : 0, PCT_FMT);
+    setFormulaCell(sumSheet, sumDirectRow + 9, 2, `'AoC'!F${aocNetRow}`, grantJS, MONEY_FMT);
   }
   setupPrint(sumSheet, { orientation: "portrait" });
   // Insert Summary as the FIRST sheet while keeping the append order above.
   wb.SheetNames.unshift("Summary");
   wb.Sheets["Summary"] = sumSheet;
+
+  // Force Excel to recalculate every formula on open (cached `v` values
+  // display immediately; fullCalcOnLoad then verifies/recomputes live).
+  wb.Workbook = { CalcPr: { fullCalcOnLoad: true } };
 
   return wb;
 };
@@ -1057,6 +1333,9 @@ export const downloadEstimateWorkbook = (input: WorkbookInput): string => {
   const wb = buildEstimateWorkbook(input);
   const code = slug(formatDisplayProjectCode(input.project.code) || input.project.name || "estimate");
   const fileName = `${code}_Estimate_Workbook.xlsx`;
+  // Belt-and-braces: ensure the calc flag is present even if the builder
+  // changes, so Excel always recalculates on load.
+  wb.Workbook = { CalcPr: { fullCalcOnLoad: true } };
   XLSX.writeFile(wb, fileName);
   return fileName;
 };
