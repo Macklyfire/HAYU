@@ -42,6 +42,7 @@ import { ROLE_META, type StaffDirectory, type WorkflowState } from "@/lib/auth";
 import type { CompletionSettings } from "@/lib/estimate";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import { contractPlaceholderFor, DEFAULT_MUNICIPALITY, type MunicipalityProfile } from "@/lib/municipality";
+import { buildWardOptions, normalizeTotalWards, normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/lib/projects";
 
 type Props = {
   items: IpcBoqItem[];
@@ -94,6 +95,8 @@ type Props = {
   workflow?: WorkflowState;
   /** Completion settings — feeds the official contract-mode header + variation columns. */
   completion?: CompletionSettings;
+  /** Configured total wards — drives the strict Ward dropdown in the IPC header. */
+  totalWards?: number;
 };
 
 const num = (v: string): number => {
@@ -131,6 +134,7 @@ export default function RunningBill({
   staffDirectory,
   workflow,
   completion,
+  totalWards,
 }: Props) {
   const [expanded, setExpanded] = useState<string[]>([]);
   const [internalSubView, setInternalSubView] = useState<SubView>("measure");
@@ -164,7 +168,7 @@ export default function RunningBill({
   const headerLocked = isApproved;
   const billSequenceValue = bill?.billSequence || (safeActiveIndex === 0 ? "1st Running Bill" : `${safeActiveIndex + 1}th Running Bill`);
   const headerProjectName = bill?.projectName || printHeader?.projectName || "";
-  const headerWardLocation = bill?.wardLocation || printHeader?.location || "";
+  const headerWardLocation = normalizeWardLocation(bill?.wardLocation || printHeader?.location || "", totalWards ?? 7);
   const headerContractorName = bill?.contractorName || completion?.contractorName || printHeader?.completion?.contractorName || "";
 
   /** Export the official Thekka Bill (16-column) + Summary of IPC sheets (.xlsx).
@@ -183,7 +187,7 @@ export default function RunningBill({
     ];
     const meta: (string | number)[][] = [
       ["Project Name", headerProjectName],
-      ["Ward / Location", headerWardLocation],
+      ["Ward No. (वडा नं.)", headerWardLocation],
       ["Contractor Name", headerContractorName],
       ["Contract ID", bill?.contractId || completion?.agreementNo || printHeader?.completion?.agreementNo || ""],
       ["Bill No. / Sequence", billSequenceValue],
@@ -508,8 +512,18 @@ export default function RunningBill({
                   <input value={headerProjectName} disabled={headerLocked} placeholder="Project name" onChange={(e) => onUpdateBill(activeIndex, { projectName: e.target.value })} />
                 </label>
                 <label className="field">
-                  <span>Ward / Location</span>
-                  <input value={headerWardLocation} disabled={headerLocked} placeholder="Ward / location" onChange={(e) => onUpdateBill(activeIndex, { wardLocation: e.target.value })} />
+                  <span>Ward No. (वडा नं.)</span>
+                  <select
+                    value={normalizeWardLocation(headerWardLocation, totalWards ?? 7)}
+                    disabled={headerLocked}
+                    aria-label="Ward No. (वडा नं.)"
+                    onChange={(e) => onUpdateBill(activeIndex, { wardLocation: e.target.value })}
+                  >
+                    {buildWardOptions(normalizeTotalWards(totalWards ?? 7)).map((w) => (
+                      <option key={w} value={w}>{w}</option>
+                    ))}
+                    <option value={UNASSIGNED_WARD_VALUE}>{UNASSIGNED_WARD_VALUE}</option>
+                  </select>
                 </label>
                 <label className="field wide">
                   <span>Contractor Name</span>

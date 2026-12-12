@@ -89,6 +89,7 @@ export default function WardProjectList({
   const [statusFilter, setStatusFilter] = useState<"all" | WorkflowStatus>("all");
   const [collapsedWards, setCollapsedWards] = useState<Set<string>>(new Set());
   const [showEmptyWards, setShowEmptyWards] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const safeProjects = useMemo(
     () => (Array.isArray(projects) ? projects : []).map((p) => normalizeProjectRecord(p)),
@@ -187,15 +188,20 @@ export default function WardProjectList({
   };
 
   const handleDelete = async (p: ProjectRecord) => {
-    if (!onDeleteProject) return;
+    if (!onDeleteProject || deletingId) return;
     const confirmed = window.confirm(
       ne
         ? "यो आयोजना स्थायी रूपमा मेटिनेछ। के तपाईं निश्चित हुनुहुन्छ?"
         : "This project will be permanently deleted. Are you sure?",
     );
     if (!confirmed) return;
-    const ok = await onDeleteProject(p.id);
-    if (ok) onNotify?.(ne ? `योजना हटाइयो: ${p.projectName} (Project deleted)` : `Project deleted: ${p.projectName}`);
+    setDeletingId(p.id);
+    try {
+      const ok = await onDeleteProject(p.id);
+      if (ok) onNotify?.(ne ? `योजना हटाइयो: ${p.projectName} (Project deleted)` : `Project deleted: ${p.projectName}`);
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   return (
@@ -326,7 +332,7 @@ export default function WardProjectList({
                 </span>
               </button>
               {!collapsed && (
-                <div className="ec-table-wrap" style={{ border: 0, borderRadius: 0 }}>
+                <div className="ec-table-wrap pl-table-wrap" style={{ border: 0, borderRadius: 0 }}>
                   <table className="ec-table">
                     <thead>
                       <tr>
@@ -364,7 +370,11 @@ export default function WardProjectList({
                               {p.projectCode || "—"}
                             </td>
                             <td style={{ fontWeight: 600, color: "var(--ec-text)", maxWidth: 300 }}>
-                              <span style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                              <span
+                                className="pl-proj-name"
+                                title={p.projectName || undefined}
+                                style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
+                              >
                                 {p.projectName || L("शीर्षकविहीन आयोजना", "Untitled Project")}
                               </span>
                             </td>
@@ -383,7 +393,7 @@ export default function WardProjectList({
                             <td>
                               <span className={workflowBadgeClass(ws)}>{ws}</span>
                             </td>
-                            <td>
+                            <td className="pl-action-cell">
                               <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "nowrap" }}>
                                 <button
                                   type="button"
@@ -399,6 +409,7 @@ export default function WardProjectList({
                                   <button
                                     type="button"
                                     className="icon-btn delete"
+                                    disabled={deletingId === p.id}
                                     title={L("आयोजना मेटाउनुहोस्", "Delete project")}
                                     aria-label={`${L("मेटाउनुहोस्", "Delete")} ${p.projectName}`}
                                     onClick={(e) => {

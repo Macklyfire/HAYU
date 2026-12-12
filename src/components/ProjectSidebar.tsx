@@ -99,6 +99,10 @@ export default function ProjectSidebar({
     onOpenProjectList?.();
     onCloseMobile?.();
   };
+  const handleSettings = () => {
+    onOpenSettings?.();
+    onCloseMobile?.();
+  };
 
   const initials = (userName || "U")
     .split(/\s+/)
@@ -186,10 +190,7 @@ export default function ProjectSidebar({
           <div className="ec-side-section ec-side-hide">{L("मुख्य तथ्याङ्क", "Master Data")}</div>
           <button
             type="button"
-            onClick={() => {
-              onOpenSettings?.();
-              onCloseMobile?.();
-            }}
+            onClick={handleSettings}
             className="ec-side-item"
             title={L("दररेट र नर्म्स / मास्टर सेटिङ", "Rates & Norms / Master Settings")}
           >
@@ -216,10 +217,7 @@ export default function ProjectSidebar({
           )}
           <button
             type="button"
-            onClick={() => {
-              onOpenSettings?.();
-              onCloseMobile?.();
-            }}
+            onClick={handleSettings}
             className="ec-side-item"
             title={L("सेटिङ", "Settings")}
           >

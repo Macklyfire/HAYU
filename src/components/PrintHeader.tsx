@@ -3,6 +3,7 @@ import { EXECUTION_MODE_LABELS, type ExecutionMode } from "@/lib/estimate";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import { DEFAULT_MUNICIPALITY } from "@/lib/municipality";
+import { normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/lib/projects";
 
 type Props = {
   /** Office name printed at the top (project.officeName). */

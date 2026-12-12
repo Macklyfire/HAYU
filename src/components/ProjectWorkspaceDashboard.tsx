@@ -22,6 +22,7 @@ import {
 } from "@/lib/estimate";
 import { formatNum, formatMoney, safeNumber, type Precision } from "@/lib/format";
 import { workflowBadgeClass, type WorkflowStatus } from "@/lib/auth";
+import { normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/lib/projects";
 import type { Language } from "@/lib/translations";
 
 /**
@@ -45,6 +46,8 @@ type Props = {
   projectCode: string;
   fiscalYear: string;
   wardLocation: string;
+  /** Configured total wards — used to normalize legacy free-text ward values. */
+  totalWards?: number;
   executionMode: ExecutionMode;
   workflowStatus: WorkflowStatus;
   allocatedBudget: number;
@@ -67,6 +70,7 @@ export default function ProjectWorkspaceDashboard({
   projectCode,
   fiscalYear,
   wardLocation,
+  totalWards,
   executionMode,
   workflowStatus,
   allocatedBudget,
@@ -151,7 +155,10 @@ export default function ProjectWorkspaceDashboard({
           <div className="section-eyebrow">{L("आयोजना कार्यक्षेत्र · ड्यासबोर्ड", "Project Workspace · Dashboard")}</div>
           <h2>{projectName || L("शीर्षकविहीन आयोजना", "Untitled Project")}</h2>
           <p>
-            {wardLocation ? `${wardLocation} · ` : ""}
+            {(() => {
+              const normalized = normalizeWardLocation(wardLocation, totalWards ?? 7);
+              return normalized !== UNASSIGNED_WARD_VALUE ? `${normalized} · ` : "";
+            })()}
             {L(
               "यो आयोजनाको मात्र विवरण — अन्य आयोजनाको तथ्याङ्क यहाँ मिसिँदैन।",
               "This project's details only — no other project's figures are mixed in.",
