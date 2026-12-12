@@ -1,3 +1,35 @@
+/* DoR Equipment Rate Calculator — theme fallbacks for the standalone
+   /dor-equipment page (the main app gets these from ExecutiveConsole.css).
+   Dark-first defaults; light theme overrides when data-ec-theme="light". */
+:root {
+  --ec-bg-2: #0A1226;
+  --ec-panel: rgba(255,255,255,.04);
+  --ec-panel-2: rgba(255,255,255,.06);
+  --ec-border: rgba(255,255,255,.08);
+  --ec-text: #F8FAFC;
+  --ec-body: #CBD5E1;
+  --ec-muted: #94A3B8;
+  --ec-faint: #64748B;
+  --ec-input: rgba(255,255,255,.05);
+  --ec-emerald: #10B981;
+  --ec-cyan: #22D3EE;
+  --ec-amber: #F59E0B;
+}
+html[data-ec-theme="light"] {
+  --ec-bg-2: #F7F1E5;
+  --ec-panel: rgba(255,255,255,.82);
+  --ec-panel-2: rgba(255,255,255,.95);
+  --ec-border: rgba(120,96,52,.16);
+  --ec-text: #1C1917;
+  --ec-body: #44403C;
+  --ec-muted: #78716C;
+  --ec-faint: #A8A29E;
+  --ec-input: #FFFFFF;
+  --ec-emerald: #047857;
+  --ec-cyan: #0E7490;
+  --ec-amber: #B45309;
+}
+
 /* DoR Equipment Rate Calculator — print rules */
 @media print {
   .dor-no-print {

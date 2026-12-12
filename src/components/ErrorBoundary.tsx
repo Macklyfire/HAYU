@@ -70,15 +70,15 @@ export default class ErrorBoundary extends Component<Props, State> {
   render() {
     if (!this.state.hasError) return this.props.children;
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f4f1ea] p-4">
-        <div className="w-full max-w-md rounded-3xl border border-[#e3dccb] bg-white p-8 text-center shadow-xl">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-red-600">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--ec-bg-2)] p-4">
+        <div className="w-full max-w-md rounded-3xl border border-[var(--ec-border)] bg-[var(--ec-panel-2)] p-8 text-center shadow-xl">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-red-500/10 text-[var(--ec-rose)]">
             <AlertTriangle className="h-7 w-7" />
           </div>
-          <h1 className="text-xl font-bold text-[#1a2a4a]">
+          <h1 className="text-xl font-bold text-[var(--ec-text)]">
             केही समस्या भयो · Something went wrong
           </h1>
-          <p className="mt-3 text-sm leading-relaxed text-slate-600">
+          <p className="mt-3 text-sm leading-relaxed text-[var(--ec-body)]">
             एउटा अप्रत्याशित त्रुटि भयो। तपाईंको काम सुरक्षित छ — पृष्ठ पुनः लोड
             गर्नुहोस् र अन्तिम सुरक्षित अवस्था फर्किनेछ।
             <br />
@@ -87,11 +87,11 @@ export default class ErrorBoundary extends Component<Props, State> {
           </p>
 
           {this.state.errorMessage && (
-            <div className="mt-4 rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-left">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <div className="mt-4 rounded-xl border border-[var(--ec-border)] bg-[var(--ec-panel)] px-3 py-2 text-left">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ec-muted)]">
                 त्रुटि विवरण · Error details
               </p>
-              <p className="mt-1 break-words font-mono text-xs leading-relaxed text-slate-700">
+              <p className="mt-1 break-words font-mono text-xs leading-relaxed text-[var(--ec-body)]">
                 {this.state.errorMessage}
               </p>
             </div>
@@ -101,7 +101,7 @@ export default class ErrorBoundary extends Component<Props, State> {
             <button
               type="button"
               onClick={this.handleReload}
-              className="inline-flex items-center gap-2 rounded-full bg-[#1a2a4a] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#243a63]"
+              className="inline-flex items-center gap-2 rounded-full bg-[var(--ec-emerald)] px-6 py-2.5 text-sm font-semibold text-white transition hover:brightness-110"
             >
               <RefreshCw className="h-4 w-4" />
               पुनः लोड गर्नुहोस् · Reload
@@ -109,12 +109,12 @@ export default class ErrorBoundary extends Component<Props, State> {
             <button
               type="button"
               onClick={this.handleClearCacheAndReload}
-              className="inline-flex items-center gap-2 rounded-full border border-[#d8cfb8] bg-white px-5 py-2 text-xs font-semibold text-[#5b4a1f] transition hover:bg-[#faf6ea]"
+              className="inline-flex items-center gap-2 rounded-full border border-[var(--ec-border)] bg-[var(--ec-panel)] px-5 py-2 text-xs font-semibold text-[var(--ec-amber)] transition hover:bg-[var(--ec-panel-2)]"
             >
               <Trash2 className="h-3.5 w-3.5" />
               क्यास सफा गरी पुनः लोड गर्नुहोस् (Clear Cache &amp; Reload)
             </button>
-            <p className="text-[11px] leading-relaxed text-slate-400">
+            <p className="text-[11px] leading-relaxed text-[var(--ec-muted)]">
               क्यास सफा गर्दा यो डिभाइसको स्थानीय डेटा हट्छ; क्लाउड (Supabase) डेटा
               सुरक्षित रहन्छ र लगइनपछि पुनः सिङ्क हुन्छ।
               <br />

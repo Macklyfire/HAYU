@@ -273,18 +273,18 @@ export default function DorEquipmentCalculator({
       <div
         key={label}
         className={`flex items-baseline justify-between gap-4 py-1.5 ${
-          strong ? "border-t-2 border-teal-700 mt-1 pt-2.5" : "border-b border-slate-100"
+          strong ? "border-t-2 border-[var(--ec-emerald,#10B981)] mt-1 pt-2.5" : "border-b border-[var(--ec-border,rgba(255,255,255,.08))]"
         }`}
       >
         <div className="min-w-0">
-          <span className={`text-sm ${strong ? "font-bold text-teal-900" : "font-medium text-slate-700"}`}>
+          <span className={`text-sm ${strong ? "font-bold text-[var(--ec-text,#F8FAFC)]" : "font-medium text-[var(--ec-body,#CBD5E1)]"}`}>
             {label}
           </span>
-          <span className="block text-xs text-slate-500 truncate">{detail}</span>
+          <span className="block text-xs text-[var(--ec-muted,#94A3B8)] truncate">{detail}</span>
         </div>
         <span
           className={`shrink-0 tabular-nums ${
-            strong ? "text-base font-extrabold text-teal-800" : "text-sm font-semibold text-slate-800"
+            strong ? "text-base font-extrabold text-[var(--ec-text,#F8FAFC)]" : "text-sm font-semibold text-[var(--ec-body,#CBD5E1)]"
           }`}
         >
           {fmt(value)}
@@ -292,7 +292,7 @@ export default function DorEquipmentCalculator({
       </div>
     );
     return (
-      <div className="rounded-xl bg-teal-50/70 border border-teal-100 px-4 py-3">
+      <div className="rounded-xl bg-[var(--ec-panel,rgba(255,255,255,.04))] border border-[var(--ec-border,rgba(255,255,255,.08))] px-4 py-3">
         <div className="grid gap-x-8 md:grid-cols-2">
           <div>
             {line(L("स्वामित्व लागत", "Ownership Cost"), L("स्थिर सडक विभाग नर्म (रु./घण्टा)", "Fixed DoR norm (NRs/Hr)"), norm.ownershipCost)}
@@ -333,7 +333,7 @@ export default function DorEquipmentCalculator({
             type="button"
             onClick={() => applyRow(norm, c.totalHourlyRate)}
             className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold ${
-              appliedSn === norm.sn ? "bg-emerald-500 text-white" : "bg-teal-800 text-white hover:bg-teal-700"
+              appliedSn === norm.sn ? "bg-emerald-500 text-white" : "bg-[var(--ec-emerald,#10B981)] text-white hover:brightness-110"
             }`}
           >
             {appliedSn === norm.sn ? <Check size={15} /> : <Plus size={15} />}
@@ -347,7 +347,7 @@ export default function DorEquipmentCalculator({
   };
 
   return (
-    <div className="dor-page min-h-screen bg-[#f4f1e8] text-slate-800">
+    <div className="dor-page min-h-screen bg-[var(--ec-bg-2,#0A1226)] text-[var(--ec-body,#CBD5E1)]">
       {/* Header */}
       <header className="dor-no-print sticky top-0 z-20 border-b border-teal-900/20 bg-teal-900 text-white shadow-md">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
@@ -454,11 +454,11 @@ export default function DorEquipmentCalculator({
 
       <main className="dor-no-print mx-auto max-w-7xl px-4 py-6 sm:px-6">
         {/* District inputs */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section className="rounded-2xl border border-[var(--ec-border,rgba(255,255,255,.08))] bg-[var(--ec-panel,rgba(255,255,255,.04))] p-5 shadow-sm">
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <div>
-              <h2 className="text-lg font-extrabold text-teal-950">{L("जिल्ला आधार दरहरू", "District Base Rates")}</h2>
-              <p className="text-sm text-slate-500">
+              <h2 className="text-lg font-extrabold text-[var(--ec-text,#F8FAFC)]">{L("जिल्ला आधार दरहरू", "District Base Rates")}</h2>
+              <p className="text-sm text-[var(--ec-muted,#94A3B8)]">
                 {L(
                   "हालको जिल्ला दरहरू प्रविष्ट गर्नुहोस् — तलका सबै घण्टा दरहरू तुरुन्तै पुनः गणना हुन्छन्।",
                   "Enter the current district rates — every hourly rate below recalculates instantly.",
@@ -472,13 +472,13 @@ export default function DorEquipmentCalculator({
                 setApplied(false);
                 setSaved(false);
               }}
-              className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+              className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-[var(--ec-border,rgba(255,255,255,.08))] px-3 py-1.5 text-sm font-semibold text-[var(--ec-body,#CBD5E1)] hover:bg-[var(--ec-panel-2,rgba(255,255,255,.06))]"
             >
               <RotateCcw size={14} /> {L("पूर्वनिर्धारितमा फर्काउनुहोस्", "Reset defaults")}
             </button>
           </div>
           {!canEdit && onSaveInputs && (
-            <p className="mb-3 flex items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+            <p className="mb-3 flex items-center gap-1.5 rounded-lg bg-[rgba(245,158,11,.1)] px-3 py-2 text-xs font-semibold text-[var(--ec-amber,#F59E0B)]">
               <Lock size={13} /> {L(
                 "तपाईं यो परियोजनाका लागि दरहरू परिवर्तन गरेर गणना गर्न सक्नुहुन्छ, तर साझा पूर्वनिर्धारित दरहरू Engineer (Admin) ले मात्र सुरक्षित गर्न सक्छन्।",
                 "You can adjust rates locally for this project, but only the Engineer (Admin) can save the shared defaults.",
@@ -492,9 +492,9 @@ export default function DorEquipmentCalculator({
               return (
                 <label
                   key={f.key}
-                  className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 focus-within:border-teal-600 focus-within:ring-2 focus-within:ring-teal-600/20"
+                  className="rounded-xl border border-[var(--ec-border,rgba(255,255,255,.08))] bg-[var(--ec-panel,rgba(255,255,255,.04))] p-3 focus-within:border-[var(--ec-cyan,#22D3EE)] focus-within:ring-2 focus-within:ring-[var(--ec-cyan,#22D3EE)]/20"
                 >
-                  <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-teal-800">
+                  <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[var(--ec-emerald,#10B981)]">
                     <Icon size={14} /> {ne ? f.labelNe : f.labelEn}
                   </span>
                   <span className="mt-2 flex items-center gap-1">
@@ -507,11 +507,11 @@ export default function DorEquipmentCalculator({
                       placeholder="0"
                       onFocus={(e) => e.currentTarget.select()}
                       onChange={(e) => setInput(f.key, e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-base font-bold tabular-nums text-slate-900 outline-none focus:border-teal-600"
+                      className="w-full rounded-lg border border-[var(--ec-border,rgba(255,255,255,.08))] bg-[var(--ec-input,rgba(255,255,255,.05))] px-2.5 py-2 text-base font-bold tabular-nums text-[var(--ec-text,#F8FAFC)] outline-none focus:border-[var(--ec-cyan,#22D3EE)]"
                     />
-                    <span className="shrink-0 text-xs font-semibold text-slate-500">{ne ? f.unit.replace("NRs", "रु.") : f.unit}</span>
+                    <span className="shrink-0 text-xs font-semibold text-[var(--ec-muted,#94A3B8)]">{ne ? f.unit.replace("NRs", "रु.") : f.unit}</span>
                   </span>
-                  <span className="mt-1.5 block text-[11px] leading-snug text-slate-400">{f.hint}</span>
+                  <span className="mt-1.5 block text-[11px] leading-snug text-[var(--ec-faint,#64748B)]">{f.hint}</span>
                 </label>
               );
             })}
@@ -521,12 +521,12 @@ export default function DorEquipmentCalculator({
             <span>
               {L("क्रु घण्टा दर:", "Crew hourly rate:")}{" "}
               <b className="tabular-nums text-amber-300">{L("रु.", "NRs.")} {fmt(crewHourlyRate)}/{L("घण्टा", "hr")}</b>{" "}
-              <span className="text-teal-200">(30 × {fmt(inputs.skilledCrewDailyRate)}) / (8 × 26)</span>
+              <span className="text-[var(--ec-cyan,#22D3EE)]">(30 × {fmt(inputs.skilledCrewDailyRate)}) / (8 × 26)</span>
             </span>
             <span>
               {L("सहायक घण्टा दर:", "Assistant hourly rate:")}{" "}
               <b className="tabular-nums text-amber-300">{L("रु.", "NRs.")} {fmt(assistantHourlyRate)}/{L("घण्टा", "hr")}</b>{" "}
-              <span className="text-teal-200">(30 × {fmt(inputs.unskilledAssistantDailyRate)}) / (8 × 26)</span>
+              <span className="text-[var(--ec-cyan,#22D3EE)]">(30 × {fmt(inputs.unskilledAssistantDailyRate)}) / (8 × 26)</span>
             </span>
             {onSaveInputs && (
               <button
@@ -562,7 +562,7 @@ export default function DorEquipmentCalculator({
             )}
           </div>
           {onApplyToMasterRates && (
-            <p className="mt-2 text-xs text-slate-400">
+            <p className="mt-2 text-xs text-[var(--ec-faint,#64748B)]">
               {L(
                 "एक्स्काभेटर, लोडर, ग्रेडर, टिपर, ट्र्याक्टर, रोलर, मिक्सर, जेनेरेटर, डोजर, स्क्रु ज्याक र हिटिङ प्लेटका गणना गरिएका घण्टा दरहरू मुख्य दररेटमा लागू हुन्छन्।",
                 "Applies the calculated hourly rates for Excavator, Loader, Grader, Tipper, Tractor, Roller, Mixer, Generator, Dozer, Screw Jack & Heating Plate into the estimator's Master Rates.",
@@ -573,22 +573,22 @@ export default function DorEquipmentCalculator({
 
         {/* Search */}
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          <label className="flex min-w-[240px] flex-1 items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-2.5 shadow-sm focus-within:border-teal-600">
-            <Search size={16} className="text-slate-400" />
+          <label className="flex min-w-[240px] flex-1 items-center gap-2 rounded-full border border-[var(--ec-border,rgba(255,255,255,.08))] bg-[var(--ec-input,rgba(255,255,255,.05))] px-4 py-2.5 shadow-sm focus-within:border-[var(--ec-cyan,#22D3EE)]">
+            <Search size={16} className="text-[var(--ec-faint,#64748B)]" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={L("मेसिन खोज्नुहोस् — जस्तै एक्स्काभेटर, क्रेन, कम्प्याक्सन…", "Search equipment — e.g. excavator, crane, compaction…")}
-              className="w-full bg-transparent text-sm outline-none placeholder:text-slate-400"
+              className="w-full bg-transparent text-sm outline-none text-[var(--ec-text,#F8FAFC)] placeholder:text-[var(--ec-faint,#64748B)]"
             />
           </label>
-          <span className="text-sm font-semibold text-slate-500">
+          <span className="text-sm font-semibold text-[var(--ec-muted,#94A3B8)]">
             {L("देखाइँदै", "Showing")} {rows.length} / {DOR_EQUIPMENT_NORMS.length} {L("नर्म्स", "norms")}
           </span>
         </div>
 
         {/* Formula note */}
-        <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900">
+        <div className="mt-4 rounded-xl border border-[rgba(245,158,11,.4)] bg-[rgba(245,158,11,.08)] px-4 py-3 text-xs leading-relaxed text-[var(--ec-amber,#F59E0B)]">
           <b>{L("आधिकारिक सडक विभाग सूत्र (पृष्ठ २ टिप्पणी):", "Official DoR formula (Page 2 Note):")}</b>{" "}
           {L(
             "कुल घण्टा दर = स्वामित्व + सर्भिसिङ + मर्मत + क्रु/सहायक + इन्धन + हिटिङ तेल + विद्युत, जहाँ इन्धन र हिटिङ तेल लागतमा VAT सहितको साइट दरलाई १.१३ ले भाग गरिन्छ, र क्रु/सहायक घण्टा दर = (३० × दैनिक दर) / (८ × २६)। पूर्ण लागत विवरण हेर्न कुनै पनि पङ्क्ति थिच्नुहोस्।",
@@ -597,7 +597,7 @@ export default function DorEquipmentCalculator({
         </div>
 
         {/* Table */}
-        <section className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <section className="mt-4 overflow-hidden rounded-2xl border border-[var(--ec-border,rgba(255,255,255,.08))] bg-[var(--ec-panel,rgba(255,255,255,.04))] shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[880px] text-sm">
               <thead>
@@ -625,16 +625,16 @@ export default function DorEquipmentCalculator({
                     <Fragment key={norm.sn}>
                       <tr
                         onClick={() => setExpanded(open ? null : norm.sn)}
-                        className={`cursor-pointer border-t border-slate-100 transition-colors hover:bg-teal-50/60 ${
-                          open ? "bg-teal-50" : ""
+                        className={`cursor-pointer border-t border-[var(--ec-border,rgba(255,255,255,.08))] transition-colors hover:bg-[var(--ec-panel-2,rgba(255,255,255,.06))] ${
+                          open ? "bg-[var(--ec-panel-2,rgba(255,255,255,.06))]" : ""
                         }`}
                       >
-                        <td className="px-3 py-2.5 font-semibold text-slate-500">{norm.sn}</td>
+                        <td className="px-3 py-2.5 font-semibold text-[var(--ec-muted,#94A3B8)]">{norm.sn}</td>
                         <td className="px-3 py-2.5">
-                          <span className="font-semibold text-slate-800">{ne ? norm.equipmentNp : norm.equipment}</span>
-                          <span className="block text-xs text-slate-500">{ne ? norm.equipment : norm.equipmentNp}</span>
+                          <span className="font-semibold text-[var(--ec-body,#CBD5E1)]">{ne ? norm.equipmentNp : norm.equipment}</span>
+                          <span className="block text-xs text-[var(--ec-muted,#94A3B8)]">{ne ? norm.equipment : norm.equipmentNp}</span>
                         </td>
-                        <td className="px-3 py-2.5 text-slate-600">{norm.activity}</td>
+                        <td className="px-3 py-2.5 text-[var(--ec-body,#CBD5E1)]">{norm.activity}</td>
                         <td className="px-3 py-2.5 text-right tabular-nums">{fmt(norm.ownershipCost)}</td>
                         <td className="px-3 py-2.5 text-right tabular-nums">{fmt(norm.servicingCost)}</td>
                         <td className="px-3 py-2.5 text-right tabular-nums">{fmt(norm.maintenanceCost)}</td>
@@ -643,7 +643,7 @@ export default function DorEquipmentCalculator({
                         <td className="px-3 py-2.5 text-right tabular-nums">{fmt(calc.electricityCost)}</td>
                         <td className="px-3 py-2.5 text-right tabular-nums">{fmt(calc.crewAssistantCost)}</td>
                         <td className="px-3 py-2.5 text-right tabular-nums font-medium">{fmt(calc.operationalCost)}</td>
-                        <td className="px-3 py-2.5 text-right tabular-nums font-extrabold text-teal-800">
+                        <td className="px-3 py-2.5 text-right tabular-nums font-extrabold text-[var(--ec-emerald,#10B981)]">
                           {fmt(calc.totalHourlyRate)}
                         </td>
                         {onApplyToRateAnalysis && (
@@ -655,7 +655,7 @@ export default function DorEquipmentCalculator({
                                 applyRow(norm, calc.totalHourlyRate);
                               }}
                               className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${
-                                appliedSn === norm.sn ? "bg-emerald-500 text-white" : "bg-teal-800 text-white hover:bg-teal-700"
+                                appliedSn === norm.sn ? "bg-emerald-500 text-white" : "bg-[var(--ec-emerald,#10B981)] text-white hover:brightness-110"
                               }`}
                             >
                               {appliedSn === norm.sn ? <Check size={12} /> : <Plus size={12} />}
@@ -663,12 +663,12 @@ export default function DorEquipmentCalculator({
                             </button>
                           </td>
                         )}
-                        <td className="px-3 py-2.5 text-slate-400">
+                        <td className="px-3 py-2.5 text-[var(--ec-faint,#64748B)]">
                           {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                         </td>
                       </tr>
                       {open && (
-                        <tr className="border-t border-teal-100 bg-teal-50/40">
+                        <tr className="border-t border-[var(--ec-border,rgba(255,255,255,.08))] bg-[var(--ec-panel,rgba(255,255,255,.04))]">
                           <td colSpan={onApplyToRateAnalysis ? 14 : 13} className="px-4 py-3">
                             <Breakdown norm={norm} />
                           </td>
@@ -679,7 +679,7 @@ export default function DorEquipmentCalculator({
                 })}
                 {rows.length === 0 && (
                   <tr>
-                    <td colSpan={onApplyToRateAnalysis ? 14 : 13} className="px-4 py-10 text-center text-slate-400">
+                    <td colSpan={onApplyToRateAnalysis ? 14 : 13} className="px-4 py-10 text-center text-[var(--ec-faint,#64748B)]">
                       {L("खोजसँग मिल्ने मेसिन भेटिएन:", "No equipment matches")} “{search}”.
                     </td>
                   </tr>
@@ -689,7 +689,7 @@ export default function DorEquipmentCalculator({
           </div>
         </section>
 
-        <footer className="mt-6 pb-4 text-center text-xs text-slate-400">
+        <footer className="mt-6 pb-4 text-center text-xs text-[var(--ec-faint,#64748B)]">
           {L(
             "सडक विभाग (DoR), नेपाल — प्लान्ट तथा मेसिनरी नर्म्स · दरहरू रु./घण्टामा · इन्धन र हिटिङ तेल VAT बाहेक (÷१.१३)",
             "Department of Roads (DoR), Nepal — Plant & Machinery norms · Rates in NRs/Hr · Fuel & heating oil shown net of VAT (÷1.13)",

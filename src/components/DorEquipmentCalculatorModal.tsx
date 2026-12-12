@@ -70,7 +70,7 @@ export default function DorEquipmentCalculatorModal({
           onClick={onClose}
           aria-label={ne ? "बन्द गर्नुहोस्" : "Close"}
           title={ne ? "बन्द गर्नुहोस्" : "Close"}
-          style={{ position: "absolute", top: 10, right: 10, zIndex: 5, background: "#fff" }}
+          style={{ position: "absolute", top: 10, right: 10, zIndex: 5, background: "var(--ec-panel-2)", color: "var(--ec-text)", border: "1px solid var(--ec-border)" }}
         >
           <X size={18} />
         </button>
