@@ -700,6 +700,7 @@ const rowToProjectRecord = (row: CloudProjectRow): ProjectRecord => {
     wardLocation: row.ward_location ?? "",
     fiscalYear: row.fiscal_year ?? "",
     allocatedBudget: safeNumber(row.allocated_budget),
+    createdBy: row.created_by ?? null,
     workspaceState: workspace,
   });
   return {
@@ -744,7 +745,10 @@ export const pushCloudProject = async (
     workflow_status: workflowStatusOf(ws),
     workspace_state: ws,
     signatures: ws.signatures,
-    created_by: userId,
+    /* Ownership: a NEW project is stamped with the creator (auth.uid());
+       an existing project keeps its original created_by — never
+       reassigned on update (the DB trigger also freezes it). */
+    created_by: record.createdBy ?? userId,
   };
   // `updated_by` lets other clients ignore their own Realtime echo.
   // (Column added by the live schema; harmless if an older DB lacks it —
@@ -764,14 +768,32 @@ export const pushCloudProject = async (
   }
 };
 
-/** Delete a project row (Engineer Admin only, enforced by RLS). */
-export const deleteCloudProject = async (id: string): Promise<boolean> => {
-  if (!supabase) return false;
+/**
+ * Delete a project row. Owner-only, enforced by RLS
+ * (`projects_delete_owner_only`): only the creator may delete, never on
+ * an "Approved by CAO" project, and never for the cao role.
+ * Returns "deleted" when the row was actually removed, "blocked" when
+ * RLS silently filtered it out (0 rows affected — not the owner, or the
+ * project is approved), and "error" on a transport/DB failure.
+ */
+export type DeleteProjectResult = "deleted" | "blocked" | "error";
+
+export const deleteCloudProject = async (id: string): Promise<DeleteProjectResult> => {
+  if (!supabase) return "error";
   try {
-    const { error } = await supabase.from("projects").delete().eq("id", id);
-    return !error;
-  } catch {
-    return false;
+    const { data, error } = await supabase
+      .from("projects")
+      .delete()
+      .eq("id", id)
+      .select("id");
+    if (error) {
+      console.warn("[cloudSync] deleteCloudProject failed", error.message);
+      return "error";
+    }
+    return data && data.length > 0 ? "deleted" : "blocked";
+  } catch (e) {
+    console.warn("[cloudSync] deleteCloudProject threw", e instanceof Error ? e.message : e);
+    return "error";
   }
 };
 

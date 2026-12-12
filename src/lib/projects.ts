@@ -563,6 +563,13 @@ export type ProjectRecord = {
   status: ProjectStatus;
   /** Approval workflow status (mirrors workspaceState.workflow.status). */
   workflowStatus?: WorkflowStatus;
+  /**
+   * Auth user id of the creator (`projects.created_by`). Only this owner
+   * may delete the project (enforced by RLS + the Delete-button rule).
+   * Null for legacy rows created before ownership tracking — nobody can
+   * delete those until an admin backfills created_by via SQL.
+   */
+  createdBy?: string | null;
   workspaceState: WorkspaceState;
 };
 
@@ -1126,6 +1133,7 @@ export const normalizeProjectRecord = (v: unknown): ProjectRecord => {
     statusRaw === "Estimate Ready" || statusRaw === "Ongoing (IPC)" || statusRaw === "Completed"
       ? statusRaw
       : "Not Started";
+  const createdByRaw = o.createdBy ?? o.created_by;
   return {
     id: asStr(o.id),
     projectCode: asStr(o.projectCode ?? o.project_code),
@@ -1135,6 +1143,7 @@ export const normalizeProjectRecord = (v: unknown): ProjectRecord => {
     allocatedBudget,
     status,
     workflowStatus: workflowStatusOf(workspaceState),
+    createdBy: typeof createdByRaw === "string" && createdByRaw ? createdByRaw : null,
     workspaceState,
   };
 };

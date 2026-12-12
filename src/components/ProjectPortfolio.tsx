@@ -40,7 +40,7 @@ import {
 } from "@/lib/projects";
 import type { Language } from "@/lib/translations";
 import { EXECUTION_MODE_LABELS, detectExecutionMode, ipcDeductionsForMode, type ExecutionMode } from "@/lib/estimate";
-import { workflowBadgeClass } from "@/lib/auth";
+import { workflowBadgeClass, type RoleId } from "@/lib/auth";
 import { workflowStatusOf } from "@/lib/projects";
 import {
   buildFullBackup,
@@ -175,6 +175,8 @@ export function ProjectPortfolio({
   onNotify,
   portfolio,
   onRestoreClick,
+  currentUserId,
+  userRole,
 }: {
   projects: ProjectRecord[];
   globalData: GlobalData;
@@ -185,7 +187,8 @@ export function ProjectPortfolio({
   onOpenProject: (id: string) => void;
   onAddProject: (p: ProjectRecord) => void;
   onImportProjects: (ps: ProjectRecord[]) => void;
-  onDeleteProject: (id: string) => void;
+  /** Returns true when the cloud delete succeeded (row actually removed). */
+  onDeleteProject: (id: string) => Promise<boolean>;
   onUpdateProject: (id: string, patch: Partial<ProjectRecord>) => void;
   onDuplicateProject: (p: ProjectRecord) => void;
   onNotify: (msg: string) => void;
@@ -193,6 +196,10 @@ export function ProjectPortfolio({
   portfolio?: import("@/lib/projects").PortfolioData;
   /** Open the shared restore flow (file picker + Merge/Replace dialog) in Index.tsx. */
   onRestoreClick?: () => void;
+  /** Authenticated user id (from Supabase auth.uid). Null when signed out. */
+  currentUserId?: string | null;
+  /** Current app role: "subeng" | "engineer" | "cao" | null. */
+  userRole?: RoleId | null;
 }) {
   const ne = language === "ne";
   /** Crisp single-language label helper: Nepali in ने mode, English in EN mode. */
@@ -453,10 +460,27 @@ export function ProjectPortfolio({
     onNotify(`${selected.length} योजना आयात भयो (${selected.length} projects imported)`);
   };
 
-  const handleDelete = (p: ProjectRecord) => {
-    if (!confirm(`"${p.projectName}" हटाउनुहोस्? यो योजनाको सम्पूर्ण डाटा मेटिनेछ। (Delete this project and all its data?)`)) return;
-    onDeleteProject(p.id);
-    onNotify(`योजना हटाइयो: ${p.projectName} (Project deleted)`);
+  /** Only the creator may delete, never on an "Approved by CAO" project, and never for the cao role. */
+  const canDelete = (p: ProjectRecord): boolean => {
+    if (!currentUserId) return false;
+    if (currentUserId !== p.createdBy) return false;
+    if (p.workflowStatus === "Approved by CAO") return false;
+    if (userRole === "cao") return false;
+    return true;
+  };
+
+  const handleDelete = async (p: ProjectRecord) => {
+    const ne = language === "ne";
+    const confirmed = window.confirm(
+      ne
+        ? "यो आयोजना स्थायी रूपमा मेटिनेछ। के तपाईं निश्चित हुनुहुन्छ?"
+        : "This project will be permanently deleted. Are you sure?"
+    );
+    if (!confirmed) return;
+    const ok = await onDeleteProject(p.id);
+    if (ok) {
+      onNotify(ne ? `योजना हटाइयो: ${p.projectName} (Project deleted)` : `Project deleted: ${p.projectName}`);
+    }
   };
 
   const handleDuplicate = (p: ProjectRecord) => {
@@ -876,17 +900,19 @@ export function ProjectPortfolio({
                         >
                           <Share2 size={15} />
                         </button>
-                        <button
-                          type="button"
-                          className="icon-btn delete"
-                          title="Delete project"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleDelete(p);
-                          }}
-                        >
-                          <Trash2 size={15} />
-                        </button>
+                        {canDelete(p) && (
+                          <button
+                            type="button"
+                            className="icon-btn delete"
+                            title="Delete project"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDelete(p);
+                            }}
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
