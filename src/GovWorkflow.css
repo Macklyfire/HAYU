@@ -14,11 +14,11 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 14px;
-  padding: 8px 16px;
+  padding: 10px 16px; /* py-2.5 — slightly taller, more authoritative */
   background: #ffffff;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid #cbd5e1; /* slate-300 — crisp border */
   box-shadow: none;
   font-size: 14px; /* text-sm — crisp, sharp typography */
   color: #334155; /* slate-700 */
@@ -31,14 +31,14 @@
   font-weight: 700;
   color: #104f49;
   background: #eaf4f1;
-  border: 1px solid #cfe3dc;
+  border: 1.5px solid #cbd5e1; /* slate-300 — crisp border */
   border-radius: 8px;
   padding: 6px 10px;
   cursor: pointer;
 }
 .gov-ribbon-back:hover { background: #dcefe8; }
-.gov-ribbon-name { font-weight: 800; color: #0f172a; font-size: 14px; }
-.gov-ribbon-code { color: #64748b; font-size: 12px; font-weight: 600; }
+.gov-ribbon-name { font-weight: 700; color: #0f172a; font-size: 14px; letter-spacing: -0.01em; }
+.gov-ribbon-code { color: #475569; font-size: 12px; font-weight: 600; }
 /* "Code Pending" pill — shown instead of any raw internal id; clicking
    jumps to Tab 1 (Project Details) to enter the human-readable code. */
 .gov-ribbon-code-pending {
@@ -68,8 +68,8 @@
 }
 .gov-ribbon-badge-uc { background: #e8f5ee; color: #14663f; border-color: #bfe3cf; }
 .gov-ribbon-badge-contract { background: #eef2ff; color: #3730a3; border-color: #c7d2fe; }
-.gov-ribbon-stat { display: inline-flex; align-items: baseline; gap: 6px; font-size: 13px; color: #475569; }
-.gov-ribbon-stat b { color: #0f172a; font-size: 14px; }
+.gov-ribbon-stat { display: inline-flex; align-items: baseline; gap: 6px; font-size: 13px; font-weight: 600; color: #334155; }
+.gov-ribbon-stat b { color: #0f172a; font-size: 14px; font-weight: 700; }
 .gov-ribbon-stat .gov-ribbon-over { color: #b91c1c; }
 .gov-ribbon-stat .gov-ribbon-ok { color: #047857; }
 .gov-ribbon-total b { font-weight: 800; }

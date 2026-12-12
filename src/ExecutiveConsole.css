@@ -10,7 +10,7 @@
   --ec-text:#F8FAFC; --ec-body:#CBD5E1; --ec-muted:#94A3B8; --ec-faint:#64748B;
   --ec-emerald:#10B981; --ec-cyan:#22D3EE; --ec-amber:#F59E0B; --ec-rose:#FB7185; --ec-violet:#A78BFA;
   --ec-input:rgba(255,255,255,.05); --ec-shadow:0 18px 40px rgba(2,6,18,.45);
-  --ec-sidebar-w:272px;
+  --ec-sidebar-w:256px; /* w-64 — compact, keeps workspace tables full-width */
   /* Legacy variables (App.css/Executive.css :root) — dark values so every
      var(--ink)/var(--line)/var(--teal-pale) usage follows the theme.
      Light theme redefines them below; @media print resets them to light. */
@@ -79,9 +79,10 @@ html[data-ec-theme="light"] .topbar,html[data-ec-theme="light"] .gov-topbar{back
 /* The topbar sits inside the single sticky stack — keep it static so the
    stack is the only sticky element (no nested sticky offsets). */
 .sticky-top-shell .topbar,.sticky-top-shell .gov-topbar{position:static!important;top:auto!important}
-.topbar-title{color:var(--ec-text)!important}
-.ec-topbar-title{font-size:15px;font-weight:600;letter-spacing:-.01em;color:var(--ec-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ec-topbar-sub{font-size:11px;color:var(--ec-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar-title{color:var(--ec-text)!important;font-weight:700!important;letter-spacing:-.02em}
+.ec-topbar-title{font-size:16px;font-weight:700;letter-spacing:-.02em;color:var(--ec-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:640px){.ec-topbar-title{font-size:18px}}
+.ec-topbar-sub{font-size:12px;font-weight:600;color:var(--ec-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ec-crumb{font-size:11px;color:var(--ec-muted)}
 .ec-crumb b{color:var(--ec-cyan);font-weight:600}
 .ec-filter{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--ec-muted)}
@@ -111,13 +112,14 @@ html[data-ec-theme="light"] .project-sidebar{background:rgba(251,247,239,.94)!im
   .project-sidebar.ec-collapsed .ec-muni{justify-content:center;padding-left:6px;padding-right:6px}
 }
 .ec-side-scroll{flex:1;overflow-y:auto;min-height:0;padding:10px 12px 12px;scrollbar-width:thin}
-.ec-side-section{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ec-faint);margin:16px 6px 7px}
-.ec-side-item{display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border-radius:12px;border:1px solid transparent;background:transparent;color:var(--ec-body);font-size:13.5px;font-weight:500;text-align:left;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.ec-side-section{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#64748b;margin:16px 6px 7px}
+.ec-side-item{position:relative;display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border-radius:12px;border:1px solid transparent;background:transparent;color:var(--ec-body);font-size:14px;font-weight:600;text-align:left;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
 .ec-side-item:hover{background:var(--ec-panel-2);color:var(--ec-text)}
-.ec-side-item.active{background:rgba(16,185,129,.14);border-color:rgba(16,185,129,.35);color:var(--ec-text)}
+.ec-side-item.active{background:rgba(16,185,129,.14);border-color:rgba(16,185,129,.35);color:var(--ec-text);font-weight:700}
+.ec-side-item.active::before{content:"";position:absolute;left:-12px;top:6px;bottom:6px;width:4px;border-radius:0 4px 4px 0;background:var(--ec-emerald)}
 .ec-side-item.active svg{color:var(--ec-emerald)}
 .ec-side-item svg{flex-shrink:0;color:var(--ec-muted)}
-.ec-side-item.active .ec-side-label{color:var(--ec-text)}
+.ec-side-item.active .ec-side-label{color:var(--ec-text);font-weight:700}
 .ec-side-badge{margin-left:auto;font-size:10px;font-weight:700;background:rgba(34,211,238,.16);color:var(--ec-cyan);border-radius:999px;padding:1px 8px}
 .ec-side-badge-pending{background:rgba(245,158,11,.2);color:var(--ec-amber);border:1px solid rgba(245,158,11,.5);font-weight:800;min-width:22px;text-align:center}
 .ec-side-search{display:flex;align-items:center;gap:8px;height:40px;border-radius:12px;border:1px solid var(--ec-border);background:var(--ec-input);padding:0 11px;color:var(--ec-muted)}
@@ -133,17 +135,18 @@ html[data-ec-theme="light"] .project-sidebar{background:rgba(251,247,239,.94)!im
 .ec-user-chip{display:flex;align-items:center;gap:10px;padding:11px 12px;border-top:1px solid var(--ec-border)}
 .ec-logout-btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--ec-border);background:var(--ec-panel);color:var(--ec-text);font-size:12px;font-weight:600;cursor:pointer;flex-shrink:0}
 .ec-logout-btn:hover{border-color:rgba(244,63,94,.55);color:#FB7185}
-.ec-brand-credit{font-size:10px;color:var(--ec-faint);margin-top:4px;line-height:1.5}
+.ec-brand-credit{font-size:11px;color:var(--ec-muted);margin-top:4px;line-height:1.55}
 .ec-brand-credit>div{white-space:nowrap}
+.ec-brand-credit>div:first-child{font-weight:700;color:var(--ec-text)}
 .ec-avatar{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:999px;background:linear-gradient(135deg,rgba(16,185,129,.35),rgba(34,211,238,.35));color:var(--ec-text);font-weight:700;font-size:13px;flex-shrink:0;border:1px solid var(--ec-border-strong)}
 .ec-brand{padding:12px 14px;border-top:1px solid var(--ec-border);text-align:left}
-.ec-brand-name{font-size:12.5px;font-weight:700;color:var(--ec-text)}
-.ec-brand-sub{font-size:10.5px;color:var(--ec-muted);margin-top:1px}
+.ec-brand-name{font-size:13px;font-weight:700;color:var(--ec-text)}
+.ec-brand-sub{font-size:11px;font-weight:600;color:var(--ec-muted);margin-top:1px}
 .ec-muni{display:flex;align-items:center;gap:10px;padding:14px 14px 10px}
 .ec-muni-mark{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;background:rgba(16,185,129,.16);border:1px solid rgba(16,185,129,.4);color:var(--ec-emerald);flex-shrink:0;overflow:hidden}
 .ec-muni-mark img{width:100%;height:100%;object-fit:contain}
-.ec-muni-name{font-size:13.5px;font-weight:700;color:var(--ec-text);line-height:1.25}
-.ec-muni-sub{font-size:10.5px;color:var(--ec-muted)}
+.ec-muni-name{font-size:14px;font-weight:700;color:var(--ec-text);line-height:1.25}
+.ec-muni-sub{font-size:11px;font-weight:600;color:var(--ec-muted)}
 
 /* ---------- Panels / cards ---------- */
 .sheet-panel,.report-panel,.rates-panel,.norms-manager{
@@ -274,6 +277,12 @@ html[data-ec-theme="light"] .btn-primary{color:#FFFFFF!important}
 .btn-primary:hover{filter:brightness(1.08)}
 .btn-outline{background:var(--ec-panel)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
 .btn-outline:hover{border-color:var(--ec-cyan)!important}
+/* Header action buttons — bolder labels, crisper borders (Sync Now, Print
+   Report, Technical Specification, Print Full Package, Export Linked
+   Excel, Export CSV). Scoped to the topbar so body buttons are untouched. */
+.topbar .btn,.gov-topbar .btn{font-size:12px!important;font-weight:600!important;border-width:1.5px!important}
+.topbar .btn-outline,.gov-topbar .btn-outline{border-color:var(--ec-border-strong,var(--ec-border))!important}
+.topbar .btn-primary,.gov-topbar .btn-primary{border-width:1.5px!important}
 .table-wrap{border:1px solid var(--ec-border)!important;border-radius:14px!important;background:transparent}
 .boq-table thead th,.report-table thead th{background:var(--ec-panel-2)!important;color:var(--ec-muted)!important;border-bottom:1px solid var(--ec-border)!important}
 .boq-table tbody td,.report-table tbody td{color:var(--ec-body)!important;border-bottom:1px solid var(--ec-border)!important}
@@ -292,8 +301,8 @@ html[data-ec-theme="light"] .btn-primary{color:#FFFFFF!important}
 .hero-row p{color:var(--ec-muted)!important}
 .fy-inline{color:var(--ec-cyan)!important}
 .fy-inline input{background:var(--ec-input)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important;min-height:36px;border-radius:10px!important}
-.brand-name,.brand-title-input{color:var(--ec-text)!important}
-.brand-sub,.brand-sub-input{color:var(--ec-muted)!important}
+.brand-name,.brand-title-input{color:var(--ec-text)!important;font-weight:700!important;letter-spacing:-.02em}
+.brand-sub,.brand-sub-input{color:var(--ec-muted)!important;font-weight:600!important;font-size:12px!important}
 .brand-title-input:focus,.brand-sub-input:focus{background:var(--ec-input)!important;border-color:var(--ec-cyan)!important;box-shadow:0 0 0 3px rgba(34,211,238,.18)!important}
 .gov-ribbon{position:static!important;background:#ffffff!important;border-color:#e2e8f0!important;color:var(--ec-text)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html[data-ec-theme="dark"] .gov-ribbon{background:var(--ec-bg-2)!important;border-color:var(--ec-border)!important}

@@ -173,7 +173,7 @@ export default function ProjectSidebar({
           {/* Overview */}
           <div className="ec-side-section ec-side-hide">{L("अवलोकन", "Overview")}</div>
           <button type="button" onClick={handleHome} className={`ec-side-item ${activeProjectId === null && portalView === "dashboard" ? "active" : ""}`} title={L("समग्र ड्यासबोर्ड", "Executive Dashboard")}>
-            <Gauge size={18} />
+            <Gauge size={18} strokeWidth={2.2} />
             <span className="ec-side-label">{L("कार्यकारी ड्यासबोर्ड", "Executive Dashboard")}</span>
           </button>
 
@@ -185,7 +185,7 @@ export default function ProjectSidebar({
             className={`ec-side-item ${activeProjectId === null && portalView === "project-list" ? "active" : ""}`}
             title={L("वडा अनुसार आयोजना सूची", "Ward-wise Project List")}
           >
-            <FolderKanban size={18} />
+            <FolderKanban size={18} strokeWidth={2.2} />
             <span className="ec-side-label">{L("आयोजना सूची", "Project List")}</span>
             <span className="ec-side-badge ec-side-hide">{safeProjects.length}</span>
           </button>
@@ -200,7 +200,7 @@ export default function ProjectSidebar({
             title={activeProjectId ? L("खुला आयोजनाको कार्यक्षेत्र", "Open project's workspace") : L("पहिले आयोजना छान्नुहोस्", "Select a project first")}
             style={!activeProjectId ? { opacity: 0.45, cursor: "not-allowed" } : undefined}
           >
-            <Ruler size={18} />
+            <Ruler size={18} strokeWidth={2.2} />
             <span className="ec-side-label">{L("आयोजना कार्यक्षेत्र (९ ट्याब)", "Project Workspace (9 tabs)")}</span>
           </button>
 
@@ -212,7 +212,7 @@ export default function ProjectSidebar({
             className="ec-side-item"
             title={L("दररेट र नर्म्स / मास्टर सेटिङ", "Rates & Norms / Master Settings")}
           >
-            <Database size={18} />
+            <Database size={18} strokeWidth={2.2} />
             <span className="ec-side-label">{L("दररेट र नर्म्स", "Rates & Norms")}</span>
             {isAdmin && effectivePendingCount > 0 ? (
               <span
@@ -238,7 +238,7 @@ export default function ProjectSidebar({
               className="ec-side-item"
               title={L("कर्मचारी व्यवस्थापन", "Users")}
             >
-              <Users size={18} />
+              <Users size={18} strokeWidth={2.2} />
               <span className="ec-side-label">{L("प्रयोगकर्ताहरू", "Users")}</span>
             </button>
           )}
@@ -248,12 +248,12 @@ export default function ProjectSidebar({
             className="ec-side-item"
             title={L("सेटिङ", "Settings")}
           >
-            <Settings size={18} />
+            <Settings size={18} strokeWidth={2.2} />
             <span className="ec-side-label">{L("सेटिङ", "Settings")}</span>
           </button>
           {onToggleCollapse && (
             <button type="button" onClick={onToggleCollapse} className="ec-side-item" title={collapsed ? L("साइडबार विस्तार गर्नुहोस्", "Expand sidebar") : L("साइडबार खुम्च्याउनुहोस्", "Collapse sidebar")}>
-              {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+              {collapsed ? <PanelLeftOpen size={18} strokeWidth={2.2} /> : <PanelLeftClose size={18} strokeWidth={2.2} />}
               <span className="ec-side-label">{collapsed ? L("विस्तार गर्नुहोस्", "Expand") : L("खुम्च्याउनुहोस्", "Collapse")}</span>
             </button>
           )}
@@ -264,10 +264,10 @@ export default function ProjectSidebar({
           <div className="ec-user-chip">
             <span className="ec-avatar">{initials}</span>
             <span className="ec-side-hide" style={{ minWidth: 0, flex: 1 }}>
-              <span style={{ display: "block", fontSize: 13, fontWeight: 700, color: "var(--ec-text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              <span style={{ display: "block", fontSize: 13.5, fontWeight: 700, color: "var(--ec-text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                 {userName}
               </span>
-              <span style={{ display: "block", fontSize: 11, color: "var(--ec-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              <span style={{ display: "block", fontSize: 11, fontWeight: 600, color: "var(--ec-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                 {[userDesignation, roleBadge].filter(Boolean).join(" · ")}
               </span>
             </span>
