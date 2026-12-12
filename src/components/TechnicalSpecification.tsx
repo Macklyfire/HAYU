@@ -222,6 +222,16 @@ export default function TechnicalSpecification({
     persistTimerRef.current = setTimeout(() => persistNow(next), 400);
   };
 
+  /* Flush a pending debounced persist immediately (used before printing so
+     the always-mounted print host copy — a separate React root — renders
+     the latest edits instead of the pre-edit text). */
+  const flushPersist = () => {
+    if (!persistTimerRef.current) return;
+    clearTimeout(persistTimerRef.current);
+    persistTimerRef.current = null;
+    persistNow(localOverrides);
+  };
+
   const setGeneralOverride = (id: string, text: string) => {
     const nextGeneral = { ...generalOverrides };
     if (text.trim() === "") delete nextGeneral[id];
@@ -280,18 +290,24 @@ export default function TechnicalSpecification({
   const municipalityName = effMunicipalityName;
 
   const handlePrint = () => {
-    if (onPrint) {
-      onPrint();
-      return;
-    }
-    document.body.dataset.printTab = "techspec";
-    try {
-      window.print();
-    } catch {
-      /* print dialog unavailable */
-    } finally {
-      delete document.body.dataset.printTab;
-    }
+    flushPersist();
+    /* Defer one tick so React flushes the parent update (and the separate
+       print-host root re-renders with the latest overrides) before the
+       print snapshot is taken. */
+    window.setTimeout(() => {
+      if (onPrint) {
+        onPrint();
+        return;
+      }
+      document.body.dataset.printTab = "techspec";
+      try {
+        window.print();
+      } catch {
+        /* print dialog unavailable */
+      } finally {
+        delete document.body.dataset.printTab;
+      }
+    }, 0);
   };
 
   return (

@@ -61,6 +61,7 @@ import { mergeNormItems, extractMasterNormItems, mergeAllNormSources, normalizeN
 import PendingNormsPanel, { type PendingNormResourceOption } from "@/components/PendingNormsPanel";
 import { type MeasureRow, type AocSettings, DEFAULT_AOC, measuredTotal, hasMeasurements, groupAoc, computeAocTotals, type PastedMeasureRow, type CrossSectionData, type PastedCrossSectionRow, crossSectionLinkedQty, hasCrossSection, type IpcBill, type IpcBoqItem, type BreakdownSource, type CompletionSettings, DEFAULT_COMPLETION, DEFAULT_IPC_SETTINGS, computeIpcItems, computeIpcSummary, computeCompletionItems, computeCompletionTotals, computeExecutiveSummary, buildIpcBillFromEstimate, syncBillFromEstimate, pullEstimateRowsIntoBill, autoCloneMissingIpcRows, consolidateBoqItems, boqSourceIds, buildBreakdownSources, ipcEffectiveQtyForItem, ipcItemModeForItem, type FinalBillSettings, DEFAULT_FINAL_BILL, computeFinalBill, computeContractBoq, type ExecutionMode, EXECUTION_MODE_LABELS, clampPublicContributionPct, detectExecutionMode, ipcDeductionsForMode, type ProjectDetail, DEFAULT_PROJECT_DETAIL, normalizeProjectDetail, computeSummaryOfCost, clampContingencyPct } from "@/lib/estimate";
 import { splitSmartNormDesc, type SmartSpecInput } from "@/lib/smartSpec";
+import { downloadEstimateWorkbook } from "@/lib/excelWorkbook";
 
 type Res = Record<string, number>;
 type Norm = { id: string; sheet: 1 | 2; desc: string; unit: string; resources: Res; nrmId?: string; dorCode?: string; nameNe?: string; ucRate?: number; contractorRate?: number };
@@ -1328,6 +1329,13 @@ const App = () => {
   /* Top Header Print menu: "Print Technical Specification" entry injected
      next to the existing Print report button (same host pattern). */
   useEffect(()=>{if(!activeProject)return;const host=document.querySelector(".top-actions");if(!host)return;let wrap=document.getElementById("techspec-print-menu-host") as HTMLDivElement|null;if(!wrap){wrap=document.createElement("div");wrap.id="techspec-print-menu-host";wrap.className="techspec-print-menu-wrap print:hidden";const printBtn=Array.from(host.querySelectorAll("button")).find(b=>/Print report/.test(b.textContent||""));if(printBtn&&printBtn.parentElement===host)host.insertBefore(wrap,printBtn.nextSibling);else host.appendChild(wrap);}const root=(wrap as any).__root||((wrap as any).__root=createRoot(wrap));const isUC=executionMode==="user_committee";root.render(<><button type="button" className="btn btn-outline" onClick={()=>setTechSpecPrintOpen(v=>!v)} title={isUC?"प्राविधिक स्पेसिफिकेसन प्रिन्ट विकल्पहरू":"Technical Specification print options"}><Printer size={15}/> {isUC?"प्राविधिक स्पेसिफिकेसन":"Technical Specification"}</button>{techSpecPrintOpen&&<div className="techspec-print-menu" role="menu"><button type="button" role="menuitem" onClick={()=>{setTechSpecPrintOpen(false);printTechnicalSpecification();}}><Printer size={14}/> {isUC?"प्राविधिक स्पेसिफिकेसन प्रिन्ट गर्नुहोस्":"Print Technical Specification"}</button><button type="button" role="menuitem" onClick={()=>{setTechSpecPrintOpen(false);document.body.dataset.openTechspec="1";setTab("boq");}}><BookOpen size={14}/> {isUC?"BOQ मा हेर्नुहोस् / सम्पादन गर्नुहोस्":"View / Edit in BoQ (Tab 5)"}</button></div>}</>);},[activeProject?.id,executionMode,techSpecPrintOpen,tab]);
+  /* Top Header "Export Linked Excel" button: injected next to the existing
+     Export Excel button (same host pattern as the TechSpec print menu) so
+     the giant single-line workspace JSX stays untouched. The injected
+     button calls the same exportExcel() handler (Ctrl+S still works) and
+     the original flat-export button is hidden so only the upgraded
+     linked-workbook action remains visible. */
+  useEffect(()=>{if(!activeProject)return;const host=document.querySelector(".top-actions");if(!host)return;let wrap=document.getElementById("linked-excel-host") as HTMLDivElement|null;if(!wrap){wrap=document.createElement("div");wrap.id="linked-excel-host";wrap.className="linked-excel-wrap print:hidden";const excelBtn=Array.from(host.querySelectorAll("button")).find(b=>/Export Excel/.test(b.textContent||""));if(excelBtn&&excelBtn.parentElement===host){excelBtn.style.display="none";host.insertBefore(wrap,excelBtn.nextSibling);}else host.appendChild(wrap);}const root=(wrap as any).__root||((wrap as any).__root=createRoot(wrap));const isUC=executionMode==="user_committee";root.render(<button type="button" className="btn btn-outline" onClick={()=>exportExcel()} title={isUC?"लिङ्क गरिएको बहु-पाना एक्सेल वर्कबुक (Summary · District_Rates · Rate_Analysis · Quantity_Estimate · AoC · BoQ) डाउनलोड गर्नुहोस्":"Download the linked multi-sheet Excel workbook (Summary · District_Rates · Rate_Analysis · Quantity_Estimate · AoC · BoQ)"}><FileSpreadsheet size={15}/> {isUC?"लिङ्क गरिएको एक्सेल निर्यात":"Export Linked Excel"}</button>);},[activeProject?.id,executionMode,language,data.project,data.rows,data.rates,data.norms,data.custom,data.measurements,data.crossSections,data.aoc,data.quotedRates,data.customDescriptions,data.rateOverrides,data.fees,data.signatures,data.letterhead,activeProject?.allocatedBudget,activeProject?.projectCode,rateRegistry,specSources]);
   /* Freeze Panes: the topbar, compact budget row and project ribbon/tabs
      all live inside ONE .sticky-header-stack (Portfolio.css) — a single
      sticky block at top:0 with static, solid-white inner bars. No JS
@@ -1415,6 +1423,41 @@ const App = () => {
    const link=document.createElement("a");link.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));link.download=municipalitySlug(municipalityProfile)+"-cost-report.csv";link.click();const csvUrl=link.href;window.setTimeout(()=>URL.revokeObjectURL(csvUrl),1000);
  };
  const exportExcel=()=>{
+   /* Dynamically linked multi-sheet workbook (Summary · District_Rates ·
+      Rate_Analysis · Quantity_Estimate · AoC · BoQ) with live Excel
+      formulas — built by src/lib/excelWorkbook.ts. Read-only: never
+      writes workspace_state or master_settings. */
+   const fileName=downloadEstimateWorkbook({
+     executionMode,
+     language,
+     project:{name:data.project.name,code:activeProject.projectCode||"",location:normalizeWardLocation(data.project.location,globalData.totalWards),year:data.project.year,prepared:data.project.prepared,officeName:data.project.officeName,municipality:data.project.municipality,officeAddress:data.project.officeAddress,reportDate:data.project.reportDate},
+     allocatedBudget:activeProject.allocatedBudget||0,
+     letterhead:data.letterhead,
+     municipality:municipalityProfile,
+     signatures:data.signatures,
+     rateRegistry,
+     rates:data.rates,
+     rateOverrides:data.rateOverrides||{},
+     resolveRate:(key:string)=>effectiveRate(undefined,key),
+     hasMappedRate,
+     rateLabel:(key:string,lang:Language)=>rateLabel(key,lang),
+     rateUnit,
+     rateCategoryOf,
+     isVatableOf,
+     norms:norms.map(n=>({id:n.id,sheet:n.sheet,desc:n.desc,unit:n.unit,resources:n.resources,nrmId:n.nrmId,dorCode:n.dorCode,nameNe:n.nameNe,authority:(n as NormItem).authority,baseQuantity:(n as NormItem).baseQuantity,outputUnit:(n as NormItem).outputUnit})),
+     rows:flat.map(r=>({id:r.id,normId:r.normId,quantity:r.quantity,sheet:r.sheet})),
+     measurements:data.measurements,
+     crossSections:data.crossSections,
+     aoc:data.aoc,
+     quotedRates:data.quotedRates,
+     customDescriptions:data.customDescriptions||{},
+     specInputs:specSources,
+     amountInWordsEn:amountInWords,
+     amountInWordsNe:amountInWordsNe,
+     fees:data.fees,
+   });
+   showNotice(executionMode==="user_committee"?`लिङ्क गरिएको एक्सेल वर्कबुक डाउनलोड भयो: ${fileName}`:`Linked Excel workbook downloaded: ${fileName}`);
+   return;
    const L=(key:string)=>t(key,language);
    /* Official letterhead (आधिकारिक लेटरप्याड) prefix for sheet titles — prepended to the
       existing title cell only (no rows inserted), so every live formula row offset stays valid. */

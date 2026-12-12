@@ -106,6 +106,19 @@ export default function BoqRates({
     }
   }, []);
 
+  /* Stamp body[data-techspec-open] while the spec sub-view is open so the
+     print CSS can hide the shared sheet letterhead when Ctrl+P (which
+     stamps data-print-tab="boq") prints the spec panel — the in-panel
+     OfficialLetterhead is then the single letterhead source. */
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    if (subView === "techspec") document.body.dataset.techspecOpen = "1";
+    else delete document.body.dataset.techspecOpen;
+    return () => {
+      delete document.body.dataset.techspecOpen;
+    };
+  }, [subView]);
+
   const handlePrintTechSpec = () => {
     if (onPrintTechnicalSpecification) {
       onPrintTechnicalSpecification();

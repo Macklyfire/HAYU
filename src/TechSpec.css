@@ -343,6 +343,13 @@
   body[data-print-tab="boq"] .techspec-panel[data-print-area="techspec"] {
     display: block !important;
   }
+  /* In that same case the shared sheet letterhead would also print
+     (Suite.css shows it for boq) — hide it so the in-panel
+     OfficialLetterhead remains the single letterhead source. Normal BOQ
+     table printing (sub-view closed) is unaffected. */
+  body[data-print-tab="boq"][data-techspec-open="1"] .sheet-print-letterhead {
+    display: none !important;
+  }
 
   .techspec-toolbar,
   .techspec-add-clause,
