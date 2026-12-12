@@ -335,6 +335,234 @@ create policy "engineer admin can insert master settings"
   with check (public.is_engineer_admin());
 
 -- ---------------------------------------------------------------------
+-- Custom Norm Proposal & Admin Verification (pending_norms)
+-- Proposed norms live in master_settings.norms.pending_norms (separate
+-- JSONB key) so live norms/rates are never polluted before approval.
+-- All writes go through SECURITY DEFINER RPCs that merge with the live
+-- row via JSONB `||` / `jsonb_set` — existing norms, rates,
+-- vat_overrides, letterhead, totalWards and municipality are NEVER
+-- overwritten by a proposal/approval.
+-- ---------------------------------------------------------------------
+create or replace function public.propose_pending_norm(p_norm jsonb)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_role text;
+  v_norm jsonb;
+begin
+  select role into v_role from public.user_profiles where id = auth.uid();
+  if v_role is distinct from 'sub_engineer' then
+    raise exception 'Only Sub-Engineer can propose norms';
+  end if;
+  if p_norm is null or coalesce(p_norm ->> 'id', '') = '' then
+    raise exception 'Proposed norm id is required';
+  end if;
+  if coalesce(p_norm ->> 'description', '') = '' then
+    raise exception 'Proposed norm description is required';
+  end if;
+
+  v_norm := jsonb_build_object(
+    'id', p_norm ->> 'id',
+    'norm_code', coalesce(p_norm ->> 'norm_code', ''),
+    'category', coalesce(p_norm ->> 'category', 'Custom'),
+    'description', p_norm ->> 'description',
+    'unit', coalesce(p_norm ->> 'unit', ''),
+    'base_quantity', coalesce((p_norm ->> 'base_quantity')::numeric, 1),
+    'manpower', coalesce(p_norm -> 'manpower', '[]'::jsonb),
+    'materials', coalesce(p_norm -> 'materials', '[]'::jsonb),
+    'equipment', coalesce(p_norm -> 'equipment', '[]'::jsonb),
+    'proposed_by', jsonb_build_object(
+      'id', auth.uid()::text,
+      'full_name', coalesce((select full_name from public.user_profiles where id = auth.uid()), '')
+    ),
+    'proposed_at', coalesce(p_norm ->> 'proposed_at', to_char(now() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')),
+    'status', 'pending'
+  );
+
+  update public.master_settings
+  set norms = jsonb_set(
+        coalesce(norms, '{}'::jsonb),
+        array['pending_norms'],
+        coalesce(norms -> 'pending_norms', '[]'::jsonb) || jsonb_build_array(v_norm),
+        true
+      ),
+      updated_by = auth.uid()
+  where id = 'global_config';
+
+  if not found then
+    insert into public.master_settings (id, norms, updated_by)
+    values ('global_config', jsonb_build_object('pending_norms', jsonb_build_array(v_norm)), auth.uid());
+  end if;
+end;
+$$;
+
+create or replace function public.approve_pending_norm(p_norm jsonb)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_norm jsonb;
+  v_pending jsonb;
+  v_live jsonb;
+  v_resources jsonb := '{}'::jsonb;
+  v_item jsonb;
+  v_base numeric;
+  v_code text;
+  v_desc text;
+  v_category text;
+  v_unit text;
+  v_source text;
+  v_authority text;
+  v_sheet int;
+begin
+  if not public.is_engineer_admin() then
+    raise exception 'Only Engineer (Admin) can approve norms';
+  end if;
+  if p_norm is null or coalesce(p_norm ->> 'id', '') = '' then
+    raise exception 'Pending norm id is required';
+  end if;
+
+  select coalesce(norms -> 'pending_norms', '[]'::jsonb) into v_pending from public.master_settings where id = 'global_config';
+  select elem into v_norm
+  from jsonb_array_elements(coalesce(v_pending, '[]'::jsonb)) elem
+  where elem ->> 'id' = (p_norm ->> 'id')
+  limit 1;
+  if v_norm is null then
+    raise exception 'Pending norm not found';
+  end if;
+  if coalesce(v_norm ->> 'status', 'pending') <> 'pending' then
+    raise exception 'Pending norm is not awaiting verification';
+  end if;
+
+  v_code := coalesce(nullif(p_norm ->> 'norm_code', ''), v_norm ->> 'norm_code', '');
+  v_desc := coalesce(nullif(p_norm ->> 'description', ''), v_norm ->> 'description', '');
+  v_category := coalesce(nullif(p_norm ->> 'category', ''), v_norm ->> 'category', 'Custom');
+  v_unit := coalesce(nullif(p_norm ->> 'unit', ''), v_norm ->> 'unit', '');
+  v_base := coalesce((p_norm ->> 'base_quantity')::numeric, (v_norm ->> 'base_quantity')::numeric, 1);
+  if v_base is null or v_base <= 0 then v_base := 1; end if;
+
+  v_source := case v_category when 'DWRI' then 'DWRI 2081' when 'DOR' then 'DOR 2075' when 'DUDBC' then 'DUDBC' else 'CUSTOM' end;
+  v_authority := case v_category when 'DWRI' then 'DWRI' when 'DOR' then 'DOR' when 'DUDBC' then 'DUDBC' else 'CUSTOM' end;
+  v_sheet := case when v_category = 'DOR' then 2 else 1 end;
+
+  for v_item in
+    select elem from jsonb_array_elements(
+      coalesce(p_norm -> 'manpower', v_norm -> 'manpower', '[]'::jsonb)
+      || coalesce(p_norm -> 'materials', v_norm -> 'materials', '[]'::jsonb)
+      || coalesce(p_norm -> 'equipment', v_norm -> 'equipment', '[]'::jsonb)
+    ) elem
+  loop
+    if coalesce(v_item ->> 'resourceCode', '') <> '' then
+      v_resources := v_resources || jsonb_build_object(
+        v_item ->> 'resourceCode',
+        coalesce((v_item ->> 'coefficient')::numeric, 0) / v_base
+      );
+    end if;
+  end loop;
+
+  v_live := jsonb_build_object(
+    'id', p_norm ->> 'id',
+    'sheet', v_sheet,
+    'desc', case when v_code <> '' then 'Norms ' || v_code || ' — ' || v_desc else v_desc end,
+    'unit', v_unit,
+    'resources', v_resources,
+    'normRefCode', nullif(v_code, ''),
+    'category', v_category,
+    'descriptionEn', v_desc,
+    'nameEn', v_desc,
+    'baseQuantity', v_base,
+    'outputUnit', v_unit,
+    'source', v_source,
+    'authority', v_authority,
+    'section', nullif(v_code, '')
+  );
+
+  update public.master_settings
+  set norms = jsonb_set(
+        jsonb_set(
+          coalesce(norms, '{}'::jsonb),
+          array['norms'],
+          (select coalesce(jsonb_agg(elem) filter (where lower(elem ->> 'desc') <> lower(v_live ->> 'desc')), '[]'::jsonb)
+             || jsonb_build_array(v_live)
+             from jsonb_array_elements(coalesce(norms -> 'norms', norms -> 'items', '[]'::jsonb)) elem),
+          true
+        ),
+        array['pending_norms'],
+        (select coalesce(jsonb_agg(elem), '[]'::jsonb)
+           from jsonb_array_elements(coalesce(norms -> 'pending_norms', '[]'::jsonb)) elem
+          where elem ->> 'id' <> (p_norm ->> 'id')),
+        true
+      ),
+      updated_by = auth.uid()
+  where id = 'global_config';
+end;
+$$;
+
+create or replace function public.reject_pending_norm(p_norm_id text, p_remark text default null)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_pending jsonb;
+  v_norm jsonb;
+  v_updated jsonb;
+  v_rejected jsonb;
+begin
+  if not public.is_engineer_admin() then
+    raise exception 'Only Engineer (Admin) can reject norms';
+  end if;
+  if coalesce(p_norm_id, '') = '' then
+    raise exception 'Pending norm id is required';
+  end if;
+
+  select coalesce(norms -> 'pending_norms', '[]'::jsonb) into v_pending from public.master_settings where id = 'global_config';
+  select elem into v_norm
+  from jsonb_array_elements(coalesce(v_pending, '[]'::jsonb)) elem
+  where elem ->> 'id' = p_norm_id
+  limit 1;
+  if v_norm is null then
+    raise exception 'Pending norm not found';
+  end if;
+
+  v_rejected := v_norm || jsonb_build_object(
+    'status', 'rejected',
+    'rejection_remark', nullif(trim(coalesce(p_remark, '')), ''),
+    'rejected_by', jsonb_build_object(
+      'id', auth.uid()::text,
+      'full_name', coalesce((select full_name from public.user_profiles where id = auth.uid()), '')
+    ),
+    'rejected_at', to_char(now() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
+  );
+
+  select coalesce(jsonb_agg(
+    case when elem ->> 'id' = p_norm_id then v_rejected else elem end
+    order by ordinality
+  ), '[]'::jsonb)
+  into v_updated
+  from jsonb_array_elements(coalesce(v_pending, '[]'::jsonb)) with ordinality as t(elem, ordinality);
+
+  update public.master_settings
+  set norms = jsonb_set(coalesce(norms, '{}'::jsonb), array['pending_norms'], v_updated, true),
+      updated_by = auth.uid()
+  where id = 'global_config';
+end;
+$$;
+
+revoke execute on function public.propose_pending_norm(jsonb) from public, anon;
+revoke execute on function public.approve_pending_norm(jsonb) from public, anon;
+revoke execute on function public.reject_pending_norm(text, text) from public, anon;
+grant execute on function public.propose_pending_norm(jsonb) to authenticated;
+grant execute on function public.approve_pending_norm(jsonb) to authenticated;
+grant execute on function public.reject_pending_norm(text, text) to authenticated;
+
+-- ---------------------------------------------------------------------
 -- 6. Realtime — broadcast project & master-data changes to all clients
 -- ---------------------------------------------------------------------
 do $$

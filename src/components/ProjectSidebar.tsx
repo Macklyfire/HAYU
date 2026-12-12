@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Building2,
   Database,
@@ -48,6 +48,7 @@ export default function ProjectSidebar({
   onOpenSettings,
   onOpenUsers,
   isAdmin = false,
+  pendingNormsCount = 0,
   municipalityName,
   municipality,
   fiscalYearLabel,
@@ -73,6 +74,8 @@ export default function ProjectSidebar({
   onOpenSettings?: () => void;
   onOpenUsers?: () => void;
   isAdmin?: boolean;
+  /** Pending norms awaiting verification — badge on Rates & Norms (admin only). */
+  pendingNormsCount?: number;
   municipalityName?: string;
   /** Palika profile (Settings) — drives name, fiscal year and footer credit. */
   municipality?: MunicipalityProfile | null;
@@ -86,6 +89,21 @@ export default function ProjectSidebar({
     () => (Array.isArray(projects) ? projects : []).map((p) => normalizeProjectRecord(p)),
     [projects],
   );
+
+  /* Pending-norm badge: prop wins; otherwise read the body stamp Index.tsx
+     sets (its sidebar usage sits on a giant single-line JSX block). */
+  const [stampedPending, setStampedPending] = useState(0);
+  useEffect(() => {
+    const sync = () => {
+      const n = Number(document.body?.dataset.pendingNormsCount ?? 0);
+      setStampedPending(Number.isFinite(n) && n > 0 ? n : 0);
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.body, { attributes: true, attributeFilter: ["data-pending-norms-count"] });
+    return () => observer.disconnect();
+  }, []);
+  const effectivePendingCount = pendingNormsCount > 0 ? pendingNormsCount : stampedPending;
 
   const handleSelect = (id: string) => {
     onSelectProject(id);
@@ -196,7 +214,16 @@ export default function ProjectSidebar({
           >
             <Database size={18} />
             <span className="ec-side-label">{L("दररेट र नर्म्स", "Rates & Norms")}</span>
-            {!isAdmin && <span className="ec-side-badge ec-side-hide">{L("हेर्न मात्र", "Read-only")}</span>}
+            {isAdmin && effectivePendingCount > 0 ? (
+              <span
+                className="ec-side-badge ec-side-badge-pending ec-side-hide"
+                title={L("प्रमाणीकरण बाँकी नर्म्स", "Norms awaiting verification")}
+              >
+                {effectivePendingCount}
+              </span>
+            ) : (
+              !isAdmin && <span className="ec-side-badge ec-side-hide">{L("हेर्न मात्र", "Read-only")}</span>
+            )}
           </button>
 
           {/* Administration */}

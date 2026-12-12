@@ -682,3 +682,176 @@ export const mergeAllNormSources = (
   });
   return acc;
 };
+
+/* ------------------------------------------------------------------ */
+/* Custom Norm Proposal & Admin Verification (pending_norms)           */
+/*                                                                     */
+/* Proposed norms live in `master_settings.norms.pending_norms` — a    */
+/* SEPARATE JSONB key — so live `norms` / `rates` are never polluted   */
+/* before approval. Only an `engineer_admin` approval merges a         */
+/* pending norm into the live library (and removes it from pending).   */
+/* ------------------------------------------------------------------ */
+
+/** Category of a proposed custom norm (DWRI / DOR / DUDBC / Custom). */
+export type PendingNormCategory = "DWRI" | "DOR" | "DUDBC" | "Custom";
+
+/** Lifecycle of a proposed norm. Approved norms leave `pending_norms`. */
+export type PendingNormStatus = "pending" | "rejected";
+
+/** One resource line of a proposed norm (coefficient per output unit). */
+export interface PendingNormResource {
+  resourceCode: string;
+  nameEn: string;
+  nameNp: string;
+  unit: string;
+  coefficient: number;
+  isVatable?: boolean;
+}
+
+/** A custom norm proposed by a sub_engineer, awaiting admin verification. */
+export interface PendingNorm {
+  id: string;
+  norm_code: string;
+  category: PendingNormCategory;
+  description: string;
+  unit: string;
+  base_quantity: number;
+  manpower: PendingNormResource[];
+  materials: PendingNormResource[];
+  equipment: PendingNormResource[];
+  proposed_by: { id: string; full_name: string };
+  proposed_at: string;
+  status: PendingNormStatus;
+  /** Admin remark shown to the proposer after a rejection. */
+  rejection_remark?: string;
+  /** Who rejected it (id + full_name) — set together with the remark. */
+  rejected_by?: { id: string; full_name: string };
+  rejected_at?: string;
+}
+
+const asPendingResource = (v: unknown): PendingNormResource | null => {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const resourceCode = String(o.resourceCode ?? o.key ?? "").trim();
+  if (!resourceCode) return null;
+  const coefficient = Number(o.coefficient ?? o.qty ?? o.quantity ?? 0);
+  return {
+    resourceCode,
+    nameEn: String(o.nameEn ?? o.name_en ?? resourceCode),
+    nameNp: String(o.nameNp ?? o.name_ne ?? o.nameEn ?? resourceCode),
+    unit: String(o.unit ?? ""),
+    coefficient: Number.isFinite(coefficient) ? coefficient : 0,
+    isVatable: typeof o.isVatable === "boolean" ? o.isVatable : undefined,
+  };
+};
+
+const asPendingResources = (v: unknown): PendingNormResource[] =>
+  (Array.isArray(v) ? v : [])
+    .map(asPendingResource)
+    .filter((r): r is PendingNormResource => r !== null);
+
+/** Coerce any stored value into a safe PendingNorm[] (never throws). */
+export const normalizePendingNorms = (v: unknown): PendingNorm[] => {
+  if (!Array.isArray(v)) return [];
+  const out: PendingNorm[] = [];
+  v.forEach((raw) => {
+    if (!raw || typeof raw !== "object") return;
+    const o = raw as Record<string, unknown>;
+    const id = String(o.id ?? "").trim();
+    if (!id) return;
+    const by = (o.proposed_by && typeof o.proposed_by === "object" ? o.proposed_by : {}) as Record<string, unknown>;
+    const rejectedByRaw =
+      o.rejected_by && typeof o.rejected_by === "object" ? (o.rejected_by as Record<string, unknown>) : null;
+    const categoryRaw = String(o.category ?? "Custom");
+    const category: PendingNormCategory =
+      categoryRaw === "DWRI" || categoryRaw === "DOR" || categoryRaw === "DUDBC" ? categoryRaw : "Custom";
+    out.push({
+      id,
+      norm_code: String(o.norm_code ?? o.normCode ?? ""),
+      category,
+      description: String(o.description ?? o.desc ?? ""),
+      unit: String(o.unit ?? ""),
+      base_quantity: Number.isFinite(Number(o.base_quantity ?? o.baseQuantity)) ? Number(o.base_quantity ?? o.baseQuantity) : 1,
+      manpower: asPendingResources(o.manpower),
+      materials: asPendingResources(o.materials),
+      equipment: asPendingResources(o.equipment),
+      proposed_by: {
+        id: String(by.id ?? ""),
+        full_name: String(by.full_name ?? by.fullName ?? by.name ?? ""),
+      },
+      proposed_at: String(o.proposed_at ?? o.proposedAt ?? ""),
+      status: o.status === "rejected" ? "rejected" : "pending",
+      rejection_remark:
+        typeof o.rejection_remark === "string" && o.rejection_remark.trim() ? o.rejection_remark : undefined,
+      rejected_by: rejectedByRaw
+        ? { id: String(rejectedByRaw.id ?? ""), full_name: String(rejectedByRaw.full_name ?? rejectedByRaw.fullName ?? "") }
+        : undefined,
+      rejected_at: typeof o.rejected_at === "string" && o.rejected_at ? o.rejected_at : undefined,
+    });
+  });
+  return out;
+};
+
+/** Pending norms awaiting admin verification (status === 'pending'). */
+export const pendingVerificationNorms = (list: PendingNorm[] | null | undefined): PendingNorm[] =>
+  (Array.isArray(list) ? list : []).filter((n) => n.status === "pending");
+
+/** Count of pending norms awaiting verification (sidebar badge). */
+export const countPendingVerification = (list: PendingNorm[] | null | undefined): number =>
+  pendingVerificationNorms(list).length;
+
+/** Flatten a pending norm's three resource groups into a resources map. */
+export const pendingNormResources = (norm: PendingNorm): Record<string, number> => {
+  const out: Record<string, number> = {};
+  [...norm.manpower, ...norm.materials, ...norm.equipment].forEach((r) => {
+    if (r.resourceCode) out[r.resourceCode] = Number(r.coefficient) || 0;
+  });
+  return out;
+};
+
+/**
+ * Convert a pending norm into a live `NormItem` (used on approval and for
+ * the proposer's local use). The stored `desc` keeps the workbook format
+ * "Norms <code> — <description>" so BOQ rows, search and cloud sync are
+ * untouched. `sheet` is derived from the category (Road → 2, else 1).
+ */
+export const pendingNormToNormItem = (norm: PendingNorm): NormItem => {
+  const code = String(norm.norm_code ?? "").trim();
+  const description = String(norm.description ?? "").trim();
+  const resources = pendingNormResources(norm);
+  const baseQuantity = Number(norm.base_quantity) > 0 ? Number(norm.base_quantity) : 1;
+  if (baseQuantity !== 1) {
+    Object.keys(resources).forEach((k) => {
+      resources[k] = resources[k] / baseQuantity;
+    });
+  }
+  return {
+    id: norm.id,
+    sheet: norm.category === "DOR" ? 2 : 1,
+    desc: code ? `Norms ${code} — ${description}` : description,
+    unit: norm.unit,
+    resources,
+    normRefCode: code || undefined,
+    category: norm.category,
+    descriptionEn: description,
+    nameEn: description,
+    baseQuantity,
+    outputUnit: norm.unit,
+    source: norm.category === "DWRI" ? "DWRI 2081" : norm.category === "DOR" ? "DOR 2075" : norm.category === "DUDBC" ? "DUDBC" : "CUSTOM",
+    authority: norm.category === "Custom" ? "CUSTOM" : norm.category,
+    section: code || undefined,
+  };
+};
+
+/**
+ * Non-destructive merge of a pending norm into a live norms library:
+ * union by description (then id) — existing norms are never overwritten
+ * or dropped; a same-description norm keeps the approved coefficients.
+ */
+export const mergePendingNormIntoLibrary = (
+  library: NormItem[] | null | undefined,
+  pending: PendingNorm,
+): NormItem[] => {
+  const live = pendingNormToNormItem(pending);
+  return mergeNormItems([live], Array.isArray(library) ? library : []);
+};

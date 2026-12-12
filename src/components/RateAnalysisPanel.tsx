@@ -92,6 +92,13 @@ type Props = {
   onRateOverride?: (rowId: string, key: string, value: number) => void;
   /** Clear all per-project overrides for an item (back to master rates). */
   onClearRateOverrides?: (rowId: string) => void;
+  /** Norm ids that are the current user's own pending proposals (local use,
+      badged "Pending Admin Approval" in the selector). */
+  pendingNormIds?: string[];
+  /** True for sub_engineer — shows "+ Propose New Norm" in the selector. */
+  canPropose?: boolean;
+  /** Opens the propose-norm form (Settings → Rates & Norms panel). */
+  onProposeNorm?: () => void;
 };
 
 type SubTab = "analysis" | "materials" | "summary";
@@ -128,7 +135,7 @@ const splitDesc = (desc: string): { ref: string; name: string } => {
  *      उपभोक्ता समिति एकाइ दर. Single-item and full-rate print buttons.
  *  (B) Consolidated Materials (Tonnes & Bags), Manpower (md), Equipment (Hours).
  */
-export default function RateAnalysisPanel({ items, itemResources, materials, labour, equipment, precision, language, summaryRows, staffDirectory, workflow, signatures, letterhead, municipality, fiscalYear, onOpenDorCalculator, executionMode, norms, rates, resourceLabel, resourceCategory, isAdmin = false, dorEquipmentInputs, onSaveDorEquipmentInputs, onApplyToMasterRates, onChangeNorm, onApplyEquipment, isDraft = true, rateOverrides, onRateOverride, onClearRateOverrides }: Props) {
+export default function RateAnalysisPanel({ items, itemResources, materials, labour, equipment, precision, language, summaryRows, staffDirectory, workflow, signatures, letterhead, municipality, fiscalYear, onOpenDorCalculator, executionMode, norms, rates, resourceLabel, resourceCategory, isAdmin = false, dorEquipmentInputs, onSaveDorEquipmentInputs, onApplyToMasterRates, onChangeNorm, onApplyEquipment, isDraft = true, rateOverrides, onRateOverride, onClearRateOverrides, pendingNormIds, canPropose, onProposeNorm }: Props) {
   const [subTab, setSubTab] = useState<SubTab>("analysis");
   const [printItemId, setPrintItemId] = useState<string | null>(null);
   /** Technical specification drawer (DUDBC/DOR measurement rules) — item currently shown. */
@@ -744,6 +751,9 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
           onApplyEquipment={(norm, totalHourlyRate) => {
             if (selectorRowId) onApplyEquipment?.(selectorRowId, norm, totalHourlyRate);
           }}
+          pendingNormIds={pendingNormIds}
+          canPropose={canPropose}
+          onProposeNorm={onProposeNorm}
         />
       )}
     </div>

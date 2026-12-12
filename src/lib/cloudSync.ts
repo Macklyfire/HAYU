@@ -43,7 +43,13 @@ import {
   normalizeDistrictEquipmentInputs,
   type DistrictEquipmentInputs,
 } from "@/data/dorEquipment";
-import { toNormsDatabase, type NormItem } from "@/lib/norms-types";
+import {
+  normalizePendingNorms,
+  pendingNormToNormItem,
+  toNormsDatabase,
+  type NormItem,
+  type PendingNorm,
+} from "@/lib/norms-types";
 
 export { isSupabaseConfigured };
 
@@ -82,6 +88,9 @@ export type CloudMasterSettings = {
   dorEquipmentInputs: DistrictEquipmentInputs;
   /** Grouped district master rates (rates.manpower/materials/equipment_rental/transportation) — null when the row is flat-only. */
   districtRates: DistrictRatesPayload | null;
+  /** Proposed norms awaiting verification (norms.pending_norms) — separate
+      from the live library until an engineer_admin approves one. */
+  pendingNorms: PendingNorm[];
   updatedAt: string | null;
   updatedBy: string | null;
 };
@@ -329,6 +338,7 @@ const rowToMasterSettings = (row: Record<string, unknown>): CloudMasterSettings 
     totalWards: normsPayload.totalWards,
     letterhead: normsPayload.letterhead,
     municipality: normsPayload.municipality,
+    pendingNorms: normsPayload.pending_norms ?? normsPayload.pendingNorms,
     /* Canonical home is master_settings.rates.dor_equipment_inputs;
        fall back to the legacy norms.dorEquipmentInputs payload. */
     dorEquipmentInputs: dorEquipmentInputsFromRates(row.rates, normsPayload.dorEquipmentInputs),
@@ -359,6 +369,7 @@ const rowToMasterSettings = (row: Record<string, unknown>): CloudMasterSettings 
       letterhead: sanitized.letterhead,
       municipality: sanitized.municipality,
       dorEquipmentInputs: sanitized.dorEquipmentInputs,
+      pending_norms: sanitized.pendingNorms ?? [],
     },
     vatOverrides: sanitized.vatOverrides,
     totalWards: sanitized.totalWards,
@@ -368,6 +379,7 @@ const rowToMasterSettings = (row: Record<string, unknown>): CloudMasterSettings 
         ? sanitized.municipality
         : null,
     dorEquipmentInputs: sanitized.dorEquipmentInputs,
+    pendingNorms: sanitized.pendingNorms ?? [],
     updatedAt: typeof row.updated_at === "string" ? row.updated_at : null,
     updatedBy: typeof row.updated_by === "string" ? row.updated_by : null,
   };
@@ -482,7 +494,14 @@ export type MasterSettingsPatch = {
   municipality?: GlobalData;
 };
 
-/** Build the `norms` JSONB payload for a norms-section write. */
+/**
+ * Build the `norms` JSONB payload for a norms-section write.
+ *
+ * NON-DESTRUCTIVE: `pending_norms` is carried through verbatim from the
+ * caller's GlobalData (normalized) so an engineer norms save can never
+ * drop proposals a sub_engineer submitted via RPC. Callers that load
+ * cloud state always populate `pendingNorms` from the DB row first.
+ */
 const buildNormsPayload = (globalData: GlobalData): Record<string, unknown> => ({
   norms: globalData.norms,
   /* NormsDatabase mirror (DWRI 2081 / DOR 2075 / DUDBC items + sections)
@@ -505,7 +524,79 @@ const buildNormsPayload = (globalData: GlobalData): Record<string, unknown> => (
     totalWards: normalizeTotalWards(globalData.totalWards),
   }),
   dorEquipmentInputs: normalizeDistrictEquipmentInputs(globalData.dorEquipmentInputs),
+  /* Proposed norms ride along ONLY when the caller explicitly includes them
+     (buildNormsPayload is used by the norms-section save, which must never
+     drop pending proposals written by sub_engineers via RPC). */
+  pending_norms: normalizePendingNorms(globalData.pendingNorms),
 });
+
+/* ------------------------------------------------------------------ */
+/* Custom Norm Proposal & Admin Verification (pending_norms)           */
+/*                                                                     */
+/* All writes go through SECURITY DEFINER RPCs that merge with the     */
+/* live DB row using JSONB `||` / `jsonb_set` — existing `norms`,      */
+/* `rates`, `vat_overrides`, `letterhead`, `totalWards` and            */
+/* `municipality` are NEVER overwritten by a proposal/approval.        */
+/* ------------------------------------------------------------------ */
+
+/** Result of a pending-norm RPC call. */
+export type PendingNormResult = { ok: boolean; error?: string };
+
+const pendingNormRpc = async (
+  fn: string,
+  args: Record<string, unknown>,
+): Promise<PendingNormResult> => {
+  if (!supabase) return { ok: false, error: "Supabase not configured" };
+  try {
+    const { error } = await supabase.rpc(fn, args);
+    if (error) {
+      console.warn(`[cloudSync] ${fn} failed`, error.message);
+      return { ok: false, error: error.message };
+    }
+    return { ok: true };
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Network error";
+    console.warn(`[cloudSync] ${fn} threw`, message);
+    return { ok: false, error: message };
+  }
+};
+
+/**
+ * Submit a proposed norm for admin verification (sub_engineer only,
+ * enforced server-side). Appends to `norms.pending_norms` with
+ * `status: 'pending'` via JSONB merge — live norms/rates untouched.
+ */
+export const proposePendingNorm = async (
+  norm: PendingNorm,
+): Promise<PendingNormResult> =>
+  pendingNormRpc("propose_pending_norm", { p_norm: norm });
+
+/**
+ * Approve a pending norm (engineer_admin only): merges it into the live
+ * `norms` library (immediately searchable for all users) and removes it
+ * from `pending_norms`. `p_norm` carries any admin edits to coefficients.
+ */
+export const approvePendingNorm = async (
+  norm: PendingNorm,
+): Promise<PendingNormResult> =>
+  pendingNormRpc("approve_pending_norm", { p_norm: norm });
+
+/**
+ * Reject a pending norm (engineer_admin only): marks it `rejected` with
+ * an optional remark the proposer can see in "My Proposed Norms".
+ */
+export const rejectPendingNorm = async (
+  normId: string,
+  remark?: string,
+): Promise<PendingNormResult> =>
+  pendingNormRpc("reject_pending_norm", {
+    p_norm_id: normId,
+    p_remark: remark?.trim() ? remark.trim() : null,
+  });
+
+/** Convert a pending norm to its live NormItem shape (local use / preview). */
+export const pendingNormAsLiveItem = (norm: PendingNorm): NormItem =>
+  pendingNormToNormItem(norm);
 
 /**
  * Persist ONLY the sections present in `patch` (rates / norms /

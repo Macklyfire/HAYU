@@ -41,6 +41,7 @@ import {
   type DistrictEquipmentInputs,
 } from "@/data/dorEquipment";
 import { enrichNormsWithOfficialCodes } from "@/data/norms";
+import { normalizePendingNorms, type PendingNorm } from "@/lib/norms-types";
 
 export type { LetterheadSettings };
 export type { MunicipalityProfile };
@@ -179,6 +180,10 @@ export type GlobalData = {
   dorEquipmentInputs: DistrictEquipmentInputs;
   /** Grouped district master rates (master_settings.rates.manpower/materials/equipment_rental/transportation) — preserved verbatim on save so the grouped shape is never lost. */
   districtRates?: DistrictRatesPayload;
+  /** Custom norms proposed by sub_engineers awaiting engineer_admin verification
+      (master_settings.norms.pending_norms) — NEVER merged into live `norms`
+      until approved. Optional for legacy saves. */
+  pendingNorms?: PendingNorm[];
   /** Lightweight registry of project names/modes (kept in sync with projectsList). */
   projects: State["projects"];
 };
@@ -1155,6 +1160,9 @@ export const normalizeGlobalData = (v: unknown): GlobalData => {
     vatMode: o.vatMode === "full" ? "full" : "selective",
     norms: normalizeNorms([...asArr<unknown>(o.norms), ...dbItems]),
     custom: normalizeNorms(o.custom),
+    /* Proposed norms (master_settings.norms.pending_norms) — kept SEPARATE
+       from the live library; only an engineer_admin approval merges one in. */
+    pendingNorms: normalizePendingNorms(o.pendingNorms ?? o.pending_norms),
     fees: {
       tp: fees.tp !== false,
       overhead: fees.overhead !== false,
@@ -1279,6 +1287,7 @@ export const splitState = (s: State): { globalData: GlobalData; workspaceState: 
     vatMode: safe.vatMode === "full" ? "full" : "selective",
     norms: normalizeNorms(safe.norms),
     custom: normalizeNorms(safe.custom),
+    pendingNorms: normalizePendingNorms((safe as unknown as GlobalData).pendingNorms),
     fees: {
       tp: safe.fees?.tp !== false,
       overhead: safe.fees?.overhead !== false,
@@ -1357,6 +1366,7 @@ export const mergeState = (g: GlobalData, w: WorkspaceState): State => {
     vatMode: globalData.vatMode,
     norms: globalData.norms,
     custom: globalData.custom,
+    pendingNorms: normalizePendingNorms(globalData.pendingNorms),
     fees: globalData.fees,
     precision: globalData.precision,
     totalWards: normalizeTotalWards(globalData.totalWards),

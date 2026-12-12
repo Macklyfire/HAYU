@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Calculator, Cog, Lock, Package, Plus, Search, Users, X } from "lucide-react";
+import { Calculator, Clock, Cog, Lock, Package, Plus, Search, Users, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { resolveResourceRate } from "@/lib/projects";
 import { MASTER_LOCK_TOOLTIP } from "@/lib/auth";
@@ -52,6 +52,13 @@ export interface RateAnalysisNormSelectorProps {
   isDraft?: boolean;
   /** Full selection payload (norm + chosen sub-item/variant + effective resources). */
   onSelectNormDetailed?: (selection: SelectedNormForRateAnalysis) => void;
+  /** Norm ids that are the current user's own pending proposals (local use
+      only, badged "Pending Admin Approval"). */
+  pendingNormIds?: string[];
+  /** True for sub_engineer — shows the "+ Propose New Norm" shortcut. */
+  canPropose?: boolean;
+  /** Opens the propose-norm form (Settings → Rates & Norms panel). */
+  onProposeNorm?: () => void;
 }
 
 type PanelTab = "all" | "materials" | "manpower" | "equipment" | "approved";
@@ -93,6 +100,9 @@ export default function RateAnalysisNormSelector({
   onApplyEquipment,
   isDraft = true,
   onSelectNormDetailed,
+  pendingNormIds,
+  canPropose = false,
+  onProposeNorm,
 }: RateAnalysisNormSelectorProps) {
   const ne = executionMode === "user_committee";
   const L = (neText: string, enText: string) => (ne ? neText : enText);
@@ -268,6 +278,11 @@ export default function RateAnalysisNormSelector({
                 </td>
                 <td>
                   <span className="norm-work" title={name}>{name}</span>
+                  {pendingNormIds?.includes(norm.id) && (
+                    <span className="pn-local-badge" title={L("यो नर्म्स Engineer (Admin) प्रमाणीकरण बाँकी छ — तपाईंको आयोजनामा मात्र प्रयोग हुन्छ।", "This norm is awaiting Engineer (Admin) verification — usable in your project only.")}>
+                      <Clock size={11} /> {L("प्रशासक स्वीकृति बाँकी", "Pending Admin Approval")}
+                    </span>
+                  )}
                   {norm.nameNe && ne && <small className="rns-name-ne">{norm.nameNe}</small>}
                   <small className="rns-summary">
                     {mats} {L("सामग्री", "materials")} · {labour} {L("श्रम", "labour")} · {equipment} {L("उपकरण", "equipment")}
@@ -534,6 +549,19 @@ export default function RateAnalysisNormSelector({
           </div>
 
           <div className="modal-actions">
+            {canPropose && onProposeNorm && (
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  onClose();
+                  onProposeNorm();
+                }}
+                title={L("नयाँ अनुकूलित नर्म्स प्रस्ताव गर्नुहोस्", "Propose a new custom norm")}
+              >
+                <Plus size={15} /> {L("+ नयाँ नर्म्स प्रस्ताव गर्नुहोस्", "+ Propose New Norm")}
+              </button>
+            )}
             <button type="button" className="btn btn-outline" onClick={onClose}>
               {L("रद्द गर्नुहोस्", "Cancel")}
             </button>
