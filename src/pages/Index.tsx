@@ -328,6 +328,15 @@ const App = () => {
     demo/static login system so no stale role can ever be restored. */
  useEffect(()=>{try{localStorage.removeItem("golanjor-session-role");}catch{}},[]);
  const [portfolio,setPortfolio]=useState<PortfolioData>(()=>readPortfolio()||migrateLegacyToPortfolio(readSaved()));
+ /* TDZ FIX: `globalData` MUST be declared here — immediately after the
+    `portfolio` state it derives from, and ABOVE every hook/render access
+    below (first offender: the `dashWardOptions` useMemo + its dependency
+    array, which evaluate `globalData.totalWards` during the very first
+    render). Previously this const sat ~140 lines further down (after
+    `activeProject`), so the first render hit
+    "Cannot access 'globalData' before initialization". Pure reorder —
+    same value (`portfolio.globalData`), no logic change. */
+ const globalData:GlobalData=portfolio.globalData;
  const [data,setData]=useState<State>(()=>{const p=readPortfolio()||migrateLegacyToPortfolio(readSaved());const active=p.projectsList.find(x=>x.id===p.activeProjectId);return normalizeModeState(active?mergeState(p.globalData,active.workspaceState):readSaved());});
  const [tab,setTabRaw]=useState("dashboard"); const setTab=(next:string)=>setTabRaw(next==="building"||next==="road"?"boq":next); const [expanded,setExpanded]=useState<string[]>([]); const [paste,setPaste]=useState<1|2|null>(null); const [bulk,setBulk]=useState(""); const [notice,setNotice]=useState(""); const [customOpen,setCustomOpen]=useState(false); const [customForm,setCustomForm]=useState({desc:"",unit:"Cum",sheet:1 as 1|2});
  const [language,setLanguage]=useState<Language>(()=>{try{return localStorage.getItem("golanjor-language")==="en"?"en":"ne";}catch{return "ne";}});
@@ -470,7 +479,7 @@ const App = () => {
  useEffect(()=>{try{if(portfolio.activeProjectId)sessionStorage.setItem("golanjor-active-project",portfolio.activeProjectId);else sessionStorage.removeItem("golanjor-active-project");}catch{}},[portfolio.activeProjectId]);
  useEffect(()=>{try{const savedId=sessionStorage.getItem("golanjor-active-project");if(savedId&&portfolioRef.current.activeProjectId!==savedId&&portfolioRef.current.projectsList.some(p=>p.id===savedId)){const rec=portfolioRef.current.projectsList.find(p=>p.id===savedId);if(rec){const normalized=normalizeModeState(mergeState(portfolioRef.current.globalData,rec.workspaceState));setPortfolio(p=>({...p,activeProjectId:savedId}));setData(normalized);}}}catch{}},[]);
  const activeProject=portfolio.projectsList.find(p=>p.id===portfolio.activeProjectId)||null;
- const globalData:GlobalData=portfolio.globalData;
+ /* `globalData` is declared right after `portfolio` state above (TDZ fix) — do not redeclare it here. */
  /* Palika profile (Settings) — single identity source for login, topbar,
     sidebar, print headers and the browser tab title. Falls back to the
     Golanjor defaults only when no block has been saved yet. */
