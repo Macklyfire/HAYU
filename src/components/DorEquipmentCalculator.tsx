@@ -350,7 +350,7 @@ export default function DorEquipmentCalculator({
     <div className="dor-page min-h-screen bg-[var(--ec-bg-2,#0A1226)] text-[var(--ec-body,#CBD5E1)]">
       {/* Header */}
       <header className="dor-no-print sticky top-0 z-20 border-b border-teal-900/20 bg-teal-900 text-white shadow-md">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
+        <div className="flex w-full flex-wrap items-center gap-3 px-5 py-3">
           {onBack && (
             <button
               type="button"
@@ -452,7 +452,7 @@ export default function DorEquipmentCalculator({
         </tbody>
       </table>
 
-      <main className="dor-no-print mx-auto max-w-7xl px-4 py-6 sm:px-6">
+      <main className="dor-no-print w-full px-5 py-4">
         {/* District inputs */}
         <section className="rounded-2xl border border-[var(--ec-border,rgba(255,255,255,.08))] bg-[var(--ec-panel,rgba(255,255,255,.04))] p-5 shadow-sm">
           <div className="mb-4 flex flex-wrap items-center gap-3">

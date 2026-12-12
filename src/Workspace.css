@@ -23,7 +23,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 340px;
+  max-width: none;
 }
 .project-ribbon-title small { font-size: 11px; color: var(--muted); font-weight: 600; }
 .project-ribbon-mode { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
