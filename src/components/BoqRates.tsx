@@ -1,6 +1,9 @@
-import { Upload } from "lucide-react";
+import { useState } from "react";
+import { RefreshCw, Upload } from "lucide-react";
 import { type IpcBoqItem, consolidateBoqItems } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
+import SmartSpecCell, { regenerateAllSmartSpecs } from "@/components/SmartSpecCell";
+import type { SmartSpecInput } from "@/lib/smartSpec";
 
 type Props = {
   items: IpcBoqItem[];
@@ -8,9 +11,23 @@ type Props = {
   onOpenUpload: () => void;
   /** Execution mode — drives pure-language headings. */
   executionMode?: "user_committee" | "contract";
+  /** Engineer-edited AoC/BoQ descriptions (workspace_state.customDescriptions). */
+  customDescriptions?: Record<string, string>;
+  /** Rate Analysis inputs per source rowId (synthesizer source). */
+  specInputs?: Record<string, SmartSpecInput>;
+  /** Persist one edited description (itemKey → text). */
+  onDescriptionChange?: (key: string, text: string) => void;
 };
 
-export default function BoqRates({ items, precision, onOpenUpload, executionMode }: Props) {
+export default function BoqRates({
+  items,
+  precision,
+  onOpenUpload,
+  executionMode,
+  customDescriptions,
+  specInputs,
+  onDescriptionChange,
+}: Props) {
   /* Fallback: Index.tsx stamps the active mode on <body> (same pattern as
      printTab) because this component's usage sits on a giant single-line
      JSX block where the prop cannot be passed. */
@@ -30,6 +47,14 @@ export default function BoqRates({ items, precision, onOpenUpload, executionMode
   );
   const total = safeItems.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.rate) || 0), 0);
 
+  /* Bulk spec regeneration epoch — bumped after "Generate Detailed Specs
+     for All Items" so every visible cell re-resolves its description. */
+  const [specEpoch, setSpecEpoch] = useState(0);
+  const handleRegenerateAllSpecs = () => {
+    const count = regenerateAllSmartSpecs(safeItems, mode);
+    if (count > 0) setSpecEpoch((n) => n + 1);
+  };
+
   return (
     <div className="suite-panel print-area" data-print-area="boq">
       <div className="panel-heading">
@@ -39,6 +64,9 @@ export default function BoqRates({ items, precision, onOpenUpload, executionMode
           <p>{isUC ? "विभागीय लागत अनुमान परिमाण (नापी खाताबाट लिङ्क), अनुमान दर र अनुमानित रकम।" : "Departmental estimate quantities (linked from the measurement sheet), estimate rates and estimated amounts."}</p>
         </div>
         <div className="heading-actions print:hidden">
+          <button className="btn btn-outline" onClick={handleRegenerateAllSpecs} title={isUC ? "दर विश्लेषणबाट सबै आइटमका विस्तृत स्पेसिफिकेसन पुनः तयार गर्नुहोस्" : "Regenerate detailed specs for all items from the current Rate Analysis"}>
+            <RefreshCw size={15} /> {isUC ? "सबै आइटमका विस्तृत स्पेसिफिकेसन तयार गर्नुहोस्" : "Generate Detailed Specs for All Items"}
+          </button>
           <button className="btn btn-outline" onClick={onOpenUpload}>
             <Upload size={15} /> Upload BOQ (Excel)
           </button>
@@ -72,7 +100,16 @@ export default function BoqRates({ items, precision, onOpenUpload, executionMode
               {safeItems.map((it, i) => (
                 <tr key={it.rowId}>
                   <td>{i + 1}</td>
-                  <td>{it.desc}</td>
+                  <td>
+                    <SmartSpecCell
+                      item={it}
+                      mode={mode}
+                      epoch={specEpoch}
+                      customDescriptions={customDescriptions}
+                      specInputs={specInputs}
+                      onDescriptionChange={onDescriptionChange}
+                    />
+                  </td>
                   <td>{it.unit}</td>
                   <td className="num">{fmt(it.qty)}</td>
                   <td className="num">{money(it.rate)}</td>

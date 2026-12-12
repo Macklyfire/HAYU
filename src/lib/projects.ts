@@ -570,6 +570,9 @@ export type WorkspaceState = {
   detail?: ProjectDetail;
   /** Per-project Tab 3 rate overrides (rowId → resourceKey → NRs.). Optional for legacy saves. */
   rateOverrides?: Record<string, Record<string, number>>;
+  /** Engineer-edited Tab 4 (AoC) / Tab 5 (BoQ) item descriptions, keyed by
+   *  smartSpecItemKey (normalized desc + unit + rate). Optional for legacy saves. */
+  customDescriptions?: Record<string, string>;
 };
 
 export type ProjectStatus = "Not Started" | "Estimate Ready" | "Ongoing (IPC)" | "Completed";
@@ -634,6 +637,8 @@ export const WORKSPACE_KEYS: (keyof State)[] = [
   "executionMode",
   "workflow",
   "detail",
+  "rateOverrides",
+  "customDescriptions",
 ];
 
 /* ------------------------------------------------------------------ */
@@ -796,6 +801,16 @@ const normalizeRateOverrides = (v: unknown): Record<string, Record<string, numbe
       map[k === "hdpe_110mm" ? "hdpe_110mm_rm" : k] = safeNumber(val);
     });
     if (Object.keys(map).length) out[rowId] = map;
+  });
+  return out;
+};
+
+/** Coerce engineer-edited AoC/BoQ descriptions (itemKey → text). Empty texts are dropped. */
+const normalizeStringMap = (v: unknown): Record<string, string> => {
+  const out: Record<string, string> = {};
+  Object.entries(asObj(v)).forEach(([k, val]) => {
+    const text = asStr(val);
+    if (text.trim() !== "") out[k] = text;
   });
   return out;
 };
@@ -1126,6 +1141,7 @@ export const normalizeWorkspaceState = (v: unknown): WorkspaceState => {
     workflow: normalizeWorkflow(o.workflow),
     detail: normalizeProjectDetail(o.detail),
     rateOverrides: normalizeRateOverrides(o.rateOverrides),
+    customDescriptions: normalizeStringMap(o.customDescriptions),
   };
 };
 
@@ -1349,6 +1365,7 @@ export const splitState = (s: State): { globalData: GlobalData; workspaceState: 
     workflow: safe.workflow,
     detail: safe.detail,
     rateOverrides: safe.rateOverrides,
+    customDescriptions: safe.customDescriptions,
   });
   return { globalData, workspaceState };
 };
@@ -1397,6 +1414,7 @@ export const mergeState = (g: GlobalData, w: WorkspaceState): State => {
     dorEquipmentInputs: normalizeDistrictEquipmentInputs(globalData.dorEquipmentInputs),
     districtRates: globalData.districtRates,
     rateOverrides: workspace.rateOverrides ?? {},
+    customDescriptions: workspace.customDescriptions ?? {},
     projects: globalData.projects,
   };
 };
@@ -1420,6 +1438,7 @@ export const emptyWorkspace = (base: State, meta: { name: string; location: stri
     workflow: { ...DEFAULT_WORKFLOW },
     detail: { ...DEFAULT_PROJECT_DETAIL, photos: { ...DEFAULT_PROJECT_DETAIL.photos } },
     rateOverrides: {},
+    customDescriptions: {},
   };
 };
 

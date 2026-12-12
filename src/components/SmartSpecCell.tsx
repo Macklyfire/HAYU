@@ -1,0 +1,226 @@
+import { useEffect, useRef, useState } from "react";
+import { RefreshCw } from "lucide-react";
+import type { ExecutionMode } from "@/lib/estimate";
+import {
+  generateSmartItemDescription,
+  smartSpecItemKey,
+  type SmartSpecInput,
+} from "@/lib/smartSpec";
+
+/**
+ * Inline-editable technical-specification cell for Tab 4 (AoC) and Tab 5 (BoQ).
+ *
+ * On screen the description is an auto-resizing <textarea>; in print it is a
+ * clean formatted text block. Engineer edits persist to
+ * `workspace_state.customDescriptions` (keyed by smartSpecItemKey) so AoC and
+ * BoQ stay synchronized across reloads.
+ *
+ * Wiring follows the codebase's established bridge pattern (the usages sit on
+ * a giant single-line JSX block in Index.tsx): Index stamps
+ * `body[data-custom-descriptions]` + `body[data-smart-spec-inputs]` and
+ * listens for "smart-spec-descriptions" events. Explicit props, when passed,
+ * always win over the dataset fallback.
+ */
+
+export const SMART_SPEC_EVENT = "smart-spec-descriptions";
+
+/** Synchronous in-memory mirror so bulk regeneration is visible immediately
+ *  (the persisted dataset is re-stamped by Index after the state update). */
+const memory: Record<string, string> = {};
+
+const readDatasetMap = <T,>(name: string): Record<string, T> => {
+  try {
+    const raw = document.body?.dataset?.[name];
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, T>)
+      : {};
+  } catch {
+    return {};
+  }
+};
+
+/** Persist edited descriptions: memory mirror + window event for Index.tsx. */
+export const persistSmartDescriptions = (entries: Record<string, string>): void => {
+  Object.entries(entries).forEach(([k, v]) => {
+    if (String(v).trim() === "") delete memory[k];
+    else memory[k] = String(v);
+  });
+  try {
+    window.dispatchEvent(new CustomEvent(SMART_SPEC_EVENT, { detail: { entries } }));
+  } catch {
+    /* window unavailable (SSR/tests) — memory mirror still applies */
+  }
+};
+
+/** Spec inputs stamped by Index (rowId → SmartSpecInput). */
+export const readSmartSpecInputs = (): Record<string, SmartSpecInput> =>
+  readDatasetMap<SmartSpecInput>("smartSpecInputs");
+
+/** Engineer-edited descriptions stamped by Index (itemKey → text). */
+export const readCustomDescriptions = (): Record<string, string> =>
+  readDatasetMap<string>("customDescriptions");
+
+type ItemLike = { desc?: string; unit?: string; rate?: number; rowId?: string; sourceRowIds?: string[] };
+
+/** Resolve the synthesizer input for a consolidated item from a rowId map. */
+export const smartSpecInputForItem = (
+  item: ItemLike,
+  inputs: Record<string, SmartSpecInput>,
+): SmartSpecInput | undefined => {
+  if (item.rowId && inputs[item.rowId]) return inputs[item.rowId];
+  const ids = Array.isArray(item.sourceRowIds) ? item.sourceRowIds : [];
+  for (const id of ids) {
+    if (inputs[id]) return inputs[id];
+  }
+  return undefined;
+};
+
+/**
+ * Bulk-regenerate specs for every item: computes fresh descriptions from the
+ * stamped Rate Analysis inputs, persists them, and returns how many items
+ * were regenerated. Callers bump a local epoch so visible cells re-resolve.
+ */
+export const regenerateAllSmartSpecs = (
+  items: ItemLike[],
+  mode: ExecutionMode,
+): number => {
+  const inputs = readSmartSpecInputs();
+  const entries: Record<string, string> = {};
+  (Array.isArray(items) ? items : []).forEach((it) => {
+    const input = smartSpecInputForItem(it, inputs);
+    if (!input) return;
+    entries[smartSpecItemKey(it)] = generateSmartItemDescription(input, mode);
+  });
+  const count = Object.keys(entries).length;
+  if (count) persistSmartDescriptions(entries);
+  return count;
+};
+
+type Props = {
+  /** Consolidated item (desc + unit + rate form the persistence key). */
+  item: ItemLike;
+  /** Execution mode — contract (English) / user_committee (pure Nepali). */
+  mode: ExecutionMode;
+  /** Bump to force re-resolution (used after bulk regeneration). */
+  epoch?: number;
+  /** Optional direct props — win over the body-dataset bridge when passed. */
+  customDescriptions?: Record<string, string>;
+  specInputs?: Record<string, SmartSpecInput>;
+  onDescriptionChange?: (key: string, text: string) => void;
+};
+
+export default function SmartSpecCell({
+  item,
+  mode,
+  epoch = 0,
+  customDescriptions,
+  specInputs,
+  onDescriptionChange,
+}: Props) {
+  const isUC = mode === "user_committee";
+  const itemKey = smartSpecItemKey(item);
+  const propCustom = customDescriptions?.[itemKey];
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const resolveInput = (): SmartSpecInput | undefined =>
+    specInputs ? smartSpecInputForItem(item, specInputs) : smartSpecInputForItem(item, readSmartSpecInputs());
+
+  const resolveText = (): string => {
+    if (propCustom !== undefined && propCustom !== "") return propCustom;
+    if (memory[itemKey]) return memory[itemKey];
+    const stamped = readCustomDescriptions()[itemKey];
+    if (stamped) return stamped;
+    const input = resolveInput();
+    if (input) return generateSmartItemDescription(input, mode);
+    return String(item.desc ?? "");
+  };
+
+  const [text, setText] = useState<string>(() => resolveText());
+  const [hasInput, setHasInput] = useState<boolean>(() => !!resolveInput());
+  /* The text the engineer last typed/regenerated in THIS cell. While it
+     matches the persisted value, re-resolution must not clobber typing
+     (the persisted prop changes on every keystroke). */
+  const localEditRef = useRef<string | null>(null);
+
+  /* Re-resolve when the item, mode or bulk epoch changes (tab switches remount
+     anyway; this covers mode flips and bulk regeneration without a remount).
+     A propCustom change that merely echoes this cell's own typing is ignored. */
+  useEffect(() => {
+    setHasInput(!!resolveInput());
+    if (localEditRef.current !== null && propCustom === localEditRef.current) return;
+    localEditRef.current = null;
+    setText(resolveText());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [itemKey, mode, epoch, propCustom]);
+
+  /* Auto-resize the textarea to fit its content (screen only). */
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [text]);
+
+  const persist = (value: string) => {
+    if (onDescriptionChange) {
+      onDescriptionChange(itemKey, value);
+      if (String(value).trim() === "") delete memory[itemKey];
+      else memory[itemKey] = value;
+    } else {
+      persistSmartDescriptions({ [itemKey]: value });
+    }
+  };
+
+  const handleChange = (value: string) => {
+    localEditRef.current = value;
+    setText(value);
+    persist(value);
+  };
+
+  const handleRegenerate = () => {
+    const input = resolveInput();
+    if (!input) return;
+    const fresh = generateSmartItemDescription(input, mode);
+    localEditRef.current = fresh;
+    setText(fresh);
+    persist(fresh);
+  };
+
+  return (
+    <div className="smart-spec-wrap">
+      <div className="print:hidden">
+        <textarea
+          ref={textareaRef}
+          className="smart-spec-textarea"
+          value={text}
+          rows={2}
+          spellCheck={false}
+          aria-label={isUC ? "कार्य विवरण (स्पेसिफिकेसन)" : "Work description (specification)"}
+          title={isUC ? "सम्पादन गर्नुहोस् — परिवर्तन स्वतः सुरक्षित हुन्छ" : "Edit — changes save automatically"}
+          onChange={(e) => handleChange(e.target.value)}
+          onClick={(e) => e.stopPropagation()}
+        />
+        {hasInput && (
+          <button
+            type="button"
+            className="smart-spec-regen print:hidden"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleRegenerate();
+            }}
+            title={
+              isUC
+                ? "दर विश्लेषणबाट स्पेसिफिकेसन पुनः तयार गर्नुहोस्"
+                : "Regenerate the specification from the current Rate Analysis"
+            }
+          >
+            <RefreshCw size={11} /> {isUC ? "↻ स्पेसिफिकेसन पुनः तयार गर्नुहोस्" : "↻ Regenerate Spec"}
+          </button>
+        )}
+      </div>
+      <div className="smart-spec-print hidden print:block">{text}</div>
+    </div>
+  );
+}

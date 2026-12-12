@@ -16,6 +16,17 @@
 .aoc-breakdown-amount{font-weight:600}
 .suite-panel .panel-heading{margin-bottom:16px}
 
+/* Intelligent Technical Specification Generator (Tabs 4/5) — inline-editable
+   item descriptions. On screen: auto-resizing textarea + subtle regenerate
+   button. In print: clean formatted text block (textarea hidden). */
+.smart-spec-wrap{min-width:0}
+.smart-spec-textarea{width:100%;min-height:44px;resize:none;overflow:hidden;border:1px solid transparent;border-radius:8px;background:transparent;padding:6px 8px;font:inherit;font-size:13px;line-height:1.5;color:inherit;transition:border-color .15s ease,background .15s ease}
+.smart-spec-textarea:hover{border-color:var(--line);background:#fbfdfc}
+.smart-spec-textarea:focus{outline:none;border-color:#176b63;background:#fff;box-shadow:0 0 0 3px rgba(23,107,99,.12)}
+.smart-spec-regen{display:inline-flex;align-items:center;gap:4px;margin-top:2px;padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:#fff;color:#176b63;font-size:11px;font-weight:600;cursor:pointer}
+.smart-spec-regen:hover{background:#eaf4f1;border-color:#bcd9d2}
+.smart-spec-print{white-space:pre-wrap;font-size:12.5px;line-height:1.55}
+
 /* IPC bill selector chips */
 .ipc-selector{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 .ipc-chip{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:999px;background:#fff;overflow:hidden}
@@ -299,6 +310,10 @@
   .aoc-breakdown-toggle,.aoc-breakdown-badge,.aoc-breakdown-row,.aoc-breakdown-sn{display:none!important}
   .aoc-breakdown-parent{cursor:default!important}
   .aoc-breakdown-parent:hover td{background:#fff!important}
+  /* Smart spec print isolation: the editable textarea + regenerate button
+     never print; only the clean formatted description text block does. */
+  .smart-spec-textarea,.smart-spec-regen{display:none!important}
+  .smart-spec-print{display:block!important;color:#000!important}
 }
 /* Contract BOQ (ठेक्का BOQ) */
 .contractboq-tools{display:flex;flex-direction:column;gap:8px;margin:0 0 16px;padding:14px 16px;border:1px solid #dbe4e0;border-radius:14px;background:#f4f8f6}

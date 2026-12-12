@@ -1,5 +1,6 @@
 import { Fragment, useState } from "react";
-import { ChevronDown, ChevronRight, FileSpreadsheet, Package, Printer, Users } from "lucide-react";
+import { ChevronDown, ChevronRight, FileSpreadsheet, Package, Printer, RefreshCw, Users } from "lucide-react";
+import SmartSpecCell, { regenerateAllSmartSpecs } from "@/components/SmartSpecCell";
 import {
   type AocSettings,
   type AocTotals,
@@ -58,6 +59,10 @@ type Props = {
   onGenerateMaterialEstimate?: () => void;
   /** Print this report (सिंगल / फुल प्रिन्ट). */
   onPrintReport?: () => void;
+  /** Engineer-edited AoC/BoQ descriptions (workspace_state.customDescriptions). */
+  customDescriptions?: Record<string, string>;
+  /** Persist one edited description (itemKey → text). */
+  onDescriptionChange?: (key: string, text: string) => void;
 };
 
 const num = (v: string): number => {
@@ -89,6 +94,8 @@ export default function CostEstimatePanel({
   letterhead,
   onGenerateMaterialEstimate,
   onPrintReport,
+  customDescriptions,
+  onDescriptionChange,
 }: Props) {
   const ne = language === "ne";
   const L = (neText: string, enText: string) => (ne ? neText : enText);
@@ -120,6 +127,13 @@ export default function CostEstimatePanel({
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const toggleExpanded = (rowId: string) =>
     setExpanded((prev) => ({ ...prev, [rowId]: !prev[rowId] }));
+  /* Bulk spec regeneration epoch — bumped after "Generate Detailed Specs
+     for All Items" so every visible cell re-resolves its description. */
+  const [specEpoch, setSpecEpoch] = useState(0);
+  const handleRegenerateAllSpecs = () => {
+    const count = regenerateAllSmartSpecs(safeItems, executionMode);
+    if (count > 0) setSpecEpoch((n) => n + 1);
+  };
   const colSpan = isContract ? 7 : 6;
 
   return (
@@ -151,6 +165,14 @@ export default function CostEstimatePanel({
             </div>
           </div>
           <span className="row-count print:hidden">{safeItems.length} items</span>
+          <button
+            type="button"
+            className="btn btn-outline print:hidden"
+            onClick={handleRegenerateAllSpecs}
+            title={PL("दर विश्लेषणबाट सबै आइटमका विस्तृत स्पेसिफिकेसन पुनः तयार गर्नुहोस्", "Regenerate detailed specs for all items from the current Rate Analysis")}
+          >
+            <RefreshCw size={14} /> {PL("सबै आइटमका विस्तृत स्पेसिफिकेसन तयार गर्नुहोस्", "Generate Detailed Specs for All Items")}
+          </button>
         </div>
         <div className="table-wrap">
           <table className="report-table">
@@ -185,7 +207,13 @@ export default function CostEstimatePanel({
                             {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                           </span>
                         )}
-                        {it.desc}
+                        <SmartSpecCell
+                          item={it}
+                          mode={executionMode}
+                          epoch={specEpoch}
+                          customDescriptions={customDescriptions}
+                          onDescriptionChange={onDescriptionChange}
+                        />
                         {expandable && (
                           <span className="aoc-breakdown-badge print:hidden">
                             {sources.length} {L("इन्ट्री", "entries")}
