@@ -346,12 +346,13 @@ export default function ProjectSidebar({
             {onLogout && (
               <button
                 type="button"
-                className="icon-btn"
+                className="ec-logout-btn"
                 onClick={() => void onLogout()}
                 title={L("बाहिरिनुहोस्", "Logout")}
                 aria-label={L("बाहिरिनुहोस्", "Logout")}
               >
                 <LogOut size={16} />
+                <span className="ec-side-hide">{L("बाहिरिनुहोस्", "Logout")}</span>
               </button>
             )}
           </div>
@@ -361,6 +362,7 @@ export default function ProjectSidebar({
         <div className="ec-brand ec-side-hide">
           <div className="ec-brand-name">{municipality?.developerCredit?.trim() || municipalityNameFor(municipality, language)}</div>
           <div className="ec-brand-sub">{municipalityNameFor(municipality, "en")} • Executive Console</div>
+          <div className="ec-brand-credit">{municipality?.appTitleNp?.trim() || "योजना व्यवस्थापन प्रणाली"} • {municipality?.developerCredit?.trim() || "Proudly Developed by Sudip"}</div>
         </div>
       </aside>
     </>

@@ -89,6 +89,7 @@ html[data-ec-theme="light"] .project-sidebar{background:rgba(251,247,239,.94)!im
   .project-sidebar.ec-collapsed .ec-side-search input{display:none}
   .project-sidebar.ec-collapsed .ec-proj{justify-content:center;padding-left:0;padding-right:0}
   .project-sidebar.ec-collapsed .ec-user-chip{justify-content:center;padding-left:6px;padding-right:6px}
+  .project-sidebar.ec-collapsed .ec-logout-btn{padding:0;width:34px;justify-content:center}
   .project-sidebar.ec-collapsed .ec-muni{justify-content:center;padding-left:6px;padding-right:6px}
 }
 .ec-side-scroll{flex:1;overflow-y:auto;min-height:0;padding:10px 12px 12px;scrollbar-width:thin}
@@ -111,6 +112,9 @@ html[data-ec-theme="light"] .project-sidebar{background:rgba(251,247,239,.94)!im
 .ec-proj-name{display:block;font-size:13px;font-weight:600;color:var(--ec-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
 .ec-proj-meta{display:block;font-size:11px;color:var(--ec-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
 .ec-user-chip{display:flex;align-items:center;gap:10px;padding:11px 12px;border-top:1px solid var(--ec-border)}
+.ec-logout-btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--ec-border);background:var(--ec-panel);color:var(--ec-text);font-size:12px;font-weight:600;cursor:pointer;flex-shrink:0}
+.ec-logout-btn:hover{border-color:rgba(244,63,94,.55);color:#FB7185}
+.ec-brand-credit{font-size:10px;color:var(--ec-faint);margin-top:4px}
 .ec-avatar{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:999px;background:linear-gradient(135deg,rgba(16,185,129,.35),rgba(34,211,238,.35));color:var(--ec-text);font-weight:700;font-size:13px;flex-shrink:0;border:1px solid var(--ec-border-strong)}
 .ec-brand{padding:12px 14px;border-top:1px solid var(--ec-border);text-align:left}
 .ec-brand-name{font-size:12.5px;font-weight:700;color:var(--ec-text)}
@@ -511,11 +515,7 @@ html,body{overflow-x:hidden}
 /* ---------- Print: paper-white, signatures exactly as before ---------- */
 @media print{
   html[data-ec-theme="dark"] body,html[data-ec-theme="light"] body{background:#fff!important;color:#000!important}
-  .project-sidebar,.ec-topbar,.onboarding-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
-.onboarding-list li{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ec-muted,#94a3b8)}
-.onboarding-list li.done{color:var(--ec-text,#e2e8f0)}
-.onboarding-list li.done svg{color:#34d399}
-.onboarding-list li.pending svg{color:#f59e0b}
+  .project-sidebar,.ec-topbar,.topbar,.gov-topbar{display:none!important}
 .ec-footer,.ec-theme-btn,.ec-collapse-btn,.sidebar-open-btn{display:none!important}
   .sheet-panel,.report-panel,.rates-panel,.norms-manager,.suite-panel,.ec-panel,.ec-kpi{background:#fff!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;color:#000!important;padding:0!important}
   .panel-heading h2,.ec-panel h3,.report-title h3{color:#000!important}
