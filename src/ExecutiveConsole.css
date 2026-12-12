@@ -1081,6 +1081,23 @@ html[data-ec-theme="light"] .step-tab.active em{color:#FFFFFF!important}
 .dlp-readiness-pending{border-color:rgba(245,158,11,.5)!important;background:rgba(245,158,11,.1)!important}
 .dlp-readiness-ok{border-color:rgba(16,185,129,.5)!important;background:rgba(16,185,129,.1)!important}
 
+/* ---------- Legacy screen classes round 4 (theme-aware overrides) ----------
+   Estimate.css / Executive.css hardcoded light fills not covered above. */
+.estimate-add-controls select{background:var(--ec-input)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
+.estimate-add-controls select:focus{border-color:var(--ec-cyan)!important;outline-color:var(--ec-cyan)!important}
+.estimate-table tfoot td{background:rgba(16,185,129,.10)!important;border-top-color:rgba(16,185,129,.4)!important;color:var(--ec-text)!important}
+.estimate-table .row-deduction td{background:rgba(245,158,11,.10)!important}
+.xl-grid thead th{background:var(--ec-panel-2)!important;color:var(--ec-muted)!important;border-color:var(--ec-border)!important}
+.xl-grid tbody tr:hover td{background:var(--ec-panel-2)!important}
+.xl-grid tfoot td{background:rgba(16,185,129,.12)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
+.xl-grid .row-deduction td{background:rgba(245,158,11,.10)!important}
+.norm-combo-row.active{background:var(--ec-panel)!important}
+.master-rate-table tbody tr:nth-child(even){background:var(--ec-panel)!important}
+.master-rate-table tbody tr:hover{background:rgba(16,185,129,.08)!important}
+.master-rates .table-wrap::-webkit-scrollbar-track{background:var(--ec-panel)!important}
+.master-rates .table-wrap::-webkit-scrollbar-thumb{background:var(--ec-border-strong)!important;border-color:var(--ec-panel)!important}
+.master-rates .table-wrap::-webkit-scrollbar-thumb:hover{background:var(--ec-emerald)!important}
+
 /* ---------- Print: paper-white, signatures exactly as before ---------- */
 @media print{
   :root{--ink:#203431;--muted:#73817c;--line:#e2e9e5;--paper:#fffefa;--canvas:#f5f7f3;--teal:#176b63;--teal-dark:#104f49;--teal-pale:#eaf4f1;--amber:#b37a31;--red:#a9443d}
