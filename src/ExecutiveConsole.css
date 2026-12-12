@@ -137,16 +137,14 @@ html[data-ec-theme="light"] .project-sidebar{background:rgba(251,247,239,.94)!im
 .ec-logout-btn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border-radius:9px;border:1px solid var(--ec-border);background:var(--ec-panel);color:var(--ec-text);cursor:pointer;flex-shrink:0}
 .ec-logout-btn:hover{border-color:rgba(244,63,94,.55);color:#FB7185}
 .ec-avatar{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:999px;background:linear-gradient(135deg,rgba(16,185,129,.35),rgba(34,211,238,.35));color:var(--ec-text);font-weight:700;font-size:13px;flex-shrink:0;border:1px solid var(--ec-border-strong)}
-.ec-brand{padding:12px 14px;border-top:1px solid var(--ec-border);text-align:left}
-.ec-brand>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.55}
-.ec-brand-line1{margin-bottom:1px}
-.ec-brand-line2{margin-top:1px}
-/* Footer lines carry Tailwind slate classes (exact in light theme); in the
-   dark theme the sidebar is deep navy, so map them to theme text colours
-   to keep the same hierarchy readable. */
-html[data-ec-theme="dark"] .ec-brand-line1{color:var(--ec-text)}
-html[data-ec-theme="dark"] .ec-brand-line2{color:var(--ec-body)}
-html[data-ec-theme="dark"] .ec-brand-line3{color:var(--ec-muted)}
+/* Footer branding card — Tailwind classes carry the exact light-theme look;
+   the app theme is driven by data-ec-theme (not the .dark class), so map the
+   card + lines to theme variables in dark mode to keep the same hierarchy. */
+.ec-brand-card{text-align:left}
+.ec-brand-card>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.5}
+html[data-ec-theme="dark"] .ec-brand-card{background:linear-gradient(135deg,rgba(6,78,59,.30),#0F172A);border-color:rgba(6,95,70,.5)}
+html[data-ec-theme="dark"] .ec-brand-title{color:#6EE7B7}
+html[data-ec-theme="dark"] .ec-brand-credit{color:#94A3B8}
 .ec-muni{display:flex;align-items:center;gap:10px;padding:14px 14px 10px}
 .ec-muni-mark{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;background:rgba(16,185,129,.16);border:1px solid rgba(16,185,129,.4);color:var(--ec-emerald);flex-shrink:0;overflow:hidden}
 .ec-muni-mark img{width:100%;height:100%;object-fit:contain}

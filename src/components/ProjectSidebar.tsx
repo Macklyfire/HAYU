@@ -285,11 +285,13 @@ export default function ProjectSidebar({
           </div>
         )}
 
-        {/* Branding — exactly 3 lines: municipality name (master_settings), system title, developer credit */}
-        <div className="ec-brand ec-side-hide">
-          <div className="ec-brand-line1 font-bold text-xs text-slate-900">{municipalityNameFor(municipality, language)}</div>
-          <div className="ec-brand-line2 text-xs font-medium text-slate-600">Project Management System</div>
-          <div className="ec-brand-line3 text-xs text-slate-500">{municipality?.developerCredit?.trim() || "Proudly Developed by Sudip Hayu"}</div>
+        {/* Branding card — system title + developer credit only (municipality name lives in the header above) */}
+        <div
+          className="ec-brand-card ec-side-hide mx-2 mb-2 p-2.5 rounded-lg bg-gradient-to-br from-emerald-50/80 to-slate-50 border border-emerald-200/70 dark:from-emerald-950/30 dark:to-slate-900 dark:border-emerald-800/50"
+          title="Project Management System — Proudly Developed by Sudip Hayu"
+        >
+          <div className="ec-brand-title text-xs font-bold tracking-tight text-emerald-900 dark:text-emerald-300">Project Management System</div>
+          <div className="ec-brand-credit text-[11px] font-medium text-slate-600 dark:text-slate-400 mt-0.5">{municipality?.developerCredit?.trim() || "Proudly Developed by Sudip Hayu"}</div>
         </div>
       </aside>
     </>
