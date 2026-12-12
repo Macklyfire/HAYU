@@ -957,6 +957,61 @@ export type IpcBoqItem = {
   qty: number;
   /** Unit rate (NRs.). */
   rate: number;
+  /**
+   * Original Tab 2 (Quantity Estimate) row ids merged into this consolidated
+   * line, in first-seen order. Absent/singleton for unconsolidated items.
+   * IPC quantities, measurements, quoted rates and variation entries stay
+   * keyed by these source ids in saved workspace_state — consolidation is a
+   * display/aggregation layer only, so legacy bills keep working unchanged.
+   */
+  sourceRowIds?: string[];
+};
+
+/** Source Tab 2 row ids behind a (possibly consolidated) BOQ item. */
+export const boqSourceIds = (item: IpcBoqItem | undefined | null): string[] => {
+  if (!item || typeof item !== "object") return [];
+  const src = Array.isArray(item.sourceRowIds) ? item.sourceRowIds.filter((s) => typeof s === "string" && s !== "") : [];
+  if (src.length) return Array.from(new Set(src));
+  return item.rowId ? [item.rowId] : [];
+};
+
+/** Normalized description key for consolidation grouping (trim/collapse/lowercase). */
+const normalizeBoqDescKey = (desc: unknown): string =>
+  String(desc ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+
+/** Normalized unit key for consolidation grouping. */
+const normalizeBoqUnitKey = (unit: unknown): string => String(unit ?? "").trim().toLowerCase();
+
+/** Rate key for consolidation grouping — paise precision (2dp) so float noise never splits identical rates. */
+const boqRateKey = (rate: unknown): string => String(Math.round((Number(rate) || 0) * 100));
+
+/**
+ * Consolidate identical BOQ items into single lines (AoC Tab 4 / BoQ Tab 5).
+ * Grouping key: normalized description (norm code + work description) +
+ * normalized unit + rate. Quantities are summed (deductions net against
+ * additions), first-seen order is preserved, and every original Tab 2 row
+ * id is retained in `sourceRowIds` so downstream IPC/Completion aggregation
+ * and saved quoted rates keep working. Items with different rates stay
+ * separate. Σ qty × rate is mathematically identical before and after.
+ */
+export const consolidateBoqItems = (items: IpcBoqItem[]): IpcBoqItem[] => {
+  const list = Array.isArray(items) ? items.filter((it) => !!it && typeof it === "object") : [];
+  const groups = new Map<string, IpcBoqItem>();
+  list.forEach((it) => {
+    const qty = Number.isFinite(Number(it.qty)) ? Number(it.qty) : 0;
+    const rate = Number.isFinite(Number(it.rate)) ? Number(it.rate) : 0;
+    const key = `${normalizeBoqDescKey(it.desc)}|${normalizeBoqUnitKey(it.unit)}|${boqRateKey(rate)}`;
+    const sources = boqSourceIds(it);
+    const existing = groups.get(key);
+    if (existing) {
+      existing.qty += qty;
+      const merged = Array.from(new Set([...(existing.sourceRowIds || []), ...sources]));
+      existing.sourceRowIds = merged;
+    } else {
+      groups.set(key, { ...it, qty, rate, sourceRowIds: sources });
+    }
+  });
+  return Array.from(groups.values());
 };
 
 export type IpcItemCalc = {
@@ -993,6 +1048,39 @@ export const ipcEffectiveQty = (bill: IpcBill | undefined, rowId: string): numbe
   if (ipcItemMode(bill, rowId) === "rows") return measuredTotal(bill.measurements?.[rowId]);
   const q = Number(bill.quantities?.[rowId]);
   return Number.isFinite(q) ? q : 0;
+};
+
+/**
+ * Effective entry mode for a (possibly consolidated) BOQ item in one bill.
+ * Consolidated lines aggregate several Tab 2 source rows: "rows" wins when
+ * ANY source is in rows mode (or carries measurement rows), so the detailed
+ * sub-measurements of every merged source keep counting.
+ */
+export const ipcItemModeForItem = (bill: IpcBill | undefined, item: IpcBoqItem | undefined | null): IpcMeasureMode => {
+  const ids = boqSourceIds(item);
+  if (!ids.length) return "lump";
+  if (ids.length === 1) return ipcItemMode(bill, ids[0]);
+  let anyRows = false;
+  let anyLump = false;
+  ids.forEach((id) => {
+    if (ipcItemMode(bill, id) === "rows") anyRows = true;
+    else anyLump = true;
+  });
+  if (anyRows) return "rows";
+  return anyLump ? "lump" : "rows";
+};
+
+/**
+ * Quantity of a (possibly consolidated) BOQ item executed in one bill.
+ * Sums the effective quantity of every source Tab 2 row behind the line —
+ * saved IPC quantities/measurements stay keyed by the original row ids.
+ */
+export const ipcEffectiveQtyForItem = (bill: IpcBill | undefined, item: IpcBoqItem | undefined | null): number => {
+  if (!bill) return 0;
+  const ids = boqSourceIds(item);
+  if (!ids.length) return 0;
+  if (ids.length === 1) return ipcEffectiveQty(bill, ids[0]);
+  return ids.reduce((s, id) => s + ipcEffectiveQty(bill, id), 0);
 };
 
 /** Deep-clone Estimate measurement rows with fresh ids (the IPC starting template). */
@@ -1192,6 +1280,17 @@ export const ipcPreviousQty = (bills: IpcBill[], beforeIndex: number, rowId: str
   return s;
 };
 
+/** Sum of a (possibly consolidated) item's quantities across all bills before `beforeIndex`. */
+export const ipcPreviousQtyForItem = (bills: IpcBill[], beforeIndex: number, item: IpcBoqItem | undefined | null): number => {
+  const list = Array.isArray(bills) ? bills : [];
+  const idx = Number(beforeIndex) || 0;
+  let s = 0;
+  for (let i = 0; i < idx && i < list.length; i++) {
+    s += ipcEffectiveQtyForItem(list[i], item);
+  }
+  return s;
+};
+
 /** Per-item IPC calculation for the bill at `billIndex`. */
 export const computeIpcItems = (items: IpcBoqItem[], bills: IpcBill[], billIndex: number): IpcItemCalc[] => {
   const list = Array.isArray(items) ? items.filter((it) => !!it && typeof it === "object") : [];
@@ -1199,8 +1298,8 @@ export const computeIpcItems = (items: IpcBoqItem[], bills: IpcBill[], billIndex
   const bill = billList[billIndex];
   return list.map((item) => {
     const agreementQty = Number.isFinite(Number(item.qty)) ? Number(item.qty) : 0;
-    const previousQty = ipcPreviousQty(billList, billIndex, item.rowId);
-    const currentQty = ipcEffectiveQty(bill, item.rowId);
+    const previousQty = ipcPreviousQtyForItem(billList, billIndex, item);
+    const currentQty = ipcEffectiveQtyForItem(bill, item);
     const upToDateQty = previousQty + currentQty;
     const remainingQty = agreementQty - upToDateQty;
     const rate = Number.isFinite(Number(item.rate)) ? Number(item.rate) : 0;
@@ -1275,7 +1374,7 @@ export const computeIpcSummary = (args: {
   let previousCertified = 0;
   for (let i = 0; i < billIndex && i < bills.length; i++) {
     previousCertified += items.reduce((s, c) => {
-      const q = ipcEffectiveQty(bills[i], c?.item?.rowId);
+      const q = ipcEffectiveQtyForItem(bills[i], c?.item);
       return s + q * num(c?.item?.rate);
     }, 0);
   }
@@ -1324,7 +1423,7 @@ export const computeCompletionItems = (items: IpcBoqItem[], bills: IpcBill[]): C
   const lastIndex = billList.length - 1;
   return list.map((item) => {
     const agreementQty = Number.isFinite(Number(item.qty)) ? Number(item.qty) : 0;
-    const executedQty = lastIndex >= 0 ? ipcPreviousQty(billList, billList.length, item.rowId) : 0;
+    const executedQty = lastIndex >= 0 ? ipcPreviousQtyForItem(billList, billList.length, item) : 0;
     const rate = Number.isFinite(Number(item.rate)) ? Number(item.rate) : 0;
     const agreementAmount = agreementQty * rate;
     const executedAmount = executedQty * rate;
@@ -1560,7 +1659,14 @@ export const computeFinalBill = (args: {
       return Number.isFinite(n) ? n : 0;
     };
     const source = Array.isArray(deptItems) ? deptItems.filter((it) => !!it && typeof it === "object") : [];
-    const items: ContractBoqItem[] = source.map((it) => {
+    /* Resolve each source row's departmental + quoted rate FIRST (quoted
+       rates stay keyed by the original Tab 2 row ids in saved state), then
+       consolidate identical lines: same normalized description + unit +
+       departmental rate + quoted rate merge into one accumulated row.
+       When merged sources carry different quoted rates they stay separate
+       (the quoted rate is part of the grouping key), so no entered rate is
+       ever silently averaged away. Σ qty × rate is unchanged. */
+    const resolved: ContractBoqItem[] = source.map((it) => {
       // Idempotent: if the input already carries a departmental rate (e.g. a
       // previous ContractBoqItem whose `rate` is the quoted rate), prefer it.
       const carried = (it as ContractBoqItem).deptRate;
@@ -1568,8 +1674,20 @@ export const computeFinalBill = (args: {
       const q = quotedRates?.[it.rowId];
       // A stored 0 means "cleared" — fall back to the departmental rate.
       const quoted = Number.isFinite(Number(q)) && Number(q) > 0 ? Number(q) : deptRate;
-      return { ...it, qty: num(it.qty), rate: quoted, deptRate };
+      return { ...it, qty: num(it.qty), rate: quoted, deptRate, sourceRowIds: boqSourceIds(it) };
     });
+    const groups = new Map<string, ContractBoqItem>();
+    resolved.forEach((it) => {
+      const key = `${normalizeBoqDescKey(it.desc)}|${normalizeBoqUnitKey(it.unit)}|${boqRateKey(it.deptRate)}|${boqRateKey(it.rate)}`;
+      const existing = groups.get(key);
+      if (existing) {
+        existing.qty += num(it.qty);
+        existing.sourceRowIds = Array.from(new Set([...(existing.sourceRowIds || []), ...(it.sourceRowIds || [])]));
+      } else {
+        groups.set(key, { ...it });
+      }
+    });
+    const items: ContractBoqItem[] = Array.from(groups.values());
     const subtotal = items.reduce((s, it) => s + num(it.qty) * num(it.rate), 0);
     const deptSubtotal = items.reduce((s, it) => s + num(it.qty) * num(it.deptRate), 0);
     // VAT follows the Dashboard-chosen execution mode: Contract -> Full 13% on subtotal;
@@ -1684,8 +1802,16 @@ export const computeOfficialIpcRows = (args: {
   const bill = (Array.isArray(a.bills) ? a.bills : [])[a.billIndex];
   return calcs.map((c, i) => {
     const rowId = c.item.rowId;
+    /* Consolidated lines: variation entries stay keyed by the original
+       Tab 2 source ids — sum quantities across sources; the first entered
+       variation rate wins (sources share one contract rate by construction). */
+    const srcIds = boqSourceIds(c.item);
+    const vQtySum = srcIds.reduce((s, id) => {
+      const v = Number(comp.variationQuantities?.[id]);
+      return s + (Number.isFinite(v) ? v : 0);
+    }, 0);
     const vQtyRaw = Number(comp.variationQuantities?.[rowId]);
-    const variationQty = Number.isFinite(vQtyRaw) ? vQtyRaw : 0;
+    const variationQty = srcIds.length > 1 ? vQtySum : Number.isFinite(vQtyRaw) ? vQtyRaw : 0;
     const vRateRaw = Number(comp.variationRates?.[rowId]);
     const variationRate = Number.isFinite(vRateRaw) && vRateRaw > 0 ? vRateRaw : c.item.rate;
     return {
@@ -1705,7 +1831,8 @@ export const computeOfficialIpcRows = (args: {
       thisAmount: c.currentAmount,
       /* Remaining Qty = (Variation Qty || BoQ Qty) − Upto Date Qty (official IPC). */
       remainingQty: (variationQty || c.agreementQty) - c.upToDateQty,
-      remarks: bill?.remarks?.[rowId] ?? "",
+      /* Consolidated lines: remarks stay keyed by source ids — first entered wins. */
+      remarks: srcIds.map((id) => bill?.remarks?.[id] ?? "").find((v) => v !== "") ?? "",
     };
   });
 };
@@ -1823,8 +1950,16 @@ export const computeVariationOrderRows = (args: {
   return items.map((item, i) => {
     const initialQty = Number.isFinite(Number(item.qty)) ? Number(item.qty) : 0;
     const initialRate = Number.isFinite(Number(item.rate)) ? Number(item.rate) : 0;
+    /* Consolidated lines: revised quantities stay keyed by the original
+       Tab 2 source ids — sum across sources when any source was entered. */
+    const srcIds = boqSourceIds(item);
+    const revSum = srcIds.reduce((s, id) => {
+      const v = Number(comp.variationQuantities?.[id]);
+      return s + (Number.isFinite(v) ? v : 0);
+    }, 0);
+    const revAny = srcIds.some((id) => Number.isFinite(Number(comp.variationQuantities?.[id])));
     const revRaw = Number(comp.variationQuantities?.[item.rowId]);
-    const revisedQty = Number.isFinite(revRaw) ? revRaw : initialQty;
+    const revisedQty = srcIds.length > 1 ? (revAny ? revSum : initialQty) : Number.isFinite(revRaw) ? revRaw : initialQty;
     const cap125 = initialQty * 1.25;
     const upto125Qty = Math.min(revisedQty, cap125);
     const above25Qty = Math.max(0, revisedQty - cap125);
@@ -1901,8 +2036,16 @@ export const computeCompletionReportRows = (args: {
   return executed.map((e, i) => {
     const rowId = e.item.rowId;
     const rate = Number.isFinite(Number(e.item.rate)) ? Number(e.item.rate) : 0;
+    /* Consolidated lines: revised quantities stay keyed by the original
+       Tab 2 source ids — sum across sources when any source was entered. */
+    const srcIds = boqSourceIds(e.item);
+    const revSum = srcIds.reduce((s, id) => {
+      const v = Number(comp.variationQuantities?.[id]);
+      return s + (Number.isFinite(v) ? v : 0);
+    }, 0);
+    const revAny = srcIds.some((id) => Number.isFinite(Number(comp.variationQuantities?.[id])));
     const revRaw = Number(comp.variationQuantities?.[rowId]);
-    const variationQty = Number.isFinite(revRaw) ? revRaw : e.agreementQty;
+    const variationQty = srcIds.length > 1 ? (revAny ? revSum : e.agreementQty) : Number.isFinite(revRaw) ? revRaw : e.agreementQty;
     const varRaw = Number(comp.variationRates?.[rowId]);
     const variationRate = Number.isFinite(varRaw) && varRaw > 0 ? varRaw : rate;
     const variationAmount = variationQty * variationRate;
@@ -1999,7 +2142,13 @@ export const computeVariationOrderSummary = (args: {
       if (!it || typeof it !== "object") return;
       const carried = (it as ContractBoqItem).deptRate;
       const r = Number.isFinite(Number(carried)) ? Number(carried) : Number.isFinite(Number(it.rate)) ? Number(it.rate) : 0;
-      out[it.rowId] = Math.max(0, r * factor);
+      /* Consolidated lines carry every source Tab 2 id — write the adjusted
+         rate to each source id so saved quotedRates stay keyed by the
+         original rows (and unconsolidated callers are unaffected). */
+      const ids = boqSourceIds(it);
+      (ids.length ? ids : [it.rowId]).forEach((id) => {
+        out[id] = Math.max(0, r * factor);
+      });
     });
     return out;
   };

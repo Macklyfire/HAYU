@@ -358,7 +358,7 @@
   /* Official print: keep group heads with their rows, final total row solid. */
   .gov-rate-official .gov-rate-group-head td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .gov-rate-official .gov-rate-final td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .gov-ribbon, .gov-steps, .sticky-subheader { display: none !important; }
+  .gov-ribbon, .gov-steps, .sticky-header-stack, .sticky-subheader { display: none !important; }
   /* Language toggle + mode pill are screen-only chrome — never print. */
   .language-toggle, .exec-lang-lock { display: none !important; }
   .gov-photo-empty { display: none !important; }

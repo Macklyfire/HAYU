@@ -1,5 +1,5 @@
 import { Upload } from "lucide-react";
-import type { IpcBoqItem } from "@/lib/estimate";
+import { type IpcBoqItem, consolidateBoqItems } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 
 type Props = {
@@ -22,7 +22,12 @@ export default function BoqRates({ items, precision, onOpenUpload, executionMode
   const isUC = mode === "user_committee";
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
-  const safeItems = Array.isArray(items) ? items.filter((it) => !!it && typeof it === "object") : [];
+  /* Tab 5 consolidation: identical norm + unit + rate lines merge into one
+     accumulated row (deductions net in). Tab 2 measurement rows stay separate;
+     Σ qty × rate is identical before and after. */
+  const safeItems = consolidateBoqItems(
+    Array.isArray(items) ? items.filter((it) => !!it && typeof it === "object") : [],
+  );
   const total = safeItems.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.rate) || 0), 0);
 
   return (

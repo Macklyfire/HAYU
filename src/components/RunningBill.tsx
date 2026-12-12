@@ -28,6 +28,9 @@ import {
   rowQtyAbs,
   ipcItemMode,
   ipcEffectiveQty,
+  ipcItemModeForItem,
+  ipcEffectiveQtyForItem,
+  boqSourceIds,
   isExpression,
   evalExpression,
   parseCellNumber,
@@ -314,7 +317,7 @@ export default function RunningBill({
   useEffect(() => {
     if (!bill) return;
     const withRows = safeItems
-      .filter((it) => (bill.measurements?.[it.rowId] || []).length > 0)
+      .filter((it) => boqSourceIds(it).some((id) => (bill.measurements?.[id] || []).length > 0))
       .map((it) => it.rowId);
     const seedKey = `${bill.id}:${withRows.join(",")}`;
     if (seedKey === expandedSeedKey) return;
@@ -324,11 +327,13 @@ export default function RunningBill({
   }, [bill, safeItems]);
 
   /* How many Estimate rows are NOT yet in this IPC item (by content) —
-     drives the per-item pull button label. */
-  const newEstimateRowCount = (rowId: string): number => {
-    const est = estimateMeasurements?.[rowId];
-    if (!Array.isArray(est) || !est.length) return 0;
-    const ipcRows = bill?.measurements?.[rowId] || [];
+     drives the per-item pull button label. Consolidated lines aggregate
+     every source Tab 2 row behind them. */
+  const newEstimateRowCount = (item: IpcBoqItem): number => {
+    const srcIds = boqSourceIds(item);
+    const est = srcIds.flatMap((id) => estimateMeasurements?.[id] || []);
+    if (!est.length) return 0;
+    const ipcRows = srcIds.flatMap((id) => bill?.measurements?.[id] || []);
     const sig = (r: MeasureRow) =>
       [
         String(r.description ?? "").trim(),
@@ -355,10 +360,11 @@ export default function RunningBill({
     return count;
   };
 
-  const handlePullItem = (rowId: string, mode: "add" | "replace") => {
+  const handlePullItem = (item: IpcBoqItem, mode: "add" | "replace") => {
     if (!onPullItemFromEstimate) return;
+    const srcIds = boqSourceIds(item);
     if (mode === "replace") {
-      const ipcCount = (bill?.measurements?.[rowId] || []).length;
+      const ipcCount = srcIds.reduce((s, id) => s + (bill?.measurements?.[id] || []).length, 0);
       if (
         ipcCount > 0 &&
         !confirm(
@@ -367,16 +373,20 @@ export default function RunningBill({
       )
         return;
     }
-    onPullItemFromEstimate(activeIndex, rowId, mode);
-    setExpanded((x) => (x.includes(rowId) ? x : [...x, rowId]));
+    /* Pull each source Tab 2 row separately — saved IPC measurements stay
+       keyed by the original row ids. */
+    srcIds.forEach((id) => onPullItemFromEstimate(activeIndex, id, mode));
+    setExpanded((x) => (x.includes(item.rowId) ? x : [...x, item.rowId]));
   };
 
-  const setMode = (rowId: string, mode: IpcMeasureMode) => {
+  const setMode = (item: IpcBoqItem, mode: IpcMeasureMode) => {
     if (!bill) return;
-    onUpdateBill(activeIndex, {
-      measurementMode: { ...(bill.measurementMode || {}), [rowId]: mode },
+    const nextMode = { ...(bill.measurementMode || {}) };
+    boqSourceIds(item).forEach((id) => {
+      nextMode[id] = mode;
     });
-    if (mode === "rows") setExpanded((x) => (x.includes(rowId) ? x : [...x, rowId]));
+    onUpdateBill(activeIndex, { measurementMode: nextMode });
+    if (mode === "rows") setExpanded((x) => (x.includes(item.rowId) ? x : [...x, item.rowId]));
   };
 
   const cellKey = (rowId: string, mId: string, field: string) => `${rowId}:${mId}:${field}`;
@@ -694,10 +704,18 @@ export default function RunningBill({
                 <tbody>
                   {calcs.map((c, i) => {
                     const isOpen = expanded.includes(c.item.rowId);
-                    const subRows = bill.measurements?.[c.item.rowId] || [];
-                    const mode = ipcItemMode(bill, c.item.rowId);
-                    const synced = (bill.syncedRowIds || []).includes(c.item.rowId);
-                    const thisQty = ipcEffectiveQty(bill, c.item.rowId);
+                    /* Consolidated line: expand to every source Tab 2 row's
+                       sub-measurements (each tagged with its source id) so
+                       nothing is hidden and edits stay keyed by source. */
+                    const srcIds = boqSourceIds(c.item);
+                    const subGroups = srcIds.map((id) => ({
+                      sourceId: id,
+                      rows: bill.measurements?.[id] || [],
+                    }));
+                    const subRows = subGroups.flatMap((g) => g.rows);
+                    const mode = ipcItemModeForItem(bill, c.item);
+                    const synced = srcIds.some((id) => (bill.syncedRowIds || []).includes(id));
+                    const thisQty = ipcEffectiveQtyForItem(bill, c.item);
                     return (
                       <>
                         <tr
@@ -730,15 +748,15 @@ export default function RunningBill({
                               isUC={isUserCommittee}
                               onClick={() => setSpecItem({ desc: c.item.desc, unit: c.item.unit })}
                             />
-                            {!isOpen && newEstimateRowCount(c.item.rowId) > 0 && (
+                            {!isOpen && newEstimateRowCount(c.item) > 0 && (
                               <button
                                 type="button"
                                 className="btn btn-outline ipc-row-pull print:hidden"
-                                onClick={() => handlePullItem(c.item.rowId, "add")}
+                                onClick={() => handlePullItem(c.item, "add")}
                                 title="Pull the new Estimate Sheet rows into this IPC item"
                               >
                                 <Download size={12} /> इस्टिमेटबाट नापी तान्नुहोस्
-                                <span className="ipc-pull-count">+{newEstimateRowCount(c.item.rowId)} new</span>
+                                <span className="ipc-pull-count">+{newEstimateRowCount(c.item)} new</span>
                               </button>
                             )}
                           </td>
@@ -789,7 +807,7 @@ export default function RunningBill({
                                       role="tab"
                                       aria-selected={mode === "rows"}
                                       className={`ipc-mode-btn ${mode === "rows" ? "active" : ""}`}
-                                      onClick={() => setMode(c.item.rowId, "rows")}
+                                      onClick={() => setMode(c.item, "rows")}
                                     >
                                       <Ruler size={12} /> Detailed (No × L × B × H)
                                     </button>
@@ -798,7 +816,7 @@ export default function RunningBill({
                                       role="tab"
                                       aria-selected={mode === "lump"}
                                       className={`ipc-mode-btn ${mode === "lump" ? "active" : ""}`}
-                                      onClick={() => setMode(c.item.rowId, "lump")}
+                                      onClick={() => setMode(c.item, "lump")}
                                     >
                                       Lump Sum Qty
                                     </button>
@@ -808,25 +826,25 @@ export default function RunningBill({
                                       <button
                                         type="button"
                                         className="btn btn-outline"
-                                        onClick={() => handlePullItem(c.item.rowId, "add")}
+                                        onClick={() => handlePullItem(c.item, "add")}
                                         title="Append Estimate rows that are not yet in this IPC — edited IPC rows stay untouched"
                                       >
                                         <Download size={13} /> इस्टिमेटबाट नापी तान्नुहोस् (Pull from Estimate)
-                                        {newEstimateRowCount(c.item.rowId) > 0 && (
-                                          <span className="ipc-pull-count">+{newEstimateRowCount(c.item.rowId)} new</span>
+                                        {newEstimateRowCount(c.item) > 0 && (
+                                          <span className="ipc-pull-count">+{newEstimateRowCount(c.item)} new</span>
                                         )}
                                       </button>
                                       {subRows.length > 0 && (
                                         <button
                                           type="button"
                                           className="btn btn-outline"
-                                          onClick={() => handlePullItem(c.item.rowId, "replace")}
+                                          onClick={() => handlePullItem(c.item, "replace")}
                                           title="Discard the IPC rows and re-clone the Estimate Sheet rows for this item"
                                         >
                                           <RefreshCw size={13} /> Replace with Estimate Rows
                                         </button>
                                       )}
-                                      <button type="button" className="btn btn-outline" onClick={() => onAddSubRow(activeIndex, c.item.rowId)}>
+                                      <button type="button" className="btn btn-outline" onClick={() => onAddSubRow(activeIndex, srcIds[0] || c.item.rowId)}>
                                         <Plus size={13} /> + Add Measurement Row
                                       </button>
                                     </>
@@ -834,18 +852,43 @@ export default function RunningBill({
                                 </div>
                                 {mode === "lump" ? (
                                   <div className="ipc-lump-wrap">
-                                    <label className="field">
-                                      <span>This Bill Qty ({c.item.unit}) — lump sum</span>
-                                      <input
-                                        type="number"
-                                        min="0"
-                                        step="any"
-                                        value={thisQty || ""}
-                                        placeholder="—"
-                                        onFocus={(e) => e.currentTarget.select()}
-                                        onChange={(e) => onUpdateQty(activeIndex, c.item.rowId, num(e.target.value))}
-                                      />
-                                    </label>
+                                    {srcIds.length > 1 ? (
+                                      <>
+                                        <p className="muted-cell">
+                                          Consolidated item — lump quantities are entered per source row below; the
+                                          bill total is their sum.
+                                        </p>
+                                        {srcIds.map((id, si) => (
+                                          <label className="field" key={id}>
+                                            <span>
+                                              Source {si + 1} — This Bill Qty ({c.item.unit})
+                                            </span>
+                                            <input
+                                              type="number"
+                                              min="0"
+                                              step="any"
+                                              value={ipcEffectiveQty(bill, id) || ""}
+                                              placeholder="—"
+                                              onFocus={(e) => e.currentTarget.select()}
+                                              onChange={(e) => onUpdateQty(activeIndex, id, num(e.target.value))}
+                                            />
+                                          </label>
+                                        ))}
+                                      </>
+                                    ) : (
+                                      <label className="field">
+                                        <span>This Bill Qty ({c.item.unit}) — lump sum</span>
+                                        <input
+                                          type="number"
+                                          min="0"
+                                          step="any"
+                                          value={thisQty || ""}
+                                          placeholder="—"
+                                          onFocus={(e) => e.currentTarget.select()}
+                                          onChange={(e) => onUpdateQty(activeIndex, c.item.rowId, num(e.target.value))}
+                                        />
+                                      </label>
+                                    )}
                                     <p className="muted-cell">
                                       Lump-sum entry — the detailed rows below are kept but not counted. Switch back to
                                       “Detailed” to bill from No × L × B × H rows.
@@ -867,49 +910,56 @@ export default function RunningBill({
                                       </tr>
                                     </thead>
                                     <tbody>
-                                      {(Array.isArray(subRows) ? subRows : []).map((m) => (
-                                        <tr key={m.id} className={m.deduction ? "row-deduction" : ""}>
-                                          <td>
-                                            <input
-                                              className="measure-input measure-desc xl-cell"
-                                              value={m.description}
-                                              placeholder="Location / chainage…"
-                                              onFocus={(e) => e.currentTarget.select()}
-                                              onChange={(e) => onUpdateSubRow(activeIndex, c.item.rowId, m.id, { description: e.target.value })}
-                                            />
-                                          </td>
-                                          <td className="num">{numericCell(c.item.rowId, m, "no")}</td>
-                                          <td className="num">{numericCell(c.item.rowId, m, "length")}</td>
-                                          <td className="num">{numericCell(c.item.rowId, m, "breadth")}</td>
-                                          <td className="num">{numericCell(c.item.rowId, m, "height")}</td>
-                                          <td className="num strong">
-                                            {m.deduction ? "−" : ""}
-                                            {fmt(rowQtyAbs(m))}
-                                          </td>
-                                          <td>
-                                            <input
-                                              className="measure-input xl-cell xl-remarks"
-                                              value={m.remarks || ""}
-                                              placeholder="Remarks…"
-                                              onFocus={(e) => e.currentTarget.select()}
-                                              onChange={(e) => onUpdateSubRow(activeIndex, c.item.rowId, m.id, { remarks: e.target.value })}
-                                            />
-                                          </td>
-                                          <td className="print:hidden">
-                                            <input
-                                              type="checkbox"
-                                              checked={!!m.deduction}
-                                              title="Deduction — subtract from total"
-                                              onChange={(e) => onUpdateSubRow(activeIndex, c.item.rowId, m.id, { deduction: e.target.checked })}
-                                            />
-                                          </td>
-                                          <td className="print:hidden">
-                                            <button type="button" className="icon-btn delete" title="Delete measurement row" onClick={() => onDeleteSubRow(activeIndex, c.item.rowId, m.id)}>
-                                              <Trash2 size={13} />
-                                            </button>
-                                          </td>
-                                        </tr>
-                                      ))}
+                                      {subGroups.flatMap((g, gi) =>
+                                        (Array.isArray(g.rows) ? g.rows : []).map((m) => (
+                                          <tr key={`${g.sourceId}:${m.id}`} className={m.deduction ? "row-deduction" : ""}>
+                                            <td>
+                                              <input
+                                                className="measure-input measure-desc xl-cell"
+                                                value={m.description}
+                                                placeholder="Location / chainage…"
+                                                onFocus={(e) => e.currentTarget.select()}
+                                                onChange={(e) => onUpdateSubRow(activeIndex, g.sourceId, m.id, { description: e.target.value })}
+                                              />
+                                              {srcIds.length > 1 && (
+                                                <span className="ipc-sync-badge print:hidden" title="Source Tab 2 row behind this consolidated line">
+                                                  Src {gi + 1}
+                                                </span>
+                                              )}
+                                            </td>
+                                            <td className="num">{numericCell(g.sourceId, m, "no")}</td>
+                                            <td className="num">{numericCell(g.sourceId, m, "length")}</td>
+                                            <td className="num">{numericCell(g.sourceId, m, "breadth")}</td>
+                                            <td className="num">{numericCell(g.sourceId, m, "height")}</td>
+                                            <td className="num strong">
+                                              {m.deduction ? "−" : ""}
+                                              {fmt(rowQtyAbs(m))}
+                                            </td>
+                                            <td>
+                                              <input
+                                                className="measure-input xl-cell xl-remarks"
+                                                value={m.remarks || ""}
+                                                placeholder="Remarks…"
+                                                onFocus={(e) => e.currentTarget.select()}
+                                                onChange={(e) => onUpdateSubRow(activeIndex, g.sourceId, m.id, { remarks: e.target.value })}
+                                              />
+                                            </td>
+                                            <td className="print:hidden">
+                                              <input
+                                                type="checkbox"
+                                                checked={!!m.deduction}
+                                                title="Deduction — subtract from total"
+                                                onChange={(e) => onUpdateSubRow(activeIndex, g.sourceId, m.id, { deduction: e.target.checked })}
+                                              />
+                                            </td>
+                                            <td className="print:hidden">
+                                              <button type="button" className="icon-btn delete" title="Delete measurement row" onClick={() => onDeleteSubRow(activeIndex, g.sourceId, m.id)}>
+                                                <Trash2 size={13} />
+                                              </button>
+                                            </td>
+                                          </tr>
+                                        )),
+                                      )}
                                     </tbody>
                                     <tfoot>
                                       <tr>
@@ -1080,7 +1130,13 @@ export default function RunningBill({
                             placeholder="Remarks…"
                             disabled={headerLocked}
                             onFocus={(e) => e.currentTarget.select()}
-                            onChange={(e) => onUpdateBill(activeIndex, { remarks: { ...(bill.remarks || {}), [r.item.rowId]: e.target.value } })}
+                            onChange={(e) => {
+                              const nextRemarks = { ...(bill.remarks || {}) };
+                              boqSourceIds(r.item).forEach((id) => {
+                                nextRemarks[id] = e.target.value;
+                              });
+                              onUpdateBill(activeIndex, { remarks: nextRemarks });
+                            }}
                             aria-label={`Remarks for ${r.item.desc}`}
                           />
                           <span className="official-ipc-remarks-print">{r.remarks}</span>

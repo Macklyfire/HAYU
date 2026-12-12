@@ -77,21 +77,20 @@
 .pf-budget-track i{display:block;height:100%;background:var(--teal);border-radius:999px;transition:width .3s ease}
 .pf-budget-over .pf-budget-track i{background:#c0392b}
 
-/* ---------- Sticky top shell: navbar + compact live budget bar (Freeze Panes) ---------- */
-/* SOLID OPAQUE — no bleed-through: 100% white, no backdrop-blur, no alpha.
-   z-40 (Main Top Header) sits above the unified sub-header wrapper (z-30). */
-.sticky-top-shell{position:sticky;top:0;z-index:40;background:#ffffff;backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom:1px solid #e2e8f0;box-shadow:0 1px 2px rgba(15,23,42,.06)}
+/* ---------- Sticky header stack: ONE sticky block (Freeze Panes) ---------- */
+/* The topbar, compact budget row and project ribbon/tabs all live inside
+   this single sticky container. Only the stack itself is sticky — every
+   inner bar is static, solid white, no backdrop-blur — so scrolling
+   content can never bleed through or collide between bars. No JS
+   measurement / CSS-var offsets are needed anymore. */
+.sticky-header-stack{position:sticky;top:0;z-index:40;background:#ffffff !important;border-bottom:1px solid #e2e8f0 !important;box-shadow:0 2px 4px rgba(15,23,42,0.08) !important}
+.sticky-top-shell,.sticky-budget-row,.sticky-subheader,.gov-ribbon,.pf-budget-compact{position:static;background:#ffffff !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+.sticky-top-shell{border-bottom:0;box-shadow:none}
 .sticky-top-shell .topbar{border-bottom:0;box-shadow:none;background:#ffffff;backdrop-filter:none;-webkit-backdrop-filter:none}
-.sticky-budget-row{max-width:1440px;margin:0 auto;padding:6px 32px 8px;background:#ffffff}
-/* Unified sub-header wrapper (Project Context ribbon + sheet tabs):
-   ONE sticky block at top:0 inside the scrollable .gov-workspace-main,
-   z-30, solid white — the ribbon and tabs stack inside it in normal
-   flow, so they can never collide or overlap each other. The wrapper
-   itself pins directly below the sticky top shell via the measured
-   --sticky-shell-h offset (Index.tsx ResizeObserver). */
-.sticky-subheader{position:sticky;top:var(--sticky-shell-h,104px);z-index:30;background:#ffffff;border-bottom:1px solid #e2e8f0;box-shadow:0 1px 2px rgba(15,23,42,.06)}
-/* Sheet tabs live INSIDE the unified wrapper now — static in flow (no
-   second sticky offset to collide with the ribbon), solid slate-50. */
+.sticky-budget-row{max-width:1440px;margin:0 auto;padding:6px 32px 8px}
+.sticky-subheader{border-bottom:1px solid #e2e8f0;box-shadow:none}
+/* Sheet tabs live INSIDE the stack now — static in flow (no second
+   sticky offset to collide with the ribbon), solid slate-50. */
 .sticky-subheader .tabs{position:static;top:auto;z-index:auto;background:#f8fafc;box-shadow:none;border-bottom:0}
 /* Scrollable workspace content stays strictly underneath the sticky stack. */
 .gov-workspace-main .content-area,.gov-workspace-main .page-wrap{position:relative;z-index:0}
@@ -363,12 +362,14 @@
 .gov-workspace .language-toggle{border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#475569;font-size:12px;font-weight:700}
 .gov-workspace .language-toggle:hover{border-color:#94a3b8;background:#f8fafc;color:#1e3a5f}
 .gov-workspace .language-toggle[data-language="ne"] span[data-lang="ne"],.gov-workspace .language-toggle[data-language="en"] span[data-lang="en"]{color:#1e3a5f;font-weight:800}
-.gov-workspace .sticky-top-shell{background:#ffffff;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 1px 2px rgba(15,23,42,.06);border-bottom:1px solid #e2e8f0}
-.gov-workspace .sticky-subheader{background:#ffffff;backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom:1px solid #e2e8f0;box-shadow:0 1px 2px rgba(15,23,42,.06)}
+.gov-workspace .sticky-header-stack{background:#ffffff !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;border-bottom:1px solid #e2e8f0 !important;box-shadow:0 2px 4px rgba(15,23,42,0.08) !important}
+.gov-workspace .sticky-top-shell{background:#ffffff !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;box-shadow:none;border-bottom:0}
+.gov-workspace .sticky-subheader{background:#ffffff !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;border-bottom:1px solid #e2e8f0;box-shadow:none}
 .gov-workspace .tabs{background:#f8fafc;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
 
 /* ---------- Print: landing prints as a clean A4 list ---------- */
 @media print{
+  .sticky-header-stack{display:none!important}
   .sticky-top-shell,.sticky-budget-row,.pf-budget-compact,.tabs,.gov-ribbon,.sticky-subheader{position:static!important;top:auto!important;z-index:auto!important;box-shadow:none!important}
   .page-wrap .report-table thead th,.page-wrap .boq-table thead th{position:static!important;top:auto!important}
   /* Every other sticky thead must also go static in print so no header

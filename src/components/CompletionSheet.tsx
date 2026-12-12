@@ -14,6 +14,7 @@ import {
   computeVariationOrderSummary,
   computeCompletionReportRows,
   addDaysToBsDate,
+  boqSourceIds,
 } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import PrintHeader from "@/components/PrintHeader";
@@ -113,14 +114,45 @@ export default function CompletionSheet({
     diffInitialAmount: reportRows.reduce((s, r) => s + r.diffInitialAmount, 0),
     diffVariationAmount: reportRows.reduce((s, r) => s + r.diffVariationAmount, 0),
   };
-  const patchVariationQty = (rowId: string, qty: number) =>
-    onChangeCompletion({ variationQuantities: { ...(safeCompletion.variationQuantities || {}), [rowId]: qty } });
-  const patchVariationRate = (rowId: string, rate: number) =>
-    onChangeCompletion({ variationRates: { ...(safeCompletion.variationRates || {}), [rowId]: rate } });
-  const patchVoAbove25Rate = (rowId: string, rate: number) =>
-    onChangeCompletion({ voAbove25Rates: { ...(safeCompletion.voAbove25Rates || {}), [rowId]: rate } });
-  const patchVariationRemark = (rowId: string, text: string) =>
-    onChangeCompletion({ variationRemarks: { ...(safeCompletion.variationRemarks || {}), [rowId]: text } });
+  /* Consolidated lines: variation entries stay keyed by the original Tab 2
+     source ids. Quantity edits distribute across sources (first source takes
+     the remainder) so the summed revised quantity equals the typed value;
+     rate/remark edits write every source id. */
+  const patchVariationQty = (item: IpcBoqItem, qty: number) => {
+    const srcIds = boqSourceIds(item);
+    const next = { ...(safeCompletion.variationQuantities || {}) };
+    if (srcIds.length <= 1) {
+      next[item.rowId] = qty;
+    } else {
+      const prevSum = srcIds.reduce((s, id) => s + (Number(next[id]) || 0), 0);
+      const firstPrev = Number(next[srcIds[0]]) || 0;
+      srcIds.forEach((id, i) => {
+        next[id] = i === 0 ? firstPrev + (qty - prevSum) : Number(next[id]) || 0;
+      });
+    }
+    onChangeCompletion({ variationQuantities: next });
+  };
+  const patchVariationRate = (item: IpcBoqItem, rate: number) => {
+    const next = { ...(safeCompletion.variationRates || {}) };
+    boqSourceIds(item).forEach((id) => {
+      next[id] = rate;
+    });
+    onChangeCompletion({ variationRates: next });
+  };
+  const patchVoAbove25Rate = (item: IpcBoqItem, rate: number) => {
+    const next = { ...(safeCompletion.voAbove25Rates || {}) };
+    boqSourceIds(item).forEach((id) => {
+      next[id] = rate;
+    });
+    onChangeCompletion({ voAbove25Rates: next });
+  };
+  const patchVariationRemark = (item: IpcBoqItem, text: string) => {
+    const next = { ...(safeCompletion.variationRemarks || {}) };
+    boqSourceIds(item).forEach((id) => {
+      next[id] = text;
+    });
+    onChangeCompletion({ variationRemarks: next });
+  };
   /* VO totals (अनुसूची ७.१): PS = VO override if set, else AOC Provisional Sum
      (prop first, then the <body data-aoc-provisional-sum> stamp from Index). */
   const voPsOverride = safeCompletion.voProvisionalSum;
@@ -432,7 +464,7 @@ export default function CompletionSheet({
                         placeholder={fmt(r.initialQty)}
                         title="Revised quantity — blank = initial BoQ quantity"
                         onFocus={(e) => e.currentTarget.select()}
-                        onChange={(e) => patchVariationQty(r.item.rowId, num(e.target.value))}
+                        onChange={(e) => patchVariationQty(r.item, num(e.target.value))}
                         aria-label={`Revised quantity for ${r.item.desc}`}
                       />
                       <span className="vo-qty-print">{fmt(r.revisedQty)}</span>
@@ -453,7 +485,7 @@ export default function CompletionSheet({
                             placeholder="—"
                             title="New Analyzed Rate for the quantity above 125% of BoQ"
                             onFocus={(e) => e.currentTarget.select()}
-                            onChange={(e) => patchVoAbove25Rate(r.item.rowId, num(e.target.value))}
+                            onChange={(e) => patchVoAbove25Rate(r.item, num(e.target.value))}
                             aria-label={`New analyzed rate for ${r.item.desc}`}
                           />
                           <span className="vo-rate-print">{money(r.above25Rate)}</span>
@@ -470,7 +502,7 @@ export default function CompletionSheet({
                         value={r.remarks}
                         placeholder="Remarks…"
                         onFocus={(e) => e.currentTarget.select()}
-                        onChange={(e) => patchVariationRemark(r.item.rowId, e.target.value)}
+                        onChange={(e) => patchVariationRemark(r.item, e.target.value)}
                         aria-label={`Variation remarks for ${r.item.desc}`}
                       />
                       <span className="vo-remarks-print">{r.remarks}</span>
@@ -705,7 +737,7 @@ export default function CompletionSheet({
                         placeholder="—"
                         title="Approved variation rate — defaults to the initial contract rate"
                         onFocus={(e) => e.currentTarget.select()}
-                        onChange={(e) => patchVariationRate(r.item.rowId, num(e.target.value))}
+                        onChange={(e) => patchVariationRate(r.item, num(e.target.value))}
                         aria-label={`Approved variation rate for ${r.item.desc}`}
                       />
                       <span className="vo-rate-print">{money(r.variationRate)}</span>

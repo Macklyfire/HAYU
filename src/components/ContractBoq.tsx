@@ -7,6 +7,7 @@ import {
   type ExecutionMode,
   computeContractBoq,
   applyTenderAdjustment,
+  boqSourceIds,
 } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
@@ -72,28 +73,42 @@ export default function ContractBoq({
   const calc: ContractBoqCalc = computeContractBoq(safeDeptItems, safeQuotedRates, { executionMode, publicContributionPct, vatableShare });
   const items = Array.isArray(calc.items) ? calc.items : [];
 
-  const setRate = (rowId: string, value: number) =>
-    onChangeQuotedRates({ ...safeQuotedRates, [rowId]: value });
+  /* Consolidated lines: quoted rates stay keyed by the original Tab 2 source
+     ids in saved state. Editing/resetting a merged line writes/clears every
+     source id behind it, so the merged rate applies to the whole quantity. */
+  const setRate = (item: ContractBoqItem, value: number) => {
+    const next = { ...safeQuotedRates };
+    boqSourceIds(item).forEach((id) => {
+      next[id] = value;
+    });
+    onChangeQuotedRates(next);
+  };
 
   /** Remove one item's quoted rate — it falls back to the departmental rate. */
-  const resetRate = (rowId: string) => {
+  const resetRate = (item: ContractBoqItem) => {
     const next = { ...safeQuotedRates };
-    delete next[rowId];
+    boqSourceIds(item).forEach((id) => {
+      delete next[id];
+    });
     onChangeQuotedRates(next);
   };
 
   /** Clear every quoted rate — all items bill at departmental rates again. */
   const clearAllRates = () => onChangeQuotedRates({});
 
-  const enteredCount = items.filter((it) => {
-    const q = safeQuotedRates[it.rowId];
-    return Number.isFinite(Number(q)) && Number(q) > 0;
-  }).length;
+  const enteredCount = items.filter((it) =>
+    boqSourceIds(it).some((id) => {
+      const q = safeQuotedRates[id];
+      return Number.isFinite(Number(q)) && Number(q) > 0;
+    }),
+  ).length;
 
   const copyEstimateRates = () => {
     const next: Record<string, number> = {};
     safeDeptItems.forEach((it) => {
-      next[it.rowId] = Number(it.deptRate) || 0;
+      boqSourceIds(it).forEach((id) => {
+        next[id] = Number(it.deptRate) || 0;
+      });
     });
     onChangeQuotedRates(next);
   };
@@ -267,7 +282,7 @@ export default function ContractBoq({
                           value={it.rate ? String(it.rate) : ""}
                           placeholder={money(it.deptRate)}
                           aria-label={`Contractor quoted rate for ${it.desc}`}
-                          onChange={(e) => setRate(it.rowId, num(e.target.value))}
+                          onChange={(e) => setRate(it, num(e.target.value))}
                         />
                       )}
                       <span className="contractboq-rate-print">{money(it.rate)}</span>
@@ -276,13 +291,15 @@ export default function ContractBoq({
                           auto
                         </span>
                       ) : (() => {
-                        const q = safeQuotedRates[it.rowId];
-                        const entered = Number.isFinite(q) && (q as number) > 0;
+                        const entered = boqSourceIds(it).some((id) => {
+                          const q = safeQuotedRates[id];
+                          return Number.isFinite(q) && (q as number) > 0;
+                        });
                         return entered ? (
                           <button
                             type="button"
                             className="contractboq-reset print:hidden"
-                            onClick={() => resetRate(it.rowId)}
+                            onClick={() => resetRate(it)}
                             title="Reset to Departmental Estimate Rate"
                             aria-label={`Reset quoted rate for ${it.desc} to departmental rate`}
                           >
