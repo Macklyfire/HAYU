@@ -55,7 +55,7 @@ import "@/DorEquipment.css";
 import { enrichNormsWithOfficialCodes, ADDITIONAL_DUDBC_DOR_NORMS, OFFICIAL_CODE_BY_REF, splitNormDescription } from "@/data/norms";
 import { mergeNormItems, extractMasterNormItems, mergeAllNormSources, normalizeNormDescKey, normalizePendingNorms, pendingNormToNormItem, countPendingVerification, type NormItem, type PendingNorm } from "@/lib/norms-types";
 import PendingNormsPanel, { type PendingNormResourceOption } from "@/components/PendingNormsPanel";
-import { type MeasureRow, type AocSettings, DEFAULT_AOC, measuredTotal, hasMeasurements, groupAoc, computeAocTotals, type PastedMeasureRow, type CrossSectionData, type PastedCrossSectionRow, crossSectionLinkedQty, hasCrossSection, type IpcBill, type IpcBoqItem, type CompletionSettings, DEFAULT_COMPLETION, DEFAULT_IPC_SETTINGS, computeIpcItems, computeIpcSummary, computeCompletionItems, computeCompletionTotals, computeExecutiveSummary, buildIpcBillFromEstimate, syncBillFromEstimate, pullEstimateRowsIntoBill, autoCloneMissingIpcRows, ipcItemMode, consolidateBoqItems, boqSourceIds, ipcEffectiveQtyForItem, ipcItemModeForItem, type FinalBillSettings, DEFAULT_FINAL_BILL, computeFinalBill, computeContractBoq, type ExecutionMode, EXECUTION_MODE_LABELS, clampPublicContributionPct, detectExecutionMode, ipcDeductionsForMode, type ProjectDetail, DEFAULT_PROJECT_DETAIL, normalizeProjectDetail, computeSummaryOfCost, clampContingencyPct } from "@/lib/estimate";
+import { type MeasureRow, type AocSettings, DEFAULT_AOC, measuredTotal, hasMeasurements, groupAoc, computeAocTotals, type PastedMeasureRow, type CrossSectionData, type PastedCrossSectionRow, crossSectionLinkedQty, hasCrossSection, type IpcBill, type IpcBoqItem, type CompletionSettings, DEFAULT_COMPLETION, DEFAULT_IPC_SETTINGS, computeIpcItems, computeIpcSummary, computeCompletionItems, computeCompletionTotals, computeExecutiveSummary, buildIpcBillFromEstimate, syncBillFromEstimate, pullEstimateRowsIntoBill, autoCloneMissingIpcRows, consolidateBoqItems, boqSourceIds, ipcEffectiveQtyForItem, ipcItemModeForItem, type FinalBillSettings, DEFAULT_FINAL_BILL, computeFinalBill, computeContractBoq, type ExecutionMode, EXECUTION_MODE_LABELS, clampPublicContributionPct, detectExecutionMode, ipcDeductionsForMode, type ProjectDetail, DEFAULT_PROJECT_DETAIL, normalizeProjectDetail, computeSummaryOfCost, clampContingencyPct } from "@/lib/estimate";
 
 type Res = Record<string, number>;
 type Norm = { id: string; sheet: 1 | 2; desc: string; unit: string; resources: Res; nrmId?: string; dorCode?: string; nameNe?: string; ucRate?: number; contractorRate?: number };
@@ -1323,7 +1323,7 @@ const App = () => {
    const lhLines=(()=>{const lh=normalizeLetterhead(data.letterhead);return lh.enabled?[lh.line1,lh.line2,lh.line3,lh.line4].map(s=>s.trim()).filter(Boolean):[];})();
    const lhPrefix=lhLines.length?lhLines.join(" · ")+" — ":"";
    const lines:string[][]=[...lhLines.map(s=>[s]),...(data.project.officeName||data.project.officeAddress?[[data.project.officeName.toUpperCase()],...(data.project.officeAddress?[[data.project.officeAddress]]:[])]:[]),[lhPrefix+(data.project.officeName?data.project.officeName.toUpperCase()+" — DETAILED COST ESTIMATE & RESOURCE REPORT":"DETAILED COST ESTIMATE & RESOURCE REPORT")],[L("Project"),data.project.name],[L("Ward No. (वडा नं.)"),normalizeWardLocation(data.project.location,globalData.totalWards)],[L("Fiscal Year"),data.project.year],[L("Prepared By"),data.project.prepared],[L("Date"),new Date().toLocaleDateString("en-GB")],[""],[L("Itemized BOQ")],[L("S.N."),L("Category"),L("Norms No. & Work Description"),L("Unit"),L("Quantity"),L("Unit Rate (NRs.)"),L("Total Amount (NRs.)")]];
-   flat.forEach((r,i)=>lines.push([String(i+1),t(r.sheet===1?"Building":"Road",language),r.norm!.desc,r.norm!.unit,fmt(r.quantity),money(unitCost(r.norm!)),money(r.quantity*unitCost(r.norm!))]));
+   consolidatedDeptItems.forEach((it,i)=>{const srcSheet=flat.find(r=>r.id===boqSourceIds(it)[0])?.sheet||1;lines.push([String(i+1),t(srcSheet===1?"Building":"Road",language),it.desc,it.unit,fmt(it.qty),money(it.rate),money(it.qty*it.rate)]);});
    lines.push([""],[L("Consolidated Materials")],[L("Material"),L("Unit"),L("Quantity"),L("Rate (NRs.)"),L("Amount (NRs.)"),L("Remarks / Equivalent")]);
    Object.entries(totals).filter(([k])=>rateCategoryOf(k)==="material").forEach(([k,v])=>lines.push([rateLabel(k,language),rateUnit(k),fmt(v),money(data.rates[k]||0),money(v*(data.rates[k]||0)),k==="cement_tonne"?`${fmt(v*20)} x 50kg bags @ NRs. 690.00`:""]));
    lines.push([""],[L("Manpower Summary")],[L("Labour"),L("Man-days"),L("Daily Rate (NRs.)"),L("Total Cost (NRs.)")]);
@@ -1487,21 +1487,29 @@ const App = () => {
      ipcMeasRows.push([`${bill.label} — ${bill.date||""}`]); ipcMeasRowIdx+=1;
      ipcMeasRows.push([L("S.N."),L("BOQ Item Description"),L("Unit"),L("Sub-Description / Location"),L("No."),L("Length (L)"),L("Breadth (B)"),L("Height / Depth (H)"),L("Deduction"),L("Row Qty"),L("This Bill Qty"),L("Remarks")]); ipcMeasRowIdx+=1;
      ipcItems.forEach((item,ci)=>{
-       const mode=ipcItemMode(bill,item.rowId);
-       const subRows=bill.measurements?.[item.rowId]||[];
+       /* Consolidated line: emit every source row's sub-measurements (tagged
+          by source) and sum them into one This Bill Qty cell. */
+       const srcIds=boqSourceIds(item);
+       const mode=ipcItemModeForItem(bill,item);
+       const subGroups=srcIds.map(id=>({sourceId:id,rows:bill.measurements?.[id]||[]}));
+       const subRows=subGroups.flatMap(g=>g.rows);
        if(mode==="rows"&&subRows.length){
          const firstRow=ipcMeasRowIdx;
-         subRows.forEach((m,mi)=>{
-           const r=ipcMeasRowIdx;
-           const isDed=!!m.deduction;
-           const qtyFormula=m.rebar?`IF(OR(E${r}="",F${r}=""),0,E${r}*F${r}*(G${r}^2/162)/1000)`:`IF(AND(E${r}="",F${r}="",G${r}="",H${r}=""),0,IF(E${r}="",1,E${r})*IF(F${r}="",1,F${r})*IF(G${r}="",1,G${r})*IF(H${r}="",1,H${r}))`;
-           const signedQty=isDed?`-${qtyFormula}`:qtyFormula;
-           ipcMeasRows.push([mi===0?ci+1:"",mi===0?item.desc:"",mi===0?item.unit:"",m.description+(m.rebar?` (Ø${m.dia||12}mm × ${m.bars||0} bars × ${m.cutLength||0} m)`:""),m.rebar?"":((Number(m.no)||0)===0?"":m.no),m.rebar?"":((Number(m.length)||0)===0?"":m.length),m.rebar?"":((Number(m.breadth)||0)===0?"":m.breadth),m.rebar?"":((Number(m.height)||0)===0?"":m.height),isDed?"Yes":"",{f:signedQty} as unknown as number,mi===subRows.length-1?{f:`SUM(J${firstRow}:J${r})`} as unknown as number:"",m.remarks||""]);
-           ipcMeasRowIdx+=1;
+         let flatIdx=0;
+         subGroups.forEach((g,gi)=>{
+           g.rows.forEach((m)=>{
+             const r=ipcMeasRowIdx;
+             const isDed=!!m.deduction;
+             const qtyFormula=m.rebar?`IF(OR(E${r}="",F${r}=""),0,E${r}*F${r}*(G${r}^2/162)/1000)`:`IF(AND(E${r}="",F${r}="",G${r}="",H${r}=""),0,IF(E${r}="",1,E${r})*IF(F${r}="",1,F${r})*IF(G${r}="",1,G${r})*IF(H${r}="",1,H${r}))`;
+             const signedQty=isDed?`-${qtyFormula}`:qtyFormula;
+             const srcTag=srcIds.length>1?` [Src ${gi+1}]`:"";
+             ipcMeasRows.push([flatIdx===0?ci+1:"",flatIdx===0?item.desc:"",flatIdx===0?item.unit:"",m.description+srcTag+(m.rebar?` (Ø${m.dia||12}mm × ${m.bars||0} bars × ${m.cutLength||0} m)`:""),m.rebar?"":((Number(m.no)||0)===0?"":m.no),m.rebar?"":((Number(m.length)||0)===0?"":m.length),m.rebar?"":((Number(m.breadth)||0)===0?"":m.breadth),m.rebar?"":((Number(m.height)||0)===0?"":m.height),isDed?"Yes":"",{f:signedQty} as unknown as number,flatIdx===subRows.length-1?{f:`SUM(J${firstRow}:J${r})`} as unknown as number:"",m.remarks||""]);
+             ipcMeasRowIdx+=1; flatIdx+=1;
+           });
          });
          ipcThisQtyCell[`${bi}:${item.rowId}`]=`K${ipcMeasRowIdx-1}`;
        } else {
-         const lumpQty=Number(bill.quantities?.[item.rowId])||0;
+         const lumpQty=ipcEffectiveQtyForItem(bill,item);
          ipcMeasRows.push([ci+1,item.desc,item.unit,mode==="lump"?"Lump Sum Qty":"No measurement rows","","","","","","",lumpQty,""]);
          ipcThisQtyCell[`${bi}:${item.rowId}`]=`K${ipcMeasRowIdx}`;
          ipcMeasRowIdx+=1;

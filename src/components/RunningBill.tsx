@@ -768,7 +768,7 @@ export default function RunningBill({
                             <span className="ipc-qty-badge ipc-qty-badge-prev">{fmt(c.previousQty)}</span>
                           </td>
                           <td className="num">
-                            {mode === "lump" ? (
+                            {mode === "lump" && srcIds.length <= 1 ? (
                               <>
                                 <input
                                   className="ipc-qty-input print:hidden"
