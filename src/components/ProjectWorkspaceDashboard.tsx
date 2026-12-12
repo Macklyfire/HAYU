@@ -1,0 +1,335 @@
+import {
+  BadgeCheck,
+  CalendarDays,
+  ClipboardList,
+  FileSignature,
+  Gauge,
+  Hash,
+  IndianRupee,
+  PenLine,
+  ReceiptText,
+  TrendingUp,
+  Users,
+} from "lucide-react";
+import {
+  type IpcBill,
+  type IpcBoqItem,
+  type ExecutionMode,
+  EXECUTION_MODE_LABELS,
+  computeCompletionItems,
+  computeCompletionTotals,
+  computeExecutiveSummary,
+} from "@/lib/estimate";
+import { formatNum, formatMoney, safeNumber, type Precision } from "@/lib/format";
+import { workflowBadgeClass, type WorkflowStatus } from "@/lib/auth";
+import type { Language } from "@/lib/translations";
+
+/**
+ * Project Workspace Dashboard — Tab 0 of the 9-tab workspace.
+ *
+ * Shows ONLY the single open project (never aggregates from other
+ * projects):
+ *  - Identity widgets: Project Code, Fiscal Year, Execution Mode, Status.
+ *  - Progress: physical/financial % when bills/measurements exist.
+ *  - Financial: allocated budget vs paid so far (+ agreement/estimate).
+ *  - Signatures status: prepared / checked / approved — signed or pending.
+ *
+ * All figures derive from the active project's own items/bills passed in
+ * by Index.tsx — no other project's data is read here.
+ */
+
+type Signature = { name: string; designation: string; date: string };
+
+type Props = {
+  projectName: string;
+  projectCode: string;
+  fiscalYear: string;
+  wardLocation: string;
+  executionMode: ExecutionMode;
+  workflowStatus: WorkflowStatus;
+  allocatedBudget: number;
+  items: IpcBoqItem[];
+  bills: IpcBill[];
+  agreementGrandTotal: number;
+  directSubtotal: number;
+  vatMode: "selective" | "full";
+  vatableShare: number;
+  precision: Precision;
+  language: Language;
+  /** Public Contribution % (जनसहभागिता) — user_committee mode only. */
+  publicContributionPct?: number;
+  signatures: { prepared: Signature; checked: Signature; approved: Signature };
+  onGoTab: (tab: string) => void;
+};
+
+export default function ProjectWorkspaceDashboard({
+  projectName,
+  projectCode,
+  fiscalYear,
+  wardLocation,
+  executionMode,
+  workflowStatus,
+  allocatedBudget,
+  items,
+  bills,
+  agreementGrandTotal,
+  directSubtotal,
+  vatMode,
+  vatableShare,
+  precision,
+  language,
+  publicContributionPct,
+  signatures,
+  onGoTab,
+}: Props) {
+  const ne = language === "ne";
+  const L = (neText: string, enText: string) => (ne ? neText : enText);
+  const money = (n: number) => formatMoney(safeNumber(n), precision);
+  const fmt = (n: number) => formatNum(safeNumber(n), precision);
+
+  const safeItems = (Array.isArray(items) ? items : []).filter((it) => !!it && typeof it === "object").map((it) => ({ ...it, qty: safeNumber(it.qty), rate: safeNumber(it.rate) }));
+  const safeBills = Array.isArray(bills) ? bills : [];
+  const safeAllocated = safeNumber(allocatedBudget);
+  const safeAgreement = safeNumber(agreementGrandTotal);
+  const safeDirect = safeNumber(directSubtotal);
+  const safeVatableShare = Math.min(1, Math.max(0, safeNumber(vatableShare) || 1));
+  const isUserCommittee = executionMode === "user_committee";
+
+  const exec = computeExecutiveSummary({
+    items: safeItems,
+    bills: safeBills,
+    vatMode,
+    vatableShare: safeVatableShare,
+    executionMode,
+    publicContributionPct: isUserCommittee ? publicContributionPct : undefined,
+  });
+  const completionRows = computeCompletionItems(safeItems, safeBills);
+  const completionTotals = computeCompletionTotals(completionRows);
+
+  const paid = isUserCommittee ? exec.netMunicipalityPayable : exec.netPaid;
+  const hasBills = safeBills.length > 0;
+  const hasMeasurements = safeItems.length > 0;
+  const financialPct = Math.min(100, Math.max(0, safeNumber(exec.financialProgressPct)));
+  const physicalPct = Math.min(100, Math.max(0, safeNumber(exec.physicalProgressPct)));
+  const paidPctOfBudget = safeAllocated > 0 ? Math.min(100, (paid / safeAllocated) * 100) : 0;
+  const balance = safeAllocated - paid;
+
+  const sigRows: Array<{ key: "prepared" | "checked" | "approved"; labelNe: string; labelEn: string }> = [
+    { key: "prepared", labelNe: "तयार गर्ने", labelEn: "Prepared by" },
+    { key: "checked", labelNe: "जाँच गर्ने", labelEn: "Checked by" },
+    { key: "approved", labelNe: "स्वीकृत गर्ने", labelEn: "Approved by" },
+  ];
+
+  const identity = [
+    {
+      icon: Hash,
+      label: L("आयोजना कोड", "Project Code"),
+      value: projectCode || "—",
+    },
+    {
+      icon: CalendarDays,
+      label: L("आर्थिक वर्ष", "Fiscal Year"),
+      value: fiscalYear || "—",
+    },
+    {
+      icon: isUserCommittee ? Users : FileSignature,
+      label: L("कार्यान्वयन विधि", "Execution Mode"),
+      value: isUserCommittee ? EXECUTION_MODE_LABELS.user_committee.ne : EXECUTION_MODE_LABELS.contract.en,
+    },
+    {
+      icon: BadgeCheck,
+      label: L("अवस्था", "Status"),
+      value: workflowStatus,
+      badge: true,
+    },
+  ];
+
+  return (
+    <div className="suite-panel print-area" data-print-area="dashboard">
+      <div className="panel-heading">
+        <div>
+          <div className="section-eyebrow">{L("आयोजना कार्यक्षेत्र · ड्यासबोर्ड", "Project Workspace · Dashboard")}</div>
+          <h2>{projectName || L("शीर्षकविहीन आयोजना", "Untitled Project")}</h2>
+          <p>
+            {wardLocation ? `${wardLocation} · ` : ""}
+            {L(
+              "यो आयोजनाको मात्र विवरण — अन्य आयोजनाको तथ्याङ्क यहाँ मिसिँदैन।",
+              "This project's details only — no other project's figures are mixed in.",
+            )}
+          </p>
+        </div>
+      </div>
+
+      {/* Identity widgets: Code · FY · Mode · Status */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {identity.map((w) => (
+          <div key={w.label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="flex items-center gap-2 text-teal-700">
+              <w.icon size={16} />
+              <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{w.label}</span>
+            </div>
+            <div className="mt-2 truncate text-base font-extrabold text-slate-900" title={w.value}>
+              {w.badge ? <span className={workflowBadgeClass(workflowStatus)}>{w.value}</span> : w.value}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Progress */}
+      <div className="report-section print-section mt-5">
+        <div className="report-title">
+          <div>
+            <span className="report-letter print:hidden">
+              <Gauge size={14} />
+            </span>
+            <div>
+              <h3>{L("प्रगति", "Progress")}</h3>
+              <p className="print:hidden">
+                {hasBills || hasMeasurements
+                  ? L("बिल/नापी अनुसारको प्रगति।", "Progress based on bills/measurements.")
+                  : L("बिल वा नापी भरिएपछि प्रगति यहाँ देखिनेछ।", "Progress appears here once bills or measurements are filled.")}
+              </p>
+            </div>
+          </div>
+        </div>
+        <div className="dash-progress-grid">
+          <div className="dash-progress">
+            <div className="dash-progress-head">
+              <span>{L("वित्तीय प्रगति", "Financial Progress")}</span>
+              <b>{fmt(financialPct)}%</b>
+            </div>
+            <div className="exec-progress dash-progress-bar">
+              <i style={{ width: `${financialPct}%` }} />
+            </div>
+            <small>
+              {L("कार्यान्वयन", "Executed")} NRs. {money(completionTotals.executedTotal)} / NRs. {money(completionTotals.agreementTotal)}
+            </small>
+          </div>
+          <div className="dash-progress">
+            <div className="dash-progress-head">
+              <span>{L("भौतिक प्रगति", "Physical Progress")}</span>
+              <b>{fmt(physicalPct)}%</b>
+            </div>
+            <div className="exec-progress dash-progress-bar">
+              <i style={{ width: `${physicalPct}%` }} />
+            </div>
+            <small>{L("कार्यान्वयन परिमाण ÷ सम्झौता परिमाण", "Executed quantities ÷ agreement quantities")}</small>
+          </div>
+        </div>
+      </div>
+
+      {/* Financial: allocated vs paid */}
+      <div className="grid gap-3 md:grid-cols-3 mt-5">
+        <button
+          type="button"
+          className="rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-teal-500"
+          onClick={() => onGoTab("detail")}
+        >
+          <div className="flex items-center gap-2 text-teal-700">
+            <IndianRupee size={16} />
+            <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+              {L("विनियोजित बजेट", "Allocated Budget")}
+            </span>
+          </div>
+          <div className="mt-2 text-lg font-extrabold text-slate-900">NRs. {money(safeAllocated)}</div>
+          <div className="mt-0.5 text-[11px] text-slate-400">
+            {L("सम्झौता", "Agreement")} NRs. {money(safeAgreement)} · {L("प्रत्यक्ष लागत", "Direct")} NRs. {money(safeDirect)}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          className="rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-teal-500"
+          onClick={() => onGoTab("runningbill")}
+        >
+          <div className="flex items-center gap-2 text-teal-700">
+            <ReceiptText size={16} />
+            <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+              {isUserCommittee ? L("गाउँपालिकाले भुक्तानी गर्ने", "Municipality Payable") : L("हालसम्मको भुक्तानी", "Paid So Far")}
+            </span>
+          </div>
+          <div className="mt-2 text-lg font-extrabold text-slate-900">NRs. {money(paid)}</div>
+          <div className="mt-0.5 text-[11px] text-slate-400">
+            {safeBills.length} {L("रनिङ बिल", "running bill(s)")} · {L("कुल बिल (Gross)", "Gross billed")} NRs. {money(exec.totalBilledGross)}
+          </div>
+        </button>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="flex items-center gap-2 text-teal-700">
+            <TrendingUp size={16} />
+            <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+              {L("बाँकी बजेट", "Remaining Budget")}
+            </span>
+          </div>
+          <div className={`mt-2 text-lg font-extrabold ${balance < 0 ? "text-red-600" : "text-slate-900"}`}>
+            NRs. {money(balance)}
+          </div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
+            <div className="h-full rounded-full bg-teal-600" style={{ width: `${paidPctOfBudget}%` }} />
+          </div>
+          <div className="mt-1 text-[11px] text-slate-400">
+            {fmt(paidPctOfBudget)}% {L("बजेट खर्च भएको", "of budget paid")}
+          </div>
+        </div>
+      </div>
+
+      {/* Quick module links */}
+      <div className="mt-5 flex flex-wrap gap-2 print:hidden">
+        <button type="button" className="btn btn-outline" onClick={() => onGoTab("detail")}>
+          <ClipboardList size={15} /> {L("योजना विवरण", "Project Details")}
+        </button>
+        <button type="button" className="btn btn-outline" onClick={() => onGoTab("estimate")}>
+          <Gauge size={15} /> {L("परिमाण अनुमान", "Quantity Estimate")}
+        </button>
+        <button type="button" className="btn btn-outline" onClick={() => onGoTab("runningbill")}>
+          <ReceiptText size={15} /> {L("रनिङ बिल", "Running Bill")}
+        </button>
+        <button type="button" className="btn btn-primary" onClick={() => onGoTab("completion")}>
+          <BadgeCheck size={15} /> {L("कार्य सम्पन्न", "Work Completion")}
+        </button>
+      </div>
+
+      {/* Signatures status */}
+      <div className="report-section print-section mt-5">
+        <div className="report-title">
+          <div>
+            <span className="report-letter print:hidden">
+              <PenLine size={14} />
+            </span>
+            <div>
+              <h3>{L("हस्ताक्षर अवस्था", "Signatures Status")}</h3>
+              <p className="print:hidden">{L("कसको हस्ताक्षर भयो / बाँकी छ", "Who has signed / who is pending")}</p>
+            </div>
+          </div>
+        </div>
+        <div className="grid gap-3 md:grid-cols-3">
+          {sigRows.map(({ key, labelNe, labelEn }) => {
+            const sig = signatures?.[key] ?? { name: "", designation: "", date: "" };
+            const signed = Boolean(sig.name?.trim() || sig.date?.trim());
+            return (
+              <div key={key} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                    {ne ? labelNe : labelEn}
+                  </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                      signed ? "bg-teal-700 text-white" : "bg-amber-100 text-amber-800"
+                    }`}
+                  >
+                    {signed ? L("हस्ताक्षर भयो", "Signed") : L("बाँकी", "Pending")}
+                  </span>
+                </div>
+                <div className="mt-2 text-sm font-semibold text-slate-800">{sig.name?.trim() || "—"}</div>
+                <div className="text-xs text-slate-400">
+                  {sig.designation?.trim() || "—"}
+                  {sig.date?.trim() ? ` · ${sig.date}` : ""}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

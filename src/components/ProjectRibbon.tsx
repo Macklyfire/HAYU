@@ -49,7 +49,7 @@ export default function ProjectRibbon({
   return (
     <div className="gov-ribbon print:hidden">
       <button type="button" className="gov-ribbon-back" onClick={onBack}>
-        <ArrowLeft size={15} /> {L("सूचीमा फर्कनुहोस्", "Back to List")}
+        <ArrowLeft size={15} /> {L("गृह · समग्र ड्यासबोर्ड", "Home · Global Dashboard")}
       </button>
       <span className="gov-ribbon-name">{projectName}</span>
       {projectId && <span className="gov-ribbon-code">{projectId}</span>}
