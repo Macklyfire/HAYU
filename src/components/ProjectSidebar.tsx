@@ -288,8 +288,8 @@ export default function ProjectSidebar({
         {/* Branding — exactly 3 lines: municipality name (master_settings), system title, developer credit */}
         <div className="ec-brand ec-side-hide">
           <div className="ec-brand-line1 font-bold text-xs text-slate-900">{municipalityNameFor(municipality, language)}</div>
-          <div className="ec-brand-line2 text-[11px] font-medium text-slate-600">Project Management System (योजना व्यवस्थापन प्रणाली)</div>
-          <div className="ec-brand-line3 text-[11px] text-slate-500">{municipality?.developerCredit?.trim() || "Proudly Developed by Sudip Hayu"}</div>
+          <div className="ec-brand-line2 text-xs font-medium text-slate-600">Project Management System</div>
+          <div className="ec-brand-line3 text-xs text-slate-500">{municipality?.developerCredit?.trim() || "Proudly Developed by Sudip Hayu"}</div>
         </div>
       </aside>
     </>
