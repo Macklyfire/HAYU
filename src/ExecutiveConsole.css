@@ -166,16 +166,11 @@ html[data-ec-theme="light"] .project-sidebar{background:rgba(251,247,239,.94)!im
 .ec-select{height:40px;border-radius:12px;border:1px solid var(--ec-border);background:var(--ec-input);color:var(--ec-text);padding:0 10px;font-size:13px;max-width:260px}
 .ec-empty{border:1px dashed var(--ec-border-strong);border-radius:16px;padding:34px 20px;text-align:center;color:var(--ec-muted)}
 .onboarding-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
-.onboarding-list li{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ec-muted,#94a3b8)}
-.onboarding-list li.done{color:var(--ec-text,#e2e8f0)}
-.onboarding-list li.done svg{color:#34d399}
-.onboarding-list li.pending svg{color:#f59e0b}
+.onboarding-list li{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ec-muted)}
+.onboarding-list li.done{color:var(--ec-text)}
+.onboarding-list li.done svg{color:var(--ec-emerald)}
+.onboarding-list li.pending svg{color:var(--ec-amber)}
 .ec-footer{text-align:center;padding:22px 16px 26px;color:var(--ec-faint);font-size:12px}
-.onboarding-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
-.onboarding-list li{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ec-muted,#94a3b8)}
-.onboarding-list li.done{color:var(--ec-text,#e2e8f0)}
-.onboarding-list li.done svg{color:#34d399}
-.onboarding-list li.pending svg{color:#f59e0b}
 .ec-footer b{color:var(--ec-muted);font-weight:600}
 
 /* ---------- Workspace tabs ---------- */
@@ -368,7 +363,7 @@ html[data-ec-theme="light"] .modal-backdrop{background:rgba(60,48,24,.35)!import
 .auth-tabs{background:var(--ec-panel)!important;border-color:var(--ec-border)!important}
 .auth-tab{color:var(--ec-muted)!important}
 .auth-tab.active{background:rgba(16,185,129,.2)!important;color:var(--ec-text)!important}
-.login-hero{background:linear-gradient(135deg,#064E3B,#0A1226)!important}
+.login-hero{background:linear-gradient(135deg,var(--ec-emerald),var(--ec-bg-2))!important;color:var(--ec-text)!important}
 .login-input-wrap input{background:var(--ec-input)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
 .login-field>span{color:var(--ec-muted)!important}
 .login-role-hint{background:rgba(34,211,238,.08)!important;border-color:rgba(34,211,238,.3)!important;color:var(--ec-body)!important}
@@ -417,6 +412,155 @@ html[data-ec-theme="light"] .modal-backdrop{background:rgba(60,48,24,.35)!import
 .cloud-sync-now{background:var(--ec-panel)!important;border-color:var(--ec-border)!important;color:var(--ec-cyan)!important}
 .spin-once{animation:ecSpin .8s linear infinite}
 @keyframes ecSpin{to{transform:rotate(360deg)}}
+/* ---------- Legacy component classes (theme-aware overrides) ----------
+   Portfolio / Suite / Estimate / GovWorkflow / Workspace CSS files use
+   hardcoded light colors. These rules re-skin every class that is still
+   rendered, using the --ec-* variables so both themes stay consistent.
+   Print rules in those files are untouched (paper-white stays). */
+.pf-budget-bar{background:var(--ec-panel)!important;border-color:var(--ec-border)!important;color:var(--ec-body)}
+.pf-budget-over{border-left-color:var(--ec-rose)!important;background:rgba(251,113,133,.10)!important}
+.pf-over-warning{background:var(--ec-rose)!important;color:#fff!important}
+.pf-ok-badge{background:rgba(16,185,129,.14)!important;color:var(--ec-emerald)!important;border-color:rgba(16,185,129,.4)!important}
+.pf-budget-grid>div{background:var(--ec-panel-2)!important;border-color:var(--ec-border)!important}
+.pf-budget-grid span{color:var(--ec-muted)!important}
+.pf-budget-grid b{color:var(--ec-text)!important}
+.pf-budget-grid small{color:var(--ec-muted)!important}
+.pf-budget-grid .pf-neg{color:var(--ec-rose)!important}
+.pf-budget-grid .pf-pos{color:var(--ec-emerald)!important}
+.pf-budget-edit input{background:var(--ec-input)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
+.pf-budget-edit input:focus{outline-color:var(--ec-cyan)!important}
+.pf-budget-track{background:rgba(148,163,184,.18)!important}
+.pf-budget-track i{background:var(--ec-emerald)!important}
+.pf-budget-over .pf-budget-track i{background:var(--ec-rose)!important}
+.pf-budget-compact-title{color:var(--ec-text)!important}
+.pf-budget-compact-label{color:var(--ec-muted)!important}
+.pf-budget-compact-item b{color:var(--ec-text)!important}
+.pf-budget-compact-item .pf-neg{color:var(--ec-rose)!important}
+.pf-budget-compact-item .pf-pos{color:var(--ec-emerald)!important}
+.pf-budget-compact-track{background:rgba(148,163,184,.18)!important}
+.pf-budget-compact-track i{background:var(--ec-emerald)!important}
+.pf-budget-compact.pf-budget-over .pf-budget-compact-track i{background:var(--ec-rose)!important}
+.restore-option-merge{border-color:rgba(16,185,129,.45)!important;background:rgba(16,185,129,.10)!important}
+.restore-option-merge:hover{border-color:var(--ec-emerald)!important;background:rgba(16,185,129,.16)!important}
+.restore-option-merge b{color:var(--ec-emerald)!important}
+.restore-option-replace{border-color:rgba(251,113,133,.45)!important;background:rgba(251,113,133,.10)!important}
+.restore-option-replace:hover{border-color:var(--ec-rose)!important;background:rgba(251,113,133,.16)!important}
+.restore-option-replace b{color:var(--ec-rose)!important}
+.gov-btn-primary{background:var(--ec-emerald)!important;border-color:var(--ec-emerald)!important;color:#04120C!important}
+html[data-ec-theme="light"] .gov-btn-primary{color:#FFFFFF!important}
+.gov-btn-primary:hover{filter:brightness(1.08)}
+.ipc-chip{background:var(--ec-panel)!important;border-color:var(--ec-border)!important}
+.ipc-chip>button:first-child{color:var(--ec-text)!important}
+.ipc-chip>button:first-child small{color:var(--ec-muted)!important}
+.ipc-chip.active{border-color:var(--ec-emerald)!important;background:rgba(16,185,129,.14)!important;box-shadow:0 0 0 2px rgba(16,185,129,.18)!important}
+.ipc-chip-delete{color:var(--ec-rose)!important}
+.ipc-chip-add{color:var(--ec-emerald)!important}
+.ipc-chip-add:hover{background:rgba(16,185,129,.12)!important}
+.ipc-header-card{background:var(--ec-panel-2)!important;border-color:var(--ec-border)!important;color:var(--ec-body)}
+.ipc-qty-input{background:var(--ec-input)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
+.ipc-qty-input:focus{outline-color:var(--ec-cyan)!important;border-color:var(--ec-cyan)!important}
+.ipc-over-row td{background:rgba(251,113,133,.10)!important}
+.ipc-over-badge{background:var(--ec-rose)!important;color:#fff!important}
+.ipc-sub-row td{background:var(--ec-panel-2)!important}
+.ipc-item-row:hover td{background:var(--ec-panel-2)!important}
+.ipc-pull-count{background:var(--ec-emerald)!important;color:#04120C!important}
+html[data-ec-theme="light"] .ipc-pull-count{color:#FFFFFF!important}
+.ipc-crosslink{background:var(--ec-panel-2)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
+.ipc-sub-table input{background:var(--ec-input)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
+.ipc-sub-table input:focus{outline-color:var(--ec-cyan)!important;border-color:var(--ec-cyan)!important}
+.ipc-subtab{background:var(--ec-panel)!important;border-color:var(--ec-border)!important;color:var(--ec-body)!important}
+.ipc-subtab:hover{border-color:var(--ec-cyan)!important}
+.ipc-subtab.active{background:var(--ec-emerald)!important;border-color:var(--ec-emerald)!important;color:#04120C!important}
+html[data-ec-theme="light"] .ipc-subtab.active{color:#FFFFFF!important}
+.ipc-qty-badge{background:var(--ec-panel-2)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
+.ipc-qty-badge-prev{background:rgba(245,158,11,.12)!important;border-color:rgba(245,158,11,.4)!important}
+.ipc-sync-badge{color:var(--ec-emerald)!important;background:rgba(16,185,129,.14)!important;border-color:rgba(16,185,129,.4)!important}
+.ipc-mode-toggle{background:var(--ec-panel)!important;border-color:var(--ec-border)!important}
+.ipc-mode-btn{color:var(--ec-muted)!important}
+.ipc-mode-btn.active{background:var(--ec-emerald)!important;color:#04120C!important}
+html[data-ec-theme="light"] .ipc-mode-btn.active{color:#FFFFFF!important}
+.ipc-lump-wrap input{background:var(--ec-input)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
+.ipc-lump-wrap input:focus{outline-color:var(--ec-cyan)!important;border-color:var(--ec-cyan)!important}
+.final-bill-fields .field input{background:var(--ec-input)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
+.final-bill-fields .field input:focus{outline-color:var(--ec-cyan)!important;border-color:var(--ec-cyan)!important}
+.thekka-card{background:var(--ec-panel)!important;border-color:var(--ec-border)!important;color:var(--ec-body)}
+.thekka-line{border-bottom-color:var(--ec-border)!important}
+.thekka-line span{color:var(--ec-body)!important}
+.thekka-net{background:var(--ec-emerald)!important;color:#04120C!important}
+html[data-ec-theme="light"] .thekka-net{color:#FFFFFF!important}
+.thekka-words{background:var(--ec-panel-2)!important;border-top-color:var(--ec-border)!important}
+.thekka-words span{color:var(--ec-muted)!important}
+.thekka-note{background:var(--ec-panel-2)!important;color:var(--ec-muted)!important}
+.var-excess-row td{background:rgba(245,158,11,.10)!important}
+.var-saving-row td{background:rgba(16,185,129,.10)!important}
+.var-excess-text{color:var(--ec-amber)!important}
+.var-saving-text{color:var(--ec-emerald)!important}
+.var-excess{background:rgba(245,158,11,.16)!important;color:var(--ec-amber)!important}
+.var-saving{background:rgba(16,185,129,.14)!important;color:var(--ec-emerald)!important}
+.exec-card{background:var(--ec-panel)!important;border-color:var(--ec-border)!important;color:var(--ec-body)}
+.exec-card span{color:var(--ec-muted)!important}
+.exec-card b{color:var(--ec-text)!important}
+.exec-card small{color:var(--ec-muted)!important}
+.exec-card.highlight{background:var(--ec-emerald)!important;border-color:var(--ec-emerald)!important}
+.exec-card.highlight span,.exec-card.highlight small{color:rgba(255,255,255,.85)!important}
+.exec-card.highlight b{color:#fff!important}
+.gov-rate-item-focus{outline-color:var(--ec-cyan)!important}
+.linked-badge{color:var(--ec-emerald)!important;background:rgba(16,185,129,.14)!important;border-color:rgba(16,185,129,.4)!important}
+.measure-input{background:var(--ec-input)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
+.measure-input:focus{border-color:var(--ec-cyan)!important;box-shadow:0 0 0 3px rgba(34,211,238,.18)!important}
+.measure-input:disabled{background:rgba(148,163,184,.10)!important;color:var(--ec-faint)!important}
+.measure-input::placeholder{color:var(--ec-faint)!important}
+.aoc-summary{background:var(--ec-panel-2)!important;border-color:var(--ec-border)!important;color:var(--ec-body)}
+.aoc-line{color:var(--ec-body)!important}
+.aoc-line b{color:var(--ec-text)!important}
+.aoc-total-line{color:var(--ec-text)!important;border-bottom-color:var(--ec-border)!important}
+.aoc-inline-input{background:var(--ec-input)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
+.aoc-inline-input:focus{border-color:var(--ec-cyan)!important;box-shadow:0 0 0 3px rgba(34,211,238,.18)!important}
+.aoc-ps-note{background:var(--ec-input)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
+.aoc-ps-note:focus{border-color:var(--ec-cyan)!important;box-shadow:0 0 0 3px rgba(34,211,238,.18)!important}
+.aoc-grand{background:var(--ec-emerald)!important;color:#04120C!important}
+html[data-ec-theme="light"] .aoc-grand{color:#FFFFFF!important}
+.aoc-words>div{color:var(--ec-muted)!important}
+.aoc-words span{color:var(--ec-faint)!important}
+.aoc-words b{color:var(--ec-text)!important}
+.xl-cell:focus{box-shadow:inset 0 0 0 2px var(--ec-cyan)!important;background:rgba(34,211,238,.10)!important}
+.gov-step-tab{background:var(--ec-panel)!important;border-color:var(--ec-border)!important;color:var(--ec-body)!important}
+.gov-step-tab:hover{background:var(--ec-panel-2)!important;border-color:var(--ec-cyan)!important}
+.gov-step-tab:focus-visible{outline-color:var(--ec-cyan)!important}
+.gov-step-tab.active{background:rgba(16,185,129,.16)!important;border-color:rgba(16,185,129,.55)!important;color:var(--ec-text)!important}
+.gov-step-tab:not(.active) .gov-step-num{background:rgba(148,163,184,.18)!important;color:var(--ec-body)!important}
+.gov-step-tab.active .gov-step-num{background:var(--ec-emerald)!important;color:#04120C!important}
+html[data-ec-theme="light"] .gov-step-tab.active .gov-step-num{color:#FFFFFF!important}
+.gov-field-hint{color:var(--ec-muted)!important}
+.gov-photo-label{color:var(--ec-text)!important}
+.gov-photo-empty{background:var(--ec-panel-2)!important;border-color:var(--ec-border)!important;color:var(--ec-muted)!important}
+.gov-photo-empty:hover{border-color:var(--ec-cyan)!important;color:var(--ec-cyan)!important}
+.gov-photo-uploading{color:var(--ec-cyan)!important}
+.gov-photo-uploading small{color:var(--ec-muted)!important}
+.gov-photo-remove{color:var(--ec-rose)!important}
+.gov-photo-figure figcaption{color:var(--ec-muted)!important}
+.gov-subtab{background:var(--ec-panel)!important;border-color:var(--ec-border)!important;color:var(--ec-body)!important}
+.gov-subtab:hover{border-color:var(--ec-cyan)!important}
+.gov-subtab.active{background:var(--ec-emerald)!important;border-color:var(--ec-emerald)!important;color:#04120C!important}
+html[data-ec-theme="light"] .gov-subtab.active{color:#FFFFFF!important}
+.gov-rate-summary-title h3{color:var(--ec-text)!important}
+.gov-rate-summary-title p{color:var(--ec-muted)!important}
+.gov-rate-summary-note{color:var(--ec-muted)!important}
+.gov-rate-nrm{color:var(--ec-emerald)!important;background:rgba(16,185,129,.14)!important;border-color:rgba(16,185,129,.4)!important}
+.gov-rate-dor{color:var(--ec-amber)!important;background:rgba(245,158,11,.14)!important;border-color:rgba(245,158,11,.4)!important}
+.gov-rate-official .gov-rate-group-head td{background:var(--ec-panel-2)!important;color:var(--ec-cyan)!important}
+.gov-rate-official .gov-rate-subtotal td{background:var(--ec-panel-2)!important;color:var(--ec-text)!important}
+.gov-rate-official .gov-rate-final td{background:var(--ec-emerald)!important;color:#04120C!important}
+html[data-ec-theme="light"] .gov-rate-official .gov-rate-final td{color:#FFFFFF!important}
+.gov-rate-official .gov-rate-final td.num{color:#04120C!important}
+html[data-ec-theme="light"] .gov-rate-official .gov-rate-final td.num{color:#FFFFFF!important}
+.gov-rate-workname{color:var(--ec-faint)!important}
+.step-tab.active em{background:rgba(16,185,129,.25)!important;color:var(--ec-text)!important}
+.summary-of-cost .soc-public td{background:rgba(245,158,11,.12)!important}
+.summary-of-cost .soc-pct{color:var(--ec-emerald)!important}
+.summary-of-cost .soc-total td{background:rgba(16,185,129,.14)!important;color:var(--ec-text)!important}
+.summary-of-cost .soc-inline-input{background:var(--ec-input)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
+.summary-of-cost .soc-inline-input:focus{outline-color:var(--ec-cyan)!important;border-color:var(--ec-cyan)!important}
 .gov-portal{background:transparent!important}
 .gov-brand-mark{background:rgba(16,185,129,.16)!important;border-color:rgba(16,185,129,.4)!important;color:var(--ec-emerald)!important}
 .gov-brand-name{color:var(--ec-text)!important}
