@@ -14,6 +14,7 @@ import "../DashboardLayout.css";
 import "../ExecutiveConsole.css";
 import { translateText, type Language, t, languageForExecutionMode, workspaceTabLabels, modeLabel } from "@/lib/translations";
 import { formatNum, formatMoney, safeNumber, DEFAULT_PRECISION, type Precision } from "@/lib/format";
+import { setBodyOverflow, useBodyScrollLock } from "@/lib/bodyScrollLock";
 import NormsManager from "@/components/NormsManager";
 import { IMPORT_NORMS_EVENT, type ImportedNormRow } from "@/components/NormsImporter";
 import WorkflowBar from "@/components/WorkflowBar";
@@ -1194,6 +1195,12 @@ const App = () => {
   const handleSelectorChangeNorm=(rowId:string,normId:string)=>{const sheet=data.rows.building.some(r=>r.id===rowId)?1:2;patchRow(sheet,rowId,{normId});showNotice(language==="ne"?"नर्म्स परिवर्तन भयो":"Norm changed");};
   const handleSelectorApplyEquipment=(rowId:string,norm:DorEquipmentNorm,totalHourlyRate:number)=>{const key=`dor_${norm.sn}_hr`;const label=language==="ne"?norm.equipmentNp:norm.equipment;update(s=>{const exists=s.customRates.some(r=>r.key===key);const customRates=exists?s.customRates.map(r=>r.key===key?{...r,rate:totalHourlyRate}:r):[...s.customRates,{key,category:"equipment" as const,name_ne:norm.equipmentNp,name_en:norm.equipment,unit:"Hour",rate:totalHourlyRate,isDefault:false,isVatable:true}];const rates={...s.rates,[key]:totalHourlyRate};const removedRateKeys=s.removedRateKeys.filter(k=>k!==key);const targetNormId=([...s.rows.building,...s.rows.road].find(r=>r.id===rowId)?.normId||"");const patchNorm=(n:Norm)=>{if(!targetNormId||n.id!==targetNormId)return n;return {...n,resources:{...n.resources,[key]:(n.resources[key]||0)+1}};};return {...s,rates,customRates,removedRateKeys,norms:s.norms.map(patchNorm),custom:s.custom.map(patchNorm)};});showNotice(language==="ne"?`${label} दर विश्लेषणमा थपियो`:`${label} added to Rate Analysis`);};
   const backupInputRef=useRef<HTMLInputElement>(null);
+  /* --- Freeze-overlay body scroll lock: while any modal is open the body
+     is locked (overflow hidden + position fixed, scroll offset saved);
+     the hook cleanup releases it on close/unmount so scroll can never
+     stay frozen after the overlay is gone. --- */
+  const anyModalOpen=loginOpen||usersOpen||settingsOpen||newProjectOpen||uploadOpen||!!paste||customOpen||addRateOpen||!!restorePending||!!adminResetTarget||dorOpen||selectorOpen;
+  useBodyScrollLock(anyModalOpen);
   /* --- Keyboard shortcuts: Ctrl+P print active report · Ctrl+S export Excel · Esc closes modals --- */
   useEffect(()=>{
     const onKey=(e:KeyboardEvent)=>{
@@ -1201,6 +1208,11 @@ const App = () => {
       if(mod&&(e.key==="p"||e.key==="P")){e.preventDefault();printActiveReport();return;}
       if(mod&&(e.key==="s"||e.key==="S")){e.preventDefault();exportExcel();return;}
       if(e.key==="Escape"){
+        /* Reset body overflow immediately on Escape (the hook cleanup
+           also runs when the state flips, but this guarantees no frame
+           renders with a stale lock). Reference-counted, so nested
+           overlays stay locked until the last one closes. */
+        setBodyOverflow(false);
         if(loginOpen){closeLoginModal();return;}
         if(usersOpen){setUsersOpen(false);return;}
         if(settingsOpen){setSettingsOpen(false);return;}

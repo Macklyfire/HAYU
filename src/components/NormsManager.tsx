@@ -5,6 +5,7 @@ import { formatNum, DEFAULT_PRECISION, type Precision } from "@/lib/format";
 import type { ExecutionMode } from "@/lib/estimate";
 import { supabase } from "@/lib/supabase";
 import { resolveResourceRate } from "@/lib/projects";
+import { useBodyScrollLock } from "@/lib/bodyScrollLock";
 import { OFFICIAL_CODE_BY_REF } from "@/data/norms";
 import {
   generateNormsLookup,
@@ -90,6 +91,9 @@ export default function NormsManager({ norms, rates, resourceLabel, resourceCate
   const [expanded, setExpanded] = useState(true);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [draftSnapshot, setDraftSnapshot] = useState<string | null>(null);
+  /* Freeze-overlay body lock: locked while a detail/edit drawer is open,
+     released on close/unmount via the hook cleanup. */
+  useBodyScrollLock(!!detailNorm || !!editing);
 
   const safeRates = rates && typeof rates === "object" ? rates : {};
   const resources = useMemo(() => Object.keys(safeRates), [safeRates]);

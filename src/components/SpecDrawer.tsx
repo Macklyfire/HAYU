@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { BookOpen, X, Printer, Ruler, ShieldCheck, FileText } from "lucide-react";
 import { specForNorm, type WorkSpec } from "@/lib/specs";
+import { setBodyOverflow, useBodyScrollLock } from "@/lib/bodyScrollLock";
 
 export type SpecItemRef = {
   desc: string;
@@ -62,10 +63,16 @@ const printDrawerOnly = () => {
  * and quality-control / material standards. Pure per execution mode.
  */
 export default function SpecDrawer({ item, isUC, onClose }: DrawerProps) {
+  /* Freeze-overlay body lock: locked while the drawer is open, released
+     on close/Escape/unmount via the hook cleanup. */
+  useBodyScrollLock(!!item);
   useEffect(() => {
     if (!item) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        setBodyOverflow(false); // reset immediately on Escape
+        onClose();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
