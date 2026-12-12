@@ -149,9 +149,6 @@ export type TechSpecItemLike = {
 /* Small helpers                                                       */
 /* ------------------------------------------------------------------ */
 
-const norm = (s: unknown): string =>
-  String(s ?? "").trim().replace(/\s+/g, " ").toLowerCase();
-
 const hasRes = (list: SmartSpecInput["materials"], re: RegExp): boolean =>
   (Array.isArray(list) ? list : []).some((r) => re.test(`${r?.key ?? ""} ${r?.label ?? ""}`));
 
@@ -331,6 +328,7 @@ const buildGeneralClauses = (
 /* ------------------------------------------------------------------ */
 
 const SCOPE_EN: Partial<Record<SpecCategoryId, string>> = {
+  general: "Executing the specified work complete in all respects as per approved drawing and specification, including all incidental works necessary for its completion.",
   concrete: "Supplying and laying cement concrete of the specified grade and mix, including mixing, placing, compaction, finishing and curing, complete in all respects as per approved drawing.",
   earthwork: "Excavation / filling in the specified class of soil or rock to the required line, level and slope, including dressing, trimming and disposal as specified.",
   masonry: "Laying masonry in the specified mortar to the required line, level and plumb, including curing and protection, complete in all respects.",
@@ -347,6 +345,7 @@ const SCOPE_EN: Partial<Record<SpecCategoryId, string>> = {
 };
 
 const SCOPE_NE: Partial<Record<SpecCategoryId, string>> = {
+  general: "स्वीकृत ड्रइङ र स्पेसिफिकेसन अनुसार निर्दिष्ट कार्य पूर्ण रूपमा सम्पन्न गर्ने, यसको सम्पन्नताको लागि आवश्यक सबै आनुषंगिक कार्यहरू सहित।",
   concrete: "निर्दिष्ट ग्रेड र मिक्सको सिमेन्ट कंक्रिट आपूर्ति गरी राख्ने, मिसाउने, राख्ने, कम्प्याक्सन, फिनिसिङ र क्युरिङसहित स्वीकृत ड्रइङ अनुसार पूर्ण रूपमा सम्पन्न गर्ने।",
   earthwork: "निर्दिष्ट वर्गको माटो वा चट्टानमा आवश्यक लाइन, तह र ढलानसम्म खन्ने/भर्ने, ड्रेसिङ, मिलाउने र फाल्ने कामसहित।",
   masonry: "निर्दिष्ट मोर्टारमा आवश्यक लाइन, तह र ठाडोपनमा गाह्रो लगाउने, क्युरिङ र संरक्षणसहित पूर्ण रूपमा सम्पन्न गर्ने।",
@@ -397,8 +396,7 @@ const buildItemBlock = (
   const authority = smartSpecCategoryOf(input ?? { normCode, baseDescription: base, unit, desc, sheet: input?.sheet });
   const category = specCategoryFor(`${normCode} ${base}`);
   const spec = WORK_SPECS[category];
-  const clauseEn = smartSpecClauseOf(category, authority as never);
-  const hay = norm(`${normCode} ${base} ${desc}`);
+  const clauseEn = smartSpecClauseOf(category, authority);
   const inp: SmartSpecInput = input ?? { normCode, baseDescription: base, unit, desc };
 
   /* --- 1. Specification Reference & Norm Code --- */
@@ -407,10 +405,8 @@ const buildItemBlock = (
     : `${normCode ? `Norms: ${normCode} | ` : ""}Spec: ${clauseEn} | Ref: ${spec.refCode}`;
 
   /* --- 2. Scope of Work --- */
-  const scopeSentence = (isUC ? SCOPE_NE[category] : SCOPE_EN[category]) ?? (isUC ? SCOPE_NE.general : SCOPE_EN.general);
-  const scope = isUC
-    ? `${base} — ${scopeSentence ?? ""}`.trim()
-    : `${base} — ${scopeSentence ?? ""}`.trim();
+  const scopeSentence = (isUC ? SCOPE_NE[category] : SCOPE_EN[category]) ?? (isUC ? SCOPE_NE.general : SCOPE_EN.general) ?? "";
+  const scope = `${base} — ${scopeSentence}`.trim();
 
   /* --- 3. Materials & Quality Standards (from Rate Analysis) --- */
   const mats = (Array.isArray(inp.materials) ? inp.materials : []).filter((m) => m && (m.label || m.key));
@@ -473,7 +469,6 @@ const buildItemBlock = (
       if (anyRes(inp, /rebar|reinforcement/i) && category === "concrete") parts.push("ड्रइङमा देखाइएको रिबार कंक्रिट गर्नुअघि बार बेन्डिङ तालिका अनुसार फिक्स गरी इन्जिनियरबाट जाँच गराइनेछ।");
       parts.push("काम स्वीकृत ड्रइङ अनुसार र इन्जिनियरको सन्तुष्टि हुने गरी गरिनेछ; दोषपूर्ण काम अतिरिक्त लागतबिना हटाएर पुनः गराउन इन्जिनियरले आदेश दिन सक्नुहुन्छ।");
     }
-    void hay;
     return parts.join(" ");
   })();
 

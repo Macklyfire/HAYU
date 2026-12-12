@@ -704,6 +704,52 @@ export const buildWardOptions = (totalWards: number): string[] => {
 };
 
 /**
+ * Extract the integer ward number from any stored `ward_location` value,
+ * whether it uses English digits (`1`–`7`) or Nepali Devanagari digits
+ * (`१`–`७`):
+ *  - Devanagari digits (`०१२३४५६७८९`) are converted to ASCII first.
+ *  - The ward number is then matched by, in order: `वडा नं. <n>`,
+ *    `Ward No. <n>` (also bare `Ward <n>`), bare `वडा <n>`, or a standalone
+ *    number (`"3"`, `"३"`).
+ *  - Returns `null` when no ward number is found, or when the matched
+ *    number falls outside `1..totalWards` (`master_settings.totalWards`;
+ *    defaults to the 1–35 configuration range when omitted).
+ *
+ * This is the single shared normalization used for BOTH counting
+ * ("Projects by Ward") and filtering (Recent Projects table / ward
+ * dropdown), so a project stored as `वडा नं. १ (Ward No. 1)` is counted
+ * under Ward 1 and shown when Ward 1 is selected — regardless of which
+ * digit script the legacy string used.
+ */
+export const extractWardNumber = (
+  wardLocation: string | null | undefined,
+  totalWards?: number,
+): number | null => {
+  if (wardLocation == null) return null;
+  const raw = String(wardLocation).trim();
+  if (!raw) return null;
+  const total = totalWards === undefined ? MAX_TOTAL_WARDS : normalizeTotalWards(totalWards);
+  // 1) Normalize Nepali Devanagari digits to ASCII so both scripts match.
+  const ascii = raw.replace(/[०-९]/g, (d) => String("०१२३४५६७८९".indexOf(d)));
+  // 2) Labeled ward patterns first, then a standalone number. `(?!\d)`
+  //    prevents matching the first digits of a longer number (e.g. a year).
+  const patterns = [
+    /वडा\s*नं\.?\s*(\d{1,2})(?!\d)/i,
+    /ward\s*(?:no\.?)?\s*(\d{1,2})(?!\d)/i,
+    /वडा\s*(\d{1,2})(?!\d)/i,
+    /^\s*(\d{1,2})\s*$/,
+  ];
+  for (const re of patterns) {
+    const m = ascii.match(re);
+    if (m) {
+      const n = Number(m[1]);
+      return Number.isInteger(n) && n >= 1 && n <= total ? n : null;
+    }
+  }
+  return null;
+};
+
+/**
  * Normalize any stored `ward_location` value to a canonical ward bucket:
  *  - an exact official ward (`वडा नं. ३ (Ward No. 3)`, 1..totalWards) → itself
  *  - a bare ward number (`"3"`, `"३"`, `"Ward No. 3"`, `"वडा नं. ३"`) → its
@@ -714,24 +760,15 @@ export const buildWardOptions = (totalWards: number): string[] => {
  *
  * Display/aggregation only — the stored value is never rewritten here, so
  * a legacy project stays "Unassigned" until the user picks a valid ward
- * in Project Details (Tab 1).
+ * in Project Details (Tab 1). Delegates to `extractWardNumber` so counting
+ * and filtering always agree.
  */
 export const normalizeWardLocation = (value: unknown, totalWards: number): string => {
   const total = normalizeTotalWards(totalWards);
   const raw = typeof value === "string" ? value.trim() : value == null ? "" : String(value).trim();
   if (!raw) return UNASSIGNED_WARD_VALUE;
-  const official = buildWardOptions(total);
-  if (official.includes(raw)) return raw;
-  // Bare / partial ward numbers ("3", "३", "Ward No. 3", "वडा नं. ३") map to
-  // their official label; free-text addresses never match this pattern.
-  const digits = raw
-    .replace(/[०-९]/g, (d) => String("०१२३४५६७८९".indexOf(d)))
-    .match(/^(?:वडा\s*नं\.?|ward\s*(?:no\.?)?)?\s*(\d{1,2})\s*(?:\(ward\s*no\.?\s*\d{1,2}\)|\(वडा\s*नं\.?\s*[०-९\d]+\))?$/i);
-  if (digits) {
-    const n = Number(digits[1]);
-    if (Number.isInteger(n) && n >= 1 && n <= total) return wardOptionValue(n);
-  }
-  return UNASSIGNED_WARD_VALUE;
+  const n = extractWardNumber(raw, total);
+  return n === null ? UNASSIGNED_WARD_VALUE : wardOptionValue(n);
 };
 
 /** True when `value` is exactly one of the official wards 1..totalWards. */

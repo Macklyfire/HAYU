@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, Plus, Printer, RefreshCw, Trash2, X } from "lucide-react";
 import type { ExecutionMode } from "@/lib/estimate";
 import type { LetterheadSettings } from "@/lib/letterhead";
@@ -88,6 +88,26 @@ const FIELD_LABELS_NE: Record<TechSpecField, string> = {
 };
 
 const FIELDS: TechSpecField[] = ["reference", "scope", "materials", "methodology", "measurement"];
+
+/** Auto-grow a textarea to fit its content (screen editing only). */
+const autoGrow = (el: HTMLTextAreaElement | null) => {
+  if (!el) return;
+  el.style.height = "auto";
+  el.style.height = `${el.scrollHeight}px`;
+};
+
+/** Batched auto-grow for many textareas: reset all heights first, then
+ *  measure + set — one reflow instead of one per element. */
+const autoGrowAll = (els: NodeListOf<HTMLTextAreaElement>) => {
+  const list = Array.from(els);
+  list.forEach((el) => {
+    el.style.height = "auto";
+  });
+  const heights = list.map((el) => el.scrollHeight);
+  list.forEach((el, i) => {
+    el.style.height = `${heights[i]}px`;
+  });
+};
 
 /**
  * Technical Specification (Bid Document Section VI) — auto-generated from
@@ -182,6 +202,15 @@ export default function TechnicalSpecification({
   const itemOverrides = overrides.itemOverrides ?? {};
   const customClauses = overrides.customClauses ?? [];
 
+  /* Auto-grow every editor textarea to fit its content after each render
+     (covers typing, Reset, and project switches — not just ref mounts). */
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    panelRef.current
+      ?.querySelectorAll<HTMLTextAreaElement>("textarea.techspec-edit")
+      .forEach((el) => autoGrow(el));
+  }, [localOverrides, doc]);
+
   const persistNow = (next: TechnicalSpecifications | null) => {
     if (onChangeTechnicalSpecifications) {
       onChangeTechnicalSpecifications(next);
@@ -274,7 +303,7 @@ export default function TechnicalSpecification({
   };
 
   return (
-    <div className="suite-panel print-area techspec-panel" data-print-area="techspec">
+    <div ref={panelRef} className="suite-panel print-area techspec-panel" data-print-area="techspec">
       <OfficialLetterhead letterhead={letterhead} />
 
       {/* Screen toolbar (never printed) */}
@@ -343,9 +372,15 @@ export default function TechnicalSpecification({
       <h3 className="techspec-part-title">{part1Title}</h3>
       {doc.general.map((clause) => {
         const value = generalOverrides[clause.id] ?? clause.body;
+        const modified = generalOverrides[clause.id] !== undefined;
         return (
           <section key={clause.id} className="techspec-clause">
-            <h4>{clause.title}</h4>
+            <h4>
+              {clause.title}
+              {modified && (
+                <span className="techspec-modified-dot print:hidden" title={isUC ? "सम्पादन गरिएको" : "Edited"} aria-label={isUC ? "सम्पादन गरिएको" : "Edited"} />
+              )}
+            </h4>
             <textarea
               className="techspec-edit print:hidden"
               value={value}
@@ -441,10 +476,16 @@ export default function TechnicalSpecification({
             </h4>
             {FIELDS.map((field) => {
               const value = ov[field] ?? block.fields[field];
+              const modified = ov[field] !== undefined;
               const label = isUC ? FIELD_LABELS_NE[field] : FIELD_LABELS_EN[field];
               return (
                 <div key={field} className="techspec-field">
-                  <span className="techspec-field-label">{label}:</span>
+                  <span className="techspec-field-label">
+                    {label}:
+                    {modified && (
+                      <span className="techspec-modified-dot print:hidden" title={isUC ? "सम्पादन गरिएको" : "Edited"} aria-label={isUC ? "सम्पादन गरिएको" : "Edited"} />
+                    )}
+                  </span>
                   <textarea
                     className="techspec-edit print:hidden"
                     value={value}

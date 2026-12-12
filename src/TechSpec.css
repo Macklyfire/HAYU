@@ -150,6 +150,18 @@
   color: #1e293b;
   background: #fff;
   resize: vertical;
+  overflow: hidden;
+}
+
+/* Amber dot marking an engineer-edited (overridden) clause/field */
+.techspec-modified-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 6px;
+  border-radius: 999px;
+  background: #d97706;
+  vertical-align: middle;
 }
 
 .techspec-edit:focus {
@@ -368,6 +380,22 @@
     border-radius: 0 !important;
     padding: 0 0 10px !important;
     background: #fff !important;
+  }
+
+  /* General clauses are short — keep each on one page. Item blocks can be
+     long (5 fields), so allow page breaks inside them but keep the item
+     heading glued to its first field and each field block intact. */
+  .techspec-clause {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .techspec-item-title {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .techspec-field {
     break-inside: avoid;
     page-break-inside: avoid;
   }

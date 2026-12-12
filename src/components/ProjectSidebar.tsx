@@ -286,9 +286,9 @@ export default function ProjectSidebar({
           </div>
         )}
 
-        {/* Branding — developer credit comes from the Palika Profile settings */}
+        {/* Branding — municipality name from Palika Profile; single developer credit at the very bottom */}
         <div className="ec-brand ec-side-hide">
-          <div className="ec-brand-name">{municipality?.developerCredit?.trim() || municipalityNameFor(municipality, language)}</div>
+          <div className="ec-brand-name">{municipalityNameFor(municipality, language)}</div>
           <div className="ec-brand-sub">{municipalityNameFor(municipality, "en")} • Executive Console</div>
           <div className="ec-brand-credit">{municipality?.appTitleNp?.trim() || "योजना व्यवस्थापन प्रणाली"} • {municipality?.developerCredit?.trim() || "Proudly Developed by Sudip"}</div>
         </div>
