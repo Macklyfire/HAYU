@@ -289,6 +289,7 @@ export const applyBackup = (
   parsed: ParsedBackup,
   mode: RestoreMode,
   makeId: () => string = backupUid,
+  ownerId?: string | null,
 ): { portfolio: PortfolioData; summary: RestoreSummary } => {
   if (parsed.type === "full" && mode === "replace") {
     const cloned = JSON.parse(JSON.stringify(parsed.portfolio ?? {})) as PortfolioData;
@@ -308,7 +309,9 @@ export const applyBackup = (
     ) as ProjectRecord[];
     portfolio.projectsList = safeList.map((p) => {
       const workspaceState = normalizeWorkspaceMode(p.workspaceState);
-      return { ...p, workspaceState, status: deriveStatus(workspaceState), workflowStatus: workflowStatusOf(workspaceState) };
+      /* Restored projects become the restoring user's (owner-only delete);
+         without an owner id the DB trigger stamps auth.uid() on push. */
+      return { ...p, createdBy: ownerId ?? p.createdBy ?? null, workspaceState, status: deriveStatus(workspaceState), workflowStatus: workflowStatusOf(workspaceState) };
     });
     /* Always land on the Project List Dashboard after a restore. */
     portfolio.activeProjectId = null;
@@ -332,6 +335,9 @@ export const applyBackup = (
     const copy: ProjectRecord = JSON.parse(JSON.stringify(raw ?? {})) as ProjectRecord;
     if (!copy.id || seen.has(copy.id)) copy.id = makeId();
     seen.add(copy.id);
+    /* Restored projects become the restoring user's (owner-only delete);
+       without an owner id the DB trigger stamps auth.uid() on push. */
+    if (ownerId) copy.createdBy = ownerId;
     return copy;
   });
 

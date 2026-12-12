@@ -390,6 +390,10 @@ export function ProjectPortfolio({
       allocatedBudget: row.allocatedBudget || 0,
       status: deriveStatus(workspaceState),
       workspaceState,
+      /* The signed-in user creates this project — stamp ownership now so
+         the owner-only Delete button shows immediately (the DB trigger
+         also stamps created_by on insert as a backstop). */
+      createdBy: currentUserId ?? null,
     };
   };
 
