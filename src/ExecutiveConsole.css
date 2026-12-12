@@ -18,6 +18,8 @@ html[data-ec-theme="light"]{
   --ec-border:rgba(120,96,52,.16); --ec-border-strong:rgba(120,96,52,.28);
   --ec-text:#1C1917; --ec-body:#44403C; --ec-muted:#78716C; --ec-faint:#A8A29E;
   --ec-input:#FFFFFF; --ec-shadow:0 14px 34px rgba(120,96,52,.12);
+  /* Darker accent shades so coloured text stays readable on paper-white */
+  --ec-emerald:#047857; --ec-cyan:#0E7490; --ec-amber:#B45309; --ec-rose:#BE123C; --ec-violet:#6D28D9;
 }
 html{scrollbar-color:rgba(148,163,184,.45) transparent}
 body{background:var(--ec-bg-2);color:var(--ec-body);font-family:Inter,"Noto Sans Devanagari",system-ui,sans-serif}
@@ -432,6 +434,42 @@ html[data-ec-theme="light"] .modal-backdrop{background:rgba(60,48,24,.35)!import
 .print-area{background:transparent}
 .suite-panel{background:var(--ec-panel)!important;border:1px solid var(--ec-border)!important;border-radius:18px;backdrop-filter:blur(12px);padding:22px;box-shadow:var(--ec-shadow)}
 @media(max-width:760px){.suite-panel{padding:15px}}
+/* ---------- Login portal (theme-aware) ---------- */
+.ec-login-page{background:transparent}
+.ec-login-card{background:var(--ec-panel-2);border:1px solid var(--ec-border-strong);border-radius:20px;box-shadow:var(--ec-shadow);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:var(--ec-body)}
+.ec-login-head{border-bottom:1px solid var(--ec-border)}
+.ec-login-mark{border-radius:14px;background:rgba(16,185,129,.16);border:1px solid rgba(16,185,129,.4);color:var(--ec-emerald)}
+.ec-login-title{color:var(--ec-text)}
+.ec-login-sub{color:var(--ec-body)}
+.ec-login-muted{color:var(--ec-muted)}
+.ec-login-label{color:var(--ec-text)}
+.ec-login-input{border-radius:12px;border:1px solid var(--ec-border);background:var(--ec-input)}
+.ec-login-input:focus-within{border-color:var(--ec-cyan);box-shadow:0 0 0 3px rgba(34,211,238,.18)}
+.ec-login-input-text{color:var(--ec-text)}
+.ec-login-input-text::placeholder{color:var(--ec-faint)}
+.ec-login-icon{color:var(--ec-muted)}
+.ec-login-eye{color:var(--ec-muted)}
+.ec-login-eye:hover{color:var(--ec-text)}
+.ec-login-primary{border-radius:12px;background:var(--ec-emerald);color:#04120C}
+.ec-login-primary:hover{filter:brightness(1.08)}
+.ec-login-primary:focus-visible{outline:2px solid var(--ec-cyan);outline-offset:2px}
+html[data-ec-theme="light"] .ec-login-primary{color:#FFFFFF}
+.ec-login-error{border-radius:12px;border:1px solid rgba(251,113,133,.45);background:rgba(251,113,133,.12);color:var(--ec-rose)}
+.ec-login-success{border-radius:12px;border:1px solid rgba(16,185,129,.45);background:rgba(16,185,129,.12);color:var(--ec-emerald)}
+.ec-login-tabs{border-radius:12px;border:1px solid var(--ec-border);background:var(--ec-panel)}
+.ec-login-tab{border-radius:9px;color:var(--ec-muted)}
+.ec-login-tab:hover{color:var(--ec-text)}
+.ec-login-tab-active{border-radius:9px;background:rgba(16,185,129,.18);color:var(--ec-text);box-shadow:none}
+.ec-login-link{color:var(--ec-cyan)}
+.ec-login-link:hover{color:var(--ec-text)}
+.ec-login-back{border-radius:12px;border:1px solid var(--ec-border);background:var(--ec-panel);color:var(--ec-text)}
+.ec-login-back:hover{border-color:var(--ec-cyan)}
+.ec-login-foot{border-top:1px solid var(--ec-border);color:var(--ec-muted)}
+.ec-login-shield{color:var(--ec-emerald)}
+.ec-login-spin{color:var(--ec-cyan)}
+/* Captcha widget inside the portal */
+.ec-login-card .captcha-box,.ec-login-card .security-captcha{background:var(--ec-panel)!important;border-color:var(--ec-border)!important;color:var(--ec-body)!important}
+.ec-login-card .captcha-input,.ec-login-card .captcha-field input{background:var(--ec-input)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
 /* Recharts text on dark */
 .recharts-text{fill:var(--ec-muted)}
 .recharts-cartesian-axis-tick text{fill:var(--ec-muted)}

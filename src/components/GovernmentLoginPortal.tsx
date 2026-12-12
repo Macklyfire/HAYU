@@ -102,26 +102,26 @@ export type LoginPortalProps = {
 /** Centered loading screen shown while the initial session hydrates. */
 export function PortalLoadingScreen() {
   return (
-    <div className="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+    <div className="ec-login-page min-h-screen flex items-center justify-center p-4">
       <div className="flex flex-col items-center gap-4 text-center" role="status" aria-busy="true">
-        <Loader2 size={44} className="animate-spin text-[#1e3a5f]" aria-hidden />
-        <p className="text-base font-semibold text-slate-800">प्रणाली खुल्दैछ... / Loading Portal...</p>
-        <p className="text-sm text-slate-500">सत्र जाँच हुँदैछ — कृपया पर्खनुहोस् (Checking your session…)</p>
+        <Loader2 size={44} className="animate-spin ec-login-spin" aria-hidden />
+        <p className="text-base font-semibold ec-login-title">प्रणाली खुल्दैछ... / Loading Portal...</p>
+        <p className="text-sm ec-login-muted">सत्र जाँच हुँदैछ — कृपया पर्खनुहोस् (Checking your session…)</p>
       </div>
     </div>
   );
 }
 
 const inputWrap =
-  "flex items-center gap-2.5 rounded-md border border-slate-300 bg-white px-3.5 py-2.5 transition focus-within:border-[#1e3a5f] focus-within:ring-2 focus-within:ring-[#1e3a5f]/20";
+  "ec-login-input flex items-center gap-2.5 px-3.5 py-2.5 transition";
 const inputCls =
-  "w-full bg-transparent text-[15px] text-slate-900 placeholder:text-slate-400 outline-none";
-const labelCls = "block text-sm font-semibold text-slate-800";
+  "ec-login-input-text w-full bg-transparent text-[15px] outline-none";
+const labelCls = "ec-login-label block text-sm font-semibold";
 const fieldCls = "flex flex-col gap-1.5";
 const primaryBtn =
-  "inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#1e3a5f] px-5 py-3 text-[15px] font-bold text-white transition hover:bg-[#162c49] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e3a5f] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60";
+  "ec-login-primary inline-flex w-full items-center justify-center gap-2 px-5 py-3 text-[15px] font-bold transition disabled:cursor-not-allowed disabled:opacity-60";
 const errorCls =
-  "flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-800";
+  "ec-login-error flex items-start gap-2 px-3.5 py-2.5 text-sm font-medium";
 
 export default function GovernmentLoginPortal(props: LoginPortalProps) {
   const {
@@ -251,7 +251,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
   const eyeBtn = (
     <button
       type="button"
-      className="shrink-0 rounded-md p-1 text-slate-500 transition hover:text-slate-800"
+      className="ec-login-eye shrink-0 rounded-md p-1 transition"
       onClick={() => setShowPassword((v) => !v)}
       title={showPassword ? "पासवर्ड लुकाउनुहोस्" : "पासवर्ड देखाउनुहोस्"}
       aria-label={showPassword ? "Hide password" : "Show password"}
@@ -263,31 +263,31 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
   const L = (ne: string, en: string) => (language === "ne" ? ne : en);
 
   return (
-    <div className="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+    <div className="ec-login-page min-h-screen flex items-center justify-center p-4">
       <main className="app-shell w-full max-w-md">
-        <div className="relative overflow-hidden rounded-md border border-slate-300 bg-white shadow-[0_18px_44px_rgba(15,23,42,.18)]">
+        <div className="ec-login-card relative overflow-hidden">
           {/* Language toggle — top-right corner of the card */}
           <div className="absolute right-4 top-4 z-10">
             <LanguageToggle language={language} setLanguage={setLanguage} />
           </div>
 
           {/* Portal branding header */}
-          <div className="flex flex-col items-center border-b-2 border-[#1e3a5f] px-6 pb-5 pt-8 text-center sm:px-8">
+          <div className="ec-login-head flex flex-col items-center px-6 pb-5 pt-8 text-center sm:px-8">
             {emblemSrc ? (
               <img src={emblemSrc} alt="" className="mb-3 h-16 w-auto max-w-[120px] object-contain" />
             ) : (
-              <span className="mb-3 flex h-16 w-16 items-center justify-center rounded-md bg-[#1e3a5f] text-white">
+              <span className="ec-login-mark mb-3 flex h-16 w-16 items-center justify-center">
                 <Building2 size={32} aria-hidden />
               </span>
             )}
-            <h1 className="text-xl font-extrabold leading-snug text-slate-900 sm:text-[22px]">
+            <h1 className="ec-login-title text-xl font-extrabold leading-snug sm:text-[22px]">
               {L("योजना तथा लागत अनुमान व्यवस्थापन प्रणाली", "Project & Cost Estimate Management System")}
             </h1>
-            <p className="mt-1 text-sm font-semibold text-slate-600">
+            <p className="ec-login-sub mt-1 text-sm font-semibold">
               {L("Project & Cost Estimate Management Portal", "योजना तथा लागत अनुमान व्यवस्थापन प्रणाली")}
             </p>
             {(officeLine1 || officeLine2) && (
-              <p className="mt-2 text-xs leading-relaxed text-slate-500">
+              <p className="ec-login-muted mt-2 text-xs leading-relaxed">
                 {officeLine1}
                 {officeLine1 && officeLine2 ? <br /> : null}
                 {officeLine2}
@@ -307,13 +307,13 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                 className="flex flex-col gap-4"
               >
                 <div className="text-center">
-                  <h2 className="text-lg font-bold text-slate-900">{L("नयाँ पासवर्ड सेट गर्नुहोस्", "Set New Password")}</h2>
-                  <p className="mt-1 text-sm text-slate-500">{L("नयाँ पासवर्ड राख्नुहोस्।", "Enter your new password.")}</p>
+                  <h2 className="ec-login-title text-lg font-bold">{L("नयाँ पासवर्ड सेट गर्नुहोस्", "Set New Password")}</h2>
+                  <p className="ec-login-muted mt-1 text-sm">{L("नयाँ पासवर्ड राख्नुहोस्।", "Enter your new password.")}</p>
                 </div>
                 <label className={fieldCls}>
                   <span className={labelCls}>{L("नयाँ पासवर्ड", "New Password")}</span>
                   <span className={inputWrap}>
-                    <KeyRound size={17} className="shrink-0 text-slate-400" />
+                    <KeyRound size={17} className="ec-login-icon shrink-0" />
                     <input
                       autoFocus
                       type={showPassword ? "text" : "password"}
@@ -329,7 +329,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                 <label className={fieldCls}>
                   <span className={labelCls}>{L("पासवर्ड पुष्टि गर्नुहोस्", "Confirm Password")}</span>
                   <span className={inputWrap}>
-                    <KeyRound size={17} className="shrink-0 text-slate-400" />
+                    <KeyRound size={17} className="ec-login-icon shrink-0" />
                     <input
                       type={showPassword ? "text" : "password"}
                       value={confirmPassword}
@@ -355,7 +355,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
               <>
                 {/* ---- Two clean tabs ---- */}
                 <div
-                  className="mb-5 grid grid-cols-2 gap-1 rounded-md border border-slate-300 bg-slate-100 p-1"
+                  className="ec-login-tabs mb-5 grid grid-cols-2 gap-1 p-1"
                   role="tablist"
                   aria-label="Login or Sign Up"
                 >
@@ -365,8 +365,8 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                     aria-selected={authTab === "login"}
                     className={`inline-flex items-center justify-center gap-2 rounded px-3 py-2.5 text-sm font-bold transition ${
                       authTab === "login"
-                        ? "bg-white text-[#1e3a5f] shadow-sm"
-                        : "text-slate-500 hover:text-slate-800"
+                        ? "ec-login-tab-active"
+                        : "ec-login-tab"
                     }`}
                     onClick={() => switchTab("login")}
                   >
@@ -378,8 +378,8 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                     aria-selected={authTab === "signup"}
                     className={`inline-flex items-center justify-center gap-2 rounded px-3 py-2.5 text-sm font-bold transition ${
                       authTab === "signup"
-                        ? "bg-white text-[#1e3a5f] shadow-sm"
-                        : "text-slate-500 hover:text-slate-800"
+                        ? "ec-login-tab-active"
+                        : "ec-login-tab"
                     }`}
                     onClick={() => switchTab("signup")}
                   >
@@ -400,7 +400,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                     <label className={fieldCls}>
                       <span className={labelCls}>{L("पूरा नाम", "Full Name")}</span>
                       <span className={inputWrap}>
-                        <UserRound size={17} className="shrink-0 text-slate-400" />
+                        <UserRound size={17} className="ec-login-icon shrink-0" />
                         <input
                           autoFocus
                           value={signupForm.fullName}
@@ -414,7 +414,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                     <label className={fieldCls}>
                       <span className={labelCls}>{L("पद", "Designation")}</span>
                       <span className={inputWrap}>
-                        <Briefcase size={17} className="shrink-0 text-slate-400" />
+                        <Briefcase size={17} className="ec-login-icon shrink-0" />
                         <input
                           value={signupForm.designation}
                           onChange={(e) => setSignupForm({ ...signupForm, designation: e.target.value })}
@@ -427,7 +427,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                     <label className={fieldCls}>
                       <span className={labelCls}>{L("इमेल", "Email")}</span>
                       <span className={inputWrap}>
-                        <Mail size={17} className="shrink-0 text-slate-400" />
+                        <Mail size={17} className="ec-login-icon shrink-0" />
                         <input
                           value={signupForm.email}
                           onChange={(e) => setSignupForm({ ...signupForm, email: e.target.value })}
@@ -441,7 +441,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                     <label className={fieldCls}>
                       <span className={labelCls}>{L("पासवर्ड", "Password")}</span>
                       <span className={inputWrap}>
-                        <KeyRound size={17} className="shrink-0 text-slate-400" />
+                        <KeyRound size={17} className="ec-login-icon shrink-0" />
                         <input
                           type={showPassword ? "text" : "password"}
                           value={signupForm.password}
@@ -453,7 +453,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                         {eyeBtn}
                       </span>
                     </label>
-                    <p className="text-xs leading-relaxed text-slate-500">
+                    <p className="ec-login-muted text-xs leading-relaxed">
                       {L(
                         "नयाँ दर्ता स्वतः Sub-Engineer / Operator (sub_engineer) का रूपमा हुन्छ। Engineer (Admin) ले पछि भूमिका परिवर्तन गर्न सक्नुहुन्छ।",
                         "New accounts always start as Sub-Engineer / Operator — the Engineer Admin can change roles later.",
@@ -493,7 +493,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                     )}
                     {signupMsg && (
                       <div
-                        className="flex items-start gap-2.5 rounded-md border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-sm font-medium text-emerald-900"
+                        className="ec-login-success flex items-start gap-2.5 px-3.5 py-3 text-sm font-medium"
                         role="status"
                       >
                         <Mail size={17} className="mt-0.5 shrink-0" />
@@ -519,7 +519,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                     <label className={fieldCls}>
                       <span className={labelCls}>{L("इमेल", "Email")}</span>
                       <span className={inputWrap}>
-                        <UserRound size={17} className="shrink-0 text-slate-400" />
+                        <UserRound size={17} className="ec-login-icon shrink-0" />
                         <input
                           autoFocus
                           value={loginId}
@@ -537,7 +537,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                         <label className={fieldCls}>
                           <span className={labelCls}>{L("पासवर्ड", "Password")}</span>
                           <span className={inputWrap}>
-                            <KeyRound size={17} className="shrink-0 text-slate-400" />
+                            <KeyRound size={17} className="ec-login-icon shrink-0" />
                             <input
                               type={showPassword ? "text" : "password"}
                               value={loginPassword}
@@ -552,7 +552,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                         <div className="flex justify-end">
                           <button
                             type="button"
-                            className="text-sm font-semibold text-[#1e3a5f] underline-offset-2 transition hover:text-[#162c49] hover:underline"
+                            className="ec-login-link text-sm font-semibold underline-offset-2 transition hover:underline"
                             onClick={() => setResetMode("forgot")}
                           >
                             {L("पासवर्ड बिर्सनुभयो?", "Forgot Password?")}
@@ -588,7 +588,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                     )}
 
                     {resetMode === "forgot" && (
-                      <p className="text-sm leading-relaxed text-slate-500">
+                      <p className="ec-login-muted text-sm leading-relaxed">
                         {L(
                           "इमेल लेखेर Send Reset Link थिच्नुहोस् — Supabase बाट reset link आउँछ।",
                           "Enter your email and tap Send Reset Link — Supabase will email you a reset link.",
@@ -610,7 +610,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                     )}
                     {resetMsg && (
                       <p
-                        className="flex items-start gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-medium text-emerald-900"
+                        className="ec-login-success flex items-start gap-2 px-3.5 py-2.5 text-sm font-medium"
                         role="status"
                       >
                         <Mail size={16} className="mt-0.5 shrink-0" />
@@ -619,7 +619,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                     )}
                     {signupMsg && (
                       <div
-                        className="flex items-start gap-2.5 rounded-md border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-sm font-medium text-emerald-900"
+                        className="ec-login-success flex items-start gap-2.5 px-3.5 py-3 text-sm font-medium"
                         role="status"
                       >
                         <Mail size={17} className="mt-0.5 shrink-0" />
@@ -647,7 +647,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                         </button>
                         <button
                           type="button"
-                          className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-5 py-3 text-[15px] font-bold text-slate-700 transition hover:bg-slate-50"
+                          className="ec-login-back inline-flex w-full items-center justify-center gap-2 px-5 py-3 text-[15px] font-bold transition"
                           onClick={() => setResetMode("login")}
                         >
                           ← {L("लगइनमा फर्कनुहोस्", "Back to Login")}
@@ -665,8 +665,8 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
             )}
 
             {/* Security note */}
-            <p className="mt-6 flex items-center justify-center gap-1.5 border-t border-slate-200 pt-4 text-center text-xs font-medium text-slate-500">
-              <ShieldCheck size={14} className="shrink-0 text-[#1e3a5f]" />
+            <p className="ec-login-foot mt-6 flex items-center justify-center gap-1.5 pt-4 text-center text-xs font-medium">
+              <ShieldCheck size={14} className="ec-login-shield shrink-0" />
               {L("प्राविधिक तथा प्रशासनिक कर्मचारीहरूका लागि मात्र", "Authorized Technical & Administrative Staff Only")}
             </p>
           </div>
