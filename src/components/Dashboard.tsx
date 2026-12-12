@@ -39,7 +39,8 @@ import {
 import { formatNum, formatMoney, safeNumber, type Precision } from "@/lib/format";
 import { workflowBadgeClass, type WorkflowStatus } from "@/lib/auth";
 import { normalizeWardLocation } from "@/lib/projects";
-import { EstimateSignatureBlock } from "@/components/SignatureBlocks";
+import { EstimateSignatureBlock, PrintSignatureFooter } from "@/components/SignatureBlocks";
+import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 
 type Props = {
   items: IpcBoqItem[];
@@ -72,6 +73,14 @@ type Props = {
   onShareProject?: (id: string) => void;
   /** Configured total wards — used to normalize each project's ward label. */
   totalWards?: number;
+  /** Staff directory + workflow trail for the print signature block/footer. */
+  staffDirectory?: StaffDirectory;
+  workflow?: WorkflowState;
+  signatures?: {
+    prepared: { name: string; designation: string; date?: string };
+    checked: { name: string; designation: string; date?: string };
+    approved: { name: string; designation: string; date?: string };
+  };
 };
 
 const TEAL = "#176b63";
@@ -100,6 +109,9 @@ export default function Dashboard({
   onRestoreClick,
   onShareProject,
   totalWards,
+  staffDirectory,
+  workflow,
+  signatures,
 }: Props) {
   const money = (n: number) => formatMoney(safeNumber(n), precision);
   const fmt = (n: number) => formatNum(safeNumber(n), precision);
@@ -558,23 +570,24 @@ export default function Dashboard({
         </div>
       </div>
       {/* Shared mode-pure signature block (names + designations once).
-          Directory/workflow/signatures come from the body stamp Index.tsx
-          maintains for the print hosts; falls back to role defaults. */}
+          Directory/workflow/signatures come from props, falling back to the
+          body stamp Index.tsx maintains for the print hosts. */}
       {(() => {
-        let stamp: { directory?: never; workflow?: never; signatures?: never } | undefined;
+        let stamp: { directory?: StaffDirectory; workflow?: WorkflowState; signatures?: Props["signatures"] } | undefined;
         try {
           const raw = typeof document !== "undefined" ? document.body?.dataset?.techspecSignatures : undefined;
           stamp = raw ? JSON.parse(raw) : undefined;
         } catch {
           stamp = undefined;
         }
+        const dir = staffDirectory ?? stamp?.directory ?? ({} as StaffDirectory);
+        const wf = workflow ?? stamp?.workflow;
+        const sigs = signatures ?? stamp?.signatures;
         return (
-          <EstimateSignatureBlock
-            directory={(stamp?.directory as never) ?? ({} as never)}
-            workflow={stamp?.workflow as never}
-            signatures={stamp?.signatures as never}
-            executionMode={executionMode}
-          />
+          <>
+            <PrintSignatureFooter kind="estimate" directory={dir} workflow={wf} signatures={sigs} executionMode={executionMode} />
+            <EstimateSignatureBlock directory={dir} workflow={wf} signatures={sigs} executionMode={executionMode} />
+          </>
         );
       })()}
     </div>

@@ -19,7 +19,8 @@ import {
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import PrintHeader from "@/components/PrintHeader";
 import { agreementPlaceholderFor, type MunicipalityProfile } from "@/lib/municipality";
-import { CompletionSignatureBlock, WorkflowStamp } from "@/components/SignatureBlocks";
+import { CompletionSignatureBlock, PrintSignatureFooter, WorkflowStamp } from "@/components/SignatureBlocks";
+import { pickPrintLabel, printCurrency } from "@/lib/printLabels";
 import SpecDrawer, { SpecButton, type SpecItemRef } from "@/components/SpecDrawer";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import type { LetterheadSettings } from "@/lib/letterhead";
@@ -95,6 +96,7 @@ export default function CompletionSheet({
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
   const isUserCommittee = executionMode === "user_committee";
+  const cur = printCurrency(executionMode);
   const safeItems = Array.isArray(items) ? items.filter((it) => !!it && typeof it === "object") : [];
   const safeBills = (Array.isArray(bills) ? bills : []).filter((b) => !!b && typeof b === "object");
   const safeCompletion = completion && typeof completion === "object" ? completion : ({} as CompletionSettings);
@@ -301,6 +303,18 @@ export default function CompletionSheet({
 
   return (
     <div className="suite-panel print-area" data-print-area="completion">
+      {staffDirectory && (
+        <PrintSignatureFooter
+          kind="completion"
+          directory={staffDirectory}
+          workflow={workflow}
+          signatures={signatures}
+          officeName={printHeader?.officeName}
+          officeAddress={printHeader?.officeAddress}
+          approvalDate={workflow?.approvedBy?.date}
+          executionMode={executionMode}
+        />
+      )}
       {printHeader && (
         <PrintHeader
           officeName={printHeader.officeName}
@@ -311,6 +325,7 @@ export default function CompletionSheet({
           executionMode={executionMode}
           completion={completion}
           letterhead={printHeader.letterhead}
+          municipality={printHeader.municipality}
         />
       )}
       <div className="panel-heading">
@@ -529,31 +544,31 @@ export default function CompletionSheet({
           {/* VO totals block: change vs contract + VAT/PS grand total */}
           <div className="vo-summary-card">
             <div className="vo-summary-line">
-              <span>Initial Contract Amount</span>
-              <b>NRs. {money(voSummary.initialContractAmount)}</b>
+              <span>{pickPrintLabel(executionMode, "प्रारम्भिक सम्झौता रकम", "Initial Contract Amount")}</span>
+              <b>{cur} {money(voSummary.initialContractAmount)}</b>
             </div>
             <div className="vo-summary-line">
-              <span>Contract Amount After Variation</span>
-              <b>NRs. {money(voSummary.variationContractAmount)}</b>
+              <span>{pickPrintLabel(executionMode, "भेरिएसन पछिको सम्झौता रकम", "Contract Amount After Variation")}</span>
+              <b>{cur} {money(voSummary.variationContractAmount)}</b>
             </div>
             <div className={`vo-summary-line ${voSummary.changeInAmount > 0 ? "var-excess-text" : voSummary.changeInAmount < 0 ? "var-saving-text" : ""}`}>
-              <span>Change in Amount</span>
-              <b>NRs. {signedMoney(voSummary.changeInAmount)}</b>
+              <span>{pickPrintLabel(executionMode, "रकममा परिवर्तन", "Change in Amount")}</span>
+              <b>{cur} {signedMoney(voSummary.changeInAmount)}</b>
             </div>
             <div className={`vo-summary-line ${voSummary.pctChangeAgainstContract > 0 ? "var-excess-text" : voSummary.pctChangeAgainstContract < 0 ? "var-saving-text" : ""}`}>
-              <span>% of Change Against Contract Amount</span>
+              <span>{pickPrintLabel(executionMode, "सम्झौता रकमको % परिवर्तन", "% of Change Against Contract Amount")}</span>
               <b>{signed(voSummary.pctChangeAgainstContract)}%</b>
             </div>
             <div className="vo-summary-line vo-summary-subtotal">
-              <span>Sub-Total Civil Works</span>
-              <b>NRs. {money(voSummary.subTotalCivilWorks)}</b>
+              <span>{pickPrintLabel(executionMode, "सिभिल कार्य उपजम्मा", "Sub-Total Civil Works")}</span>
+              <b>{cur} {money(voSummary.subTotalCivilWorks)}</b>
             </div>
             <div className="vo-summary-line">
-              <span>13% VAT</span>
-              <b>NRs. {money(voSummary.vat13)}</b>
+              <span>{pickPrintLabel(executionMode, "१३% VAT", "13% VAT")}</span>
+              <b>{cur} {money(voSummary.vat13)}</b>
             </div>
             <div className="vo-summary-line">
-              <span>Provisional Sum</span>
+              <span>{pickPrintLabel(executionMode, "प्रोभिजनल रकम", "Provisional Sum")}</span>
               <span className="vo-ps-edit print:hidden">
                 <input
                   className="measure-input xl-cell vo-ps-input"
@@ -569,14 +584,14 @@ export default function CompletionSheet({
                 />
                 <span>NRs.</span>
               </span>
-              <b className="vo-ps-print">NRs. {money(voSummary.provisionalSum)}</b>
+              <b className="vo-ps-print">{cur} {money(voSummary.provisionalSum)}</b>
             </div>
             <div className="vo-summary-grand">
-              <span>Grand Total Including PS &amp; VAT</span>
-              <b>NRs. {money(voSummary.grandTotalIncludingPsVat)}</b>
+              <span>{pickPrintLabel(executionMode, "प्रोभिजनल रकम र VAT सहित कुल जम्मा", "Grand Total Including PS & VAT")}</span>
+              <b>{cur} {money(voSummary.grandTotalIncludingPsVat)}</b>
             </div>
             <div className="vo-summary-words">
-              <span>Amount in words</span>
+              <span>{pickPrintLabel(executionMode, "शब्दमा रकम", "Amount in words")}</span>
               <b>{amountWords(voSummary.grandTotalIncludingPsVat)}</b>
             </div>
           </div>
@@ -787,7 +802,7 @@ export default function CompletionSheet({
           <p className="acceptance-declaration">
             उपर्युक्त बमोजिम भएको कार्य सुरु सम्झौताको स्वीकृत डिजाइन, स्पेसिफिकेसन र भेरिएसन आदेश बमोजिम सम्पन्न भएको हुँदा कार्य स्वीकार (Work Acceptance) गरिएको छ।
           </p>
-          {/* Stage 1 signatures: Prepared/Checked (Sub-Engineer) · Reviewed (Engineer) · Approved (CAO) + Office Stamp — NO Contractor */}
+          {/* Stage 1 signatures: Checked (Sub-Engineer) · Reviewed (Engineer) · Approved (CAO) + Office Stamp — NO Contractor */}
           {staffDirectory && (
             <CompletionSignatureBlock
               directory={staffDirectory}
@@ -796,6 +811,7 @@ export default function CompletionSheet({
               officeName={printHeader?.officeName}
               officeAddress={printHeader?.officeAddress}
               approvalDate={workflow?.approvedBy?.date}
+              executionMode={executionMode}
             />
           )}
         </div>
@@ -912,7 +928,7 @@ export default function CompletionSheet({
               officeName={printHeader?.officeName}
               officeAddress={printHeader?.officeAddress}
               approvalDate={workflow?.approvedBy?.date}
-              firstLabel="Checked by (Sub-Engineer)"
+              executionMode={executionMode}
             />
           )}
         </div>
@@ -1032,30 +1048,30 @@ export default function CompletionSheet({
         </div>
         <div className="exec-grid">
           <div className="exec-card">
-            <span>Agreement Amount</span>
-            <b>NRs. {money(exec.agreementAmount)}</b>
-            <small>As per agreement BOQ</small>
+            <span>{pickPrintLabel(executionMode, "सम्झौता रकम", "Agreement Amount")}</span>
+            <b>{cur} {money(exec.agreementAmount)}</b>
+            <small>{pickPrintLabel(executionMode, "सम्झौता BOQ बमोजिम", "As per agreement BOQ")}</small>
           </div>
           <div className="exec-card">
-            <span>Total Billed (Gross Work Done)</span>
-            <b>NRs. {money(exec.totalBilledGross)}</b>
-            <small>Across {safeBills.length} running bill{safeBills.length === 1 ? "" : "s"}</small>
+            <span>{pickPrintLabel(executionMode, "कुल बिल गरिएको (सम्पन्न कार्य)", "Total Billed (Gross Work Done)")}</span>
+            <b>{cur} {money(exec.totalBilledGross)}</b>
+            <small>{pickPrintLabel(executionMode, `रनिङ बिल ${safeBills.length} वटा`, `Across ${safeBills.length} running bill${safeBills.length === 1 ? "" : "s"}`)}</small>
           </div>
           <div className="exec-card">
-            <span>Total VAT Paid</span>
-            <b>NRs. {money(exec.totalVat)}</b>
-            <small>13% · {vatMode === "full" ? "Full Contract" : "Selective"}</small>
+            <span>{pickPrintLabel(executionMode, "कुल VAT भुक्तानी", "Total VAT Paid")}</span>
+            <b>{cur} {money(exec.totalVat)}</b>
+            <small>13% · {pickPrintLabel(executionMode, vatMode === "full" ? "पूर्ण ठेक्का" : "छनौट", vatMode === "full" ? "Full Contract" : "Selective")}</small>
           </div>
           <div className="exec-card">
-            <span>Total Deductions</span>
-            <b>NRs. {money(exec.totalRetention + exec.totalTds + exec.totalMobRecovery)}</b>
+            <span>{pickPrintLabel(executionMode, "कुल कट्टीहरू", "Total Deductions")}</span>
+            <b>{cur} {money(exec.totalRetention + exec.totalTds + exec.totalMobRecovery)}</b>
             <small>
-              Retention {money(exec.totalRetention)} · TDS {money(exec.totalTds)} · Mob. Adv. {money(exec.totalMobRecovery)}
+              {pickPrintLabel(executionMode, "धरौटी", "Retention")} {money(exec.totalRetention)} · TDS {money(exec.totalTds)} · {pickPrintLabel(executionMode, "पेश्की", "Mob. Adv.")} {money(exec.totalMobRecovery)}
             </small>
           </div>
           <div className="exec-card highlight">
-            <span>{isUserCommittee ? "Net Municipality Payable" : "Net Paid to Contractor"}</span>
-            <b>NRs. {money(isUserCommittee ? exec.netMunicipalityPayable : exec.netPaid)}</b>
+            <span>{pickPrintLabel(executionMode, "गाउँपालिकाले भुक्तानी गर्ने खुद रकम", "Net Paid to Contractor")}</span>
+            <b>{cur} {money(isUserCommittee ? exec.netMunicipalityPayable : exec.netPaid)}</b>
             <small>{amountWords(isUserCommittee ? exec.netMunicipalityPayable : exec.netPaid)}</small>
           </div>
           {isUserCommittee && (
@@ -1066,9 +1082,9 @@ export default function CompletionSheet({
             </div>
           )}
           <div className="exec-card">
-            <span>Physical Progress</span>
+            <span>{pickPrintLabel(executionMode, "भौतिक प्रगति", "Physical Progress")}</span>
             <b>{fmt(exec.physicalProgressPct)}%</b>
-            <small>Executed qty ÷ agreement qty</small>
+            <small>{pickPrintLabel(executionMode, "सम्पन्न परिमाण ÷ सम्झौता परिमाण", "Executed qty ÷ agreement qty")}</small>
             <div className="exec-progress">
               <i style={{ width: `${Math.min(100, Math.max(0, exec.physicalProgressPct))}%` }} />
             </div>
@@ -1102,68 +1118,68 @@ export default function CompletionSheet({
         </div>
         <div className="final-bill-card">
           <div className="thekka-line">
-            <span>Total Gross Work Done Value (all running bills)</span>
-            <b>NRs. {money(fb.totalGross)}</b>
+            <span>{pickPrintLabel(executionMode, "कुल कार्य सम्पन्न मूल्य (सबै रनिङ बिल)", "Total Gross Work Done Value (all running bills)")}</span>
+            <b>{cur} {money(fb.totalGross)}</b>
           </div>
           <div className="thekka-line">
-            <span>Add: Total VAT Paid (13%)</span>
-            <b>NRs. {money(fb.totalVat)}</b>
+            <span>{pickPrintLabel(executionMode, "थप्नुहोस्: कुल VAT भुक्तानी (१३%)", "Add: Total VAT Paid (13%)")}</span>
+            <b>{cur} {money(fb.totalVat)}</b>
           </div>
           <div className="thekka-line">
-            <span>{isUserCommittee ? "घटाउनुहोस्: कुल धरौटी कट्टी" : "Less: Total Retention Deducted"}</span>
-            <b>NRs. {money(fb.totalRetention)}</b>
+            <span>{pickPrintLabel(executionMode, "घटाउनुहोस्: कुल धरौटी कट्टी", "Less: Total Retention Deducted")}</span>
+            <b>{cur} {money(fb.totalRetention)}</b>
           </div>
           <div className="thekka-line">
-            <span>{isUserCommittee ? "घटाउनुहोस्: कुल अग्रिम आयकर (TDS) कट्टी" : "Less: Total TDS Deducted"}</span>
-            <b>NRs. {money(fb.totalTds)}</b>
+            <span>{pickPrintLabel(executionMode, "घटाउनुहोस्: कुल अग्रिम आयकर (TDS) कट्टी", "Less: Total TDS Deducted")}</span>
+            <b>{cur} {money(fb.totalTds)}</b>
           </div>
           <div className="thekka-line">
-            <span>{isUserCommittee ? "घटाउनुहोस्: कुल पेश्की फर्छ्यौट" : "Less: Total Mobilization Advance Recovered"}</span>
-            <b>NRs. {money(fb.totalMobRecovery)}</b>
+            <span>{pickPrintLabel(executionMode, "घटाउनुहोस्: कुल पेश्की फर्छ्यौट", "Less: Total Mobilization Advance Recovered")}</span>
+            <b>{cur} {money(fb.totalMobRecovery)}</b>
           </div>
           <div className="thekka-line thekka-subtotal">
-            <span>Net Paid through Running Bills</span>
-            <b>NRs. {money(fb.netPaidRunning)}</b>
+            <span>{pickPrintLabel(executionMode, "रनिङ बिलहरूबाट भुक्तानी गरिएको खुद रकम", "Net Paid through Running Bills")}</span>
+            <b>{cur} {money(fb.netPaidRunning)}</b>
           </div>
           {isUserCommittee && (
             <>
               <div className="thekka-line">
                 <span>घटाउनुहोस्: कुल जनसहभागिता {fmt(publicContributionPct ?? 10)}%</span>
-                <b>NRs. {money(fb.totalPublicContribution)}</b>
+                <b>{cur} {money(fb.totalPublicContribution)}</b>
               </div>
               <div className="thekka-line thekka-subtotal">
                 <span>गाउँपालिकाले भुक्तानी गर्ने खुद रकम</span>
-                <b>NRs. {money(fb.netMunicipalityPayable)}</b>
+                <b>{cur} {money(fb.netMunicipalityPayable)}</b>
               </div>
             </>
           )}
           <div className="thekka-line">
-            <span>{isUserCommittee ? "थप्नुहोस्: अन्तिम बिलसँग फिर्ता धरौटी रकम" : "Add: Retention Money Released with Final Bill"}</span>
-            <b>NRs. {money(fb.retentionRelease)}</b>
+            <span>{pickPrintLabel(executionMode, "थप्नुहोस्: अन्तिम बिलसँग फिर्ता धरौटी रकम", "Add: Retention Money Released with Final Bill")}</span>
+            <b>{cur} {money(fb.retentionRelease)}</b>
           </div>
           <div className="thekka-line">
-            <span>{isUserCommittee ? "थप्नुहोस् / घटाउनुहोस्: अन्य अन्तिम समायोजन" : "Add / Less: Other Final Adjustments"}</span>
-            <b>NRs. {money(fb.otherAdjustments)}</b>
+            <span>{pickPrintLabel(executionMode, "थप्नुहोस् / घटाउनुहोस्: अन्य अन्तिम समायोजन", "Add / Less: Other Final Adjustments")}</span>
+            <b>{cur} {money(fb.otherAdjustments)}</b>
           </div>
           <div className="thekka-net">
-            <span>{isUserCommittee ? "अन्तिम भुक्तानी योग्य रकम" : "Final Payable Amount"}</span>
-            <b>NRs. {money(fb.finalPayable)}</b>
+            <span>{pickPrintLabel(executionMode, "अन्तिम भुक्तानी योग्य रकम", "Final Payable Amount")}</span>
+            <b>{cur} {money(fb.finalPayable)}</b>
           </div>
           <div className="thekka-words">
-            <span>Amount in words</span>
+            <span>{pickPrintLabel(executionMode, "शब्दमा रकम", "Amount in words")}</span>
             <b>{amountWords(fb.finalPayable)}</b>
           </div>
           <div className="thekka-line">
-            <span>Total Contract Value Settled (Net Paid + Final Payable)</span>
-            <b>NRs. {money(fb.totalSettled)}</b>
+            <span>{pickPrintLabel(executionMode, "मिलान गरिएको कुल सम्झौता मूल्य (खुद भुक्तानी + अन्तिम भुक्तानी)", "Total Contract Value Settled (Net Paid + Final Payable)")}</span>
+            <b>{cur} {money(fb.totalSettled)}</b>
           </div>
           <div className="thekka-line">
-            <span>{isUserCommittee ? "रोक्का धरौटी (DLP सम्म)" : "Retention Still Held"}</span>
-            <b>NRs. {money(fb.retentionHeld)}</b>
+            <span>{pickPrintLabel(executionMode, "रोक्का धरौटी (DLP सम्म)", "Retention Still Held")}</span>
+            <b>{cur} {money(fb.retentionHeld)}</b>
           </div>
           <div className="thekka-line">
-            <span>{isUserCommittee ? "त्रुटि दायित्व अवधि" : "Defect Liability Period"}</span>
-            <b>{fb.dlpMonths} {isUserCommittee ? "महिना" : "months"}</b>
+            <span>{pickPrintLabel(executionMode, "त्रुटि दायित्व अवधि", "Defect Liability Period")}</span>
+            <b>{fb.dlpMonths} {pickPrintLabel(executionMode, "महिना", "months")}</b>
           </div>
         </div>
         <div className="final-bill-fields print:hidden">
@@ -1236,7 +1252,7 @@ export default function CompletionSheet({
           Shown on screen as a preview and in print. In contract mode the
           Stage 1 & Stage 2 blocks above carry their own signatures, so this
           shared block renders only for user_committee mode. */}
-      <WorkflowStamp workflow={workflow} />
+      <WorkflowStamp workflow={workflow} executionMode={executionMode} />
       {isUserCommittee && staffDirectory && (
         <CompletionSignatureBlock
           directory={staffDirectory}
@@ -1245,6 +1261,7 @@ export default function CompletionSheet({
           officeName={printHeader?.officeName}
           officeAddress={printHeader?.officeAddress}
           approvalDate={workflow?.approvedBy?.date}
+          executionMode={executionMode}
         />
       )}
       <SpecDrawer item={specItem} isUC={isUserCommittee} onClose={() => setSpecItem(null)} />

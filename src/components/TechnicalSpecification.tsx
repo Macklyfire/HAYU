@@ -13,7 +13,7 @@ import { smartSpecItemKey, type SmartSpecInput } from "@/lib/smartSpec";
 import { formatDisplayProjectCode } from "@/lib/projects";
 import { readSmartSpecInputs } from "@/components/SmartSpecCell";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
-import { EstimateSignatureBlock } from "@/components/SignatureBlocks";
+import { EstimateSignatureBlock, PrintSignatureFooter } from "@/components/SignatureBlocks";
 
 /** Window event used to persist overrides when no direct callback is passed
  *  (Index.tsx listens and writes workspace_state.technicalSpecifications). */
@@ -301,7 +301,7 @@ export default function TechnicalSpecification({
   };
 
   const docTitle = isUC
-    ? "खण्ड ६: प्राविधिक स्पेसिफिकेसन (Technical Specifications)"
+    ? "खण्ड ६: प्राविधिक स्पेसिफिकेसन"
     : "SECTION VI: TECHNICAL SPECIFICATIONS";
   const part1Title = isUC ? "भाग १: सामान्य स्पेसिफिकेसन तथा मापदण्डहरू" : "PART 1: GENERAL SPECIFICATIONS & STANDARDS";
   const part2Title = isUC ? "भाग २: आइटम अनुसार विशेष स्पेसिफिकेसन" : "PART 2: ITEM-WISE PARTICULAR SPECIFICATIONS";
@@ -330,7 +330,10 @@ export default function TechnicalSpecification({
 
   return (
     <div ref={panelRef} className="suite-panel print-area techspec-panel" data-print-area="techspec">
-      <OfficialLetterhead letterhead={letterhead} />
+      <OfficialLetterhead letterhead={letterhead} municipality={municipality} />
+      {effDirectory && (
+        <PrintSignatureFooter kind="estimate" directory={effDirectory} workflow={effWorkflow} signatures={effSignatures} executionMode={executionMode} />
+      )}
 
       {/* Screen toolbar (never printed) */}
       <div className="techspec-toolbar print:hidden">
@@ -382,8 +385,8 @@ export default function TechnicalSpecification({
             <span>{isUC ? "कार्यान्वयन विधि" : "Execution Mode"}</span>
             <b>
               {isUC
-                ? "उपभोक्ता समिति (User Committee)"
-                : "Contract / Tender (ठेक्का)"}
+                ? "उपभोक्ता समिति"
+                : "Contract / Tender"}
             </b>
           </div>
         </div>
@@ -530,7 +533,7 @@ export default function TechnicalSpecification({
 
       {/* Signature block */}
       {effDirectory && (
-        <EstimateSignatureBlock directory={effDirectory} workflow={effWorkflow} signatures={effSignatures} />
+        <EstimateSignatureBlock directory={effDirectory} workflow={effWorkflow} signatures={effSignatures} executionMode={executionMode} />
       )}
     </div>
   );

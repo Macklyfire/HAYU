@@ -592,6 +592,7 @@
   #full-estimate-bundle-print .bundle-embedded .print-signatures-suite,
   #full-estimate-bundle-print .bundle-embedded .print-signatures,
   #full-estimate-bundle-print .bundle-embedded .signature-row,
+  #full-estimate-bundle-print .bundle-embedded .print-signature-footer,
   #full-estimate-bundle-print .bundle-embedded .workflow-stamp {
     display: none !important;
   }

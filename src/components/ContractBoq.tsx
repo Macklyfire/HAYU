@@ -185,29 +185,29 @@ export default function ContractBoq({
               <FileText size={14} />
             </span>
             <div>
-              <h3>Contract Details (ठेक्का विवरण)</h3>
+              <h3>{pickPrintLabel(executionMode, "ठेक्का विवरण", "Contract Details")}</h3>
               <p className="print:hidden">Same contractor / agreement details used in the Work Completion certificate (Module 8).</p>
             </div>
           </div>
         </div>
         <div className="completion-fields">
           <label className="field wide">
-            <span>Contractor Name (ठेकेदारको नाम)</span>
+            <span>{pickPrintLabel(executionMode, "निर्माण व्यवसायीको नाम", "Contractor Name")}</span>
             <input className="print:hidden" value={safeCompletion.contractorName ?? ""} onChange={(e) => onChangeCompletion({ contractorName: e.target.value })} placeholder="Contractor / firm name" />
             <span className="contractboq-detail-print">{safeCompletion.contractorName || "—"}</span>
           </label>
           <label className="field">
-            <span>Agreement No. (सम्झौता नं.)</span>
+            <span>{pickPrintLabel(executionMode, "सम्झौता नं.", "Agreement No.")}</span>
             <input className="print:hidden" value={safeCompletion.agreementNo ?? ""} onChange={(e) => onChangeCompletion({ agreementNo: e.target.value })} placeholder={agreementPlaceholderFor(municipality)} />
             <span className="contractboq-detail-print">{safeCompletion.agreementNo || "—"}</span>
           </label>
           <label className="field">
-            <span>Agreement Date (सम्झौता मिति)</span>
+            <span>{pickPrintLabel(executionMode, "सम्झौता मिति", "Agreement Date")}</span>
             <input className="print:hidden" value={safeCompletion.agreementDate ?? ""} onChange={(e) => onChangeCompletion({ agreementDate: e.target.value })} placeholder="DD/MM/YYYY" />
             <span className="contractboq-detail-print">{safeCompletion.agreementDate || "—"}</span>
           </label>
           <label className="field">
-            <span>Work Order No. (कार्य आदेश नं.)</span>
+            <span>{pickPrintLabel(executionMode, "कार्य आदेश नं.", "Work Order No.")}</span>
             <input className="print:hidden" value={safeCompletion.workOrderNo ?? ""} onChange={(e) => onChangeCompletion({ workOrderNo: e.target.value })} placeholder="Work order reference" />
             <span className="contractboq-detail-print">{safeCompletion.workOrderNo || "—"}</span>
           </label>
@@ -248,7 +248,7 @@ export default function ContractBoq({
               <FileSignature size={14} />
             </span>
             <div>
-              <h3>Contract BOQ — Agreement Quantities & Contractor Quoted Rates</h3>
+              <h3>{pickPrintLabel(executionMode, "ठेक्का BOQ — सम्झौता परिमाण र दरहरू", "Contract BOQ — Agreement Quantities & Contractor Quoted Rates")}</h3>
               <p className="print:hidden">
                 <Link2 size={12} /> S.N., description, unit and quantity auto-link from the Estimate / AOC.{" "}
                 {isUserCommittee
@@ -266,14 +266,14 @@ export default function ContractBoq({
           <table className="report-table contractboq-table">
             <thead>
               <tr>
-                <th>S.N.</th>
-                <th>Norms No. & Work Description</th>
-                <th>Unit</th>
-                <th className="num">Agreement Qty</th>
-                <th className="num">Departmental Estimate Rate (NRs.)</th>
-                <th className="num">Contractor Quoted Rate (NRs.)</th>
-                <th className="num">Variance %</th>
-                <th className="num">Agreement Amount (NRs.)</th>
+                <th>{pickPrintLabel(executionMode, "क्र.सं.", "S.N.")}</th>
+                <th>{pickPrintLabel(executionMode, "नर्म्स नं. र कार्य विवरण", "Norms No. & Work Description")}</th>
+                <th>{pickPrintLabel(executionMode, "एकाइ", "Unit")}</th>
+                <th className="num">{pickPrintLabel(executionMode, "सम्झौता परिमाण", "Agreement Qty")}</th>
+                <th className="num">{pickPrintLabel(executionMode, `विभागीय अनुमान दर (${cur})`, `Departmental Estimate Rate (${cur})`)}</th>
+                <th className="num">{pickPrintLabel(executionMode, `निर्माण व्यवसायीको दर (${cur})`, `Contractor Quoted Rate (${cur})`)}</th>
+                <th className="num">{pickPrintLabel(executionMode, "भिन्नता %", "Variance %")}</th>
+                <th className="num">{pickPrintLabel(executionMode, `सम्झौता रकम (${cur})`, `Agreement Amount (${cur})`)}</th>
               </tr>
             </thead>
             <tbody>
@@ -352,15 +352,15 @@ export default function ContractBoq({
             {items.length > 0 && (
               <>
                 <tr>
-                  <td colSpan={7}>Agreement Subtotal (Qty × Quoted Rate)</td>
+                  <td colSpan={7}>{pickPrintLabel(executionMode, "सम्झौता उपजम्मा (परिमाण × दर)", "Agreement Subtotal (Qty × Quoted Rate)")}</td>
                   <td className="num strong">{money(calc.subtotal)}</td>
                 </tr>
                 <tr>
-                  <td colSpan={7}>{isUserCommittee ? "थप्नुहोस्: VAT १३% (छनोट विधि — VAT लाग्ने आइटमहरूमा मात्र)" : "Add: VAT 13% — Full Contract"}</td>
+                  <td colSpan={7}>{pickPrintLabel(executionMode, "थप्नुहोस्: VAT १३% (छनोट विधि — VAT लाग्ने आइटमहरूमा मात्र)", "Add: VAT 13% — Full Contract")}</td>
                   <td className="num">{money(calc.vat)}</td>
                 </tr>
                 <tr className="contractboq-grand">
-                  <td colSpan={7}>{isUserCommittee ? "कुल लागत अनुमान (किन्ने सामानमा मात्र १३% VAT सहित)" : "Total Contract Agreement Amount"}</td>
+                  <td colSpan={7}>{pickPrintLabel(executionMode, "कुल लागत अनुमान (किन्ने सामानमा मात्र १३% VAT सहित)", "Total Contract Agreement Amount")}</td>
                   <td className="num strong">{money(calc.grandTotal)}</td>
                 </tr>
                 {isUserCommittee && (
@@ -401,8 +401,8 @@ export default function ContractBoq({
               </b>
             </div>
             <div className="contractboq-summary-grand">
-              <span>{isUserCommittee ? "कुल लागत अनुमान (किन्ने सामानमा मात्र १३% VAT सहित)" : "Total Contract Agreement Amount (incl. 13% VAT)"}</span>
-              <b>{isUserCommittee ? "रु." : "NRs."} {money(calc.grandTotal)}</b>
+              <span>{pickPrintLabel(executionMode, "कुल लागत अनुमान (किन्ने सामानमा मात्र १३% VAT सहित)", "Total Contract Agreement Amount (incl. 13% VAT)")}</span>
+              <b>{cur} {money(calc.grandTotal)}</b>
             </div>
             {isUserCommittee && (
               <>
@@ -417,7 +417,7 @@ export default function ContractBoq({
               </>
             )}
             <p className="contractboq-words">
-              <span>Amount in words</span>
+              <span>{pickPrintLabel(executionMode, "शब्दमा रकम", "Amount in words")}</span>
               <b>{amountWords(isUserCommittee ? calc.netPayable : calc.grandTotal)}</b>
             </p>
           </div>
@@ -426,7 +426,7 @@ export default function ContractBoq({
         {/* Print-only Technical Specification Summary (tender/contract documentation) */}
         {printSpecSummary && items.length > 0 && (
           <div className="contractboq-spec-summary print-section">
-            <h3>Technical Specification &amp; Measurement Rule Summary</h3>
+            <h3>{pickPrintLabel(executionMode, "प्राविधिक स्पेसिफिकेसन र नापी नियम सारांश", "Technical Specification & Measurement Rule Summary")}</h3>
             <p className="print:hidden">
               Official DUDBC Building Norms / DOR Road &amp; Bridge Norms 2075 measurement rules and quality-control
               standards for each BOQ item. Print this page for tender/contract documentation.
@@ -434,11 +434,11 @@ export default function ContractBoq({
             <table className="report-table contractboq-spec-table">
               <thead>
                 <tr>
-                  <th>S.N.</th>
-                  <th>Work Description</th>
-                  <th>Ref Code &amp; Section</th>
-                  <th>Official Measurement Rule (नापी नियम)</th>
-                  <th>Quality Control &amp; Material Standards</th>
+                  <th>{pickPrintLabel(executionMode, "क्र.सं.", "S.N.")}</th>
+                  <th>{pickPrintLabel(executionMode, "कार्य विवरण", "Work Description")}</th>
+                  <th>{pickPrintLabel(executionMode, "सन्दर्भ कोड र खण्ड", "Ref Code & Section")}</th>
+                  <th>{pickPrintLabel(executionMode, "आधिकारिक नापी नियम", "Official Measurement Rule")}</th>
+                  <th>{pickPrintLabel(executionMode, "गुणस्तर नियन्त्रण र सामग्री मापदण्ड", "Quality Control & Material Standards")}</th>
                 </tr>
               </thead>
               <tbody>

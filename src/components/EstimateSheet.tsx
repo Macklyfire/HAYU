@@ -38,6 +38,8 @@ import OfficialLetterhead from "@/components/OfficialLetterhead";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import type { MunicipalityProfile } from "@/lib/municipality";
 import { pickPrintLabel } from "@/lib/printLabels";
+import { PrintSignatureFooter } from "@/components/SignatureBlocks";
+import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 
 export type EstimateItem = {
   rowId: string;
@@ -81,6 +83,14 @@ type Props = {
   letterhead?: LetterheadSettings | null;
   /** Palika profile — drives the dynamic 3-column letterhead (banner fallback). */
   municipality?: MunicipalityProfile | null;
+  /** Staff directory + workflow trail for the repeating per-page signature footer. */
+  staffDirectory?: StaffDirectory;
+  workflow?: WorkflowState;
+  signatures?: {
+    prepared: { name: string; designation: string; date?: string };
+    checked: { name: string; designation: string; date?: string };
+    approved: { name: string; designation: string; date?: string };
+  };
 };
 
 /** Grid columns in keyboard-navigation order. */
@@ -138,6 +148,9 @@ export default function EstimateSheet({
   onCrossSectionPaste,
   letterhead,
   municipality,
+  staffDirectory,
+  workflow,
+  signatures,
 }: Props) {
   /* Fallback: Index.tsx stamps the active mode on <body> (same pattern as
      printTab) because this component's usage sits on a giant single-line
@@ -666,6 +679,9 @@ export default function EstimateSheet({
   return (
     <div className="sheet-panel estimate-panel print-area" data-print-area="estimate" ref={gridRef}>
       <OfficialLetterhead letterhead={letterhead} municipality={municipality} />
+      {staffDirectory && (
+        <PrintSignatureFooter kind="estimate" directory={staffDirectory} workflow={workflow} signatures={signatures} executionMode={execMode} />
+      )}
       <div className="panel-heading">
         <div>
           <div className="section-eyebrow">{isUC ? "३. परिमाण अनुमान" : "3. QUANTITY ESTIMATE"}</div>

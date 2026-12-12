@@ -391,14 +391,14 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
  #printable-estimate-report .report-table tr{break-inside:avoid!important;page-break-inside:avoid!important}
 }
 
-/* ===== Print polish: running header/footer, page breaks, chrome hiding ===== */
-.print-running-head,.print-running-foot{display:none}
+/* ===== Print polish: page breaks, chrome hiding =====
+   The legacy .print-running-head/.print-running-foot are retired: the
+   repeating per-page signature footer (PrintSignatureFooter.css) now owns
+   the bottom band, so the old running foot would overlap it. Keep the
+   classes permanently hidden. */
+.print-running-head,.print-running-foot{display:none!important}
 @media print{
- /* Running header/footer repeat on every printed page (fixed positioning) */
- .print-running-head{display:block!important;position:fixed;top:-8mm;left:0;right:0;padding-bottom:2mm;border-bottom:1px solid #000;font-size:9px;color:#000;z-index:10}
- .print-running-foot{display:flex!important;position:fixed;bottom:-8mm;left:0;right:0;padding-top:2mm;border-top:1px solid #000;font-size:9px;color:#000;justify-content:space-between;z-index:10}
- .print-running-head b{font-size:10px}
- .print-running-foot .print-page-num::after{content:counter(page)}
+ .print-running-head,.print-running-foot{display:none!important}
  /* Keep section titles with their tables; force major sections onto fresh pages */
  .report-title{break-after:avoid!important;page-break-after:avoid!important}
  .report-section{break-before:auto!important}

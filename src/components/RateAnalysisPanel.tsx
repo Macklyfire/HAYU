@@ -5,7 +5,8 @@ import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import type { Language } from "@/lib/translations";
 import { OFFICIAL_OVERHEAD_PCT, OFFICIAL_CORE_RATES } from "@/data/rates";
 import { OFFICIAL_CODE_BY_REF } from "@/data/norms";
-import { EstimateSignatureBlock } from "@/components/SignatureBlocks";
+import { EstimateSignatureBlock, PrintSignatureFooter } from "@/components/SignatureBlocks";
+import { pickPrintLabel, printCurrency } from "@/lib/printLabels";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import { municipalityNameFor, type MunicipalityProfile } from "@/lib/municipality";
@@ -160,6 +161,10 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
     bundlePrint ||
     (typeof document !== "undefined" && document.body?.dataset?.bundlePrint === "1");
   const L = (neText: string, enText: string) => (ne ? neText : enText);
+  /* Mode-pure printed labels (Tender = English, UC = Nepali) — print output
+     follows executionMode, not the screen language toggle. */
+  const PL = (neText: string, enText: string) => pickPrintLabel(executionMode, neText, enText);
+  const cur = printCurrency(executionMode);
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
 
@@ -298,11 +303,11 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
         <table className="report-table">
           <thead>
             <tr>
-              <th>{L("स्रोत", "Resource")}</th>
-              <th>{L("एकाइ", "Unit")}</th>
+              <th>{PL("स्रोत", "Resource")}</th>
+              <th>{PL("एकाइ", "Unit")}</th>
               <th className="num">{qtyHead}</th>
-              <th className="num">{L("दर (रु.)", "Rate (NRs.)")}</th>
-              <th className="num">{L("रकम (रु.)", "Amount (NRs.)")}</th>
+              <th className="num">{PL(`दर (${cur})`, `Rate (${cur})`)}</th>
+              <th className="num">{PL(`रकम (${cur})`, `Amount (${cur})`)}</th>
             </tr>
           </thead>
           <tbody>
@@ -333,7 +338,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
             {/* Total in <tbody> (not <tfoot>) so it prints once. */}
             {rows.length > 0 && (
               <tr>
-                <td colSpan={4}>{L("जम्मा", "Total")}</td>
+                <td colSpan={4}>{PL("जम्मा", "Total")}</td>
                 <td className="num strong">{money(rows.reduce((s, r) => s + (Number(r.amount) || 0), 0))}</td>
               </tr>
             )}
@@ -345,6 +350,10 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
 
   return (
     <div className="suite-panel print-area" data-print-area="resources">
+      <OfficialLetterhead letterhead={letterhead} municipality={municipality} />
+      {staffDirectory && (
+        <PrintSignatureFooter kind="estimate" directory={staffDirectory} workflow={workflow} signatures={signatures} executionMode={executionMode} />
+      )}
       <div className="panel-heading">
         <div>
           <div className="section-eyebrow">{L("४. दर विश्लेषण र सामग्री", "4. Rate Analysis & Materials")}</div>
@@ -495,7 +504,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                     <p>
                       {nrmId && <span className="gov-rate-nrm">{nrmId}</span>}
                       {dorCode && <span className="gov-rate-dor">{dorCode}</span>}
-                      {L("परिमाण", "Qty")} {fmt(it.qty)} {it.unit} · {L("एकाइ दर", "Unit Rate")} NRs. {money(it.rate)}
+                      {PL("परिमाण", "Qty")} {fmt(it.qty)} {it.unit} · {PL("एकाइ दर", "Unit Rate")} {cur} {money(it.rate)}
                     </p>
                   </div>
                 </div>
@@ -554,41 +563,41 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                 <table className="report-table gov-rate-official">
                   <thead>
                     <tr>
-                      <th>{L("स्रोत", "Resource")}</th>
-                      <th>{L("एकाइ", "Unit")}</th>
-                      <th className="num">{L("प्रति एकाइ परिमाण", "Qty per Unit")}</th>
-                      <th className="num">{L("कुल परिमाण", "Total Qty")}</th>
-                      <th className="num">{L("दर (रु.)", "Rate (NRs.)")}</th>
-                      <th className="num">{L("रकम (रु.)", "Amount (NRs.)")}</th>
+                      <th>{PL("स्रोत", "Resource")}</th>
+                      <th>{PL("एकाइ", "Unit")}</th>
+                      <th className="num">{PL("प्रति एकाइ परिमाण", "Qty per Unit")}</th>
+                      <th className="num">{PL("कुल परिमाण", "Total Qty")}</th>
+                      <th className="num">{PL(`दर (${cur})`, `Rate (${cur})`)}</th>
+                      <th className="num">{PL(`रकम (${cur})`, `Amount (${cur})`)}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {matRows.length > 0 && (
                       <>
-                        <tr className="gov-rate-group-head"><td colSpan={6}>{L("सामाग्री", "Materials")}</td></tr>
+                        <tr className="gov-rate-group-head"><td colSpan={6}>{PL("सामाग्री", "Materials")}</td></tr>
                         {groupRows(matRows)}
                         <tr className="gov-rate-subtotal">
-                          <td colSpan={5}>{L("सामाग्री जम्मा", "Materials Subtotal")}</td>
+                          <td colSpan={5}>{PL("सामाग्री जम्मा", "Materials Subtotal")}</td>
                           <td className="num strong">{money(matTotal)}</td>
                         </tr>
                       </>
                     )}
                     {labRows.length > 0 && (
                       <>
-                        <tr className="gov-rate-group-head"><td colSpan={6}>{L("जनशक्ति", "Labour")}</td></tr>
+                        <tr className="gov-rate-group-head"><td colSpan={6}>{PL("जनशक्ति", "Labour")}</td></tr>
                         {groupRows(labRows)}
                         <tr className="gov-rate-subtotal">
-                          <td colSpan={5}>{L("जनशक्ति जम्मा", "Labour Subtotal")}</td>
+                          <td colSpan={5}>{PL("जनशक्ति जम्मा", "Labour Subtotal")}</td>
                           <td className="num strong">{money(labTotal)}</td>
                         </tr>
                       </>
                     )}
                     {eqRows.length > 0 && (
                       <>
-                        <tr className="gov-rate-group-head"><td colSpan={6}>{L("मेसिन", "Equipment")}</td></tr>
+                        <tr className="gov-rate-group-head"><td colSpan={6}>{PL("मेसिन", "Equipment")}</td></tr>
                         {groupRows(eqRows)}
                         <tr className="gov-rate-subtotal">
-                          <td colSpan={5}>{L("मेसिन जम्मा", "Equipment Subtotal")}</td>
+                          <td colSpan={5}>{PL("मेसिन जम्मा", "Equipment Subtotal")}</td>
                           <td className="num strong">{money(eqTotal)}</td>
                         </tr>
                       </>
@@ -601,25 +610,25 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                   {/* Totals in <tbody> (not <tfoot>) so they print exactly
                       ONCE at the very bottom — a <tfoot> repeats on every page. */}
                   <tr>
-                    <td colSpan={5}>{isUC ? L("उपकरण खर्च (०.००% — उपभोक्ता समिति)", "Equipment / Overhead (0.00% — User Committee)") : L("उपकरण खर्च (१५.००%)", "Equipment / Overhead (15.00%)")}</td>
+                    <td colSpan={5}>{PL("उपकरण खर्च (०.००% — उपभोक्ता समिति)", "Equipment / Overhead (15.00%)")}</td>
                     <td className="num strong">{money(overheadAmt)}</td>
                   </tr>
                   <tr className="gov-rate-final">
-                    <td colSpan={5}>{L("अन्तिम जम्मा", "Final Total")}</td>
+                    <td colSpan={5}>{PL("अन्तिम जम्मा", "Final Total")}</td>
                     <td className="num strong">{money(finalTotal)}</td>
                   </tr>
                   <tr>
-                    <td colSpan={5}>{isUC ? L("उपभोक्ता समिति एकाइ दर (०% ओभरहेड)", "User Committee Unit Rate (0% overhead)") : L("निर्माणकर्ता एकाइ दर (१५.००% ओभरहेड सहित)", "Contractor Unit Rate (incl. 15.00% overhead)")}</td>
+                    <td colSpan={5}>{PL("उपभोक्ता समिति एकाइ दर (०% ओभरहेड)", "Contractor Unit Rate (incl. 15.00% overhead)")}</td>
                     <td className="num strong">{money(isUC ? ucRate : contractorRate)}</td>
                   </tr>
                   {!isUC && (
                     <tr>
-                      <td colSpan={5}>{L("उपभोक्ता समिति एकाइ दर", "User Committee Unit Rate")}</td>
+                      <td colSpan={5}>{PL("उपभोक्ता समिति एकाइ दर", "User Committee Unit Rate")}</td>
                       <td className="num strong">{money(ucRate)}</td>
                     </tr>
                   )}
                   <tr>
-                    <td colSpan={5}>{L("कुल रकम (परिमाण × एकाइ दर)", "Total Amount (Qty × Unit Rate)")}</td>
+                    <td colSpan={5}>{PL("कुल रकम (परिमाण × एकाइ दर)", "Total Amount (Qty × Unit Rate)")}</td>
                     <td className="num strong">{money(it.qty * (isUC ? ucRate : contractorRate))}</td>
                   </tr>
                   </tbody>
@@ -677,7 +686,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
       <div className={subTab === "summary" ? "" : "gov-subtab-hidden"}>
         <div className="report-section print-section gov-rate-summary">
           <div className="gov-rate-summary-print-head">
-            <OfficialLetterhead letterhead={letterhead} />
+            <OfficialLetterhead letterhead={letterhead} municipality={municipality} />
             <div className="gov-rate-summary-title">
               <h3>{L("दररेट सारांश सूची", "Approved Rate Summary Schedule")}</h3>
               <p>
@@ -740,14 +749,14 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
             <table className="report-table gov-rate-summary-table">
               <thead>
                 <tr>
-                  <th>{L("क्र.सं.", "S.N.")}</th>
-                  <th>{L("नाम (कामको विवरण)", "Work Description")}</th>
-                  <th>{L("आईडी", "NRM ID")}</th>
-                  <th>{L("कोड", "DOR/DUDBC/DWSSM Code")}</th>
-                  <th>{L("प्रति", "Unit")}</th>
-                  <th className="num">{L("उपभोक्ता समिति दर (रु.)", "User Committee Rate (NRs.)")}</th>
-                  <th className="num">{L("निर्माणकर्ता दर (रु.)", "Contractor Rate (NRs.)")}</th>
-                  <th>{L("प्रमाणिकरण", "Status")}</th>
+                  <th>{PL("क्र.सं.", "S.N.")}</th>
+                  <th>{PL("नाम (कामको विवरण)", "Work Description")}</th>
+                  <th>{PL("आईडी", "NRM ID")}</th>
+                  <th>{PL("कोड", "DOR/DUDBC/DWSSM Code")}</th>
+                  <th>{PL("प्रति", "Unit")}</th>
+                  <th className="num">{PL(`उपभोक्ता समिति दर (${cur})`, `User Committee Rate (${cur})`)}</th>
+                  <th className="num">{PL(`निर्माणकर्ता दर (${cur})`, `Contractor Rate (${cur})`)}</th>
+                  <th>{PL("प्रमाणिकरण", "Status")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -802,7 +811,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                 )}
           </p>
 
-          <EstimateSignatureBlock directory={staffDirectory} workflow={workflow} signatures={signatures} />
+          <EstimateSignatureBlock directory={staffDirectory} workflow={workflow} signatures={signatures} executionMode={executionMode} />
         </div>
       </div>
       )}

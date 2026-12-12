@@ -15,7 +15,7 @@ import {
 } from "@/lib/municipality";
 import { specForItemDesc } from "@/lib/specs";
 import { normSpecCitation, stripNormSpecBracket } from "@/data/norms";
-import { EstimateSignatureBlock } from "@/components/SignatureBlocks";
+import { EstimateSignatureBlock, PrintSignatureFooter } from "@/components/SignatureBlocks";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import "./FullEstimateBundle.css";
 
@@ -618,6 +618,17 @@ export default function FullEstimateBundle(props: BundleProps) {
 
   return (
     <div id="full-estimate-bundle-print">
+      {/* One bundle-level repeating signature footer (every A4 page).
+          Embedded sections' own footers are suppressed by bundle CSS. */}
+      {props.staffDirectory && (
+        <PrintSignatureFooter
+          kind="estimate"
+          directory={props.staffDirectory}
+          workflow={props.workflow}
+          signatures={props.signatures}
+          executionMode={props.executionMode}
+        />
+      )}
       {has("cover") && <BundleCoverPage {...props} />}
       {has("detail") && <BundleDetailSection {...props} />}
       {has("aoc") &&
@@ -656,6 +667,7 @@ export default function FullEstimateBundle(props: BundleProps) {
             workflow={props.workflow}
             signatures={props.signatures}
             variant="bundle"
+            executionMode={props.executionMode}
           />
         </div>
       )}
