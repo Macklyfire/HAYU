@@ -280,3 +280,190 @@
     page-break-inside: avoid !important;
   }
 }
+
+/* =====================================================================
+   Print Header Mode — Blank Pad (pre-printed letterhead stationery)
+   ---------------------------------------------------------------------
+   Stamped on <body data-print-header-mode="blank_pad"> by Index.tsx
+   (top-bar toggle + bundle modal). The digital municipality letterhead
+   is hidden (visibility: hidden keeps layout flow) and an empty 38mm
+   top spacer is reserved on the FIRST printed page only, so content
+   starts cleanly below the physical pre-printed letterhead with zero
+   overlap. The repeating per-page signature footer above is NOT
+   touched — Prepared / Checked / Approved (or document-specific
+   roles) still print at the bottom of EVERY A4 page in both modes.
+   ===================================================================== */
+@media print {
+  body[data-print-header-mode="blank_pad"] .official-letterhead,
+  body[data-print-header-mode="blank_pad"] .official-letterhead-dynamic,
+  body[data-print-header-mode="blank_pad"] .official-letterhead-banner-wrap {
+    visibility: hidden !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    overflow: hidden !important;
+  }
+  body[data-print-header-mode="blank_pad"] .official-letterhead *,
+  body[data-print-header-mode="blank_pad"] .official-letterhead-dynamic *,
+  body[data-print-header-mode="blank_pad"] .official-letterhead-banner-wrap * {
+    visibility: hidden !important;
+  }
+  /* Empty 38mm top spacer — first page only (the spacer element lives
+     at the very top of the printable flow; later pages flow normally
+     under the repeated table headers). */
+  body[data-print-header-mode="blank_pad"] .print-blank-pad-spacer {
+    display: block !important;
+    height: 38mm !important;
+    min-height: 38mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+  /* Bundle cover: in blank_pad mode the cover's own printed gov/muni
+     block would duplicate the physical pad letterhead — hide it and
+     let the 38mm spacer (injected at the bundle top) take its place.
+     The cover title, particulars and financial summary still print. */
+  body[data-print-header-mode="blank_pad"] #full-estimate-bundle-print .bundle-cover-emblem,
+  body[data-print-header-mode="blank_pad"] #full-estimate-bundle-print .bundle-cover-gov,
+  body[data-print-header-mode="blank_pad"] #full-estimate-bundle-print .bundle-cover-muni,
+  body[data-print-header-mode="blank_pad"] #full-estimate-bundle-print .bundle-cover-office,
+  body[data-print-header-mode="blank_pad"] #full-estimate-bundle-print .bundle-cover-address,
+  body[data-print-header-mode="blank_pad"] #full-estimate-bundle-print .bundle-cover-rule {
+    display: none !important;
+  }
+  /* The toggle controls themselves must never print (belt & braces on
+     top of the Tailwind print:hidden class). */
+  body[data-print-header-mode="blank_pad"] .print-header-mode-toggle,
+  body[data-print-header-mode="blank_pad"] .print-header-mode-modal {
+    display: none !important;
+  }
+}
+
+/* ---------- Screen: Print Header Mode toggle chrome (never prints) ---------- */
+.print-header-mode-toggle {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #f1f5f9;
+  padding: 2px;
+  flex-shrink: 0;
+}
+.print-header-mode-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #475569;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 6px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.print-header-mode-seg:hover {
+  color: #1e293b;
+}
+.print-header-mode-seg.is-active {
+  background: #176b63;
+  color: #fff;
+  box-shadow: 0 1px 3px rgba(23, 107, 99, 0.35);
+}
+.print-header-mode-seg:focus-visible {
+  outline: 2px solid #176b63;
+  outline-offset: 1px;
+}
+.print-header-mode-modal {
+  border: 1px solid #dbe4e0;
+  border-radius: 12px;
+  background: #f8fafc;
+  padding: 12px;
+  margin: 0 0 12px;
+}
+.print-header-mode-modal-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.print-header-mode-modal-title {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #176b63;
+}
+.print-header-mode-modal-hint {
+  font-size: 11.5px;
+  color: #73817c;
+}
+.print-header-mode-segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.print-header-mode-btn {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  text-align: left;
+  border: 1.5px solid #dbe4e0;
+  border-radius: 10px;
+  background: #fff;
+  color: #29423c;
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+.print-header-mode-btn:hover {
+  border-color: #a7c9bd;
+  background: #f4f9f6;
+}
+.print-header-mode-btn.is-active {
+  border-color: #176b63;
+  background: #eef6f3;
+  box-shadow: 0 0 0 1px #176b63 inset;
+}
+.print-header-mode-btn:focus-visible {
+  outline: 2px solid #176b63;
+  outline-offset: 1px;
+}
+.print-header-mode-btn b {
+  display: block;
+  font-size: 12.5px;
+  color: #1e3445;
+}
+.print-header-mode-btn small {
+  display: block;
+  margin-top: 1px;
+  font-size: 11px;
+  color: #73817c;
+}
+.print-header-mode-btn svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: #176b63;
+}
+@media (max-width: 640px) {
+  .print-header-mode-segmented {
+    grid-template-columns: 1fr;
+  }
+  .print-header-mode-seg {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+}

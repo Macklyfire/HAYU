@@ -165,6 +165,21 @@ export default function EstimateSheet({
       ? "user_committee"
       : "contract");
   const isUC = execMode === "user_committee";
+  /* Fallback: Index.tsx stamps {directory, workflow, signatures} on <body>
+     (data-techspec-signatures) because this component's usage sits on a
+     giant single-line JSX block where the props cannot be passed. */
+  const stamp = ((): { directory?: StaffDirectory; workflow?: WorkflowState; signatures?: Props["signatures"] } => {
+    if (staffDirectory) return { directory: staffDirectory, workflow, signatures };
+    if (typeof document === "undefined") return {};
+    try {
+      const raw = document.body?.dataset?.techspecSignatures;
+      if (!raw) return {};
+      const parsed = JSON.parse(raw) as { directory?: StaffDirectory; workflow?: WorkflowState; signatures?: Props["signatures"] };
+      return { directory: parsed.directory, workflow: parsed.workflow, signatures: parsed.signatures };
+    } catch {
+      return {};
+    }
+  })();
   /** Technical specification drawer (DUDBC/DOR measurement rules) — item currently shown. */
   const [specItem, setSpecItem] = useState<SpecItemRef | null>(null);
   const [open, setOpen] = useState<Record<string, boolean>>({});
@@ -679,8 +694,8 @@ export default function EstimateSheet({
   return (
     <div className="sheet-panel estimate-panel print-area" data-print-area="estimate" ref={gridRef}>
       <OfficialLetterhead letterhead={letterhead} municipality={municipality} />
-      {staffDirectory && (
-        <PrintSignatureFooter kind="estimate" directory={staffDirectory} workflow={workflow} signatures={signatures} executionMode={execMode} />
+      {stamp.directory && (
+        <PrintSignatureFooter kind="estimate" directory={stamp.directory} workflow={stamp.workflow} signatures={stamp.signatures} executionMode={execMode} />
       )}
       <div className="panel-heading">
         <div>
@@ -757,11 +772,17 @@ export default function EstimateSheet({
               <div className="estimate-block-meta">
                 <span className="estimate-unit">{item.unit || "—"}</span>
                 <span className="estimate-total">
-                  {csMode ? "Cross-Section Volume: " : "Total Measured Qty: "}<b>{fmt(displayTotal)}</b> {item.unit}
+                  {isUC
+                    ? csMode
+                      ? <>क्रस-सेक्सन आयतन: <b>{fmt(displayTotal)}</b> {item.unit}</>
+                      : <>कुल नापिएको परिमाण: <b>{fmt(displayTotal)}</b> {item.unit}</>
+                    : csMode
+                      ? <>Cross-Section Volume: <b>{fmt(displayTotal)}</b> {item.unit}</>
+                      : <>Total Measured Qty: <b>{fmt(displayTotal)}</b> {item.unit}</>}
                 </span>
                 {/* Departmental / Norms rate auto-linked from Rate Analysis (Tab 3) */}
                 <span className="estimate-rate-badge" title="Departmental / Norms Unit Rate — auto-linked from Rate Analysis (Tab 3) / Master Norms & Rates">
-                  Rate (NRs.): <b>{fmt(item.deptRate || 0)}</b>
+                  {isUC ? <>दर (रु.): <b>{fmt(item.deptRate || 0)}</b></> : <>Rate (NRs.): <b>{fmt(item.deptRate || 0)}</b></>}
                 </span>
                 <button
                   type="button"
@@ -776,7 +797,7 @@ export default function EstimateSheet({
                   onClick={() => setSpecItem({ desc: item.normDesc || "", unit: item.unit, ref: splitNormDesc(item.normDesc || "").ref || undefined })}
                 />
                 <span className="estimate-amount-badge" title="Estimated Amount = Total Measured Qty × Departmental Rate">
-                  Estimated Amount: <b>NRs. {fmt(displayTotal * (item.deptRate || 0))}</b>
+                  {isUC ? <>अनुमानित रकम: <b>रु. {fmt(displayTotal * (item.deptRate || 0))}</b></> : <>Estimated Amount: <b>NRs. {fmt(displayTotal * (item.deptRate || 0))}</b></>}
                 </span>
                 <button type="button" className="icon-btn delete print:hidden" title="Remove item from BOQ" onClick={() => onRemoveItem(item.sheet, item.rowId)}>
                   <Trash2 size={15} />

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Copy, Percent, FileSignature, Link2, RotateCcw, Eraser, FileText, BookOpen, Printer } from "lucide-react";
+import { Copy, Percent, FileSignature, Link2, RotateCcw, Eraser, FileText } from "lucide-react";
 import {
   type ContractBoqItem,
   type ContractBoqCalc,
@@ -346,7 +346,6 @@ export default function ContractBoq({
                   </td>
                 </tr>
               )}
-            </tbody>
             {/* Totals in <tbody> (not <tfoot>) so they print exactly ONCE
                 at the very bottom — a <tfoot> repeats on every page. */}
             {items.length > 0 && (
@@ -379,7 +378,7 @@ export default function ContractBoq({
                 )}
               </>
             )}
-            )}
+            </tbody>
           </table>
         </div>
 

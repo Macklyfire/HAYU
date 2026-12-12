@@ -41,6 +41,7 @@ import { workflowBadgeClass, type WorkflowStatus } from "@/lib/auth";
 import { normalizeWardLocation } from "@/lib/projects";
 import { EstimateSignatureBlock, PrintSignatureFooter } from "@/components/SignatureBlocks";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
+import { pickPrintLabel, printCurrency } from "@/lib/printLabels";
 
 type Props = {
   items: IpcBoqItem[];
@@ -495,7 +496,7 @@ export default function Dashboard({
           <div>
             <span className="report-letter print:hidden">SUM</span>
             <div>
-              <h3>Contract Summary (ठेक्का सारांश)</h3>
+              <h3>{pickPrintLabel(executionMode, "ठेक्का सारांश", "Contract Summary")}</h3>
               <p className="print:hidden">Print-ready one-page summary of the whole contract.</p>
             </div>
           </div>
@@ -504,32 +505,32 @@ export default function Dashboard({
           <table className="report-table dash-summary-table">
             <tbody>
               <tr>
-                <td>Agreement Amount (BOQ)</td>
-                <td className="num strong">NRs. {money(exec.agreementAmount)}</td>
+                <td>{pickPrintLabel(executionMode, "सम्झौता रकम (BOQ)", "Agreement Amount (BOQ)")}</td>
+                <td className="num strong">{printCurrency(executionMode)} {money(exec.agreementAmount)}</td>
               </tr>
               <tr>
-                <td>Estimate Grand Total (incl. T&P, Overhead, VAT)</td>
-                <td className="num">NRs. {money(safeAgreement)}</td>
+                <td>{pickPrintLabel(executionMode, "अनुमान कुल जम्मा (T&P, ओभरहेड, VAT सहित)", "Estimate Grand Total (incl. T&P, Overhead, VAT)")}</td>
+                <td className="num">{printCurrency(executionMode)} {money(safeAgreement)}</td>
               </tr>
               <tr>
-                <td>Total Billed — Gross Work Done</td>
-                <td className="num strong">NRs. {money(exec.totalBilledGross)}</td>
+                <td>{pickPrintLabel(executionMode, "कुल बिल गरिएको — सम्पन्न कार्य (कुल)", "Total Billed — Gross Work Done")}</td>
+                <td className="num strong">{printCurrency(executionMode)} {money(exec.totalBilledGross)}</td>
               </tr>
               <tr>
-                <td>Total VAT Paid (13% · {vatMode === "full" ? "Full Contract" : "Selective"})</td>
-                <td className="num">NRs. {money(exec.totalVat)}</td>
+                <td>{pickPrintLabel(executionMode, `कुल VAT भुक्तानी (१३% · ${vatMode === "full" ? "पूर्ण ठेक्का" : "छनौट"})`, `Total VAT Paid (13% · ${vatMode === "full" ? "Full Contract" : "Selective"})`)}</td>
+                <td className="num">{printCurrency(executionMode)} {money(exec.totalVat)}</td>
               </tr>
               <tr>
-                <td>Less: Retention Deducted</td>
-                <td className="num">NRs. {money(exec.totalRetention)}</td>
+                <td>{pickPrintLabel(executionMode, "घटाउनुहोस्: धरौटी कट्टी", "Less: Retention Deducted")}</td>
+                <td className="num">{printCurrency(executionMode)} {money(exec.totalRetention)}</td>
               </tr>
               <tr>
-                <td>Less: TDS Deducted</td>
-                <td className="num">NRs. {money(exec.totalTds)}</td>
+                <td>{pickPrintLabel(executionMode, "घटाउनुहोस्: अग्रिम आयकर (TDS) कट्टी", "Less: TDS Deducted")}</td>
+                <td className="num">{printCurrency(executionMode)} {money(exec.totalTds)}</td>
               </tr>
               <tr>
-                <td>Less: Mobilization Advance Recovered</td>
-                <td className="num">NRs. {money(exec.totalMobRecovery)}</td>
+                <td>{pickPrintLabel(executionMode, "घटाउनुहोस्: पेश्की फर्छ्यौट", "Less: Mobilization Advance Recovered")}</td>
+                <td className="num">{printCurrency(executionMode)} {money(exec.totalMobRecovery)}</td>
               </tr>
               {isUserCommittee && (
                 <>
@@ -547,22 +548,22 @@ export default function Dashboard({
               )}
               <tr>
                 <td>
-                  <b>{isUserCommittee ? "जनसहभागिता कट्टी हुनु अघिको खुद भुक्तानी" : "Net Paid to Contractor"}</b>
+                  <b>{pickPrintLabel(executionMode, "जनसहभागिता कट्टी हुनु अघिको खुद भुक्तानी", "Net Paid to Contractor")}</b>
                 </td>
-                <td className="num strong">{isUserCommittee ? "रु." : "NRs."} {money(exec.netPaid)}</td>
+                <td className="num strong">{printCurrency(executionMode)} {money(exec.netPaid)}</td>
               </tr>
               <tr>
-                <td>Variation (Executed − Agreement)</td>
+                <td>{pickPrintLabel(executionMode, "फरक (सम्पन्न − सम्झौता)", "Variation (Executed − Agreement)")}</td>
                 <td className={`num strong ${completionTotals.variationTotal > 0 ? "var-excess-text" : completionTotals.variationTotal < 0 ? "var-saving-text" : ""}`}>
-                  NRs. {money(completionTotals.variationTotal)}
+                  {printCurrency(executionMode)} {money(completionTotals.variationTotal)}
                 </td>
               </tr>
               <tr>
-                <td>Financial Progress</td>
+                <td>{pickPrintLabel(executionMode, "वित्तीय प्रगति", "Financial Progress")}</td>
                 <td className="num">{fmt(exec.financialProgressPct)}%</td>
               </tr>
               <tr>
-                <td>Physical Progress</td>
+                <td>{pickPrintLabel(executionMode, "भौतिक प्रगति", "Physical Progress")}</td>
                 <td className="num">{fmt(exec.physicalProgressPct)}%</td>
               </tr>
             </tbody>

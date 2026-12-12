@@ -61,10 +61,7 @@ export type SignatureColumnLabel = {
  *    Technical Specification): Prepared (Sub-Engineer) · Checked
  *    (Engineer) · Approved (CAO)
  *  - ipc (Running Bill / Payment Certificate): Contractor (blank) ·
- *    Prepared (Sub-Engineer) · Checked (Engineer) · Reviewed (Engineer) ·
- *    Approved (CAO) — the required 4-column block collapses the two
- *    Engineer columns into "Reviewed by (Engineer)" per spec; see
- *    `signatureColumnsFor` below for the exact spec mapping.
+ *    Checked (Sub-Engineer) · Reviewed (Engineer) · Approved (CAO)
  *  - completion (Work Completion Certificate): Checked (Sub-Engineer) ·
  *    Reviewed (Engineer) · Approved (CAO) + Office Stamp (NO contractor).
  */
@@ -77,14 +74,14 @@ export const signatureColumnsFor = (
     return uc
       ? [
           { key: "contractor", label: "निर्माण व्यवसायीको सही", designationHint: "निर्माण व्यवसायीको सही र छाप" },
-          { key: "prepared", label: "तयार गर्ने (सब-इन्जिनियर)", designationHint: "सब-इन्जिनियर" },
-          { key: "checked", label: "जाँच गर्ने (इन्जिनियर)", designationHint: "इन्जिनियर" },
+          { key: "checked", label: "जाँच गर्ने (सब-इन्जिनियर)", designationHint: "सब-इन्जिनियर" },
+          { key: "reviewed", label: "पुनरावलोकन गर्ने (इन्जिनियर)", designationHint: "इन्जिनियर" },
           { key: "approved", label: "स्वीकृत गर्ने (प्रमुख प्रशासकीय अधिकृत)", designationHint: "प्रमुख प्रशासकीय अधिकृत" },
         ]
       : [
           { key: "contractor", label: "Contractor Signature", designationHint: "Contractor Signature & Stamp" },
-          { key: "prepared", label: "Prepared by (Sub-Engineer)", designationHint: "Sub-Engineer" },
-          { key: "checked", label: "Checked by (Engineer)", designationHint: "Engineer" },
+          { key: "checked", label: "Checked by (Sub-Engineer)", designationHint: "Sub-Engineer" },
+          { key: "reviewed", label: "Reviewed by (Engineer)", designationHint: "Engineer" },
           { key: "approved", label: "Approved by (CAO)", designationHint: "Chief Administrative Officer" },
         ];
   }

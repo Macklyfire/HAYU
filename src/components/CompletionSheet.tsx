@@ -438,20 +438,20 @@ export default function CompletionSheet({
             <table className="report-table variation-order-table">
               <thead>
                 <tr>
-                  <th>S.N.</th>
-                  <th>BOQ Item Description</th>
-                  <th>Unit</th>
-                  <th className="num">Initial BoQ Qty</th>
-                  <th className="num">Initial Contract Rate (NRs.)</th>
-                  <th className="num">Revised Qty</th>
-                  <th className="num">% Increase</th>
-                  <th className="num">Qty upto +25% @ Initial Rate</th>
-                  <th className="num">Amount (NRs.)</th>
-                  <th className="num">VO Qty above 25% in original BoQ</th>
-                  <th className="num">New Analyzed Rate (R_new) (NRs.)</th>
-                  <th className="num">Amount (NRs.)</th>
-                  <th className="num">Contract Amount After Variation (NRs.)</th>
-                  <th>Remarks</th>
+                  <th>{pickPrintLabel(executionMode, "क्र.सं.", "S.N.")}</th>
+                  <th>{pickPrintLabel(executionMode, "BOQ आइटम विवरण", "BOQ Item Description")}</th>
+                  <th>{pickPrintLabel(executionMode, "एकाइ", "Unit")}</th>
+                  <th className="num">{pickPrintLabel(executionMode, "प्रारम्भिक BOQ परिमाण", "Initial BoQ Qty")}</th>
+                  <th className="num">{pickPrintLabel(executionMode, `प्रारम्भिक सम्झौता दर (${cur})`, `Initial Contract Rate (${cur})`)}</th>
+                  <th className="num">{pickPrintLabel(executionMode, "संशोधित परिमाण", "Revised Qty")}</th>
+                  <th className="num">{pickPrintLabel(executionMode, "% वृद्धि", "% Increase")}</th>
+                  <th className="num">{pickPrintLabel(executionMode, "+२५% सम्मको परिमाण (प्रारम्भिक दरमा)", "Qty upto +25% @ Initial Rate")}</th>
+                  <th className="num">{pickPrintLabel(executionMode, `रकम (${cur})`, `Amount (${cur})`)}</th>
+                  <th className="num">{pickPrintLabel(executionMode, "मूल BOQ मा +२५% भन्दा बढी VO परिमाण", "VO Qty above 25% in original BoQ")}</th>
+                  <th className="num">{pickPrintLabel(executionMode, `नयाँ विश्लेषित दर (R_new) (${cur})`, `New Analyzed Rate (R_new) (${cur})`)}</th>
+                  <th className="num">{pickPrintLabel(executionMode, `रकम (${cur})`, `Amount (${cur})`)}</th>
+                  <th className="num">{pickPrintLabel(executionMode, `भेरिएसन पछिको सम्झौता रकम (${cur})`, `Contract Amount After Variation (${cur})`)}</th>
+                  <th>{pickPrintLabel(executionMode, "कैफियत", "Remarks")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -626,19 +626,19 @@ export default function CompletionSheet({
           <div className="completion-report-summary">
             <div className="completion-report-summary-grid">
               <div className="completion-report-stat">
-                <span>Initial Estimated Cost</span>
-                <b>NRs. {money(reportTotals.agreementAmount)}</b>
+                <span>{pickPrintLabel(executionMode, "प्रारम्भिक अनुमानित लागत", "Initial Estimated Cost")}</span>
+                <b>{cur} {money(reportTotals.agreementAmount)}</b>
               </div>
               <div className="completion-report-stat">
-                <span>Actual Expenditure</span>
-                <b>NRs. {money(reportTotals.actualAmount)}</b>
+                <span>{pickPrintLabel(executionMode, "वास्तविक खर्च", "Actual Expenditure")}</span>
+                <b>{cur} {money(reportTotals.actualAmount)}</b>
               </div>
               <div className={`completion-report-stat ${pctVsInitialEstimate > 0 ? "var-excess-text" : pctVsInitialEstimate < 0 ? "var-saving-text" : ""}`}>
-                <span>% Variation vs Initial Estimate</span>
+                <span>{pickPrintLabel(executionMode, "% फरक (प्रारम्भिक अनुमान विरुद्ध)", "% Variation vs Initial Estimate")}</span>
                 <b>{signed(pctVsInitialEstimate)}%</b>
               </div>
               <div className={`completion-report-stat ${pctVsRevisedEstimate > 0 ? "var-excess-text" : pctVsRevisedEstimate < 0 ? "var-saving-text" : ""}`}>
-                <span>% Variation vs Revised Estimate</span>
+                <span>{pickPrintLabel(executionMode, "% फरक (संशोधित अनुमान विरुद्ध)", "% Variation vs Revised Estimate")}</span>
                 <b>{signed(pctVsRevisedEstimate)}%</b>
               </div>
             </div>
@@ -705,31 +705,31 @@ export default function CompletionSheet({
             <table className="report-table completion-report-table">
               <thead>
                 <tr>
-                  <th rowSpan={2}>SN</th>
-                  <th rowSpan={2}>Description of Work</th>
-                  <th rowSpan={2}>Unit</th>
-                  <th colSpan={3}>As per Agreement (सम्झौता बमोजिम)</th>
-                  <th colSpan={3}>As per Variation (भेरिएसन बमोजिम)</th>
-                  <th colSpan={3}>Actual Work Done (खुद भएको काम)</th>
-                  <th colSpan={2}>Difference (Initial vs Actual)</th>
-                  <th colSpan={2}>Difference (Variation vs Actual)</th>
-                  <th rowSpan={2}>% Variation (vs Agreement)</th>
-                  <th rowSpan={2}>% Variation (vs Variation)</th>
+                  <th rowSpan={2}>{pickPrintLabel(executionMode, "क्र.सं.", "SN")}</th>
+                  <th rowSpan={2}>{pickPrintLabel(executionMode, "कार्य विवरण", "Description of Work")}</th>
+                  <th rowSpan={2}>{pickPrintLabel(executionMode, "एकाइ", "Unit")}</th>
+                  <th colSpan={3}>{pickPrintLabel(executionMode, "सम्झौता बमोजिम", "As per Agreement")}</th>
+                  <th colSpan={3}>{pickPrintLabel(executionMode, "भेरिएसन बमोजिम", "As per Variation")}</th>
+                  <th colSpan={3}>{pickPrintLabel(executionMode, "खुद भएको काम", "Actual Work Done")}</th>
+                  <th colSpan={2}>{pickPrintLabel(executionMode, "फरक (प्रारम्भिक विरुद्ध वास्तविक)", "Difference (Initial vs Actual)")}</th>
+                  <th colSpan={2}>{pickPrintLabel(executionMode, "फरक (भेरिएसन विरुद्ध वास्तविक)", "Difference (Variation vs Actual)")}</th>
+                  <th rowSpan={2}>{pickPrintLabel(executionMode, "% फरक (सम्झौता विरुद्ध)", "% Variation (vs Agreement)")}</th>
+                  <th rowSpan={2}>{pickPrintLabel(executionMode, "% फरक (भेरिएसन विरुद्ध)", "% Variation (vs Variation)")}</th>
                 </tr>
                 <tr>
-                  <th className="num">Qty</th>
-                  <th className="num">Rate (NRs.)</th>
-                  <th className="num">Amount (NRs.)</th>
-                  <th className="num">Qty</th>
-                  <th className="num">Rate (NRs.)</th>
-                  <th className="num">Amount (NRs.)</th>
-                  <th className="num">Qty</th>
-                  <th className="num">Rate (NRs.)</th>
-                  <th className="num">Amount (NRs.)</th>
-                  <th className="num">Qty</th>
-                  <th className="num">Amount (NRs.)</th>
-                  <th className="num">Qty</th>
-                  <th className="num">Amount (NRs.)</th>
+                  <th className="num">{pickPrintLabel(executionMode, "परिमाण", "Qty")}</th>
+                  <th className="num">{pickPrintLabel(executionMode, `दर (${cur})`, `Rate (${cur})`)}</th>
+                  <th className="num">{pickPrintLabel(executionMode, `रकम (${cur})`, `Amount (${cur})`)}</th>
+                  <th className="num">{pickPrintLabel(executionMode, "परिमाण", "Qty")}</th>
+                  <th className="num">{pickPrintLabel(executionMode, `दर (${cur})`, `Rate (${cur})`)}</th>
+                  <th className="num">{pickPrintLabel(executionMode, `रकम (${cur})`, `Amount (${cur})`)}</th>
+                  <th className="num">{pickPrintLabel(executionMode, "परिमाण", "Qty")}</th>
+                  <th className="num">{pickPrintLabel(executionMode, `दर (${cur})`, `Rate (${cur})`)}</th>
+                  <th className="num">{pickPrintLabel(executionMode, `रकम (${cur})`, `Amount (${cur})`)}</th>
+                  <th className="num">{pickPrintLabel(executionMode, "परिमाण", "Qty")}</th>
+                  <th className="num">{pickPrintLabel(executionMode, `रकम (${cur})`, `Amount (${cur})`)}</th>
+                  <th className="num">{pickPrintLabel(executionMode, "परिमाण", "Qty")}</th>
+                  <th className="num">{pickPrintLabel(executionMode, `रकम (${cur})`, `Amount (${cur})`)}</th>
                 </tr>
               </thead>
               <tbody>
@@ -894,13 +894,13 @@ export default function CompletionSheet({
               />
             </label>
             <div className={`dlp-retention-box ${retentionReleaseEligible ? "dlp-retention-eligible" : ""}`}>
-              <span>Retention Money Release Eligibility</span>
-              <b>NRs. {money(retentionHeldTotal)}</b>
+              <span>{pickPrintLabel(executionMode, "धरौटी रकम फिर्ता योग्यता", "Retention Money Release Eligibility")}</span>
+              <b>{cur} {money(retentionHeldTotal)}</b>
               <small>
-                Total 5% Retention held across Running Bills —{" "}
+                {pickPrintLabel(executionMode, "रनिङ बिलहरूमा रोक्का गरिएको कुल ५% धरौटी — ", "Total 5% Retention held across Running Bills — ")}
                 {retentionReleaseEligible
-                  ? "ready for release after DLP (DLP inspection satisfactory)."
-                  : "release after DLP once the DLP inspection is recorded above."}
+                  ? pickPrintLabel(executionMode, "DLP पछि फिर्ता गर्न तयार (DLP निरीक्षण सन्तोषजनक)।", "ready for release after DLP (DLP inspection satisfactory).")
+                  : pickPrintLabel(executionMode, "माथि DLP निरीक्षण अभिलेख भएपछि DLP पछि फिर्ता गरिनेछ।", "release after DLP once the DLP inspection is recorded above.")}
               </small>
             </div>
             {/* DLP readiness gate (screen only — the printed certificate is the official record) */}
@@ -950,16 +950,16 @@ export default function CompletionSheet({
           <table className="report-table completion-table">
             <thead>
               <tr>
-                <th>S.N.</th>
-                <th>BOQ Item Description</th>
-                <th>Unit</th>
-                <th className="num">Agreement Qty</th>
-                <th className="num">Executed Qty</th>
-                <th className="num">Variation Qty</th>
-                <th className="num">Agreement Amount (NRs.)</th>
-                <th className="num">Executed Amount (NRs.)</th>
-                <th className="num">Variation Amount (NRs.)</th>
-                <th className="num">% Variation</th>
+                <th>{pickPrintLabel(executionMode, "क्र.सं.", "S.N.")}</th>
+                <th>{pickPrintLabel(executionMode, "BOQ आइटम विवरण", "BOQ Item Description")}</th>
+                <th>{pickPrintLabel(executionMode, "एकाइ", "Unit")}</th>
+                <th className="num">{pickPrintLabel(executionMode, "सम्झौता परिमाण", "Agreement Qty")}</th>
+                <th className="num">{pickPrintLabel(executionMode, "सम्पन्न परिमाण", "Executed Qty")}</th>
+                <th className="num">{pickPrintLabel(executionMode, "भेरिएसन परिमाण", "Variation Qty")}</th>
+                <th className="num">{pickPrintLabel(executionMode, `सम्झौता रकम (${cur})`, `Agreement Amount (${cur})`)}</th>
+                <th className="num">{pickPrintLabel(executionMode, `सम्पन्न रकम (${cur})`, `Executed Amount (${cur})`)}</th>
+                <th className="num">{pickPrintLabel(executionMode, `भेरिएसन रकम (${cur})`, `Variation Amount (${cur})`)}</th>
+                <th className="num">{pickPrintLabel(executionMode, "% फरक", "% Variation")}</th>
               </tr>
             </thead>
             <tbody>
@@ -1210,8 +1210,8 @@ export default function CompletionSheet({
         </div>
         {safeFinalBill.finalBillRemarks && (
           <p className="final-bill-remarks">
-            <b>Remarks:</b> {safeFinalBill.finalBillRemarks}
-            {safeFinalBill.finalBillDate ? ` · Date: ${safeFinalBill.finalBillDate}` : ""}
+            <b>{pickPrintLabel(executionMode, "कैफियत", "Remarks")}:</b> {safeFinalBill.finalBillRemarks}
+            {safeFinalBill.finalBillDate ? ` · ${pickPrintLabel(executionMode, "मिति", "Date")}: ${safeFinalBill.finalBillDate}` : ""}
           </p>
         )}
       </div>

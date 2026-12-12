@@ -188,15 +188,17 @@
 .official-letterhead-line4{font-family:'Inter','Noto Sans Devanagari',sans-serif;font-size:10.5px;font-weight:500;line-height:1.35;color:#475569;margin-top:2px}
 .official-letterhead-preview .official-letterhead-center{border-bottom:2px solid #1e293b;padding-bottom:8px}
 @media print{
-  .official-letterhead{display:flex!important;align-items:flex-start;gap:12px;border-bottom:2px solid #1e293b;padding-bottom:8px;margin-bottom:12px;break-inside:avoid!important;page-break-inside:avoid!important}
-  .official-letterhead-left{width:80px;flex-shrink:0;display:flex;justify-content:flex-start}
-  .official-letterhead-right{width:80px;flex-shrink:0;display:flex;justify-content:flex-end}
-  .official-letterhead-logo{max-height:64px;max-width:80px;width:auto;height:auto;object-fit:contain;display:block}
-  .official-letterhead-center{flex:1;text-align:center;min-width:0}
-  .official-letterhead-line1{font-family:'Inter','Noto Sans Devanagari',sans-serif;font-size:19px;font-weight:800;line-height:1.3;color:#000!important}
-  .official-letterhead-line2{font-family:'Inter','Noto Sans Devanagari',sans-serif;font-size:13.5px;font-weight:700;line-height:1.35;color:#000!important;margin-top:2px}
-  .official-letterhead-line3{font-family:'Inter','Noto Sans Devanagari',sans-serif;font-size:12px;font-weight:600;line-height:1.35;color:#000!important;margin-top:2px}
-  .official-letterhead-line4{font-family:'Inter','Noto Sans Devanagari',sans-serif;font-size:10.5px;font-weight:500;line-height:1.35;color:#000!important;margin-top:2px}
+  /* Legacy 3-column letterhead only — the dynamic crimson variant and the
+     banner variant are styled in PrintSignatureFooter.css (loaded last). */
+  .official-letterhead:not(.official-letterhead-dynamic):not(.official-letterhead-banner-wrap){display:flex!important;align-items:flex-start;gap:12px;border-bottom:2px solid #1e293b;padding-bottom:8px;margin-bottom:12px;break-inside:avoid!important;page-break-inside:avoid!important}
+  .official-letterhead:not(.official-letterhead-dynamic):not(.official-letterhead-banner-wrap) .official-letterhead-left{width:80px;flex-shrink:0;display:flex;justify-content:flex-start}
+  .official-letterhead:not(.official-letterhead-dynamic):not(.official-letterhead-banner-wrap) .official-letterhead-right{width:80px;flex-shrink:0;display:flex;justify-content:flex-end}
+  .official-letterhead:not(.official-letterhead-dynamic):not(.official-letterhead-banner-wrap) .official-letterhead-logo{max-height:64px;max-width:80px;width:auto;height:auto;object-fit:contain;display:block}
+  .official-letterhead:not(.official-letterhead-dynamic):not(.official-letterhead-banner-wrap) .official-letterhead-center{flex:1;text-align:center;min-width:0}
+  .official-letterhead:not(.official-letterhead-dynamic):not(.official-letterhead-banner-wrap) .official-letterhead-line1{font-family:'Inter','Noto Sans Devanagari',sans-serif;font-size:19px;font-weight:800;line-height:1.3;color:#000!important}
+  .official-letterhead:not(.official-letterhead-dynamic):not(.official-letterhead-banner-wrap) .official-letterhead-line2{font-family:'Inter','Noto Sans Devanagari',sans-serif;font-size:13.5px;font-weight:700;line-height:1.35;color:#000!important;margin-top:2px}
+  .official-letterhead:not(.official-letterhead-dynamic):not(.official-letterhead-banner-wrap) .official-letterhead-line3{font-family:'Inter','Noto Sans Devanagari',sans-serif;font-size:12px;font-weight:600;line-height:1.35;color:#000!important;margin-top:2px}
+  .official-letterhead:not(.official-letterhead-dynamic):not(.official-letterhead-banner-wrap) .official-letterhead-line4{font-family:'Inter','Noto Sans Devanagari',sans-serif;font-size:10.5px;font-weight:500;line-height:1.35;color:#000!important;margin-top:2px}
   /* The Settings preview must never leak into a printout */
   .official-letterhead-preview{display:none!important}
   /* Building/Road sheet print: letterhead wrapper sits above the content area */

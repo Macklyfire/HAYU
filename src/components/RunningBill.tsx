@@ -695,16 +695,16 @@ export default function RunningBill({
                 <thead>
                   <tr>
                     <th className="print:hidden"></th>
-                    <th>S.N.</th>
-                    <th>BOQ Item Description</th>
-                    <th>Unit</th>
-                    <th className="num">Estimated Qty</th>
-                    <th className="num">Previous Certified Qty</th>
-                    <th className="num">This Bill Qty</th>
-                    <th className="num">Up-to-Date Qty</th>
-                    <th className="num">Remaining Qty</th>
-                    <th className="num">Rate (NRs.)</th>
-                    <th className="num">Up-to-Date Amount (NRs.)</th>
+                    <th>{pickPrintLabel(executionMode, "क्र.सं.", "S.N.")}</th>
+                    <th>{pickPrintLabel(executionMode, "BOQ आइटम विवरण", "BOQ Item Description")}</th>
+                    <th>{pickPrintLabel(executionMode, "एकाइ", "Unit")}</th>
+                    <th className="num">{pickPrintLabel(executionMode, "अनुमानित परिमाण", "Estimated Qty")}</th>
+                    <th className="num">{pickPrintLabel(executionMode, "अघिल्लो प्रमाणित परिमाण", "Previous Certified Qty")}</th>
+                    <th className="num">{pickPrintLabel(executionMode, "यो बिलको परिमाण", "This Bill Qty")}</th>
+                    <th className="num">{pickPrintLabel(executionMode, "हालसम्मको परिमाण", "Up-to-Date Qty")}</th>
+                    <th className="num">{pickPrintLabel(executionMode, "बाँकी परिमाण", "Remaining Qty")}</th>
+                    <th className="num">{pickPrintLabel(executionMode, `दर (${cur})`, `Rate (${cur})`)}</th>
+                    <th className="num">{pickPrintLabel(executionMode, `हालसम्मको रकम (${cur})`, `Up-to-Date Amount (${cur})`)}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -998,7 +998,7 @@ export default function RunningBill({
                 {/* Total in <tbody> (not <tfoot>) so it prints exactly ONCE
                     at the very bottom — a <tfoot> repeats on every page. */}
                 <tr>
-                  <td colSpan={10} className="num">Total Up-to-Date Work Done Value (NRs.)</td>
+                  <td colSpan={10} className="num">{pickPrintLabel(executionMode, `हालसम्म सम्पन्न कार्यको कुल मूल्य (${cur})`, `Total Up-to-Date Work Done Value (${cur})`)}</td>
                   <td className="num strong">{money(summary.upToDateGross)}</td>
                 </tr>
                 </tbody>

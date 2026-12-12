@@ -37,9 +37,26 @@ type Props = {
  * Renders nothing when the letterhead is disabled. Logos/banners are
  * Base64 data URLs or public URLs, so printing works offline/online.
  */
+/** Read the municipality profile stamped on <body> by Index.tsx (same
+ *  bridge pattern as executionMode / techspecSignatures) — used when this
+ *  component's usage sits on a giant single-line JSX block where the
+ *  `municipality` prop cannot be passed. */
+const municipalityFromBody = (): MunicipalityProfile | null => {
+  if (typeof document === "undefined") return null;
+  const raw = document.body?.dataset?.municipalityProfile;
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as MunicipalityProfile;
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
 export default function OfficialLetterhead({ letterhead, municipality, variant = "print" }: Props) {
   if (!isLetterheadActive(letterhead)) return null;
   const lh = normalizeLetterhead(letterhead);
+  const muni = municipality ?? municipalityFromBody();
   const cls = variant === "preview" ? "official-letterhead official-letterhead-preview" : "official-letterhead";
 
   /* 1) Custom full-width banner image (scanned/designed letterhead). */
@@ -52,8 +69,8 @@ export default function OfficialLetterhead({ letterhead, municipality, variant =
   }
 
   /* 2) Dynamic 3-column letterhead from the municipality profile. */
-  if (municipality) {
-    const p = letterheadPartsFromMunicipality(municipality, lh);
+  if (muni) {
+    const p = letterheadPartsFromMunicipality(muni, lh);
     return (
       <div className={`${cls} official-letterhead-dynamic`} aria-hidden={variant === "print" ? true : undefined}>
         <div className="official-letterhead-left">

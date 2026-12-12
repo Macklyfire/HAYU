@@ -161,11 +161,11 @@ export function EstimateSignatureBlock({ directory, workflow, signatures, execut
 /**
  * Running Bill / Payment Certificate (IPC) print signature block
  * (4 columns):
- *  Contractor Signature (blank) · Prepared by (Sub-Engineer) ·
- *  Checked by (Engineer) · Approved by (CAO)
+ *  Contractor Signature (blank) · Checked by (Sub-Engineer) ·
+ *  Reviewed by (Engineer) · Approved by (CAO)
  * UC mode (pure Nepali):
- *  निर्माण व्यवसायीको सही · तयार गर्ने (सब-इन्जिनियर) ·
- *  जाँच गर्ने (इन्जिनियर) · स्वीकृत गर्ने (प्रमुख प्रशासकीय अधिकृत)
+ *  निर्माण व्यवसायीको सही · जाँच गर्ने (सब-इन्जिनियर) ·
+ *  पुनरावलोकन गर्ने (इन्जिनियर) · स्वीकृत गर्ने (प्रमुख प्रशासकीय अधिकृत)
  */
 export function IpcSignatureBlock({ directory, workflow, executionMode }: Props) {
   const mode = resolveMode(executionMode);
@@ -175,7 +175,7 @@ export function IpcSignatureBlock({ directory, workflow, executionMode }: Props)
   const sub = person(workflow?.submittedBy, subD.name, subD.designation);
   const eng = person(workflow?.checkedBy, engD.name, engD.designation);
   const cao = person(workflow?.approvedBy, caoD.name, caoD.designation);
-  const people: Record<string, SigPerson> = { prepared: sub, checked: eng, approved: cao };
+  const people: Record<string, SigPerson> = { checked: sub, reviewed: eng, approved: cao };
   const cols = signatureColumnsFor("ipc", mode);
   const dateLabel = printDateLabel(mode);
   return (
