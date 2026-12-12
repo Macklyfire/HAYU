@@ -374,7 +374,7 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
  #printable-estimate-report .report-project{border:1px solid #cbd5e1!important}
  #printable-estimate-report .grand-card{border:1px solid #cbd5e1!important}
  /* Prevent blank trailing pages: hide empty app chrome and collapse empty containers */
- html,body,.app-shell,.page-wrap,.content-area{height:auto!important;min-height:0!important;overflow:visible!important}
+ html,body,.app-shell,.page-wrap,.content-area,.gov-portal-main,.gov-workspace-main{height:auto!important;min-height:0!important;overflow:visible!important}
  /* The always-mounted summary report carries its own letterhead + signature
     block (inside AbstractOfCost). Hide the duplicate legacy ones so the
     printed Estimate/AOC shows exactly ONE letterhead and ONE signature row. */

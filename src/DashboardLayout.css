@@ -57,32 +57,50 @@
   }
 }
 
-/* Landing shell: sidebar + main column side by side. */
+/* Landing shell: sidebar + main column side by side.
+   Fixed-height flex row: the main column is the scroll container, so
+   scrolling keeps working while a freeze overlay (modal) is open —
+   the body lock no longer needs to pin the window. */
 .gov-portal-with-sidebar {
   display: flex;
   align-items: stretch;
-  min-height: 100dvh;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
 }
 
 .gov-portal-main {
   flex: 1 1 auto;
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
-/* Workspace shell: sidebar sits beside the sticky header + content. */
+/* Workspace shell: sidebar sits beside the sticky header + content.
+   Same fixed-height pattern: the main column scrolls internally, so
+   every workspace tab (Detail, BoQ, Estimate, Rate Analysis, AoC,
+   Running Bill, Thekka/UC Bill, Work Completion) scrolls smoothly
+   with a modal open, and the sticky shell/ribbon/tabs stack pins
+   inside this container exactly as it did in the window scroll. */
 .gov-workspace-with-sidebar {
   display: flex;
   align-items: stretch;
-  min-height: 100dvh;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
 }
 
 .gov-workspace-main {
   flex: 1 1 auto;
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 /* Mobile "Projects" drawer trigger in the topbar. */
@@ -105,5 +123,14 @@
   .gov-portal-with-sidebar,
   .gov-workspace-with-sidebar {
     display: block;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .gov-portal-main,
+  .gov-workspace-main {
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
   }
 }

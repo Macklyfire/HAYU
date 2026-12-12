@@ -9,11 +9,19 @@ import { useEffect } from "react";
  * one is still open. The counter only applies styles on the 0→1
  * transition and only resets them on the 1→0 transition.
  *
- * Why `position: fixed` + saved scroll offset: `overflow: hidden` alone
- * still allows iOS Safari to scroll the body behind the overlay and
- * causes a layout jump when the lock is released. Pinning the body with
- * `position: fixed; top: -scrollY` prevents both; the saved offset is
- * restored on unlock so the page returns to the exact same position.
+ * Why no `position: fixed` pinning anymore: the app shells
+ * (.gov-portal-main / .gov-workspace-main) are now fixed-height flex
+ * rows whose main column is the scroll container. Pinning the body
+ * with `position: fixed` would collapse those containers and freeze
+ * every tab. Instead the lock only:
+ *   1. sets `overflow: hidden` on <html> so the window itself never
+ *      scrolls (the internal containers still scroll freely), and
+ *   2. adds the `modal-open` class to <body>, which lifts the
+ *      dashboard panels above the backdrop dim (see
+ *      ExecutiveConsole.css) so progress bars and estimate amounts
+ *      stay visible and scrollable while an overlay is open.
+ * The overlay backdrop still covers the screen and blocks clicks
+ * outside the modal; only scrolling is allowed through.
  *
  * Cleanup guarantee: `useBodyScrollLock` releases the lock in its
  * effect cleanup, so an unexpected unmount (route change, crash
@@ -22,40 +30,49 @@ import { useEffect } from "react";
  */
 
 let lockCount = 0;
-let savedScrollY = 0;
 let savedOverflow = "";
-let savedPosition = "";
-let savedTop = "";
-let savedWidth = "";
+
+/**
+ * Wheel forwarding: the modal backdrop covers the whole screen, so a
+ * mouse wheel over the dimmed page would scroll the backdrop (which
+ * has nothing to scroll) instead of the page behind it. While locked,
+ * wheel events that land on the backdrop itself (not on the modal or
+ * any inner scrollable element) are forwarded to the page's scroll
+ * container (.gov-portal-main / .gov-workspace-main). Clicks stay
+ * blocked by the backdrop; only scrolling passes through.
+ */
+const onWheelForward = (e: WheelEvent) => {
+  const target = e.target as HTMLElement | null;
+  if (!target || !target.classList?.contains("modal-backdrop")) return;
+  const scroller =
+    document.querySelector<HTMLElement>(".gov-workspace-main") ??
+    document.querySelector<HTMLElement>(".gov-portal-main");
+  if (!scroller) return;
+  scroller.scrollTop += e.deltaY;
+  e.preventDefault();
+};
 
 const applyLock = () => {
   if (typeof document === "undefined") return;
   const body = document.body;
-  if (!body) return;
-  savedScrollY = window.scrollY;
-  savedOverflow = body.style.overflow;
-  savedPosition = body.style.position;
-  savedTop = body.style.top;
-  savedWidth = body.style.width;
-  body.style.overflow = "hidden";
-  body.style.position = "fixed";
-  body.style.top = `-${savedScrollY}px`;
-  body.style.width = "100%";
+  const html = document.documentElement;
+  if (!body || !html) return;
+  savedOverflow = html.style.overflow;
+  html.style.overflow = "hidden";
   /* CSS hook: lets dashboard panels (progress bars, estimate amounts)
      lift above the backdrop dim and stay scrollable while locked. */
   body.classList.add("modal-open");
+  window.addEventListener("wheel", onWheelForward, { passive: false });
 };
 
 const releaseLock = () => {
   if (typeof document === "undefined") return;
   const body = document.body;
-  if (!body) return;
-  body.style.overflow = savedOverflow;
-  body.style.position = savedPosition;
-  body.style.top = savedTop;
-  body.style.width = savedWidth;
+  const html = document.documentElement;
+  if (!body || !html) return;
+  html.style.overflow = savedOverflow;
   body.classList.remove("modal-open");
-  window.scrollTo(0, savedScrollY);
+  window.removeEventListener("wheel", onWheelForward);
 };
 
 /**
