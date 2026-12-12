@@ -13,7 +13,7 @@ import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
 import SpecDrawer, { SpecButton, type SpecItemRef } from "@/components/SpecDrawer";
 import { specForItemDesc } from "@/lib/specs";
-import { normSpecCitation } from "@/data/norms";
+import { normSpecCitation, stripNormSpecBracket } from "@/data/norms";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import { agreementPlaceholderFor, type MunicipalityProfile } from "@/lib/municipality";
 
@@ -422,16 +422,18 @@ export default function ContractBoq({
               </thead>
               <tbody>
                 {items.map((it, i) => {
-                  const spec = specForItemDesc(it.desc);
+                  const spec = specForItemDesc(it.desc, it.unit);
                   const qc = isUserCommittee ? spec.qcNe : spec.qcEn;
                   /* Exact bracket citation — `[Norms: <code>, Spec: <clause>]`
                      (contract) / `[नर्म्स: <code>, स्पेसिफिकेसन: <clause>]`
-                     (user committee) — matching the on-screen cell and Excel. */
+                     (user committee) — shown ONLY in the Ref Code column;
+                     the Work Description is stripped of its bracket. */
                   const bracket = normSpecCitation(it, isUserCommittee ? "ne" : "en");
+                  const cleanDesc = stripNormSpecBracket(it.desc);
                   return (
                     <tr key={it.rowId}>
                       <td>{i + 1}</td>
-                      <td>{it.desc}</td>
+                      <td>{cleanDesc}</td>
                       <td>
                         {spec.refCode}
                         {bracket ? (

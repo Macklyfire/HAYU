@@ -454,7 +454,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                 <td className="num">{fmt(perUnit(r))}</td>
                 <td className="num">{fmt(r.qty)}</td>
                 <td className="num">
-                  {onRateOverride && !bundlePrint ? (
+                  {onRateOverride && !isBundlePrint ? (
                     <span className="rate-inline-wrap gov-rate-edit-wrap">
                       <input
                         type="number"
@@ -673,7 +673,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
           NEVER rendered in the Full Estimate Package bundle (bundlePrint):
           the bundle prints only this project's used-item analyses plus the
           consolidated materials/manpower/equipment summaries above. */}
-      {!bundlePrint && (
+      {!isBundlePrint && (
       <div className={subTab === "summary" ? "" : "gov-subtab-hidden"}>
         <div className="report-section print-section gov-rate-summary">
           <div className="gov-rate-summary-print-head">

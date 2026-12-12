@@ -18,6 +18,14 @@ type Props = {
   approvalDate?: string;
   /** Optional override for the first column label (e.g. "Checked by (Sub-Engineer)"). */
   firstLabel?: string;
+  /**
+   * "bundle" — Full Estimate Package print variant: each column renders
+   * Name + Designation ONCE (no duplicate role label above the line and
+   * again below it), e.g. "Er. Admin Engineer / Engineer",
+   * "Chief Administrative Officer". Default keeps the legacy
+   * "Prepared by / Checked by / Approved by" labels for single-tab prints.
+   */
+  variant?: "default" | "bundle";
 };
 
 const person = (p?: SigPerson, fallbackName = "", fallbackDesig = ""): SigPerson => ({

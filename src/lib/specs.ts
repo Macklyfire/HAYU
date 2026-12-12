@@ -511,6 +511,10 @@ const SPEC_RULES: { id: SpecCategoryId; re: RegExp }[] = [
   { id: "formwork", re: /formwork|shuttering|centering|centring|falsework/i },
   { id: "concrete", re: /concrete|\bpcc\b|\brcc\b|plum concrete/i },
   { id: "masonry", re: /masonry|soling|pointing|\bbrick\b|stone masonry|dpc|damp proof|cseb/i },
+  /* Flooring BEFORE plaster-paint/finishes but AFTER concrete/masonry is
+     wrong for PCC flooring — see specCategoryFor: Sqm flooring/PCC items
+     (e.g. "38mm Thick PCC Flooring", DUDBC 8.01) are re-routed to the
+     flooring spec there so they never show the Cum plum-concrete rule. */
   { id: "flooring", re: /flooring|tile|granite|marble|interlock|paving|\bips\b|neat cement|skirting/i },
   { id: "plaster-paint", re: /plaster|paint|putty|distemper|emulsion|weathercoat|snowcem|enamel|primer/i },
   { id: "finishes", re: /door|window|chaukhat|shutter|roofing|cgi|clay tile|glass|aluminium|alu |rolling shutter|collapsible|grill|railing|fencing|chainlink|barbed wire|gypsum|false ceiling|polythene|tarfelt/i },
@@ -518,9 +522,32 @@ const SPEC_RULES: { id: SpecCategoryId; re: RegExp }[] = [
   { id: "sanitary", re: /water closet|\bwc\b|wash basin|urinal|cpvc|upvc|manhole|water tank|soil\/waste|drainage pipe|sanitary/i },
 ];
 
-/** Classify a norm/item description into its technical-specification category. */
-export const specCategoryFor = (desc: string): SpecCategoryId => {
+/**
+ * Sqm flooring / PCC-flooring detection (e.g. "38mm Thick PCC (1:2:4)
+ * Flooring with Neat Cement Finish", DUDBC 8.01 / DUDBC H1). Such items
+ * contain "PCC"/"concrete" and would otherwise classify as bulk concrete
+ * ("Measured in Cum … Plum concrete …") — they must use the flooring
+ * rule ("Measured in Sqm of net finished area") instead.
+ */
+const SQM_FLOORING_RE =
+  /flooring|tile flooring|granite flooring|marble flooring|interlock|paving|\bips\b|neat cement|skirting/i;
+
+/** True when the item is Sqm flooring/PCC work (not bulk Cum concrete). */
+export const isSqmFlooringItem = (desc: string, unit?: string): boolean => {
   const s = String(desc ?? "");
+  const u = String(unit ?? "").trim().toLowerCase();
+  if (u === "sqm" || u === "sq.m" || u === "m2" || u === "sq.m.") {
+    return SQM_FLOORING_RE.test(s) || /\bpcc\b/i.test(s);
+  }
+  return SQM_FLOORING_RE.test(s) && /\bpcc\b|flooring/i.test(s);
+};
+
+/** Classify a norm/item description into its technical-specification category. */
+export const specCategoryFor = (desc: string, unit?: string): SpecCategoryId => {
+  const s = String(desc ?? "");
+  /* Sqm flooring/PCC first: "38mm Thick PCC Flooring" (DUDBC 8.01) must
+     never fall through to the Cum concrete/plum rule. */
+  if (isSqmFlooringItem(s, unit)) return "flooring";
   for (const rule of SPEC_RULES) {
     if (rule.re.test(s)) return rule.id;
   }
@@ -528,7 +555,8 @@ export const specCategoryFor = (desc: string): SpecCategoryId => {
 };
 
 /** Full technical specification (ref code + measurement rule + QC) for an item. */
-export const specForNorm = (desc: string): WorkSpec => WORK_SPECS[specCategoryFor(desc)];
+export const specForNorm = (desc: string, unit?: string): WorkSpec =>
+  WORK_SPECS[specCategoryFor(desc, unit)];
 
 /* ------------------------------------------------------------------ */
 /* Dry / mud stone overrides                                           */
@@ -631,10 +659,10 @@ const MUD_MASONRY_SPEC: WorkSpec = {
  * measurement rule + QC (never the generic masonry mortar/pointing text);
  * every other item returns the category spec unchanged.
  */
-export const specForItemDesc = (desc: string): WorkSpec => {
+export const specForItemDesc = (desc: string, unit?: string): WorkSpec => {
   const kind = stoneWorkKindOf(desc);
   if (kind === "dry-soling") return DRY_SOLING_SPEC;
   if (kind === "dry-rrm") return DRY_RRM_SPEC;
   if (kind === "mud-masonry") return MUD_MASONRY_SPEC;
-  return specForNorm(desc);
+  return specForNorm(desc, unit);
 };
