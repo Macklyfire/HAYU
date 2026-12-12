@@ -131,6 +131,15 @@ export default function ProjectSidebar({
 
   const roleBadge = userRole ? ROLE_META[userRole]?.badge ?? "" : "";
 
+  /* Bottom profile card subtitle: show designation once when it duplicates
+     the formatted role label (case-insensitive), otherwise "designation · role". */
+  const designationLabel = userDesignation?.trim() ?? "";
+  const roleLabel = roleBadge.trim();
+  const userSubtitle =
+    designationLabel && roleLabel && designationLabel.toLowerCase() === roleLabel.toLowerCase()
+      ? designationLabel
+      : [designationLabel, roleLabel].filter(Boolean).join(" · ");
+
   return (
     <>
       {mobileOpen && (
@@ -267,8 +276,8 @@ export default function ProjectSidebar({
               <span className="text-sm font-bold leading-snug text-slate-900 dark:text-slate-100" style={{ display: "block", overflowWrap: "anywhere" }} title={userName}>
                 {userName}
               </span>
-              <span className="text-xs font-medium text-slate-500 mt-0.5" style={{ display: "block", overflowWrap: "anywhere" }} title={[userDesignation, roleBadge].filter(Boolean).join(" · ")}>
-                {[userDesignation, roleBadge].filter(Boolean).join(" · ")}
+              <span className="text-xs font-medium text-slate-500 mt-0.5" style={{ display: "block", overflowWrap: "anywhere" }} title={userSubtitle}>
+                {userSubtitle}
               </span>
             </span>
             {onLogout && (
