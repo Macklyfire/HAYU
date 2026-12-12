@@ -869,7 +869,11 @@ export const pushCloudProject = async (
   const ws = normalizeWorkspaceState(record.workspaceState);
   const payload: Record<string, unknown> = {
     id: record.id,
-    project_code: record.projectCode,
+    /* Persist only the clean human-readable code — a legacy internal
+       timestamp/UUID id stored in project_code is cleaned to "" on sync
+       instead of round-tripping forever. The primary key (`id`) is
+       never touched. */
+    project_code: formatDisplayProjectCode(record),
     project_name: record.projectName,
     ward_location: record.wardLocation,
     fiscal_year: record.fiscalYear,

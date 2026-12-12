@@ -228,7 +228,7 @@ export default function BoqRates({
           technicalSpecifications={technicalSpecifications}
           onChangeTechnicalSpecifications={onChangeTechnicalSpecifications}
           projectName={projectName}
-          projectCode={projectCode}
+          projectCode={formatDisplayProjectCode(projectCode)}
           wardLocation={wardLocation}
           fiscalYear={fiscalYear}
           municipality={municipality}
