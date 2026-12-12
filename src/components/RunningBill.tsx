@@ -444,6 +444,7 @@ export default function RunningBill({
           officeName={printHeader.officeName}
           projectName={printHeader.projectName}
           location={printHeader.location}
+          totalWards={totalWards}
           fiscalYear={printHeader.fiscalYear}
           executionMode={executionMode}
           completion={printHeader.completion}

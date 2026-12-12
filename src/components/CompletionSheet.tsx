@@ -22,6 +22,7 @@ import { CompletionSignatureBlock, WorkflowStamp } from "@/components/SignatureB
 import SpecDrawer, { SpecButton, type SpecItemRef } from "@/components/SpecDrawer";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import type { LetterheadSettings } from "@/lib/letterhead";
+import { normalizeWardLocation } from "@/lib/projects";
 
 type Props = {
   items: IpcBoqItem[];
@@ -65,6 +66,8 @@ type Props = {
    * unless the VO has its own override (completion.voProvisionalSum).
    */
   provisionalSum?: number;
+  /** Configured total wards — used to normalize the print-header ward. */
+  totalWards?: number;
 };
 
 export default function CompletionSheet({
@@ -86,6 +89,7 @@ export default function CompletionSheet({
   signatures,
   photos,
   provisionalSum,
+  totalWards,
 }: Props) {
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
@@ -269,7 +273,8 @@ export default function CompletionSheet({
         <PrintHeader
           officeName={printHeader.officeName}
           projectName={printHeader.projectName}
-          location={printHeader.location}
+          location={normalizeWardLocation(printHeader.location, totalWards ?? 7)}
+          totalWards={totalWards}
           fiscalYear={printHeader.fiscalYear}
           executionMode={executionMode}
           completion={completion}
