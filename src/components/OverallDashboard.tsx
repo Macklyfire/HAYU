@@ -609,9 +609,6 @@ export default function OverallDashboard({
         )}
       </section>
 
-      <footer className="ec-footer print:hidden">
-        <b>Proudly Developed by Sudip</b> · Golanjor Rural Municipality • Executive Console
-      </footer>
     </div>
   );
 }

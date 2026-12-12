@@ -22,7 +22,8 @@ html[data-ec-theme="light"]{
   --ec-emerald:#047857; --ec-cyan:#0E7490; --ec-amber:#B45309; --ec-rose:#BE123C; --ec-violet:#6D28D9;
 }
 html{scrollbar-color:rgba(148,163,184,.45) transparent}
-body{background:var(--ec-bg-2);color:var(--ec-body);font-family:Inter,"Noto Sans Devanagari",system-ui,sans-serif}
+body{background:var(--ec-bg-2);color:var(--ec-body);font-family:Inter,"Plus Jakarta Sans","Noto Sans Devanagari",system-ui,sans-serif}
+h1,h2,h3,h4{font-family:"Plus Jakarta Sans",Inter,"Noto Sans Devanagari",system-ui,sans-serif;letter-spacing:-.01em}
 html[data-ec-theme="dark"] body{
   background:
     radial-gradient(900px 520px at 12% -8%, rgba(16,185,129,.10), transparent 60%),
@@ -86,6 +87,9 @@ html[data-ec-theme="light"] .project-sidebar{background:rgba(251,247,239,.94)!im
   .project-sidebar.ec-collapsed .ec-side-label,.project-sidebar.ec-collapsed .ec-side-hide{display:none!important}
   .project-sidebar.ec-collapsed .ec-side-item{justify-content:center;padding-left:0;padding-right:0}
   .project-sidebar.ec-collapsed .ec-side-search input{display:none}
+  .project-sidebar.ec-collapsed .ec-proj{justify-content:center;padding-left:0;padding-right:0}
+  .project-sidebar.ec-collapsed .ec-user-chip{justify-content:center;padding-left:6px;padding-right:6px}
+  .project-sidebar.ec-collapsed .ec-muni{justify-content:center;padding-left:6px;padding-right:6px}
 }
 .ec-side-scroll{flex:1;overflow-y:auto;min-height:0;padding:10px 12px 12px;scrollbar-width:thin}
 .ec-side-section{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ec-faint);margin:16px 6px 7px}

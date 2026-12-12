@@ -300,7 +300,7 @@ export default function ProjectSidebar({
             <span className="ec-side-label">{L("सेटिङ", "Settings")}</span>
           </button>
           {onToggleCollapse && (
-            <button type="button" onClick={onToggleCollapse} className="ec-side-item ec-side-hide" title={collapsed ? L("साइडबार विस्तार गर्नुहोस्", "Expand sidebar") : L("साइडबार खुम्च्याउनुहोस्", "Collapse sidebar")}>
+            <button type="button" onClick={onToggleCollapse} className="ec-side-item" title={collapsed ? L("साइडबार विस्तार गर्नुहोस्", "Expand sidebar") : L("साइडबार खुम्च्याउनुहोस्", "Collapse sidebar")}>
               <FolderOpen size={18} />
               <span className="ec-side-label">{collapsed ? L("विस्तार गर्नुहोस्", "Expand") : L("खुम्च्याउनुहोस्", "Collapse")}</span>
             </button>
