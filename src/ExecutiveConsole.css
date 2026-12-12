@@ -146,7 +146,13 @@ html[data-ec-theme="light"] .project-sidebar{background:rgba(251,247,239,.94)!im
 .panel-heading h2{color:var(--ec-text)!important}
 .panel-heading p{color:var(--ec-muted)!important}
 .section-eyebrow{color:var(--ec-cyan)!important}
-.ec-panel{background:var(--ec-panel);border:1px solid var(--ec-border);border-radius:18px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--ec-shadow);padding:18px}
+.ec-panel{position:relative;background:var(--ec-panel);border:1px solid var(--ec-border);border-radius:18px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--ec-shadow);padding:18px}
+/* Scrollable dashboard region: keeps progress bars + estimate amounts
+   visible and scrollable while a freeze overlay (modal) is open. The
+   subtle tinted background signals the area is scrollable. */
+.ec-scroll-region{overflow-y:auto;max-height:100vh;overscroll-behavior:contain;background:rgba(148,163,184,.06);border-radius:18px;padding:2px}
+body.modal-open .ec-scroll-region{position:relative;z-index:21}
+body.modal-open .ec-panel,body.modal-open .ec-kpi{position:relative;z-index:21}
 .ec-panel h3{color:var(--ec-text)}
 .ec-kpi{background:var(--ec-panel);border:1px solid var(--ec-border);border-radius:18px;backdrop-filter:blur(12px);padding:16px 18px;box-shadow:var(--ec-shadow);min-width:0}
 .ec-kpi-icon{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:11px;flex-shrink:0}

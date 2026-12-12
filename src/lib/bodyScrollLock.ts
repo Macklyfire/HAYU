@@ -41,6 +41,9 @@ const applyLock = () => {
   body.style.position = "fixed";
   body.style.top = `-${savedScrollY}px`;
   body.style.width = "100%";
+  /* CSS hook: lets dashboard panels (progress bars, estimate amounts)
+     lift above the backdrop dim and stay scrollable while locked. */
+  body.classList.add("modal-open");
 };
 
 const releaseLock = () => {
@@ -51,6 +54,7 @@ const releaseLock = () => {
   body.style.position = savedPosition;
   body.style.top = savedTop;
   body.style.width = savedWidth;
+  body.classList.remove("modal-open");
   window.scrollTo(0, savedScrollY);
 };
 

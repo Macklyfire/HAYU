@@ -521,6 +521,9 @@ export default function OverallDashboard({
         />
       )}
 
+      {/* Scrollable region: KPI tiles + ward bars + mode split stay
+          visible/scrollable while a freeze overlay is open. */}
+      <div className="ec-scroll-region" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       {/* KPI row */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12 }}>
         {tiles.map((t) => (
@@ -671,6 +674,7 @@ export default function OverallDashboard({
             </div>
           </div>
         </section>
+      </div>
       </div>
 
       {/* Row 3: Recent projects table */}
