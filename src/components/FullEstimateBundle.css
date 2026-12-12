@@ -1,0 +1,545 @@
+/* =====================================================================
+   Print Full Estimate Package — Complete Estimate / Bid Book Bundle
+   ---------------------------------------------------------------------
+   Screen: the bundle root is hidden (the normal single-tab workspace
+   stays fully visible). When the engineer confirms the section
+   selector, Index.tsx stamps `body[data-bundle-print="1"]`, renders
+   the selected sections sequentially inside #full-estimate-bundle-print
+   and calls window.print(). @media print then shows ONLY the bundle
+   (every other app surface is hidden) and restores the normal view on
+   window.onafterprint. No workspace_state / master_settings is touched.
+   ===================================================================== */
+
+/* ---------- Screen: bundle root stays hidden until a print job ---------- */
+#full-estimate-bundle-print {
+  display: none;
+}
+
+/* ---------- Section selector modal (screen only) ---------- */
+.bundle-section-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 2px;
+}
+.bundle-section-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #dbe4e0;
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.bundle-section-row:hover {
+  border-color: #a7c9bd;
+  background: #f4f9f6;
+}
+.bundle-section-row input[type="checkbox"] {
+  margin-top: 2px;
+  width: 16px;
+  height: 16px;
+  accent-color: #176b63;
+  flex-shrink: 0;
+}
+.bundle-section-row b {
+  display: block;
+  font-size: 12.5px;
+  color: #29423c;
+}
+.bundle-section-row small {
+  display: block;
+  margin-top: 1px;
+  font-size: 11px;
+  color: #73817c;
+}
+.bundle-section-row.is-off {
+  opacity: 0.55;
+}
+.bundle-select-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #176b63;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  padding: 2px 0;
+}
+.bundle-select-all:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Bundle sections (print layout) ---------- */
+.bundle-section {
+  background: #fff;
+  color: #111;
+}
+.bundle-section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  border-bottom: 2px solid #1e293b;
+  padding-bottom: 6px;
+  margin-bottom: 12px;
+}
+.bundle-section-head .bundle-section-no {
+  font: 800 13px Manrope, sans-serif;
+  color: #176b63;
+}
+.bundle-section-head h2 {
+  margin: 0;
+  font: 800 16px Manrope, sans-serif;
+  letter-spacing: 0.01em;
+  color: #111;
+}
+.bundle-section-head small {
+  margin-left: auto;
+  font-size: 10px;
+  color: #555;
+  text-align: right;
+}
+
+/* ---------- Official Cover Page (Page 1 of the bundle) ---------- */
+.bundle-cover {
+  text-align: center;
+  padding-top: 18mm;
+}
+.bundle-cover-emblem {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 6mm;
+}
+.bundle-cover-emblem img {
+  max-height: 34mm;
+  max-width: 40mm;
+  object-fit: contain;
+}
+.bundle-cover-gov {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #333;
+}
+.bundle-cover-muni {
+  margin-top: 4mm;
+  font: 800 24px/1.25 Manrope, 'Noto Sans Devanagari', sans-serif;
+  color: #7f1d1d;
+}
+.bundle-cover-office {
+  margin-top: 2mm;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1e293b;
+}
+.bundle-cover-address {
+  margin-top: 1.5mm;
+  font-size: 12.5px;
+  color: #334155;
+}
+.bundle-cover-rule {
+  width: 55mm;
+  height: 2px;
+  background: #1e293b;
+  margin: 8mm auto 0;
+}
+.bundle-cover-title {
+  margin-top: 10mm;
+  font: 800 21px/1.4 Manrope, 'Noto Sans Devanagari', sans-serif;
+  letter-spacing: 0.02em;
+  color: #111;
+  text-transform: uppercase;
+}
+.bundle-cover-subtitle {
+  margin-top: 3mm;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+.bundle-cover-box {
+  margin: 10mm auto 0;
+  max-width: 150mm;
+  border: 1.5px solid #1e293b;
+  border-radius: 4px;
+  text-align: left;
+}
+.bundle-cover-box-title {
+  padding: 6px 12px;
+  background: #1e293b;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: center;
+}
+.bundle-cover-row {
+  display: flex;
+  gap: 12px;
+  padding: 7px 12px;
+  border-top: 1px solid #cbd5e1;
+  font-size: 12.5px;
+}
+.bundle-cover-row:first-of-type {
+  border-top: 0;
+}
+.bundle-cover-row .bundle-cover-label {
+  flex: 0 0 52mm;
+  font-weight: 700;
+  color: #334155;
+}
+.bundle-cover-row .bundle-cover-value {
+  flex: 1;
+  color: #111;
+  font-weight: 600;
+}
+.bundle-cover-row.bundle-cover-total {
+  background: #f1f5f9;
+}
+.bundle-cover-row.bundle-cover-total .bundle-cover-value {
+  font-weight: 800;
+}
+.bundle-cover-footer {
+  margin-top: 14mm;
+  font-size: 11px;
+  color: #475569;
+}
+.bundle-cover-footer b {
+  color: #111;
+}
+
+/* ---------- Project Details & Salient Features (print table) ---------- */
+.bundle-detail-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.bundle-detail-table th,
+.bundle-detail-table td {
+  border: 1px solid #94a3b8;
+  padding: 6px 9px;
+  font-size: 11.5px;
+  vertical-align: top;
+  text-align: left;
+}
+.bundle-detail-table th {
+  width: 52mm;
+  background: #f1f5f9;
+  color: #1e293b;
+  font-weight: 700;
+}
+.bundle-detail-table td {
+  color: #111;
+}
+.bundle-detail-scope {
+  white-space: pre-wrap;
+}
+.bundle-detail-photos {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+.bundle-detail-photo {
+  flex: 1;
+  border: 1px solid #94a3b8;
+  padding: 6px;
+  text-align: center;
+}
+.bundle-detail-photo img {
+  width: 100%;
+  max-height: 55mm;
+  object-fit: contain;
+  display: block;
+}
+.bundle-detail-photo span {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #334155;
+}
+
+/* ---------- Technical Specifications (print table) ---------- */
+.bundle-spec-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.bundle-spec-table th,
+.bundle-spec-table td {
+  border: 1px solid #94a3b8;
+  padding: 6px 8px;
+  font-size: 10.5px;
+  vertical-align: top;
+  text-align: left;
+  color: #111;
+}
+.bundle-spec-table thead th {
+  background: #f1f5f9;
+  font-weight: 700;
+  color: #1e293b;
+}
+.bundle-spec-qc {
+  margin: 0;
+  padding-left: 14px;
+}
+.bundle-spec-qc li {
+  margin-bottom: 2px;
+}
+.bundle-spec-desc {
+  white-space: pre-wrap;
+}
+
+/* ---------- Signature block (never split across pages) ---------- */
+.bundle-signatures {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin-top: 26px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.bundle-signatures .sig-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: center;
+}
+.bundle-signatures .sig-col span {
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: #000;
+}
+.bundle-signatures .sig-line {
+  border-bottom: 1px solid #000;
+  height: 36px;
+  margin-bottom: 6px;
+}
+.bundle-signatures .sig-name-print {
+  font-size: 12px;
+  color: #000;
+}
+.bundle-signatures .sig-col small {
+  color: #000;
+  font-size: 11px;
+}
+
+/* =====================================================================
+   @media print — A4 bundle pagination & isolation
+   ===================================================================== */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  /* Show ONLY the bundle; hide the normal single-tab workspace + chrome */
+  body[data-bundle-print="1"] .app-shell,
+  body[data-bundle-print="1"] .gov-workspace-main,
+  body[data-bundle-print="1"] .gov-portal-main,
+  body[data-bundle-print="1"] .page-wrap,
+  body[data-bundle-print="1"] .content-area,
+  body[data-bundle-print="1"] .workspace-scroll-body,
+  body[data-bundle-print="1"] #suite-modules-host,
+  body[data-bundle-print="1"] #exec-mode-host,
+  body[data-bundle-print="1"] #rate-selector-host,
+  body[data-bundle-print="1"] .sheet-print-letterhead,
+  body[data-bundle-print="1"] #printable-estimate-report {
+    display: none !important;
+  }
+  body[data-bundle-print="1"] .project-sidebar,
+  body[data-bundle-print="1"] .project-sidebar-scrim,
+  body[data-bundle-print="1"] .topbar,
+  body[data-bundle-print="1"] .sticky-header-stack,
+  body[data-bundle-print="1"] .sticky-top-shell,
+  body[data-bundle-print="1"] .sticky-budget-row,
+  body[data-bundle-print="1"] .sticky-subheader,
+  body[data-bundle-print="1"] .hero,
+  body[data-bundle-print="1"] .tabs,
+  body[data-bundle-print="1"] .app-footer,
+  body[data-bundle-print="1"] .modal-backdrop,
+  body[data-bundle-print="1"] .toast-notice,
+  body[data-bundle-print="1"] .print-running-head,
+  body[data-bundle-print="1"] .print-running-foot {
+    display: none !important;
+  }
+  body[data-bundle-print="1"] html,
+  body[data-bundle-print="1"] body,
+  body[data-bundle-print="1"] .app-shell,
+  body[data-bundle-print="1"] .gov-workspace-main {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  /* The bundle itself */
+  #full-estimate-bundle-print {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    color: #000 !important;
+    font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif;
+  }
+  #full-estimate-bundle-print .bundle-section {
+    break-after: page;
+    page-break-after: always;
+  }
+  #full-estimate-bundle-print .bundle-section:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+  #full-estimate-bundle-print .bundle-cover {
+    break-after: page;
+    page-break-after: always;
+  }
+
+  /* Tables: repeat headers on every page, never split a row */
+  #full-estimate-bundle-print table thead {
+    display: table-header-group !important;
+  }
+  #full-estimate-bundle-print table tfoot {
+    display: table-footer-group !important;
+  }
+  #full-estimate-bundle-print table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  #full-estimate-bundle-print .table-wrap {
+    overflow: visible !important;
+    max-height: none !important;
+  }
+  #full-estimate-bundle-print .report-table th,
+  #full-estimate-bundle-print .report-table td {
+    border: 1px solid #94a3b8 !important;
+    color: #000 !important;
+  }
+  #full-estimate-bundle-print .report-table thead th {
+    background: #f1f5f9 !important;
+    color: #1e293b !important;
+  }
+
+  /* Strictly hide ALL on-screen interactive controls inside the bundle */
+  #full-estimate-bundle-print .print\:hidden,
+  #full-estimate-bundle-print .heading-actions,
+  #full-estimate-bundle-print .icon-btn,
+  #full-estimate-bundle-print .btn,
+  #full-estimate-bundle-print .text-action,
+  #full-estimate-bundle-print .estimate-toggle,
+  #full-estimate-bundle-print .estimate-add,
+  #full-estimate-bundle-print .xl-hints,
+  #full-estimate-bundle-print .cs-mode-toggle,
+  #full-estimate-bundle-print .cs-toolbar,
+  #full-estimate-bundle-print .estimate-row-actions,
+  #full-estimate-bundle-print .rebar-toggle,
+  #full-estimate-bundle-print .rebar-fields,
+  #full-estimate-bundle-print .norm-picker,
+  #full-estimate-bundle-print .norm-combo,
+  #full-estimate-bundle-print .aoc-breakdown-toggle,
+  #full-estimate-bundle-print .aoc-breakdown-badge,
+  #full-estimate-bundle-print .aoc-breakdown-row,
+  #full-estimate-bundle-print .aoc-breakdown-sn,
+  #full-estimate-bundle-print .aoc-quick-actions,
+  #full-estimate-bundle-print .gov-subtabs,
+  #full-estimate-bundle-print .gov-rate-item-actions,
+  #full-estimate-bundle-print .gov-rate-summary-tools,
+  #full-estimate-bundle-print .gov-rate-override-actions,
+  #full-estimate-bundle-print .gov-rate-override-badge,
+  #full-estimate-bundle-print .smart-spec-regen,
+  #full-estimate-bundle-print .smart-spec-textarea,
+  #full-estimate-bundle-print .linked-badge,
+  #full-estimate-bundle-print .qty-linked-badge,
+  #full-estimate-bundle-print .row-count,
+  #full-estimate-bundle-print .report-letter,
+  #full-estimate-bundle-print .workflow-stamp,
+  #full-estimate-bundle-print .spec-drawer,
+  #full-estimate-bundle-print .contractboq-tools,
+  #full-estimate-bundle-print .contractboq-reset,
+  #full-estimate-bundle-print .contractboq-fallback,
+  #full-estimate-bundle-print .contractboq-rate-input,
+  #full-estimate-bundle-print .contractboq-summary,
+  #full-estimate-bundle-print .ipc-qty-input,
+  #full-estimate-bundle-print .ipc-sync-badge,
+  #full-estimate-bundle-print .ipc-sub-row,
+  #full-estimate-bundle-print .gov-photo-actions,
+  #full-estimate-bundle-print .file-input {
+    display: none !important;
+  }
+  /* Inputs / textareas print as clean plain text (no borders, no chrome) */
+  #full-estimate-bundle-print input,
+  #full-estimate-bundle-print select,
+  #full-estimate-bundle-print textarea {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #000 !important;
+    height: auto !important;
+    padding: 0 !important;
+    appearance: none !important;
+    -webkit-appearance: none !important;
+  }
+  #full-estimate-bundle-print .smart-spec-print {
+    display: block !important;
+    color: #000 !important;
+    white-space: pre-wrap;
+  }
+  #full-estimate-bundle-print .contractboq-rate-print,
+  #full-estimate-bundle-print .contractboq-detail-print,
+  #full-estimate-bundle-print .ipc-qty-print {
+    display: inline !important;
+  }
+  /* Rate Analysis sub-tabs: every sub-section prints (analysis + materials
+     + summary schedule) regardless of the on-screen sub-tab selection. */
+  #full-estimate-bundle-print .gov-subtab-hidden {
+    display: block !important;
+  }
+  /* Estimate sheet blocks flow across pages cleanly (no forced keep-together
+     that would leave half-empty pages); rows themselves never split. */
+  #full-estimate-bundle-print .estimate-block {
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+  #full-estimate-bundle-print .estimate-block-head {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  #full-estimate-bundle-print .xl-wrap {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  #full-estimate-bundle-print .xl-grid thead th {
+    position: static !important;
+  }
+  /* Signature block + summary boxes never split across pages */
+  #full-estimate-bundle-print .bundle-signatures,
+  #full-estimate-bundle-print .print-signatures-suite,
+  #full-estimate-bundle-print .print-signatures,
+  #full-estimate-bundle-print .signature-row,
+  #full-estimate-bundle-print .aoc-summary,
+  #full-estimate-bundle-print .gov-summary-box,
+  #full-estimate-bundle-print .summary-of-cost,
+  #full-estimate-bundle-print .grand-card {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  #full-estimate-bundle-print .report-title {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+  /* Scrollbars / sticky chrome never print */
+  #full-estimate-bundle-print * {
+    scrollbar-width: none !important;
+  }
+  #full-estimate-bundle-print *::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+}

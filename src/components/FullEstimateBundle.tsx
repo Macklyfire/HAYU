@@ -1,0 +1,591 @@
+import { useState, type ReactNode } from "react";
+import { Printer, X, Check } from "lucide-react";
+import {
+  type ExecutionMode,
+  type ProjectDetail,
+  type SummaryOfCost,
+  normalizeProjectDetail,
+} from "@/lib/estimate";
+import { formatMoney, formatNum, type Precision } from "@/lib/format";
+import { normalizeLetterhead, type LetterheadSettings } from "@/lib/letterhead";
+import {
+  letterheadLinesFromMunicipality,
+  type MunicipalityProfile,
+} from "@/lib/municipality";
+import { specForNorm } from "@/lib/specs";
+import { EstimateSignatureBlock } from "@/components/SignatureBlocks";
+import type { StaffDirectory, WorkflowState } from "@/lib/auth";
+import "./FullEstimateBundle.css";
+
+/* =====================================================================
+   Print Full Estimate Package — Complete Estimate / Bid Book Bundle
+   ---------------------------------------------------------------------
+   Pure presentation layer: it only READS the already-computed workspace
+   figures (AoC totals, Summary of Cost, BOQ lines, measurements, rate
+   analysis resources, project detail) and renders the selected sections
+   sequentially inside #full-estimate-bundle-print for one A4 print job.
+   It never writes workspace_state or master_settings, and it strictly
+   preserves the execution-mode rules:
+     - user_committee → pure Nepali UI, 0% overhead, 13% VAT only on
+       isVatable materials (already baked into the passed totals),
+       auto-calculated जनसहभागिता % shown on the cover.
+     - contract → pure English UI, 15% overhead, 13% full VAT,
+       Contractor Quoted Rates (already baked into the passed items).
+   ===================================================================== */
+
+export type BundleSectionId =
+  | "cover"
+  | "detail"
+  | "aoc"
+  | "boq"
+  | "measurement"
+  | "rateAnalysis"
+  | "specs";
+
+export const BUNDLE_SECTIONS: Array<{
+  id: BundleSectionId;
+  en: string;
+  ne: string;
+  hintEn: string;
+  hintNe: string;
+}> = [
+  {
+    id: "cover",
+    en: "Official Cover Page",
+    ne: "आवरण पृष्ठ",
+    hintEn: "Government of Nepal A4 cover with project & financial summary",
+    hintNe: "परियोजना र वित्तीय सारांशसहितको आधिकारिक आवरण पृष्ठ",
+  },
+  {
+    id: "detail",
+    en: "Project Details & Salient Features",
+    ne: "योजनाको विवरण",
+    hintEn: "Budget, ward, committee/contractor, dates & scope",
+    hintNe: "बजेट, वडा, समिति/व्यवसायी, मिति र कार्य विवरण",
+  },
+  {
+    id: "aoc",
+    en: "Abstract & Summary of Cost — AoC",
+    ne: "लागत सार-संक्षेप",
+    hintEn: "Work-head abstract with statutory additions & grand total",
+    hintNe: "कामको शीर्षक अनुसार सारांश र कुल लागत",
+  },
+  {
+    id: "boq",
+    en: "Bill of Quantities — BoQ",
+    ne: "परिमाण तथा दररेट विवरण",
+    hintEn: "Itemized BOQ with quantities, rates & amounts",
+    hintNe: "परिमाण, दररेट र रकमसहितको BOQ",
+  },
+  {
+    id: "measurement",
+    en: "Detailed Measurement Sheet & Rebar BBS",
+    ne: "नापी विवरण",
+    hintEn: "No × L × B × H measurements and rebar bar-bending details",
+    hintNe: "No × L × B × H नापी र रिबार विवरण",
+  },
+  {
+    id: "rateAnalysis",
+    en: "Rate Analysis",
+    ne: "दररेट विश्लेषण",
+    hintEn: "Per-item resource breakdown (materials / labour / equipment)",
+    hintNe: "प्रत्येक आइटमको स्रोत विवरण",
+  },
+  {
+    id: "specs",
+    en: "Technical Specifications",
+    ne: "प्राविधिक स्पेसिफिकेसन",
+    hintEn: "DUDBC / DOR measurement rules & quality standards per item",
+    hintNe: "प्रत्येक आइटमको नापी नियम र गुणस्तर मापदण्ड",
+  },
+];
+
+export const ALL_BUNDLE_SECTIONS: BundleSectionId[] = BUNDLE_SECTIONS.map((s) => s.id);
+
+type SigPerson = { name: string; designation: string; date?: string };
+
+export type BundleProps = {
+  /** Selected sections, in bundle order (rendered sequentially). */
+  sections: BundleSectionId[];
+  executionMode: ExecutionMode;
+  precision: Precision;
+  municipality: MunicipalityProfile;
+  letterhead?: LetterheadSettings | null;
+  projectName: string;
+  projectCode: string;
+  wardLocation: string;
+  fiscalYear: string;
+  allocatedBudget: number;
+  /** Direct estimate cost (NRs.) — AoC direct subtotal. */
+  directCost: number;
+  /** T&P + Overhead + Contingency + PS + VAT breakdown (NRs.). */
+  tp: number;
+  overhead: number;
+  contingency: number;
+  provisionalSum: number;
+  vat: number;
+  /** Total Estimated Cost (NRs.) — AoC grand total. */
+  totalCost: number;
+  /** User Committee ONLY: municipality grant vs public contribution. */
+  summaryOfCost?: SummaryOfCost;
+  publicContributionPct: number;
+  detail: ProjectDetail;
+  /** AoC section node (already mode-aware, print-clean). */
+  aocNode: ReactNode;
+  /** BoQ section node (already mode-aware, print-clean). */
+  boqNode: ReactNode;
+  /** Measurement sheet node (read-only print sheet). */
+  measurementNode: ReactNode;
+  /** Rate Analysis section node (already mode-aware, print-clean). */
+  rateAnalysisNode: ReactNode;
+  /** BOQ lines for the Technical Specifications section. */
+  specItems: Array<{ rowId: string; desc: string; unit: string }>;
+  staffDirectory?: StaffDirectory;
+  workflow?: WorkflowState;
+  signatures?: { prepared: SigPerson; checked: SigPerson; approved: SigPerson };
+  amountWords: string;
+};
+
+/* ------------------------------------------------------------------ */
+/* Section selector modal (screen UI)                                  */
+/* ------------------------------------------------------------------ */
+
+export function BundleSectionSelector({
+  open,
+  executionMode,
+  onClose,
+  onGenerate,
+}: {
+  open: boolean;
+  executionMode: ExecutionMode;
+  onClose: () => void;
+  onGenerate: (sections: BundleSectionId[]) => void;
+}) {
+  const isUC = executionMode === "user_committee";
+  const [selected, setSelected] = useState<Record<BundleSectionId, boolean>>({
+    cover: true,
+    detail: true,
+    aoc: true,
+    boq: true,
+    measurement: true,
+    rateAnalysis: true,
+    specs: true,
+  });
+  if (!open) return null;
+  const toggle = (id: BundleSectionId) =>
+    setSelected((prev) => ({ ...prev, [id]: !prev[id] }));
+  const setAll = (on: boolean) =>
+    setSelected({
+      cover: on,
+      detail: on,
+      aoc: on,
+      boq: on,
+      measurement: on,
+      rateAnalysis: on,
+      specs: on,
+    });
+  const chosen = BUNDLE_SECTIONS.filter((s) => selected[s.id]).map((s) => s.id);
+  return (
+    <div className="modal-backdrop print:hidden" onClick={onClose}>
+      <div className="modal gov-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={isUC ? "सम्पूर्ण इस्टिमेट बन्डल" : "Print Full Estimate Package"}>
+        <div className="modal-head gov-modal-head">
+          <div>
+            <span className="section-eyebrow gov-eyebrow">
+              {isUC ? "सम्पूर्ण इस्टिमेट बन्डल · A4" : "COMPLETE ESTIMATE / BID BOOK · A4"}
+            </span>
+            <h3>{isUC ? "सम्पूर्ण इस्टिमेट बन्डल प्रिन्ट" : "Print Full Estimate Package"}</h3>
+            <p>
+              {isUC
+                ? "बन्डलमा समावेश गर्ने खण्डहरू छान्नुहोस् — सबै खण्डहरू क्रमशः A4 पृष्ठहरूमा एकै क्लिकमा प्रिन्ट हुन्छन्।"
+                : "Choose which sections to include — they print sequentially on A4 pages in a single click."}
+            </p>
+          </div>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label={isUC ? "बन्द गर्नुहोस्" : "Close"}>
+            <X size={18} />
+          </button>
+        </div>
+
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+          <span style={{ fontSize: 11, color: "#73817c" }}>
+            {isUC ? `${chosen.length} / ${BUNDLE_SECTIONS.length} खण्ड छानियो` : `${chosen.length} of ${BUNDLE_SECTIONS.length} sections selected`}
+          </span>
+          <button type="button" className="bundle-select-all" onClick={() => setAll(chosen.length < BUNDLE_SECTIONS.length)}>
+            <Check size={13} /> {isUC ? "सबै छान्नुहोस् / हटाउनुहोस्" : "Select / clear all"}
+          </button>
+        </div>
+
+        <div className="bundle-section-list">
+          {BUNDLE_SECTIONS.map((s, i) => (
+            <label key={s.id} className={`bundle-section-row ${selected[s.id] ? "" : "is-off"}`}>
+              <input
+                type="checkbox"
+                checked={selected[s.id]}
+                onChange={() => toggle(s.id)}
+                aria-label={isUC ? s.ne : s.en}
+              />
+              <span>
+                <b>
+                  {i + 1}. {isUC ? s.ne : s.en}
+                </b>
+                <small>{isUC ? s.hintNe : s.hintEn}</small>
+              </span>
+            </label>
+          ))}
+        </div>
+
+        <div className="modal-actions">
+          <button type="button" className="btn btn-outline" onClick={onClose}>
+            {isUC ? "रद्द गर्नुहोस्" : "Cancel"}
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={!chosen.length}
+            onClick={() => onGenerate(chosen)}
+          >
+            <Printer size={15} /> {isUC ? "A4 बन्डल तयार गरी प्रिन्ट गर्नुहोस्" : "Generate & Print A4 Bundle"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Official Cover Page (Page 1 of the bundle)                          */
+/* ------------------------------------------------------------------ */
+
+function BundleCoverPage(props: BundleProps) {
+  const isUC = props.executionMode === "user_committee";
+  const m = props.municipality;
+  const lh = normalizeLetterhead(props.letterhead);
+  const lines = letterheadLinesFromMunicipality(m);
+  const money = (n: number) => formatMoney(n, props.precision);
+  const pct = (n: number) => `${formatNum(n, 2)}%`;
+  const modeLabel = isUC ? "User Committee / उपभोक्ता समिति" : "Contract / ठेक्का";
+  const vatOverheadLabel = isUC
+    ? `VAT (१३% — छनौट, VAT लाग्ने सामग्रीमा मात्र)`
+    : `Overhead 15% + VAT 13% (full)`;
+  const vatOverheadAmount = props.overhead + props.vat;
+  const soc = props.summaryOfCost;
+  const grantAmt = soc ? soc.netGrant : 0;
+  const grantPct = soc ? soc.netGrantPct : 0;
+  const publicAmt = soc ? soc.publicParticipation : 0;
+  const publicPct = soc ? soc.publicParticipationPct : 0;
+
+  return (
+    <section className="bundle-section bundle-cover" aria-label={isUC ? "आवरण पृष्ठ" : "Official Cover Page"}>
+      <div className="bundle-cover-emblem">
+        {lh.leftLogo ? <img src={lh.leftLogo} alt="" /> : null}
+        {lh.rightLogo ? <img src={lh.rightLogo} alt="" /> : null}
+      </div>
+      <div className="bundle-cover-gov">Government of Nepal · नेपाल सरकार</div>
+      <div className="bundle-cover-muni">{isUC ? m.nameNp : m.nameEn}</div>
+      <div className="bundle-cover-office">{isUC ? lines.line2.split(" / ")[0] : lines.line2.split(" / ")[1] || lines.line2}</div>
+      <div className="bundle-cover-address">
+        {[m.address, m.district ? `${m.district} District` : "", m.province, "Nepal"].filter(Boolean).join(", ")}
+      </div>
+      <div className="bundle-cover-rule" />
+      <h1 className="bundle-cover-title">
+        {isUC ? "विस्तृत लागत अनुमान तथा प्राविधिक प्रतिवेदन" : "Detailed Project Estimate & Technical Report"}
+      </h1>
+      <div className="bundle-cover-subtitle">
+        {isUC ? "सम्पूर्ण इस्टिमेट बन्डल" : "Complete Estimate / Bid Book Bundle"}
+      </div>
+
+      <div className="bundle-cover-box">
+        <div className="bundle-cover-box-title">{isUC ? "योजनाको विवरण" : "Project Particulars"}</div>
+        <div className="bundle-cover-row">
+          <span className="bundle-cover-label">{isUC ? "योजनाको नाम" : "Project Name"}</span>
+          <span className="bundle-cover-value">{props.projectName || "—"}</span>
+        </div>
+        <div className="bundle-cover-row">
+          <span className="bundle-cover-label">{isUC ? "योजना कोड" : "Project Code"}</span>
+          <span className="bundle-cover-value">{props.projectCode || "—"}</span>
+        </div>
+        <div className="bundle-cover-row">
+          <span className="bundle-cover-label">{isUC ? "वडा नं." : "Ward No."}</span>
+          <span className="bundle-cover-value">{props.wardLocation || "—"}</span>
+        </div>
+        <div className="bundle-cover-row">
+          <span className="bundle-cover-label">{isUC ? "आर्थिक वर्ष" : "Fiscal Year"}</span>
+          <span className="bundle-cover-value">{props.fiscalYear || "—"}</span>
+        </div>
+        <div className="bundle-cover-row">
+          <span className="bundle-cover-label">{isUC ? "कार्यान्वयन विधि" : "Execution Mode"}</span>
+          <span className="bundle-cover-value">{modeLabel}</span>
+        </div>
+      </div>
+
+      <div className="bundle-cover-box">
+        <div className="bundle-cover-box-title">{isUC ? "वित्तीय सारांश" : "Financial Summary"}</div>
+        <div className="bundle-cover-row">
+          <span className="bundle-cover-label">{isUC ? "विनियोजित बजेट" : "Allocated Budget"}</span>
+          <span className="bundle-cover-value">NRs. {money(props.allocatedBudget)}</span>
+        </div>
+        <div className="bundle-cover-row">
+          <span className="bundle-cover-label">{isUC ? "प्रत्यक्ष लागत अनुमान" : "Direct Estimate Cost"}</span>
+          <span className="bundle-cover-value">NRs. {money(props.directCost)}</span>
+        </div>
+        <div className="bundle-cover-row">
+          <span className="bundle-cover-label">{vatOverheadLabel}</span>
+          <span className="bundle-cover-value">NRs. {money(vatOverheadAmount)}</span>
+        </div>
+        <div className="bundle-cover-row bundle-cover-total">
+          <span className="bundle-cover-label">{isUC ? "कुल लागत अनुमान" : "Total Estimated Cost"}</span>
+          <span className="bundle-cover-value">NRs. {money(props.totalCost)}</span>
+        </div>
+        {isUC && (
+          <>
+            <div className="bundle-cover-row">
+              <span className="bundle-cover-label">गाउँपालिका अनुदान</span>
+              <span className="bundle-cover-value">
+                NRs. {money(grantAmt)} ({pct(grantPct)})
+              </span>
+            </div>
+            <div className="bundle-cover-row">
+              <span className="bundle-cover-label">जनसहभागिता रकम ({pct(publicPct)})</span>
+              <span className="bundle-cover-value">NRs. {money(publicAmt)}</span>
+            </div>
+          </>
+        )}
+        {props.amountWords && (
+          <div className="bundle-cover-row">
+            <span className="bundle-cover-label">{isUC ? "शब्दमा रकम" : "Amount in Words"}</span>
+            <span className="bundle-cover-value">{props.amountWords}</span>
+          </div>
+        )}
+      </div>
+
+      <div className="bundle-cover-footer">
+        {m.appTitleNp || "योजना व्यवस्थापन प्रणाली"} • <b>Proudly Developed by Sudip</b>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Project Details & Salient Features (print-clean table)              */
+/* ------------------------------------------------------------------ */
+
+function BundleDetailSection(props: BundleProps) {
+  const isUC = props.executionMode === "user_committee";
+  const d = normalizeProjectDetail(props.detail);
+  const money = (n: number) => formatMoney(n, props.precision);
+  const soc = props.summaryOfCost;
+  const rows: Array<[string, string]> = isUC
+    ? [
+        ["योजनाको नाम", props.projectName || "—"],
+        ["योजना कोड", props.projectCode || "—"],
+        ["वडा नं.", props.wardLocation || "—"],
+        ["आर्थिक वर्ष", props.fiscalYear || "—"],
+        ["कार्यान्वयन विधि", "उपभोक्ता समिति"],
+        ["बजेट शीर्षक / खर्च कोड", d.budgetHead || "—"],
+        ["टोल / बस्ती", d.tole || "—"],
+        ["उपभोक्ता समितिको नाम", d.ucName || d.committeeOrContractor || "—"],
+        ["अध्यक्ष / कोषाध्यक्ष", d.ucChairTreasurer || "—"],
+        ["सम्झौता मिति", d.agreementDate || "—"],
+        ["सुरु मिति", d.startDate || "—"],
+        ["सम्पन्न मिति", d.completionDate || "—"],
+        ["विनियोजित बजेट", `NRs. ${money(props.allocatedBudget)}`],
+        ["कुल लागत अनुमान", `NRs. ${money(props.totalCost)}`],
+        ...(soc
+          ? [
+              ["खुद गाउँपालिका अनुदान", `NRs. ${money(soc.netGrant)} (${formatNum(soc.netGrantPct, 2)}%)`] as [string, string],
+              ["जनसहभागिता रकम", `NRs. ${money(soc.publicParticipation)} (${formatNum(soc.publicParticipationPct, 2)}%)`] as [string, string],
+            ]
+          : []),
+      ]
+    : [
+        ["Project Name", props.projectName || "—"],
+        ["Project Code", props.projectCode || "—"],
+        ["Ward No.", props.wardLocation || "—"],
+        ["Fiscal Year", props.fiscalYear || "—"],
+        ["Execution Mode", "Contract / Tender"],
+        ["Budget Head & Expense Code", d.budgetHead || "—"],
+        ["Tole / Settlement", d.tole || "—"],
+        ["Contractor / Construction Firm", d.contractorName || d.committeeOrContractor || "—"],
+        ["Contract / Agreement No.", d.contractAgreementNo || "—"],
+        ["Agreement Amount", d.agreementAmount ? `NRs. ${money(d.agreementAmount)}` : "—"],
+        ["Agreement Date", d.agreementDate || "—"],
+        ["Start Date", d.startDate || "—"],
+        ["Intended Completion Date", d.intendedCompletionDate || "—"],
+        ["Completion Date", d.completionDate || "—"],
+        ["Performance Bond / Insurance", d.performanceBondInfo || "—"],
+        ["Allocated Budget", `NRs. ${money(props.allocatedBudget)}`],
+        ["Total Estimated Cost", `NRs. ${money(props.totalCost)}`],
+      ];
+  const photos = [
+    { src: d.photos.pre, label: isUC ? "काम सुरु हुनु अघि" : "Pre-Project" },
+    { src: d.photos.mid, label: isUC ? "काम चलिरहेको" : "Mid-Project" },
+    { src: d.photos.final, label: isUC ? "सम्पन्न पछि" : "Final" },
+  ].filter((p) => !!p.src);
+  return (
+    <section className="bundle-section" aria-label={isUC ? "योजनाको विवरण" : "Project Details"}>
+      <div className="bundle-section-head">
+        <span className="bundle-section-no">02</span>
+        <h2>{isUC ? "योजनाको विवरण तथा मुख्य विशेषताहरू" : "Project Details & Salient Features"}</h2>
+        <small>{props.projectName}</small>
+      </div>
+      <table className="bundle-detail-table">
+        <tbody>
+          {rows.map(([label, value]) => (
+            <tr key={label}>
+              <th>{label}</th>
+              <td>{value}</td>
+            </tr>
+          ))}
+          <tr>
+            <th>{isUC ? "कार्य विवरण" : "Project Scope / Work Description"}</th>
+            <td className="bundle-detail-scope">{d.scope || "—"}</td>
+          </tr>
+        </tbody>
+      </table>
+      {photos.length > 0 && (
+        <div className="bundle-detail-photos">
+          {photos.map((p) => (
+            <div className="bundle-detail-photo" key={p.label}>
+              <img src={p.src} alt={p.label} />
+              <span>{p.label}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Technical Specifications (print-clean table)                        */
+/* ------------------------------------------------------------------ */
+
+function BundleSpecsSection(props: BundleProps) {
+  const isUC = props.executionMode === "user_committee";
+  const items = Array.isArray(props.specItems) ? props.specItems : [];
+  return (
+    <section className="bundle-section" aria-label={isUC ? "प्राविधिक स्पेसिफिकेसन" : "Technical Specifications"}>
+      <div className="bundle-section-head">
+        <span className="bundle-section-no">07</span>
+        <h2>{isUC ? "प्राविधिक स्पेसिफिकेसन" : "Technical Specifications"}</h2>
+        <small>DUDBC / DOR 2075</small>
+      </div>
+      <table className="bundle-spec-table">
+        <thead>
+          <tr>
+            <th>{isUC ? "क्र.सं." : "S.N."}</th>
+            <th>{isUC ? "कार्य विवरण" : "Work Description"}</th>
+            <th>{isUC ? "एकाइ" : "Unit"}</th>
+            <th>{isUC ? "सन्दर्भ कोड" : "Ref Code & Section"}</th>
+            <th>{isUC ? "आधिकारिक नापी नियम" : "Official Measurement Rule"}</th>
+            <th>{isUC ? "गुणस्तर नियन्त्रण र सामग्री मापदण्ड" : "Quality Control & Material Standards"}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((it, i) => {
+            const spec = specForNorm(it.desc);
+            const qc = isUC ? spec.qcNe : spec.qcEn;
+            return (
+              <tr key={it.rowId}>
+                <td>{i + 1}</td>
+                <td className="bundle-spec-desc">{it.desc}</td>
+                <td>{it.unit}</td>
+                <td>{spec.refCode}</td>
+                <td>{isUC ? spec.measureNe : spec.measureEn}</td>
+                <td>
+                  <ul className="bundle-spec-qc">
+                    {qc.map((line, j) => (
+                      <li key={j}>{line}</li>
+                    ))}
+                  </ul>
+                </td>
+              </tr>
+            );
+          })}
+          {!items.length && (
+            <tr>
+              <td colSpan={6} style={{ textAlign: "center" }}>
+                {isUC ? "BOQ आइटमहरू छैनन्।" : "No BOQ items yet."}
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Bundle root — renders the selected sections sequentially            */
+/* ------------------------------------------------------------------ */
+
+export default function FullEstimateBundle(props: BundleProps) {
+  const isUC = props.executionMode === "user_committee";
+  const has = (id: BundleSectionId) => props.sections.includes(id);
+  const sectionNo: Record<BundleSectionId, string> = {
+    cover: "01",
+    detail: "02",
+    aoc: "03",
+    boq: "04",
+    measurement: "05",
+    rateAnalysis: "06",
+    specs: "07",
+  };
+  const wrap = (id: BundleSectionId, titleEn: string, titleNe: string, node: ReactNode) =>
+    node ? (
+      <section className="bundle-section" key={id} aria-label={isUC ? titleNe : titleEn}>
+        <div className="bundle-section-head">
+          <span className="bundle-section-no">{sectionNo[id]}</span>
+          <h2>{isUC ? titleNe : titleEn}</h2>
+          <small>{props.projectName}</small>
+        </div>
+        {node}
+      </section>
+    ) : null;
+
+  return (
+    <div id="full-estimate-bundle-print">
+      {has("cover") && <BundleCoverPage {...props} />}
+      {has("detail") && <BundleDetailSection {...props} />}
+      {has("aoc") &&
+        wrap(
+          "aoc",
+          "Abstract & Summary of Cost — AoC",
+          "लागत सार-संक्षेप",
+          props.aocNode,
+        )}
+      {has("boq") &&
+        wrap(
+          "boq",
+          "Bill of Quantities — BoQ",
+          "परिमाण तथा दररेट विवरण",
+          props.boqNode,
+        )}
+      {has("measurement") &&
+        wrap(
+          "measurement",
+          "Detailed Measurement Sheet & Rebar BBS",
+          "नापी विवरण",
+          props.measurementNode,
+        )}
+      {has("rateAnalysis") &&
+        wrap(
+          "rateAnalysis",
+          "Rate Analysis",
+          "दररेट विश्लेषण",
+          props.rateAnalysisNode,
+        )}
+      {has("specs") && <BundleSpecsSection {...props} />}
+
+      {/* Standard Estimate/AoC signature block — kept together, never split */}
+      {props.staffDirectory && (
+        <div className="bundle-signatures">
+          <EstimateSignatureBlock
+            directory={props.staffDirectory}
+            workflow={props.workflow}
+            signatures={props.signatures}
+          />
+        </div>
+      )}
+    </div>
+  );
+}

@@ -42,6 +42,10 @@ import {
 } from "@/data/dorEquipment";
 import { enrichNormsWithOfficialCodes } from "@/data/norms";
 import { normalizePendingNorms, type PendingNorm } from "@/lib/norms-types";
+import {
+  normalizeTechnicalSpecifications,
+  type TechnicalSpecifications,
+} from "@/lib/techSpec";
 
 export type { LetterheadSettings };
 export type { MunicipalityProfile };
@@ -150,6 +154,13 @@ export type State = {
   dorEquipmentInputs?: DistrictEquipmentInputs;
   /** Per-project Tab 3 rate overrides (rowId → resourceKey → NRs.) — editable per project, never written to master_settings. Optional for legacy saves. */
   rateOverrides?: Record<string, Record<string, number>>;
+  /** Engineer-edited Tab 4 (AoC) / Tab 5 (BoQ) item descriptions, keyed by
+   *  smartSpecItemKey (normalized desc + unit + rate). Optional for legacy saves. */
+  customDescriptions?: Record<string, string>;
+  /** Engineer-edited Technical Specification (Bid Document Section VI)
+   *  overrides — general clauses, item-wise fields and custom clauses.
+   *  Optional for legacy saves. */
+  technicalSpecifications?: TechnicalSpecifications;
   projects: Array<{ id: string; name: string; location: string; year: string; executionMode: ExecutionMode }>;
 };
 
@@ -573,6 +584,10 @@ export type WorkspaceState = {
   /** Engineer-edited Tab 4 (AoC) / Tab 5 (BoQ) item descriptions, keyed by
    *  smartSpecItemKey (normalized desc + unit + rate). Optional for legacy saves. */
   customDescriptions?: Record<string, string>;
+  /** Engineer-edited Technical Specification (Bid Document Section VI)
+   *  overrides — general clauses, item-wise fields and custom clauses.
+   *  Optional for legacy saves. */
+  technicalSpecifications?: TechnicalSpecifications;
 };
 
 export type ProjectStatus = "Not Started" | "Estimate Ready" | "Ongoing (IPC)" | "Completed";
@@ -639,6 +654,7 @@ export const WORKSPACE_KEYS: (keyof State)[] = [
   "detail",
   "rateOverrides",
   "customDescriptions",
+  "technicalSpecifications",
 ];
 
 /* ------------------------------------------------------------------ */
@@ -1142,6 +1158,7 @@ export const normalizeWorkspaceState = (v: unknown): WorkspaceState => {
     detail: normalizeProjectDetail(o.detail),
     rateOverrides: normalizeRateOverrides(o.rateOverrides),
     customDescriptions: normalizeStringMap(o.customDescriptions),
+    technicalSpecifications: normalizeTechnicalSpecifications(o.technicalSpecifications),
   };
 };
 
@@ -1366,6 +1383,7 @@ export const splitState = (s: State): { globalData: GlobalData; workspaceState: 
     detail: safe.detail,
     rateOverrides: safe.rateOverrides,
     customDescriptions: safe.customDescriptions,
+    technicalSpecifications: safe.technicalSpecifications,
   });
   return { globalData, workspaceState };
 };
@@ -1415,6 +1433,7 @@ export const mergeState = (g: GlobalData, w: WorkspaceState): State => {
     districtRates: globalData.districtRates,
     rateOverrides: workspace.rateOverrides ?? {},
     customDescriptions: workspace.customDescriptions ?? {},
+    technicalSpecifications: workspace.technicalSpecifications ?? {},
     projects: globalData.projects,
   };
 };
@@ -1439,6 +1458,7 @@ export const emptyWorkspace = (base: State, meta: { name: string; location: stri
     detail: { ...DEFAULT_PROJECT_DETAIL, photos: { ...DEFAULT_PROJECT_DETAIL.photos } },
     rateOverrides: {},
     customDescriptions: {},
+    technicalSpecifications: {},
   };
 };
 

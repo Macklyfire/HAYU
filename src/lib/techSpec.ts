@@ -1,0 +1,544 @@
+/**
+ * Technical Specification (Bid Document Section) generator.
+ *
+ * Auto-compiles a formal "SECTION VI: TECHNICAL SPECIFICATIONS" document
+ * from the active project's consolidated AoC/BoQ items and their Rate
+ * Analysis breakdown (manpower / materials / equipment), referencing the
+ * official Nepal specifications:
+ *   - DWRI 2081 (Rev. 1)
+ *   - DoR 2073 (3rd Amendment 2082)
+ *   - DUDBC Building Civil Specifications
+ *
+ * Structure:
+ *   Part 1 — General Specifications & Standards (clauses selected from the
+ *            norm categories actually present in the BoQ)
+ *   Part 2 — Item-Wise Particular Specifications (one structured block per
+ *            consolidated item: Reference & Norm Code, Scope of Work,
+ *            Materials & Quality Standards, Construction Methodology &
+ *            Workmanship, Measurement & Payment)
+ *
+ * Language follows the execution mode strictly:
+ *   contract        → pure formal English (PPMO e-GP Bid Documents)
+ *   user_committee  → pure formal Nepali (उपभोक्ता समिति लगत पुस्तिका)
+ *
+ * Engineer edits persist in `workspace_state.technicalSpecifications`
+ * (see TechnicalSpecifications below). Pure helper — no React, no state.
+ */
+
+import type { ExecutionMode } from "@/lib/estimate";
+import { specCategoryFor, WORK_SPECS, type SpecCategoryId } from "@/lib/specs";
+import {
+  smartSpecCategoryOf,
+  smartSpecClauseOf,
+  splitSmartNormDesc,
+  type SmartSpecInput,
+} from "@/lib/smartSpec";
+
+/* ------------------------------------------------------------------ */
+/* Persisted overrides (workspace_state.technicalSpecifications)       */
+/* ------------------------------------------------------------------ */
+
+export type TechSpecField =
+  | "reference"
+  | "scope"
+  | "materials"
+  | "methodology"
+  | "measurement";
+
+export type TechSpecItemOverride = Partial<Record<TechSpecField, string>>;
+
+export type TechSpecCustomClause = {
+  id: string;
+  title: string;
+  body: string;
+};
+
+/** Engineer-edited Technical Specification overrides (per project). */
+export type TechnicalSpecifications = {
+  /** General-clause overrides, keyed by clause id (e.g. "survey"). */
+  generalOverrides?: Record<string, string>;
+  /** Item-wise field overrides, keyed by smartSpecItemKey. */
+  itemOverrides?: Record<string, TechSpecItemOverride>;
+  /** Engineer-added Special Specification clauses (Part 1 additions). */
+  customClauses?: TechSpecCustomClause[];
+};
+
+/** Defensive coercion of any persisted payload into TechnicalSpecifications. */
+export const normalizeTechnicalSpecifications = (
+  v: unknown,
+): TechnicalSpecifications => {
+  const o = v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+  const strMap = (x: unknown): Record<string, string> => {
+    const out: Record<string, string> = {};
+    if (x && typeof x === "object" && !Array.isArray(x)) {
+      Object.entries(x as Record<string, unknown>).forEach(([k, val]) => {
+        const text = typeof val === "string" ? val : val == null ? "" : String(val);
+        if (text.trim() !== "") out[k] = text;
+      });
+    }
+    return out;
+  };
+  const itemOverrides: Record<string, TechSpecItemOverride> = {};
+  if (o.itemOverrides && typeof o.itemOverrides === "object" && !Array.isArray(o.itemOverrides)) {
+    Object.entries(o.itemOverrides as Record<string, unknown>).forEach(([k, val]) => {
+      if (!val || typeof val !== "object" || Array.isArray(val)) return;
+      const fields = strMap(val);
+      const clean: TechSpecItemOverride = {};
+      (Object.keys(fields) as TechSpecField[]).forEach((f) => {
+        if (f === "reference" || f === "scope" || f === "materials" || f === "methodology" || f === "measurement") {
+          clean[f] = fields[f];
+        }
+      });
+      if (Object.keys(clean).length) itemOverrides[k] = clean;
+    });
+  }
+  const customClauses: TechSpecCustomClause[] = Array.isArray(o.customClauses)
+    ? (o.customClauses as unknown[])
+        .filter((c) => !!c && typeof c === "object")
+        .map((c, i) => {
+          const co = c as Record<string, unknown>;
+          return {
+            id: typeof co.id === "string" && co.id ? co.id : `custom-${i + 1}`,
+            title: typeof co.title === "string" ? co.title : "",
+            body: typeof co.body === "string" ? co.body : "",
+          };
+        })
+    : [];
+  return {
+    generalOverrides: strMap(o.generalOverrides),
+    itemOverrides,
+    customClauses,
+  };
+};
+
+/* ------------------------------------------------------------------ */
+/* Generated document model                                            */
+/* ------------------------------------------------------------------ */
+
+export type TechSpecGeneralClause = { id: string; title: string; body: string };
+
+export type TechSpecItemBlock = {
+  /** smartSpecItemKey — persistence key for overrides. */
+  key: string;
+  index: number;
+  title: string;
+  unit: string;
+  normCode: string;
+  authority: string;
+  category: SpecCategoryId;
+  fields: Record<TechSpecField, string>;
+};
+
+export type TechSpecDocument = {
+  general: TechSpecGeneralClause[];
+  items: TechSpecItemBlock[];
+  authorities: string[];
+  categories: SpecCategoryId[];
+};
+
+/** Consolidated BoQ/AoC line (mirrors IpcBoqItem essentials). */
+export type TechSpecItemLike = {
+  desc?: string;
+  unit?: string;
+  rate?: number;
+  rowId?: string;
+  sourceRowIds?: string[];
+};
+
+/* ------------------------------------------------------------------ */
+/* Small helpers                                                       */
+/* ------------------------------------------------------------------ */
+
+const norm = (s: unknown): string =>
+  String(s ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+
+const hasRes = (list: SmartSpecInput["materials"], re: RegExp): boolean =>
+  (Array.isArray(list) ? list : []).some((r) => re.test(`${r?.key ?? ""} ${r?.label ?? ""}`));
+
+const anyRes = (input: SmartSpecInput, re: RegExp): boolean =>
+  hasRes(input.materials, re) || hasRes(input.equipment, re) || hasRes(input.manpower, re);
+
+/** Resolve the Rate Analysis input for a consolidated item. */
+const inputForItem = (
+  item: TechSpecItemLike,
+  inputs: Record<string, SmartSpecInput>,
+): SmartSpecInput | undefined => {
+  if (item.rowId && inputs[item.rowId]) return inputs[item.rowId];
+  const ids = Array.isArray(item.sourceRowIds) ? item.sourceRowIds : [];
+  for (const id of ids) {
+    if (inputs[id]) return inputs[id];
+  }
+  return undefined;
+};
+
+/** Nepali clause label derived from the English clause code. */
+const clauseNe = (clauseEn: string): string =>
+  clauseEn.replace(/Sec\./g, "खण्ड").replace(/Cl\./g, "क्लज");
+
+const AUTHORITY_LABEL_EN: Record<string, string> = {
+  DWRI: "DWRI 2081 (Rev. 1)",
+  DOR: "DoR 2073 (3rd Amendment 2082)",
+  DUDBC: "DUDBC Building Civil Specifications",
+  Custom: "Project Specification",
+};
+
+const AUTHORITY_LABEL_NE: Record<string, string> = {
+  DWRI: "DWRI २०८१ (संशोधन १)",
+  DOR: "DoR २०७३ (तेस्रो संशोधन २०८२)",
+  DUDBC: "DUDBC भवन निर्माण स्पेसिफिकेसन",
+  Custom: "परियोजना स्पेसिफिकेसन",
+};
+
+/* ------------------------------------------------------------------ */
+/* Part 1 — General Specifications (selected by norm categories)       */
+/* ------------------------------------------------------------------ */
+
+const buildGeneralClauses = (
+  mode: ExecutionMode,
+  authorities: string[],
+  categories: SpecCategoryId[],
+): TechSpecGeneralClause[] => {
+  const isUC = mode === "user_committee";
+  const has = (c: SpecCategoryId) => categories.includes(c);
+  const authListEn = authorities
+    .map((a) => AUTHORITY_LABEL_EN[a] ?? a)
+    .filter(Boolean)
+    .join(", ");
+  const authListNe = authorities
+    .map((a) => AUTHORITY_LABEL_NE[a] ?? a)
+    .filter(Boolean)
+    .join(", ");
+
+  if (!isUC) {
+    const qaExtra: string[] = [];
+    if (has("concrete")) qaExtra.push("Concrete cube tests shall be carried out at the specified frequency (minimum one set per 30 Cum or part thereof) and 28-day strength shall not be less than the specified grade.");
+    if (has("road-base") || has("earthwork")) qaExtra.push("Field density tests shall be carried out for embankment, sub-grade and pavement layers to verify compaction against Standard Proctor density.");
+    if (has("rebar")) qaExtra.push("Reinforcement steel shall be tested for yield strength, ultimate tensile strength and bend/rebend as per IS 1786.");
+    if (has("masonry")) qaExtra.push("Bricks and stones shall be tested for compressive strength and water absorption as per IS 1077 / IS 1124.");
+    const safetyExtra: string[] = [];
+    if (has("earthwork")) safetyExtra.push("Excavations deeper than 1.5 m shall be properly shored, braced or battered, and dewatered where necessary; no person shall work in an unsupported trench.");
+    if (has("gabion-drainage")) safetyExtra.push("Work near watercourses shall be scheduled in the dry season as far as practicable, with silt control measures to prevent sedimentation of streams.");
+    if (has("road-base") || has("maintenance")) safetyExtra.push("Traffic shall be diverted and signposted wherever work is executed on a road in use.");
+    return [
+      {
+        id: "standards",
+        title: "1.1 Applicable Standards & References",
+        body:
+          `This Technical Specification forms Section VI of the Bid Document and shall be read together with the Drawings, the Bill of Quantities and the General Conditions of Contract. ` +
+          `All work shall conform to the official Nepal engineering specifications applicable to each item — DWRI 2081 (Rev. 1), DoR 2073 (3rd Amendment 2082) and the DUDBC Building Civil Specifications — as referenced item-wise in Part 2${authListEn ? ` (authorities applicable to this project: ${authListEn})` : ""}. ` +
+          `Materials and workmanship shall additionally conform to the relevant Nepal Standards (NS) and Indian Standards (IS) cited in Part 2. In case of conflict between documents, the order of precedence in the Conditions of Contract shall govern, and the decision of the Engineer shall be final.`,
+      },
+      {
+        id: "survey",
+        title: "1.2 Survey & Setting Out",
+        body:
+          `The Contractor shall set out the works from the approved drawings and benchmarks provided by the Engineer, verify all levels, alignments and dimensions before commencement, and obtain the Engineer's written approval of the setting out. ` +
+          `Survey control points and benchmarks shall be protected and re-established if disturbed. No excavation or construction shall proceed on unverified setting out. Tolerances shall be as specified in Part 2 for each item.`,
+      },
+      {
+        id: "notice-board",
+        title: "1.3 Project Notice Board",
+        body:
+          `A project notice board of size 1.8 m × 1.2 m shall be erected at a conspicuous location near the site entrance before commencement of work and maintained in legible condition throughout the execution period. ` +
+          `The board shall display the project name, project code, ward, fiscal year, allocated budget, execution mode, name of the Contractor / User Committee, agreement date and scheduled completion date. The cost of the notice board is deemed included in the rates and shall not be measured separately.`,
+      },
+      {
+        id: "quality",
+        title: "1.4 Quality Assurance & Material Testing",
+        body:
+          `All materials shall conform to the applicable NS/IS standards and shall be procured from approved sources. Test certificates shall be submitted for cement, reinforcement steel and other structural materials before use. ` +
+          `The Engineer may order sampling and testing at any stage; non-conforming materials shall be removed from site at the Contractor's cost and defective work shall be rectified or replaced without extra payment.${qaExtra.length ? ` ${qaExtra.join(" ")}` : ""} ` +
+          `Workmanship shall be true to line, level and plumb within the tolerances specified in Part 2.`,
+      },
+      {
+        id: "safety",
+        title: "1.5 Safety & Environmental Protection",
+        body:
+          `The Contractor shall provide safe working conditions at all times, including barricading of excavations, provision of personal protective equipment, safe access, and first-aid facilities. ` +
+          `Spoil and surplus material shall be disposed of only at areas approved by the Engineer, without blocking drains, watercourses or public access. Dust, noise and water pollution shall be controlled, and the site shall be restored to a clean and safe condition on completion.${safetyExtra.length ? ` ${safetyExtra.join(" ")}` : ""} ` +
+          `Compliance with labour laws and safety regulations of the Government of Nepal is mandatory.`,
+      },
+      {
+        id: "measurement",
+        title: "1.6 Measurement & Payment (General)",
+        body:
+          `Measurement shall be taken net in place in the unit stated against each item in Part 2, in accordance with the measurement rules of DWRI 2081 (Rev. 1), DoR 2073 (3rd Amendment 2082) and the DUDBC Building Civil Specifications as applicable. ` +
+          `No payment shall be made for work executed without measurement, for wastage beyond the norm allowance, or for materials rejected by the Engineer. The BOQ rates are deemed to include the cost of materials, labour, equipment, execution, curing/protection and disposal as specified item-wise in Part 2, together with all taxes and duties as per the Contract.`,
+      },
+    ];
+  }
+
+  const qaExtraNe: string[] = [];
+  if (has("concrete")) qaExtraNe.push("कंक्रिटको क्युब परीक्षण निर्दिष्ट आवृत्तिमा (न्यूनतम प्रति ३० घन मिटर वा त्यसको अंशमा एक सेट) गरिनेछ र २८ दिनको शक्ति निर्दिष्ट ग्रेडभन्दा कम हुनु हुँदैन।");
+  if (has("road-base") || has("earthwork")) qaExtraNe.push("बाँध, सब-ग्रेड र पेभमेन्ट तहको कम्प्याक्सन मानक प्रोक्टर घनत्वसँग तुलना गर्न क्षेत्र घनत्व परीक्षण गरिनेछ।");
+  if (has("rebar")) qaExtraNe.push("रिबार स्टीलको उपज शक्ति, अन्तिम तनाव शक्ति र बेन्ड/रि-बेन्ड परीक्षण IS 1786 अनुसार गरिनेछ।");
+  if (has("masonry")) qaExtraNe.push("इँटा र ढुङ्गाको कम्प्रेसिभ शक्ति र पानी सोस्ने क्षमता IS 1077 / IS 1124 अनुसार परीक्षण गरिनेछ।");
+  const safetyExtraNe: string[] = [];
+  if (has("earthwork")) safetyExtraNe.push("१.५ मिटरभन्दा गहिरो खन्ने काममा उचित शोरिङ, ब्रेसिङ वा ब्याटरिङ गरिनेछ र आवश्यक परेमा पानी निकास गरिनेछ; असमर्थित खाडलमा कोही पनि काम गर्नु हुँदैन।");
+  if (has("gabion-drainage")) safetyExtraNe.push("खोलानाल नजिकको काम सम्भव भएसम्म सुख्खा मौसममा गरिनेछ र खोलामा सिल्ट जम्मा हुन नदिन नियन्त्रण उपाय अपनाइनेछ।");
+  if (has("road-base") || has("maintenance")) safetyExtraNe.push("सञ्चालनमा रहेको सडकमा काम गर्दा ट्राफिक डाइभर्सन र साइनबोर्ड राखिनेछ।");
+  return [
+    {
+      id: "standards",
+      title: "१.१ लागू हुने मापदण्ड तथा सन्दर्भहरू",
+      body:
+        `यो प्राविधिक स्पेसिफिकेसन लगत पुस्तिकाको खण्ड ६ हो र ड्रइङ, परिमाण तालिका (BOQ) तथा सामान्य शर्तहरूसँगै पढिनेछ। ` +
+        `सबै काम प्रत्येक आइटममा लागू हुने आधिकारिक नेपाल इन्जिनियरिङ स्पेसिफिकेसन — DWRI २०८१ (संशोधन १), DoR २०७३ (तेस्रो संशोधन २०८२) र DUDBC भवन निर्माण स्पेसिफिकेसन — अनुसार हुनुपर्छ, जसको सन्दर्भ भाग २ मा आइटम अनुसार दिइएको छ${authListNe ? ` (यो आयोजनामा लागू हुने निकायहरू: ${authListNe})` : ""}। ` +
+        `सामग्री र कार्यशैली भाग २ मा उल्लेखित सम्बन्धित नेपाल मापदण्ड (NS) र भारतीय मापदण्ड (IS) अनुसार पनि हुनुपर्छ। कागजातहरूबीच द्वन्द्व भएमा शर्तहरूमा दिइएको प्राथमिकता क्रम लागू हुनेछ र इन्जिनियरको निर्णय अन्तिम हुनेछ।`,
+    },
+    {
+      id: "survey",
+      title: "१.२ सर्भे तथा सेटिङ आउट",
+      body:
+        `निर्माण व्यवसायी/उपभोक्ता समितिले इन्जिनियरले उपलब्ध गराएको स्वीकृत ड्रइङ र बेन्चमार्कबाट काम सेट आउट गर्नेछ, काम सुरु गर्नुअघि सबै तह, लाइन र आयामहरू प्रमाणित गर्नेछ, र सेटिङ आउटको लिखित स्वीकृति लिनेछ। ` +
+        `सर्भे नियन्त्रण बिन्दु र बेन्चमार्कहरू संरक्षण गरिनेछन् र बिग्रिएमा पुनः स्थापना गरिनेछन्। प्रमाणित नभएको सेटिङ आउटमा खन्ने वा निर्माण गर्ने काम गरिने छैन। सहनशीलता भाग २ मा प्रत्येक आइटमको लागि निर्दिष्ट अनुसार हुनेछ।`,
+    },
+    {
+      id: "notice-board",
+      title: "१.३ परियोजना सूचना बोर्ड",
+      body:
+        `काम सुरु गर्नुअघि साइट प्रवेशद्वार नजिक देखिने ठाउँमा १.८ मिटर × १.२ मिटर आकारको परियोजना सूचना बोर्ड राखिनेछ र कार्यान्वयन अवधिभर पढ्न सकिने अवस्थामा राखिनेछ। ` +
+        `बोर्डमा परियोजनाको नाम, परियोजना कोड, वडा, आर्थिक वर्ष, विनियोजित बजेट, कार्यान्वयन विधि, निर्माण व्यवसायी/उपभोक्ता समितिको नाम, सम्झौता मिति र निर्धारित सम्पन्न मिति देखाइनेछ। सूचना बोर्डको लागत दरमा समावेश मानिनेछ र छुट्टै नापिने छैन।`,
+    },
+    {
+      id: "quality",
+      title: "१.४ गुणस्तर आश्वासन तथा सामग्री परीक्षण",
+      body:
+        `सबै सामग्री लागू हुने NS/IS मापदण्ड अनुसार हुनुपर्छ र स्वीकृत स्रोतबाट खरिद गरिनेछ। प्रयोग गर्नुअघि सिमेन्ट, रिबार स्टील र अन्य संरचनात्मक सामग्रीको परीक्षण प्रमाणपत्र पेश गरिनेछ। ` +
+        `इन्जिनियरले कुनै पनि चरणमा नमुना र परीक्षण आदेश दिन सक्नुहुन्छ; मापदण्ड नपुग्ने सामग्री निर्माण व्यवसायी/उपभोक्ता समितिको लागतमा साइटबाट हटाइनेछ र दोषपूर्ण काम अतिरिक्त भुक्तानीबिना सच्याइनेछ वा पुनः गराइनेछ।${qaExtraNe.length ? ` ${qaExtraNe.join(" ")}` : ""} ` +
+        `कार्यशैली भाग २ मा निर्दिष्ट सहनशीलताभित्र लाइन, तह र ठाडोपनमा मिलेको हुनुपर्छ।`,
+    },
+    {
+      id: "safety",
+      title: "१.५ सुरक्षा तथा वातावरण संरक्षण",
+      body:
+        `निर्माण व्यवसायी/उपभोक्ता समितिले सबै समय सुरक्षित कार्य अवस्था उपलब्ध गराउनेछ, जसमा खाडलको बारबन्देज, व्यक्तिगत सुरक्षा उपकरण, सुरक्षित पहुँच र प्राथमिक उपचार सुविधा समावेश छन्। ` +
+        `माटो र बढी सामग्री इन्जिनियरले स्वीकृत गरेको क्षेत्रमा मात्र फालिनेछ, नाली, खोलानाल वा सार्वजनिक पहुँच अवरुद्ध नगरी। धुलो, आवाज र पानी प्रदूषण नियन्त्रण गरिनेछ र काम सम्पन्न भएपछि साइट सफा र सुरक्षित अवस्थामा फर्काइनेछ।${safetyExtraNe.length ? ` ${safetyExtraNe.join(" ")}` : ""} ` +
+        `नेपाल सरकारको श्रम कानुन र सुरक्षा नियमहरूको पालना अनिवार्य छ।`,
+    },
+    {
+      id: "measurement",
+      title: "१.६ नापी तथा भुक्तानी (सामान्य)",
+      body:
+        `नापी भाग २ मा प्रत्येक आइटमको लागि उल्लेखित एकाइमा खुद ठाउँमा लिइनेछ, लागू हुने DWRI २०८१ (संशोधन १), DoR २०७३ (तेस्रो संशोधन २०८२) र DUDBC भवन निर्माण स्पेसिफिकेसनका नापी नियमहरू अनुसार। ` +
+        `नापी नगरी गरिएको काम, नर्म भत्ताभन्दा बढी खेर जाने सामग्री, वा इन्जिनियरले अस्वीकार गरेको सामग्रीको लागि भुक्तानी गरिने छैन। BOQ दरमा भाग २ मा आइटम अनुसार निर्दिष्ट सामग्री, श्रम, उपकरण, कार्यान्वयन, क्युरिङ/संरक्षण र फाल्ने कामको लागत समावेश मानिनेछ।`,
+    },
+  ];
+};
+
+/* ------------------------------------------------------------------ */
+/* Part 2 — Item-wise particular specifications                        */
+/* ------------------------------------------------------------------ */
+
+const SCOPE_EN: Partial<Record<SpecCategoryId, string>> = {
+  concrete: "Supplying and laying cement concrete of the specified grade and mix, including mixing, placing, compaction, finishing and curing, complete in all respects as per approved drawing.",
+  earthwork: "Excavation / filling in the specified class of soil or rock to the required line, level and slope, including dressing, trimming and disposal as specified.",
+  masonry: "Laying masonry in the specified mortar to the required line, level and plumb, including curing and protection, complete in all respects.",
+  "gabion-drainage": "Supplying and laying gabion / drainage protection works including foundation preparation, filling, lacing and dressing to the required line and level.",
+  "road-base": "Preparing and laying the specified pavement layer to the required thickness, line, level and cross-fall, including compaction and finishing.",
+  rebar: "Supplying, cutting, bending and fixing reinforcement steel as per the bar bending schedule and approved drawing, complete in all respects.",
+  formwork: "Supplying, fabricating, erecting, propping and striking formwork/shuttering for the specified concrete member, complete in all respects.",
+  flooring: "Laying the specified flooring/paving finish to the required line, level and slope, including jointing, grouting and curing where applicable.",
+  "plaster-paint": "Applying the specified plaster/paint system to the required thickness and finish, including surface preparation and curing where applicable.",
+  electrical: "Supplying and installing the specified electrical fittings/wiring, including testing and commissioning, complete in all respects.",
+  sanitary: "Supplying and installing the specified sanitary/water-supply fittings and pipework, including jointing and testing, complete in all respects.",
+  "bio-engineering": "Executing bio-engineering slope protection including planting of grass slips/fascines/sods and watering during establishment, as specified.",
+  maintenance: "Executing road maintenance / periodic repair works including clearance, patching and compaction as specified.",
+};
+
+const SCOPE_NE: Partial<Record<SpecCategoryId, string>> = {
+  concrete: "निर्दिष्ट ग्रेड र मिक्सको सिमेन्ट कंक्रिट आपूर्ति गरी राख्ने, मिसाउने, राख्ने, कम्प्याक्सन, फिनिसिङ र क्युरिङसहित स्वीकृत ड्रइङ अनुसार पूर्ण रूपमा सम्पन्न गर्ने।",
+  earthwork: "निर्दिष्ट वर्गको माटो वा चट्टानमा आवश्यक लाइन, तह र ढलानसम्म खन्ने/भर्ने, ड्रेसिङ, मिलाउने र फाल्ने कामसहित।",
+  masonry: "निर्दिष्ट मोर्टारमा आवश्यक लाइन, तह र ठाडोपनमा गाह्रो लगाउने, क्युरिङ र संरक्षणसहित पूर्ण रूपमा सम्पन्न गर्ने।",
+  "gabion-drainage": "जग तयार गर्ने, भर्ने, बाँध्ने र आवश्यक लाइन तथा तहमा ड्रेसिङ गर्ने कामसहित ग्याबियन/नाली संरक्षण कार्य आपूर्ति गरी राख्ने।",
+  "road-base": "आवश्यक बाक्लोपन, लाइन, तह र क्रस-फलमा निर्दिष्ट पेभमेन्ट तह तयार गरी राख्ने, कम्प्याक्सन र फिनिसिङसहित।",
+  rebar: "बार बेन्डिङ तालिका र स्वीकृत ड्रइङ अनुसार रिबार स्टील आपूर्ति गरी काट्ने, बङ्ग्याउने र फिक्स गर्ने, पूर्ण रूपमा सम्पन्न गर्ने।",
+  formwork: "निर्दिष्ट कंक्रिट सदस्यको लागि फर्मवर्क/शटरिङ आपूर्ति गरी निर्माण गर्ने, जडान गर्ने, प्रपिङ गर्ने र खोल्ने, पूर्ण रूपमा सम्पन्न गर्ने।",
+  flooring: "आवश्यक लाइन, तह र ढलानमा निर्दिष्ट फ्लोरिङ/पेभिङ फिनिस राख्ने, जोर्नी, ग्राउटिङ र लागू भएमा क्युरिङसहित।",
+  "plaster-paint": "सतह तयार गर्ने र लागू भएमा क्युरिङ गर्ने कामसहित आवश्यक बाक्लोपन र फिनिसमा निर्दिष्ट प्लास्टर/पेन्ट प्रणाली लगाउने।",
+  electrical: "निर्दिष्ट विद्युतीय फिटिङ/वायरिङ आपूर्ति गरी जडान गर्ने, परीक्षण र चालु गर्ने कामसहित पूर्ण रूपमा सम्पन्न गर्ने।",
+  sanitary: "निर्दिष्ट सरसफाइ/पानी आपूर्ति फिटिङ र पाइप कार्य आपूर्ति गरी जडान गर्ने, जोर्नी र परीक्षणसहित।",
+  "bio-engineering": "घाँसका बिरुवा/फासिन/सोड रोप्ने र स्थापना अवधिमा पानी हाल्ने कामसहित जैविक इन्जिनियरिङ ढलान संरक्षण कार्यान्वयन गर्ने।",
+  maintenance: "सफाइ, प्याचिङ र कम्प्याक्सनसहित निर्दिष्ट सडक मर्मत/आवधिक मर्मत कार्यान्वयन गर्ने।",
+};
+
+const EXCLUSION_EN: Partial<Record<SpecCategoryId, string>> = {
+  concrete: "Excludes: formwork/centering and reinforcement steel, which shall be measured and paid separately under their respective BOQ items where included.",
+  rebar: "Excludes: concrete and formwork, measured and paid separately.",
+  formwork: "Excludes: concrete and reinforcement steel, measured and paid separately.",
+  earthwork: "Includes dewatering and shoring where necessary. Excludes disposal beyond 50 m lead unless otherwise specified in the BOQ.",
+  masonry: "Excludes: pointing and plaster unless expressly included in this item.",
+  "gabion-drainage": "Excludes: foundation excavation and geotextile filter where measured under separate BOQ items.",
+  "road-base": "Excludes: earthwork excavation/embankment, measured separately.",
+};
+
+const EXCLUSION_NE: Partial<Record<SpecCategoryId, string>> = {
+  concrete: "बाहेक: फर्मवर्क/सेन्टरिङ र रिबार स्टील, जुन BOQ मा समावेश भएमा सम्बन्धित आइटमहरूमा छुट्टै नापेर भुक्तानी गरिनेछ।",
+  rebar: "बाहेक: कंक्रिट र फर्मवर्क, छुट्टै नापेर भुक्तानी गरिनेछ।",
+  formwork: "बाहेक: कंक्रिट र रिबार स्टील, छुट्टै नापेर भुक्तानी गरिनेछ।",
+  earthwork: "आवश्यक परेमा पानी निकास र शोरिङ समावेश छ। BOQ मा अन्यथा निर्दिष्ट नभएसम्म ५० मिटर लिडभन्दा बढी फाल्ने काम बाहेक।",
+  masonry: "बाहेक: यो आइटममा स्पष्ट रूपमा समावेश नभएसम्म पोइन्टिङ र प्लास्टर।",
+  "gabion-drainage": "बाहेक: छुट्टै BOQ आइटममा नापिने जग खन्ने र जियोटेक्सटाइल फिल्टर।",
+  "road-base": "बाहेक: छुट्टै नापिने माटोको काम (खन्ने/बाँध भर्ने)।",
+};
+
+const buildItemBlock = (
+  item: TechSpecItemLike,
+  input: SmartSpecInput | undefined,
+  index: number,
+  mode: ExecutionMode,
+): TechSpecItemBlock => {
+  const isUC = mode === "user_committee";
+  const desc = String(item?.desc ?? input?.desc ?? "");
+  const parsed = splitSmartNormDesc(desc);
+  const normCode = String(input?.normCode || parsed.ref || "").trim();
+  const base = String(input?.baseDescription || parsed.name || desc).trim() || "Specified work";
+  const unit = String(item?.unit || input?.unit || "").trim();
+  const authority = smartSpecCategoryOf(input ?? { normCode, baseDescription: base, unit, desc, sheet: input?.sheet });
+  const category = specCategoryFor(`${normCode} ${base}`);
+  const spec = WORK_SPECS[category];
+  const clauseEn = smartSpecClauseOf(category, authority as never);
+  const hay = norm(`${normCode} ${base} ${desc}`);
+  const inp: SmartSpecInput = input ?? { normCode, baseDescription: base, unit, desc };
+
+  /* --- 1. Specification Reference & Norm Code --- */
+  const reference = isUC
+    ? `${normCode ? `नर्म्स: ${normCode} | ` : ""}स्पेसिफिकेसन: ${clauseNe(clauseEn)} | सन्दर्भ: ${spec.refCode}`
+    : `${normCode ? `Norms: ${normCode} | ` : ""}Spec: ${clauseEn} | Ref: ${spec.refCode}`;
+
+  /* --- 2. Scope of Work --- */
+  const scopeSentence = (isUC ? SCOPE_NE[category] : SCOPE_EN[category]) ?? (isUC ? SCOPE_NE.general : SCOPE_EN.general);
+  const scope = isUC
+    ? `${base} — ${scopeSentence ?? ""}`.trim()
+    : `${base} — ${scopeSentence ?? ""}`.trim();
+
+  /* --- 3. Materials & Quality Standards (from Rate Analysis) --- */
+  const mats = (Array.isArray(inp.materials) ? inp.materials : []).filter((m) => m && (m.label || m.key));
+  const qcLines = isUC ? spec.qcNe : spec.qcEn;
+  const materials = (() => {
+    const head = isUC
+      ? "सामग्री लागू हुने NS/IS मापदण्ड अनुसार र स्वीकृत स्रोतबाट हुनुपर्छ। स्वीकृत दर विश्लेषण अनुसार यस आइटमका मुख्य सामग्रीहरू:"
+      : "Materials shall conform to the applicable NS/IS standards and shall be procured from approved sources. The principal materials for this item, as per the approved Rate Analysis, are:";
+    const list = mats.length
+      ? mats
+          .map((m) => {
+            const qtyTxt = Number.isFinite(Number(m.qty)) && Number(m.qty) > 0 ? ` — ${Number(m.qty)} ${m.unit ?? ""}`.trim() : "";
+            return `• ${m.label || m.key}${qtyTxt}`;
+          })
+          .join("\n")
+      : isUC
+        ? "• यस आइटममा मुख्य सामग्री छैन — दर विश्लेषण अनुसार श्रम/उपकरण मात्र।"
+        : "• No principal materials — labour/equipment only as per the Rate Analysis.";
+    const qc = qcLines.length
+      ? `\n${isUC ? "गुणस्तर मापदण्ड:" : "Quality standards:"} ${qcLines.join(" ")}`
+      : "";
+    return `${head}\n${list}${qc}`;
+  })();
+
+  /* --- 4. Construction Methodology & Workmanship (equipment detection) --- */
+  const methodology = (() => {
+    const parts: string[] = [];
+    if (!isUC) {
+      if (hasRes(inp.equipment, /mixer/i)) parts.push("Concrete/mortar shall be mixed in a mechanical mixer and shall not be mixed on the ground.");
+      if (hasRes(inp.equipment, /vibrator/i)) parts.push("Concrete shall be compacted with a needle vibrator, worked systematically without segregation or honeycombing.");
+      if (hasRes(inp.equipment, /excavator.*breaker|breaker/i)) parts.push("Rock shall be broken by hydraulic breaker mounted on excavator; blasting is prohibited unless expressly permitted.");
+      else if (hasRes(inp.equipment, /excavator/i)) parts.push("Excavation shall be carried out by hydraulic excavator to the required line, level and slope.");
+      if (hasRes(inp.equipment, /roller/i)) parts.push("Layers shall be spread, watered to optimum moisture content and compacted with a vibratory roller in layers not exceeding 200 mm.");
+      if (hasRes(inp.equipment, /grader/i)) parts.push("Spreading and levelling shall be done by motor grader to the required cross-fall and tolerance.");
+      if (hasRes(inp.equipment, /tipper|tractor|loader/i)) parts.push("Excavated/surplus material shall be loaded and hauled by tipper/tractor to the approved disposal area.");
+      if (category === "concrete" || category === "masonry" || category === "plaster-paint" || category === "flooring") {
+        parts.push("Curing shall be carried out for at least 7 days (OPC) / 10 days (PPC) for concrete, and at least 7 days for masonry/plaster, and the work shall be protected from damage, rain and premature loading until handover.");
+      }
+      if (category === "earthwork") parts.push("Excavated faces shall be trimmed true to line and level; unsuitable material shall be replaced with approved borrow material compacted to not less than 95% of Standard Proctor density.");
+      if (category === "gabion-drainage") parts.push("Gabion boxes shall be filled with sound durable stone, laced and tied on all edges, and compacted in layers to the required line, level and slope.");
+      if (category === "rebar") parts.push("Bars shall be cut and bent as per the bar bending schedule, tied with 18 SWG binding wire, and placed on chairs/spacers to the specified cover; bars shall be free from loose rust, oil and mud.");
+      if (category === "formwork") parts.push("Formwork shall be tight, leak-proof, oiled before concreting, cambered 1/300 of span for slabs/beams where required, and struck only after attaining the specified strength.");
+      if (anyRes(inp, /rebar|reinforcement/i) && category === "concrete") parts.push("Reinforcement, where shown in the drawing, shall be fixed as per the bar bending schedule before concreting and checked by the Engineer.");
+      parts.push("Work shall be executed strictly as per approved drawing and to the satisfaction of the Engineer, who may order removal and replacement of defective work at no extra cost.");
+    } else {
+      if (hasRes(inp.equipment, /mixer/i)) parts.push("कंक्रिट/मोर्टार मेसिन मिक्सरमा मिसाइनेछ र जमिनमा मिसाइने छैन।");
+      if (hasRes(inp.equipment, /vibrator/i)) parts.push("कंक्रिट निडल भाइब्रेटरले व्यवस्थित रूपमा कम्प्याक्ट गरिनेछ, छुट्टिने वा खाली ठाउँ नबनाई।");
+      if (hasRes(inp.equipment, /excavator.*breaker|breaker/i)) parts.push("चट्टान एक्साभेटरमा जडान गरिएको हाइड्रोलिक ब्रेकरले फुटाइनेछ; स्पष्ट अनुमति नभएसम्म ब्लास्टिङ निषेध छ।");
+      else if (hasRes(inp.equipment, /excavator/i)) parts.push("खन्ने काम हाइड्रोलिक एक्साभेटरद्वारा आवश्यक लाइन, तह र ढलानसम्म गरिनेछ।");
+      if (hasRes(inp.equipment, /roller/i)) parts.push("तहहरू २०० मिमी भन्दा नबढ्ने गरी फैलाइने, इष्टतम चिस्यानसम्म पानी हालिने र भाइब्रेटरी रोलरले कम्प्याक्ट गरिनेछ।");
+      if (hasRes(inp.equipment, /grader/i)) parts.push("फैलाउने र मिलाउने काम मोटर ग्रेडरद्वारा आवश्यक क्रस-फल र सहनशीलतामा गरिनेछ।");
+      if (hasRes(inp.equipment, /tipper|tractor|loader/i)) parts.push("खनेको/बढी माटो टिपर/ट्र्याक्टरले लोड गरी स्वीकृत फाल्ने क्षेत्रमा लगिनेछ।");
+      if (category === "concrete" || category === "masonry" || category === "plaster-paint" || category === "flooring") {
+        parts.push("कंक्रिटको लागि कम्तीमा ७ दिन (OPC) / १० दिन (PPC) र गाह्रो/प्लास्टरको लागि कम्तीमा ७ दिन क्युरिङ गरिनेछ, र हस्तान्तरण नभएसम्म क्षति, वर्षा र समयअघि लोडबाट जोगाइनेछ।");
+      }
+      if (category === "earthwork") parts.push("खनेको सतह लाइन र तहमा मिलाइनेछ; अनुपयुक्त सामग्री स्वीकृत उधारो सामग्रीले प्रतिस्थापन गरी मानक प्रोक्टर घनत्वको कम्तीमा ९५% सम्म कम्प्याक्ट गरिनेछ।");
+      if (category === "gabion-drainage") parts.push("ग्याबियन बक्स स्वस्थ टिकाउ ढुङ्गाले भरिनेछ, सबै किनारमा बाँधिनेछ, र आवश्यक लाइन, तह र ढलानमा तह-तहमा कम्प्याक्ट गरिनेछ।");
+      if (category === "rebar") parts.push("डण्डी बार बेन्डिङ तालिका अनुसार काटी बङ्ग्याइनेछ, १८ SWG बाइन्डिङ तारले बाँधिनेछ, र निर्दिष्ट कभरमा चेयर/स्पेसरमा राखिनेछ; डण्डीमा खुकुलो खिया, तेल र माटो हुनु हुँदैन।");
+      if (category === "formwork") parts.push("फर्मवर्क टाइट, चुहावट नहुने र कंक्रिट गर्नुअघि तेल लगाइएको हुनुपर्छ, स्ल्याब/बिमको लागि आवश्यक परेमा स्प्यानको १/३०० क्याम्बर दिइनेछ, र निर्दिष्ट शक्ति पुगेपछि मात्र खोलिनेछ।");
+      if (anyRes(inp, /rebar|reinforcement/i) && category === "concrete") parts.push("ड्रइङमा देखाइएको रिबार कंक्रिट गर्नुअघि बार बेन्डिङ तालिका अनुसार फिक्स गरी इन्जिनियरबाट जाँच गराइनेछ।");
+      parts.push("काम स्वीकृत ड्रइङ अनुसार र इन्जिनियरको सन्तुष्टि हुने गरी गरिनेछ; दोषपूर्ण काम अतिरिक्त लागतबिना हटाएर पुनः गराउन इन्जिनियरले आदेश दिन सक्नुहुन्छ।");
+    }
+    void hay;
+    return parts.join(" ");
+  })();
+
+  /* --- 5. Measurement & Payment --- */
+  const measurement = (() => {
+    const unitTxt = unit || (isUC ? "निर्दिष्ट एकाइ" : "specified unit");
+    const measureRule = isUC ? spec.measureNe : spec.measureEn;
+    const inclusion = isUC
+      ? "दरमा सामग्री, श्रम, उपकरण, कार्यान्वयन, क्युरिङ/संरक्षण र निर्दिष्ट अनुसार बढी सामग्री फाल्ने लागत समावेश छ।"
+      : "The rate includes cost of materials, labour, equipment, execution, curing/protection and disposal of surplus material as specified.";
+    const exclusion = (isUC ? EXCLUSION_NE[category] : EXCLUSION_EN[category]) ?? "";
+    const payment = isUC
+      ? `भुक्तानी BOQ दरमा ${unitTxt} मा नापिएको परिमाणको आधारमा गरिनेछ।`
+      : `Payment shall be made at the BOQ rate for the quantity measured in ${unitTxt}.`;
+    const head = isUC ? `${unitTxt} मा नापिनेछ।` : `Measured in ${unitTxt}.`;
+    return [head, measureRule, inclusion, exclusion, payment].filter(Boolean).join(" ");
+  })();
+
+  return {
+    key: "",
+    index,
+    title: base,
+    unit,
+    normCode,
+    authority,
+    category,
+    fields: { reference, scope, materials, methodology, measurement },
+  };
+};
+
+/* ------------------------------------------------------------------ */
+/* Public builder                                                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Build the full Technical Specification document from consolidated
+ * AoC/BoQ items + their Rate Analysis inputs. Item keys are assigned by
+ * the caller via smartSpecItemKey so overrides stay aligned with the
+ * AoC/BoQ description persistence.
+ */
+export const buildTechnicalSpecification = (
+  items: TechSpecItemLike[],
+  inputs: Record<string, SmartSpecInput>,
+  mode: ExecutionMode,
+  keyOf: (item: TechSpecItemLike) => string,
+): TechSpecDocument => {
+  const safeItems = Array.isArray(items) ? items.filter((it) => !!it && typeof it === "object") : [];
+  const safeInputs = inputs && typeof inputs === "object" ? inputs : {};
+  const blocks: TechSpecItemBlock[] = [];
+  const authorities = new Set<string>();
+  const categories = new Set<SpecCategoryId>();
+  safeItems.forEach((item, i) => {
+    const input = inputForItem(item, safeInputs);
+    const block = buildItemBlock(item, input, i + 1, mode);
+    block.key = keyOf(item);
+    blocks.push(block);
+    if (block.authority) authorities.add(block.authority);
+    categories.add(block.category);
+  });
+  const authArr = Array.from(authorities);
+  const catArr = Array.from(categories);
+  return {
+    general: buildGeneralClauses(mode, authArr, catArr),
+    items: blocks,
+    authorities: authArr,
+    categories: catArr,
+  };
+};

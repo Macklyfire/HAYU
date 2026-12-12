@@ -1,0 +1,385 @@
+/* =====================================================================
+   Technical Specification (Bid Document Section VI)
+   Screen: editable document preview. Print: clean paginated A4.
+   ===================================================================== */
+
+.techspec-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.techspec-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border: 1px solid #dbe4e0;
+  border-radius: 14px;
+  background: #f4f8f6;
+}
+
+.techspec-toolbar-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #176b63;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.techspec-toolbar-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.techspec-doc-head {
+  text-align: center;
+  border-bottom: 2px solid #1e293b;
+  padding-bottom: 12px;
+}
+
+.techspec-muni {
+  font-size: 15px;
+  font-weight: 800;
+  color: #7f1d1d;
+  letter-spacing: 0.02em;
+}
+
+.techspec-title {
+  margin: 6px 0 10px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #0f172a;
+}
+
+.techspec-particulars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px 16px;
+  text-align: left;
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+.techspec-particulars > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.techspec-particulars span {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.techspec-particulars b {
+  font-size: 13px;
+  color: #0f172a;
+}
+
+.techspec-refs {
+  margin: 10px 0 0;
+  font-size: 11.5px;
+  color: #475569;
+}
+
+.techspec-part-title {
+  margin: 18px 0 4px;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #176b63;
+  border-bottom: 1px solid #dbe4e0;
+  padding-bottom: 6px;
+}
+
+.techspec-clause,
+.techspec-item {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: #fff;
+}
+
+.techspec-clause h4,
+.techspec-item-title {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.techspec-item-unit {
+  color: #64748b;
+  font-weight: 600;
+}
+
+.techspec-field {
+  margin-bottom: 10px;
+}
+
+.techspec-field:last-child {
+  margin-bottom: 0;
+}
+
+.techspec-field-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #176b63;
+  margin-bottom: 4px;
+}
+
+.techspec-edit {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #1e293b;
+  background: #fff;
+  resize: vertical;
+}
+
+.techspec-edit:focus {
+  outline: 2px solid #176b63;
+  outline-offset: 1px;
+}
+
+.techspec-custom-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.techspec-custom-badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #b45309;
+  background: #fef3c7;
+  border: 1px solid #fde68a;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.techspec-custom-title {
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.techspec-add-clause {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px dashed #94a3b8;
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: #f8fafc;
+}
+
+.techspec-add-clause h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: #334155;
+}
+
+.techspec-empty {
+  color: #64748b;
+  font-size: 13px;
+}
+
+/* BoQ sub-view switcher (Tab 5) */
+.boq-subview-toggle {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 14px;
+}
+
+.boq-subview-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #334155;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.boq-subview-btn.active {
+  background: #176b63;
+  border-color: #176b63;
+  color: #fff;
+}
+
+.boq-subview-btn:hover {
+  border-color: #176b63;
+}
+
+/* Header print dropdown (Top Header) */
+.techspec-print-menu-wrap {
+  position: relative;
+}
+
+.techspec-print-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  min-width: 260px;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+  padding: 6px;
+  z-index: 60;
+}
+
+.techspec-print-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #1e293b;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.techspec-print-menu button:hover {
+  background: #eef6f3;
+}
+
+/* Always-mounted print host: screen-hidden, print-only */
+.techspec-print-host-screen {
+  display: none;
+}
+
+/* =====================================================================
+   Print — clean A4 bid-document section
+   ===================================================================== */
+@media print {
+  /* Only the Technical Specification prints when its tab is stamped */
+  body[data-print-tab="techspec"] .print-area:not([data-print-area="techspec"]) {
+    display: none !important;
+  }
+  body[data-print-tab="techspec"] .print-area[data-print-area="techspec"] {
+    display: block !important;
+  }
+  body[data-print-tab="techspec"] #printable-estimate-report {
+    display: none !important;
+  }
+  body[data-print-tab="techspec"] #suite-modules-host {
+    display: block !important;
+  }
+  body[data-print-tab="techspec"] .techspec-print-host-screen {
+    display: block !important;
+  }
+  /* The always-mounted host copy is the single print source. When the
+     BoQ sub-view copy is also mounted (inside #suite-modules-host), hide
+     it to avoid duplicates. */
+  body[data-print-tab="techspec"] #techspec-print-host {
+    display: block !important;
+  }
+  body[data-print-tab="techspec"] #suite-modules-host .techspec-panel[data-print-area="techspec"] {
+    display: none !important;
+  }
+  /* Letterhead repeats via the shared wrapper + in-panel letterhead */
+  body[data-print-tab="techspec"] .sheet-print-letterhead {
+    display: block !important;
+  }
+
+  .techspec-panel {
+    display: block !important;
+    color: #000 !important;
+    background: #fff !important;
+  }
+
+  .techspec-toolbar,
+  .techspec-add-clause,
+  .techspec-custom-head {
+    display: none !important;
+  }
+
+  .techspec-doc-head {
+    border-bottom: 2px solid #000 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .techspec-muni,
+  .techspec-title,
+  .techspec-particulars b {
+    color: #000 !important;
+  }
+
+  .techspec-particulars span,
+  .techspec-refs {
+    color: #000 !important;
+  }
+
+  .techspec-part-title {
+    color: #000 !important;
+    border-bottom: 1px solid #000 !important;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .techspec-clause,
+  .techspec-item {
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 0 0 10px !important;
+    background: #fff !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .techspec-clause h4,
+  .techspec-item-title,
+  .techspec-field-label {
+    color: #000 !important;
+  }
+
+  /* Textareas never print — only the clean text blocks do */
+  .techspec-edit {
+    display: none !important;
+  }
+
+  .techspec-print-text {
+    display: block !important;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: #000 !important;
+    white-space: pre-wrap;
+    text-align: justify;
+  }
+
+  .techspec-panel .print-signatures-suite {
+    display: grid !important;
+  }
+}

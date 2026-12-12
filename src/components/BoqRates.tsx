@@ -1,9 +1,14 @@
 import { useState } from "react";
-import { RefreshCw, Upload } from "lucide-react";
+import { BookOpen, Printer, RefreshCw, Upload } from "lucide-react";
 import { type IpcBoqItem, consolidateBoqItems } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import SmartSpecCell, { regenerateAllSmartSpecs } from "@/components/SmartSpecCell";
 import type { SmartSpecInput } from "@/lib/smartSpec";
+import TechnicalSpecification from "@/components/TechnicalSpecification";
+import type { TechnicalSpecifications } from "@/lib/techSpec";
+import type { LetterheadSettings } from "@/lib/letterhead";
+import type { MunicipalityProfile } from "@/lib/municipality";
+import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 
 type Props = {
   items: IpcBoqItem[];
@@ -17,6 +22,26 @@ type Props = {
   specInputs?: Record<string, SmartSpecInput>;
   /** Persist one edited description (itemKey → text). */
   onDescriptionChange?: (key: string, text: string) => void;
+  /** Persisted Technical Specification overrides (workspace_state.technicalSpecifications). */
+  technicalSpecifications?: TechnicalSpecifications;
+  /** Persist the full Technical Specification overrides object. */
+  onChangeTechnicalSpecifications?: (next: TechnicalSpecifications | null) => void;
+  /** Project particulars for the Technical Specification document header. */
+  projectName?: string;
+  projectCode?: string;
+  wardLocation?: string;
+  fiscalYear?: string;
+  municipality?: MunicipalityProfile | null;
+  letterhead?: LetterheadSettings | null;
+  staffDirectory?: StaffDirectory;
+  workflow?: WorkflowState;
+  signatures?: {
+    prepared: { name: string; designation: string; date: string };
+    checked: { name: string; designation: string; date: string };
+    approved: { name: string; designation: string; date: string };
+  };
+  /** Print the Technical Specification document only. */
+  onPrintTechnicalSpecification?: () => void;
 };
 
 export default function BoqRates({
@@ -27,6 +52,18 @@ export default function BoqRates({
   customDescriptions,
   specInputs,
   onDescriptionChange,
+  technicalSpecifications,
+  onChangeTechnicalSpecifications,
+  projectName,
+  projectCode,
+  wardLocation,
+  fiscalYear,
+  municipality,
+  letterhead,
+  staffDirectory,
+  workflow,
+  signatures,
+  onPrintTechnicalSpecification,
 }: Props) {
   /* Fallback: Index.tsx stamps the active mode on <body> (same pattern as
      printTab) because this component's usage sits on a giant single-line
@@ -55,6 +92,26 @@ export default function BoqRates({
     if (count > 0) setSpecEpoch((n) => n + 1);
   };
 
+  /* Tab 5 sub-view: "boq" table | "techspec" Bid Document Section VI.
+     The 9-tab workspace navigation is untouched — this is an in-tab
+     switcher next to the existing actions. */
+  const [subView, setSubView] = useState<"boq" | "techspec">("boq");
+
+  const handlePrintTechSpec = () => {
+    if (onPrintTechnicalSpecification) {
+      onPrintTechnicalSpecification();
+      return;
+    }
+    document.body.dataset.printTab = "techspec";
+    try {
+      window.print();
+    } catch {
+      /* print dialog unavailable */
+    } finally {
+      delete document.body.dataset.printTab;
+    }
+  };
+
   return (
     <div className="suite-panel print-area" data-print-area="boq">
       <div className="panel-heading">
@@ -70,9 +127,69 @@ export default function BoqRates({
           <button className="btn btn-outline" onClick={onOpenUpload}>
             <Upload size={15} /> Upload BOQ (Excel)
           </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => setSubView("techspec")}
+            title={isUC ? "प्राविधिक स्पेसिफिकेसन (खण्ड ६) हेर्नुहोस्, सम्पादन गर्नुहोस् र प्रिन्ट गर्नुहोस्" : "View, edit and print the Technical Specification (Section VI)"}
+          >
+            <BookOpen size={15} /> {isUC ? "प्राविधिक स्पेसिफिकेसन" : "Technical Specification"}
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={handlePrintTechSpec}
+            title={isUC ? "प्राविधिक स्पेसिफिकेसन मात्र प्रिन्ट गर्नुहोस्" : "Print the Technical Specification only"}
+          >
+            <Printer size={15} /> {isUC ? "स्पेसिफिकेसन प्रिन्ट" : "Print Technical Specification"}
+          </button>
         </div>
       </div>
 
+      {/* Tab 5 sub-view switcher (9-tab navigation untouched) */}
+      <div className="boq-subview-toggle print:hidden" role="tablist" aria-label={isUC ? "BOQ दृश्य" : "BoQ views"}>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subView === "boq"}
+          className={`boq-subview-btn ${subView === "boq" ? "active" : ""}`}
+          onClick={() => setSubView("boq")}
+        >
+          {isUC ? "BOQ तालिका" : "BoQ Table"}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subView === "techspec"}
+          className={`boq-subview-btn ${subView === "techspec" ? "active" : ""}`}
+          onClick={() => setSubView("techspec")}
+        >
+          <BookOpen size={14} /> {isUC ? "प्राविधिक स्पेसिफिकेसन (खण्ड ६)" : "Technical Specification (Section VI)"}
+        </button>
+      </div>
+
+      {subView === "techspec" && (
+        <TechnicalSpecification
+          items={safeItems}
+          specInputs={specInputs}
+          executionMode={mode}
+          technicalSpecifications={technicalSpecifications}
+          onChangeTechnicalSpecifications={onChangeTechnicalSpecifications}
+          projectName={projectName}
+          projectCode={projectCode}
+          wardLocation={wardLocation}
+          fiscalYear={fiscalYear}
+          municipality={municipality}
+          letterhead={letterhead}
+          staffDirectory={staffDirectory}
+          workflow={workflow}
+          signatures={signatures}
+          onPrint={handlePrintTechSpec}
+          onClose={() => setSubView("boq")}
+        />
+      )}
+
+      {subView === "boq" && (
       <div className="report-section print-section">
         <div className="report-title">
           <div>
@@ -135,6 +252,7 @@ export default function BoqRates({
           </table>
         </div>
       </div>
+      )}
     </div>
   );
 }
