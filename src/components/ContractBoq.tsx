@@ -13,6 +13,7 @@ import OfficialLetterhead from "@/components/OfficialLetterhead";
 import SpecDrawer, { SpecButton, type SpecItemRef } from "@/components/SpecDrawer";
 import { specForNorm } from "@/lib/specs";
 import type { LetterheadSettings } from "@/lib/letterhead";
+import { agreementPlaceholderFor, type MunicipalityProfile } from "@/lib/municipality";
 
 type Props = {
   /** Departmental estimate items (qty/unit/desc auto-pulled from Estimate/AOC). */
@@ -33,6 +34,8 @@ type Props = {
   vatableShare?: number;
   /** Official print letterhead (आधिकारिक लेटरप्याड) — shown at the top of the A4 printout. */
   letterhead?: LetterheadSettings | null;
+  /** Palika profile (Settings) — drives the agreement-number example placeholder. */
+  municipality?: MunicipalityProfile | null;
 };
 
 const num = (v: string): number => {
@@ -52,6 +55,7 @@ export default function ContractBoq({
   publicContributionPct,
   vatableShare,
   letterhead,
+  municipality,
 }: Props) {
   const [tenderPct, setTenderPct] = useState<string>("");
   const money = (n: number) => formatMoney(n, precision);
@@ -160,7 +164,7 @@ export default function ContractBoq({
           </label>
           <label className="field">
             <span>Agreement No. (सम्झौता नं.)</span>
-            <input className="print:hidden" value={safeCompletion.agreementNo ?? ""} onChange={(e) => onChangeCompletion({ agreementNo: e.target.value })} placeholder="e.g. GRM/2083/084/12" />
+            <input className="print:hidden" value={safeCompletion.agreementNo ?? ""} onChange={(e) => onChangeCompletion({ agreementNo: e.target.value })} placeholder={agreementPlaceholderFor(municipality)} />
             <span className="contractboq-detail-print">{safeCompletion.agreementNo || "—"}</span>
           </label>
           <label className="field">

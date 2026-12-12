@@ -189,6 +189,35 @@ export const letterheadLinesFromMunicipality = (
   return { line1, line2, line3, line4: line4Parts.join(" · ") };
 };
 
+/**
+ * Long-form fiscal year for project records, e.g. profile "083/84" →
+ * "2083/084". Falls back to the Golanjor default when the profile has none.
+ */
+export const fiscalYearLongFor = (m: MunicipalityProfile | null | undefined): string => {
+  const p = m ?? DEFAULT_MUNICIPALITY;
+  const fy = (p.fiscalYear || "").trim() || DEFAULT_MUNICIPALITY.fiscalYear;
+  return /^\d{3}\/\d{2}$/.test(fy) ? `20${fy}` : fy;
+};
+
+/**
+ * Agreement-number input placeholder, e.g. "e.g. GRM/2083/084/12".
+ * Built from the profile's fiscal year so a new palika never sees another
+ * palika's example. Screen-only hint — never printed.
+ */
+export const agreementPlaceholderFor = (m: MunicipalityProfile | null | undefined): string =>
+  `e.g. GRM/${fiscalYearLongFor(m)}/12`;
+
+/**
+ * Contract-ID input placeholder, e.g. "GRM/SIN/WORKS/NCB/…".
+ * The middle code is the district's first three letters (upper-case).
+ * Screen-only hint — never printed.
+ */
+export const contractPlaceholderFor = (m: MunicipalityProfile | null | undefined): string => {
+  const p = m ?? DEFAULT_MUNICIPALITY;
+  const districtCode = (p.district || DEFAULT_MUNICIPALITY.district).replace(/[^a-zA-Z]/g, "").slice(0, 3).toUpperCase() || "SIN";
+  return `GRM/${districtCode}/WORKS/NCB/…`;
+};
+
 /** Short filesystem-safe slug of the palika name (for export filenames). */
 export const municipalitySlug = (m: MunicipalityProfile | null | undefined): string => {
   const p = m ?? DEFAULT_MUNICIPALITY;

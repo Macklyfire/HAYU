@@ -706,12 +706,12 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
           <p className="gov-rate-summary-note">
             {executionMode === "user_committee"
               ? L(
-                  "टिप्पणी: प्रमाणित दरहरू आ.व. २०८३/८४ स्वीकृत दररेट सारांश सूचीबाट लिइएका हुन्। अन्य नर्म्सका दरहरू स्रोत गुणांक × मुख्य दररेटबाट गणना गरिएका हुन् (उपभोक्ता समिति दरमा ०% ओभरहेड; VAT छनौट रूपमा VAT लाग्ने सामग्रीमा मात्र)।",
-                  "Note: Verified rates are taken from the F/Y 2083/84 Approved Rate Summary Schedule. Other norms are computed from resource coefficients × Master Rates (User Committee rate at 0% overhead; VAT selective on VAT-applicable items only).",
+                  `टिप्पणी: प्रमाणित दरहरू${fiscalYear ? ` आ.व. ${fiscalYear}` : ""} स्वीकृत दररेट सारांश सूचीबाट लिइएका हुन्। अन्य नर्म्सका दरहरू स्रोत गुणांक × मुख्य दररेटबाट गणना गरिएका हुन् (उपभोक्ता समिति दरमा ०% ओभरहेड; VAT छनौट रूपमा VAT लाग्ने सामग्रीमा मात्र)।`,
+                  `Note: Verified rates are taken from the${fiscalYear ? ` F/Y ${fiscalYear}` : ""} Approved Rate Summary Schedule. Other norms are computed from resource coefficients × Master Rates (User Committee rate at 0% overhead; VAT selective on VAT-applicable items only).`,
                 )
               : L(
-                  "टिप्पणी: प्रमाणित दरहरू आ.व. २०८३/८४ स्वीकृत दररेट सारांश सूचीबाट लिइएका हुन्। अन्य नर्म्सका दरहरू स्रोत गुणांक × मुख्य दररेटबाट गणना गरिएका हुन् (निर्माणकर्ता दरमा १५.००% ओभरहेड समावेश)।",
-                  "Note: Verified rates are taken from the F/Y 2083/84 Approved Rate Summary Schedule. Other norms are computed from resource coefficients × Master Rates (Contractor Rate includes 15.00% overhead).",
+                  `टिप्पणी: प्रमाणित दरहरू${fiscalYear ? ` आ.व. ${fiscalYear}` : ""} स्वीकृत दररेट सारांश सूचीबाट लिइएका हुन्। अन्य नर्म्सका दरहरू स्रोत गुणांक × मुख्य दररेटबाट गणना गरिएका हुन् (निर्माणकर्ता दरमा १५.००% ओभरहेड समावेश)।`,
+                  `Note: Verified rates are taken from the${fiscalYear ? ` F/Y ${fiscalYear}` : ""} Approved Rate Summary Schedule. Other norms are computed from resource coefficients × Master Rates (Contractor Rate includes 15.00% overhead).`,
                 )}
           </p>
 

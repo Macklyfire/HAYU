@@ -5,6 +5,7 @@ import { formatMoney, formatNum, type Precision } from "@/lib/format";
 import { buildWardOptions, normalizeTotalWards } from "@/lib/projects";
 import type { Language } from "@/lib/translations";
 import { compressAndUploadImage, formatFileSize, dataUrlByteSize, PHOTO_MAX_DIMENSION } from "@/lib/imageCompressor";
+import { agreementPlaceholderFor, type MunicipalityProfile } from "@/lib/municipality";
 
 type Props = {
   detail: ProjectDetail;
@@ -29,6 +30,8 @@ type Props = {
   /** Execution mode — contract hides People's Participation and shows contractor
       fields; user_committee shows जनसहभागिता and UC fields. Defaults from language. */
   executionMode?: ExecutionMode;
+  /** Palika profile (Settings) — drives the agreement-number example placeholder. */
+  municipality?: MunicipalityProfile | null;
 };
 
 const PHOTO_SLOTS: Array<{ key: "pre" | "mid" | "final"; ne: string; en: string }> = [
@@ -59,6 +62,7 @@ export default function ProjectDetailPanel({
   summary,
   projectId,
   executionMode,
+  municipality,
 }: Props) {
   const ne = language === "ne";
   const L = (neText: string, enText: string) => (ne ? neText : enText);
@@ -198,7 +202,7 @@ export default function ProjectDetailPanel({
                 <span>{L("सम्झौता नं.", "Contract / Agreement No.")}</span>
                 <input
                   value={safeDetail.contractAgreementNo}
-                  placeholder="e.g. GRM/2083/084/12"
+                  placeholder={agreementPlaceholderFor(municipality)}
                   onChange={(e) => onChange({ contractAgreementNo: e.target.value })}
                 />
               </label>

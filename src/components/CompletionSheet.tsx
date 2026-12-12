@@ -17,7 +17,7 @@ import {
 } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import PrintHeader from "@/components/PrintHeader";
-import type { MunicipalityProfile } from "@/lib/municipality";
+import { agreementPlaceholderFor, type MunicipalityProfile } from "@/lib/municipality";
 import { CompletionSignatureBlock, WorkflowStamp } from "@/components/SignatureBlocks";
 import SpecDrawer, { SpecButton, type SpecItemRef } from "@/components/SpecDrawer";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
@@ -311,7 +311,7 @@ export default function CompletionSheet({
           </label>
           <label className="field">
             <span>{isUserCommittee ? "सम्झौता नं." : "Contract / Agreement No."}</span>
-            <input value={safeCompletion.agreementNo ?? ""} onChange={(e) => onChangeCompletion({ agreementNo: e.target.value })} placeholder="e.g. GRM/2083/084/12" />
+            <input value={safeCompletion.agreementNo ?? ""} onChange={(e) => onChangeCompletion({ agreementNo: e.target.value })} placeholder={agreementPlaceholderFor(printHeader?.municipality)} />
           </label>
           <label className="field">
             <span>{isUserCommittee ? "सम्झौता मिति" : "Agreement Date"}</span>

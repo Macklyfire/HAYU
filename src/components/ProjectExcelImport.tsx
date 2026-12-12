@@ -11,7 +11,7 @@ import {
 } from "@/lib/projects";
 import { EXECUTION_MODE_LABELS, detectExecutionMode, ipcDeductionsForMode, type ExecutionMode } from "@/lib/estimate";
 import type { Language } from "@/lib/translations";
-import { DEFAULT_MUNICIPALITY, municipalitySlug, normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
+import { DEFAULT_MUNICIPALITY, fiscalYearLongFor, municipalitySlug, normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
 
 /**
  * Excel project-list import (moved verbatim from the legacy ProjectPortfolio
@@ -96,7 +96,7 @@ const parseProjectSheet = (matrix: (string | number | null)[][]): ImportRow[] =>
 export const downloadSampleTemplate = (profile?: MunicipalityProfile | null) => {
   const p = normalizeMunicipality(profile ?? DEFAULT_MUNICIPALITY);
   const slug = municipalitySlug(p).toUpperCase();
-  const fy = p.fiscalYear || "2083/084";
+  const fy = fiscalYearLongFor(p);
   const wb = XLSX.utils.book_new();
   const rows: (string | number)[][] = [
     ["Project Code", "Project Name", "Ward No.", "Fiscal Year", "Allocated Budget (NRs.)", "Execution Mode"],
@@ -141,7 +141,7 @@ export default function ProjectExcelImport({
   const makeRecord = (row: ImportRow): ProjectRecord => {
     // Defensive: baseState may be a raw/partial workspace — never read
     // `.project.year` off a possibly-missing `project` object.
-    const fallbackYear = baseState?.project?.year || normalizeMunicipality((baseState as { municipality?: MunicipalityProfile } | undefined)?.municipality).fiscalYear || "2083/084";
+    const fallbackYear = baseState?.project?.year || fiscalYearLongFor(normalizeMunicipality((baseState as { municipality?: MunicipalityProfile } | undefined)?.municipality));
     const base = emptyWorkspace(baseState, {
       name: row.projectName,
       location: row.wardLocation,

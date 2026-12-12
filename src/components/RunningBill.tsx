@@ -41,7 +41,7 @@ import SpecDrawer, { SpecButton, type SpecItemRef } from "@/components/SpecDrawe
 import { ROLE_META, type StaffDirectory, type WorkflowState } from "@/lib/auth";
 import type { CompletionSettings } from "@/lib/estimate";
 import type { LetterheadSettings } from "@/lib/letterhead";
-import { DEFAULT_MUNICIPALITY, type MunicipalityProfile } from "@/lib/municipality";
+import { contractPlaceholderFor, DEFAULT_MUNICIPALITY, type MunicipalityProfile } from "@/lib/municipality";
 
 type Props = {
   items: IpcBoqItem[];
@@ -517,7 +517,7 @@ export default function RunningBill({
                 </label>
                 <label className="field wide">
                   <span>Contract ID</span>
-                  <input value={bill.contractId ?? completion?.agreementNo ?? printHeader?.completion?.agreementNo ?? ""} disabled={headerLocked} placeholder="GRM/SIN/WORKS/NCB/…" onChange={(e) => onUpdateBill(activeIndex, { contractId: e.target.value })} />
+                  <input value={bill.contractId ?? completion?.agreementNo ?? printHeader?.completion?.agreementNo ?? ""} disabled={headerLocked} placeholder={contractPlaceholderFor(printHeader?.municipality)} onChange={(e) => onUpdateBill(activeIndex, { contractId: e.target.value })} />
                 </label>
                 <label className="field">
                   <span>Bill Sequence</span>
