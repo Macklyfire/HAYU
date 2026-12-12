@@ -27,6 +27,7 @@ import { formatMoney, safeNumber, type Precision } from "@/lib/format";
 import {
   buildWardOptions,
   computeProjectFinancials,
+  deriveStatus,
   normalizeProjectRecord,
   normalizeTotalWards,
   normalizeWardLocation,
@@ -149,16 +150,26 @@ export default function OverallDashboard({
 
   const enrichedAll = useMemo(
     () =>
-      safeProjects.map((p) => ({
-        project: p,
-        fin: computeProjectFinancials(globalData, p.workspaceState, safeNumber(p.allocatedBudget)),
-        workflowStatus: workflowStatusOf(p.workspaceState),
-        mode: p.workspaceState.executionMode === "user_committee" ? ("user_committee" as const) : ("contract" as const),
-        ts: (() => {
-          const ev = p.workspaceState.workflow?.events ?? [];
-          return ev.length ? parseEventDate(ev[ev.length - 1]?.date) : 0;
-        })(),
-      })),
+      safeProjects.map((p) => {
+        const workflowStatus = workflowStatusOf(p.workspaceState);
+        const projectStatus = deriveStatus(p.workspaceState);
+        return {
+          project: p,
+          fin: computeProjectFinancials(globalData, p.workspaceState, safeNumber(p.allocatedBudget)),
+          workflowStatus,
+          projectStatus,
+          /* Started/ongoing = past Draft AND estimate prepared / work in
+             progress. Excludes drafts, not-started, and completed projects.
+             (Deleted projects never reach this list — they are removed
+             from the portfolio on delete.) */
+          started: workflowStatus !== "Draft (Sub-Engineer)" && (projectStatus === "Estimate Ready" || projectStatus === "Ongoing (IPC)"),
+          mode: p.workspaceState.executionMode === "user_committee" ? ("user_committee" as const) : ("contract" as const),
+          ts: (() => {
+            const ev = p.workspaceState.workflow?.events ?? [];
+            return ev.length ? parseEventDate(ev[ev.length - 1]?.date) : 0;
+          })(),
+        };
+      }),
     [safeProjects, globalData],
   );
 
@@ -258,10 +269,12 @@ export default function OverallDashboard({
     return { total, R, C, segs };
   }, [workflowData, enriched.length]);
 
-  /* Projects by Ward: count of projects per official ward 1..totalWards,
-     in fixed ward order (never budget-sorted). Raw free-text ward_location
-     values never create their own rows — they fall into the single
-     Unassigned bucket below. */
+  /* Project by Ward: count of STARTED/ONGOING projects per official ward
+     1..totalWards (from master_settings via globalData.totalWards — never
+     hard-coded), in fixed ward order. Drafts, not-started and completed
+     projects are excluded (see `started` in enrichedAll). Raw free-text
+     ward_location values never create their own rows — they fall into the
+     single Unassigned bucket below. */
   const wardData = useMemo(() => {
     const totalWards = normalizeTotalWards(globalData.totalWards);
     const official = buildWardOptions(totalWards);
@@ -269,7 +282,8 @@ export default function OverallDashboard({
     /* Seed strictly the official wards 1..totalWards (shown even at zero). */
     official.forEach((w) => map.set(w, { ward: w, count: 0 }));
     let unassigned: { ward: string; count: number } | null = null;
-    enrichedAll.forEach(({ project }) => {
+    enrichedAll.forEach(({ project, started }) => {
+      if (!started) return;
       const ward = normalizeWardLocation(project.wardLocation, totalWards);
       if (ward === UNASSIGNED_WARD_VALUE) {
         unassigned ??= { ward: UNASSIGNED_WARD_VALUE, count: 0 };
@@ -527,10 +541,10 @@ export default function OverallDashboard({
 
       {/* Row 2: Ward bars / Donut / Mode split */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))", gap: 14 }}>
-        {/* Projects by Ward */}
-        <section className="ec-panel" aria-label={L("वडागत योजना संख्या", "Projects by Ward")}>
+        {/* Project by Ward — started/ongoing projects only */}
+        <section className="ec-panel" aria-label={L("वडा अनुसार योजना", "Project by Ward")}>
           <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700, display: "flex", alignItems: "center", gap: 8 }}>
-            <MapPin size={16} style={{ color: "var(--ec-cyan)" }} /> {L("वडागत योजना संख्या (Projects by Ward)", "Projects by Ward")}
+            <MapPin size={16} style={{ color: "var(--ec-cyan)" }} /> {L("वडा अनुसार योजना", "Project by Ward")}
           </h3>
           <p style={{ margin: "3px 0 10px", fontSize: 12, color: "var(--ec-muted)" }}>
             {L("वडा थिच्नुहोस् — सूची र साइडबार फिल्टर हुन्छ।", "Click a ward to filter the project list.")}
