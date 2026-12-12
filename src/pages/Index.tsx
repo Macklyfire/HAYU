@@ -1470,12 +1470,7 @@ const App = () => {
    return;
      if(csLinked){measRows.push([idx+1,item.normDesc,item.unit,"Road Cross-Section (Average End Area)","","","","","","",{f:`'Road Cross-Section'!${item.crossSection!.linkTo==="fill"?"I":"G"}${csTotalRowByRowId[item.rowId]}`} as unknown as number,""]);measTotalCellByRowId[item.rowId]=`K${measRowIdx}`;measRowIdx+=1;return;}
      if(!rows.length){measRows.push([idx+1,item.normDesc,item.unit,"","","","","","","",item.quantity,""]);measTotalCellByRowId[item.rowId]=`K${measRowIdx}`;measRowIdx+=1;return;}
-     const firstRow=measRowIdx;
-     rows.forEach((m,mi)=>{
-       const r=measRowIdx;
-       const isDed=!!m.deduction;
        const qtyFormula=m.rebar?`IF(OR(E${r}="",F${r}=""),0,E${r}*F${r}*(G${r}^2/162)/1000)`:`IF(AND(E${r}="",F${r}="",G${r}="",H${r}=""),0,IF(E${r}="",1,E${r})*IF(F${r}="",1,F${r})*IF(G${r}="",1,G${r})*IF(H${r}="",1,H${r}))`;
-       const signedQty=isDed?`-${qtyFormula}`:qtyFormula;
        measRows.push([mi===0?idx+1:"",mi===0?item.normDesc:"",mi===0?item.unit:"",m.description+(m.rebar?` (Ø${m.dia||12}mm × ${m.bars||0} bars × ${m.cutLength||0} m)`:""),m.rebar?"":((Number(m.no)||0)===0?"":m.no),m.rebar?"":((Number(m.length)||0)===0?"":m.length),m.rebar?"":((Number(m.breadth)||0)===0?"":m.breadth),m.rebar?"":((Number(m.height)||0)===0?"":m.height),isDed?"Yes":"",{f:signedQty} as unknown as number,mi===rows.length-1?{f:`SUM(J${firstRow}:J${r})`} as unknown as number:"",m.remarks||""]);
        measRowIdx+=1;
      });
