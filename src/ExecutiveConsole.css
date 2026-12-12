@@ -65,14 +65,17 @@ html[data-ec-theme="light"] body{
 .page-wrap{max-width:1480px;width:100%;margin:0 auto;padding:20px 28px 8px}
 @media(max-width:760px){.page-wrap{padding:14px 14px 4px}}
 
-/* ---------- Topbar (glass) ---------- */
+/* ---------- Topbar (SOLID OPAQUE — no bleed-through) ---------- */
+/* Sticky bars must be 100% opaque: scrolling content (Approval Workflow
+   card, tabs, forms) must never show through behind them. Solid panel
+   colour per theme, no backdrop-blur, crisp bottom border. */
 .topbar,.gov-topbar{
-  background:color-mix(in srgb, var(--ec-bg-2) 72%, transparent)!important;
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  background:var(--ec-bg-2)!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
   border-bottom:1px solid var(--ec-border)!important;box-shadow:none!important;
   color:var(--ec-text);
 }
-html[data-ec-theme="light"] .topbar,html[data-ec-theme="light"] .gov-topbar{background:rgba(251,247,239,.82)!important}
+html[data-ec-theme="light"] .topbar,html[data-ec-theme="light"] .gov-topbar{background:#ffffff!important}
 .topbar-title{color:var(--ec-text)!important}
 .ec-topbar-title{font-size:15px;font-weight:600;letter-spacing:-.01em;color:var(--ec-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ec-topbar-sub{font-size:11px;color:var(--ec-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -226,13 +229,16 @@ body.modal-open .gov-workspace-main .exec-mode-header{position:relative;z-index:
 }
 
 /* ---------- Workspace tabs ---------- */
+/* Tabs live INSIDE the unified .sticky-subheader wrapper (z-30, solid
+   white) — static in flow, solid slate-50 tray, no blur/bleed-through. */
 .tabs,.gov-steps{
-  position:sticky;top:var(--ec-tabs-top,118px);z-index:30;
-  background:color-mix(in srgb, var(--ec-bg-2) 80%, transparent)!important;
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  position:static;top:auto;z-index:auto;
+  background:#f8fafc!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
   border:1px solid var(--ec-border)!important;border-radius:16px!important;
-  padding:8px!important;gap:6px!important;box-shadow:var(--ec-shadow);
+  padding:8px!important;gap:6px!important;box-shadow:none!important;
 }
+html[data-ec-theme="dark"] .tabs,html[data-ec-theme="dark"] .gov-steps{background:var(--ec-bg-2)!important}
 .tab,.gov-tab{
   border-radius:12px!important;border:1px solid var(--ec-border)!important;
   background:var(--ec-panel)!important;color:var(--ec-body)!important;
@@ -285,8 +291,10 @@ html[data-ec-theme="light"] .btn-primary{color:#FFFFFF!important}
 .brand-name,.brand-title-input{color:var(--ec-text)!important}
 .brand-sub,.brand-sub-input{color:var(--ec-muted)!important}
 .brand-title-input:focus,.brand-sub-input:focus{background:var(--ec-input)!important;border-color:var(--ec-cyan)!important;box-shadow:0 0 0 3px rgba(34,211,238,.18)!important}
-.gov-ribbon{background:var(--ec-panel)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important;backdrop-filter:blur(12px)}
-.sticky-budget-row{background:transparent!important}
+.gov-ribbon{background:#ffffff!important;border-color:#e2e8f0!important;color:var(--ec-text)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html[data-ec-theme="dark"] .gov-ribbon{background:var(--ec-bg-2)!important;border-color:var(--ec-border)!important}
+.sticky-budget-row{background:#ffffff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html[data-ec-theme="dark"] .sticky-budget-row{background:var(--ec-bg-2)!important}
 .workflow-bar{background:var(--ec-panel)!important;border-color:var(--ec-border)!important;color:var(--ec-body)!important;border-radius:16px}
 .modal{background:var(--ec-panel-2)!important;border:1px solid var(--ec-border-strong)!important;color:var(--ec-body)!important;border-radius:18px!important;backdrop-filter:blur(16px)}
 .modal h3,.modal-head h3{color:var(--ec-text)!important}
@@ -620,7 +628,10 @@ html[data-ec-theme="light"] .gov-rate-official .gov-rate-final td.num{color:#FFF
 .gov-eyebrow{color:var(--ec-cyan)!important}
 .gov-modal-head h3{color:var(--ec-text)!important}
 .gov-modal-head p{color:var(--ec-muted)!important}
-.sticky-top-shell{background:transparent!important}
+.sticky-top-shell{background:#ffffff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html[data-ec-theme="dark"] .sticky-top-shell{background:var(--ec-bg-2)!important}
+.sticky-subheader{background:#ffffff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html[data-ec-theme="dark"] .sticky-subheader{background:var(--ec-bg-2)!important}
 .hero-tools .btn-subtle{background:var(--ec-panel)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
 .danger-text{color:var(--ec-rose)!important}
 .heading-actions .btn{color:var(--ec-text)}
@@ -700,7 +711,7 @@ html,body{overflow-x:hidden}
 }
 @media(max-width:767.98px){
   .project-sidebar{width:min(300px,88vw)!important;flex-basis:auto!important}
-  .tabs,.gov-steps{top:64px;overflow-x:auto;flex-wrap:nowrap!important;width:auto!important}
+  .tabs,.gov-steps{overflow-x:auto;flex-wrap:nowrap!important;width:auto!important}
   .tab,.gov-tab{flex:0 0 auto}
   .ec-filter select{max-width:130px}
   .page-wrap{padding-left:14px;padding-right:14px}
@@ -1140,7 +1151,7 @@ html[data-ec-theme="light"] .step-tab.active em{color:#FFFFFF!important}
   .boq-table thead th,.report-table thead th,.ec-table th{background:#f1f5f9!important;color:#000!important}
   .boq-table tbody td,.report-table tbody td,.ec-table td{color:#000!important;background:#fff!important}
   input,select,textarea{color:#000!important;background:transparent!important;border:0!important;box-shadow:none!important}
-  .btn,.tabs,.gov-steps,.topbar,.hero,.app-footer,.modal-backdrop,.toast-notice,.metric-row,.workflow-bar,.gov-ribbon,.sticky-top-shell,.sticky-budget-row,.exec-mode-header,.pf-toolbar,.pf-cards,.budget-bar{display:none!important}
+  .btn,.tabs,.gov-steps,.topbar,.hero,.app-footer,.modal-backdrop,.toast-notice,.metric-row,.workflow-bar,.gov-ribbon,.sticky-top-shell,.sticky-budget-row,.sticky-subheader,.exec-mode-header,.pf-toolbar,.pf-cards,.budget-bar{display:none!important}
   .wf-badge,.ec-pill{border:1px solid #000!important;color:#000!important;background:#fff!important}
   .print-signatures,.signature-row{break-inside:avoid!important}
   .sig-input{color:#000!important}

@@ -4,21 +4,22 @@
 /* zero decorative clutter. Loaded last so it wins over legacy CSS.    */
 /* ================================================================== */
 
-/* ---------- Sticky Workspace Ribbon ---------- */
-/* Pins directly below the sticky top shell (navbar + budget bar).
-   --sticky-shell-h is measured in Index.tsx (ResizeObserver). */
+/* ---------- Sticky Workspace Ribbon (Project Context bar) ---------- */
+/* Lives INSIDE the unified .sticky-subheader wrapper (Portfolio.css,
+   z-30, solid white) — static in flow so it can never collide with the
+   tabs below it. Solid opaque white + crisp slate border, no blur. */
 .gov-ribbon {
-  position: sticky;
-  top: var(--sticky-shell-h, 104px);
-  z-index: 39;
+  position: static;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 14px;
   padding: 8px 16px;
   background: #ffffff;
-  border-bottom: 1px solid #d8e2dc;
-  box-shadow: 0 1px 0 rgba(16, 79, 73, 0.04);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: 1px solid #e2e8f0;
+  box-shadow: none;
   font-variant-numeric: tabular-nums;
 }
 .gov-ribbon-back {
@@ -357,7 +358,7 @@
   /* Official print: keep group heads with their rows, final total row solid. */
   .gov-rate-official .gov-rate-group-head td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .gov-rate-official .gov-rate-final td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .gov-ribbon, .gov-steps { display: none !important; }
+  .gov-ribbon, .gov-steps, .sticky-subheader { display: none !important; }
   /* Language toggle + mode pill are screen-only chrome — never print. */
   .language-toggle, .exec-lang-lock { display: none !important; }
   .gov-photo-empty { display: none !important; }

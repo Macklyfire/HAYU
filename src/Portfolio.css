@@ -78,11 +78,23 @@
 .pf-budget-over .pf-budget-track i{background:#c0392b}
 
 /* ---------- Sticky top shell: navbar + compact live budget bar (Freeze Panes) ---------- */
-.sticky-top-shell{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid #e2e8f0;box-shadow:0 1px 3px rgba(15,23,42,.06)}
-.sticky-top-shell .topbar{border-bottom:0;box-shadow:none}
-.sticky-budget-row{max-width:1440px;margin:0 auto;padding:6px 32px 8px}
-/* Second freeze row: sheet tabs pin directly under the sticky shell + project ribbon (offsets measured in Index.tsx) */
-.tabs{position:sticky;top:calc(var(--sticky-shell-h,104px) + var(--sticky-ribbon-h,0px));z-index:38;background:#f1f5f9;box-shadow:0 1px 3px rgba(15,23,42,.08)}
+/* SOLID OPAQUE — no bleed-through: 100% white, no backdrop-blur, no alpha.
+   z-40 (Main Top Header) sits above the unified sub-header wrapper (z-30). */
+.sticky-top-shell{position:sticky;top:0;z-index:40;background:#ffffff;backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom:1px solid #e2e8f0;box-shadow:0 1px 2px rgba(15,23,42,.06)}
+.sticky-top-shell .topbar{border-bottom:0;box-shadow:none;background:#ffffff;backdrop-filter:none;-webkit-backdrop-filter:none}
+.sticky-budget-row{max-width:1440px;margin:0 auto;padding:6px 32px 8px;background:#ffffff}
+/* Unified sub-header wrapper (Project Context ribbon + sheet tabs):
+   ONE sticky block at top:0 inside the scrollable .gov-workspace-main,
+   z-30, solid white — the ribbon and tabs stack inside it in normal
+   flow, so they can never collide or overlap each other. The wrapper
+   itself pins directly below the sticky top shell via the measured
+   --sticky-shell-h offset (Index.tsx ResizeObserver). */
+.sticky-subheader{position:sticky;top:var(--sticky-shell-h,104px);z-index:30;background:#ffffff;border-bottom:1px solid #e2e8f0;box-shadow:0 1px 2px rgba(15,23,42,.06)}
+/* Sheet tabs live INSIDE the unified wrapper now — static in flow (no
+   second sticky offset to collide with the ribbon), solid slate-50. */
+.sticky-subheader .tabs{position:static;top:auto;z-index:auto;background:#f8fafc;box-shadow:none;border-bottom:0}
+/* Scrollable workspace content stays strictly underneath the sticky stack. */
+.gov-workspace-main .content-area,.gov-workspace-main .page-wrap{position:relative;z-index:0}
 /* Table headers: pin at the very top of their scroll container (top:0).
    The generic .table-wrap is itself a scroll container (overflow:auto from
    App.css), so an oversized top offset (e.g. the old --sticky-freeze-h
@@ -351,12 +363,13 @@
 .gov-workspace .language-toggle{border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#475569;font-size:12px;font-weight:700}
 .gov-workspace .language-toggle:hover{border-color:#94a3b8;background:#f8fafc;color:#1e3a5f}
 .gov-workspace .language-toggle[data-language="ne"] span[data-lang="ne"],.gov-workspace .language-toggle[data-language="en"] span[data-lang="en"]{color:#1e3a5f;font-weight:800}
-.gov-workspace .sticky-top-shell{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;border-bottom:2px solid #1e3a5f}
-.gov-workspace .tabs{background:#f1f5f9;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 1px 3px rgba(15,23,42,.08)}
+.gov-workspace .sticky-top-shell{background:#ffffff;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 1px 2px rgba(15,23,42,.06);border-bottom:1px solid #e2e8f0}
+.gov-workspace .sticky-subheader{background:#ffffff;backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom:1px solid #e2e8f0;box-shadow:0 1px 2px rgba(15,23,42,.06)}
+.gov-workspace .tabs{background:#f8fafc;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
 
 /* ---------- Print: landing prints as a clean A4 list ---------- */
 @media print{
-  .sticky-top-shell,.sticky-budget-row,.pf-budget-compact,.tabs,.gov-ribbon{position:static!important;top:auto!important}
+  .sticky-top-shell,.sticky-budget-row,.pf-budget-compact,.tabs,.gov-ribbon,.sticky-subheader{position:static!important;top:auto!important;z-index:auto!important;box-shadow:none!important}
   .page-wrap .report-table thead th,.page-wrap .boq-table thead th{position:static!important;top:auto!important}
   /* Every other sticky thead must also go static in print so no header
      floats over body rows on paper (master rates, norms, xl grids,
