@@ -39,6 +39,7 @@ import {
 import { formatNum, formatMoney, safeNumber, type Precision } from "@/lib/format";
 import { workflowBadgeClass, type WorkflowStatus } from "@/lib/auth";
 import { normalizeWardLocation } from "@/lib/projects";
+import { EstimateSignatureBlock } from "@/components/SignatureBlocks";
 
 type Props = {
   items: IpcBoqItem[];
@@ -556,11 +557,26 @@ export default function Dashboard({
           </table>
         </div>
       </div>
-      <div className="print-signatures-suite">
-        <div className="sig-col"><span>Prepared by</span><div className="sig-line" /><small>Sub-Engineer / Overseer</small></div>
-        <div className="sig-col"><span>Checked by</span><div className="sig-line" /><small>Engineer</small></div>
-        <div className="sig-col"><span>Approved by</span><div className="sig-line" /><small>Chief Administrative Officer</small></div>
-      </div>
+      {/* Shared mode-pure signature block (names + designations once).
+          Directory/workflow/signatures come from the body stamp Index.tsx
+          maintains for the print hosts; falls back to role defaults. */}
+      {(() => {
+        let stamp: { directory?: never; workflow?: never; signatures?: never } | undefined;
+        try {
+          const raw = typeof document !== "undefined" ? document.body?.dataset?.techspecSignatures : undefined;
+          stamp = raw ? JSON.parse(raw) : undefined;
+        } catch {
+          stamp = undefined;
+        }
+        return (
+          <EstimateSignatureBlock
+            directory={(stamp?.directory as never) ?? ({} as never)}
+            workflow={stamp?.workflow as never}
+            signatures={stamp?.signatures as never}
+            executionMode={executionMode}
+          />
+        );
+      })()}
     </div>
   );
 }
