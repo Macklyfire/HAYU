@@ -89,6 +89,17 @@ export const splitSmartNormDesc = (desc: string): { ref: string; name: string } 
   return { ref: "", name: s.trim() };
 };
 
+/**
+ * Norm-series → issuing authority for bare numeric refs. The DoR workbook
+ * series (9.x earthwork, 10.x soling, 12.x pavement, 18.x formwork,
+ * 20.x concrete, 24.x gabion/plum, 26.x masonry, 28.x/29.x bio/maintenance)
+ * belong to DoR even when the item sits on the building sheet — e.g.
+ * "Norms 24.21(B-2) — Dry Stone Soling in Foundation" (sheet 1) must cite
+ * DoR Cl. 3111, never the DUDBC fallback. DUDBC workbook refs carry an
+ * explicit "DUDBC"/"ELEC"/"SAN"/"ALU" prefix and are caught earlier.
+ */
+const DOR_NORM_SERIES_RE = /^(?:9|10|12|18|20|24|26|28|29)\./;
+
 /** Infer the issuing authority (DWRI / DOR / DUDBC / Custom) of an item. */
 export const smartSpecCategoryOf = (input: SmartSpecInput): SmartSpecCategory => {
   const cat = String(input.category ?? "").trim().toUpperCase();
@@ -98,9 +109,12 @@ export const smartSpecCategoryOf = (input: SmartSpecInput): SmartSpecCategory =>
   if (/DWRI|DWSSM|DWSS/.test(hay)) return "DWRI";
   if (/DUDBC/.test(hay)) return "DUDBC";
   if (/DOR/.test(hay)) return "DOR";
-  if (!String(input.normCode ?? "").trim() && !splitSmartNormDesc(input.desc ?? "").ref) return "Custom";
-  // Bare numeric refs (20.2(C), 9.4 I-A(i)…) are DoR/DUDBC workbook norms;
-  // road-sheet items belong to DoR, building-sheet items to DUDBC.
+  const bareRef = String(input.normCode ?? "").trim() || splitSmartNormDesc(input.desc ?? "").ref;
+  if (!bareRef) return "Custom";
+  /* Bare numeric refs (20.2(C), 9.4 I-A(i)…) are DoR/DUDBC workbook norms.
+     DoR series win over the sheet fallback; otherwise road-sheet items
+     belong to DoR and building-sheet items to DUDBC. */
+  if (DOR_NORM_SERIES_RE.test(bareRef)) return "DOR";
   return input.sheet === 2 ? "DOR" : "DUDBC";
 };
 
@@ -129,7 +143,7 @@ export const smartSpecClauseOf = (
   const isPipe = /pipe|culvert/.test(h);
   if (dryKind) {
     if (authority === "DWRI") return "DWRI Sec. 700";
-    if (authority === "DOR") return dryKind === "soling" ? "DoR Cl. 3111" : "DoR Sec. 2600";
+    if (authority === "DOR") return dryKind === "soling" ? "DoR Cl. 3111" : "DoR Cl. 2608";
     if (authority === "DUDBC") return "DUDBC Building Specifications";
     return "Project Specification";
   }
@@ -208,7 +222,7 @@ const smartSpecClauseNeOf = (
   const isPipe = /pipe|culvert/.test(h);
   if (dryKind) {
     if (authority === "DWRI") return "DWRI खण्ड ७००";
-    if (authority === "DOR") return dryKind === "soling" ? "DoR क्लज ३१११" : "DoR खण्ड २६००";
+    if (authority === "DOR") return dryKind === "soling" ? "DoR क्लज ३१११" : "DoR क्लज २६०८";
     if (authority === "DUDBC") return "DUDBC भवन स्पेसिफिकेसन";
     return "परियोजना स्पेसिफिकेसन";
   }
@@ -314,6 +328,7 @@ type Detected = {
   pipeKind: string;       // HDPE / RCC NP3 / CPVC / uPVC / GI / ""
   pipeDia: string;        // 110mm / 300mm / …
   hasCement: boolean;     // cement present in the Rate Analysis breakdown
+  hasMudMortar: boolean;  // mud/clay mortar (no cement) in the Rate Analysis
   dryKind: DryStoneKind | ""; // "soling" / "dry-rrm" / "" (not a dry stone item)
   plumPct: string;        // detected plum/boulder % in plum concrete, e.g. "30%" / ""
   masonryKind: string;    // "coursed rubble stone" / "random rubble stone" / "first-class brick" / ""
@@ -333,18 +348,34 @@ const detect = (input: SmartSpecInput, base: string): Detected => {
   const hasVibrator = hasKey(input.equipment, /vibrator/i);
   /* Cement presence in the Rate Analysis — the strict gate for mortar,
      curing and pointing. Dry stone work (soling / dry rubble) never carries
-     cement; cement mortar masonry (RRM 1:4/1:6, brick) always does. */
+     cement; cement mortar masonry (RRM 1:4/1:6, brick) always does. Mud
+     mortar (26.2: clay + water, no cement) is a third case — detected
+     separately so it never receives cement-mortar text either. */
   const hasCement = anyResource(input, /cement/i);
+  const hasMudMortar = !hasCement && /mud mortar|clay mortar|माटो मोर्टार/.test(norm(`${base} ${input.desc ?? ""}`)) && anyResource(input, /clay|mud/i);
   /* Strict dry-stone detection: dry/soling/boulder-packing/dry-rubble
-     keywords AND no cement in the Rate Analysis. */
+     keywords AND no cement in the Rate Analysis. Also catches the bare
+     norm codes whose Rate Analysis carries no cement (24.21(B-2) dry
+     soling, 26.1 dry stone masonry, 10.8 hand-pack soling) and the Nepali
+     work names (सुक्खा ढुङ्गा गाह्रो / सोलिङ), so a dry item is never
+     misrouted to the mortar template even when its English title is
+     generic ("Dry Stone Masonry", "Hand Pack Cobble Stone Paving"). */
   const dryHay = norm(`${input.normCode} ${base} ${input.desc ?? ""}`);
-  const isSoling = /soling|boulder packing|hand pack/.test(dryHay);
-  const isDryRubble = /dry rubble|dry stone|dry masonry/.test(dryHay);
+  const isSoling = /soling|boulder packing|hand pack|hand-pack|cobble stone paving|सोलिङ/.test(dryHay);
+  const isDryRubble = /dry rubble|dry stone|dry masonry|सुक्खा ढुङ्गा/.test(dryHay);
+  const bareCode = String(input.normCode ?? "").trim().replace(/^norms\s+/i, "");
+  const codeDryKind: DryStoneKind | "" = !hasCement
+    ? /^(?:24\.21\(b-2\)|10\.8)$/i.test(bareCode)
+      ? "soling"
+      : /^26\.1$/i.test(bareCode)
+        ? "dry-rrm"
+        : ""
+    : "";
   const dryKind: DryStoneKind | "" = !hasCement && (isSoling || isDryRubble)
     ? isSoling
       ? "soling"
       : "dry-rrm"
-    : "";
+    : codeDryKind;
   const hasRebar = anyResource(input, /rebar|reinforcement|binding wire/i) || /\brcc\b|reinforced/i.test(hay);
   const hasFormwork = anyResource(input, /ply|timber|shuttering|formwork/i);
   const agg40 = hasKey(input.materials, /agg.*40|40mm/i);
@@ -437,6 +468,7 @@ const detect = (input: SmartSpecInput, base: string): Detected => {
     pipeKind: pipeM ? pipeM[1].toUpperCase().replace(/\s+/g, " ") : "",
     pipeDia: pipeM ? `${pipeM[2]}mm` : "",
     hasCement,
+    hasMudMortar,
     dryKind,
     plumPct: plumM ? `${plumM[1]}%` : "",
     masonryKind,
@@ -565,9 +597,11 @@ const enEarthwork = (base: string, d: Detected): string => {
 
 const enMasonry = (base: string, d: Detected): string => {
   /* Dry stone work (soling / dry rubble) NEVER uses cement mortar, curing
-     or pointing — route it to the dedicated dry templates. */
+     or pointing — route it to the dedicated dry templates. Mud-mortar
+     masonry (26.2) likewise never receives cement text. */
   if (d.dryKind === "soling") return enDrySoling(base);
   if (d.dryKind === "dry-rrm") return enDryRrm(base);
+  if (d.hasMudMortar) return enMudMasonry(base);
   const isBrick = d.masonryKind === "first-class brick";
   const kindTxt = d.masonryKind || (isBrick ? "first-class brick" : "random rubble stone");
   const mortar = d.mortarRatio ? ` (${d.mortarRatio})` : "";
@@ -603,6 +637,14 @@ const enDryRrm = (base: string): string =>
   `using approved hard, durable stones with proper through/bond stones and wedging all voids with stone ` +
   `chips, finished to true line, level, and plumb as per drawings, specifications, and instructions of the ` +
   `Engineer. No cement mortar shall be used; no curing or pointing is required for dry rubble masonry.`;
+
+/** Mud-mortar masonry (26.2) — clay mortar only, NO cement / NO curing / NO pointing. */
+const enMudMasonry = (base: string): string =>
+  `Providing and laying random rubble stone masonry in mud mortar using approved hard, sound, durable ` +
+  `stones free from cracks and weathering, laid in courses to line, level and plumb with proper ` +
+  `through/bond stones, joints fully filled with mud mortar and wedged with stone chips, finished true ` +
+  `to line, level and plumb as per drawings, specifications, and instructions of the Engineer. ` +
+  `No cement mortar shall be used; no curing or pointing is required for mud-mortar masonry.`;
 
 const enGabion = (base: string, d: Detected): string => {
   const size = d.gabionSize ? ` of size ${d.gabionSize}` : "";
@@ -1086,9 +1128,11 @@ const neEarthwork = (base: string, d: Detected): string => {
 
 const neMasonry = (base: string, d: Detected): string => {
   /* Dry stone work (soling / dry rubble) NEVER uses cement mortar, curing
-     or pointing — route it to the dedicated dry templates. */
+     or pointing — route it to the dedicated dry templates. Mud-mortar
+     masonry (26.2) likewise never receives cement text. */
   if (d.dryKind === "soling") return neDrySoling(base);
   if (d.dryKind === "dry-rrm") return neDryRrm(base);
+  if (d.hasMudMortar) return neMudMasonry(base);
   const isBrick = d.masonryKind === "first-class brick";
   const kindTxt = isBrick
     ? "पहिलो दर्जाको इँटा"
@@ -1126,6 +1170,13 @@ const neDryRrm = (base: string): string =>
   `कडा, टिकाउ ढुङ्गा उचित थ्रु/बन्धन ढुङ्गासहित प्रयोग गरी सबै खाली ठाउँ ढुङ्गा चिप्सले भरी, साँचो लाइन, तह र ` +
   `ठाडोपनमा मिलाउने, ड्रइङ, स्पेसिफिकेसन र इन्जिनियरको निर्देशन अनुसार। सुक्खा ढुङ्गा गाह्रोमा सिमेन्ट मोर्टार प्रयोग ` +
   `गरिने छैन; क्युरिङ वा पोइन्टिङ आवश्यक छैन।`;
+
+/** माटो मोर्टार गाह्रो (26.2) — माटो मोर्टार मात्र, सिमेन्ट/क्युरिङ/पोइन्टिङ छैन। */
+const neMudMasonry = (base: string): string =>
+  `माटो मोर्टारमा अनियमित ढुङ्गा गाह्रो उपलब्ध गराई राख्ने, चिरा र मौसमले बिग्रेको नभएको कडा, स्वस्थ, टिकाउ स्वीकृत ` +
+  `ढुङ्गा प्रयोग गरी, उचित थ्रु/बन्धन ढुङ्गासहित लाइन, तह र ठाडोपनमा तहबद्ध रूपमा राख्ने, जोर्नी माटो मोर्टारले पूर्ण ` +
+  `रूपमा भरी ढुङ्गा चिप्सले कडा गरी मिलाउने, साँचो लाइन, तह र ठाडोपनमा फिनिस गर्ने, ड्रइङ, स्पेसिफिकेसन र ` +
+  `इन्जिनियरको निर्देशन अनुसार। सिमेन्ट मोर्टार प्रयोग गरिने छैन; माटो मोर्टार गाह्रोमा क्युरिङ वा पोइन्टिङ आवश्यक छैन।`;
 
 const neGabion = (base: string, d: Detected): string => {
   const size = d.gabionSize ? ` आकार ${d.gabionSize}` : "";
@@ -1521,7 +1572,7 @@ export const generateSmartItemDescription = (
   const d = detect(safe, base);
   const isUC = mode === "user_committee";
   const body = isUC ? neFor(work, base, unit, d) : enFor(work, base, unit, d);
-  /* Dry stone work cites its own clause (DoR Cl. 3111 / Sec. 2600, DWRI
+  /* Dry stone work cites its own clause (DoR Cl. 3111 / Cl. 2608, DWRI
      Sec. 700, DUDBC Building Specifications) — never the generic masonry
      clause. The base description refines brick/stone, plum, canal-lining,
      site-clearance and pipe-laying references. */
@@ -1559,7 +1610,7 @@ export const dryStoneKindOf = (input: SmartSpecInput): DryStoneKind | "" => {
  * keying so the bracket suffix never changes an item's persistence identity
  * (saved admin edits in `customDescriptions` survive the auto-fill).
  */
-const NORM_SPEC_BRACKET_RE = /\s*\[(?:Norms|नर्म्स)\s*[:·][^\]]*\]\s*$/i;
+const NORM_SPEC_BRACKET_RE = /\s*\[(?:Norms|नर्म्स)(?:\s*[:·][^\]]*)?\]\s*$/i;
 
 /**
  * Stable identity key for a consolidated AoC/BoQ line, used to persist

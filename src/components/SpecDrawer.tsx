@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { BookOpen, X, Printer, Ruler, ShieldCheck, FileText } from "lucide-react";
-import { specForNorm, type WorkSpec } from "@/lib/specs";
+import { specForItemDesc, type WorkSpec } from "@/lib/specs";
 import { normSpecCitation } from "@/data/norms";
 import { useBodyScrollLock } from "@/lib/bodyScrollLock";
 
@@ -82,7 +82,7 @@ export default function SpecDrawer({ item, isUC, onClose }: DrawerProps) {
   }, [item, onClose]);
 
   if (!item) return null;
-  const spec: WorkSpec = specForNorm(item.desc);
+  const spec: WorkSpec = specForItemDesc(item.desc);
   const measure = isUC ? spec.measureNe : spec.measureEn;
   const qc = isUC ? spec.qcNe : spec.qcEn;
   /* Exact bracket citation — `[Norms: <code>, Spec: <clause>]` (contract) /

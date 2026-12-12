@@ -12,7 +12,7 @@ import {
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
 import SpecDrawer, { SpecButton, type SpecItemRef } from "@/components/SpecDrawer";
-import { specForNorm } from "@/lib/specs";
+import { specForItemDesc } from "@/lib/specs";
 import { normSpecCitation } from "@/data/norms";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import { agreementPlaceholderFor, type MunicipalityProfile } from "@/lib/municipality";
@@ -422,7 +422,7 @@ export default function ContractBoq({
               </thead>
               <tbody>
                 {items.map((it, i) => {
-                  const spec = specForNorm(it.desc);
+                  const spec = specForItemDesc(it.desc);
                   const qc = isUserCommittee ? spec.qcNe : spec.qcEn;
                   /* Exact bracket citation — `[Norms: <code>, Spec: <clause>]`
                      (contract) / `[नर्म्स: <code>, स्पेसिफिकेसन: <clause>]`

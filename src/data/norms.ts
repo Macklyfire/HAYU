@@ -42,6 +42,9 @@ export const OFFICIAL_NORM_CODES: OfficialNormCode[] = [
   { normRef: "Norms 9.4 I-A(i)", nrmId: "NRM232", dorCode: "DUDBC D1 7-2", nameNe: "जग खन्ने माटो (०–३ मि. हातले)" },
   { normRef: "Norms 20.1", nrmId: "NRM204", dorCode: "DOR 20.1", nameNe: "सादा कंक्रिट एम१० (१:३:६)" },
   { normRef: "Norms 26.1", nrmId: "NRM080", dorCode: "DOR 26.1", nameNe: "सुक्खा ढुङ्गा गाह्रो" },
+  { normRef: "Norms 24.21(B-2)", nrmId: "NRM080", dorCode: "DOR 24.21 (B-2)", nameNe: "सुक्खा ढुङ्गा सोलिङ" },
+  { normRef: "Norms 26.2", nrmId: "NRM081", dorCode: "DOR 26.2", nameNe: "माटो मोर्टार ढुङ्गा गाह्रो" },
+  { normRef: "Norms 10.8", nrmId: "NRM082", dorCode: "DOR 10.8", nameNe: "हातले प्याक गरिएको ढुङ्गा सोलिङ" },
   { normRef: "Norms 9.1(I-A)", nrmId: "NRM016", dorCode: "DOR 9.1 (I-A)", nameNe: "सडक खन्ने माटो (हातले)" },
   { normRef: "Norms 12.1(A)", nrmId: "NRM038", dorCode: "DOR 12.1 (A)", nameNe: "ग्रानुलर सब-बेस (मेसिन)" },
   /* --- F/Y 2083/84 Approved Rate Summary — Water Supply (DWSSM/DWRI) --- */
@@ -107,7 +110,7 @@ export type NormSpecRefSource = {
 };
 
 /** Trailing `[Norms … · Spec: …]` bracket (canonical or legacy smart-spec form). */
-export const NORM_SPEC_BRACKET_RE = /\s*\[(?:Norms|नर्म्स)\s*:[^\]]*\]\s*$/i;
+export const NORM_SPEC_BRACKET_RE = /\s*\[(?:Norms|नर्म्स)(?:\s*[:·][^\]]*)?\]\s*$/i;
 
 /** Strip a trailing Norm/Spec bracket reference, if present. */
 export const stripNormSpecBracket = (desc: string): string =>

@@ -529,3 +529,109 @@ export const specCategoryFor = (desc: string): SpecCategoryId => {
 
 /** Full technical specification (ref code + measurement rule + QC) for an item. */
 export const specForNorm = (desc: string): WorkSpec => WORK_SPECS[specCategoryFor(desc)];
+
+/* ------------------------------------------------------------------ */
+/* Dry / mud stone overrides                                           */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Dry stone work (soling / dry rubble) and mud-mortar masonry (26.2) must
+ * never show the generic masonry measurement rule or QC lines, which
+ * mention mortar mixes, raking joints and pointing. These overrides are
+ * applied by the Spec drawer / BoQ spec tables when the item is dry or
+ * mud-mortar work (detected from its description — no Rate Analysis is
+ * available there, so the cement gate is approximated by the explicit
+ * "dry"/"mud mortar" wording and the known dry norm codes).
+ */
+export type StoneWorkKind = "dry-soling" | "dry-rrm" | "mud-masonry" | "";
+
+const DRY_SOLING_RE = /soling|boulder packing|hand pack|hand-pack|cobble stone paving|सोलिङ/i;
+const DRY_RRM_RE = /dry rubble|dry stone|dry masonry|सुक्खा ढुङ्गा/i;
+const MUD_MORTAR_RE = /mud mortar|clay mortar|माटो मोर्टार/i;
+
+/** Classify a description as dry/mud stone work ("" = ordinary work). */
+export const stoneWorkKindOf = (desc: string): StoneWorkKind => {
+  const s = String(desc ?? "");
+  const bare = s.replace(/^norms\s+/i, "").split(" — ")[0].trim();
+  if (DRY_SOLING_RE.test(s) || /^(?:24\.21\(b-2\)|10\.8)$/i.test(bare)) return "dry-soling";
+  if (DRY_RRM_RE.test(s) || /^26\.1$/i.test(bare)) return "dry-rrm";
+  if (MUD_MORTAR_RE.test(s)) return "mud-masonry";
+  return "";
+};
+
+const DRY_SOLING_SPEC: WorkSpec = {
+  id: "masonry",
+  titleEn: "Dry Stone Soling",
+  titleNe: "सुक्खा ढुङ्गा सोलिङ",
+  refCode: "DoR Cl. 3111 / DWRI Sec. 700 (Dry Stone Soling)",
+  measureEn:
+    "Measured in Cum (or Sqm as specified) net in place. No deduction for stone chips/spalls used to wedge interstices; no separate measurement for mortar, curing or pointing, which are not applicable to dry stone soling.",
+  measureNe:
+    "Cum (वा निर्दिष्ट अनुसार Sqm) मा खुद ठाउँमा नापिन्छ। खाली ठाउँ भर्न प्रयोग गरिएको ढुङ्गा चिप्स/स्पल्समा कटौती हुँदैन; मोर्टार, क्युरिङ वा पोइन्टिङको लागि छुट्टै नापिँदैन, जुन सुक्खा ढुङ्गा सोलिङमा लागू हुँदैन।",
+  qcEn: [
+    "Stone: hard, sound, durable, free from cracks and weathering; specific gravity ≥ 2.50, water absorption ≤ 5% (IS 1124)",
+    "Hand-packed closely on a prepared, leveled and compacted bed; all interstices wedged tightly with smaller stone chips/spalls",
+    "Finished true to line, level and camber within ± 10 mm; no cement mortar, curing or pointing",
+  ],
+  qcNe: [
+    "ढुङ्गा: कडा, स्वस्थ, टिकाउ, चिरा र मौसमले बिग्रेको नभएको; विशिष्ट गुरुत्व ≥ २.५०, पानी सोस्ने क्षमता ≤ ५% (IS 1124)",
+    "तयार, समतल र कम्प्याक्ट गरिएको बेडमा नजिक-नजिक हातले प्याक गरिएको; सबै खाली ठाउँ साना ढुङ्गा चिप्स/स्पल्सले कडा गरी भरिएको",
+    "साँचो लाइन, तह र क्याम्बरमा ± १० मिमी भित्र मिलेको; सिमेन्ट मोर्टार, क्युरिङ वा पोइन्टिङ छैन",
+  ],
+};
+
+const DRY_RRM_SPEC: WorkSpec = {
+  id: "masonry",
+  titleEn: "Dry Rubble Stone Masonry",
+  titleNe: "सुक्खा ढुङ्गा गाह्रो",
+  refCode: "DoR Cl. 2608 / DWRI Sec. 700 (Dry Rubble Masonry)",
+  measureEn:
+    "Measured in Cum net in place; deduct openings > 0.1 sqm (no deduction for openings < 0.1 sqm or for lintel bearings). No separate measurement for mortar, curing or pointing, which are not applicable to dry rubble masonry.",
+  measureNe:
+    "Cum मा खुद ठाउँमा नापिन्छ; ०.१ वर्ग मिटरभन्दा ठूला खुला भागहरू कटौती गरिन्छ (०.१ वर्ग मिटरभन्दा साना खुला भाग र लिन्टेल बियरिङमा कटौती हुँदैन)। मोर्टार, क्युरिङ वा पोइन्टिङको लागि छुट्टै नापिँदैन, जुन सुक्खा ढुङ्गा गाह्रोमा लागू हुँदैन।",
+  qcEn: [
+    "Stone: hard, sound, durable, free from cracks and weathering; specific gravity ≥ 2.50, water absorption ≤ 5% (IS 1124)",
+    "Hand-packed without mortar in courses (coursed or uncoursed as specified) with proper through/bond stones; all voids wedged tightly with stone chips/spalls",
+    "Wall thickness tolerance ± 10 mm; plumb within 1:200 height; no cement mortar, curing or pointing",
+  ],
+  qcNe: [
+    "ढुङ्गा: कडा, स्वस्थ, टिकाउ, चिरा र मौसमले बिग्रेको नभएको; विशिष्ट गुरुत्व ≥ २.५०, पानी सोस्ने क्षमता ≤ ५% (IS 1124)",
+    "मोर्टार बिना हातले प्याक गरिएको, निर्दिष्ट अनुसार तहमा (तहबद्ध वा अतहबद्ध) उचित थ्रु/बन्धन ढुङ्गासहित; सबै खाली ठाउँ ढुङ्गा चिप्स/स्पल्सले कडा गरी भरिएको",
+    "पर्खालको बाक्लोपन सहनशीलता ± १० मिमी; ठाडोपन उचाइको १:२०० भित्र; सिमेन्ट मोर्टार, क्युरिङ वा पोइन्टिङ छैन",
+  ],
+};
+
+const MUD_MASONRY_SPEC: WorkSpec = {
+  id: "masonry",
+  titleEn: "Stone Masonry in Mud Mortar",
+  titleNe: "माटो मोर्टार ढुङ्गा गाह्रो",
+  refCode: "DoR Cl. 2608 / DWRI Sec. 700 (Mud-Mortar Masonry)",
+  measureEn:
+    "Measured in Cum net in place; deduct openings > 0.1 sqm (no deduction for openings < 0.1 sqm or for lintel bearings). Mud mortar is included in the rate; no separate measurement for cement mortar, curing or pointing, which are not applicable to mud-mortar masonry.",
+  measureNe:
+    "Cum मा खुद ठाउँमा नापिन्छ; ०.१ वर्ग मिटरभन्दा ठूला खुला भागहरू कटौती गरिन्छ (०.१ वर्ग मिटरभन्दा साना खुला भाग र लिन्टेल बियरिङमा कटौती हुँदैन)। माटो मोर्टार दरमा समावेश छ; सिमेन्ट मोर्टार, क्युरिङ वा पोइन्टिङको लागि छुट्टै नापिँदैन, जुन माटो मोर्टार गाह्रोमा लागू हुँदैन।",
+  qcEn: [
+    "Stone: hard, sound, durable, free from cracks and weathering; specific gravity ≥ 2.50, water absorption ≤ 5% (IS 1124)",
+    "Mud mortar: clay/silt free from organic matter, mixed to a workable consistency; joints fully filled and wedged with stone chips",
+    "Wall thickness tolerance ± 10 mm; plumb within 1:200 height; no cement mortar, curing or pointing",
+  ],
+  qcNe: [
+    "ढुङ्गा: कडा, स्वस्थ, टिकाउ, चिरा र मौसमले बिग्रेको नभएको; विशिष्ट गुरुत्व ≥ २.५०, पानी सोस्ने क्षमता ≤ ५% (IS 1124)",
+    "माटो मोर्टार: जैविक पदार्थ नभएको माटो/सिल्ट, काम गर्न मिल्ने घनत्वमा मिसाइएको; जोर्नी पूर्ण रूपमा भरी ढुङ्गा चिप्सले कडा गरिएको",
+    "पर्खालको बाक्लोपन सहनशीलता ± १० मिमी; ठाडोपन उचाइको १:२०० भित्र; सिमेन्ट मोर्टार, क्युरिङ वा पोइन्टिङ छैन",
+  ],
+};
+
+/**
+ * Spec for an item description with dry/mud stone overrides applied:
+ * dry soling / dry rubble / mud-mortar items return their dedicated
+ * measurement rule + QC (never the generic masonry mortar/pointing text);
+ * every other item returns the category spec unchanged.
+ */
+export const specForItemDesc = (desc: string): WorkSpec => {
+  const kind = stoneWorkKindOf(desc);
+  if (kind === "dry-soling") return DRY_SOLING_SPEC;
+  if (kind === "dry-rrm") return DRY_RRM_SPEC;
+  if (kind === "mud-masonry") return MUD_MASONRY_SPEC;
+  return specForNorm(desc);
+};

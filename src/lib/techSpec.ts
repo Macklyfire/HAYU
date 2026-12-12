@@ -528,6 +528,8 @@ const buildItemBlock = (
   const dryKind: DryStoneKind | "" = dryStoneKindOf(inp);
   const isDry = dryKind !== "";
   const hasCement = anyRes(inp, /cement/i);
+  /* Mud-mortar masonry (26.2) — clay mortar, no cement: never cement text. */
+  const isMud = !hasCement && !isDry && /mud mortar|clay mortar|माटो मोर्टार/.test(`${normCode} ${base}`.toLowerCase()) && anyRes(inp, /clay|mud/i);
   const hay = `${normCode} ${base}`.toLowerCase();
   const clauseEn = smartSpecClauseOf(category, authority, isDry ? dryKind : undefined, base);
 
@@ -543,18 +545,56 @@ const buildItemBlock = (
   const dryScopeNe = dryKind === "soling"
     ? "तयार, समतल र कम्प्याक्ट गरिएको बेडमा हातले प्याक गरिएको सुक्खा ढुङ्गा सोलिङ उपलब्ध गराई राख्ने, सबै खाली ठाउँ साना ढुङ्गा चिप्स/स्पल्सले कडा गरी भरी साँचो लाइन, तह र क्याम्बरमा ठोक्काउने — सिमेन्ट मोर्टार, क्युरिङ वा पोइन्टिङ बिना।"
     : "मोर्टार बिना हातले प्याक गरिएको सुक्खा अनियमित ढुङ्गा गाह्रो उपलब्ध गराई राख्ने, नियमित अन्तरमा बन्धन ढुङ्गा/थ्रु ढुङ्गा राख्ने र सबै खाली ठाउँ ढुङ्गा चिप्स/स्पल्सले कडा गरी भर्ने — क्युरिङ वा पोइन्टिङ बिना।";
+  const mudScopeEn = "Providing and laying random rubble stone masonry in mud mortar using approved hard, sound, durable stones free from cracks and weathering, laid in courses to line, level and plumb with proper through/bond stones, joints fully filled with mud mortar and wedged with stone chips, finished true to line, level and plumb as per drawings, specifications, and instructions of the Engineer — without cement mortar, curing or pointing.";
+  const mudScopeNe = "माटो मोर्टारमा अनियमित ढुङ्गा गाह्रो उपलब्ध गराई राख्ने, चिरा र मौसमले बिग्रेको नभएको कडा, स्वस्थ, टिकाउ स्वीकृत ढुङ्गा प्रयोग गरी, उचित थ्रु/बन्धन ढुङ्गासहित लाइन, तह र ठाडोपनमा तहबद्ध रूपमा राख्ने, जोर्नी माटो मोर्टारले पूर्ण रूपमा भरी ढुङ्गा चिप्सले कडा गरी मिलाउने, साँचो लाइन, तह र ठाडोपनमा फिनिस गर्ने, ड्रइङ, स्पेसिफिकेसन र इन्जिनियरको निर्देशन अनुसार — सिमेन्ट मोर्टार, क्युरिङ वा पोइन्टिङ बिना।";
   const scopeSentence = isDry
     ? isUC
       ? dryScopeNe
       : dryScopeEn
-    : scopeSentenceOf(category, isUC, hay);
+    : isMud
+      ? isUC
+        ? mudScopeNe
+        : mudScopeEn
+      : scopeSentenceOf(category, isUC, hay);
   /* Scope stands alone as a clean action phrase — the block title already
      carries the item name, so no "<ItemName> — <ItemName>…" duplication. */
   const scope = scopeSentence.trim();
 
   /* --- 3. Materials & Quality Standards (from Rate Analysis) --- */
   const mats = (Array.isArray(inp.materials) ? inp.materials : []).filter((m) => m && (m.label || m.key));
-  const qcLines = isUC ? spec.qcNe : spec.qcEn;
+  /* Dry/mud stone work: the generic masonry QC lines (mortar mix, raking
+     joints before pointing) must never appear — substitute dry-stone QC. */
+  const dryQcEn = [
+    "Stone: hard, sound, durable, free from cracks and weathering; specific gravity ≥ 2.50, water absorption ≤ 5% (IS 1124)",
+    "Hand-packed closely on a prepared, leveled and compacted bed; all interstices/voids wedged tightly with smaller stone chips/spalls",
+    "Finished true to line, level and camber (soling) / plumb (masonry) within ± 10 mm; no cement mortar, curing or pointing",
+  ];
+  const dryQcNe = [
+    "ढुङ्गा: कडा, स्वस्थ, टिकाउ, चिरा र मौसमले बिग्रेको नभएको; विशिष्ट गुरुत्व ≥ २.५०, पानी सोस्ने क्षमता ≤ ५% (IS 1124)",
+    "तयार, समतल र कम्प्याक्ट गरिएको बेडमा नजिक-नजिक हातले प्याक गरिएको; सबै खाली ठाउँ साना ढुङ्गा चिप्स/स्पल्सले कडा गरी भरिएको",
+    "साँचो लाइन, तह र क्याम्बर (सोलिङ) / ठाडोपन (गाह्रो) मा ± १० मिमी भित्र मिलेको; सिमेन्ट मोर्टार, क्युरिङ वा पोइन्टिङ छैन",
+  ];
+  const mudQcEn = [
+    "Stone: hard, sound, durable, free from cracks and weathering; specific gravity ≥ 2.50, water absorption ≤ 5% (IS 1124)",
+    "Mud mortar: clay/silt free from organic matter, mixed to a workable consistency; joints fully filled and wedged with stone chips",
+    "Wall thickness tolerance ± 10 mm; plumb within 1:200 height; no cement mortar, curing or pointing",
+  ];
+  const mudQcNe = [
+    "ढुङ्गा: कडा, स्वस्थ, टिकाउ, चिरा र मौसमले बिग्रेको नभएको; विशिष्ट गुरुत्व ≥ २.५०, पानी सोस्ने क्षमता ≤ ५% (IS 1124)",
+    "माटो मोर्टार: जैविक पदार्थ नभएको माटो/सिल्ट, काम गर्न मिल्ने घनत्वमा मिसाइएको; जोर्नी पूर्ण रूपमा भरी ढुङ्गा चिप्सले कडा गरिएको",
+    "पर्खालको बाक्लोपन सहनशीलता ± १० मिमी; ठाडोपन उचाइको १:२०० भित्र; सिमेन्ट मोर्टार, क्युरिङ वा पोइन्टिङ छैन",
+  ];
+  const qcLines = isDry
+    ? isUC
+      ? dryQcNe
+      : dryQcEn
+    : isMud
+      ? isUC
+        ? mudQcNe
+        : mudQcEn
+      : isUC
+        ? spec.qcNe
+        : spec.qcEn;
   const materials = (() => {
     const head = isUC
       ? "सामग्री लागू हुने NS/IS मापदण्ड अनुसार र स्वीकृत स्रोतबाट हुनुपर्छ। स्वीकृत दर विश्लेषण अनुसार यस आइटमका मुख्य सामग्रीहरू:"
@@ -601,6 +641,8 @@ const buildItemBlock = (
         parts.push(dryKind === "soling"
           ? "Dry stone soling shall be hand-packed on a prepared, leveled and compacted bed: stones laid closely together, all interstices wedged tightly with smaller stone chips/spalls, rammed and finished to true line, level and camber. No cement mortar shall be used, and no curing or pointing is required."
           : "Dry rubble masonry shall be hand-packed without mortar: stones laid in courses (coursed or uncoursed as specified) to line, level and plumb, bond stones/through stones provided at regular intervals, and all voids tightly filled with stone chips/spalls. No cement mortar shall be used, and no curing or pointing is required.");
+      } else if (isMud) {
+        parts.push("Mud-mortar masonry shall be laid in courses to line, level and plumb with proper through/bond stones; joints shall be fully filled with mud mortar and wedged with stone chips. No cement mortar shall be used, and no curing or pointing is required.");
       } else if (category === "concrete" || category === "masonry" || category === "plaster-paint" || category === "flooring") {
         parts.push("Curing shall be carried out for at least 7 days (OPC) / 10 days (PPC) for concrete, and at least 7 days for masonry/plaster, and the work shall be protected from damage, rain and premature loading until handover.");
       }
@@ -637,6 +679,8 @@ const buildItemBlock = (
         parts.push(dryKind === "soling"
           ? "सुक्खा ढुङ्गा सोलिङ तयार, समतल र कम्प्याक्ट गरिएको बेडमा हातले प्याक गरिनेछ: ढुङ्गा नजिक-नजिक राखी, सबै खाली ठाउँ साना ढुङ्गा चिप्स/स्पल्सले कडा गरी भरी, ठोक्काएर साँचो लाइन, तह र क्याम्बरमा मिलाइनेछ। सिमेन्ट मोर्टार प्रयोग गरिने छैन, र क्युरिङ वा पोइन्टिङ आवश्यक छैन।"
           : "सुक्खा ढुङ्गा गाह्रो मोर्टार बिना हातले प्याक गरिनेछ: ढुङ्गा निर्दिष्ट अनुसार तहमा (तहबद्ध वा अतहबद्ध) लाइन, तह र ठाडोपनमा राखी, नियमित अन्तरमा बन्धन ढुङ्गा/थ्रु ढुङ्गा राख्ने र सबै खाली ठाउँ ढुङ्गा चिप्स/स्पल्सले कडा गरी भरिनेछ। सिमेन्ट मोर्टार प्रयोग गरिने छैन, र क्युरिङ वा पोइन्टिङ आवश्यक छैन।");
+      } else if (isMud) {
+        parts.push("माटो मोर्टार गाह्रो उचित थ्रु/बन्धन ढुङ्गासहित लाइन, तह र ठाडोपनमा तहबद्ध रूपमा राखिनेछ; जोर्नी माटो मोर्टारले पूर्ण रूपमा भरी ढुङ्गा चिप्सले कडा गरिनेछ। सिमेन्ट मोर्टार प्रयोग गरिने छैन, र क्युरिङ वा पोइन्टिङ आवश्यक छैन।");
       } else if (category === "concrete" || category === "masonry" || category === "plaster-paint" || category === "flooring") {
         parts.push("कंक्रिटको लागि कम्तीमा ७ दिन (OPC) / १० दिन (PPC) र गाह्रो/प्लास्टरको लागि कम्तीमा ७ दिन क्युरिङ गरिनेछ, र हस्तान्तरण नभएसम्म क्षति, वर्षा र समयअघि लोडबाट जोगाइनेछ।");
       }
@@ -657,20 +701,44 @@ const buildItemBlock = (
   /* --- 5. Measurement & Payment --- */
   const measurement = (() => {
     const unitTxt = unit || (isUC ? "निर्दिष्ट एकाइ" : "specified unit");
-    const measureRule = isUC ? spec.measureNe : spec.measureEn;
-    /* Dry stone work: no mortar/curing/pointing in the rate inclusion. */
+    /* Dry/mud stone work: the generic masonry measurement rule mentions
+       pointing — substitute a dry-stone rule with no pointing. */
+    const dryMeasureEn = "Measured in Cum (or Sqm as specified) net in place. No deduction for stone chips/spalls used to wedge interstices; no separate measurement for mortar, curing or pointing, which are not applicable to dry stone work.";
+    const dryMeasureNe = "Cum (वा निर्दिष्ट अनुसार Sqm) मा खुद ठाउँमा नापिन्छ। खाली ठाउँ भर्न प्रयोग गरिएको ढुङ्गा चिप्स/स्पल्समा कटौती हुँदैन; मोर्टार, क्युरिङ वा पोइन्टिङको लागि छुट्टै नापिँदैन, जुन सुक्खा ढुङ्गा काममा लागू हुँदैन।";
+    const mudMeasureEn = "Measured in Cum net in place; deduct openings > 0.1 sqm (no deduction for openings < 0.1 sqm or for lintel bearings). Mud mortar is included in the rate; no separate measurement for cement mortar, curing or pointing, which are not applicable to mud-mortar masonry.";
+    const mudMeasureNe = "Cum मा खुद ठाउँमा नापिन्छ; ०.१ वर्ग मिटरभन्दा ठूला खुला भागहरू कटौती गरिन्छ (०.१ वर्ग मिटरभन्दा साना खुला भाग र लिन्टेल बियरिङमा कटौती हुँदैन)। माटो मोर्टार दरमा समावेश छ; सिमेन्ट मोर्टार, क्युरिङ वा पोइन्टिङको लागि छुट्टै नापिँदैन, जुन माटो मोर्टार गाह्रोमा लागू हुँदैन।";
+    const measureRule = isDry
+      ? isUC
+        ? dryMeasureNe
+        : dryMeasureEn
+      : isMud
+        ? isUC
+          ? mudMeasureNe
+          : mudMeasureEn
+        : isUC
+          ? spec.measureNe
+          : spec.measureEn;
+    /* Dry/mud stone work: no cement mortar/curing/pointing in the rate. */
     const inclusion = isDry
       ? isUC
         ? "दरमा सामग्री, श्रम, उपकरण, कार्यान्वयन र निर्दिष्ट अनुसार बढी सामग्री फाल्ने लागत समावेश छ। सुक्खा काम भएकोले मोर्टार, क्युरिङ र पोइन्टिङ समावेश छैन।"
         : "The rate includes cost of materials, labour, equipment, execution and disposal of surplus material as specified. Being dry work, no mortar, curing or pointing is included."
-      : isUC
-        ? "दरमा सामग्री, श्रम, उपकरण, कार्यान्वयन, क्युरिङ/संरक्षण र निर्दिष्ट अनुसार बढी सामग्री फाल्ने लागत समावेश छ।"
-        : "The rate includes cost of materials, labour, equipment, execution, curing/protection and disposal of surplus material as specified.";
+      : isMud
+        ? isUC
+          ? "दरमा सामग्री, श्रम, उपकरण, कार्यान्वयन र निर्दिष्ट अनुसार बढी सामग्री फाल्ने लागत समावेश छ। माटो मोर्टार काम भएकोले सिमेन्ट मोर्टार, क्युरिङ र पोइन्टिङ समावेश छैन।"
+          : "The rate includes cost of materials, labour, equipment, execution and disposal of surplus material as specified. Being mud-mortar work, no cement mortar, curing or pointing is included."
+        : isUC
+          ? "दरमा सामग्री, श्रम, उपकरण, कार्यान्वयन, क्युरिङ/संरक्षण र निर्दिष्ट अनुसार बढी सामग्री फाल्ने लागत समावेश छ।"
+          : "The rate includes cost of materials, labour, equipment, execution, curing/protection and disposal of surplus material as specified.";
     const exclusion = isDry
       ? isUC
         ? "बाहेक: मोर्टार, क्युरिङ र पोइन्टिङ — सुक्खा ढुङ्गा काममा लागू हुँदैन।"
         : "Excludes: mortar, curing and pointing — not applicable to dry stone work."
-      : (isUC ? EXCLUSION_NE[category] : EXCLUSION_EN[category]) ?? "";
+      : isMud
+        ? isUC
+          ? "बाहेक: सिमेन्ट मोर्टार, क्युरिङ र पोइन्टिङ — माटो मोर्टार गाह्रोमा लागू हुँदैन।"
+          : "Excludes: cement mortar, curing and pointing — not applicable to mud-mortar masonry."
+        : (isUC ? EXCLUSION_NE[category] : EXCLUSION_EN[category]) ?? "";
     const payment = isUC
       ? `भुक्तानी BOQ दरमा ${unitTxt} मा नापिएको परिमाणको आधारमा गरिनेछ।`
       : `Payment shall be made at the BOQ rate for the quantity measured in ${unitTxt}.`;

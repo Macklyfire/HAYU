@@ -13,7 +13,7 @@ import {
   letterheadLinesFromMunicipality,
   type MunicipalityProfile,
 } from "@/lib/municipality";
-import { specForNorm } from "@/lib/specs";
+import { specForItemDesc } from "@/lib/specs";
 import { normSpecCitation } from "@/data/norms";
 import { EstimateSignatureBlock } from "@/components/SignatureBlocks";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
@@ -493,7 +493,7 @@ function BundleSpecsSection(props: BundleProps) {
         </thead>
         <tbody>
           {items.map((it, i) => {
-            const spec = specForNorm(it.desc);
+            const spec = specForItemDesc(it.desc);
             const qc = isUC ? spec.qcNe : spec.qcEn;
             /* Exact bracket citation — `[Norms: <code>, Spec: <clause>]`
                (contract) / `[नर्म्स: <code>, स्पेसिफिकेसन: <clause>]`
