@@ -1,6 +1,14 @@
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import { ROLE_META } from "@/lib/auth";
 import { DEFAULT_MUNICIPALITY } from "@/lib/municipality";
+import type { ExecutionMode } from "@/lib/estimate";
+import {
+  isUserCommitteeMode,
+  officeStampLabel,
+  printDateLabel,
+  signatureColumnsFor,
+  type SignatureKind,
+} from "@/lib/printLabels";
 
 type SigPerson = { name: string; designation: string; date?: string };
 
@@ -19,11 +27,18 @@ type Props = {
   /** Optional override for the first column label (e.g. "Checked by (Sub-Engineer)"). */
   firstLabel?: string;
   /**
-   * "bundle" — Full Estimate Package print variant: each column renders
-   * Name + Designation ONCE (no duplicate role label above the line and
-   * again below it), e.g. "Er. Admin Engineer / Engineer",
-   * "Chief Administrative Officer". Default keeps the legacy
-   * "Prepared by / Checked by / Approved by" labels for single-tab prints.
+   * Execution mode — drives STRICT print language:
+   *  contract (Tender) = Pure English signature labels;
+   *  user_committee = Pure Nepali signature labels.
+   * Falls back to the <body data-execution-mode> stamp, then contract.
+   */
+  executionMode?: ExecutionMode;
+  /**
+   * "bundle" = Full Estimate Package rendering: bare .sig-col children
+   * (no .print-signatures-suite wrapper, no role label above the line)
+   * showing Name + Designation ONCE, laid out by the .bundle-signatures
+   * grid so break-inside:avoid keeps the block attached to the last
+   * section — never an orphan signature-only page.
    */
   variant?: "default" | "bundle";
 };
@@ -44,13 +59,43 @@ const dirPerson = (directory: StaffDirectory | undefined, role: "subeng" | "engi
   };
 };
 
+/** Resolve the effective execution mode (prop → body stamp → contract). */
+const resolveMode = (mode?: ExecutionMode): ExecutionMode => {
+  if (mode === "user_committee" || mode === "contract") return mode;
+  if (typeof document !== "undefined" && document.body?.dataset?.executionMode === "user_committee") {
+    return "user_committee";
+  }
+  return "contract";
+};
+
 /**
- * Estimate / Measurement / AOC print signature block (3 columns):
- * Prepared by (Sub-Engineer) · Checked by (Engineer) · Approved by (CAO).
+ * De-duplicate a designation against its column label so each signature
+ * column shows the person's Name and Designation ONCE cleanly (no
+ * duplicate role titles, e.g. label "Prepared by (Sub-Engineer)" +
+ * designation "Sub-Engineer (5th Level)" is kept as-is because the level
+ * adds information; an exact repeat of the label's parenthetical is
+ * dropped).
+ */
+const cleanDesignation = (designation: string, label: string): string => {
+  const d = (designation || "").trim();
+  if (!d) return "";
+  const m = label.match(/\(([^)]+)\)\s*$/);
+  if (m && d.toLowerCase() === m[1].trim().toLowerCase()) return "";
+  return d;
+};
+
+/**
+ * Estimate / Measurement / AoC / BoQ / Rate Analysis / Technical Spec
+ * print signature block (3 columns):
+ *  Prepared by (Sub-Engineer) · Checked by (Engineer) · Approved by (CAO)
+ * UC mode (pure Nepali):
+ *  तयार गर्ने (सब-इन्जिनियर) · जाँच गर्ने (इन्जिनियर) ·
+ *  स्वीकृत गर्ने (प्रमुख प्रशासकीय अधिकृत)
  * Names come from the recorded workflow events first, then the legacy
  * editable signature fields, then the Staff Directory.
  */
-export function EstimateSignatureBlock({ directory, workflow, signatures }: Props) {
+export function EstimateSignatureBlock({ directory, workflow, signatures, executionMode, variant }: Props) {
+  const mode = resolveMode(executionMode);
   const subD = dirPerson(directory, "subeng");
   const engD = dirPerson(directory, "engineer");
   const caoD = dirPerson(directory, "cao");
@@ -69,81 +114,113 @@ export function EstimateSignatureBlock({ directory, workflow, signatures }: Prop
     caoD.name,
     caoD.designation,
   );
-  const cols: Array<{ label: string; p: SigPerson }> = [
-    { label: "Prepared by", p: sub },
-    { label: "Checked by", p: eng },
-    { label: "Approved by", p: cao },
-  ];
+  const people: Record<string, SigPerson> = { prepared: sub, checked: eng, approved: cao };
+  const cols = signatureColumnsFor("estimate", mode);
+  const dateLabel = printDateLabel(mode);
+  /* Bundle variant: bare .sig-col children for the .bundle-signatures
+     grid — Name + Designation ONCE, no role label above the line (the
+     designation hint carries the role, e.g. "Engineer" / "Chief
+     Administrative Officer"), so nothing duplicates. */
+  if (variant === "bundle") {
+    return (
+      <>
+        {cols.map(({ key, designationHint }) => {
+          const p = people[key];
+          const desig = cleanDesignation(p.designation, designationHint);
+          return (
+            <div className="sig-col" key={key}>
+              <div className="sig-line" />
+              <b className="sig-name-print">{p.name}</b>
+              {desig ? <small>{desig}</small> : null}
+              {p.date ? <small className="sig-date-print">{dateLabel}: {p.date}</small> : null}
+            </div>
+          );
+        })}
+      </>
+    );
+  }
   return (
     <div className="print-signatures-suite print-signatures-3">
-      {cols.map(({ label, p }) => (
-        <div className="sig-col" key={label}>
-          <span>{label}:</span>
-          <div className="sig-line" />
-          <b className="sig-name-print">{p.name}</b>
-          <small>{p.designation}</small>
-          {p.date ? <small className="sig-date-print">Date: {p.date}</small> : null}
-        </div>
-      ))}
+      {cols.map(({ key, label }) => {
+        const p = people[key];
+        const desig = cleanDesignation(p.designation, label);
+        return (
+          <div className="sig-col" key={key}>
+            <span>{label}:</span>
+            <div className="sig-line" />
+            <b className="sig-name-print">{p.name}</b>
+            {desig ? <small>{desig}</small> : null}
+            {p.date ? <small className="sig-date-print">{dateLabel}: {p.date}</small> : null}
+          </div>
+        );
+      })}
     </div>
   );
 }
 
 /**
- * Running Bill / Thekka Bill (IPC) print signature block (4 columns):
- * Contractor Signature (निर्माण व्यवसायीको सही) — completely blank ·
- * Prepared by (Sub-Engineer) · Checked by (Engineer) · Approved by (CAO).
+ * Running Bill / Payment Certificate (IPC) print signature block
+ * (4 columns):
+ *  Contractor Signature (blank) · Prepared by (Sub-Engineer) ·
+ *  Checked by (Engineer) · Approved by (CAO)
+ * UC mode (pure Nepali):
+ *  निर्माण व्यवसायीको सही · तयार गर्ने (सब-इन्जिनियर) ·
+ *  जाँच गर्ने (इन्जिनियर) · स्वीकृत गर्ने (प्रमुख प्रशासकीय अधिकृत)
  */
-export function IpcSignatureBlock({ directory, workflow }: Props) {
+export function IpcSignatureBlock({ directory, workflow, executionMode }: Props) {
+  const mode = resolveMode(executionMode);
   const subD = dirPerson(directory, "subeng");
   const engD = dirPerson(directory, "engineer");
   const caoD = dirPerson(directory, "cao");
   const sub = person(workflow?.submittedBy, subD.name, subD.designation);
   const eng = person(workflow?.checkedBy, engD.name, engD.designation);
   const cao = person(workflow?.approvedBy, caoD.name, caoD.designation);
+  const people: Record<string, SigPerson> = { prepared: sub, checked: eng, approved: cao };
+  const cols = signatureColumnsFor("ipc", mode);
+  const dateLabel = printDateLabel(mode);
   return (
     <div className="print-signatures-suite print-signatures-4">
-      <div className="sig-col">
-        <span>Contractor Signature (निर्माण व्यवसायीको सही):</span>
-        <div className="sig-line" />
-        <small>Contractor Signature &amp; Stamp</small>
-      </div>
-      <div className="sig-col">
-        <span>Prepared by (Sub-Engineer):</span>
-        <div className="sig-line" />
-        <b className="sig-name-print">{sub.name}</b>
-        <small>{sub.designation}</small>
-        {sub.date ? <small className="sig-date-print">Date: {sub.date}</small> : null}
-      </div>
-      <div className="sig-col">
-        <span>Checked by (Engineer):</span>
-        <div className="sig-line" />
-        <b className="sig-name-print">{eng.name}</b>
-        <small>{eng.designation}</small>
-        {eng.date ? <small className="sig-date-print">Date: {eng.date}</small> : null}
-      </div>
-      <div className="sig-col">
-        <span>Approved by (CAO):</span>
-        <div className="sig-line" />
-        <b className="sig-name-print">{cao.name}</b>
-        <small>{cao.designation}</small>
-        {cao.date ? <small className="sig-date-print">Date: {cao.date}</small> : null}
-      </div>
+      {cols.map(({ key, label, designationHint }) => {
+        if (key === "contractor") {
+          return (
+            <div className="sig-col" key={key}>
+              <span>{label}:</span>
+              <div className="sig-line" />
+              <small>{designationHint}</small>
+            </div>
+          );
+        }
+        const p = people[key];
+        const desig = cleanDesignation(p.designation, label);
+        return (
+          <div className="sig-col" key={key}>
+            <span>{label}:</span>
+            <div className="sig-line" />
+            <b className="sig-name-print">{p.name}</b>
+            {desig ? <small>{desig}</small> : null}
+            {p.date ? <small className="sig-date-print">{dateLabel}: {p.date}</small> : null}
+          </div>
+        );
+      })}
     </div>
   );
 }
 
 /**
- * Work Completion & Summary signature block — NO contractor signature.
+ * Work Completion Certificate signature block — NO contractor signature.
  * Clean 3-column Official Office Staff block:
- *   Checked by (Sub-Engineer / Estimate Preparer) · Reviewed by (Engineer) ·
- *   Approved by (CAO / Chief Administrative Officer)
+ *   Checked by (Sub-Engineer) · Reviewed by (Engineer) · Approved by (CAO)
  * with the Official Office Name, Address and Office Stamp alongside.
+ * UC mode (pure Nepali):
+ *   जाँच गर्ने (सब-इन्जिनियर) · पुनरावलोकन गर्ने (इन्जिनियर) ·
+ *   स्वीकृत गर्ने (प्रमुख प्रशासकीय अधिकृत) + कार्यालयको छाप
  * Names come from the recorded workflow events first, then the legacy
  * editable signature fields, then the Staff Directory.
  * Renders on screen (preview) and in print.
  */
-export function CompletionSignatureBlock({ directory, workflow, signatures, officeName, officeAddress, approvalDate, firstLabel }: Props) {
+export function CompletionSignatureBlock({ directory, workflow, signatures, officeName, officeAddress, approvalDate, firstLabel, executionMode }: Props) {
+  const mode = resolveMode(executionMode);
+  const uc = isUserCommitteeMode(mode);
   const subD = dirPerson(directory, "subeng");
   const engD = dirPerson(directory, "engineer");
   const caoD = dirPerson(directory, "cao");
@@ -162,24 +239,29 @@ export function CompletionSignatureBlock({ directory, workflow, signatures, offi
     caoD.name,
     caoD.designation,
   );
-  const cols: Array<{ label: string; p: SigPerson }> = [
-    { label: firstLabel || "Prepared/Checked by (Sub-Engineer)", p: sub },
-    { label: "Reviewed by (Engineer)", p: eng },
-    { label: "Approved by (CAO)", p: cao },
-  ];
+  const people: Record<string, SigPerson> = { checked: sub, reviewed: eng, approved: cao };
+  const cols = signatureColumnsFor("completion", mode).map((c) =>
+    c.key === "checked" && firstLabel ? { ...c, label: firstLabel } : c,
+  );
   const approval = (typeof approvalDate === "string" ? approvalDate.trim() : "") || cao.date;
+  const stamp = officeStampLabel(mode);
+  const dateLabel = printDateLabel(mode);
   return (
     <div className="completion-signatures">
       <div className="completion-sig-grid">
-        {cols.map(({ label, p }) => (
-          <div className="completion-sig-col" key={label}>
-            <span className="completion-sig-label">{label}:</span>
-            <div className="completion-sig-line" />
-            <b className="completion-sig-name">{p.name}</b>
-            <small className="completion-sig-desig">{p.designation}</small>
-            {p.date ? <small className="completion-sig-date">Date: {p.date}</small> : null}
-          </div>
-        ))}
+        {cols.map(({ key, label }) => {
+          const p = people[key];
+          const desig = cleanDesignation(p.designation, label);
+          return (
+            <div className="completion-sig-col" key={key}>
+              <span className="completion-sig-label">{label}:</span>
+              <div className="completion-sig-line" />
+              <b className="completion-sig-name">{p.name}</b>
+              {desig ? <small className="completion-sig-desig">{desig}</small> : null}
+              {p.date ? <small className="completion-sig-date">{dateLabel}: {p.date}</small> : null}
+            </div>
+          );
+        })}
       </div>
       <div className="completion-office-block">
         <div className="completion-office-details">
@@ -187,13 +269,13 @@ export function CompletionSignatureBlock({ directory, workflow, signatures, offi
           {officeAddress ? <div className="completion-office-address">{officeAddress}</div> : null}
           {approval ? (
             <div className="completion-office-approval">
-              Approval Date (स्वीकृति मिति): <b>{approval}</b>
+              {uc ? "स्वीकृति मिति" : "Approval Date"}: <b>{approval}</b>
             </div>
           ) : null}
         </div>
         <div className="completion-office-stamp">
-          <span>कार्यालयको छाप</span>
-          <small>(Official Office Stamp)</small>
+          <span>{stamp.title}</span>
+          {stamp.sub ? <small>({stamp.sub})</small> : null}
         </div>
       </div>
     </div>
@@ -204,7 +286,10 @@ export function CompletionSignatureBlock({ directory, workflow, signatures, offi
  * @deprecated Kept for backward compatibility — CompletionSheet now uses
  * CompletionSignatureBlock (3-column staff block + office stamp).
  */
-export function CompletionOfficeBlock({ officeName, officeAddress, approvalDate }: Props) {
+export function CompletionOfficeBlock({ officeName, officeAddress, approvalDate, executionMode }: Props) {
+  const mode = resolveMode(executionMode);
+  const uc = isUserCommitteeMode(mode);
+  const stamp = officeStampLabel(mode);
   return (
     <div className="print-office-block">
       <div className="print-office-details">
@@ -212,13 +297,13 @@ export function CompletionOfficeBlock({ officeName, officeAddress, approvalDate 
         {officeAddress ? <div className="print-office-address">{officeAddress}</div> : null}
         {approvalDate ? (
           <div className="print-office-approval">
-            Approval Date (स्वीकृति मिति): <b>{approvalDate}</b>
+            {uc ? "स्वीकृति मिति" : "Approval Date"}: <b>{approvalDate}</b>
           </div>
         ) : null}
       </div>
       <div className="print-office-stamp">
-        <span>कार्यालयको छाप</span>
-        <small>(Official Office Stamp)</small>
+        <span>{stamp.title}</span>
+        {stamp.sub ? <small>({stamp.sub})</small> : null}
       </div>
     </div>
   );
@@ -230,37 +315,99 @@ export const roleBadgeLabel = (role: keyof typeof ROLE_META): string => ROLE_MET
 /**
  * Print status stamp — a rubber-stamp style marker showing the project's
  * approval state on every printed sheet:
- *  - Draft → "DRAFT · मस्यौदा" (grey)
+ *  - Draft → "DRAFT" (grey)
  *  - Submitted to Engineer → "SUBMITTED TO ENGINEER" (blue)
  *  - Checked by Engineer → "CHECKED BY ENGINEER" (amber)
- *  - Approved by CAO → "APPROVED BY CAO · स्वीकृत" + approval date (green)
+ *  - Approved by CAO → "APPROVED BY CAO" + approval date (green)
+ * Language is pure by execution mode (Tender = English, UC = Nepali).
  * Renders on screen (preview) and in print; hidden when no workflow given.
  */
-export function WorkflowStamp({ workflow }: { workflow?: WorkflowState }) {
+export function WorkflowStamp({ workflow, executionMode }: { workflow?: WorkflowState; executionMode?: ExecutionMode }) {
   if (!workflow) return null;
+  const mode = resolveMode(executionMode);
+  const uc = isUserCommitteeMode(mode);
   const status = workflow.status;
   const approved = status === "Approved by CAO";
   const checked = status === "Checked by Engineer (Sent to CAO)";
   const submitted = status === "Submitted to Engineer";
-  const label = approved
-    ? "APPROVED BY CAO"
-    : checked
-      ? "CHECKED BY ENGINEER"
-      : submitted
-        ? "SUBMITTED TO ENGINEER"
-        : "DRAFT";
-  const sub = approved
-    ? `स्वीकृत · ${workflow.approvedBy?.date ?? ""}`.trim()
-    : checked
-      ? `जाँच गरिएको · ${workflow.checkedBy?.date ?? ""}`.trim()
-      : submitted
-        ? `पठाइएको · ${workflow.submittedBy?.date ?? ""}`.trim()
-        : "मस्यौदा · Not yet approved";
+  const label = uc
+    ? approved
+      ? "स्वीकृत"
+      : checked
+        ? "जाँच गरिएको"
+        : submitted
+          ? "पठाइएको"
+          : "मस्यौदा"
+    : approved
+      ? "APPROVED BY CAO"
+      : checked
+        ? "CHECKED BY ENGINEER"
+        : submitted
+          ? "SUBMITTED TO ENGINEER"
+          : "DRAFT";
+  const sub = uc
+    ? approved
+      ? `${workflow.approvedBy?.date ?? ""}`.trim()
+      : checked
+        ? `${workflow.checkedBy?.date ?? ""}`.trim()
+        : submitted
+          ? `${workflow.submittedBy?.date ?? ""}`.trim()
+          : "अझै स्वीकृत छैन"
+    : approved
+      ? `${workflow.approvedBy?.date ?? ""}`.trim()
+      : checked
+        ? `${workflow.checkedBy?.date ?? ""}`.trim()
+        : submitted
+          ? `${workflow.submittedBy?.date ?? ""}`.trim()
+          : "Not yet approved";
   const tone = approved ? "approved" : checked ? "checked" : submitted ? "submitted" : "draft";
   return (
     <div className={`workflow-stamp workflow-stamp-${tone}`} aria-label={`Document status: ${status}`}>
       <b>{label}</b>
-      <small>{sub}</small>
+      {sub ? <small>{sub}</small> : null}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Repeating per-page signature footer                                 */
+/* ------------------------------------------------------------------ */
+
+export type PrintSignatureFooterProps = Props & {
+  /** Document kind — selects the exact signature columns for the footer. */
+  kind: SignatureKind;
+};
+
+/**
+ * Repeating signature footer rendered at the bottom of EVERY printed A4
+ * page. Screen-hidden; under @media print it becomes `position: fixed;
+ * bottom: 0` (see PrintSignatureFooter.css) so the browser repeats it on
+ * every page. The matching `padding-bottom` on the printable content
+ * (same stylesheet) guarantees table rows are never overlapped, and
+ * `break-inside: avoid` on the in-flow signature block prevents an
+ * orphan signature page.
+ *
+ * Each column shows the person's Name and Designation ONCE cleanly
+ * (duplicate role titles are suppressed via `cleanDesignation`).
+ */
+export function PrintSignatureFooter({ kind, ...props }: PrintSignatureFooterProps) {
+  if (kind === "ipc") {
+    return (
+      <div className="print-signature-footer print-signature-footer-ipc" aria-hidden="true">
+        <IpcSignatureBlock {...props} />
+      </div>
+    );
+  }
+  if (kind === "completion") {
+    return (
+      <div className="print-signature-footer print-signature-footer-completion" aria-hidden="true">
+        <CompletionSignatureBlock {...props} />
+      </div>
+    );
+  }
+  return (
+    <div className="print-signature-footer print-signature-footer-estimate" aria-hidden="true">
+      <EstimateSignatureBlock {...props} />
     </div>
   );
 }

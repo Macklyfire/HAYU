@@ -36,6 +36,8 @@ import { OFFICIAL_CODE_BY_REF } from "@/data/norms";
 import SpecDrawer, { SpecButton, type SpecItemRef } from "@/components/SpecDrawer";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
 import type { LetterheadSettings } from "@/lib/letterhead";
+import type { MunicipalityProfile } from "@/lib/municipality";
+import { pickPrintLabel } from "@/lib/printLabels";
 
 export type EstimateItem = {
   rowId: string;
@@ -77,6 +79,8 @@ type Props = {
   onCrossSectionPaste?: (sheet: 1 | 2, rowId: string, rows: PastedCrossSectionRow[]) => void;
   /** Official print letterhead (आधिकारिक लेटरप्याड) — shown at the top of the A4 printout. */
   letterhead?: LetterheadSettings | null;
+  /** Palika profile — drives the dynamic 3-column letterhead (banner fallback). */
+  municipality?: MunicipalityProfile | null;
 };
 
 /** Grid columns in keyboard-navigation order. */
@@ -133,6 +137,7 @@ export default function EstimateSheet({
   onCrossSectionChange,
   onCrossSectionPaste,
   letterhead,
+  municipality,
 }: Props) {
   /* Fallback: Index.tsx stamps the active mode on <body> (same pattern as
      printTab) because this component's usage sits on a giant single-line
@@ -660,7 +665,7 @@ export default function EstimateSheet({
 
   return (
     <div className="sheet-panel estimate-panel print-area" data-print-area="estimate" ref={gridRef}>
-      <OfficialLetterhead letterhead={letterhead} />
+      <OfficialLetterhead letterhead={letterhead} municipality={municipality} />
       <div className="panel-heading">
         <div>
           <div className="section-eyebrow">{isUC ? "३. परिमाण अनुमान" : "3. QUANTITY ESTIMATE"}</div>
@@ -885,23 +890,23 @@ export default function EstimateSheet({
                           </td>
                         </tr>
                       )}
+                    {/* Totals in <tbody> (not <tfoot>) so they print exactly
+                        ONCE at the very bottom — a <tfoot> repeats on every page. */}
+                    <tr>
+                      <td colSpan={6}>Total Cutting Volume (Cum)</td>
+                      <td className="num strong">{fmt(csTotals.cut)}</td>
+                      <td colSpan={3} className="print:hidden">
+                        {(item.crossSection?.linkTo || "cut") === "cut" ? <span className="linked-badge"><Link2 size={11} /> Synced to BOQ</span> : <span className="muted-cell">Not linked</span>}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td colSpan={6}>Total Filling Volume (Cum)</td>
+                      <td className="num strong">{fmt(csTotals.fill)}</td>
+                      <td colSpan={3} className="print:hidden">
+                        {(item.crossSection?.linkTo || "cut") === "fill" ? <span className="linked-badge"><Link2 size={11} /> Synced to BOQ</span> : <span className="muted-cell">Not linked</span>}
+                      </td>
+                    </tr>
                     </tbody>
-                    <tfoot>
-                      <tr>
-                        <td colSpan={6}>Total Cutting Volume (Cum)</td>
-                        <td className="num strong">{fmt(csTotals.cut)}</td>
-                        <td colSpan={3} className="print:hidden">
-                          {(item.crossSection?.linkTo || "cut") === "cut" ? <span className="linked-badge"><Link2 size={11} /> Synced to BOQ</span> : <span className="muted-cell">Not linked</span>}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td colSpan={6}>Total Filling Volume (Cum)</td>
-                        <td className="num strong">{fmt(csTotals.fill)}</td>
-                        <td colSpan={3} className="print:hidden">
-                          {(item.crossSection?.linkTo || "cut") === "fill" ? <span className="linked-badge"><Link2 size={11} /> Synced to BOQ</span> : <span className="muted-cell">Not linked</span>}
-                        </td>
-                      </tr>
-                    </tfoot>
                   </table>
                 </div>
                 <div className="estimate-row-actions print:hidden">
@@ -1023,16 +1028,16 @@ export default function EstimateSheet({
                         </td>
                       </tr>
                     )}
+                  {/* Total in <tbody> (not <tfoot>) so it prints exactly
+                      ONCE at the very bottom — a <tfoot> repeats on every page. */}
+                  <tr>
+                    <td colSpan={6}>Total Measured Qty → BOQ Quantity ({item.unit})</td>
+                    <td className="num strong">{fmt(total)}</td>
+                    <td colSpan={3} className="print:hidden">
+                      {linked ? <span className="linked-badge"><Link2 size={11} /> Synced to BOQ</span> : <span className="muted-cell">Manual in BOQ</span>}
+                    </td>
+                  </tr>
                   </tbody>
-                  <tfoot>
-                    <tr>
-                      <td colSpan={6}>Total Measured Qty → BOQ Quantity ({item.unit})</td>
-                      <td className="num strong">{fmt(total)}</td>
-                      <td colSpan={3} className="print:hidden">
-                        {linked ? <span className="linked-badge"><Link2 size={11} /> Synced to BOQ</span> : <span className="muted-cell">Manual in BOQ</span>}
-                      </td>
-                    </tr>
-                  </tfoot>
                 </table>
                 <div className="estimate-row-actions print:hidden">
                   <button type="button" className="btn btn-outline" onClick={() => onAddRow(item.sheet, item.rowId, false)}>
@@ -1075,11 +1080,20 @@ export default function EstimateSheet({
 export function PrintMeasurementSheet({
   items,
   precision,
+  executionMode,
 }: {
   items: EstimateItem[];
   precision: Precision;
+  /** Execution mode — strict print language (Tender = English, UC = Nepali). */
+  executionMode?: "user_committee" | "contract";
 }) {
   const fmt = (n: number) => formatNum(n, precision);
+  const mode: "user_committee" | "contract" =
+    executionMode ??
+    (typeof document !== "undefined" && document.body.dataset.executionMode === "user_committee"
+      ? "user_committee"
+      : "contract");
+  const isUC = mode === "user_committee";
   const safeItems = (Array.isArray(items) ? items : []).filter((i) => !!i && typeof i === "object");
   const withRows = safeItems.filter(
     (i) => (Array.isArray(i.measurements) ? i.measurements.length > 0 : false) || hasCrossSection(i.crossSection),
@@ -1088,8 +1102,8 @@ export function PrintMeasurementSheet({
   /* Group by sheet (Building → Road), preserving first-seen order within
      each group so every measurement section prints exactly once. */
   const grouped: Array<{ sheet: 1 | 2; label: string; items: EstimateItem[] }> = [
-    { sheet: 1, label: "Building Works", items: withRows.filter((i) => i.sheet === 1) },
-    { sheet: 2, label: "Road & Protection Works", items: withRows.filter((i) => i.sheet !== 1) },
+    { sheet: 1, label: pickPrintLabel(mode, "भवन कार्यहरू", "Building Works"), items: withRows.filter((i) => i.sheet === 1) },
+    { sheet: 2, label: pickPrintLabel(mode, "सडक तथा संरक्षण कार्यहरू", "Road & Protection Works"), items: withRows.filter((i) => i.sheet !== 1) },
   ].filter((g) => g.items.length > 0);
   let runningNo = 0;
   return (
@@ -1098,7 +1112,7 @@ export function PrintMeasurementSheet({
         <div>
           <span className="report-letter print:hidden">M</span>
           <div>
-            <h3>Detailed Measurement Sheet</h3>
+            <h3>{pickPrintLabel(mode, "विस्तृत नापी विवरण", "Detailed Measurement Sheet")}</h3>
             <p className="print:hidden">No × L × B × H measurements linked to BOQ quantities</p>
           </div>
         </div>
@@ -1113,20 +1127,20 @@ export function PrintMeasurementSheet({
         <div className="print-measure-block" key={item.rowId}>
           <div className="print-measure-head">
             <b>{itemNo}. {item.normDesc}</b>
-            <span>{item.sheet === 1 ? "Building" : "Road"} · {item.unit}</span>
+            <span>{item.sheet === 1 ? pickPrintLabel(mode, "भवन", "Building") : pickPrintLabel(mode, "सडक", "Road")} · {item.unit}</span>
           </div>
           {hasCrossSection(item.crossSection) ? (
             <table className="report-table">
               <thead>
                 <tr>
-                  <th className="num">Chainage (m)</th>
-                  <th className="num">Cutting Area (Sqm)</th>
-                  <th className="num">Filling Area (Sqm)</th>
-                  <th className="num">Interval L (m)</th>
-                  <th className="num">Mean Cutting Area</th>
-                  <th className="num">Cutting Volume (Cum)</th>
-                  <th className="num">Mean Filling Area</th>
-                  <th className="num">Filling Volume (Cum)</th>
+                  <th className="num">{pickPrintLabel(mode, "चेनेज (मि.)", "Chainage (m)")}</th>
+                  <th className="num">{pickPrintLabel(mode, "खन्ने क्षेत्रफल (वर्गमि.)", "Cutting Area (Sqm)")}</th>
+                  <th className="num">{pickPrintLabel(mode, "भर्ने क्षेत्रफल (वर्गमि.)", "Filling Area (Sqm)")}</th>
+                  <th className="num">{pickPrintLabel(mode, "अन्तराल L (मि.)", "Interval L (m)")}</th>
+                  <th className="num">{pickPrintLabel(mode, "औसत खन्ने क्षेत्रफल", "Mean Cutting Area")}</th>
+                  <th className="num">{pickPrintLabel(mode, "खन्ने आयतन (घनमि.)", "Cutting Volume (Cum)")}</th>
+                  <th className="num">{pickPrintLabel(mode, "औसत भर्ने क्षेत्रफल", "Mean Filling Area")}</th>
+                  <th className="num">{pickPrintLabel(mode, "भर्ने आयतन (घनमि.)", "Filling Volume (Cum)")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1144,14 +1158,14 @@ export function PrintMeasurementSheet({
                 ))}
                 {/* Totals in <tbody> (not <tfoot>) so they print once. */}
                 <tr>
-                  <td colSpan={5}>Total Cutting Volume (Cum)</td>
+                  <td colSpan={5}>{pickPrintLabel(mode, "कुल खन्ने आयतन (घनमि.)", "Total Cutting Volume (Cum)")}</td>
                   <td className="num strong">{fmt(crossSectionTotals(item.crossSection?.rows).cut)}</td>
-                  <td colSpan={1}>Total Filling Volume (Cum)</td>
+                  <td colSpan={1}>{pickPrintLabel(mode, "कुल भर्ने आयतन (घनमि.)", "Total Filling Volume (Cum)")}</td>
                   <td className="num strong">{fmt(crossSectionTotals(item.crossSection?.rows).fill)}</td>
                 </tr>
                 <tr>
                   <td colSpan={8}>
-                    Synced to BOQ ({item.crossSection?.linkTo === "fill" ? "Filling" : "Cutting"}): {fmt(crossSectionLinkedQty(item.crossSection))} {item.unit}
+                    {pickPrintLabel(mode, "BOQ मा सिङ्क गरिएको", "Synced to BOQ")} ({item.crossSection?.linkTo === "fill" ? pickPrintLabel(mode, "भर्ने", "Filling") : pickPrintLabel(mode, "खन्ने", "Cutting")}): {fmt(crossSectionLinkedQty(item.crossSection))} {item.unit}
                   </td>
                 </tr>
               </tbody>
@@ -1160,13 +1174,13 @@ export function PrintMeasurementSheet({
             <table className="report-table">
               <thead>
                 <tr>
-                  <th>Sub-Description / Location</th>
-                  <th className="num">No.</th>
+                  <th>{pickPrintLabel(mode, "उप-विवरण / स्थान", "Sub-Description / Location")}</th>
+                  <th className="num">{pickPrintLabel(mode, "संख्या", "No.")}</th>
                   <th className="num">L</th>
                   <th className="num">B</th>
                   <th className="num">H</th>
-                  <th className="num">Row Qty</th>
-                  <th>Remarks</th>
+                  <th className="num">{pickPrintLabel(mode, "पङ्क्ति परिमाण", "Row Qty")}</th>
+                  <th>{pickPrintLabel(mode, "कैफियत", "Remarks")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1174,8 +1188,8 @@ export function PrintMeasurementSheet({
                   <tr key={r.id} className={r.deduction ? "measure-row-deduction" : undefined}>
                     <td>
                       {r.description || "—"}
-                      {r.rebar && <small className="rebar-note"> · Ø{r.dia || 12}mm × {r.bars || 0} bars × {r.cutLength || 0} m</small>}
-                      {r.deduction && <small className="deduction-note"> (Deduction)</small>}
+                      {r.rebar && <small className="rebar-note"> · Ø{r.dia || 12}mm × {r.bars || 0} {pickPrintLabel(mode, "डण्डी", "bars")} × {r.cutLength || 0} m</small>}
+                      {r.deduction && <small className="deduction-note"> ({pickPrintLabel(mode, "कटौती", "Deduction")})</small>}
                     </td>
                     <td className="num">{r.rebar ? "—" : (Number(r.no) || 0) === 0 ? "—" : fmt(r.no)}</td>
                     <td className="num">{r.rebar ? "—" : (Number(r.length) || 0) === 0 ? "—" : fmt(r.length)}</td>
@@ -1187,7 +1201,7 @@ export function PrintMeasurementSheet({
                 ))}
                 {/* Total in <tbody> (not <tfoot>) so it prints once. */}
                 <tr>
-                  <td colSpan={6}>Total Measured Qty</td>
+                  <td colSpan={6}>{pickPrintLabel(mode, "कुल नापिएको परिमाण", "Total Measured Qty")}</td>
                   <td className="num strong">{fmt(measuredTotal(Array.isArray(item.measurements) ? item.measurements : []))} {item.unit}</td>
                 </tr>
               </tbody>

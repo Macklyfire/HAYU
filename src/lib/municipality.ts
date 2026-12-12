@@ -33,6 +33,16 @@ export type MunicipalityProfile = {
   phone: string;
   email: string;
   website: string;
+  /**
+   * Nepal Government Emblem (coat_of_arms) image — data URL or public URL
+   * ("" = none). Rendered at the LEFT of the dynamic A4 letterhead.
+   */
+  coatOfArms: string;
+  /**
+   * Municipality logo image — data URL or public URL ("" = none).
+   * Rendered at the RIGHT of the dynamic A4 letterhead (above the province).
+   */
+  logo: string;
   /** PAN / करदाता नम्बर. */
   panNo: string;
   /** Fiscal year label, e.g. "083/84". */
@@ -63,6 +73,8 @@ export const DEFAULT_MUNICIPALITY: MunicipalityProfile = {
   phone: "",
   email: "",
   website: "",
+  coatOfArms: "",
+  logo: "",
   panNo: "",
   fiscalYear: "083/84",
   totalWards: 7,
@@ -108,6 +120,9 @@ export const normalizeMunicipality = (v: unknown): MunicipalityProfile => {
     phone: str(o.phone),
     email: str(o.email),
     website: str(o.website),
+    /* Emblem/logo are intentionally NOT default-filled (blank = none). */
+    coatOfArms: str(o.coatOfArms),
+    logo: str(o.logo),
     panNo: str(o.panNo),
     fiscalYear: pick("fiscalYear"),
     totalWards,
@@ -193,6 +208,93 @@ export const letterheadLinesFromMunicipality = (
     p.panNo ? `PAN: ${p.panNo}` : "",
   ].filter(Boolean);
   return { line1, line2, line3, line4: line4Parts.join(" · ") };
+};
+
+/**
+ * Structured parts for the dynamic 3-column official A4 letterhead
+ * (used when no custom banner image is uploaded):
+ *  - Left:  Nepal Government Emblem (coat_of_arms)
+ *  - Center (crimson): bilingual municipality name, executive office title,
+ *    location — each as separate Nepali / English lines
+ *  - Right: municipality logo + province subtitle
+ * The center is ALWAYS bilingual (official letterhead exception to the
+ * strict execution-mode language rule).
+ */
+export type LetterheadParts = {
+  /** Left emblem image (coat_of_arms) — "" when none. */
+  coatOfArms: string;
+  /** Right municipality logo image — "" when none. */
+  logo: string;
+  /** Center line 1 — municipality name (Nepali). */
+  nameNp: string;
+  /** Center line 1 — municipality name (English). */
+  nameEn: string;
+  /** Center line 2 — executive office title (Nepali). */
+  officeNp: string;
+  /** Center line 2 — executive office title (English). */
+  officeEn: string;
+  /** Center line 3 — location (Nepali parts). */
+  locationNp: string;
+  /** Center line 3 — location (English parts). */
+  locationEn: string;
+  /** Right column province subtitle (Nepali). */
+  provinceNp: string;
+  /** Right column province subtitle (English). */
+  provinceEn: string;
+  /** Optional contact line (phone · email · website · PAN). */
+  contactLine: string;
+};
+
+export const letterheadPartsFromMunicipality = (
+  m: MunicipalityProfile | null | undefined,
+  letterhead?: { leftLogo?: string; rightLogo?: string } | null,
+): LetterheadParts => {
+  const p = m ?? DEFAULT_MUNICIPALITY;
+  const officeNp =
+    p.type === "rural_municipality"
+      ? "गाउँ कार्यपालिकाको कार्यालय"
+      : p.type === "municipality"
+        ? "नगर कार्यपालिकाको कार्यालय"
+        : p.type === "sub_metropolitan"
+          ? "उपमहानगर कार्यपालिकाको कार्यालय"
+          : "महानगर कार्यपालिकाको कार्यालय";
+  const officeEn =
+    p.type === "rural_municipality"
+      ? "Office of the Rural Municipal Executive"
+      : p.type === "municipality"
+        ? "Office of the Municipal Executive"
+        : p.type === "sub_metropolitan"
+          ? "Office of the Sub-Metropolitan Executive"
+          : "Office of the Metropolitan Executive";
+  const provinceNp = (p.province || "").trim() ? `${p.province.trim()}, नेपाल` : "नेपाल";
+  const provinceEn = (p.province || "").trim()
+    ? `${p.province.trim().toUpperCase()}, NEPAL`
+    : "NEPAL";
+  const locationNp = [p.address, p.district, p.province, "नेपाल"].filter((s) => (s || "").trim()).join(", ");
+  const locationEn = [p.address, p.district ? `${p.district} District` : "", p.province, "Nepal"]
+    .filter((s) => (s || "").trim())
+    .join(", ");
+  const contactLine = [
+    p.phone ? `फोन: ${p.phone}` : "",
+    p.email || "",
+    p.website || "",
+    p.panNo ? `PAN: ${p.panNo}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return {
+    coatOfArms: (p.coatOfArms || "").trim() || (letterhead?.leftLogo || "").trim(),
+    logo: (p.logo || "").trim() || (letterhead?.rightLogo || "").trim(),
+    nameNp: (p.nameNp || "").trim() || DEFAULT_MUNICIPALITY.nameNp,
+    nameEn: (p.nameEn || "").trim() || DEFAULT_MUNICIPALITY.nameEn,
+    officeNp,
+    officeEn,
+    locationNp: locationNp || DEFAULT_MUNICIPALITY.address,
+    locationEn: locationEn || DEFAULT_MUNICIPALITY.address,
+    provinceNp,
+    provinceEn,
+    contactLine,
+  };
 };
 
 /**

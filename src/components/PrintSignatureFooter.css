@@ -1,0 +1,282 @@
+/* =====================================================================
+   A4 Print System — Official Letterhead + Repeating Signature Footer
+   ---------------------------------------------------------------------
+   1. Official Municipal Letterhead (top of every A4 page):
+      - Custom banner image (master_settings.letterhead.bannerImage)
+        rendered cleanly at full width, OR
+      - Structured 3-column dynamic letterhead from
+        master_settings.municipality (Left: coat_of_arms emblem ·
+        Center: bilingual name/office/location in crimson #b91c1c ·
+        Right: municipality logo + province) with a crisp red bottom
+        rule (border-b-2 border-red-700).
+   2. Repeating per-page signature footer:
+      - `position: fixed; bottom: 0` inside @media print repeats the
+        document-specific signature block at the bottom of EVERY A4
+        page (Cover, AoC, BoQ, Measurement, Rate Analysis, Technical
+        Specifications, Running Bill, Payment Certificate, Completion).
+      - Matching `padding-bottom` on the printable content reserves
+        space so table rows are never overlapped.
+      - The in-flow signature block keeps `break-inside: avoid` so it
+        never splits onto an orphan signature page.
+   3. @page A4 portrait with generous bottom margin for the footer.
+   ===================================================================== */
+
+/* ---------- Screen: footer is print-only ---------- */
+.print-signature-footer {
+  display: none;
+}
+
+/* ---------- Letterhead: banner (full-width custom image) ---------- */
+.official-letterhead-banner-wrap {
+  display: none;
+}
+.official-letterhead-banner {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+/* ---------- Letterhead: dynamic 3-column (screen preview) ---------- */
+.official-letterhead-dynamic {
+  align-items: flex-start;
+}
+.official-letterhead-line1-en {
+  font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #b91c1c;
+  margin-top: 1px;
+}
+.official-letterhead-line2-en {
+  font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #b91c1c;
+  margin-top: 1px;
+}
+.official-letterhead-line3-en {
+  font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #334155;
+  margin-top: 1px;
+}
+.official-letterhead-province {
+  font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #b91c1c;
+  text-align: center;
+  margin-top: 4px;
+}
+.official-letterhead-province-en {
+  font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.35;
+  color: #334155;
+  text-align: center;
+  margin-top: 1px;
+}
+.official-letterhead-right {
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+/* =====================================================================
+   @media print — A4 letterhead + repeating signature footer
+   ===================================================================== */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm 12mm 30mm 12mm;
+  }
+
+  /* ----- Official letterhead: banner image (full width) ----- */
+  .official-letterhead-banner-wrap {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 0 10px !important;
+    padding: 0 !important;
+    border-bottom: 2px solid #b91c1c !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  .official-letterhead-banner {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: 42mm !important;
+    object-fit: contain !important;
+  }
+
+  /* ----- Official letterhead: dynamic 3-column (crimson) ----- */
+  .official-letterhead-dynamic {
+    display: flex !important;
+    align-items: flex-start !important;
+    gap: 12px !important;
+    border-bottom: 2px solid #b91c1c !important;
+    padding-bottom: 8px !important;
+    margin-bottom: 12px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  .official-letterhead-dynamic .official-letterhead-left {
+    width: 80px !important;
+    flex-shrink: 0 !important;
+    display: flex !important;
+    justify-content: flex-start !important;
+  }
+  .official-letterhead-dynamic .official-letterhead-right {
+    width: 80px !important;
+    flex-shrink: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-end !important;
+    justify-content: flex-start !important;
+  }
+  .official-letterhead-dynamic .official-letterhead-logo {
+    max-height: 64px !important;
+    max-width: 80px !important;
+    width: auto !important;
+    height: auto !important;
+    object-fit: contain !important;
+    display: block !important;
+  }
+  .official-letterhead-dynamic .official-letterhead-center {
+    flex: 1 !important;
+    text-align: center !important;
+    min-width: 0 !important;
+  }
+  .official-letterhead-dynamic .official-letterhead-line1 {
+    font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif !important;
+    font-size: 19px !important;
+    font-weight: 800 !important;
+    line-height: 1.3 !important;
+    color: #b91c1c !important;
+  }
+  .official-letterhead-dynamic .official-letterhead-line1-en {
+    font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif !important;
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    line-height: 1.3 !important;
+    color: #b91c1c !important;
+    margin-top: 1px !important;
+  }
+  .official-letterhead-dynamic .official-letterhead-line2 {
+    font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    line-height: 1.35 !important;
+    color: #b91c1c !important;
+    margin-top: 2px !important;
+  }
+  .official-letterhead-dynamic .official-letterhead-line2-en {
+    font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    line-height: 1.35 !important;
+    color: #b91c1c !important;
+    margin-top: 1px !important;
+  }
+  .official-letterhead-dynamic .official-letterhead-line3 {
+    font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    line-height: 1.35 !important;
+    color: #b91c1c !important;
+    margin-top: 2px !important;
+  }
+  .official-letterhead-dynamic .official-letterhead-line3-en {
+    font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    line-height: 1.35 !important;
+    color: #334155 !important;
+    margin-top: 1px !important;
+  }
+  .official-letterhead-dynamic .official-letterhead-line4 {
+    font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif !important;
+    font-size: 10.5px !important;
+    font-weight: 500 !important;
+    line-height: 1.35 !important;
+    color: #475569 !important;
+    margin-top: 2px !important;
+  }
+  .official-letterhead-dynamic .official-letterhead-province {
+    font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    line-height: 1.35 !important;
+    color: #b91c1c !important;
+    text-align: center !important;
+    margin-top: 4px !important;
+  }
+  .official-letterhead-dynamic .official-letterhead-province-en {
+    font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif !important;
+    font-size: 9.5px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.06em !important;
+    line-height: 1.35 !important;
+    color: #334155 !important;
+    text-align: center !important;
+    margin-top: 1px !important;
+  }
+
+  /* ----- Repeating signature footer (every A4 page) ----- */
+  .print-signature-footer {
+    display: block !important;
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: -22mm !important;
+    z-index: 20 !important;
+    background: #fff !important;
+    border-top: 1.5px solid #000 !important;
+    padding-top: 6px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  .print-signature-footer .print-signatures-suite {
+    display: grid !important;
+    margin-top: 0 !important;
+    border-top: 0 !important;
+    padding-top: 0 !important;
+  }
+  .print-signature-footer .completion-signatures {
+    margin-top: 0 !important;
+    border-top: 0 !important;
+    padding-top: 0 !important;
+  }
+  .print-signature-footer .completion-office-block {
+    margin-top: 8px !important;
+  }
+
+  /* Reserve footer space so table rows are never overlapped.
+     The @page bottom margin (30mm) already reserves the band; this
+     padding guarantees the last in-flow block clears the fixed footer
+     on the final page as well. */
+  .print-area,
+  .suite-panel,
+  .report-section,
+  #printable-estimate-report,
+  #full-estimate-bundle-print {
+    padding-bottom: 26mm !important;
+  }
+  /* The bundle's final in-flow signature block must not create an
+     orphan page: keep it with the preceding content. */
+  .bundle-signatures,
+  .print-signatures-suite,
+  .print-signatures,
+  .signature-row,
+  .completion-signatures {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}

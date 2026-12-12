@@ -10,10 +10,12 @@ import {
   clampPublicContributionPct,
 } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
-import { EstimateSignatureBlock, WorkflowStamp } from "@/components/SignatureBlocks";
+import { EstimateSignatureBlock, PrintSignatureFooter, WorkflowStamp } from "@/components/SignatureBlocks";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import type { LetterheadSettings } from "@/lib/letterhead";
+import type { MunicipalityProfile } from "@/lib/municipality";
+import { pickPrintLabel, printCurrency } from "@/lib/printLabels";
 import type { Language } from "@/lib/translations";
 import { withNormSpecBracket } from "@/data/norms";
 
@@ -56,6 +58,8 @@ type Props = {
     approved: { name: string; designation: string; date: string };
   };
   letterhead?: LetterheadSettings | null;
+  /** Palika profile — drives the dynamic 3-column letterhead (banner fallback). */
+  municipality?: MunicipalityProfile | null;
   /** Jump to the Resource Breakdown (सामग्री परिमाण) module. */
   onGenerateMaterialEstimate?: () => void;
   /** Print this report (सिंगल / फुल प्रिन्ट). */
@@ -97,6 +101,7 @@ export default function CostEstimatePanel({
   workflow,
   signatures,
   letterhead,
+  municipality,
   onGenerateMaterialEstimate,
   onPrintReport,
   isAdmin,
@@ -156,9 +161,13 @@ export default function CostEstimatePanel({
   };
   const colSpan = isContract ? 7 : 6;
 
+  const cur = printCurrency(executionMode);
   return (
     <div className="suite-panel print-area" data-print-area="aoc">
-      <OfficialLetterhead letterhead={letterhead} />
+      <OfficialLetterhead letterhead={letterhead} municipality={municipality} />
+      {staffDirectory && (
+        <PrintSignatureFooter kind="estimate" directory={staffDirectory} workflow={workflow} signatures={signatures} executionMode={executionMode} />
+      )}
       <div className="panel-heading">
         <div>
           <div className="section-eyebrow">{PL("५. लागत सारांश", "5. AoC")}</div>
@@ -170,7 +179,7 @@ export default function CostEstimatePanel({
             )}
           </p>
         </div>
-        <WorkflowStamp workflow={workflow} />
+        <WorkflowStamp workflow={workflow} executionMode={executionMode} />
       </div>
 
       {/* Itemized Cost Estimate Table */}
@@ -198,13 +207,13 @@ export default function CostEstimatePanel({
           <table className="report-table">
             <thead>
               <tr>
-                <th>{L("क्र.सं.", "S.N.")}</th>
-                <th>{L("विवरण", "Description")}</th>
-                <th>{L("एकाइ", "Unit")}</th>
-                <th className="num">{L("परिमाण", "Quantity")}</th>
-                <th className="num">{L("दर (रु.)", "Rate (NRs.)")}</th>
-                {isContract && <th className="num">{L("सम्झौता दर (रु.)", "Contract Quoted Rate (NRs.)")}</th>}
-                <th className="num">{L("जम्मा (रु.)", "Total (NRs.)")}</th>
+                <th>{pickPrintLabel(executionMode, "क्र.सं.", "S.N.")}</th>
+                <th>{pickPrintLabel(executionMode, "विवरण", "Description")}</th>
+                <th>{pickPrintLabel(executionMode, "एकाइ", "Unit")}</th>
+                <th className="num">{pickPrintLabel(executionMode, "परिमाण", "Quantity")}</th>
+                <th className="num">{pickPrintLabel(executionMode, "दर (रु.)", "Rate (NRs.)")}</th>
+                {isContract && <th className="num">{pickPrintLabel(executionMode, "सम्झौता दर (रु.)", "Contract Quoted Rate (NRs.)")}</th>}
+                <th className="num">{pickPrintLabel(executionMode, "जम्मा (रु.)", "Total (NRs.)")}</th>
               </tr>
             </thead>
             <tbody>
@@ -276,13 +285,13 @@ export default function CostEstimatePanel({
                   </td>
                 </tr>
               )}
+            {/* Total in <tbody> (not <tfoot>) so it prints exactly ONCE
+                at the very bottom — a <tfoot> repeats on every page. */}
+            <tr>
+              <td colSpan={isContract ? 6 : 5}>{pickPrintLabel(executionMode, "प्रत्यक्ष लागत जम्मा (उप-जम्मा)", "Total Direct Estimate Cost (Sub-Total)")}</td>
+              <td className="num strong">{money(safeTotals.direct)}</td>
+            </tr>
             </tbody>
-            <tfoot>
-              <tr>
-                <td colSpan={isContract ? 6 : 5}>{L("प्रत्यक्ष लागत जम्मा (Sub-Total)", "Total Direct Estimate Cost (Sub-Total)")}</td>
-                <td className="num strong">{money(safeTotals.direct)}</td>
-              </tr>
-            </tfoot>
           </table>
         </div>
       </div>
@@ -294,7 +303,7 @@ export default function CostEstimatePanel({
 
           <div className="aoc-line aoc-total-line">
             <span>{PL("कुल प्रत्यक्ष लागत अनुमान", isContract ? "Direct Civil Cost" : "Total Direct Estimate Cost (Sub-Total)")}</span>
-            <b>NRs. {money(safeTotals.direct)}</b>
+            <b>{cur} {money(safeTotals.direct)}</b>
             <span className="gov-summary-pct">{pctOf(safeTotals.direct)}</span>
           </div>
           <div className="aoc-line">
@@ -313,7 +322,7 @@ export default function CostEstimatePanel({
               />
               <span className="aoc-inline-print">{formatNum(safeAoc.contingencyPct, 2)}%</span>)
             </span>
-            <b>NRs. {money(safeTotals.contingency)}</b>
+            <b>{cur} {money(safeTotals.contingency)}</b>
             <span className="gov-summary-pct">{pctOf(safeTotals.contingency)}</span>
           </div>
           <div className="aoc-line">
@@ -321,19 +330,19 @@ export default function CostEstimatePanel({
               {PL("निर्माण व्यवसायी ओभरहेड तथा नाफा", "Contractor Overhead & Profit")} (
               {isContract ? "15%" : PL("०%", "0%")})
             </span>
-            <b>NRs. {money(safeTotals.overhead)}</b>
+            <b>{cur} {money(safeTotals.overhead)}</b>
             <span className="gov-summary-pct">{pctOf(safeTotals.overhead)}</span>
           </div>
           {Number(safeTotals.tp) > 0 && (
             <div className="aoc-line">
               <span>{PL("औजार तथा प्लान्ट (T&P)", "Tools & Plants (T&P)")} — 3%</span>
-              <b>NRs. {money(safeTotals.tp)}</b>
+              <b>{cur} {money(safeTotals.tp)}</b>
               <span className="gov-summary-pct">{pctOf(safeTotals.tp)}</span>
             </div>
           )}
           <div className="aoc-line">
             <span>{PL("प्रोभिजनल रकम", "Provisional Sum")}</span>
-            <b>NRs. {money(safeTotals.provisionalSum)}</b>
+            <b>{cur} {money(safeTotals.provisionalSum)}</b>
             <span className="gov-summary-pct">{pctOf(safeTotals.provisionalSum)}</span>
           </div>
           <div className="aoc-line">
@@ -343,12 +352,12 @@ export default function CostEstimatePanel({
                 ? PL("(पूर्ण)", "(Full)")
                 : PL("(खरिद गरिएका सामग्रीमा मात्र)", "(Selective on purchased materials)")}
             </span>
-            <b>NRs. {money(safeTotals.vat)}</b>
+            <b>{cur} {money(safeTotals.vat)}</b>
             <span className="gov-summary-pct">{pctOf(safeTotals.vat)}</span>
           </div>
           <div className="aoc-grand">
             <span>{PL("कुल लागत अनुमान (किन्ने सामानमा मात्र १३% VAT सहित)", isContract ? "Total Estimated / Contract Cost" : "Total Project Abstract of Cost")}</span>
-            <b>NRs. {money(safeTotals.grand)}</b>
+            <b>{cur} {money(safeTotals.grand)}</b>
             <span className="gov-summary-pct">100.00%</span>
           </div>
 
@@ -360,26 +369,26 @@ export default function CostEstimatePanel({
               <h4 className="gov-funding-title">{PL("कोष विभाजन", "Funding Breakdown")}</h4>
               <div className="aoc-line">
                 <span>{PL("विनियोजित बजेट", "Allocated Budget")}</span>
-                <b>NRs. {money(effectiveAllocated)}</b>
+                <b>{cur} {money(effectiveAllocated)}</b>
                 <span className="gov-summary-pct">{pctOf(effectiveAllocated)}</span>
               </div>
               <div className="aoc-line">
                 <span>
                   {PL("घटाउनुहोस्: कन्टिन्जेन्सी", "Less: Contingencies")} ({formatNum(safeAoc.contingencyPct, 2)}%)
                 </span>
-                <b>NRs. {money(contingencyAmt)}</b>
+                <b>{cur} {money(contingencyAmt)}</b>
                 <span className="gov-summary-pct">{pctOf(contingencyAmt)}</span>
               </div>
               <div className="aoc-line aoc-total-line">
                 <span>{PL("खुद गाउँपालिका अनुदान", "Net Rural Municipality Grant")}</span>
-                <b>NRs. {money(netGrant)}</b>
+                <b>{cur} {money(netGrant)}</b>
                 <span className="gov-summary-pct">{pctOf(netGrant)}</span>
               </div>
               <div className="aoc-line">
                 <span>
                   <Users size={13} /> {PL("जनसहभागिता व्यहोर्ने रकम", "Public Participation")} ({formatNum(ucpPct, 2)}%)
                 </span>
-                <b>NRs. {money(ucpAmt)}</b>
+                <b>{cur} {money(ucpAmt)}</b>
                 <span className="gov-summary-pct">{formatNum(ucpPct, 2)}%</span>
               </div>
               <p className="gov-funding-note">
@@ -426,7 +435,7 @@ export default function CostEstimatePanel({
                 />
                 <span className="aoc-inline-print">{formatNum(safeAoc.publicContributionPct, 2)}%</span>)
               </span>
-              <b>NRs. {money(safeTotals.publicContribution)}</b>
+              <b>{cur} {money(safeTotals.publicContribution)}</b>
               <span className="gov-summary-pct">{pctOf(safeTotals.publicContribution)}</span>
             </div>
           )}
@@ -448,7 +457,7 @@ export default function CostEstimatePanel({
       </div>
 
       {staffDirectory && (
-        <EstimateSignatureBlock directory={staffDirectory} workflow={workflow} signatures={signatures} />
+        <EstimateSignatureBlock directory={staffDirectory} workflow={workflow} signatures={signatures} executionMode={executionMode} />
       )}
     </div>
   );

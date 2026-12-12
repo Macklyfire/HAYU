@@ -487,8 +487,10 @@
   #full-estimate-bundle-print table thead {
     display: table-header-group !important;
   }
+  /* Any remaining <tfoot> (e.g. inline tables in Index.tsx) renders ONCE
+     in place — table-footer-group would repeat it on every page. */
   #full-estimate-bundle-print table tfoot {
-    display: table-footer-group !important;
+    display: table-row-group !important;
   }
   #full-estimate-bundle-print table tr {
     break-inside: avoid;
@@ -631,6 +633,12 @@
   #full-estimate-bundle-print .grand-card {
     break-inside: avoid !important;
     page-break-inside: avoid !important;
+  }
+  /* Final bundle signature block stays attached to the last section —
+     never an orphan signature-only page. */
+  #full-estimate-bundle-print .bundle-signatures {
+    break-before: avoid !important;
+    page-break-before: avoid !important;
   }
   #full-estimate-bundle-print .report-title {
     break-after: avoid !important;

@@ -598,31 +598,31 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                         <td colSpan={6} className="muted-cell">{L("स्रोत विवरण छैन।", "No resource breakdown.")}</td>
                       </tr>
                     )}
+                  {/* Totals in <tbody> (not <tfoot>) so they print exactly
+                      ONCE at the very bottom — a <tfoot> repeats on every page. */}
+                  <tr>
+                    <td colSpan={5}>{isUC ? L("उपकरण खर्च (०.००% — उपभोक्ता समिति)", "Equipment / Overhead (0.00% — User Committee)") : L("उपकरण खर्च (१५.००%)", "Equipment / Overhead (15.00%)")}</td>
+                    <td className="num strong">{money(overheadAmt)}</td>
+                  </tr>
+                  <tr className="gov-rate-final">
+                    <td colSpan={5}>{L("अन्तिम जम्मा", "Final Total")}</td>
+                    <td className="num strong">{money(finalTotal)}</td>
+                  </tr>
+                  <tr>
+                    <td colSpan={5}>{isUC ? L("उपभोक्ता समिति एकाइ दर (०% ओभरहेड)", "User Committee Unit Rate (0% overhead)") : L("निर्माणकर्ता एकाइ दर (१५.००% ओभरहेड सहित)", "Contractor Unit Rate (incl. 15.00% overhead)")}</td>
+                    <td className="num strong">{money(isUC ? ucRate : contractorRate)}</td>
+                  </tr>
+                  {!isUC && (
+                    <tr>
+                      <td colSpan={5}>{L("उपभोक्ता समिति एकाइ दर", "User Committee Unit Rate")}</td>
+                      <td className="num strong">{money(ucRate)}</td>
+                    </tr>
+                  )}
+                  <tr>
+                    <td colSpan={5}>{L("कुल रकम (परिमाण × एकाइ दर)", "Total Amount (Qty × Unit Rate)")}</td>
+                    <td className="num strong">{money(it.qty * (isUC ? ucRate : contractorRate))}</td>
+                  </tr>
                   </tbody>
-                  <tfoot>
-                    <tr>
-                      <td colSpan={5}>{isUC ? L("उपकरण खर्च (०.००% — उपभोक्ता समिति)", "Equipment / Overhead (0.00% — User Committee)") : L("उपकरण खर्च (१५.००%)", "Equipment / Overhead (15.00%)")}</td>
-                      <td className="num strong">{money(overheadAmt)}</td>
-                    </tr>
-                    <tr className="gov-rate-final">
-                      <td colSpan={5}>{L("अन्तिम जम्मा", "Final Total")}</td>
-                      <td className="num strong">{money(finalTotal)}</td>
-                    </tr>
-                    <tr>
-                      <td colSpan={5}>{isUC ? L("उपभोक्ता समिति एकाइ दर (०% ओभरहेड)", "User Committee Unit Rate (0% overhead)") : L("निर्माणकर्ता एकाइ दर (१५.००% ओभरहेड सहित)", "Contractor Unit Rate (incl. 15.00% overhead)")}</td>
-                      <td className="num strong">{money(isUC ? ucRate : contractorRate)}</td>
-                    </tr>
-                    {!isUC && (
-                      <tr>
-                        <td colSpan={5}>{L("उपभोक्ता समिति एकाइ दर", "User Committee Unit Rate")}</td>
-                        <td className="num strong">{money(ucRate)}</td>
-                      </tr>
-                    )}
-                    <tr>
-                      <td colSpan={5}>{L("कुल रकम (परिमाण × एकाइ दर)", "Total Amount (Qty × Unit Rate)")}</td>
-                      <td className="num strong">{money(it.qty * (isUC ? ucRate : contractorRate))}</td>
-                    </tr>
-                  </tfoot>
                 </table>
               </div>
               <p className="gov-rate-workname print:hidden">{name}</p>

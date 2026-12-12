@@ -11,6 +11,8 @@ import type { MunicipalityProfile } from "@/lib/municipality";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import { withNormSpecBracket } from "@/data/norms";
 import { formatDisplayProjectCode } from "@/lib/projects";
+import { PrintSignatureFooter } from "@/components/SignatureBlocks";
+import { pickPrintLabel } from "@/lib/printLabels";
 
 type Props = {
   items: IpcBoqItem[];
@@ -166,6 +168,9 @@ export default function BoqRates({
 
   return (
     <div className="suite-panel print-area" data-print-area="boq">
+      {staffDirectory && (
+        <PrintSignatureFooter kind="estimate" directory={staffDirectory} workflow={workflow} signatures={signatures} executionMode={mode} />
+      )}
       <div className="panel-heading">
         <div>
           <div className="section-eyebrow">{isUC ? "२. BOQ र दररेट" : "2. BOQ & RATES"}</div>
@@ -257,12 +262,12 @@ export default function BoqRates({
           <table className="report-table">
             <thead>
               <tr>
-                <th>{isUC ? "क्र.सं." : "S.N."}</th>
-                <th>{isUC ? "नर्म नं. र कार्य विवरण" : "Norms No. & Work Description"}</th>
-                <th>{isUC ? "एकाइ" : "Unit"}</th>
-                <th className="num">{isUC ? "अनुमानित परिमाण" : "Estimated Qty"}</th>
-                <th className="num">{isUC ? "एकाइ दर (रु.)" : "Unit Rate (NRs.)"}</th>
-                <th className="num">{isUC ? "अनुमानित रकम (रु.)" : "Estimated Amount (NRs.)"}</th>
+                <th>{pickPrintLabel(mode, "क्र.सं.", "S.N.")}</th>
+                <th>{pickPrintLabel(mode, "नर्म नं. र कार्य विवरण", "Norms No. & Work Description")}</th>
+                <th>{pickPrintLabel(mode, "एकाइ", "Unit")}</th>
+                <th className="num">{pickPrintLabel(mode, "अनुमानित परिमाण", "Estimated Qty")}</th>
+                <th className="num">{pickPrintLabel(mode, "एकाइ दर (रु.)", "Unit Rate (NRs.)")}</th>
+                <th className="num">{pickPrintLabel(mode, "अनुमानित रकम (रु.)", "Estimated Amount (NRs.)")}</th>
               </tr>
             </thead>
             <tbody>
@@ -299,7 +304,7 @@ export default function BoqRates({
                   every printed page. */}
               {safeItems.length > 0 && (
                 <tr className="boq-grand-total-row">
-                  <td colSpan={5}>{isUC ? "कुल अनुमानित रकम (प्रत्यक्ष लागत)" : "Total Estimated Amount (Direct Cost)"}</td>
+                  <td colSpan={5}>{pickPrintLabel(mode, "कुल अनुमानित रकम (प्रत्यक्ष लागत)", "Total Estimated Amount (Direct Cost)")}</td>
                   <td className="num strong">{money(total)}</td>
                 </tr>
               )}

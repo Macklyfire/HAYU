@@ -11,6 +11,9 @@ import {
 } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
+import { PrintSignatureFooter } from "@/components/SignatureBlocks";
+import type { StaffDirectory, WorkflowState } from "@/lib/auth";
+import { pickPrintLabel, printCurrency } from "@/lib/printLabels";
 import SpecDrawer, { SpecButton, type SpecItemRef } from "@/components/SpecDrawer";
 import { specForItemDesc } from "@/lib/specs";
 import { normSpecCitation, stripNormSpecBracket } from "@/data/norms";
@@ -38,6 +41,14 @@ type Props = {
   letterhead?: LetterheadSettings | null;
   /** Palika profile (Settings) — drives the agreement-number example placeholder. */
   municipality?: MunicipalityProfile | null;
+  /** Staff directory + workflow trail for the repeating per-page signature footer. */
+  staffDirectory?: StaffDirectory;
+  workflow?: WorkflowState;
+  signatures?: {
+    prepared: { name: string; designation: string; date: string };
+    checked: { name: string; designation: string; date: string };
+    approved: { name: string; designation: string; date: string };
+  };
 };
 
 const num = (v: string): number => {
@@ -58,6 +69,9 @@ export default function ContractBoq({
   vatableShare,
   letterhead,
   municipality,
+  staffDirectory,
+  workflow,
+  signatures,
 }: Props) {
   const [tenderPct, setTenderPct] = useState<string>("");
   const money = (n: number) => formatMoney(n, precision);
@@ -126,9 +140,13 @@ export default function ContractBoq({
     return dept !== 0 ? ((rate - dept) / dept) * 100 : 0;
   };
 
+  const cur = printCurrency(executionMode);
   return (
     <div className="suite-panel print-area" data-print-area="contractboq">
-      <OfficialLetterhead letterhead={letterhead} />
+      <OfficialLetterhead letterhead={letterhead} municipality={municipality} />
+      {staffDirectory && (
+        <PrintSignatureFooter kind="estimate" directory={staffDirectory} workflow={workflow} signatures={signatures} executionMode={executionMode} />
+      )}
       <div className="panel-heading">
         <div>
           <div className="section-eyebrow">{isUserCommittee ? "मोड्युल ३ · ठेक्का BOQ (बिल अघि)" : "MODULE 3 · CONTRACT BOQ (PRE-BILLING)"}</div>
@@ -329,8 +347,10 @@ export default function ContractBoq({
                 </tr>
               )}
             </tbody>
+            {/* Totals in <tbody> (not <tfoot>) so they print exactly ONCE
+                at the very bottom — a <tfoot> repeats on every page. */}
             {items.length > 0 && (
-              <tfoot>
+              <>
                 <tr>
                   <td colSpan={7}>Agreement Subtotal (Qty × Quoted Rate)</td>
                   <td className="num strong">{money(calc.subtotal)}</td>
@@ -357,7 +377,8 @@ export default function ContractBoq({
                     </tr>
                   </>
                 )}
-              </tfoot>
+              </>
+            )}
             )}
           </table>
         </div>

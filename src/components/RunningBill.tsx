@@ -960,14 +960,14 @@ export default function RunningBill({
                                           </tr>
                                         )),
                                       )}
+                                    {/* Total in <tbody> (not <tfoot>) so it prints
+                                        exactly ONCE — a <tfoot> repeats on every page. */}
+                                    <tr>
+                                      <td colSpan={5}>This Bill Qty (Σ rows)</td>
+                                      <td className="num strong">{fmt(measuredTotal(subRows))}</td>
+                                      <td colSpan={3} className="print:hidden"></td>
+                                    </tr>
                                     </tbody>
-                                    <tfoot>
-                                      <tr>
-                                        <td colSpan={5}>This Bill Qty (Σ rows)</td>
-                                        <td className="num strong">{fmt(measuredTotal(subRows))}</td>
-                                        <td colSpan={3} className="print:hidden"></td>
-                                      </tr>
-                                    </tfoot>
                                   </table>
                                 ) : (
                                   <p className="muted-cell">
@@ -989,13 +989,13 @@ export default function RunningBill({
                       </td>
                     </tr>
                   )}
+                {/* Total in <tbody> (not <tfoot>) so it prints exactly ONCE
+                    at the very bottom — a <tfoot> repeats on every page. */}
+                <tr>
+                  <td colSpan={10} className="num">Total Up-to-Date Work Done Value (NRs.)</td>
+                  <td className="num strong">{money(summary.upToDateGross)}</td>
+                </tr>
                 </tbody>
-                <tfoot>
-                  <tr>
-                    <td colSpan={10} className="num">Total Up-to-Date Work Done Value (NRs.)</td>
-                    <td className="num strong">{money(summary.upToDateGross)}</td>
-                  </tr>
-                </tfoot>
               </table>
             </div>
           </div>
@@ -1150,14 +1150,14 @@ export default function RunningBill({
                         </td>
                       </tr>
                     )}
+                  {/* Sub-total in <tbody> (not <tfoot>) so it prints exactly
+                      ONCE at the very bottom — a <tfoot> repeats on every page. */}
+                  <tr className="official-ipc-subtotal-row">
+                    <td colSpan={14} className="num">Sub-Total (B): Civil Works (This Bill)</td>
+                    <td className="num strong">{money(officialSummary.partB)}</td>
+                    <td colSpan={2}></td>
+                  </tr>
                   </tbody>
-                  <tfoot>
-                    <tr className="official-ipc-subtotal-row">
-                      <td colSpan={14} className="num">Sub-Total (B): Civil Works (This Bill)</td>
-                      <td className="num strong">{money(officialSummary.partB)}</td>
-                      <td colSpan={2}></td>
-                    </tr>
-                  </tfoot>
                 </table>
               </div>
             </div>

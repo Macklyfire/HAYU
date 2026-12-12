@@ -1,10 +1,12 @@
 import { FileSpreadsheet, Package, Printer, Users } from "lucide-react";
 import { type AocSettings, type AocTotals, type SummaryOfCost, AOC_HEADS, type ExecutionMode, EXECUTION_MODE_LABELS, clampPublicContributionPct } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
-import { EstimateSignatureBlock, WorkflowStamp } from "@/components/SignatureBlocks";
+import { EstimateSignatureBlock, PrintSignatureFooter, WorkflowStamp } from "@/components/SignatureBlocks";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import type { LetterheadSettings } from "@/lib/letterhead";
+import type { MunicipalityProfile } from "@/lib/municipality";
+import { pickPrintLabel, printCurrency } from "@/lib/printLabels";
 
 type Props = {
   lines: Array<{ head: (typeof AOC_HEADS)[number]; amount: number; pct: number }>;
@@ -27,6 +29,8 @@ type Props = {
   };
   /** Official print letterhead (आधिकारिक लेटरप्याड) — shown at the top of the A4 printout. */
   letterhead?: LetterheadSettings | null;
+  /** Palika profile — drives the dynamic 3-column letterhead (banner fallback). */
+  municipality?: MunicipalityProfile | null;
   /** Summary of Cost funding split (Grant vs Public Participation) — rendered bottom-right. */
   summaryOfCost?: SummaryOfCost;
   /** Jump to the Resource Breakdown (सामग्री परिमाण) module. */
@@ -54,6 +58,7 @@ export default function AbstractOfCost({
   workflow,
   signatures,
   letterhead,
+  municipality,
   summaryOfCost,
   onGenerateMaterialEstimate,
   onPrintReport,
@@ -67,9 +72,13 @@ export default function AbstractOfCost({
   const safeTotals = totals && typeof totals === "object" ? totals : ({} as AocTotals);
   const safeAoc = aoc && typeof aoc === "object" ? aoc : ({} as AocSettings);
 
+  const cur = printCurrency(executionMode);
   return (
     <div className="report-section print-section aoc-section">
-      <OfficialLetterhead letterhead={letterhead} />
+      <OfficialLetterhead letterhead={letterhead} municipality={municipality} />
+      {staffDirectory && (
+        <PrintSignatureFooter kind="estimate" directory={staffDirectory} workflow={workflow} signatures={signatures} executionMode={executionMode} />
+      )}
       <div className="report-title">
         <div>
           <span className="report-letter print:hidden">AOC</span>
@@ -79,17 +88,17 @@ export default function AbstractOfCost({
           </div>
         </div>
         <span className="row-count print:hidden"><FileSpreadsheet size={13} /> AOC</span>
-        <WorkflowStamp workflow={workflow} />
+        <WorkflowStamp workflow={workflow} executionMode={executionMode} />
       </div>
 
       <div className="table-wrap">
         <table className="report-table aoc-table">
           <thead>
             <tr>
-              <th>Sub-Head No.</th>
-              <th>Description of Work Head</th>
-              <th className="num">Amount (NRs.)</th>
-              <th className="num">% of Total Cost</th>
+              <th>{pickPrintLabel(executionMode, "उप-शीर्षक नं.", "Sub-Head No.")}</th>
+              <th>{pickPrintLabel(executionMode, "कार्य शीर्षकको विवरण", "Description of Work Head")}</th>
+              <th className="num">{pickPrintLabel(executionMode, "रकम (रु.)", "Amount (NRs.)")}</th>
+              <th className="num">{pickPrintLabel(executionMode, "% कुल लागतको", "% of Total Cost")}</th>
             </tr>
           </thead>
           <tbody>
@@ -110,21 +119,21 @@ export default function AbstractOfCost({
       <div className="aoc-summary">
         <div className="aoc-line aoc-total-line">
           <span>{isContract ? "Direct Civil Cost" : "कुल प्रत्यक्ष लागत"}</span>
-          <b>NRs. {money(safeTotals.direct)}</b>
+          <b>{cur} {money(safeTotals.direct)}</b>
         </div>
         <div className="aoc-line">
           <span>{isContract ? "Tools & Plants (T&P — 3% on Labour)" : "औजार तथा प्लान्ट (T&P — ज्यालाको ३%)"}</span>
-          <b>NRs. {money(safeTotals.tp)}</b>
+          <b>{cur} {money(safeTotals.tp)}</b>
         </div>
         <div className="aoc-line">
           <span>
             {isContract ? "Contractor Overhead & Profit (15%)" : "निर्माण व्यवसायी ओभरहेड तथा नाफा (०%)"}
           </span>
-          <b>NRs. {money(safeTotals.overhead)}</b>
+          <b>{cur} {money(safeTotals.overhead)}</b>
         </div>
         <div className="aoc-line">
           <span>
-            Physical Contingency (
+            {pickPrintLabel(executionMode, "भौतिक कन्टिन्जेन्सी", "Physical Contingency")} (
             <input
               className="aoc-inline-input print:hidden"
               type="number"
@@ -139,11 +148,11 @@ export default function AbstractOfCost({
             <span className="aoc-inline-print">{formatNum(safeAoc.contingencyPct, 2)}%</span>
             )
           </span>
-          <b>NRs. {money(safeTotals.contingency)}</b>
+          <b>{cur} {money(safeTotals.contingency)}</b>
         </div>
         <div className="aoc-line">
           <span>
-            Provisional Sum (PS)
+            {pickPrintLabel(executionMode, "प्रोभिजनल रकम (PS)", "Provisional Sum (PS)")}
             <input
               className="aoc-ps-note print:hidden"
               value={safeAoc.provisionalNote ?? ""}
@@ -154,7 +163,7 @@ export default function AbstractOfCost({
             <span className="aoc-inline-print">{safeAoc.provisionalNote ? ` — ${safeAoc.provisionalNote}` : ""}</span>
           </span>
           <span className="aoc-ps-amount">
-            <span className="print:hidden">NRs. </span>
+            <span className="print:hidden">{cur} </span>
             <input
               className="aoc-inline-input aoc-ps-input print:hidden"
               type="number"
@@ -175,11 +184,11 @@ export default function AbstractOfCost({
               ? `Value Added Tax (VAT — 13%${vatMode === "full" ? ", Full Contract" : ", Selective"})`
               : "मूल्य अभिवृद्धि कर (VAT — १३%, छनौट)"}
           </span>
-          <b>NRs. {money(safeTotals.vat)}</b>
+          <b>{cur} {money(safeTotals.vat)}</b>
         </div>
         <div className="aoc-grand">
           <span>{isContract ? "TOTAL ESTIMATED / CONTRACT COST (NRs.)" : "कुल लागत अनुमान (किन्ने सामानमा मात्र १३% VAT सहित)"}</span>
-          <b>NRs. {money(safeTotals.grand)}</b>
+          <b>{cur} {money(safeTotals.grand)}</b>
         </div>
         {executionMode === "user_committee" && (
           <>
@@ -193,7 +202,7 @@ export default function AbstractOfCost({
               <span>
                 कुल लागत अनुमान (किन्ने सामानमा मात्र १३% VAT सहित)
               </span>
-              <b>NRs. {money(safeTotals.grand)}</b>
+              <b>{cur} {money(safeTotals.grand)}</b>
             </div>
             <div className="aoc-line">
               <span>
@@ -213,11 +222,11 @@ export default function AbstractOfCost({
                 <span className="aoc-inline-print">{formatNum(safeAoc.publicContributionPct, 2)}%</span>
                 )
               </span>
-              <b>NRs. {money(safeTotals.publicContribution)}</b>
+              <b>{cur} {money(safeTotals.publicContribution)}</b>
             </div>
             <div className="aoc-net">
               <span>गाउँपालिकाले भुक्तानी गर्ने खुद रकम</span>
-              <b>NRs. {money(safeTotals.netPayable)}</b>
+              <b>{cur} {money(safeTotals.netPayable)}</b>
             </div>
           </>
         )}
@@ -247,13 +256,13 @@ export default function AbstractOfCost({
               </thead>
               <tbody>
                 <tr>
-                  <td>Total Direct Estimate Cost (Sub-Total)</td>
+                  <td>{pickPrintLabel(executionMode, "कुल प्रत्यक्ष लागत अनुमान (उप-जम्मा)", "Total Direct Estimate Cost (Sub-Total)")}</td>
                   <td className="num">{money(summaryOfCost.directSubtotal)}</td>
                   <td className="num">—</td>
                 </tr>
                 <tr>
                   <td>
-                    Contingencies (
+                    {pickPrintLabel(executionMode, "कन्टिन्जेन्सी", "Contingencies")} (
                     <input
                       className="soc-inline-input print:hidden"
                       type="number"
@@ -273,7 +282,7 @@ export default function AbstractOfCost({
                   <td className="num">—</td>
                 </tr>
                 <tr className="soc-total">
-                  <td>Total Project Abstract of Cost</td>
+                  <td>{pickPrintLabel(executionMode, "कुल परियोजना लागत सारांश", "Total Project Abstract of Cost")}</td>
                   <td className="num">{money(summaryOfCost.totalProjectCost)}</td>
                   <td className="num">100.00%</td>
                 </tr>
@@ -324,7 +333,7 @@ export default function AbstractOfCost({
         </div>
       )}
       {staffDirectory && (
-        <EstimateSignatureBlock directory={staffDirectory} workflow={workflow} signatures={signatures} />
+        <EstimateSignatureBlock directory={staffDirectory} workflow={workflow} signatures={signatures} executionMode={executionMode} />
       )}
     </div>
   );

@@ -12,7 +12,14 @@
 export type LetterheadSettings = {
   /** Master switch — when false the letterhead never prints. */
   enabled: boolean;
-  /** Left logo (National Emblem) as a Base64 data URL ("" = none). */
+  /**
+   * Optional full-width scanned/designed letterhead banner image
+   * (master_settings.letterhead.bannerImage). When set, it renders cleanly
+   * at full width at the top of every A4 page INSTEAD of the structured
+   * 3-column dynamic letterhead. "" = none (dynamic letterhead is used).
+   */
+  bannerImage: string;
+  /** Left logo (National Emblem / coat_of_arms) as a Base64 data URL ("" = none). */
   leftLogo: string;
   /** Right logo (Municipality logo) as a Base64 data URL ("" = none). */
   rightLogo: string;
@@ -34,6 +41,7 @@ export type LetterheadSettings = {
  */
 export const DEFAULT_LETTERHEAD: LetterheadSettings = {
   enabled: true,
+  bannerImage: "",
   leftLogo: "",
   rightLogo: "",
   line1: "गोलन्जोर गाउँपालिका / Golanjor Rural Municipality",
@@ -49,6 +57,7 @@ export const normalizeLetterhead = (v: unknown): LetterheadSettings => {
   const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
   return {
     enabled: o.enabled === false ? false : true,
+    bannerImage: str(o.bannerImage),
     leftLogo: str(o.leftLogo),
     rightLogo: str(o.rightLogo),
     line1: str(o.line1),
@@ -63,6 +72,7 @@ export const hasLetterheadContent = (l: LetterheadSettings | null | undefined): 
   if (!l || typeof l !== "object") return false;
   const s = (v: unknown): string => (typeof v === "string" ? v : "");
   return (
+    !!s(l.bannerImage) ||
     !!s(l.leftLogo) ||
     !!s(l.rightLogo) ||
     !!s(l.line1).trim() ||
@@ -79,6 +89,11 @@ export const isLetterheadActive = (l: LetterheadSettings | null | undefined): bo
 /** Accepted logo file types (PNG / JPG / SVG). */
 export const LETTERHEAD_LOGO_ACCEPT = "image/png,image/jpeg,image/svg+xml,.png,.jpg,.jpeg,.svg";
 export const LETTERHEAD_LOGO_MAX_BYTES = 5 * 1024 * 1024;
+
+/** Full-width letterhead banner uploads may be larger (scanned letterheads). */
+export const LETTERHEAD_BANNER_MAX_BYTES = 10 * 1024 * 1024;
+/** Longest-side cap (px) when compressing an uploaded banner image. */
+export const LETTERHEAD_BANNER_MAX_DIMENSION = 1600;
 
 export const isAcceptedLogoFile = (file: File): boolean =>
   /^image\/(png|jpe?g|svg\+xml)$/i.test(file.type) || /\.(png|jpe?g|svg)$/i.test(file.name);

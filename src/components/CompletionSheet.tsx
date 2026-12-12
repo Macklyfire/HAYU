@@ -516,14 +516,14 @@ export default function CompletionSheet({
                     </td>
                   </tr>
                 )}
+              {/* Total in <tbody> (not <tfoot>) so it prints exactly ONCE
+                  at the very bottom — a <tfoot> repeats on every page. */}
+              <tr>
+                <td colSpan={12}>TOTAL VARIATION AMOUNT</td>
+                <td className="num strong">{money(voTotalAmount)}</td>
+                <td></td>
+              </tr>
               </tbody>
-              <tfoot>
-                <tr>
-                  <td colSpan={12}>TOTAL VARIATION AMOUNT</td>
-                  <td className="num strong">{money(voTotalAmount)}</td>
-                  <td></td>
-                </tr>
-              </tfoot>
             </table>
           </div>
           {/* VO totals block: change vs contract + VAT/PS grand total */}
@@ -765,22 +765,22 @@ export default function CompletionSheet({
                     </td>
                   </tr>
                 )}
+              {/* Total in <tbody> (not <tfoot>) so it prints exactly ONCE
+                  at the very bottom — a <tfoot> repeats on every page. */}
+              <tr>
+                <td colSpan={5}>TOTAL</td>
+                <td className="num strong">{money(reportTotals.agreementAmount)}</td>
+                <td colSpan={2}></td>
+                <td className="num strong">{money(reportTotals.variationAmount)}</td>
+                <td colSpan={2}></td>
+                <td className="num strong">{money(reportTotals.actualAmount)}</td>
+                <td colSpan={2}></td>
+                <td className="num strong">{signedMoney(reportTotals.diffInitialAmount)}</td>
+                <td colSpan={2}></td>
+                <td className="num strong">{signedMoney(reportTotals.diffVariationAmount)}</td>
+                <td colSpan={2}></td>
+              </tr>
               </tbody>
-              <tfoot>
-                <tr>
-                  <td colSpan={5}>TOTAL</td>
-                  <td className="num strong">{money(reportTotals.agreementAmount)}</td>
-                  <td colSpan={2}></td>
-                  <td className="num strong">{money(reportTotals.variationAmount)}</td>
-                  <td colSpan={2}></td>
-                  <td className="num strong">{money(reportTotals.actualAmount)}</td>
-                  <td colSpan={2}></td>
-                  <td className="num strong">{signedMoney(reportTotals.diffInitialAmount)}</td>
-                  <td colSpan={2}></td>
-                  <td className="num strong">{signedMoney(reportTotals.diffVariationAmount)}</td>
-                  <td colSpan={2}></td>
-                </tr>
-              </tfoot>
             </table>
           </div>
           {/* Acceptance declaration (Stage 1) */}
@@ -992,18 +992,18 @@ export default function CompletionSheet({
                   </td>
                 </tr>
               )}
+            {/* Total in <tbody> (not <tfoot>) so it prints exactly ONCE
+                at the very bottom — a <tfoot> repeats on every page. */}
+            <tr>
+              <td colSpan={6}>TOTAL</td>
+              <td className="num strong">{money(totals.agreementTotal)}</td>
+              <td className="num strong">{money(totals.executedTotal)}</td>
+              <td className={`num strong ${totals.variationTotal > 0 ? "var-excess-text" : totals.variationTotal < 0 ? "var-saving-text" : ""}`}>
+                {signedMoney(totals.variationTotal)}
+              </td>
+              <td className="num strong">{signed(totals.variationPct)}%</td>
+            </tr>
             </tbody>
-            <tfoot>
-              <tr>
-                <td colSpan={6}>TOTAL</td>
-                <td className="num strong">{money(totals.agreementTotal)}</td>
-                <td className="num strong">{money(totals.executedTotal)}</td>
-                <td className={`num strong ${totals.variationTotal > 0 ? "var-excess-text" : totals.variationTotal < 0 ? "var-saving-text" : ""}`}>
-                  {signedMoney(totals.variationTotal)}
-                </td>
-                <td className="num strong">{signed(totals.variationPct)}%</td>
-              </tr>
-            </tfoot>
           </table>
         </div>
         <div className="variation-legend print:hidden">
