@@ -291,7 +291,7 @@
    ---------------------------------------------------------------------
    Stamped on <body data-print-header-mode="blank_pad"> by Index.tsx
    (top-bar toggle + bundle modal). The digital municipality letterhead
-   is hidden (visibility: hidden keeps layout flow) and an empty 38mm
+   is fully hidden (display: none) and an empty 38mm
    top spacer is reserved on the FIRST printed page only, so content
    starts cleanly below the physical pre-printed letterhead with zero
    overlap. The repeating per-page signature footer above is NOT
@@ -344,6 +344,19 @@
      estimate report) — same rule: it is letterhead, not particulars.
      The report-project grid below it still prints. */
   body[data-print-header-mode="blank_pad"] .print-office {
+    display: none !important;
+  }
+  /* Technical Specification document head: the municipality-name line
+     (.techspec-muni) duplicates the physical pad letterhead — hide it.
+     The spec title + project particulars below still print. */
+  body[data-print-header-mode="blank_pad"] .techspec-muni {
+    display: none !important;
+  }
+  /* Rate Analysis "Approved Rate Summary" print head: the subtitle line
+     repeats the municipality name (the OfficialLetterhead above it is
+     already hidden by the letterhead rule) — hide the subtitle only;
+     the schedule title still prints. */
+  body[data-print-header-mode="blank_pad"] .gov-rate-summary-title p {
     display: none !important;
   }
   /* Bundle cover: in blank_pad mode the cover's own printed gov/muni
