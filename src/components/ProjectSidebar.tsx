@@ -276,24 +276,20 @@ export default function ProjectSidebar({
                 type="button"
                 className="ec-logout-btn"
                 onClick={() => void onLogout()}
-                title={L("बाहिरिनुहोस्", "Logout")}
+                title="Logout"
                 aria-label={L("बाहिरिनुहोस्", "Logout")}
               >
-                <LogOut size={16} />
-                <span className="ec-side-hide">{L("बाहिरिनुहोस्", "Logout")}</span>
+                <LogOut size={15} />
               </button>
             )}
           </div>
         )}
 
-        {/* Branding — municipality name from Palika Profile; single developer credit at the very bottom */}
+        {/* Branding — exactly 3 lines: municipality name (master_settings), system title, developer credit */}
         <div className="ec-brand ec-side-hide">
-          <div className="ec-brand-name">{municipalityNameFor(municipality, language)}</div>
-          <div className="ec-brand-sub">{municipalityNameFor(municipality, "en")} • Executive Console</div>
-          <div className="ec-brand-credit">
-            <div>{municipality?.appTitleNp?.trim() || "योजना व्यवस्थापन प्रणाली"}</div>
-            <div>{municipality?.developerCredit?.trim() || "Proudly Developed by Sudip Hayu"}</div>
-          </div>
+          <div className="ec-brand-line1 font-bold text-xs text-slate-900">{municipalityNameFor(municipality, language)}</div>
+          <div className="ec-brand-line2 text-[11px] font-medium text-slate-600">Project Management System (योजना व्यवस्थापन प्रणाली)</div>
+          <div className="ec-brand-line3 text-[11px] text-slate-500">{municipality?.developerCredit?.trim() || "Proudly Developed by Sudip Hayu"}</div>
         </div>
       </aside>
     </>
