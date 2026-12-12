@@ -52,7 +52,11 @@ export default function ProjectRibbon({
   const safeMode: ExecutionMode = executionMode === "user_committee" ? "user_committee" : "contract";
   const isUC = safeMode === "user_committee";
   const overBy = safeEstimated - safeAllocated;
-  const overBudget = overBy > 0;
+  // Over-budget pill only when a budget is actually set (allocated > 0);
+  // with no budget entered, show the neutral "No budget set" state instead
+  // of a misleading "Over by" against NRs. 0.00.
+  const overBudget = safeAllocated > 0 && overBy > 0;
+  const noBudget = safeAllocated <= 0;
 
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -124,7 +128,11 @@ export default function ProjectRibbon({
       <span className="gov-ribbon-stat gov-ribbon-total">
         {L("कुल अनुमानित लागत", "Total Estimated Cost")} <b>NRs. {money(safeEstimated)}</b>
       </span>
-      {overBudget ? (
+      {noBudget ? (
+        <span className="gov-ribbon-status gov-ribbon-status-none">
+          {L("बजेट तोकिएको छैन", "No budget set")}
+        </span>
+      ) : overBudget ? (
         <span className="gov-ribbon-status gov-ribbon-status-over">
           {L(`बजेटभन्दा बढी NRs. ${money(overBy)}`, `Over by NRs. ${money(overBy)}`)}
         </span>

@@ -68,7 +68,7 @@
 .sticky-subheader{border-bottom:1px solid #e2e8f0;box-shadow:none}
 /* Sheet tabs live INSIDE the stack now — static in flow (no second
    sticky offset to collide with the ribbon), solid slate-50. */
-.sticky-subheader .tabs{position:static;top:auto;z-index:auto;background:#f8fafc;box-shadow:none;border-bottom:0}
+.sticky-subheader .tabs{position:static!important;top:auto!important;z-index:auto!important;background:#f8fafc;box-shadow:none;border-bottom:0}
 /* Scrollable workspace content stays strictly underneath the sticky stack. */
 .gov-workspace-main .content-area,.gov-workspace-main .page-wrap{position:relative;z-index:0}
 /* Balancing wrapper for the scrollable body (letterhead + content-area +
@@ -315,7 +315,7 @@
 .gov-workspace .sticky-header-stack{background:#ffffff !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;border-bottom:1px solid #e2e8f0 !important;box-shadow:0 2px 4px rgba(15,23,42,0.08) !important}
 .gov-workspace .sticky-top-shell{background:#ffffff !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;box-shadow:none;border-bottom:0}
 .gov-workspace .sticky-subheader{background:#ffffff !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;border-bottom:1px solid #e2e8f0;box-shadow:none}
-.gov-workspace .tabs{background:#f8fafc;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+.gov-workspace .tabs{position:static!important;top:auto!important;z-index:auto!important;background:#f8fafc;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
 
 /* ---------- Print: landing prints as a clean A4 list ---------- */
 @media print{

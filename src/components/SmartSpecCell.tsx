@@ -29,6 +29,9 @@ export const SMART_SPEC_EVENT = "smart-spec-descriptions";
  *  (the persisted dataset is re-stamped by Index after the state update). */
 const memory: Record<string, string> = {};
 
+/** In-memory mirror of manually-edited item keys (see manualDescriptions). */
+const manualMemory: Record<string, boolean> = {};
+
 const readDatasetMap = <T,>(name: string): Record<string, T> => {
   try {
     const raw = document.body?.dataset?.[name];
@@ -42,14 +45,25 @@ const readDatasetMap = <T,>(name: string): Record<string, T> => {
   }
 };
 
-/** Persist edited descriptions: memory mirror + window event for Index.tsx. */
-export const persistSmartDescriptions = (entries: Record<string, string>): void => {
+/** Persist edited descriptions: memory mirror + window event for Index.tsx.
+ *  `manual` marks the keys as engineer-edited (preserved by Regenerate);
+ *  auto-generated refreshes omit it so they stay regenerable. */
+export const persistSmartDescriptions = (
+  entries: Record<string, string>,
+  manual?: boolean,
+): void => {
   Object.entries(entries).forEach(([k, v]) => {
-    if (String(v).trim() === "") delete memory[k];
-    else memory[k] = String(v);
+    if (String(v).trim() === "") {
+      delete memory[k];
+      delete manualMemory[k];
+    } else {
+      memory[k] = String(v);
+      if (manual) manualMemory[k] = true;
+      else delete manualMemory[k];
+    }
   });
   try {
-    window.dispatchEvent(new CustomEvent(SMART_SPEC_EVENT, { detail: { entries } }));
+    window.dispatchEvent(new CustomEvent(SMART_SPEC_EVENT, { detail: { entries, manual } }));
   } catch {
     /* window unavailable (SSR/tests) — memory mirror still applies */
   }
@@ -62,6 +76,21 @@ export const readSmartSpecInputs = (): Record<string, SmartSpecInput> =>
 /** Engineer-edited descriptions stamped by Index (itemKey → text). */
 export const readCustomDescriptions = (): Record<string, string> =>
   readDatasetMap<string>("customDescriptions");
+
+/** Manually-edited item keys stamped by Index (itemKey → true). */
+export const readManualDescriptions = (): Record<string, boolean> =>
+  readDatasetMap<boolean>("manualDescriptions");
+
+/** True when the item's description was manually edited by the engineer —
+ *  "↻ Regenerate Spec" must preserve it instead of overwriting. */
+export const isManualDescription = (
+  key: string,
+  manualDescriptions?: Record<string, boolean>,
+): boolean => {
+  if (manualMemory[key]) return true;
+  if (manualDescriptions && manualDescriptions[key]) return true;
+  return !!readManualDescriptions()[key];
+};
 
 type ItemLike = {
   desc?: string;
@@ -91,18 +120,23 @@ export const smartSpecInputForItem = (
 /**
  * Bulk-regenerate specs for every item: computes fresh descriptions from the
  * stamped Rate Analysis inputs, persists them, and returns how many items
- * were regenerated. Callers bump a local epoch so visible cells re-resolve.
+ * were regenerated. Manually-edited descriptions are preserved (skipped);
+ * previously auto-generated ones are refreshed. Callers bump a local epoch
+ * so visible cells re-resolve.
  */
 export const regenerateAllSmartSpecs = (
   items: ItemLike[],
   mode: ExecutionMode,
+  manualDescriptions?: Record<string, boolean>,
 ): number => {
   const inputs = readSmartSpecInputs();
   const entries: Record<string, string> = {};
   (Array.isArray(items) ? items : []).forEach((it) => {
     const input = smartSpecInputForItem(it, inputs);
     if (!input) return;
-    entries[smartSpecItemKey(it)] = generateSmartItemDescription(input, mode);
+    const key = smartSpecItemKey(it);
+    if (isManualDescription(key, manualDescriptions)) return;
+    entries[key] = generateSmartItemDescription(input, mode);
   });
   const count = Object.keys(entries).length;
   if (count) persistSmartDescriptions(entries);
@@ -124,8 +158,10 @@ type Props = {
   isAdmin?: boolean;
   /** Optional direct props — win over the body-dataset bridge when passed. */
   customDescriptions?: Record<string, string>;
+  /** Item keys manually edited by the engineer (preserved by Regenerate). */
+  manualDescriptions?: Record<string, boolean>;
   specInputs?: Record<string, SmartSpecInput>;
-  onDescriptionChange?: (key: string, text: string) => void;
+  onDescriptionChange?: (key: string, text: string, manual?: boolean) => void;
 };
 
 export default function SmartSpecCell({
@@ -134,6 +170,7 @@ export default function SmartSpecCell({
   epoch = 0,
   isAdmin,
   customDescriptions,
+  manualDescriptions,
   specInputs,
   onDescriptionChange,
 }: Props) {
@@ -202,25 +239,36 @@ export default function SmartSpecCell({
     el.style.height = `${el.scrollHeight}px`;
   }, [text]);
 
-  const persist = (value: string) => {
+  const persist = (value: string, manual?: boolean) => {
     if (onDescriptionChange) {
-      onDescriptionChange(itemKey, value);
-      if (String(value).trim() === "") delete memory[itemKey];
-      else memory[itemKey] = value;
+      onDescriptionChange(itemKey, value, manual);
+      if (String(value).trim() === "") {
+        delete memory[itemKey];
+        delete manualMemory[itemKey];
+      } else {
+        memory[itemKey] = value;
+        if (manual) manualMemory[itemKey] = true;
+        else delete manualMemory[itemKey];
+      }
     } else {
-      persistSmartDescriptions({ [itemKey]: value });
+      persistSmartDescriptions({ [itemKey]: value }, manual);
     }
   };
 
   const handleChange = (value: string) => {
     localEditRef.current = value;
     setText(value);
-    persist(value);
+    /* Typing marks the description as manually edited — Regenerate will
+       preserve it. Clearing the text removes the marker again. */
+    persist(value, String(value).trim() !== "");
   };
 
   const handleRegenerate = () => {
     const input = resolveInput();
     if (!input) return;
+    /* Preserve manual custom edits: only refresh previously auto-generated
+       descriptions (or when there is no persisted text at all). */
+    if (isManualDescription(itemKey, manualDescriptions)) return;
     const fresh = bracketOf(generateSmartItemDescription(input, mode));
     localEditRef.current = fresh;
     setText(fresh);
@@ -262,7 +310,7 @@ export default function SmartSpecCell({
           /* Non-admin: plain read-only text (no editor chrome). */
           <span className="smart-spec-readonly">{text}</span>
         )}
-        {adminEditable && hasInput && (
+        {adminEditable && hasInput && !isManualDescription(itemKey, manualDescriptions) && (
           <button
             type="button"
             className="smart-spec-regen print:hidden"

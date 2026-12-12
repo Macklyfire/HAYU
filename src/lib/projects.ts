@@ -40,7 +40,7 @@ import {
   normalizeDistrictEquipmentInputs,
   type DistrictEquipmentInputs,
 } from "@/data/dorEquipment";
-import { enrichNormsWithOfficialCodes } from "@/data/norms";
+import { enrichNormsWithOfficialCodes, withNormSpecBracket } from "@/data/norms";
 import { normalizePendingNorms, type PendingNorm } from "@/lib/norms-types";
 import {
   normalizeTechnicalSpecifications,
@@ -1213,6 +1213,7 @@ export const normalizeWorkspaceState = (v: unknown): WorkspaceState => {
     detail: normalizeProjectDetail(o.detail),
     rateOverrides: normalizeRateOverrides(o.rateOverrides),
     customDescriptions: normalizeStringMap(o.customDescriptions),
+    manualDescriptions: normalizeBooleanMap(o.manualDescriptions),
     technicalSpecifications: normalizeTechnicalSpecifications(o.technicalSpecifications),
   };
 };
@@ -1438,6 +1439,7 @@ export const splitState = (s: State): { globalData: GlobalData; workspaceState: 
     detail: safe.detail,
     rateOverrides: safe.rateOverrides,
     customDescriptions: safe.customDescriptions,
+    manualDescriptions: safe.manualDescriptions,
     technicalSpecifications: safe.technicalSpecifications,
   });
   return { globalData, workspaceState };
@@ -1488,6 +1490,7 @@ export const mergeState = (g: GlobalData, w: WorkspaceState): State => {
     districtRates: globalData.districtRates,
     rateOverrides: workspace.rateOverrides ?? {},
     customDescriptions: workspace.customDescriptions ?? {},
+    manualDescriptions: workspace.manualDescriptions ?? {},
     technicalSpecifications: workspace.technicalSpecifications ?? {},
     projects: globalData.projects,
   };
@@ -1513,6 +1516,7 @@ export const emptyWorkspace = (base: State, meta: { name: string; location: stri
     detail: { ...DEFAULT_PROJECT_DETAIL, photos: { ...DEFAULT_PROJECT_DETAIL.photos } },
     rateOverrides: {},
     customDescriptions: {},
+    manualDescriptions: {},
     technicalSpecifications: {},
   };
 };
@@ -1552,9 +1556,9 @@ export type ProjectFinancials = {
   financialProgressPct: number;
   /** Physical progress % (executed qty ÷ agreement qty). */
   physicalProgressPct: number;
-  /** True when the estimate/contract exceeds the allocated budget. */
+  /** True when a budget is set (allocated > 0) and the estimate/contract exceeds it. */
   overBudget: boolean;
-  /** Allocated − contract (negative when over budget). */
+  /** Allocated − contract (negative when over budget; equals −contract when no budget is set). */
   balance: number;
 };
 
@@ -1651,9 +1655,17 @@ export const computeProjectFinancials = (
   });
   const estimateGrand = aocTotals.grand;
 
+  /* Same auto-fill as Index.tsx deptItems: append the canonical
+     `[Norms <ref> · Spec: <dorCode>]` bracket (dorCode/nrmId from
+     OFFICIAL_CODE_BY_REF when missing). Idempotent; qty × rate untouched. */
   const deptItems: IpcBoqItem[] = flat.map((r) => ({
     rowId: r.id,
-    desc: r.norm!.desc,
+    desc: withNormSpecBracket(r.norm!.desc, {
+      desc: r.norm!.desc,
+      normRefCode: r.norm!.normRefCode,
+      dorCode: r.norm!.dorCode,
+      nrmId: r.norm!.nrmId,
+    }),
     unit: r.norm!.unit,
     qty: safeNumber(r.quantity),
     rate: unitCost(r.norm!),
@@ -1679,7 +1691,9 @@ export const computeProjectFinancials = (
     netPaid: exec.netPaid,
     financialProgressPct: exec.financialProgressPct,
     physicalProgressPct: exec.physicalProgressPct,
-    overBudget: budget - reference < 0,
+    // No budget set (allocated = 0) is "unset", not "over budget" — mirrors
+    // the ribbon pill and the dashboard within/over counters.
+    overBudget: budget > 0 && budget - reference < 0,
     balance: budget - reference,
   };
 };

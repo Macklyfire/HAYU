@@ -64,8 +64,10 @@ type Props = {
   isAdmin?: boolean;
   /** Engineer-edited AoC/BoQ descriptions (workspace_state.customDescriptions). */
   customDescriptions?: Record<string, string>;
-  /** Persist one edited description (itemKey → text). */
-  onDescriptionChange?: (key: string, text: string) => void;
+  /** Item keys manually edited by the engineer (preserved by Regenerate). */
+  manualDescriptions?: Record<string, boolean>;
+  /** Persist one edited description (itemKey → text; manual = engineer edit). */
+  onDescriptionChange?: (key: string, text: string, manual?: boolean) => void;
 };
 
 const num = (v: string): number => {
@@ -99,6 +101,7 @@ export default function CostEstimatePanel({
   onPrintReport,
   isAdmin,
   customDescriptions,
+  manualDescriptions,
   onDescriptionChange,
 }: Props) {
   const ne = language === "ne";
@@ -148,7 +151,7 @@ export default function CostEstimatePanel({
      for All Items" so every visible cell re-resolves its description. */
   const [specEpoch, setSpecEpoch] = useState(0);
   const handleRegenerateAllSpecs = () => {
-    const count = regenerateAllSmartSpecs(safeItems, executionMode);
+    const count = regenerateAllSmartSpecs(safeItems, executionMode, manualDescriptions);
     if (count > 0) setSpecEpoch((n) => n + 1);
   };
   const colSpan = isContract ? 7 : 6;
@@ -230,6 +233,7 @@ export default function CostEstimatePanel({
                           epoch={specEpoch}
                           isAdmin={adminEditable}
                           customDescriptions={customDescriptions}
+                          manualDescriptions={manualDescriptions}
                           onDescriptionChange={onDescriptionChange}
                         />
                         {expandable && (

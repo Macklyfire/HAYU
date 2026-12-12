@@ -21,10 +21,12 @@ type Props = {
   isAdmin?: boolean;
   /** Engineer-edited AoC/BoQ descriptions (workspace_state.customDescriptions). */
   customDescriptions?: Record<string, string>;
+  /** Item keys manually edited by the engineer (preserved by Regenerate). */
+  manualDescriptions?: Record<string, boolean>;
   /** Rate Analysis inputs per source rowId (synthesizer source). */
   specInputs?: Record<string, SmartSpecInput>;
-  /** Persist one edited description (itemKey → text). */
-  onDescriptionChange?: (key: string, text: string) => void;
+  /** Persist one edited description (itemKey → text; manual = engineer edit). */
+  onDescriptionChange?: (key: string, text: string, manual?: boolean) => void;
   /** Persisted Technical Specification overrides (workspace_state.technicalSpecifications). */
   technicalSpecifications?: TechnicalSpecifications;
   /** Persist the full Technical Specification overrides object. */
@@ -54,6 +56,7 @@ export default function BoqRates({
   executionMode,
   isAdmin,
   customDescriptions,
+  manualDescriptions,
   specInputs,
   onDescriptionChange,
   technicalSpecifications,
@@ -105,7 +108,7 @@ export default function BoqRates({
      for All Items" so every visible cell re-resolves its description. */
   const [specEpoch, setSpecEpoch] = useState(0);
   const handleRegenerateAllSpecs = () => {
-    const count = regenerateAllSmartSpecs(safeItems, mode);
+    const count = regenerateAllSmartSpecs(safeItems, mode, manualDescriptions);
     if (count > 0) setSpecEpoch((n) => n + 1);
   };
 
@@ -272,6 +275,7 @@ export default function BoqRates({
                       epoch={specEpoch}
                       isAdmin={adminEditable}
                       customDescriptions={customDescriptions}
+                      manualDescriptions={manualDescriptions}
                       specInputs={specInputs}
                       onDescriptionChange={onDescriptionChange}
                     />

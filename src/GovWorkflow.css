@@ -72,6 +72,7 @@
 }
 .gov-ribbon-status-over { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
 .gov-ribbon-status-ok { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+.gov-ribbon-status-none { background: #f8fafc; color: #475569; border-color: #cbd5e1; }
 /* Inline allocated-budget quick-edit (✏️ pencil) */
 .gov-ribbon-pencil { margin-left: 6px; vertical-align: middle; }
 .gov-ribbon-budget-edit { display: inline-flex; align-items: center; gap: 4px; }

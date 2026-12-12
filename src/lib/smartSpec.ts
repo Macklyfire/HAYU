@@ -726,17 +726,28 @@ export const dryStoneKindOf = (input: SmartSpecInput): DryStoneKind | "" => {
 };
 
 /**
+ * Trailing Norm/Spec bracket reference appended to AoC/BoQ descriptions —
+ * canonical `[Norms 20.9 · Spec: DOR 20.9]` and the legacy smart-spec forms
+ * `[Norms: 20.9, Spec: …]` / `[नर्म्स: …, स्पेसिफिकेसन: …]`. Stripped before
+ * keying so the bracket suffix never changes an item's persistence identity
+ * (saved admin edits in `customDescriptions` survive the auto-fill).
+ */
+const NORM_SPEC_BRACKET_RE = /\s*\[(?:Norms|नर्म्स)\s*[:·][^\]]*\]\s*$/i;
+
+/**
  * Stable identity key for a consolidated AoC/BoQ line, used to persist
  * engineer-edited descriptions in `workspace_state.customDescriptions`.
  * Mirrors the consolidation grouping (normalized description + unit +
  * rate at paise precision) so Tab 4 and Tab 5 always agree on the key.
+ * The trailing `[Norms … · Spec: …]` bracket is stripped first, so items
+ * key identically with or without the auto-filled suffix.
  */
 export const smartSpecItemKey = (item: {
   desc?: string;
   unit?: string;
   rate?: number;
 }): string => {
-  const desc = norm(item?.desc ?? "");
+  const desc = norm(String(item?.desc ?? "").replace(NORM_SPEC_BRACKET_RE, ""));
   const unit = norm(item?.unit ?? "");
   const rate = Math.round((Number(item?.rate) || 0) * 100);
   return `${desc}|${unit}|${rate}`;

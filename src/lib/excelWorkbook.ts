@@ -65,11 +65,9 @@ import {
   type ExecutionMode,
   type MeasureRow,
   clampContingencyPct,
-  clampPublicContributionPct,
   crossSectionLinkedQty,
   hasCrossSection,
   hasMeasurements,
-  measuredTotal,
 } from "@/lib/estimate";
 import { normalizeLetterhead, type LetterheadSettings } from "@/lib/letterhead";
 import { letterheadLinesFromMunicipality, type MunicipalityProfile } from "@/lib/municipality";

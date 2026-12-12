@@ -69,7 +69,7 @@ type Signature = { name: string; designation: string; date: string };
 type RateCategory = "material" | "labour" | "equipment";
 type RateItem = { key: string; category: RateCategory; name_ne: string; name_en: string; unit: string; rate: number; isDefault: boolean; isVatable: boolean };
 type VatMode = "selective" | "full";
-type State = { project: { name: string; location: string; year: string; prepared: string; title: string; municipality: string; officeName: string; officeAddress: string; reportDate: string }; signatures: { prepared: Signature; checked: Signature; approved: Signature }; rates: Record<string, number>; customRates: RateItem[]; removedRateKeys: string[]; vatOverrides: Record<string, boolean>; vatMode: VatMode; rows: { building: Row[]; road: Row[] }; norms: Norm[]; custom: Norm[]; pendingNorms?: PendingNorm[]; fees: { tp: boolean; overhead: boolean; vat: boolean }; precision: Precision; totalWards?: number; letterhead?: LetterheadSettings; municipality?: MunicipalityProfile; dorEquipmentInputs?: DistrictEquipmentInputs; districtRates?: DistrictRatesPayload | null; rateOverrides?: Record<string, Record<string, number>>; customDescriptions?: Record<string, string>; technicalSpecifications?: import("@/lib/techSpec").TechnicalSpecifications; measurements: Record<string, MeasureRow[]>; crossSections: Record<string, CrossSectionData>; aoc: AocSettings; ipcBills: IpcBill[]; activeIpcIndex: number; completion: CompletionSettings; finalBill: FinalBillSettings; quotedRates: Record<string, number>; executionMode: ExecutionMode; workflow?: WorkflowState; detail?: ProjectDetail; projects: Array<{ id: string; name: string; location: string; year: string; executionMode: ExecutionMode }> };
+type State = { project: { name: string; location: string; year: string; prepared: string; title: string; municipality: string; officeName: string; officeAddress: string; reportDate: string }; signatures: { prepared: Signature; checked: Signature; approved: Signature }; rates: Record<string, number>; customRates: RateItem[]; removedRateKeys: string[]; vatOverrides: Record<string, boolean>; vatMode: VatMode; rows: { building: Row[]; road: Row[] }; norms: Norm[]; custom: Norm[]; pendingNorms?: PendingNorm[]; fees: { tp: boolean; overhead: boolean; vat: boolean }; precision: Precision; totalWards?: number; letterhead?: LetterheadSettings; municipality?: MunicipalityProfile; dorEquipmentInputs?: DistrictEquipmentInputs; districtRates?: DistrictRatesPayload | null; rateOverrides?: Record<string, Record<string, number>>; customDescriptions?: Record<string, string>; manualDescriptions?: Record<string, boolean>; technicalSpecifications?: import("@/lib/techSpec").TechnicalSpecifications; measurements: Record<string, MeasureRow[]>; crossSections: Record<string, CrossSectionData>; aoc: AocSettings; ipcBills: IpcBill[]; activeIpcIndex: number; completion: CompletionSettings; finalBill: FinalBillSettings; quotedRates: Record<string, number>; executionMode: ExecutionMode; workflow?: WorkflowState; detail?: ProjectDetail; projects: Array<{ id: string; name: string; location: string; year: string; executionMode: ExecutionMode }> };
 type UploadItem = { description: string; quantity: number; unit: string; normId: string; converted: boolean; selected: boolean };
 const defaultRates: Record<string, number> = {
  skilled_md:1272, semiskilled_md:1155, unskilled_md:924, excavator_hr:5018.75, excavator_breaker_hr:5318.75, loader_hr:4718.75, tractor_hr:1454, tipper_hr:2477.5, grader_hr:4418.75, roller_hr:2365, mixer_hr:2656.5, vibrator_hr:843, generator_hr:687.5, screw_jack_hr:587.5, heating_plate_hr:587.5,
@@ -1181,13 +1181,14 @@ const App = () => {
   const specInputFor=(norm:Norm):SmartSpecInput=>{const {ref,name}=splitSmartNormDesc(norm.desc);const official=OFFICIAL_CODE_BY_REF[ref];const normCode=String((norm as NormItem).normRefCode||norm.dorCode||official?.dorCode||ref||"").trim();const normCategory=String((norm as NormItem).category||(norm as NormItem).authority||"");const resOf=(want:"labour"|"material"|"equipment")=>Object.entries(norm.resources||{}).filter(([k])=>rateCategoryOf(k)===want).map(([k,v])=>({key:k,label:rateLabel(k,language),unit:rateUnit(k),qty:v}));return {normCode,category:normCategory,baseDescription:name||norm.desc,unit:norm.unit,desc:norm.desc,sheet:norm.sheet,manpower:resOf("labour"),materials:resOf("material"),equipment:resOf("equipment")};};
   const specSources:Record<string,SmartSpecInput>={};flat.forEach(r=>{if(r.norm)specSources[r.id]=specInputFor(r.norm);});
   const customDescriptions:Record<string,string>=data.customDescriptions||{};
-  const setCustomDescription=(key:string,text:string)=>update(s=>{const next={...(s.customDescriptions||{})};if(text.trim()==="")delete next[key];else next[key]=text;return {...s,customDescriptions:next};});
+  const manualDescriptions:Record<string,boolean>=data.manualDescriptions||{};
+  const setCustomDescription=(key:string,text:string,manual?:boolean)=>update(s=>{const next={...(s.customDescriptions||{})};const nextManual={...(s.manualDescriptions||{})};if(text.trim()===""){delete next[key];delete nextManual[key];}else{next[key]=text;if(manual)nextManual[key]=true;else delete nextManual[key];}return {...s,customDescriptions:next,manualDescriptions:nextManual};});
   /* Bridge for the giant single-line SuiteModules render (same pattern as
      the norm-selector / executionMode stamps): stamp the spec inputs +
      persisted descriptions on <body> and persist edits dispatched by
      SmartSpecCell ("smart-spec-descriptions" events). */
-  useEffect(()=>{document.body.dataset.smartSpecInputs=JSON.stringify(specSources);document.body.dataset.customDescriptions=JSON.stringify(customDescriptions);},[JSON.stringify(specSources),JSON.stringify(customDescriptions)]);
-  useEffect(()=>{const h=(e:Event)=>{const entries=(e as CustomEvent<{entries?:Record<string,string>}>).detail?.entries;if(!entries||typeof entries!=="object")return;update(s=>{const next={...(s.customDescriptions||{})};Object.entries(entries).forEach(([k,v])=>{if(String(v).trim()==="")delete next[k];else next[k]=String(v);});return {...s,customDescriptions:next};});};window.addEventListener("smart-spec-descriptions",h);return ()=>window.removeEventListener("smart-spec-descriptions",h);},[]);
+  useEffect(()=>{document.body.dataset.smartSpecInputs=JSON.stringify(specSources);document.body.dataset.customDescriptions=JSON.stringify(customDescriptions);document.body.dataset.manualDescriptions=JSON.stringify(manualDescriptions);},[JSON.stringify(specSources),JSON.stringify(customDescriptions),JSON.stringify(manualDescriptions)]);
+  useEffect(()=>{const h=(e:Event)=>{const detail=(e as CustomEvent<{entries?:Record<string,string>;manual?:boolean}>).detail;const entries=detail?.entries;if(!entries||typeof entries!=="object")return;const manual=detail?.manual===true;update(s=>{const next={...(s.customDescriptions||{})};const nextManual={...(s.manualDescriptions||{})};Object.entries(entries).forEach(([k,v])=>{if(String(v).trim()===""){delete next[k];delete nextManual[k];}else{next[k]=String(v);if(manual)nextManual[k]=true;else delete nextManual[k];}});return {...s,customDescriptions:next,manualDescriptions:nextManual};});};window.addEventListener("smart-spec-descriptions",h);return ()=>window.removeEventListener("smart-spec-descriptions",h);},[]);
   const contractCalc=computeContractBoq(consolidatedDeptItems,data.quotedRates,{executionMode,publicContributionPct,vatableShare:subTotal>0?vatableCost/subTotal:1});
   const contractItems:IpcBoqItem[]=contractCalc.items;
   const ipcItems:IpcBoqItem[]=contractItems;
@@ -1467,55 +1468,6 @@ const App = () => {
    });
    showNotice(executionMode==="user_committee"?`लिङ्क गरिएको एक्सेल वर्कबुक डाउनलोड भयो: ${fileName}`:`Linked Excel workbook downloaded: ${fileName}`);
    return;
-   const L=(key:string)=>t(key,language);
-   /* Official letterhead (आधिकारिक लेटरप्याड) prefix for sheet titles — prepended to the
-      existing title cell only (no rows inserted), so every live formula row offset stays valid. */
-   const lhLines=(()=>{const lh=normalizeLetterhead(data.letterhead);return lh.enabled?[lh.line1,lh.line2,lh.line3,lh.line4].map(s=>s.trim()).filter(Boolean):[];})();
-   const lhPrefix=lhLines.length?lhLines.join(" · ")+" — ":"";
-   const wb=XLSX.utils.book_new();
-   /* --- Build the Measurement Sheet first so BOQ quantities can reference its totals with live formulas --- */
-   const MEAS_SHEET="1. Measurement Sheet";
-   const measHeader=[L("S.N."),L("Norms No. & Work Description"),L("Unit"),L("Sub-Description / Location"),L("No."),L("Length (L)"),L("Breadth (B)"),L("Height / Depth (H)"),L("Deduction"),L("Row Qty"),L("Total Measured Qty"),L("Remarks")];
-   /* --- Road Cross-Section sheet (Average End Area) with live formulas — built FIRST so the Measurement Sheet can reference its totals --- */
-   const CS_SHEET="Road Cross-Section";
-   const csHeader=[L("S.N."),L("Chainage (m)"),L("Cutting Area A1/A2 (Sqm)"),L("Filling Area A1/A2 (Sqm)"),L("Interval Length L (m)"),L("Mean Cutting Area (Sqm)"),L("Cutting Volume (Cum)"),L("Mean Filling Area (Sqm)"),L("Filling Volume (Cum)"),L("BOQ Item"),L("Linked Volume (Cum)"),L("Remarks")];
-   const csRows:(string|number)[][]=[];
-   const csTotalRowByRowId:Record<string,number>={};
-   let csRowIdx=6; /* header row 5, first data row 6 */
-   estimateItems.filter(i=>hasCrossSection(i.crossSection)).forEach((item,bi)=>{
-     const cs=item.crossSection!;
-     const firstDataRow=csRowIdx;
-     cs.rows.forEach((r,ri)=>{
-       const er=csRowIdx;
-       const prevEr=er-1;
-       const intervalCell=r.interval!==undefined&&r.interval!==null?Number(r.interval):ri===0?0:{f:`B${er}-B${prevEr}`} as unknown as number;
-       const meanCutFormula=ri===0?0:{f:`(C${prevEr}+C${er})/2`} as unknown as number;
-       const cutVolFormula=ri===0?0:{f:`F${er}*E${er}`} as unknown as number;
-       const meanFillFormula=ri===0?0:{f:`(D${prevEr}+D${er})/2`} as unknown as number;
-       const fillVolFormula=ri===0?0:{f:`H${er}*E${er}`} as unknown as number;
-       csRows.push([ri===0?bi+1:"",{v:Number(r.chainage)||0,t:"n",z:'0"+"000'} as unknown as number,Number(r.cutArea)||0,Number(r.fillArea)||0,intervalCell,meanCutFormula,cutVolFormula,meanFillFormula,fillVolFormula,ri===0?item.normDesc:"",ri===0?{f:`${cs.linkTo==="fill"?"I":"G"}${er}`} as unknown as number:"",ri===0?(cs.linkTo==="fill"?"Filling":"Cutting")+" volume → BOQ":""]);
-       csRowIdx+=1;
-     });
-     const lastDataRow=csRowIdx-1;
-     const totalCutRow=csRowIdx;
-     csRows.push(["",L("Total Cutting Volume (Cum)"),"","","","",{f:`SUM(G${firstDataRow}:G${lastDataRow})`} as unknown as number,"","",item.normDesc,"",""]);
-     csRowIdx+=1;
-     const totalFillRow=csRowIdx;
-     csRows.push(["",L("Total Filling Volume (Cum)"),"","","","","",{f:`SUM(I${firstDataRow}:I${lastDataRow})`} as unknown as number,item.normDesc,"",""]);
-     csRowIdx+=1;
-     csTotalRowByRowId[item.rowId]=cs.linkTo==="fill"?totalFillRow:totalCutRow;
-     csRows.push([]);
-     csRowIdx+=1;
-   });
-   const csSheet=XLSX.utils.aoa_to_sheet([[lhPrefix+(data.project.officeName?data.project.officeName.toUpperCase()+" — ROAD CROSS-SECTION (AVERAGE END AREA METHOD)":"ROAD CROSS-SECTION (AVERAGE END AREA METHOD)")],[L("Project"),data.project.name],[L("Ward No. (वडा नं.)"),normalizeWardLocation(data.project.location,globalData.totalWards)],[L("Fiscal Year"),data.project.year],[],csHeader,...csRows]);
-   csSheet["!cols"]=[{wch:6},{wch:14},{wch:20},{wch:20},{wch:18},{wch:20},{wch:20},{wch:20},{wch:20},{wch:44},{wch:18},{wch:30}];
-   XLSX.utils.book_append_sheet(wb,csSheet,CS_SHEET);
-   const measRows:(string|number)[][]=[];
-   const measTotalCellByRowId:Record<string,string>={};
-   let measRowIdx=6; /* 1-based Excel row of the first data row (header is row 5) */
-   estimateItems.forEach((item,idx)=>{
-     const rows=item.measurements;
-     const csLinked=hasCrossSection(item.crossSection);
      if(csLinked){measRows.push([idx+1,item.normDesc,item.unit,"Road Cross-Section (Average End Area)","","","","","","",{f:`'Road Cross-Section'!${item.crossSection!.linkTo==="fill"?"I":"G"}${csTotalRowByRowId[item.rowId]}`} as unknown as number,""]);measTotalCellByRowId[item.rowId]=`K${measRowIdx}`;measRowIdx+=1;return;}
      if(!rows.length){measRows.push([idx+1,item.normDesc,item.unit,"","","","","","","",item.quantity,""]);measTotalCellByRowId[item.rowId]=`K${measRowIdx}`;measRowIdx+=1;return;}
      const firstRow=measRowIdx;

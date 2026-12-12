@@ -76,6 +76,9 @@ html[data-ec-theme="light"] body{
   color:var(--ec-text);
 }
 html[data-ec-theme="light"] .topbar,html[data-ec-theme="light"] .gov-topbar{background:#ffffff!important}
+/* The topbar sits inside the single sticky stack — keep it static so the
+   stack is the only sticky element (no nested sticky offsets). */
+.sticky-top-shell .topbar,.sticky-top-shell .gov-topbar{position:static!important;top:auto!important}
 .topbar-title{color:var(--ec-text)!important}
 .ec-topbar-title{font-size:15px;font-weight:600;letter-spacing:-.01em;color:var(--ec-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ec-topbar-sub{font-size:11px;color:var(--ec-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -232,7 +235,7 @@ body.modal-open .gov-workspace-main .exec-mode-header{position:relative;z-index:
 /* Tabs live INSIDE the unified .sticky-subheader wrapper (z-30, solid
    white) — static in flow, solid slate-50 tray, no blur/bleed-through. */
 .tabs,.gov-steps{
-  position:static;top:auto;z-index:auto;
+  position:static!important;top:auto!important;z-index:auto!important;
   background:#f8fafc!important;
   backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
   border:1px solid var(--ec-border)!important;border-radius:16px!important;
@@ -479,6 +482,7 @@ html[data-ec-theme="light"] .modal-backdrop{background:rgba(60,48,24,.35)!import
    Print rules in those files are untouched (paper-white stays). */
 .gov-ribbon-status-over{background:rgba(251,113,133,.14)!important;color:var(--ec-rose)!important;border-color:rgba(251,113,133,.45)!important}
 .gov-ribbon-status-ok{background:rgba(16,185,129,.14)!important;color:var(--ec-emerald)!important;border-color:rgba(16,185,129,.4)!important}
+.gov-ribbon-status-none{background:rgba(148,163,184,.14)!important;color:var(--ec-muted)!important;border-color:rgba(148,163,184,.4)!important}
 .gov-ribbon-budget-edit input{background:var(--ec-input)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
 .gov-ribbon-budget-edit input:focus{outline-color:var(--ec-cyan)!important}
 .restore-option-merge{border-color:rgba(16,185,129,.45)!important;background:rgba(16,185,129,.10)!important}
@@ -1071,6 +1075,7 @@ html[data-ec-theme="light"] .tab8-subview-btn.active{color:#FFFFFF!important}
 .gov-ribbon-budget-edit input:focus{outline-color:var(--ec-emerald)!important}
 .gov-ribbon-status-over{color:var(--ec-rose)!important}
 .gov-ribbon-status-ok{color:var(--ec-emerald)!important}
+.gov-ribbon-status-none{color:var(--ec-muted)!important}
 .step-tab{background:var(--ec-panel)!important;border-color:var(--ec-border)!important;color:var(--ec-body)!important}
 .step-tab:hover{border-color:var(--ec-emerald)!important}
 .step-tab.active{background:var(--ec-emerald)!important;border-color:var(--ec-emerald)!important;color:#04120C!important}
