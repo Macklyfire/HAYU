@@ -1439,7 +1439,7 @@ const App = () => {
    const fileName=downloadEstimateWorkbook({
      executionMode,
      language,
-     project:{name:data.project.name,code:activeProject.projectCode||"",location:normalizeWardLocation(data.project.location,globalData.totalWards),year:data.project.year,prepared:data.project.prepared,officeName:data.project.officeName,municipality:data.project.municipality,officeAddress:data.project.officeAddress,reportDate:data.project.reportDate},
+     project:{name:data.project.name,code:formatDisplayProjectCode(activeProject),location:normalizeWardLocation(data.project.location,globalData.totalWards),year:data.project.year,prepared:data.project.prepared,officeName:data.project.officeName,municipality:data.project.municipality,officeAddress:data.project.officeAddress,reportDate:data.project.reportDate},
      allocatedBudget:activeProject.allocatedBudget||0,
      letterhead:data.letterhead,
      municipality:municipalityProfile,
