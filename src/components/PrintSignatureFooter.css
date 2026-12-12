@@ -26,6 +26,11 @@
   display: none;
 }
 
+/* ---------- Screen: blank-pad spacer is print-only ---------- */
+.print-blank-pad-spacer {
+  display: none;
+}
+
 /* ---------- Letterhead: banner (full-width custom image) ---------- */
 .official-letterhead-banner-wrap {
   display: none;
@@ -325,6 +330,20 @@
     page-break-inside: avoid !important;
     break-after: avoid !important;
     page-break-after: avoid !important;
+  }
+  /* Billing headers (IPC / Completion via PrintHeader): the office-name
+     line duplicates the physical pad letterhead — hide ONLY that line.
+     Project / ward / F/Y, execution mode and contractor/agreement
+     details below it still print (they are document particulars, not
+     letterhead). */
+  body[data-print-header-mode="blank_pad"] .print-header-office {
+    display: none !important;
+  }
+  /* Summary report office line (.print-office in the always-mounted
+     estimate report) — same rule: it is letterhead, not particulars.
+     The report-project grid below it still prints. */
+  body[data-print-header-mode="blank_pad"] .print-office {
+    display: none !important;
   }
   /* Bundle cover: in blank_pad mode the cover's own printed gov/muni
      block would duplicate the physical pad letterhead — hide it and

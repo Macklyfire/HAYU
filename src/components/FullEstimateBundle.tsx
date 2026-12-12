@@ -16,6 +16,7 @@ import {
 import { specForItemDesc } from "@/lib/specs";
 import { normSpecCitation, stripNormSpecBracket } from "@/data/norms";
 import { EstimateSignatureBlock, PrintSignatureFooter } from "@/components/SignatureBlocks";
+import PrintHeaderModeToggle, { type PrintHeaderMode } from "@/components/PrintHeaderModeToggle";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import "./FullEstimateBundle.css";
 
@@ -163,11 +164,16 @@ export type BundleProps = {
 export function BundleSectionSelector({
   open,
   executionMode,
+  printHeaderMode,
+  onPrintHeaderModeChange,
   onClose,
   onGenerate,
 }: {
   open: boolean;
   executionMode: ExecutionMode;
+  /** Print Header Mode — shared with the top-bar toggle (Index.tsx). */
+  printHeaderMode?: PrintHeaderMode;
+  onPrintHeaderModeChange?: (mode: PrintHeaderMode) => void;
   onClose: () => void;
   onGenerate: (sections: BundleSectionId[]) => void;
 }) {
@@ -214,6 +220,15 @@ export function BundleSectionSelector({
             <X size={18} />
           </button>
         </div>
+
+        {printHeaderMode && onPrintHeaderModeChange && (
+          <PrintHeaderModeToggle
+            value={printHeaderMode}
+            onChange={onPrintHeaderModeChange}
+            executionMode={executionMode}
+            variant="modal"
+          />
+        )}
 
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
           <span style={{ fontSize: 12, color: "#73817c" }}>
@@ -618,6 +633,11 @@ export default function FullEstimateBundle(props: BundleProps) {
 
   return (
     <div id="full-estimate-bundle-print">
+      {/* Blank-pad top spacer (print-only, blank_pad mode): reserves the
+          38mm band occupied by the physical pre-printed letterhead so
+          the first bundle page starts cleanly below it. Screen-hidden;
+          in with_letterhead mode it collapses to nothing. */}
+      <div className="print-blank-pad-spacer" aria-hidden="true" />
       {/* One bundle-level repeating signature footer (every A4 page).
           Embedded sections' own footers are suppressed by bundle CSS. */}
       {props.staffDirectory && (
