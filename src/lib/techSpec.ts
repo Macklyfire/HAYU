@@ -534,9 +534,18 @@ const buildItemBlock = (
   const clauseEn = smartSpecClauseOf(category, authority, isDry ? dryKind : undefined, base);
 
   /* --- 1. Specification Reference & Norm Code --- */
+  /* Dry/mud stone work cites its own clause — never the generic masonry
+     ref code (which implies mortar/pointing work). */
+  const refCode = isDry
+    ? dryKind === "soling"
+      ? "DoR Cl. 3111 / DWRI Sec. 700 (Dry Stone Soling)"
+      : "DoR Cl. 2608 / DWRI Sec. 700 (Dry Rubble Masonry)"
+    : isMud
+      ? "DoR Cl. 2608 / DWRI Sec. 700 (Mud-Mortar Masonry)"
+      : spec.refCode;
   const reference = isUC
-    ? `${normCode ? `नर्म्स: ${normCode} | ` : ""}स्पेसिफिकेसन: ${clauseNe(clauseEn)} | सन्दर्भ: ${spec.refCode}`
-    : `${normCode ? `Norms: ${normCode} | ` : ""}Spec: ${clauseEn} | Ref: ${spec.refCode}`;
+    ? `${normCode ? `नर्म्स: ${normCode} | ` : ""}स्पेसिफिकेसन: ${clauseNe(clauseEn)} | सन्दर्भ: ${refCode}`
+    : `${normCode ? `Norms: ${normCode} | ` : ""}Spec: ${clauseEn} | Ref: ${refCode}`;
 
   /* --- 2. Scope of Work --- */
   const dryScopeEn = dryKind === "soling"
