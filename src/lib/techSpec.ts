@@ -524,7 +524,7 @@ const buildItemBlock = (
   const base = String(input?.baseDescription || parsed.name || desc).trim() || "Specified work";
   const unit = String(item?.unit || input?.unit || "").trim();
   const authority = smartSpecCategoryOf(input ?? { normCode, baseDescription: base, unit, desc, sheet: input?.sheet });
-  const category = specCategoryFor(`${normCode} ${base}`);
+  const category = specCategoryFor(`${normCode} ${base}`, unit);
   const spec = WORK_SPECS[category];
   const inp: SmartSpecInput = input ?? { normCode, baseDescription: base, unit, desc };
   /* Strict dry-stone detection (same rule as smartSpec.ts): dry/soling/
