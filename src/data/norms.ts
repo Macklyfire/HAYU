@@ -82,6 +82,79 @@ export const splitNormDescription = (desc: string): { ref: string; name: string 
   return { ref: "", name: s.trim() };
 };
 
+/**
+ * Canonical trailing bracket reference appended to AoC (Tab 4) / BoQ (Tab 5)
+ * descriptions: `[Norms <ref> · Spec: <dorCode>]`.
+ *
+ * Resolution order (per the strict fix):
+ *   ref     = explicit `normRefCode` || `splitNormRef(desc).ref`
+ *             (bare code, e.g. "20.9" — the "Norms " prefix is added here)
+ *   dorCode = explicit `dorCode` || `OFFICIAL_CODE_BY_REF["Norms " + ref].dorCode`
+ *             (also tried against the full "Norms …" ref from
+ *             `splitNormDescription`, and against `nrmId` via
+ *             `OFFICIAL_CODE_BY_NRM`)
+ *
+ * Idempotent: a description that already ends with a `[Norms … · Spec: …]`
+ * bracket has it stripped first, so re-rendering / re-consolidation /
+ * reload never stacks duplicate brackets. Returns the description
+ * unchanged when no norm reference can be resolved (custom items).
+ */
+export type NormSpecRefSource = {
+  desc?: string;
+  normRefCode?: string;
+  dorCode?: string;
+  nrmId?: string;
+};
+
+/** Trailing `[Norms … · Spec: …]` bracket (canonical or legacy smart-spec form). */
+export const NORM_SPEC_BRACKET_RE = /\s*\[(?:Norms|नर्म्स)\s*:[^\]]*\]\s*$/i;
+
+/** Strip a trailing Norm/Spec bracket reference, if present. */
+export const stripNormSpecBracket = (desc: string): string =>
+  String(desc ?? "").replace(NORM_SPEC_BRACKET_RE, "").trim();
+
+/** Resolve the bare norm ref + spec (DOR/DUDBC) code for an item. */
+export const resolveNormSpecRef = (
+  it: NormSpecRefSource | null | undefined,
+): { ref: string; dorCode: string; nrmId: string } => {
+  const src = it && typeof it === "object" ? it : {};
+  const desc = String(src.desc ?? "");
+  const { ref: fullRef } = splitNormDescription(desc);
+  const bareFromDesc = fullRef.replace(/^norms\s+/i, "").trim();
+  const ref = String(src.normRefCode ?? "").trim() || bareFromDesc;
+  const official =
+    (fullRef ? OFFICIAL_CODE_BY_REF[fullRef] : undefined) ||
+    (ref ? OFFICIAL_CODE_BY_REF[`Norms ${ref}`] : undefined) ||
+    (src.nrmId ? OFFICIAL_CODE_BY_NRM[String(src.nrmId).toUpperCase()] : undefined);
+  return {
+    ref,
+    dorCode: String(src.dorCode ?? "").trim() || official?.dorCode || "",
+    nrmId: String(src.nrmId ?? "").trim() || official?.nrmId || "",
+  };
+};
+
+/** Canonical bracket suffix, e.g. `[Norms 20.9 · Spec: DOR 20.9]` ("" when unresolvable). */
+export const normSpecBracket = (it: NormSpecRefSource | null | undefined): string => {
+  const { ref, dorCode } = resolveNormSpecRef(it);
+  if (!ref) return "";
+  return dorCode ? `[Norms ${ref} · Spec: ${dorCode}]` : `[Norms ${ref}]`;
+};
+
+/**
+ * Append the canonical `[Norms … · Spec: …]` bracket to a description.
+ * Idempotent — an existing trailing bracket is replaced, never duplicated.
+ * Quantities/rates are untouched; only the description text gains the suffix.
+ */
+export const withNormSpecBracket = (
+  desc: string,
+  it?: NormSpecRefSource | null,
+): string => {
+  const base = stripNormSpecBracket(String(desc ?? ""));
+  if (!base) return base;
+  const bracket = normSpecBracket({ ...(it ?? {}), desc: base });
+  return bracket ? `${base} ${bracket}` : base;
+};
+
 /** Minimal norm shape needed for code enrichment (structural — no import cycle). */
 export type CodedNorm = {
   desc: string;

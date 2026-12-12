@@ -56,7 +56,7 @@ import DorEquipmentCalculatorModal from "@/components/DorEquipmentCalculatorModa
 import RateAnalysisNormSelector from "@/components/RateAnalysisNormSelector";
 import { normalizeDistrictEquipmentInputs, type DorEquipmentNorm, type DistrictEquipmentInputs } from "@/data/dorEquipment";
 import "@/DorEquipment.css";
-import { enrichNormsWithOfficialCodes, ADDITIONAL_DUDBC_DOR_NORMS, OFFICIAL_CODE_BY_REF, splitNormDescription } from "@/data/norms";
+import { enrichNormsWithOfficialCodes, ADDITIONAL_DUDBC_DOR_NORMS, OFFICIAL_CODE_BY_REF, splitNormDescription, withNormSpecBracket } from "@/data/norms";
 import { mergeNormItems, extractMasterNormItems, mergeAllNormSources, normalizeNormDescKey, normalizePendingNorms, pendingNormToNormItem, countPendingVerification, type NormItem, type PendingNorm } from "@/lib/norms-types";
 import PendingNormsPanel, { type PendingNormResourceOption } from "@/components/PendingNormsPanel";
 import { type MeasureRow, type AocSettings, DEFAULT_AOC, measuredTotal, hasMeasurements, groupAoc, computeAocTotals, type PastedMeasureRow, type CrossSectionData, type PastedCrossSectionRow, crossSectionLinkedQty, hasCrossSection, type IpcBill, type IpcBoqItem, type BreakdownSource, type CompletionSettings, DEFAULT_COMPLETION, DEFAULT_IPC_SETTINGS, computeIpcItems, computeIpcSummary, computeCompletionItems, computeCompletionTotals, computeExecutiveSummary, buildIpcBillFromEstimate, syncBillFromEstimate, pullEstimateRowsIntoBill, autoCloneMissingIpcRows, consolidateBoqItems, boqSourceIds, buildBreakdownSources, ipcEffectiveQtyForItem, ipcItemModeForItem, type FinalBillSettings, DEFAULT_FINAL_BILL, computeFinalBill, computeContractBoq, type ExecutionMode, EXECUTION_MODE_LABELS, clampPublicContributionPct, detectExecutionMode, ipcDeductionsForMode, type ProjectDetail, DEFAULT_PROJECT_DETAIL, normalizeProjectDetail, computeSummaryOfCost, clampContingencyPct } from "@/lib/estimate";
@@ -1163,7 +1163,12 @@ const App = () => {
   const patchDetail=(patch:Partial<ProjectDetail>)=>update(s=>({...s,detail:{...normalizeProjectDetail(s.detail),...patch}}));
   /* (summaryOfCost / patchAoc / patchDetail are used by the ribbon + SuiteModules below) */
   /* --- Suite: IPC / Completion derived data --- */
-  const deptItems:IpcBoqItem[]=flat.map(r=>{const rate=unitCost(r.norm!,r.id);return {rowId:r.id,desc:r.norm!.desc,unit:r.norm!.unit,qty:r.quantity,rate,breakdownSources:buildBreakdownSources({rowId:r.id,desc:r.norm!.desc,unit:r.norm!.unit,qty:r.quantity,rate,measurements:data.measurements[r.id],crossSection:data.crossSections[r.id]})};});
+  /* AoC/BoQ descriptions auto-fill with the Norm + Specification bracket
+     reference: `${desc} [Norms ${normRefCode || splitNormRef(desc).ref} · Spec: ${dorCode}]`
+     (dorCode/nrmId pulled from OFFICIAL_CODE_BY_REF when missing on the norm).
+     Idempotent — re-renders/reloads never stack duplicate brackets. Only the
+     description text changes; qty × rate calculations are untouched. */
+  const deptItems:IpcBoqItem[]=flat.map(r=>{const rate=unitCost(r.norm!,r.id);const desc=withNormSpecBracket(r.norm!.desc,{desc:r.norm!.desc,normRefCode:(r.norm as NormItem).normRefCode,dorCode:r.norm!.dorCode,nrmId:r.norm!.nrmId});return {rowId:r.id,desc,unit:r.norm!.unit,qty:r.quantity,rate,breakdownSources:buildBreakdownSources({rowId:r.id,desc:r.norm!.desc,unit:r.norm!.unit,qty:r.quantity,rate,measurements:data.measurements[r.id],crossSection:data.crossSections[r.id]})};});
   /* Consolidated BOQ (Tabs 4/5/6/7): identical norm + unit + rate lines merge
      into one accumulated row (deductions net in). Tab 2 rows/measurements and
      saved quotedRates/IPC quantities stay keyed by the original row ids —
@@ -1449,6 +1454,7 @@ const App = () => {
      measurements:data.measurements,
      crossSections:data.crossSections,
      aoc:data.aoc,
+     summaryOfCost:{allocatedBudget:summaryOfCost.allocatedBudget,netGrant:summaryOfCost.netGrant,publicParticipation:summaryOfCost.publicParticipation,publicParticipationPct:summaryOfCost.publicParticipationPct},
      quotedRates:data.quotedRates,
      customDescriptions:data.customDescriptions||{},
      specInputs:specSources,

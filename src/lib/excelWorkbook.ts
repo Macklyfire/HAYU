@@ -11,15 +11,21 @@
  *                           (Unit, Rate, Is_Vatable, Total Qty Used) — the
  *                           single source Rate_Analysis prices against.
  *   3. Rate_Analysis      — norm-by-norm breakdown: resource amount
- *                           `=Coeff * District_Rates!D<row>`, Sub-Total
- *                           `=SUM(...)`, Contractor Overhead
- *                           `=ROUND(SubTotal * 0.15, 2)` (contract) or `0`
- *                           (user_committee), Final Approved Unit Rate
- *                           `=ROUND((SubTotal + Overhead) / BaseQty, 2)`.
+ *                           `=Coeff * District_Rates!D<row>` (a Tab 3
+ *                           per-row override, when present, is embedded
+ *                           statically instead), Sub-Total `=SUM(...)`,
+ *                           Contractor Overhead `=ROUND(SubTotal * 0.15, 2)`
+ *                           (contract) or `0` (user_committee), Final
+ *                           Approved Unit Rate `=ROUND(SubTotal + Overhead,
+ *                           2)` — coefficients are already per-unit-output,
+ *                           so no base-quantity division (mirrors unitCost).
  *   4. Quantity_Estimate  — No × L × B × H measurement grid; every row qty is
  *                           `=ROUND(IF(No="",1,No)*IF(L="",1,L)*IF(B="",1,B)*
- *                           IF(H="",1,H), 3)` (negative No = deduction) and
- *                           section sub-totals are `=SUM(...)`.
+ *                           IF(H="",1,H), 3)` (an all-blank row contributes
+ *                           0; deductions are negated) and section
+ *                           sub-totals are `=SUM(...)`. Measurement rows
+ *                           take precedence over cross-section volumes,
+ *                           mirroring the app engine.
  *   5. AoC                — Abstract & Summary of Cost: Quantity via
  *                           `=SUMIF(Quantity_Estimate!$B$<first>:$B$<last>, B8,
  *                           Quantity_Estimate!$I$<first>:$I$<last>)` (direct
@@ -28,12 +34,13 @@
  *                           final-rate cell, Amount `=ROUND(Qty * Rate, 2)`,
  *                           Direct Cost Sub-Total `=SUM(...)`, VAT 13% per
  *                           execution mode, and for user_committee the live
- *                           Municipality Grant `=MIN(GrandTotal,
- *                           AllocatedBudget)` / Public Contribution
- *                           (जनसहभागिता) `=MAX(0, GrandTotal -
- *                           AllocatedBudget)` split. Contractor overhead is
- *                           embedded in the Rate_Analysis unit rates, so the
- *                           AoC carries no separate overhead row.
+ *                           Municipality Grant `=MAX(0, AllocatedBudget -
+ *                           Contingency)` / Public Contribution
+ *                           (जनसहभागिता) `=MAX(0, GrandTotal - Grant)`
+ *                           split (mirrors computeSummaryOfCost).
+ *                           Contractor overhead is embedded in the
+ *                           Rate_Analysis unit rates, so the AoC carries no
+ *                           separate overhead row.
  *   6. BoQ                — Bill of Quantities with full WH-question
  *                           technical descriptions + `[Norms: …, Spec: …]`,
  *                           quantities linked to AoC cells, and (contract
@@ -57,6 +64,12 @@ import {
   type CrossSectionData,
   type ExecutionMode,
   type MeasureRow,
+  clampContingencyPct,
+  clampPublicContributionPct,
+  crossSectionLinkedQty,
+  hasCrossSection,
+  hasMeasurements,
+  measuredTotal,
 } from "@/lib/estimate";
 import { normalizeLetterhead, type LetterheadSettings } from "@/lib/letterhead";
 import { letterheadLinesFromMunicipality, type MunicipalityProfile } from "@/lib/municipality";
@@ -148,6 +161,18 @@ export type WorkbookInput = {
   crossSections: Record<string, CrossSectionData>;
   /** AoC settings (contingency %, provisional sum, public contribution %). */
   aoc: AocSettings;
+  /**
+   * App-engine Summary of Cost (computeSummaryOfCost) — the UC grant/public
+   * split mirrors this exactly (Net Grant = Allocated − Contingency;
+   * Public = Grand − Net Grant). Optional: when absent the builder falls
+   * back to the same arithmetic from `allocatedBudget` + contingency.
+   */
+  summaryOfCost?: {
+    allocatedBudget: number;
+    netGrant: number;
+    publicParticipation: number;
+    publicParticipationPct: number;
+  };
   /** Contractor quoted rates per BOQ row id (contract mode). */
   quotedRates: Record<string, number>;
   /** Engineer-edited BoQ/AoC descriptions keyed by smartSpecItemKey. */
@@ -245,6 +270,9 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     if (ov !== undefined) return num(ov);
     return num(input.resolveRate(key));
   };
+  /** True when this BOQ row carries a Tab 3 per-row rate override for `key`. */
+  const hasOverride = (rowId: string, key: string): boolean =>
+    input.rateOverrides?.[rowId]?.[key] !== undefined;
   const unitCostOf = (norm: WorkbookNorm, rowId?: string): number =>
     Object.entries(norm.resources || {}).reduce((s, [k, v]) => s + num(v) * effRate(rowId, k), 0);
 
@@ -327,6 +355,9 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
   input.rows.forEach((row) => {
     const norm = normById.get(row.normId);
     if (!norm) return;
+    // Coefficients are already per-unit-output (pending-norm approval
+    // divides by baseQuantity), so the final rate is Sub-Total + Overhead
+    // with NO division — mirroring the app engine's unitCost().
     const baseQty = num(norm.baseQuantity) > 0 ? num(norm.baseQuantity) : 1;
     raRows.push([
       isUC ? `दर विश्लेषण — ${norm.desc}` : `Rate Analysis — ${norm.desc}`,
@@ -342,13 +373,27 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     Object.entries(norm.resources || {}).forEach(([k, coeff]) => {
       const dr = rateRowOf.get(k);
       const cat = input.rateCategoryOf(k);
+      // A Tab 3 per-row override wins over the master District_Rates cell
+      // (mirrors effectiveRate) — the override value is embedded statically
+      // so the Excel final rate matches the app's unitCost exactly.
+      const overridden = hasOverride(row.id, k);
+      const rateCell: string | number | FCell = overridden
+        ? num0(effRate(row.id, k))
+        : dr
+          ? F(`District_Rates!D${dr}`)
+          : num0(effRate(row.id, k));
+      const amountCell: string | number | FCell = overridden
+        ? F(`${num(coeff)}*D${raRow}`)
+        : dr
+          ? F(`${num(coeff)}*District_Rates!D${dr}`)
+          : 0;
       raRows.push([
         input.rateLabel(k, lang),
         k,
         num(coeff),
-        dr ? F(`District_Rates!D${dr}`) : num0(effRate(row.id, k)),
+        rateCell,
         input.rateUnit(k),
-        dr ? F(`${num(coeff)}*District_Rates!D${dr}`) : 0,
+        amountCell,
         cat === "labour" ? (isUC ? "जनशक्ति" : "Manpower") : cat === "equipment" ? (isUC ? "उपकरण" : "Equipment") : isUC ? "सामग्री" : "Material",
       ]);
       raRow += 1;
@@ -383,7 +428,7 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
       baseQty,
       norm.unit,
       "",
-      F(`ROUND((F${subtotalRow}+F${overheadRow})/C${finalRow},2)`),
+      F(`ROUND(F${subtotalRow}+F${overheadRow},2)`),
       "",
     ]);
     raRow += 1;
@@ -399,7 +444,8 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
       finalRow,
       baseQty,
       // JS mirror of the Excel final-rate formula (grouping / words only).
-      finalRate: r2((unitCostOf(norm, row.id) * (overheadApplies ? 1.15 : 1)) / baseQty),
+      // Coefficients are already per-unit-output, so no baseQty division.
+      finalRate: r2(unitCostOf(norm, row.id) * (overheadApplies ? 1.15 : 1)),
     });
   });
   const raBlockByRowId = new Map<string, RaBlock>();
@@ -418,17 +464,20 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     const desc = norm?.desc || "";
     const unit = norm?.unit || "";
     const cs = input.crossSections[row.id];
-    const hasCS = !!cs && Array.isArray(cs.rows) && cs.rows.length > 0;
+    // Mirror the app engine precedence (buildBreakdownSources): detailed
+    // measurements win; cross-section volume only when no measurement row
+    // contributes; otherwise the plain BOQ quantity.
     const meas = input.measurements[row.id] || [];
-    if (hasCS) {
+    const hasMeas = hasMeasurements(meas);
+    if (!hasMeas && hasCrossSection(cs)) {
       // Cross-section linked volume: single row carrying the app-computed
       // linked quantity (Average End Area totals live in the app engine).
-      qeRows.push([idx + 1, desc, unit, isUC ? "सडक क्रस-सेक्सन (औसत अन्त क्षेत्रफल)" : "Road Cross-Section (Average End Area)", "", "", "", "", num0(row.quantity), ""]);
+      qeRows.push([idx + 1, desc, unit, isUC ? "सडक क्रस-सेक्सन (औसत अन्त क्षेत्रफल)" : "Road Cross-Section (Average End Area)", "", "", "", "", num0(crossSectionLinkedQty(cs)), ""]);
       qeTotalCellByRowId.set(row.id, `I${qeRow}`);
       qeRow += 1;
       return;
     }
-    if (!meas.length) {
+    if (!hasMeas) {
       qeRows.push([idx + 1, desc, unit, "", "", "", "", "", num0(row.quantity), ""]);
       qeTotalCellByRowId.set(row.id, `I${qeRow}`);
       qeRow += 1;
@@ -438,9 +487,15 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     meas.forEach((m, mi) => {
       const r = qeRow;
       const isRebar = !!m.rebar;
+      // Mirror rowQty(): an all-blank No×L×B×H row contributes 0 (not 1);
+      // otherwise blank/0 dimensions count as 1. Rebar: bars × cutLength ×
+      // (dia²/162) / 1000, 0 when bars/cutLength are blank.
+      const allBlank = !isRebar && num(m.no) === 0 && num(m.length) === 0 && num(m.breadth) === 0 && num(m.height) === 0;
       const qtyFormula = isRebar
         ? `IF(OR(E${r}="",F${r}=""),0,ROUND(E${r}*F${r}*(G${r}^2/162)/1000,3))`
-        : `ROUND(IF(E${r}="",1,E${r})*IF(F${r}="",1,F${r})*IF(G${r}="",1,G${r})*IF(H${r}="",1,H${r}),3)`;
+        : allBlank
+          ? "0"
+          : `ROUND(IF(E${r}="",1,E${r})*IF(F${r}="",1,F${r})*IF(G${r}="",1,G${r})*IF(H${r}="",1,H${r}),3)`;
       const signed = m.deduction ? `-${qtyFormula}` : qtyFormula;
       qeRows.push([
         mi === 0 ? idx + 1 : "",
@@ -480,7 +535,8 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     if (!norm) return;
     const block = raBlockByRowId.get(row.id);
     const rate = block ? block.finalRate : r2(unitCostOf(norm, row.id));
-    const key = `${norm.desc.trim().toLowerCase()}|${norm.unit.trim().toLowerCase()}|${Math.round(rate * 100)}`;
+    // Mirror consolidateBoqItems grouping exactly (trim/collapse/lowercase).
+    const key = `${norm.desc.trim().replace(/\s+/g, " ").toLowerCase()}|${norm.unit.trim().toLowerCase()}|${Math.round(rate * 100)}`;
     const existing = aocLineMap.get(key);
     if (existing) {
       existing.qty += num(row.quantity);
@@ -535,12 +591,22 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
   );
   const directJS = r2(aocLines.reduce((s, l) => s + l.amount, 0));
   const tpJS = input.fees.tp ? r2(labourCost * 0.03) : 0;
-  const contPct = num(input.aoc.contingencyPct);
-  const contJS = r2(((directJS + tpJS) * contPct) / 100);
+  // Mirror computeAocTotals: contingency on (Direct + T&P + Overhead) and
+  // Grand = Direct + T&P + Overhead + Contingency + PS + VAT. Overhead is
+  // embedded in the Rate_Analysis unit rates (contract), so the AoC sheet
+  // carries no separate overhead row — the JS mirror adds it back here.
+  const contPct = clampContingencyPct(input.aoc.contingencyPct);
+  const overheadJS = overheadApplies ? r2((directJS + tpJS) * 0.15) : 0;
+  const contJS = r2(((directJS + tpJS + overheadJS) * contPct) / 100);
   const psJS = num0(input.aoc.provisionalSum);
-  const vatBaseJS = isUC ? r2(vatableMaterialCost + tpJS) : r2(directJS + tpJS + contJS + psJS);
+  const vatBaseJS = isUC ? r2(vatableMaterialCost + tpJS) : r2(directJS + tpJS + overheadJS + contJS + psJS);
   const vatJS = input.fees.vat ? r2(vatBaseJS * 0.13) : 0;
-  const grandJS = r2(vatBaseJS + vatJS);
+  const grandJS = r2(directJS + tpJS + overheadJS + contJS + psJS + vatJS);
+  // UC funding split mirrors computeSummaryOfCost (Net Grant = Allocated −
+  // Contingency; Public = Grand − Net Grant) when the caller supplies it.
+  const allocJS = num0(input.allocatedBudget) > 0 ? num0(input.allocatedBudget) : grandJS;
+  const grantJS = input.summaryOfCost ? num0(input.summaryOfCost.netGrant) : isUC ? Math.max(0, allocJS - contJS) : grandJS;
+  const publicJS = input.summaryOfCost ? num0(input.summaryOfCost.publicParticipation) : isUC ? Math.max(0, grandJS - grantJS) : 0;
 
   /* ---- Assemble sheets ---- */
   const wb = XLSX.utils.book_new();
@@ -717,7 +783,11 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
   const aocVatBaseRow = aocRow;
   // UC: 13% VAT only on vatable materials — live SUMPRODUCT over
   // District_Rates (Category = सामग्री, Is_Vatable = Yes) × Total Qty Used
-  // × Rate, plus T&P. Contract: VAT on the full pre-VAT total.
+  // × Rate, plus T&P. Contract: VAT on the full pre-VAT total (Direct +
+  // T&P + Overhead + Contingency + PS). Overhead is embedded in the
+  // Rate_Analysis unit rates, so the contract base is Direct + T&P +
+  // Contingency + PS with contingency computed on (Direct + T&P) — the
+  // embedded overhead is already inside Direct.
   const ucVatBaseFormula = `ROUND(SUMPRODUCT((District_Rates!$F$${drFirstData}:$F$${drLastData}="सामग्री")*(District_Rates!$G$${drFirstData}:$G$${drLastData}="Yes")*District_Rates!$I$${drFirstData}:$I$${drLastData}*District_Rates!$D$${drFirstData}:$D$${drLastData})+F${aocTpRow},2)`;
   aocRows.push([
     "",
@@ -739,13 +809,16 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
   ]);
   aocRow += 1;
   const aocGrandRow = aocRow;
+  // Grand = Direct + T&P + Contingency + PS + VAT (overhead embedded in
+  // the unit rates). In UC mode the VAT base is selective, so the grand
+  // total must NOT be VatBase + VAT — it is the full pre-VAT total + VAT.
   aocRows.push([
     "",
     isUC ? "कुल लागत (भ्याट सहित)" : "GRAND TOTAL COST",
     "",
     "",
     "",
-    F(`F${aocVatBaseRow}+F${aocVatRow}`),
+    F(`F${aocDirectRow}+F${aocTpRow}+F${aocContRow}+F${aocPsRow}+F${aocVatRow}`),
   ]);
   aocRow += 1;
   let aocGrantRow = 0;
@@ -753,6 +826,10 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
   let aocPublicPctRow = 0;
   let aocNetRow = 0;
   if (isUC) {
+    // Mirror computeSummaryOfCost: Net Grant = Allocated − Contingency
+    // (floored at 0); Public = Grand − Net Grant. Allocated falls back to
+    // the Grand Total when no budget is set (public = contingency share).
+    const allocCell = num0(input.allocatedBudget) > 0 ? `${r2(input.allocatedBudget)}` : `F${aocGrandRow}`;
     aocGrantRow = aocRow;
     aocRows.push([
       "",
@@ -760,7 +837,7 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
       "",
       "",
       "",
-      F(`MIN(F${aocGrandRow},${r2(input.allocatedBudget)})`),
+      F(`MAX(0,${allocCell}-F${aocContRow})`),
     ]);
     aocRow += 1;
     aocPublicRow = aocRow;
@@ -770,7 +847,7 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
       "",
       "",
       "",
-      F(`MAX(0,F${aocGrandRow}-${r2(input.allocatedBudget)})`),
+      F(`MAX(0,F${aocGrandRow}-F${aocGrantRow})`),
     ]);
     aocRow += 1;
     aocPublicPctRow = aocRow;
@@ -827,7 +904,12 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
   aocLines.forEach((line, i) => {
     const aocExcelRow = aocRowByLine.get(line) || 0;
     const specInput = line.sourceRowIds[0] ? input.specInputs[line.sourceRowIds[0]] : undefined;
-    const smartKey = smartSpecItemKey({ desc: line.desc, unit: line.unit, rate: line.rate });
+    // Smart-spec keys are built from the DEPARTMENTAL rate (deptItems), not
+    // the contract quoted rate — mirror SmartSpecCell/TechnicalSpecification.
+    const srcRow = input.rows.find((r) => r.id === line.sourceRowIds[0]);
+    const srcNorm = srcRow ? normById.get(srcRow.normId) : undefined;
+    const deptRate = srcNorm ? r2(unitCostOf(srcNorm, line.sourceRowIds[0])) : line.rate;
+    const smartKey = smartSpecItemKey({ desc: line.desc, unit: line.unit, rate: deptRate });
     const custom = input.customDescriptions?.[smartKey];
     const fullDesc = custom
       ? custom
@@ -922,7 +1004,7 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
   ];
   if (isUC) {
     sumRows.push(
-      ["विनियोजित बजेट", "", num0(input.allocatedBudget)],
+      ["विनियोजित बजेट", "", num0(allocJS)],
       ["गाउँपालिका अनुदान", "", F(`'AoC'!F${aocGrantRow}`)],
       ["जनसहभागिता रकम", "", F(`'AoC'!F${aocPublicRow}`)],
       ["जनसहभागिता प्रतिशत", "", F(`'AoC'!F${aocPublicPctRow}`)],
