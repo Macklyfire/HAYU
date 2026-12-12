@@ -802,7 +802,7 @@ export default function CompletionSheet({
           <p className="acceptance-declaration">
             उपर्युक्त बमोजिम भएको कार्य सुरु सम्झौताको स्वीकृत डिजाइन, स्पेसिफिकेसन र भेरिएसन आदेश बमोजिम सम्पन्न भएको हुँदा कार्य स्वीकार (Work Acceptance) गरिएको छ।
           </p>
-          {/* Stage 1 signatures: Checked (Sub-Engineer) · Reviewed (Engineer) · Approved (CAO) + Office Stamp — NO Contractor */}
+          {/* Stage 1 signatures: Checked by · Reviewed by · Approved by + Office Stamp — NO Contractor */}
           {staffDirectory && (
             <CompletionSignatureBlock
               directory={staffDirectory}
@@ -919,7 +919,7 @@ export default function CompletionSheet({
               It is certified that the Defect Liability Period of <b>{dlpDays} days</b> (up to <b>{dlpEndDate || "…………"}</b>) for the work completed on <b>{reportActualDate || "…………"}</b> has successfully concluded as per the Public Procurement Rules, and the work is certified as finally completed.
             </p>
           </div>
-          {/* Stage 2 signatures: Checked (Sub-Engineer) · Reviewed (Engineer) · Approved (CAO) + Office Stamp — NO Contractor */}
+          {/* Stage 2 signatures: Checked by · Reviewed by · Approved by + Office Stamp — NO Contractor */}
           {staffDirectory && (
             <CompletionSignatureBlock
               directory={staffDirectory}

@@ -85,11 +85,11 @@ const cleanDesignation = (designation: string, label: string): string => {
 
 /**
  * Estimate / Measurement / AoC / BoQ / Rate Analysis / Technical Spec
- * print signature block (3 columns):
- *  Prepared by (Sub-Engineer) · Checked by (Engineer) · Approved by (CAO)
+ * print signature block (3 columns) — clean top labels, no parenthetical
+ * role suffixes (Name + Designation show once under the line):
+ *  Prepared by : · Checked by : · Approved by :
  * UC mode (pure Nepali):
- *  तयार गर्ने (सब-इन्जिनियर) · जाँच गर्ने (इन्जिनियर) ·
- *  स्वीकृत गर्ने (प्रमुख प्रशासकीय अधिकृत)
+ *  तयार गर्ने : · जाँच गर्ने : · स्वीकृत गर्ने :
  * Names come from the recorded workflow events first, then the legacy
  * editable signature fields, then the Staff Directory.
  */
@@ -145,7 +145,7 @@ export function EstimateSignatureBlock({ directory, workflow, signatures, execut
         const desig = cleanDesignation(p.designation, label);
         return (
           <div className="sig-col" key={key}>
-            <span>{label}:</span>
+            <span>{label} :</span>
             <div className="sig-line" />
             <b className="sig-name-print">{p.name}</b>
             {desig ? <small>{desig}</small> : null}
@@ -159,12 +159,12 @@ export function EstimateSignatureBlock({ directory, workflow, signatures, execut
 
 /**
  * Running Bill / Payment Certificate (IPC) print signature block
- * (4 columns):
- *  Contractor Signature (blank) · Checked by (Sub-Engineer) ·
- *  Reviewed by (Engineer) · Approved by (CAO)
+ * (4 columns) — clean top labels, no parenthetical role suffixes:
+ *  Contractor Signature (blank) · Checked by : ·
+ *  Reviewed by : · Approved by :
  * UC mode (pure Nepali):
- *  निर्माण व्यवसायीको सही · जाँच गर्ने (सब-इन्जिनियर) ·
- *  पुनरावलोकन गर्ने (इन्जिनियर) · स्वीकृत गर्ने (प्रमुख प्रशासकीय अधिकृत)
+ *  निर्माण व्यवसायीको सही · जाँच गर्ने : ·
+ *  पुनरावलोकन गर्ने : · स्वीकृत गर्ने :
  */
 export function IpcSignatureBlock({ directory, workflow, executionMode }: Props) {
   const mode = resolveMode(executionMode);
@@ -183,7 +183,7 @@ export function IpcSignatureBlock({ directory, workflow, executionMode }: Props)
         if (key === "contractor") {
           return (
             <div className="sig-col" key={key}>
-              <span>{label}:</span>
+              <span>{label} :</span>
               <div className="sig-line" />
               <small>{designationHint}</small>
             </div>
@@ -193,7 +193,7 @@ export function IpcSignatureBlock({ directory, workflow, executionMode }: Props)
         const desig = cleanDesignation(p.designation, label);
         return (
           <div className="sig-col" key={key}>
-            <span>{label}:</span>
+            <span>{label} :</span>
             <div className="sig-line" />
             <b className="sig-name-print">{p.name}</b>
             {desig ? <small>{desig}</small> : null}
@@ -207,12 +207,14 @@ export function IpcSignatureBlock({ directory, workflow, executionMode }: Props)
 
 /**
  * Work Completion Certificate signature block — NO contractor signature.
- * Clean 3-column Official Office Staff block:
- *   Checked by (Sub-Engineer) · Reviewed by (Engineer) · Approved by (CAO)
+ * Clean 3-column Official Office Staff block — clean top labels, no
+ * parenthetical role suffixes (Name + Designation show once under the
+ * line):
+ *   Checked by : · Reviewed by : · Approved by :
  * with the Official Office Name, Address and Office Stamp alongside.
  * UC mode (pure Nepali):
- *   जाँच गर्ने (सब-इन्जिनियर) · पुनरावलोकन गर्ने (इन्जिनियर) ·
- *   स्वीकृत गर्ने (प्रमुख प्रशासकीय अधिकृत) + कार्यालयको छाप
+ *   जाँच गर्ने : · पुनरावलोकन गर्ने : ·
+ *   स्वीकृत गर्ने : + कार्यालयको छाप
  * Names come from the recorded workflow events first, then the legacy
  * editable signature fields, then the Staff Directory.
  * Renders on screen (preview) and in print.
@@ -253,7 +255,7 @@ export function CompletionSignatureBlock({ directory, workflow, signatures, offi
           const desig = cleanDesignation(p.designation, label);
           return (
             <div className="completion-sig-col" key={key}>
-              <span className="completion-sig-label">{label}:</span>
+              <span className="completion-sig-label">{label} :</span>
               <div className="completion-sig-line" />
               <b className="completion-sig-name">{p.name}</b>
               {desig ? <small className="completion-sig-desig">{desig}</small> : null}
