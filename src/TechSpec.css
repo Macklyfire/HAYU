@@ -325,6 +325,12 @@
     color: #000 !important;
     background: #fff !important;
   }
+  /* Ctrl+P / browser Print while the spec sub-view is open in Tab 5 stamps
+     data-print-tab="boq" — the spec panel inside the BoQ panel must still
+     print (the BOQ table itself is unmounted in this sub-view). */
+  body[data-print-tab="boq"] .techspec-panel[data-print-area="techspec"] {
+    display: block !important;
+  }
 
   .techspec-toolbar,
   .techspec-add-clause,

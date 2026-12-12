@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BookOpen, Printer, RefreshCw, Upload } from "lucide-react";
 import { type IpcBoqItem, consolidateBoqItems } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
@@ -96,6 +96,15 @@ export default function BoqRates({
      The 9-tab workspace navigation is untouched — this is an in-tab
      switcher next to the existing actions. */
   const [subView, setSubView] = useState<"boq" | "techspec">("boq");
+
+  /* Header "View / Edit in BoQ" menu stamps body[data-open-techspec="1"]
+     (Index.tsx) before switching to this tab — open the spec sub-view. */
+  useEffect(() => {
+    if (typeof document !== "undefined" && document.body.dataset.openTechspec === "1") {
+      delete document.body.dataset.openTechspec;
+      setSubView("techspec");
+    }
+  }, []);
 
   const handlePrintTechSpec = () => {
     if (onPrintTechnicalSpecification) {
