@@ -32,6 +32,7 @@ import {
   type LetterheadSettings,
 } from "@/lib/letterhead";
 import {
+  letterheadLinesFromMunicipality,
   normalizeMunicipality,
   type MunicipalityProfile,
 } from "@/lib/municipality";
@@ -1124,7 +1125,27 @@ export const normalizeGlobalData = (v: unknown): GlobalData => {
         ? (o.municipality as Record<string, unknown>).totalWards ?? o.totalWards
         : o.totalWards,
     ),
-    letterhead: normalizeLetterhead(o.letterhead),
+    letterhead: (() => {
+      const lh = normalizeLetterhead(o.letterhead);
+      const muni = normalizeMunicipality({
+        ...(o.municipality && typeof o.municipality === "object" ? (o.municipality as Record<string, unknown>) : {}),
+        totalWards: normalizeTotalWards(
+          o.municipality && typeof o.municipality === "object"
+            ? (o.municipality as Record<string, unknown>).totalWards ?? o.totalWards
+            : o.totalWards,
+        ),
+      });
+      /* Safety net: a stored letterhead with blank identity lines (e.g. a
+         row saved before the Palika Profile existed) is refilled from the
+         profile so printouts never lose the office header. Lines the user
+         deliberately cleared in Settings stay cleared — only lines 1–3 are
+         refilled, and only when ALL THREE are blank (a partially edited
+         letterhead is left untouched). Logos/enabled are never touched. */
+      const linesBlank =
+        !lh.line1.trim() && !lh.line2.trim() && !lh.line3.trim();
+      if (!linesBlank) return lh;
+      return { ...lh, ...letterheadLinesFromMunicipality(muni) };
+    })(),
     municipality: normalizeMunicipality({
       ...(o.municipality && typeof o.municipality === "object" ? (o.municipality as Record<string, unknown>) : {}),
       totalWards: normalizeTotalWards(
@@ -1219,7 +1240,21 @@ export const splitState = (s: State): { globalData: GlobalData; workspaceState: 
     },
     precision: ([2, 3, 4] as Precision[]).includes(safe.precision) ? safe.precision : 2,
     totalWards: normalizeTotalWards(safe.totalWards),
-    letterhead: normalizeLetterhead(safe.letterhead),
+    letterhead: (() => {
+      const lh = normalizeLetterhead(safe.letterhead);
+      const muni = normalizeMunicipality({
+        ...(safe.municipality && typeof safe.municipality === "object" ? (safe.municipality as unknown as Record<string, unknown>) : {}),
+        totalWards: normalizeTotalWards(
+          safe.municipality && typeof safe.municipality === "object" && (safe.municipality as Record<string, unknown>).totalWards !== undefined
+            ? (safe.municipality as Record<string, unknown>).totalWards
+            : safe.totalWards,
+        ),
+      });
+      const linesBlank =
+        !lh.line1.trim() && !lh.line2.trim() && !lh.line3.trim();
+      if (!linesBlank) return lh;
+      return { ...lh, ...letterheadLinesFromMunicipality(muni) };
+    })(),
     municipality: normalizeMunicipality({
       ...(safe.municipality && typeof safe.municipality === "object" ? (safe.municipality as unknown as Record<string, unknown>) : {}),
       totalWards: normalizeTotalWards(
@@ -1279,7 +1314,21 @@ export const mergeState = (g: GlobalData, w: WorkspaceState): State => {
     fees: globalData.fees,
     precision: globalData.precision,
     totalWards: normalizeTotalWards(globalData.totalWards),
-    letterhead: normalizeLetterhead(globalData.letterhead),
+    letterhead: (() => {
+      const lh = normalizeLetterhead(globalData.letterhead);
+      const muni = normalizeMunicipality({
+        ...(globalData.municipality && typeof globalData.municipality === "object" ? (globalData.municipality as unknown as Record<string, unknown>) : {}),
+        totalWards: normalizeTotalWards(
+          globalData.municipality && typeof globalData.municipality === "object" && (globalData.municipality as Record<string, unknown>).totalWards !== undefined
+            ? (globalData.municipality as Record<string, unknown>).totalWards
+            : globalData.totalWards,
+        ),
+      });
+      const linesBlank =
+        !lh.line1.trim() && !lh.line2.trim() && !lh.line3.trim();
+      if (!linesBlank) return lh;
+      return { ...lh, ...letterheadLinesFromMunicipality(muni) };
+    })(),
     municipality: normalizeMunicipality({
       ...(globalData.municipality && typeof globalData.municipality === "object" ? (globalData.municipality as unknown as Record<string, unknown>) : {}),
       totalWards: normalizeTotalWards(

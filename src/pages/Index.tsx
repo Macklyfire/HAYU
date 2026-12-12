@@ -35,7 +35,7 @@ import ProjectDetailPanel from "@/components/ProjectDetailPanel";
 import RateAnalysisPanel from "@/components/RateAnalysisPanel";
 import CostEstimatePanel from "@/components/CostEstimatePanel";
 import ProjectRibbon from "@/components/ProjectRibbon";
-import { BudgetBar } from "@/components/ProjectPortfolio";
+import { BudgetBar } from "@/components/BudgetBar";
 import { splitState, mergeState, deriveStatus, workflowStatusOf, buildWardOptions, normalizeTotalWards, DEFAULT_TOTAL_WARDS, normalizePortfolioData, normalizeProjectRecord, normalizeWorkspaceState, normalizeGlobalData, flattenDistrictRates, resolveResourceRate, DISTRICT_RATE_GROUPS, DISTRICT_GROUP_CATEGORY, type GlobalData, type ProjectRecord, type PortfolioData, type WorkspaceState, type DistrictRatesPayload, type DistrictRateGroup } from "@/lib/projects";
 import { DEFAULT_LETTERHEAD, normalizeLetterhead, isAcceptedLogoFile, LETTERHEAD_LOGO_ACCEPT, LETTERHEAD_LOGO_MAX_BYTES, type LetterheadSettings } from "@/lib/letterhead";
 import { DEFAULT_MUNICIPALITY, MUNICIPALITY_TYPES, districtRatesLabel, documentTitleFor, hasMunicipalityBlock, letterheadLinesFromMunicipality, municipalityNameFor, municipalitySlug, normalizeMunicipality, type MunicipalityProfile, type MunicipalityType } from "@/lib/municipality";
