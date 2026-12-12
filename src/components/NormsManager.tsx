@@ -369,22 +369,22 @@ export default function NormsManager({ norms, rates, resourceLabel, resourceCate
             <NormsImporter isAdmin={isAdmin} />
 
       {sectionGroups.map((group) => {
-        const open = isSectionOpen(group.key);
+        const sectionOpen = isSectionOpen(group.key);
         return (
           <div className="norms-section" key={group.key} id={`norms-section-${group.key}`}>
             <button
               type="button"
               className="norms-section-head print:hidden"
-              aria-expanded={open}
+              aria-expanded={sectionOpen}
               onClick={() => toggleSection(group.key)}
             >
-              {open ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+              {sectionOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
               <span className="norms-section-title">
                 {group.source} — {L("खण्ड", "Section")} {group.code}
               </span>
               <span className="norms-section-count">{group.items.length} {L("नर्म्स", "norms")}</span>
             </button>
-            {open && (
+            {sectionOpen && (
       <div className="table-wrap norms-table-wrap">
         <table className="report-table norms-table">
           <thead>

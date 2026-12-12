@@ -42,7 +42,7 @@ import {
   normalizeDistrictEquipmentInputs,
   type DistrictEquipmentInputs,
 } from "@/data/dorEquipment";
-import { toNormsDatabase } from "@/lib/norms-types";
+import { toNormsDatabase, type NormItem } from "@/lib/norms-types";
 
 export { isSupabaseConfigured };
 
@@ -477,7 +477,7 @@ const buildNormsPayload = (globalData: GlobalData): Record<string, unknown> => (
      — written alongside the legacy array so both shapes stay in sync and
      neither hides the other. `items` must never be dropped. */
   items: globalData.norms,
-  sections: toNormsDatabase(globalData.norms).sections,
+  sections: toNormsDatabase(globalData.norms as unknown as NormItem[]).sections,
   custom: globalData.custom,
   customRates: globalData.customRates,
   removedRateKeys: globalData.removedRateKeys,

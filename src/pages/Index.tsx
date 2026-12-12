@@ -741,7 +741,7 @@ const App = () => {
      const sessionPromise=supabase.auth.getSession();
      const timeoutPromise=new Promise<null>(resolve=>window.setTimeout(()=>resolve(null),8000));
      const sessionData=await Promise.race([sessionPromise,timeoutPromise]);
-     const user=sessionData?.session?.user||null;if(cancelled)return;
+     const user=sessionData?.data?.session?.user||null;if(cancelled)return;
      if(user){
        /* Hydrate the profile BEFORE revealing auth UI (authLoading gate).
           Transient fetch failure → metadata fallback + background retry;

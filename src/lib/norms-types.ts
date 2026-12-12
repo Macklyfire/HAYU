@@ -613,7 +613,7 @@ export const mergeNormItems = (
     merged.resources = { ...(existing.resources ?? {}), ...(item.resources ?? {}) };
     (Object.keys(item) as Array<keyof NormItem>).forEach((field) => {
       if (merged[field] === undefined && existing[field] !== undefined) {
-        (merged as Record<string, unknown>)[field] = existing[field];
+        (merged as unknown as Record<string, unknown>)[field] = existing[field];
       }
     });
     if (!merged.id) merged.id = existing.id;
@@ -659,7 +659,7 @@ export const extractMasterNormItems = (
     return { norms: coerceNormItems(payload as NormItem[]), custom: [] };
   }
   const p = payload as Record<string, unknown>;
-  const norms = coerceNormItems(p as NormsDatabase);
+  const norms = coerceNormItems(p as unknown as NormsDatabase);
   const custom = coerceNormItems(
     (Array.isArray(p.custom) ? p.custom : []) as NormItem[],
   );

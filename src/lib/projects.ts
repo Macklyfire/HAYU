@@ -133,6 +133,10 @@ export type State = {
   detail?: ProjectDetail;
   /** Total number of wards (कुल वडा संख्या) — Admin-configurable, 1–35. Optional for legacy saves. */
   totalWards?: number;
+  /** Official print letterhead (shared across all projects). Optional for legacy saves. */
+  letterhead?: LetterheadSettings;
+  /** Grouped district master rates (shared; preserved verbatim on save). Optional for legacy saves. */
+  districtRates?: DistrictRatesPayload | null;
   /** DoR Plant & Machinery district input rates (diesel, heating oil, electricity, crew daily rates). Optional for legacy saves. */
   dorEquipmentInputs?: DistrictEquipmentInputs;
   /** Per-project Tab 3 rate overrides (rowId → resourceKey → NRs.) — editable per project, never written to master_settings. Optional for legacy saves. */
