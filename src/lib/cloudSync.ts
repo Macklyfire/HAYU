@@ -28,6 +28,7 @@ import {
   districtRatesFromRates,
   dorEquipmentInputsFromRates,
   flattenDistrictRates,
+  formatDisplayProjectCode,
   normalizeGlobalData,
   normalizeProjectRecord,
   normalizeTotalWards,

@@ -10,6 +10,7 @@ import type { LetterheadSettings } from "@/lib/letterhead";
 import type { MunicipalityProfile } from "@/lib/municipality";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import { withNormSpecBracket } from "@/data/norms";
+import { formatDisplayProjectCode } from "@/lib/projects";
 
 type Props = {
   items: IpcBoqItem[];
