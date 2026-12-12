@@ -133,7 +133,8 @@ html[data-ec-theme="light"] .project-sidebar{background:rgba(251,247,239,.94)!im
 .ec-user-chip{display:flex;align-items:center;gap:10px;padding:11px 12px;border-top:1px solid var(--ec-border)}
 .ec-logout-btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--ec-border);background:var(--ec-panel);color:var(--ec-text);font-size:12px;font-weight:600;cursor:pointer;flex-shrink:0}
 .ec-logout-btn:hover{border-color:rgba(244,63,94,.55);color:#FB7185}
-.ec-brand-credit{font-size:10px;color:var(--ec-faint);margin-top:4px}
+.ec-brand-credit{font-size:10px;color:var(--ec-faint);margin-top:4px;line-height:1.5}
+.ec-brand-credit>div{white-space:nowrap}
 .ec-avatar{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:999px;background:linear-gradient(135deg,rgba(16,185,129,.35),rgba(34,211,238,.35));color:var(--ec-text);font-weight:700;font-size:13px;flex-shrink:0;border:1px solid var(--ec-border-strong)}
 .ec-brand{padding:12px 14px;border-top:1px solid var(--ec-border);text-align:left}
 .ec-brand-name{font-size:12.5px;font-weight:700;color:var(--ec-text)}

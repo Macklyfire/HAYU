@@ -72,6 +72,7 @@ import {
 import { normalizeLetterhead, type LetterheadSettings } from "@/lib/letterhead";
 import { letterheadLinesFromMunicipality, type MunicipalityProfile } from "@/lib/municipality";
 import { generateSmartItemDescription, smartSpecItemKey, type SmartSpecInput } from "@/lib/smartSpec";
+import { formatDisplayProjectCode } from "@/lib/projects";
 
 /* ------------------------------------------------------------------ */
 /* Input shapes (structural — mirrors Index.tsx state, no page import) */
@@ -633,7 +634,7 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
   const wb = XLSX.utils.book_new();
   const metaRows: Array<Array<string | number>> = [
     [isUC ? "आयोजनाको नाम" : "Project Name", input.project.name],
-    [isUC ? "आयोजना कोड" : "Project Code", input.project.code],
+    [isUC ? "आयोजना कोड" : "Project Code", formatDisplayProjectCode(input.project.code)],
     [isUC ? "वडा / स्थान" : "Ward / Location", input.project.location],
     [isUC ? "आर्थिक वर्ष" : "Fiscal Year", input.project.year],
     [isUC ? "कार्यान्वयन विधि" : "Execution Mode", isUC ? "उपभोक्ता समिति" : "Contract / Tender"],
@@ -1054,7 +1055,7 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
 /** Build and download `<Project_Code>_Estimate_Workbook.xlsx`. */
 export const downloadEstimateWorkbook = (input: WorkbookInput): string => {
   const wb = buildEstimateWorkbook(input);
-  const code = slug(input.project.code || input.project.name || "estimate");
+  const code = slug(formatDisplayProjectCode(input.project.code) || input.project.name || "estimate");
   const fileName = `${code}_Estimate_Workbook.xlsx`;
   XLSX.writeFile(wb, fileName);
   return fileName;

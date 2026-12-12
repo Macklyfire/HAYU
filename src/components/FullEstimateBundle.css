@@ -208,6 +208,10 @@
   margin-top: 14mm;
   font-size: 11px;
   color: #475569;
+  line-height: 1.6;
+}
+.bundle-cover-footer > div {
+  white-space: nowrap;
 }
 .bundle-cover-footer b {
   color: #111;

@@ -290,7 +290,10 @@ export default function ProjectSidebar({
         <div className="ec-brand ec-side-hide">
           <div className="ec-brand-name">{municipalityNameFor(municipality, language)}</div>
           <div className="ec-brand-sub">{municipalityNameFor(municipality, "en")} • Executive Console</div>
-          <div className="ec-brand-credit">{municipality?.appTitleNp?.trim() || "योजना व्यवस्थापन प्रणाली"} • {municipality?.developerCredit?.trim() || "Proudly Developed by Sudip Hayu"}</div>
+          <div className="ec-brand-credit">
+            <div>{municipality?.appTitleNp?.trim() || "योजना व्यवस्थापन प्रणाली"}</div>
+            <div>{municipality?.developerCredit?.trim() || "Proudly Developed by Sudip Hayu"}</div>
+          </div>
         </div>
       </aside>
     </>

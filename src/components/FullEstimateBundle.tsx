@@ -14,6 +14,7 @@ import {
   type MunicipalityProfile,
 } from "@/lib/municipality";
 import { specForNorm } from "@/lib/specs";
+import { normSpecCitation } from "@/data/norms";
 import { EstimateSignatureBlock } from "@/components/SignatureBlocks";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import "./FullEstimateBundle.css";
@@ -365,8 +366,10 @@ function BundleCoverPage(props: BundleProps) {
       </div>
 
       <div className="bundle-cover-footer">
-        {m.appTitleNp?.trim() || "योजना व्यवस्थापन प्रणाली"} •{" "}
-        <b>Proudly Developed by Sudip Hayu</b>
+        <div>{m.appTitleNp?.trim() || "योजना व्यवस्थापन प्रणाली"}</div>
+        <div>
+          <b>Proudly Developed by Sudip Hayu</b>
+        </div>
       </div>
     </section>
   );
@@ -492,12 +495,24 @@ function BundleSpecsSection(props: BundleProps) {
           {items.map((it, i) => {
             const spec = specForNorm(it.desc);
             const qc = isUC ? spec.qcNe : spec.qcEn;
+            /* Exact bracket citation — `[Norms: <code>, Spec: <clause>]`
+               (contract) / `[नर्म्स: <code>, स्पेसिफिकेसन: <clause>]`
+               (user committee) — matching the on-screen cell and Excel. */
+            const bracket = normSpecCitation(it, isUC ? "ne" : "en");
             return (
               <tr key={it.rowId}>
                 <td>{i + 1}</td>
                 <td className="bundle-spec-desc">{it.desc}</td>
                 <td>{it.unit}</td>
-                <td>{spec.refCode}</td>
+                <td>
+                  {spec.refCode}
+                  {bracket ? (
+                    <>
+                      <br />
+                      <span className="bundle-spec-citation">{bracket}</span>
+                    </>
+                  ) : null}
+                </td>
                 <td>{isUC ? spec.measureNe : spec.measureEn}</td>
                 <td>
                   <ul className="bundle-spec-qc">

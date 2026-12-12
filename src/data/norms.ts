@@ -141,6 +141,25 @@ export const normSpecBracket = (it: NormSpecRefSource | null | undefined): strin
 };
 
 /**
+ * Language-aware exact bracket citation:
+ *   contract        → `[Norms: <code>, Spec: <clause>]`
+ *   user committee  → `[नर्म्स: <code>, स्पेसिफिकेसन: <clause>]`
+ * Falls back to the canonical `[Norms <ref> · Spec: <code>]` form when no
+ * clause code can be resolved. Returns "" for custom items.
+ */
+export const normSpecCitation = (
+  it: NormSpecRefSource | null | undefined,
+  lang: "en" | "ne",
+): string => {
+  const { ref, dorCode } = resolveNormSpecRef(it);
+  if (!ref) return "";
+  if (lang === "ne") {
+    return dorCode ? `[नर्म्स: ${ref}, स्पेसिफिकेसन: ${dorCode}]` : `[नर्म्स: ${ref}]`;
+  }
+  return dorCode ? `[Norms: ${ref}, Spec: ${dorCode}]` : `[Norms: ${ref}]`;
+};
+
+/**
  * Append the canonical `[Norms … · Spec: …]` bracket to a description.
  * Idempotent — an existing trailing bracket is replaced, never duplicated.
  * Quantities/rates are untouched; only the description text gains the suffix.
