@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, Plus, Printer, RefreshCw, Trash2, X } from "lucide-react";
 import type { ExecutionMode } from "@/lib/estimate";
 import type { LetterheadSettings } from "@/lib/letterhead";
@@ -152,12 +152,37 @@ export default function TechnicalSpecification({
   );
 
   const stampedOverrides = readDatasetJson<TechnicalSpecifications>("technicalSpecifications");
-  const overrides: TechnicalSpecifications = technicalSpecifications ?? stampedOverrides ?? {};
+  const propOverrides: TechnicalSpecifications = technicalSpecifications ?? stampedOverrides ?? {};
+
+  /* Local mirror for instant editing: every keystroke updates local state
+     immediately (no re-render lag from the parent), then persists to
+     workspace_state.technicalSpecifications (debounced). External changes
+     (Reset from another copy, project switch) re-sync via the effect below. */
+  const [localOverrides, setLocalOverrides] = useState<TechnicalSpecifications>(propOverrides);
+  const lastPropJsonRef = useRef<string>(JSON.stringify(propOverrides));
+  const persistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const json = JSON.stringify(propOverrides);
+    if (json !== lastPropJsonRef.current) {
+      lastPropJsonRef.current = json;
+      setLocalOverrides(propOverrides);
+    }
+  }, [propOverrides]);
+
+  useEffect(
+    () => () => {
+      if (persistTimerRef.current) clearTimeout(persistTimerRef.current);
+    },
+    [],
+  );
+
+  const overrides: TechnicalSpecifications = localOverrides;
   const generalOverrides = overrides.generalOverrides ?? {};
   const itemOverrides = overrides.itemOverrides ?? {};
   const customClauses = overrides.customClauses ?? [];
 
-  const persist = (next: TechnicalSpecifications | null) => {
+  const persistNow = (next: TechnicalSpecifications | null) => {
     if (onChangeTechnicalSpecifications) {
       onChangeTechnicalSpecifications(next);
       return;
@@ -167,6 +192,13 @@ export default function TechnicalSpecification({
     } catch {
       /* window unavailable — overrides remain in local state for this view */
     }
+  };
+
+  const persist = (next: TechnicalSpecifications | null) => {
+    setLocalOverrides(next ?? {});
+    lastPropJsonRef.current = JSON.stringify(next ?? {});
+    if (persistTimerRef.current) clearTimeout(persistTimerRef.current);
+    persistTimerRef.current = setTimeout(() => persistNow(next), 400);
   };
 
   const setGeneralOverride = (id: string, text: string) => {
@@ -188,7 +220,10 @@ export default function TechnicalSpecification({
 
   const handleReset = () => {
     if (!window.confirm(isUC ? "सबै सम्पादन हटाएर BOQ बाट पुनः तयार गर्ने?" : "Clear all edits and regenerate from the current BoQ?")) return;
-    persist(null);
+    if (persistTimerRef.current) clearTimeout(persistTimerRef.current);
+    setLocalOverrides({});
+    lastPropJsonRef.current = JSON.stringify({});
+    persistNow(null);
   };
 
   const addCustomClause = () => {

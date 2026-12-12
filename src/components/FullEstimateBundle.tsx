@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Printer, X, Check } from "lucide-react";
 import {
   type ExecutionMode,
@@ -262,9 +262,10 @@ function BundleCoverPage(props: BundleProps) {
   const lines = letterheadLinesFromMunicipality(m);
   const money = (n: number) => formatMoney(n, props.precision);
   const pct = (n: number) => `${formatNum(n, 2)}%`;
-  const modeLabel = isUC ? "User Committee / उपभोक्ता समिति" : "Contract / ठेक्का";
+  /* Strict mode purity: UC cover is pure Nepali, Contract cover pure English. */
+  const modeLabel = isUC ? "उपभोक्ता समिति" : "Contract / Tender";
   const vatOverheadLabel = isUC
-    ? `VAT (१३% — छनौट, VAT लाग्ने सामग्रीमा मात्र)`
+    ? `भ्याट (१३% — भ्याट लाग्ने सामग्रीमा मात्र)`
     : `Overhead 15% + VAT 13% (full)`;
   const vatOverheadAmount = props.overhead + props.vat;
   const soc = props.summaryOfCost;
@@ -272,6 +273,13 @@ function BundleCoverPage(props: BundleProps) {
   const grantPct = soc ? soc.netGrantPct : 0;
   const publicAmt = soc ? soc.publicParticipation : 0;
   const publicPct = soc ? soc.publicParticipationPct : 0;
+  /* Office line derived robustly from the profile type (no fragile split). */
+  const officeLine = isUC
+    ? lines.line2.split(" / ")[0] || lines.line2
+    : lines.line2.split(" / ")[1] || lines.line2;
+  const addressLine = isUC
+    ? [m.address, m.district, m.province, "नेपाल"].filter(Boolean).join(", ")
+    : [m.address, m.district ? `${m.district} District` : "", m.province, "Nepal"].filter(Boolean).join(", ");
 
   return (
     <section className="bundle-section bundle-cover" aria-label={isUC ? "आवरण पृष्ठ" : "Official Cover Page"}>
@@ -279,12 +287,10 @@ function BundleCoverPage(props: BundleProps) {
         {lh.leftLogo ? <img src={lh.leftLogo} alt="" /> : null}
         {lh.rightLogo ? <img src={lh.rightLogo} alt="" /> : null}
       </div>
-      <div className="bundle-cover-gov">Government of Nepal · नेपाल सरकार</div>
+      <div className="bundle-cover-gov">{isUC ? "नेपाल सरकार" : "Government of Nepal"}</div>
       <div className="bundle-cover-muni">{isUC ? m.nameNp : m.nameEn}</div>
-      <div className="bundle-cover-office">{isUC ? lines.line2.split(" / ")[0] : lines.line2.split(" / ")[1] || lines.line2}</div>
-      <div className="bundle-cover-address">
-        {[m.address, m.district ? `${m.district} District` : "", m.province, "Nepal"].filter(Boolean).join(", ")}
-      </div>
+      <div className="bundle-cover-office">{officeLine}</div>
+      <div className="bundle-cover-address">{addressLine}</div>
       <div className="bundle-cover-rule" />
       <h1 className="bundle-cover-title">
         {isUC ? "विस्तृत लागत अनुमान तथा प्राविधिक प्रतिवेदन" : "Detailed Project Estimate & Technical Report"}
@@ -321,31 +327,31 @@ function BundleCoverPage(props: BundleProps) {
         <div className="bundle-cover-box-title">{isUC ? "वित्तीय सारांश" : "Financial Summary"}</div>
         <div className="bundle-cover-row">
           <span className="bundle-cover-label">{isUC ? "विनियोजित बजेट" : "Allocated Budget"}</span>
-          <span className="bundle-cover-value">NRs. {money(props.allocatedBudget)}</span>
+          <span className="bundle-cover-value">{isUC ? "रु." : "NRs."} {money(props.allocatedBudget)}</span>
         </div>
         <div className="bundle-cover-row">
           <span className="bundle-cover-label">{isUC ? "प्रत्यक्ष लागत अनुमान" : "Direct Estimate Cost"}</span>
-          <span className="bundle-cover-value">NRs. {money(props.directCost)}</span>
+          <span className="bundle-cover-value">{isUC ? "रु." : "NRs."} {money(props.directCost)}</span>
         </div>
         <div className="bundle-cover-row">
           <span className="bundle-cover-label">{vatOverheadLabel}</span>
-          <span className="bundle-cover-value">NRs. {money(vatOverheadAmount)}</span>
+          <span className="bundle-cover-value">{isUC ? "रु." : "NRs."} {money(vatOverheadAmount)}</span>
         </div>
         <div className="bundle-cover-row bundle-cover-total">
           <span className="bundle-cover-label">{isUC ? "कुल लागत अनुमान" : "Total Estimated Cost"}</span>
-          <span className="bundle-cover-value">NRs. {money(props.totalCost)}</span>
+          <span className="bundle-cover-value">{isUC ? "रु." : "NRs."} {money(props.totalCost)}</span>
         </div>
         {isUC && (
           <>
             <div className="bundle-cover-row">
               <span className="bundle-cover-label">गाउँपालिका अनुदान</span>
               <span className="bundle-cover-value">
-                NRs. {money(grantAmt)} ({pct(grantPct)})
+                रु. {money(grantAmt)} ({pct(grantPct)})
               </span>
             </div>
             <div className="bundle-cover-row">
               <span className="bundle-cover-label">जनसहभागिता रकम ({pct(publicPct)})</span>
-              <span className="bundle-cover-value">NRs. {money(publicAmt)}</span>
+              <span className="bundle-cover-value">रु. {money(publicAmt)}</span>
             </div>
           </>
         )}
@@ -358,7 +364,8 @@ function BundleCoverPage(props: BundleProps) {
       </div>
 
       <div className="bundle-cover-footer">
-        {m.appTitleNp || "योजना व्यवस्थापन प्रणाली"} • <b>Proudly Developed by Sudip</b>
+        {isUC ? m.appTitleNp || "योजना व्यवस्थापन प्रणाली" : m.appTitleEn || "Project Management System"} •{" "}
+        <b>Proudly Developed by Sudip</b>
       </div>
     </section>
   );
@@ -387,12 +394,12 @@ function BundleDetailSection(props: BundleProps) {
         ["सम्झौता मिति", d.agreementDate || "—"],
         ["सुरु मिति", d.startDate || "—"],
         ["सम्पन्न मिति", d.completionDate || "—"],
-        ["विनियोजित बजेट", `NRs. ${money(props.allocatedBudget)}`],
-        ["कुल लागत अनुमान", `NRs. ${money(props.totalCost)}`],
+        ["विनियोजित बजेट", `रु. ${money(props.allocatedBudget)}`],
+        ["कुल लागत अनुमान", `रु. ${money(props.totalCost)}`],
         ...(soc
           ? [
-              ["खुद गाउँपालिका अनुदान", `NRs. ${money(soc.netGrant)} (${formatNum(soc.netGrantPct, 2)}%)`] as [string, string],
-              ["जनसहभागिता रकम", `NRs. ${money(soc.publicParticipation)} (${formatNum(soc.publicParticipationPct, 2)}%)`] as [string, string],
+              ["खुद गाउँपालिका अनुदान", `रु. ${money(soc.netGrant)} (${formatNum(soc.netGrantPct, 2)}%)`] as [string, string],
+              ["जनसहभागिता रकम", `रु. ${money(soc.publicParticipation)} (${formatNum(soc.publicParticipationPct, 2)}%)`] as [string, string],
             ]
           : []),
       ]
@@ -515,6 +522,42 @@ function BundleSpecsSection(props: BundleProps) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Measurement section — self-hiding when the sheet renders empty      */
+/* (PrintMeasurementSheet returns null when no item has measurements;  */
+/*  without this guard the bundle would print a headed blank page.)    */
+/* ------------------------------------------------------------------ */
+
+function BundleMeasurementSection({
+  node,
+  isUC,
+  projectName,
+}: {
+  node: ReactNode;
+  isUC: boolean;
+  projectName: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [empty, setEmpty] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el && el.childElementCount === 0) setEmpty(true);
+  }, [node]);
+  if (!node || empty) return null;
+  return (
+    <section className="bundle-section" aria-label={isUC ? "नापी विवरण" : "Detailed Measurement Sheet & Rebar BBS"}>
+      <div className="bundle-section-head">
+        <span className="bundle-section-no">05</span>
+        <h2>{isUC ? "नापी विवरण" : "Detailed Measurement Sheet & Rebar BBS"}</h2>
+        <small>{projectName}</small>
+      </div>
+      <div className="bundle-embedded" ref={ref}>
+        {node}
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* Bundle root — renders the selected sections sequentially            */
 /* ------------------------------------------------------------------ */
 
@@ -538,7 +581,10 @@ export default function FullEstimateBundle(props: BundleProps) {
           <h2>{isUC ? titleNe : titleEn}</h2>
           <small>{props.projectName}</small>
         </div>
-        {node}
+        {/* bundle-embedded: print CSS suppresses the embedded components'
+            own letterheads + signature blocks (the bundle supplies one
+            cover header and one final signature block). */}
+        <div className="bundle-embedded">{node}</div>
       </section>
     ) : null;
 
@@ -560,13 +606,9 @@ export default function FullEstimateBundle(props: BundleProps) {
           "परिमाण तथा दररेट विवरण",
           props.boqNode,
         )}
-      {has("measurement") &&
-        wrap(
-          "measurement",
-          "Detailed Measurement Sheet & Rebar BBS",
-          "नापी विवरण",
-          props.measurementNode,
-        )}
+      {has("measurement") && (
+        <BundleMeasurementSection node={props.measurementNode} isUC={isUC} projectName={props.projectName} />
+      )}
       {has("rateAnalysis") &&
         wrap(
           "rateAnalysis",

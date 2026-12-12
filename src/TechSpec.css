@@ -307,9 +307,17 @@
   body[data-print-tab="techspec"] #suite-modules-host .techspec-panel[data-print-area="techspec"] {
     display: none !important;
   }
-  /* Letterhead repeats via the shared wrapper + in-panel letterhead */
+  /* The in-panel OfficialLetterhead is the single letterhead source for
+     this document — hide the shared wrapper above .content-area so the
+     letterhead never prints twice. */
   body[data-print-tab="techspec"] .sheet-print-letterhead {
-    display: block !important;
+    display: none !important;
+  }
+  /* Injected hosts (execution-mode banner + header print menu) must never
+     leak into the printed specification. */
+  body[data-print-tab="techspec"] #exec-mode-host,
+  body[data-print-tab="techspec"] #techspec-print-menu-host {
+    display: none !important;
   }
 
   .techspec-panel {

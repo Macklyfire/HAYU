@@ -338,44 +338,48 @@
     margin: 12mm;
   }
 
-  /* Show ONLY the bundle; hide the normal single-tab workspace + chrome */
-  body[data-bundle-print="1"] .app-shell,
-  body[data-bundle-print="1"] .gov-workspace-main,
-  body[data-bundle-print="1"] .gov-portal-main,
-  body[data-bundle-print="1"] .page-wrap,
-  body[data-bundle-print="1"] .content-area,
-  body[data-bundle-print="1"] .workspace-scroll-body,
+  /* Show ONLY the bundle. The bundle root lives INSIDE .gov-workspace-main,
+     so we must NEVER hide that ancestor (or .app-shell) — instead hide every
+     sibling surface around it and neutralize the single-tab print system. */
+  body[data-bundle-print="1"] .gov-workspace-main > *:not(#full-estimate-bundle-print),
+  body[data-bundle-print="1"] .gov-workspace-with-sidebar > *:not(.gov-workspace-main),
+  body[data-bundle-print="1"] .project-sidebar,
+  body[data-bundle-print="1"] .project-sidebar-scrim,
+  body[data-bundle-print="1"] .modal-backdrop,
+  body[data-bundle-print="1"] .toast-notice,
+  body[data-bundle-print="1"] .print-running-head,
+  body[data-bundle-print="1"] .print-running-foot,
   body[data-bundle-print="1"] #suite-modules-host,
   body[data-bundle-print="1"] #exec-mode-host,
   body[data-bundle-print="1"] #rate-selector-host,
+  body[data-bundle-print="1"] #techspec-print-host,
   body[data-bundle-print="1"] .sheet-print-letterhead,
   body[data-bundle-print="1"] #printable-estimate-report {
     display: none !important;
   }
-  body[data-bundle-print="1"] .project-sidebar,
-  body[data-bundle-print="1"] .project-sidebar-scrim,
-  body[data-bundle-print="1"] .topbar,
-  body[data-bundle-print="1"] .sticky-header-stack,
-  body[data-bundle-print="1"] .sticky-top-shell,
-  body[data-bundle-print="1"] .sticky-budget-row,
-  body[data-bundle-print="1"] .sticky-subheader,
-  body[data-bundle-print="1"] .hero,
-  body[data-bundle-print="1"] .tabs,
-  body[data-bundle-print="1"] .app-footer,
-  body[data-bundle-print="1"] .modal-backdrop,
-  body[data-bundle-print="1"] .toast-notice,
-  body[data-bundle-print="1"] .print-running-head,
-  body[data-bundle-print="1"] .print-running-foot {
-    display: none !important;
-  }
+  /* Ancestors stay visible but become plain, full-height-free flow boxes */
   body[data-bundle-print="1"] html,
   body[data-bundle-print="1"] body,
   body[data-bundle-print="1"] .app-shell,
+  body[data-bundle-print="1"] .gov-workspace-with-sidebar,
   body[data-bundle-print="1"] .gov-workspace-main {
     height: auto !important;
+    max-height: none !important;
     min-height: 0 !important;
     overflow: visible !important;
+    display: block !important;
     background: #fff !important;
+  }
+  /* Neutralize the single-tab print system (body[data-print-tab]) so a stale
+     marker can never resurrect a hidden panel or duplicate the bundle. */
+  body[data-bundle-print="1"] .print-area,
+  body[data-bundle-print="1"] .sheet-panel,
+  body[data-bundle-print="1"] .rates-panel,
+  body[data-bundle-print="1"] .estimate-panel {
+    display: block !important;
+  }
+  body[data-bundle-print="1"] .report-screen-hidden {
+    display: block !important;
   }
 
   /* The bundle itself */
@@ -393,6 +397,12 @@
     page-break-after: always;
   }
   #full-estimate-bundle-print .bundle-section:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+  /* The section right before the final signature block flows into it
+     (no forced blank page) — signatures stay together via break-inside. */
+  #full-estimate-bundle-print .bundle-section:has(+ .bundle-signatures) {
     break-after: auto;
     page-break-after: auto;
   }
@@ -499,6 +509,27 @@
      + summary schedule) regardless of the on-screen sub-tab selection. */
   #full-estimate-bundle-print .gov-subtab-hidden {
     display: block !important;
+  }
+  /* Embedded sections (AoC / BoQ / Rate Analysis) carry their own
+     letterheads + signature blocks for single-tab printing. Inside the
+     bundle those would duplicate the cover header and the final signature
+     block, so suppress them — the bundle supplies exactly one of each. */
+  #full-estimate-bundle-print .bundle-embedded .official-letterhead,
+  #full-estimate-bundle-print .bundle-embedded .print-signatures-suite,
+  #full-estimate-bundle-print .bundle-embedded .print-signatures,
+  #full-estimate-bundle-print .bundle-embedded .signature-row,
+  #full-estimate-bundle-print .bundle-embedded .workflow-stamp {
+    display: none !important;
+  }
+  /* BoqRates root is .print-area (hidden by the single-tab system unless
+     data-print-tab="boq") — force it visible inside the bundle. */
+  #full-estimate-bundle-print .print-area {
+    display: block !important;
+  }
+  /* The embedded components' own report titles duplicate the bundle
+     section heads — keep them (they carry the letter) but tighten spacing. */
+  #full-estimate-bundle-print .bundle-embedded .report-title {
+    margin-top: 0 !important;
   }
   /* Estimate sheet blocks flow across pages cleanly (no forced keep-together
      that would leave half-empty pages); rows themselves never split. */
