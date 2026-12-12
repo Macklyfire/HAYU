@@ -360,7 +360,7 @@ export default function PendingNormsPanel({
                   <span className="pn-line-amt">
                     {rate === undefined
                       ? L("दर म्याप छैन", "No rate mapped")
-                      : `${L("रु.", "NRs.")} ${fmt(r.coefficient * rate)}`}
+                      : `${L("रु.", "NRs.")} ${fmt((r.coefficient * rate) / (Number(norm.base_quantity) > 0 ? Number(norm.base_quantity) : 1))}`}
                   </span>
                 </div>
               );
@@ -565,7 +565,7 @@ export default function PendingNormsPanel({
                             <span className="pn-line-amt">
                               {rate === undefined
                                 ? L("दर म्याप छैन", "No rate mapped")
-                                : `${L("रु.", "NRs.")} ${fmt(line.coefficient * rate)}`}
+                                : `${L("रु.", "NRs.")} ${fmt((line.coefficient * rate) / (Number(draft.base_quantity) > 0 ? Number(draft.base_quantity) : 1))}`}
                             </span>
                             <button
                               type="button"
