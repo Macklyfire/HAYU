@@ -30,6 +30,7 @@ import {
   normalizeProjectRecord,
   normalizeTotalWards,
   normalizeWardLocation,
+  toDevanagari,
   UNASSIGNED_WARD_VALUE,
   workflowStatusOf,
   type GlobalData,
@@ -257,37 +258,36 @@ export default function OverallDashboard({
     return { total, R, C, segs };
   }, [workflowData, enriched.length]);
 
+  /* Projects by Ward: count of projects per official ward 1..totalWards,
+     in fixed ward order (never budget-sorted). Raw free-text ward_location
+     values never create their own rows — they fall into the single
+     Unassigned bucket below. */
   const wardData = useMemo(() => {
     const totalWards = normalizeTotalWards(globalData.totalWards);
     const official = buildWardOptions(totalWards);
-    const map = new Map<string, { ward: string; count: number; budget: number; estimate: number }>();
-    /* Seed strictly the official wards 1..totalWards (shown even at zero).
-       Raw free-text ward_location values never create their own rows —
-       they fall into the single Unassigned bucket below. */
-    official.forEach((w) => map.set(w, { ward: w, count: 0, budget: 0, estimate: 0 }));
-    let unassigned: { ward: string; count: number; budget: number; estimate: number } | null = null;
-    enrichedAll.forEach(({ project, fin }) => {
+    const map = new Map<string, { ward: string; count: number }>();
+    /* Seed strictly the official wards 1..totalWards (shown even at zero). */
+    official.forEach((w) => map.set(w, { ward: w, count: 0 }));
+    let unassigned: { ward: string; count: number } | null = null;
+    enrichedAll.forEach(({ project }) => {
       const ward = normalizeWardLocation(project.wardLocation, totalWards);
       if (ward === UNASSIGNED_WARD_VALUE) {
-        unassigned ??= { ward: UNASSIGNED_WARD_VALUE, count: 0, budget: 0, estimate: 0 };
+        unassigned ??= { ward: UNASSIGNED_WARD_VALUE, count: 0 };
         unassigned.count += 1;
-        unassigned.budget += safeNumber(project.allocatedBudget);
-        unassigned.estimate += safeNumber(fin.contractGrand) > 0 ? safeNumber(fin.contractGrand) : safeNumber(fin.estimateGrand);
         return;
       }
-      const row = map.get(ward) ?? { ward, count: 0, budget: 0, estimate: 0 };
+      const row = map.get(ward) ?? { ward, count: 0 };
       row.count += 1;
-      row.budget += safeNumber(project.allocatedBudget);
-      row.estimate += safeNumber(fin.contractGrand) > 0 ? safeNumber(fin.contractGrand) : safeNumber(fin.estimateGrand);
       map.set(ward, row);
     });
-    const rows = Array.from(map.values()).sort((a, b) => b.budget - a.budget || b.count - a.count);
+    /* Fixed ward order 1..totalWards (buildWardOptions order) — no sorting. */
+    const rows = official.map((w) => map.get(w) ?? { ward: w, count: 0 });
     /* Single Unassigned row at the bottom — only when such projects exist. */
-    if (unassigned) rows.push(unassigned);
+    if (unassigned && unassigned.count > 0) rows.push(unassigned);
     return rows;
   }, [enrichedAll, globalData.totalWards]);
 
-  const maxWardBudget = Math.max(1, ...wardData.map((w) => w.budget));
+  const maxWardCount = Math.max(1, ...wardData.map((w) => w.count));
 
   const recent = useMemo(
     () => [...enriched].sort((a, b) => b.ts - a.ts).slice(0, 12),
@@ -527,33 +527,36 @@ export default function OverallDashboard({
 
       {/* Row 2: Ward bars / Donut / Mode split */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))", gap: 14 }}>
-        {/* Budget by Ward */}
-        <section className="ec-panel" aria-label={L("वडा अनुसार बजेट", "Budget by Ward")}>
+        {/* Projects by Ward */}
+        <section className="ec-panel" aria-label={L("वडागत योजना संख्या", "Projects by Ward")}>
           <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700, display: "flex", alignItems: "center", gap: 8 }}>
-            <MapPin size={16} style={{ color: "var(--ec-cyan)" }} /> {L("वडा अनुसार बजेट", "Budget by Ward")}
+            <MapPin size={16} style={{ color: "var(--ec-cyan)" }} /> {L("वडागत योजना संख्या (Projects by Ward)", "Projects by Ward")}
           </h3>
           <p style={{ margin: "3px 0 10px", fontSize: 12, color: "var(--ec-muted)" }}>
-            {L("वडा थिच्नुहोस् — सूची र साइडबार फिल्टर हुन्छ।", "Click a ward to filter the list and sidebar.")}
+            {L("वडा थिच्नुहोस् — सूची र साइडबार फिल्टर हुन्छ।", "Click a ward to filter the project list.")}
           </p>
           <div style={{ display: "flex", flexDirection: "column", gap: 2, maxHeight: 320, overflowY: "auto" }}>
             {wardData.map((w) => {
               const active = effWard === w.ward;
+              const countLabel = ne
+                ? `${toDevanagari(w.count)} ${w.count === 1 ? "योजना" : "योजनाहरू"}`
+                : `${w.count} ${w.count === 1 ? "Project" : "Projects"}`;
               return (
                 <button
                   key={w.ward}
                   type="button"
                   className={`ec-ward-row ${active ? "active" : ""}`}
                   onClick={() => setWardFilter?.(active ? "all" : w.ward)}
-                  title={`${w.ward} — रु. ${money(w.budget)} · ${w.count} ${L("आयोजना", "projects")}`}
+                  title={`${w.ward} — ${countLabel}`}
                 >
                   <span style={{ width: 150, fontSize: 12, fontWeight: 600, color: "var(--ec-text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                     {w.ward}
                   </span>
                   <span className="ec-ward-bar">
-                    <span className="ec-ward-fill" style={{ display: "block", width: `${Math.round((w.budget / maxWardBudget) * 100)}%` }} />
+                    <span className="ec-ward-fill" style={{ display: "block", width: `${Math.round((w.count / maxWardCount) * 100)}%` }} />
                   </span>
                   <span className="ec-num" style={{ fontSize: 12, color: "var(--ec-muted)", whiteSpace: "nowrap" }}>
-                    रु. {shortMoney(w.budget)} · {w.count}
+                    {countLabel}
                   </span>
                 </button>
               );
