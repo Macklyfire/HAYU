@@ -1294,6 +1294,43 @@ html[data-ec-theme="light"] .step-tab.active em{color:#FFFFFF!important}
   {white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere}
 }
 
+/* ---------- Screen scale normalization (audit round 3) ----------
+   Fractional legacy sizes (12.5px / 13.5px) in Portfolio.css /
+   Executive.css / Suite.css slipped past rounds 1–2. Body text and
+   inputs -> 14px, labels/headers -> 12px, person names -> 14px.
+   @media print untouched (letterhead/bundle sizes preserved). */
+@media screen{
+  /* 13.5px body text & inputs -> 14px */
+  .gov-backup-item,.gov-search input,.gov-filter select,.gov-register,
+  .gov-register tbody td,.gov-project-name,.gov-modal .field input,
+  .gov-modal .field select,.gov-modal .report-table tbody td,
+  .auth-tab,.signup-confirm-box,.smart-spec-print,.official-letterhead-line2
+  {font-size:14px!important}
+  /* 12.5px inputs -> 14px */
+  .gov-workspace .custom-row select,.gov-workspace .custom-row input,
+  .gov-modal .mapping-select,.gov-modal textarea
+  {font-size:14px!important}
+  /* 12.5px labels / table headers -> 12px */
+  .gov-filter span,.gov-workspace .panel-heading p,.gov-workspace .field>span,
+  .gov-workspace .boq-table thead th,.gov-workspace .report-table thead th,
+  .gov-workspace .empty-state span,.gov-workspace .text-action,
+  .gov-modal .form-hint,.gov-modal .users-table th,
+  .gov-workspace .dash-kpi-label,.gov-workspace .exec-mode-select,
+  .gov-workspace .gov-photo-label,.gov-workspace .gov-photo-empty
+  {font-size:12px!important}
+  /* Person names -> 14px body scale (beats round-1 12px floor) */
+  .cloud-profile-who b,.cloud-staff-id b{font-size:14px!important}
+  /* Suite.css fractional sizes -> scale */
+  .workflow-remarks,.workflow-btn,.workflow-remarks-field input,
+  .workflow-history-body b,.staff-row-role b,.cloud-staff-create h5,
+  .vo-alert,.tab8-subview-btn,.techspec-clause h4,.techspec-item-title,
+  .boq-subview-btn,.completion-certificate-body,.completion-certificate-body-en
+  {font-size:14px!important}
+  .contractboq-hint,.exec-mode-header-badge,.techspec-toolbar-info
+  {font-size:12px!important}
+  .dlp-tracking-title,.dlp-checklist-title{font-size:16px!important}
+}
+
 /* ---------- Print: paper-white, signatures exactly as before ---------- */
 @media print{
   :root{--ink:#203431;--muted:#73817c;--line:#e2e9e5;--paper:#fffefa;--canvas:#f5f7f3;--teal:#176b63;--teal-dark:#104f49;--teal-pale:#eaf4f1;--amber:#b37a31;--red:#a9443d}
@@ -1349,4 +1386,8 @@ html[data-ec-theme="light"] .step-tab.active em{color:#FFFFFF!important}
   .completion-sig-desig{font-size:11px!important}
   .completion-sig-date{font-size:10px!important}
   .completion-office-stamp small{font-size:10px!important}
+  /* Certificate body keeps its original print sizes (screen normalized
+     to 14px in the round-3 block above) */
+  .completion-certificate-body{font-size:14.5px!important}
+  .completion-certificate-body-en{font-size:13.5px!important}
 }
