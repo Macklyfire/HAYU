@@ -592,7 +592,7 @@
   }
   .printing-spec-drawer .spec-drawer-head,
   .printing-spec-drawer .spec-drawer-foot { border: none; background: #fff; }
-  .printing-spec-drawer .print:hidden { display: none !important; }
+  .printing-spec-drawer .print\:hidden { display: none !important; }
   .printing-spec-drawer .spec-drawer-body { padding: 0; }
   .printing-spec-drawer .spec-section { break-inside: avoid; page-break-inside: avoid; }
 }
