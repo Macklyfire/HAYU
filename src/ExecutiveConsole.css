@@ -62,8 +62,9 @@ html[data-ec-theme="light"] body{
 .app-shell{background:transparent!important;color:var(--ec-body)}
 .gov-portal-with-sidebar,.gov-workspace-with-sidebar{background:transparent}
 .gov-portal-main,.gov-workspace-main{min-width:0}
-.page-wrap{max-width:1480px;width:100%;margin:0 auto;padding:20px 28px 8px}
-@media(max-width:760px){.page-wrap{padding:14px 14px 4px}}
+.page-wrap{width:100%;max-width:none;margin:0;padding:12px 20px 8px}
+.content-area{width:100%;padding:0 20px 26px}
+@media(max-width:760px){.page-wrap{padding:12px 16px 4px}.content-area{padding-left:16px;padding-right:16px}}
 
 /* ---------- Topbar (SOLID OPAQUE — no bleed-through) ---------- */
 /* Sticky bars must be 100% opaque: scrolling content (Approval Workflow
@@ -249,8 +250,11 @@ html[data-ec-theme="dark"] .tabs,html[data-ec-theme="dark"] .gov-steps{backgroun
 .tab,.gov-tab{
   border-radius:12px!important;border:1px solid var(--ec-border)!important;
   background:var(--ec-panel)!important;color:var(--ec-body)!important;
-  min-height:44px;padding:9px 13px!important;font-size:13px!important;
+  min-height:44px;padding:9px 8px!important;font-size:13px!important;
+  flex:1 1 0;min-width:0;justify-content:center;
 }
+.tabs,.gov-steps{width:100%!important;flex-wrap:nowrap!important;overflow-x:auto}
+.gov-tab-label{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .tab:hover,.gov-tab:hover{border-color:var(--ec-cyan)!important;color:var(--ec-text)!important}
 .tab.active,.gov-tab.active{background:rgba(16,185,129,.16)!important;border-color:rgba(16,185,129,.55)!important;color:var(--ec-text)!important;box-shadow:none!important}
 .gov-step-num{background:rgba(34,211,238,.16);color:var(--ec-cyan);border:1px solid rgba(34,211,238,.35)}
@@ -706,10 +710,11 @@ html,body{overflow-x:hidden}
 }
 @media(max-width:767.98px){
   .project-sidebar{width:min(300px,88vw)!important;flex-basis:auto!important}
-  .tabs,.gov-steps{overflow-x:auto;flex-wrap:nowrap!important;width:auto!important}
+  .tabs,.gov-steps{overflow-x:auto;flex-wrap:nowrap!important;width:100%!important}
   .tab,.gov-tab{flex:0 0 auto}
   .ec-filter select{max-width:130px}
-  .page-wrap{padding-left:14px;padding-right:14px}
+  .page-wrap{padding-left:16px;padding-right:16px}
+  .content-area{padding-left:16px;padding-right:16px}
   .ec-search{min-width:0;flex:1 1 100%;max-width:none}
   .ec-select{max-width:none;flex:1 1 0;min-width:0}
   .ec-kpi-value{font-size:18px}

@@ -96,7 +96,7 @@
 
 /* ---------- Backup & Restore (.json) ---------- */
 .pf-workspace-head-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
-.pf-workspace-head-actions .pf-back-btn{margin-bottom:0}
+.pf-workspace-head-actions .pf-back-btn{margin-bottom:0;display:none!important}
 .restore-modal{max-width:640px;width:calc(100vw - 40px)}
 .restore-options{display:flex;flex-direction:column;gap:12px;margin:16px 0 4px}
 .restore-option{display:flex;flex-direction:column;gap:6px;text-align:left;border:1.5px solid var(--line);border-radius:14px;padding:16px 18px;background:#fff;cursor:pointer;transition:border-color .15s ease,background .15s ease,transform .15s ease}

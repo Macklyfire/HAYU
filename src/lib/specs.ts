@@ -499,21 +499,21 @@ export const WORK_SPECS: Record<SpecCategoryId, WorkSpec> = {
 const SPEC_RULES: { id: SpecCategoryId; re: RegExp }[] = [
   { id: "bio-engineering", re: /grass seed|grass slip|fascine|turfing|grass sod|broadcasting|bio-?engineering|jute netting|mulch|brush layer|palisade|seedling plantation/i },
   { id: "site-clearance", re: /site clear|clearing|grubbing|dismantl|demolition|vegetation|stump/i },
-  { id: "maintenance", re: /pot-?hole|patch repair|hill side drain|drain clearance|landslide clearance|premix/i },
+  { id: "maintenance", re: /pot-?hole|patch repair|hill side drain|drain clearance|landslide clearance/i },
   { id: "bituminous", re: /bitumin|asphalt|premix|surface dressing|otta seal|prime coat|tack coat|dbm|dense bituminous|bituminous macadam|\bbc\b|penetration macadam/i },
   { id: "pipes", re: /pipe laying|pipe culvert|hume pipe|hdpe|gi pipe|di pipe|ppr pipe|rcc np\d|np3|culvert|pipe jointing/i },
-  { id: "canal-works", re: /canal lining|sluice gate|canal gate|head regulator|cross regulator|outlet gate|canal/i },
+  { id: "canal-works", re: /canal lining|sluice gate|canal gate|head regulator|cross regulator|outlet gate/i },
   { id: "steel-works", re: /structural steel|steel fabrication|ms truss|tubular truss|suspension bridge|steel bridge|ms gate|sluice|fabrication & fixing|fabrication and fixing/i },
   { id: "gabion-drainage", re: /gabion|geotextile|sub-?surface drain|aggregate sub/i },
-  { id: "road-base", re: /granular sub|sub-?base|sub-?grade|water bound macadam|wbm|crusher run|embankment|capping|shoulders|kerb|footpath|road marking|traffic sign/i },
-  { id: "earthwork", re: /excavat|earthwork|borrow|filling|marshy|chiseling|blasting/i },
+  { id: "road-base", re: /granular sub|sub-?base|sub-?grade|water bound macadam|wbm|crusher run|capping|shoulders|kerb|footpath|road marking|traffic sign/i },
+  { id: "earthwork", re: /excavat|earthwork|borrow|filling|embankment|canal|marshy|chiseling|blasting/i },
   { id: "rebar", re: /reinforcement|rebar|hysd|bar reinforcement/i },
   { id: "formwork", re: /formwork|shuttering|centering|centring|falsework/i },
   { id: "concrete", re: /concrete|\bpcc\b|\brcc\b|plum concrete/i },
   { id: "masonry", re: /masonry|soling|pointing|\bbrick\b|stone masonry|dpc|damp proof|cseb/i },
   { id: "flooring", re: /flooring|tile|granite|marble|interlock|paving|\bips\b|neat cement|skirting/i },
   { id: "plaster-paint", re: /plaster|paint|putty|distemper|emulsion|weathercoat|snowcem|enamel|primer/i },
-  { id: "finishes", re: /door|window|chaukhat|shutter|roofing|cgi|clay tile|glass|aluminium|alu |rolling shutter|collapsible|grill|railing|truss|fencing|chainlink|barbed wire|gypsum|false ceiling|polythene|tarfelt/i },
+  { id: "finishes", re: /door|window|chaukhat|shutter|roofing|cgi|clay tile|glass|aluminium|alu |rolling shutter|collapsible|grill|railing|fencing|chainlink|barbed wire|gypsum|false ceiling|polythene|tarfelt/i },
   { id: "electrical", re: /\bled\b|ceiling fan|socket|switch|wiring|cable|earthing|changeover|downlight/i },
   { id: "sanitary", re: /water closet|\bwc\b|wash basin|urinal|cpvc|upvc|manhole|water tank|soil\/waste|drainage pipe|sanitary/i },
 ];
@@ -553,8 +553,11 @@ const MUD_MORTAR_RE = /mud mortar|clay mortar|माटो मोर्टार
 export const stoneWorkKindOf = (desc: string): StoneWorkKind => {
   const s = String(desc ?? "");
   const bare = s.replace(/^(?:norms|dor)\s+/i, "").split(" — ")[0].trim();
-  if (DRY_SOLING_RE.test(s) || /^(?:24\.21\(b-2\)|10\.8)$/i.test(bare)) return "dry-soling";
-  if (DRY_RRM_RE.test(s) || /^26\.1$/i.test(bare)) return "dry-rrm";
+  /* Numeric ref extracted so authority-prefixed codes ("DOR 24.21(B-2)")
+     still match the bare-code dry tests. */
+  const codeNum = bare.match(/(\d+\.\d+(?:\([^)]*\))?)/)?.[1] ?? bare;
+  if (DRY_SOLING_RE.test(s) || /^(?:24\.21\(b-2\)|10\.8)$/i.test(codeNum)) return "dry-soling";
+  if (DRY_RRM_RE.test(s) || /^26\.1$/i.test(codeNum)) return "dry-rrm";
   if (MUD_MORTAR_RE.test(s)) return "mud-masonry";
   return "";
 };

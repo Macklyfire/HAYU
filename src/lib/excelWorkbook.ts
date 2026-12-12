@@ -26,11 +26,12 @@
  *                           sub-totals are `=SUM(...)`. Measurement rows
  *                           take precedence over cross-section volumes,
  *                           mirroring the app engine.
- *   5. AoC                — Abstract & Summary of Cost: Quantity via
- *                           `=SUMIF(Quantity_Estimate!$B$<first>:$B$<last>, B8,
- *                           Quantity_Estimate!$I$<first>:$I$<last>)` (direct
- *                           cell-sum references when two lines share one
- *                           description), Rate linked to the Rate_Analysis
+ *   5. AoC                — Abstract & Summary of Cost: Quantity via direct
+ *                           cell-sum references to the Quantity_Estimate
+ *                           sub-total cells of the line's source rows (the
+ *                           displayed description is the full generated
+ *                           spec, so it is never keyed on description text),
+ *                           Rate linked to the Rate_Analysis
  *                           final-rate cell, Amount `=ROUND(Qty * Rate, 2)`,
  *                           Direct Cost Sub-Total `=SUM(...)`, VAT 13% per
  *                           execution mode, and for user_committee the live
@@ -454,9 +455,10 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
   raBlocks.forEach((b) => raBlockByRowId.set(b.rowId, b));
 
   /* ---- Quantity_Estimate grid (No × L × B × H) ----
-     The work description is repeated on every measurement row so the AoC
-     SUMIF over column B totals the whole section; the section sub-total
-     row carries a blank description (display only, never double-counted). */
+     The work description is repeated on every measurement row for display;
+     the AoC quantity links to each section's sub-total cell directly (see
+     the AoC builder below), and the sub-total row carries a blank
+     description (display only, never double-counted). */
   const qeRows: Array<Array<string | number | FCell>> = [];
   const qeTotalCellByRowId = new Map<string, string>(); // rowId -> "I<row>" subtotal cell
   let qeRow = QE_HDR + 1;
@@ -557,16 +559,13 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     }
   });
   const aocLines = Array.from(aocLineMap.values());
-  // Descriptions shared by more than one AoC line cannot use SUMIF safely
-  // (it would merge both lines) — those fall back to direct cell sums.
-  const descLineCount = new Map<string, number>();
-  aocLines.forEach((l) => descLineCount.set(l.desc, (descLineCount.get(l.desc) || 0) + 1));
 
   /* Clean FIDIC/PPMO description for an AoC line — identical on the AoC and
      BoQ sheets: manual edits verbatim, otherwise re-synthesized from the
-     Rate Analysis (mirrors SmartSpecCell.resolveText). The SUMIF quantity
-     link stays keyed on the raw norm description (line.desc), so the
-     displayed text can be the full generated spec without breaking links. */
+     Rate Analysis (mirrors SmartSpecCell.resolveText). The AoC quantity
+     link sums the Quantity_Estimate sub-total cells of the line's source
+     rows directly (never SUMIF on the description text), so the displayed
+     text can be the full generated spec without breaking links. */
   const excelDescForLine = (line: AocLine): string => {
     const specInput = line.sourceRowIds[0] ? input.specInputs[line.sourceRowIds[0]] : undefined;
     const srcRow = input.rows.find((r) => r.id === line.sourceRowIds[0]);
@@ -739,14 +738,15 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
   const aocRows: Array<Array<string | number | FCell>> = [];
   const aocRowByLine = new Map<AocLine, number>();
   let aocRow = aocFirstData;
-  const qeDescRange = `Quantity_Estimate!$B$${qeFirstData}:$B$${qeLastData}`;
-  const qeQtyRange = `Quantity_Estimate!$I$${qeFirstData}:$I$${qeLastData}`;
   aocLines.forEach((line) => {
     const block = raBlockByRowId.get(line.sourceRowIds[0]);
-    const uniqueDesc = (descLineCount.get(line.desc) || 0) <= 1;
-    const qtyFormula: string | number | FCell = uniqueDesc
-      ? F(`SUMIF(${qeDescRange},B${aocRow},${qeQtyRange})`)
-      : F(line.sourceRowIds.map((id) => `'Quantity_Estimate'!${qeTotalCellByRowId.get(id) || "I1"}`).join("+"));
+    /* Quantity links to the Quantity_Estimate sub-total cells of this
+       line's source rows directly — the displayed description is the full
+       generated spec, which never matches the raw norm text in column B,
+       so a description-keyed SUMIF would return zero. */
+    const qtyFormula: string | number | FCell = F(
+      line.sourceRowIds.map((id) => `'Quantity_Estimate'!${qeTotalCellByRowId.get(id) || "I1"}`).join("+"),
+    );
     const rateFormula: string | number | FCell = block ? F(`'Rate_Analysis'!F${block.finalRow}`) : num0(line.rate);
     aocRows.push([
       aocRow - aocFirstData + 1,

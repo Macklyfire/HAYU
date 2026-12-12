@@ -352,6 +352,7 @@ const scopeSentenceOf = (
   category: SpecCategoryId,
   isUC: boolean,
   hay: string,
+  hasCement = true,
 ): string => {
   const ratio = detectRatioOf(hay);
   const grade = detectGradeOf(hay);
@@ -383,7 +384,9 @@ const scopeSentenceOf = (
           ? `${soilNe}मा भर्ने माटोको काम, तह-तहमा फैलाउने, पानी हाल्ने, कम्प्याक्सन गर्ने, ढलान मिलाउने र साँचो लाइन तथा तहमा ड्रेसिङ गर्ने, बढी माटो प्रारम्भिक लिडभित्र फाल्ने कामसहित।`
           : `${soilNe}मा खन्ने माटोको काम आवश्यक गहिराइसम्म, छेउ र पिँध साँचो लाइन र तहमा ड्रेसिङ गर्ने, आवश्यक परेमा शोरिङ/स्ट्रटिङ र पानी निकास गर्ने, र बढी माटो प्रारम्भिक लिडभित्र थुपार्ने/फाल्ने कामसहित।`;
       case "masonry":
-        return `उपलब्ध गराई राख्ने ${isBrick ? "पहिलो दर्जाको इँटा" : "ढुङ्गा"} गाह्रो सिमेन्ट-बालुवा मोर्टार${ratio ? ` (${ratio})` : ""}मा, मोर्टार तयार गर्ने, भिजाउने, लाइन, तह र ठाडोपनमा राख्ने, जोर्नी खोस्रिने, कम्तीमा ७ दिन क्युरिङ गर्ने र क्षतिबाट जोगाउने कामसहित पूर्ण रूपमा सम्पन्न गर्ने।`;
+        return hasCement
+          ? `उपलब्ध गराई राख्ने ${isBrick ? "पहिलो दर्जाको इँटा" : "ढुङ्गा"} गाह्रो सिमेन्ट-बालुवा मोर्टार${ratio ? ` (${ratio})` : ""}मा, मोर्टार तयार गर्ने, भिजाउने, लाइन, तह र ठाडोपनमा राख्ने, जोर्नी खोस्रिने, कम्तीमा ७ दिन क्युरिङ गर्ने र क्षतिबाट जोगाउने कामसहित पूर्ण रूपमा सम्पन्न गर्ने।`
+          : `उपलब्ध गराई राख्ने ${isBrick ? "पहिलो दर्जाको इँटा" : "ढुङ्गा"} गाह्रो (मोर्टार बिना), लाइन, तह र ठाडोपनमा राख्ने, जोर्नी ढुङ्गा चिप्सले भर्ने र क्षतिबाट जोगाउने कामसहित पूर्ण रूपमा सम्पन्न गर्ने।`;
       case "gabion-drainage":
         return "उपलब्ध गराई जम्मा गर्ने, तन्काउने र स्थानमा भर्ने GI तारको ग्याबियन बक्स/म्याट्रेस, निर्दिष्ट जाली आकार र तार गेजसहित कडा, स्वस्थ, टिकाउ बोल्डरले कडा गरी प्याक गर्ने, उचित ब्रेसिङ तार र बाँध्ने, जग तयार गर्ने र आवश्यक लाइन तथा तहमा ड्रेसिङ गर्ने कामसहित।";
       case "road-base":
@@ -434,7 +437,9 @@ const scopeSentenceOf = (
         ? `Earthwork in filling in ${soil} up to required depth, including spreading in layers not exceeding 200mm, watering to optimum moisture content, compaction to not less than 95% of Standard Proctor density, trimming of slopes and dressing to true line and level, and stacking/disposing surplus material within the initial lead as directed by the Engineer.`
         : `Earthwork in excavation in ${soil} up to required depth, including cutting, dressing sides and bottom to true line and level, shoring/strutting and dewatering where necessary, and stacking/disposing surplus excavated material within the initial lead as directed by the Engineer.`;
     case "masonry":
-      return `Providing and laying ${isBrick ? "first-class brick" : "stone"} masonry in cement-sand mortar${ratio ? ` (${ratio})` : ""} using approved sound ${isBrick ? "bricks" : "stones"}, including mortar preparation, wetting, laying to line, level and plumb, raking joints, curing for at least 7 days, and protection, complete in all respects.`;
+      return hasCement
+        ? `Providing and laying ${isBrick ? "first-class brick" : "stone"} masonry in cement-sand mortar${ratio ? ` (${ratio})` : ""} using approved sound ${isBrick ? "bricks" : "stones"}, including mortar preparation, wetting, laying to line, level and plumb, raking joints, curing for at least 7 days, and protection, complete in all respects.`
+        : `Providing and laying ${isBrick ? "first-class brick" : "stone"} masonry (without mortar) using approved sound ${isBrick ? "bricks" : "stones"}, including laying to line, level and plumb, packing of joints with stone chips, and protection from damage, complete in all respects.`;
     case "gabion-drainage":
       return "Providing, assembling, stretching, and filling in position GI wire gabion boxes/mattresses of specified mesh size and wire gauge with hard, sound, durable boulders (minimum size larger than mesh opening), hand-packed tightly with proper bracing wires and lacing, including foundation preparation and dressing to the required line and level.";
     case "road-base":
@@ -566,7 +571,7 @@ const buildItemBlock = (
       ? isUC
         ? mudScopeNe
         : mudScopeEn
-      : scopeSentenceOf(category, isUC, hay);
+      : scopeSentenceOf(category, isUC, hay, hasCement);
   /* Scope stands alone as a clean action phrase — the block title already
      carries the item name, so no "<ItemName> — <ItemName>…" duplication. */
   const scope = scopeSentence.trim();

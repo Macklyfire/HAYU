@@ -382,10 +382,14 @@ const detect = (input: SmartSpecInput, base: string): Detected => {
   const isSoling = /soling|boulder packing|hand pack|hand-pack|cobble stone paving|सोलिङ/.test(dryHay);
   const isDryRubble = /dry rubble|dry stone|dry masonry|सुक्खा ढुङ्गा/.test(dryHay);
   const bareCode = String(input.normCode ?? "").trim().replace(/^(?:norms|dor)\s+/i, "");
+  /* Bare-code dry detection also matches when the code carries an authority
+     prefix ("DOR 24.21(B-2)", "DoR 26.1") — the numeric ref is extracted
+     before testing so a prefixed code is never missed. */
+  const codeNum = bareCode.match(/(\d+\.\d+(?:\([^)]*\))?)/)?.[1] ?? bareCode;
   const codeDryKind: DryStoneKind | "" = !hasCement
-    ? /^(?:24\.21\(b-2\)|10\.8)$/i.test(bareCode)
+    ? /^(?:24\.21\(b-2\)|10\.8)$/i.test(codeNum)
       ? "soling"
-      : /^26\.1$/i.test(bareCode)
+      : /^26\.1$/i.test(codeNum)
         ? "dry-rrm"
         : ""
     : "";
@@ -632,8 +636,8 @@ const enMasonry = (base: string, d: Detected): string => {
     ? `, including mortar preparation, wetting, laying to line, level and plumb, raking joints, ` +
       `curing for at least 7 days, and protection from damage. Pointing, where specified, shall be ` +
       `done in ${d.mortarRatio ? `${d.mortarRatio} ` : "specified "}mortar after raking joints 12mm deep.`
-    : `, including laying to line, level and plumb and packing of joints with stone chips, and ` +
-      `protection from damage.`;
+    : `, including laying to line, level and plumb, packing of joints with stone chips/spalls, and ` +
+      `protection from damage. No cement mortar, curing or pointing is included for this work.`;
   const mortarHead = d.hasCement ? ` in cement-sand mortar${mortar}` : " (without mortar)";
   return (
     `Providing and laying ${kindTxt} masonry${mortarHead} using ${materialTxt}${mortarTxt} ` +
@@ -756,27 +760,45 @@ const enFlooring = (base: string): string =>
   `until handover. Finished surface shall be true within 3mm over 3m straight edge. Work shall be executed as ` +
   `per approved drawing and to the satisfaction of the Engineer.`;
 
-const enGeneral = (base: string, unit: string): string =>
-  `Providing and executing ${coreSubjectOf(base)}, measured in ${unit || "specified unit"}, including cost of all materials, ` +
-  `labour, equipment, execution to required line, level and finish as per approved drawing, curing/protection ` +
-  `where applicable, and compliance with the relevant specification. Materials shall conform to the applicable ` +
-  `NS/IS standards and approved brands. Work shall be executed to the satisfaction of the Engineer.`;
+const enGeneral = (base: string, unit: string): string => {
+  /* Verb guard: when the norm title already starts with an action verb
+     ("Providing and laying …", "Earthwork in …"), coreSubjectOf strips it,
+     so the template must not repeat it — the subject alone follows. */
+  const subj = coreSubjectOf(base);
+  const startsWithVerb = /^(?:providing|supplying|laying|earthwork|excavation|construction|dismantling|executing|installing|fixing|fabricating|erecting|applying|planting|clearing|grubbing)\b/i.test(
+    String(base ?? "").trim(),
+  );
+  const obj = startsWithVerb ? subj : `of ${subj}`;
+  return (
+    `Providing and executing ${obj}, measured in ${unit || "specified unit"}, including cost of all materials, ` +
+    `labour, equipment, execution to required line, level and finish as per approved drawing, curing/protection ` +
+    `where applicable, and compliance with the relevant specification. Materials shall conform to the applicable ` +
+    `NS/IS standards and approved brands. Work shall be executed to the satisfaction of the Engineer.`
+  );
+};
 
 /** Site clearance & dismantling — clearing/grubbing, dismantling, salvage, disposal. */
 const enSiteClearance = (base: string, d: Detected): string => {
   const haul = d.hasTipper || d.hasLoader
     ? "loaded and hauled by tipper/tractor"
     : "removed manually";
+  /* Verb guard: when the norm title already starts with the action verb
+     ("Dismantling …", "Clearing …"), coreSubjectOf strips it, so the
+     template must not repeat it — the subject alone follows the verb. */
+  const subj = coreSubjectOf(base);
+  const startsWithVerb = (re: RegExp): boolean => re.test(String(base ?? "").trim());
   if (d.isDismantling) {
+    const obj = startsWithVerb(/^dismantl/i) ? subj : `dismantling of ${subj}`;
     return (
-      `Dismantling ${coreSubjectOf(base)} carefully without damage to retained structures, including ` +
+      `Dismantling ${obj} carefully without damage to retained structures, including ` +
       `salvaging reusable materials, stacking them at approved locations, and disposing of debris at ` +
       `approved disposal areas, ${haul}. Work shall be executed as per approved drawing and to the ` +
       `satisfaction of the Engineer.`
     );
   }
+  const obj = startsWithVerb(/^(?:clearing|grubbing)/i) ? subj : `of ${subj}`;
   return (
-    `Clearing and grubbing ${coreSubjectOf(base)} including removal of vegetation, trees and stumps to ` +
+    `Clearing and grubbing ${obj} including removal of vegetation, trees and stumps to ` +
     `ground level, grubbing out roots where specified, salvaging reusable materials, and disposing of ` +
     `debris at approved areas, ${haul}. Work shall be executed as per approved drawing and to the ` +
     `satisfaction of the Engineer.`
@@ -798,7 +820,9 @@ const enBituminous = (base: string, d: Detected): string => {
             ? "dense bituminous macadam (DBM)"
             : /asphalt|\bbc\b/.test(h)
               ? "asphalt concrete (BC)"
-              : "bituminous pavement layer";
+              : /premix/.test(h)
+                ? "premix carpet"
+                : "bituminous pavement layer";
   const binder = d.hasBitumen ? "approved penetration-grade bitumen (80/100)" : "approved bitumen binder";
   const method = d.hasCrusher
     ? "using crusher-run graded aggregate"
@@ -1167,7 +1191,7 @@ const neMasonry = (base: string, d: Detected): string => {
     ? `, मोर्टार तयार गर्ने, भिजाउने, लाइन, तह र ठाडोपनमा राख्ने, जोर्नी खोस्रिने, कम्तीमा ७ दिन क्युरिङ गर्ने ` +
       `र क्षतिबाट जोगाउने कामसहित। निर्दिष्ट भएमा १२ मिमी गहिरो जोर्नी खोस्रिएपछि ${d.mortarRatio ? `${d.mortarRatio} ` : "निर्दिष्ट "}मोर्टारमा ` +
       `पोइन्टिङ गरिनेछ।`
-    : `, लाइन, तह र ठाडोपनमा राख्ने, जोर्नी ढुङ्गा चिप्सले भर्ने र क्षतिबाट जोगाउने कामसहित।`;
+    : `, लाइन, तह र ठाडोपनमा राख्ने, जोर्नी ढुङ्गा चिप्स/स्पल्सले भर्ने र क्षतिबाट जोगाउने कामसहित। यस काममा सिमेन्ट मोर्टार, क्युरिङ वा पोइन्टिङ समावेश छैन।`;
   const mortarHead = d.hasCement ? ` सिमेन्ट-बालुवा मोर्टार${mortar}मा` : " (मोर्टार बिना)";
   return (
     `उपलब्ध गराई राख्ने ${kindTxt} गाह्रो${mortarHead}, ${materialTxt} प्रयोग गरी${mortarTxt} ` +
@@ -1287,26 +1311,44 @@ const neFlooring = (base: string): string =>
   `३ मिटर सोझो किनारमा ३ मिमी भित्र सोझो हुनुपर्छ। काम स्वीकृत ड्रइङ अनुसार र इन्जिनियरको सन्तुष्टि हुने गरी ` +
   `गरिनेछ।`;
 
-const neGeneral = (base: string, unit: string): string =>
-  `उपलब्ध गराई कार्यान्वयन गर्ने ${coreSubjectOf(base)}, ${unit || "निर्दिष्ट एकाइ"}मा नापिने, सबै सामग्री, श्रम र उपकरणको लागत, ` +
-  `स्वीकृत ड्रइङ अनुसार आवश्यक लाइन, तह र फिनिसमा कार्यान्वयन, लागू भएमा क्युरिङ/संरक्षण, र सम्बन्धित ` +
-  `स्पेसिफिकेसनको पालना सहित। सामग्री लागू हुने NS/IS मापदण्ड र स्वीकृत ब्रान्ड अनुसार हुनुपर्छ। काम ` +
-  `इन्जिनियरको सन्तुष्टि हुने गरी गरिनेछ।`;
+const neGeneral = (base: string, unit: string): string => {
+  /* Verb guard: when the norm title already starts with an action verb
+     ("Providing and laying …", "Earthwork in …"), coreSubjectOf strips it,
+     so the template must not repeat it — the subject alone follows. */
+  const subj = coreSubjectOf(base);
+  const startsWithVerb = /^(?:providing|supplying|laying|earthwork|excavation|construction|dismantling|executing|installing|fixing|fabricating|erecting|applying|planting|clearing|grubbing)\b/i.test(
+    String(base ?? "").trim(),
+  );
+  const obj = startsWithVerb ? subj : `${subj} कार्यान्वयन गर्ने`;
+  return (
+    `उपलब्ध गराई कार्यान्वयन गर्ने ${obj}, ${unit || "निर्दिष्ट एकाइ"}मा नापिने, सबै सामग्री, श्रम र उपकरणको लागत, ` +
+    `स्वीकृत ड्रइङ अनुसार आवश्यक लाइन, तह र फिनिसमा कार्यान्वयन, लागू भएमा क्युरिङ/संरक्षण, र सम्बन्धित ` +
+    `स्पेसिफिकेसनको पालना सहित। सामग्री लागू हुने NS/IS मापदण्ड र स्वीकृत ब्रान्ड अनुसार हुनुपर्छ। काम ` +
+    `इन्जिनियरको सन्तुष्टि हुने गरी गरिनेछ।`
+  );
+};
 
 /** साइट सफाइ तथा भत्काउने कार्य — सफाइ/जरा उखेल्ने, भत्काउने, जोगाउने, फाल्ने। */
 const neSiteClearance = (base: string, d: Detected): string => {
   const haul = d.hasTipper || d.hasLoader
     ? "टिपर/ट्र्याक्टरले लोड गरी लगिने"
     : "हातले हटाइने";
+  /* Verb guard: when the norm title already starts with the action verb
+     ("Dismantling …", "Clearing …"), coreSubjectOf strips it, so the
+     template must not repeat it — the subject alone follows the verb. */
+  const subj = coreSubjectOf(base);
+  const startsWithVerb = (re: RegExp): boolean => re.test(String(base ?? "").trim());
   if (d.isDismantling) {
+    const obj = startsWithVerb(/^dismantl/i) ? subj : `${subj} भत्काउने`;
     return (
-      `राखिने संरचनामा क्षति नगरी सावधानीपूर्वक भत्काउने ${coreSubjectOf(base)}, पुनः प्रयोगयोग्य सामग्री ` +
+      `राखिने संरचनामा क्षति नगरी सावधानीपूर्वक भत्काउने ${obj}, पुनः प्रयोगयोग्य सामग्री ` +
       `जोगाई स्वीकृत ठाउँमा थुपार्ने, र फोहोर स्वीकृत फाल्ने क्षेत्रमा फाल्ने कामसहित, ${haul}। काम स्वीकृत ` +
       `ड्रइङ अनुसार र इन्जिनियरको सन्तुष्टि हुने गरी गरिनेछ।`
     );
   }
+  const obj = startsWithVerb(/^(?:clearing|grubbing)/i) ? subj : `${subj} सफाइ गर्ने`;
   return (
-    `सफाइ र जरा उखेल्ने ${coreSubjectOf(base)}, वनस्पति, रुख र ठुटा जमिन तहसम्म हटाउने, निर्दिष्ट भएमा जरा ` +
+    `सफाइ र जरा उखेल्ने ${obj}, वनस्पति, रुख र ठुटा जमिन तहसम्म हटाउने, निर्दिष्ट भएमा जरा ` +
     `उखेल्ने, पुनः प्रयोगयोग्य सामग्री जोगाउने, र फोहोर स्वीकृत क्षेत्रमा फाल्ने कामसहित, ${haul}। काम स्वीकृत ` +
     `ड्रइङ अनुसार र इन्जिनियरको सन्तुष्टि हुने गरी गरिनेछ।`
   );
@@ -1327,7 +1369,9 @@ const neBituminous = (base: string, d: Detected): string => {
             ? "डेन्स बिटुमिनस म्याकाडम (DBM)"
             : /asphalt|\bbc\b/.test(h)
               ? "एस्फाल्ट कंक्रिट (BC)"
-              : "बिटुमिनस पेभमेन्ट तह";
+              : /premix/.test(h)
+                ? "प्रिमिक्स कार्पेट"
+                : "बिटुमिनस पेभमेन्ट तह";
   const binder = d.hasBitumen ? "स्वीकृत पेनिट्रेसन-ग्रेड बिटुमेन (८०/१००)" : "स्वीकृत बिटुमेन बाइन्डर";
   const method = d.hasCrusher
     ? "क्रसर-रन ग्रेड गरिएको गिट्टी प्रयोग गरी"
