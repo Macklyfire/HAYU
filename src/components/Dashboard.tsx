@@ -38,6 +38,7 @@ import {
 } from "@/lib/estimate";
 import { formatNum, formatMoney, safeNumber, type Precision } from "@/lib/format";
 import { workflowBadgeClass, type WorkflowStatus } from "@/lib/auth";
+import { normalizeWardLocation } from "@/lib/projects";
 
 type Props = {
   items: IpcBoqItem[];
@@ -68,6 +69,8 @@ type Props = {
   onRestoreClick?: () => void;
   /** Download one project's shareable .json file. */
   onShareProject?: (id: string) => void;
+  /** Configured total wards — used to normalize each project's ward label. */
+  totalWards?: number;
 };
 
 const TEAL = "#176b63";
@@ -95,6 +98,7 @@ export default function Dashboard({
   onBackupAll,
   onRestoreClick,
   onShareProject,
+  totalWards,
 }: Props) {
   const money = (n: number) => formatMoney(safeNumber(n), precision);
   const fmt = (n: number) => formatNum(safeNumber(n), precision);
@@ -247,7 +251,7 @@ export default function Dashboard({
               <thead>
                 <tr>
                   <th>{isUserCommittee ? "परियोजनाको नाम" : "Project Name"}</th>
-                  <th>{isUserCommittee ? "स्थान" : "Location"}</th>
+                  <th>{isUserCommittee ? "वडा नं." : "Ward No. (वडा नं.)"}</th>
                   <th>{isUserCommittee ? "आ.व." : "F/Y"}</th>
                   <th>{isUserCommittee ? "कार्यान्वयन विधि" : "Execution Mode"}</th>
                   <th>{isUserCommittee ? "स्वीकृति अवस्था" : "Approval Status"}</th>
@@ -270,7 +274,7 @@ export default function Dashboard({
                       <span className="dash-project-name-print">{p.name || "Untitled Project"}</span>
                       {p.isActive && <span className="dash-project-current">Active</span>}
                     </td>
-                    <td>{p.location || "—"}</td>
+                    <td>{normalizeWardLocation(p.location, totalWards ?? 7)}</td>
                     <td>{p.year || "—"}</td>
                     <td>
                       {onChangeProjectMode ? (
