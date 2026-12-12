@@ -787,6 +787,83 @@ export const isOfficialWard = (value: unknown, totalWards: number): boolean => {
 };
 
 /* ------------------------------------------------------------------ */
+/* Project code display + generation                                   */
+/*                                                                     */
+/* The internal database `id` (timestamp-random fallback such as       */
+/* `1796974876062-1h3rqm`, or a UUID) must NEVER be shown to users as  */
+/* a project code. `formatDisplayProjectCode` is the single display    */
+/* chokepoint: it returns the clean human-readable `project_code`, or  */
+/* "" when the code is empty/missing or is actually an internal id —   */
+/* callers then render a subtle "Code Pending" pill instead. The       */
+/* stored value and the primary key are never rewritten here.          */
+/* ------------------------------------------------------------------ */
+
+/** Internal timestamp-random fallback ids produced by `uid()` (e.g. `1796974876062-1h3rqm`). */
+const INTERNAL_TIMESTAMP_ID_RE = /^\d{10,}-[a-z0-9]+$/i;
+/** Standard UUID shape (Supabase-generated ids). */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** True when a value looks like an internal timestamp/UUID id rather than a human project code. */
+export const isInternalProjectId = (value: unknown): boolean => {
+  const s = typeof value === "string" ? value.trim() : "";
+  if (!s) return false;
+  return INTERNAL_TIMESTAMP_ID_RE.test(s) || UUID_RE.test(s);
+};
+
+/**
+ * Clean human-readable project code for display, or "" when the project
+ * has no usable code yet (empty, missing, or an internal timestamp/UUID
+ * id). Accepts a ProjectRecord-like object (`projectCode` /
+ * `project_code`) or a raw code string. Display-only — never mutates
+ * the stored record or its primary key.
+ */
+export const formatDisplayProjectCode = (
+  project: { projectCode?: unknown; project_code?: unknown } | string | null | undefined,
+): string => {
+  const raw = typeof project === "string" ? project : project?.projectCode ?? project?.project_code;
+  const code = typeof raw === "string" ? raw.trim() : raw == null ? "" : String(raw).trim();
+  if (!code || isInternalProjectId(code)) return "";
+  return code;
+};
+
+/** True when a project already has a clean human-readable code to display. */
+export const hasDisplayProjectCode = (
+  project: { projectCode?: unknown; project_code?: unknown } | string | null | undefined,
+): boolean => formatDisplayProjectCode(project) !== "";
+
+/** Short fiscal-year segment for generated codes: "2083/084" → "083/84", "083/84" → "083/84". */
+const fiscalYearShortSegment = (fiscalYear: unknown): string => {
+  const fy = typeof fiscalYear === "string" ? fiscalYear.trim() : "";
+  const m = fy.match(/(\d{2,4})\s*\/\s*(\d{2,4})/);
+  if (!m) return "";
+  const start = m[1].length === 4 ? m[1].slice(2) : m[1];
+  const end = m[2].length >= 3 ? m[2].slice(-2) : m[2];
+  return `${start}/${end}`;
+};
+
+/**
+ * Next clean sequential municipal project code, e.g. `PRJ-083/84-001`.
+ * Scans the existing projects' display codes for the same fiscal year
+ * and increments past the highest numeric suffix, so codes stay unique
+ * and human-readable. Never returns an internal timestamp/UUID id —
+ * the database primary key (`projects.id`) is unaffected.
+ */
+export const generateSequentialProjectCode = (
+  existing: Array<{ projectCode?: unknown; project_code?: unknown }> | null | undefined,
+  fiscalYear?: unknown,
+): string => {
+  const fySegment = fiscalYearShortSegment(fiscalYear);
+  const prefix = fySegment ? `PRJ-${fySegment}` : "PRJ";
+  const re = new RegExp(`^${prefix.replace(/\//g, "\\/")}-?(\\d+)$`, "i");
+  let max = 0;
+  (Array.isArray(existing) ? existing : []).forEach((p) => {
+    const m = formatDisplayProjectCode(p).match(re);
+    if (m) max = Math.max(max, Number(m[1]) || 0);
+  });
+  return `${prefix}-${String(max + 1).padStart(3, "0")}`;
+};
+
+/* ------------------------------------------------------------------ */
 /* Defensive normalization (Supabase JSONB + legacy localStorage)      */
 /*                                                                     */
 /* Cloud rows and old caches can carry `null` / missing JSONB columns  */

@@ -187,10 +187,16 @@ export default function SmartSpecCell({
   const resolveInput = (): SmartSpecInput | undefined =>
     specInputs ? smartSpecInputForItem(item, specInputs) : smartSpecInputForItem(item, readSmartSpecInputs());
 
-  /* Canonical bracket suffix for this item — `[Norms 20.9 · Spec: DOR 20.9]`.
-     Resolved from the item's own codes, else OFFICIAL_CODE_BY_REF. */
-  const bracketOf = (desc: string): string =>
-    withNormSpecBracket(desc, { ...item, desc });
+  /* Exact bracket citation for this item — the generated spec already ends
+     with `[Norms: <code>, Spec: <clause>]` (contract) or
+     `[नर्म्स: <code>, स्पेसिफिकेसन: <clause>]` (user committee), so it is
+     preserved verbatim. Only raw norm descriptions (no generated spec)
+     gain the canonical `[Norms <ref> · Spec: <dorCode>]` suffix. */
+  const bracketOf = (desc: string): string => {
+    const s = String(desc ?? "");
+    if (/\[(?:Norms|नर्म्स)\s*:/.test(s)) return s;
+    return withNormSpecBracket(s, { ...item, desc: s });
+  };
 
   const resolveText = (): string => {
     /* Manually edited descriptions are preserved verbatim. Auto-generated

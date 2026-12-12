@@ -402,6 +402,22 @@ const scopeSentenceOf = (
         return "निर्दिष्ट सरसफाइ/पानी आपूर्ति फिटिङ र पाइप कार्य आपूर्ति गरी जडान गर्ने, जोर्नी र परीक्षणसहित।";
       case "bio-engineering":
         return "घाँसका बिरुवा/फासिन/सोड रोप्ने र स्थापना अवधिमा पानी हाल्ने कामसहित जैविक इन्जिनियरिङ ढलान संरक्षण कार्यान्वयन गर्ने।";
+      case "site-clearance":
+        return /dismantl|demolition/.test(hay)
+          ? "राखिने संरचनामा क्षति नगरी सावधानीपूर्वक भत्काउने, पुनः प्रयोगयोग्य सामग्री जोगाई थुपार्ने, र फोहोर स्वीकृत क्षेत्रमा फाल्ने कामसहित पूर्ण रूपमा सम्पन्न गर्ने।"
+          : "वनस्पति, रुख र ठुटा जमिन तहसम्म हटाउने, निर्दिष्ट भएमा जरा उखेल्ने, पुनः प्रयोगयोग्य सामग्री जोगाउने, र फोहोर स्वीकृत क्षेत्रमा फाल्ने कामसहित पूर्ण रूपमा सम्पन्न गर्ने।";
+      case "bituminous":
+        return "उपलब्ध गराई राख्ने निर्दिष्ट बिटुमिनस तह, अवस्थित सतह तयार गर्ने र सफा गर्ने, बिटुमेन छर्कने/तताउने, फैलाउने र रोल गर्ने, र ट्राफिक खोल्नुअघि संरक्षण गर्ने कामसहित पूर्ण रूपमा सम्पन्न गर्ने।";
+      case "pipes":
+        return "उपलब्ध गराई राख्ने निर्दिष्ट पाइप, खाडल खन्ने, बेडिङ गर्ने, आवश्यक लाइन र ग्रेडियन्टमा राख्ने, निर्दिष्ट अनुसार जोर्नी गर्ने, तह-तहमा भरेर कम्प्याक्ट गर्ने, र भर्नुअघि परीक्षण गर्ने कामसहित पूर्ण रूपमा सम्पन्न गर्ने।";
+      case "canal-works":
+        return /gate|sluice|regulator/.test(hay)
+          ? "उपलब्ध गराई निर्माण गर्ने र जडान गर्ने MS स्लुइस गेट, फ्रेम, गाइड, होइस्टिङ व्यवस्था र सिलिङसहित, आवश्यक लाइन र तहमा फिक्स गरी परीक्षण गर्ने कामसहित पूर्ण रूपमा सम्पन्न गर्ने।"
+          : "उपलब्ध गराई राख्ने नहर लाइनिङ, सब-ग्रेड/बेडिङ तयार गर्ने र कम्प्याक्ट गर्ने, डिजाइन सेक्सन र ग्रेडियन्टमा राख्ने, विस्तार जोर्नी सिल गर्ने, फिनिसिङ गर्ने र क्युरिङ गर्ने कामसहित पूर्ण रूपमा सम्पन्न गर्ने।";
+      case "steel-works":
+        return "उपलब्ध गराई निर्माण गर्ने र जडान गर्ने संरचनात्मक स्टील कार्य, काट्ने, ड्रिल गर्ने, वेल्डिङ/बोल्टिङ गर्ने, सतह तयार गर्ने, प्राइमर र फिनिस पेन्टिङ/ग्याल्भेनाइजिङ गर्ने, र स्वीकृत ड्रइङ अनुसार खडा गर्ने कामसहित पूर्ण रूपमा सम्पन्न गर्ने।";
+      case "finishes":
+        return "उपलब्ध गराई जडान गर्ने निर्दिष्ट ढोका/झ्याल/छाना/जोइनरी कार्य, फ्रेम, शटर, ग्लेजिङ र हार्डवेयरसहित, आवश्यक लाइन, तह र फिनिसमा पूर्ण रूपमा सम्पन्न गर्ने।";
       case "maintenance":
         return "सफाइ, प्याचिङ र कम्प्याक्सनसहित निर्दिष्ट सडक मर्मत/आवधिक मर्मत कार्यान्वयन गर्ने।";
       default:
@@ -437,6 +453,22 @@ const scopeSentenceOf = (
       return "Supplying and installing the specified sanitary/water-supply fittings and pipework, including jointing and testing, complete in all respects.";
     case "bio-engineering":
       return "Executing bio-engineering slope protection including planting of grass slips/fascines/sods and watering during establishment, as specified.";
+    case "site-clearance":
+      return /dismantl|demolition/.test(hay)
+        ? "Dismantling carefully without damage to retained structures, including salvaging reusable materials, stacking them at approved locations, and disposing of debris at approved disposal areas, complete in all respects."
+        : "Clearing and grubbing including removal of vegetation, trees and stumps to ground level, grubbing out roots where specified, salvaging reusable materials, and disposing of debris at approved areas, complete in all respects.";
+    case "bituminous":
+      return "Providing and laying the specified bituminous layer including preparation and cleaning of the existing surface, spraying/heating of bitumen as specified, spreading and rolling to required thickness and camber, and protection until opening to traffic, complete in all respects.";
+    case "pipes":
+      return "Providing and laying the specified pipes including trench excavation, bedding, laying to required line and gradient, jointing as specified, backfilling and compaction in layers, and testing before backfilling, complete in all respects.";
+    case "canal-works":
+      return /gate|sluice|regulator/.test(hay)
+        ? "Providing, fabricating, and installing MS sluice gate including frame, guides, hoisting arrangement and sealing, fixed to required line and level and tested for smooth operation, complete in all respects."
+        : "Providing and laying canal lining including preparation and compaction of sub-grade/bedding, laying to design section, gradient and thickness, sealing of expansion joints, finishing, and curing, complete in all respects.";
+    case "steel-works":
+      return "Providing, fabricating, and fixing structural steel work including cutting, drilling, welding/bolting, surface preparation, priming and finish painting/galvanizing as specified, erected true to line, level and plumb as per approved drawing, complete in all respects.";
+    case "finishes":
+      return "Providing and fixing the specified door/window/roofing/joinery work including frame, shutter, glazing and hardware, finished true to line, level and plumb, complete in all respects.";
     case "maintenance":
       return "Executing road maintenance / periodic repair works including clearance, patching and compaction as specified.";
     default:
@@ -452,6 +484,11 @@ const EXCLUSION_EN: Partial<Record<SpecCategoryId, string>> = {
   masonry: "Excludes: pointing and plaster unless expressly included in this item.",
   "gabion-drainage": "Excludes: foundation excavation and geotextile filter where measured under separate BOQ items.",
   "road-base": "Excludes: earthwork excavation/embankment, measured separately.",
+  bituminous: "Excludes: sub-base/base courses and earthwork, measured separately.",
+  pipes: "Excludes: headwalls/wingwalls and trench excavation where measured under separate BOQ items.",
+  "canal-works": "Excludes: excavation and embankment, measured separately.",
+  "steel-works": "Excludes: concrete foundations and masonry, measured separately.",
+  "site-clearance": "Excludes: earthwork excavation, measured separately. Salvaged material remains the Employer's property unless otherwise directed.",
 };
 
 const EXCLUSION_NE: Partial<Record<SpecCategoryId, string>> = {
@@ -462,6 +499,11 @@ const EXCLUSION_NE: Partial<Record<SpecCategoryId, string>> = {
   masonry: "बाहेक: यो आइटममा स्पष्ट रूपमा समावेश नभएसम्म पोइन्टिङ र प्लास्टर।",
   "gabion-drainage": "बाहेक: छुट्टै BOQ आइटममा नापिने जग खन्ने र जियोटेक्सटाइल फिल्टर।",
   "road-base": "बाहेक: छुट्टै नापिने माटोको काम (खन्ने/बाँध भर्ने)।",
+  bituminous: "बाहेक: छुट्टै नापिने सब-बेस/बेस कोर्स र माटोको काम।",
+  pipes: "बाहेक: छुट्टै BOQ आइटममा नापिने हेडवाल/विङवाल र खाडल खन्ने काम।",
+  "canal-works": "बाहेक: छुट्टै नापिने खन्ने र बाँध भर्ने काम।",
+  "steel-works": "बाहेक: छुट्टै नापिने कंक्रिट जग र गाह्रो।",
+  "site-clearance": "बाहेक: छुट्टै नापिने माटो खन्ने काम। जोगाइएको सामग्री अन्यथा निर्देशन नभएसम्म नियोक्ताको सम्पत्ति रहन्छ।",
 };
 
 const buildItemBlock = (
@@ -544,6 +586,17 @@ const buildItemBlock = (
       if (hasRes(inp.equipment, /roller/i)) parts.push("Layers shall be spread, watered to optimum moisture content and compacted with a vibratory roller in layers not exceeding 200 mm.");
       if (hasRes(inp.equipment, /grader/i)) parts.push("Spreading and levelling shall be done by motor grader to the required cross-fall and tolerance.");
       if (hasRes(inp.equipment, /tipper|tractor|loader/i)) parts.push("Excavated/surplus material shall be loaded and hauled by tipper/tractor to the approved disposal area.");
+      if (hasRes(inp.equipment, /crusher/i)) parts.push("Aggregate shall be crusher-run graded material conforming to the specified grading; no hand-broken aggregate shall be used unless specified.");
+      if (hasRes(inp.equipment, /heating plate|screw jack/i)) parts.push("HDPE pipes shall be jointed by butt-fusion using a heating plate and screw jack, tested for leakage before backfilling.");
+      if (/chiseling|chisel/i.test(hay) && !hasRes(inp.equipment, /breaker/i)) parts.push("Hard rock shall be loosened by manual chiseling; blasting is prohibited unless expressly permitted by the Engineer.");
+      if (/blasting/i.test(hay) && !/prohibit/i.test(hay)) parts.push("Rock excavation by blasting shall be carried out only with the Engineer's written permission, with proper safety precautions and fly-rock control.");
+      if (category === "bituminous") parts.push("Bitumen shall be heated and sprayed at the specified temperature, aggregate spread and rolled to required thickness and camber, and the surface protected until opening to traffic.");
+      if (category === "pipes") parts.push("Pipes shall be laid on compacted bedding to required line and gradient, jointed watertight as specified, and tested before backfilling in 200 mm layers.");
+      if (category === "canal-works") parts.push("Lining/gates shall be executed to the design section and gradient; expansion joints shall be sealed as specified and cementitious work cured for at least 7 days.");
+      if (category === "steel-works") parts.push("Steel shall be fabricated true to approved drawings, surface-prepared, primed and finish-painted/galvanized as specified, and erected true to line, level and plumb.");
+      if (category === "site-clearance") parts.push("Reusable materials shall be carefully salvaged, stacked at approved locations and handed over as directed; debris shall be disposed of only at approved areas without blocking drains or watercourses.");
+      if (category === "bio-engineering") parts.push("Planting shall be executed in the monsoon season; watering and aftercare shall continue during the establishment period and failures shall be replaced.");
+      if (category === "maintenance") parts.push("Work shall be executed under traffic diversion with proper safety signs; patches shall be compacted flush with the surrounding pavement.");
       if (isDry) {
         parts.push(dryKind === "soling"
           ? "Dry stone soling shall be hand-packed on a prepared, leveled and compacted bed: stones laid closely together, all interstices wedged tightly with smaller stone chips/spalls, rammed and finished to true line, level and camber. No cement mortar shall be used, and no curing or pointing is required."
@@ -569,6 +622,17 @@ const buildItemBlock = (
       if (hasRes(inp.equipment, /roller/i)) parts.push("तहहरू २०० मिमी भन्दा नबढ्ने गरी फैलाइने, इष्टतम चिस्यानसम्म पानी हालिने र भाइब्रेटरी रोलरले कम्प्याक्ट गरिनेछ।");
       if (hasRes(inp.equipment, /grader/i)) parts.push("फैलाउने र मिलाउने काम मोटर ग्रेडरद्वारा आवश्यक क्रस-फल र सहनशीलतामा गरिनेछ।");
       if (hasRes(inp.equipment, /tipper|tractor|loader/i)) parts.push("खनेको/बढी माटो टिपर/ट्र्याक्टरले लोड गरी स्वीकृत फाल्ने क्षेत्रमा लगिनेछ।");
+      if (hasRes(inp.equipment, /crusher/i)) parts.push("गिट्टी क्रसर-रन ग्रेड गरिएको सामग्री निर्दिष्ट ग्रेडिङ अनुसार हुनुपर्छ; निर्दिष्ट नभएसम्म हातले फुटाइएको गिट्टी प्रयोग गरिने छैन।");
+      if (hasRes(inp.equipment, /heating plate|screw jack/i)) parts.push("HDPE पाइप हिटिङ प्लेट र स्क्रू ज्याक प्रयोग गरी बट-फ्युजनले जोडिनेछ, भर्नुअघि चुहावट परीक्षण गरिनेछ।");
+      if (/chiseling|chisel/i.test(hay) && !hasRes(inp.equipment, /breaker/i)) parts.push("कडा चट्टान हातले छिनोले खुकुलो पारिनेछ; इन्जिनियरले स्पष्ट अनुमति नदिएसम्म ब्लास्टिङ निषेध छ।");
+      if (/blasting/i.test(hay) && !/prohibit/i.test(hay)) parts.push("ब्लास्टिङद्वारा चट्टान खन्ने काम इन्जिनियरको लिखित अनुमति, उचित सुरक्षा सावधानी र उड्ने ढुङ्गा नियन्त्रणसहित मात्र गरिनेछ।");
+      if (category === "bituminous") parts.push("बिटुमेन निर्दिष्ट तापक्रममा तताई छर्किनेछ, गिट्टी आवश्यक बाक्लोपन र क्याम्बरमा फैलाई रोल गरिनेछ, र ट्राफिक खोल्नुअघि सतह संरक्षण गरिनेछ।");
+      if (category === "pipes") parts.push("पाइप कम्प्याक्ट गरिएको बेडिङमा आवश्यक लाइन र ग्रेडियन्टमा राखिनेछ, निर्दिष्ट अनुसार पानी नचुहिने गरी जोडिनेछ, र २०० मिमी तहमा भर्नुअघि परीक्षण गरिनेछ।");
+      if (category === "canal-works") parts.push("लाइनिङ/गेट डिजाइन सेक्सन र ग्रेडियन्ट अनुसार कार्यान्वयन गरिनेछ; विस्तार जोर्नी निर्दिष्ट अनुसार सिल गरिनेछ र सिमेन्टयुक्त काम कम्तीमा ७ दिन क्युरिङ गरिनेछ।");
+      if (category === "steel-works") parts.push("स्टील स्वीकृत ड्रइङ अनुसार मिलाएर निर्माण गरिनेछ, सतह तयार गरी प्राइमर र निर्दिष्ट अनुसार फिनिस पेन्टिङ/ग्याल्भेनाइजिङ गरिनेछ, र लाइन, तह र ठाडोपनमा खडा गरिनेछ।");
+      if (category === "site-clearance") parts.push("पुनः प्रयोगयोग्य सामग्री सावधानीपूर्वक जोगाई स्वीकृत ठाउँमा थुपारी निर्देशन अनुसार हस्तान्तरण गरिनेछ; फोहोर नाली वा खोलानाल अवरुद्ध नगरी स्वीकृत क्षेत्रमा मात्र फालिनेछ।");
+      if (category === "bio-engineering") parts.push("रोपण मनसुन मौसममा गरिनेछ; स्थापना अवधिमा पानी हाल्ने र हेरचाह गरिनेछ र असफल बिरुवा पुनः रोपिनेछ।");
+      if (category === "maintenance") parts.push("काम उचित सुरक्षा चिन्हसहित ट्राफिक डाइभर्सनमा गरिनेछ; प्याच वरपरको पेभमेन्टसँग मिल्ने गरी कम्प्याक्ट गरिनेछ।");
       if (isDry) {
         parts.push(dryKind === "soling"
           ? "सुक्खा ढुङ्गा सोलिङ तयार, समतल र कम्प्याक्ट गरिएको बेडमा हातले प्याक गरिनेछ: ढुङ्गा नजिक-नजिक राखी, सबै खाली ठाउँ साना ढुङ्गा चिप्स/स्पल्सले कडा गरी भरी, ठोक्काएर साँचो लाइन, तह र क्याम्बरमा मिलाइनेछ। सिमेन्ट मोर्टार प्रयोग गरिने छैन, र क्युरिङ वा पोइन्टिङ आवश्यक छैन।"

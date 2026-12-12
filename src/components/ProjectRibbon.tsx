@@ -2,13 +2,20 @@ import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { ArrowLeft, Check, Pencil, Users, FileSignature, X } from "lucide-react";
 import { formatMoney, safeNumber, type Precision } from "@/lib/format";
 import { EXECUTION_MODE_LABELS, type ExecutionMode } from "@/lib/estimate";
-import { parseMoney } from "@/lib/projects";
+import { formatDisplayProjectCode, parseMoney } from "@/lib/projects";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import type { Language } from "@/lib/translations";
 
 type Props = {
   projectName: string;
-  projectId: string;
+  /**
+   * Human-readable project code (`projects.project_code`). Raw internal
+   * ids (timestamp-random / UUID) are never rendered — they collapse to
+   * a "Code Pending" pill. The internal DB id must never be passed here.
+   */
+  projectCode?: string;
+  /** Click handler for the "Code Pending" pill — focuses Tab 1's Project Code input. */
+  onCodePendingClick?: () => void;
   executionMode: ExecutionMode;
   allocatedBudget: number;
   /** Final Grand Total (incl. Overhead/VAT per execution mode) — aocTotals.grand. */
@@ -32,7 +39,8 @@ type Props = {
  */
 export default function ProjectRibbon({
   projectName,
-  projectId,
+  projectCode,
+  onCodePendingClick,
   executionMode,
   allocatedBudget,
   estimatedCost,
@@ -57,6 +65,9 @@ export default function ProjectRibbon({
   // of a misleading "Over by" against NRs. 0.00.
   const overBudget = safeAllocated > 0 && overBy > 0;
   const noBudget = safeAllocated <= 0;
+  // Clean display code only — an empty/missing/internal-timestamp code
+  // collapses to the subtle "Code Pending" pill (never the raw id).
+  const displayCode = formatDisplayProjectCode(projectCode);
 
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -81,7 +92,18 @@ export default function ProjectRibbon({
         <ArrowLeft size={15} /> {L("गृह · समग्र ड्यासबोर्ड", "Home · Global Dashboard")}
       </button>
       <span className="gov-ribbon-name">{projectName}</span>
-      {projectId && <span className="gov-ribbon-code">{projectId}</span>}
+      {displayCode ? (
+        <span className="gov-ribbon-code">{displayCode}</span>
+      ) : (
+        <button
+          type="button"
+          className="gov-ribbon-code-pending"
+          onClick={onCodePendingClick}
+          title={L("योजना विवरणमा कोड हाल्नुहोस्", "Enter the code in Project Details")}
+        >
+          {isUC ? L("कोड नतोकिएको", "Code Pending") : L("कोड नतोकिएको", "Code Pending")}
+        </button>
+      )}
       <span className={`gov-ribbon-badge ${isUC ? "gov-ribbon-badge-uc" : "gov-ribbon-badge-contract"}`}>
         {isUC ? <Users size={13} /> : <FileSignature size={13} />}
         {isUC ? EXECUTION_MODE_LABELS.user_committee.ne : EXECUTION_MODE_LABELS.contract.en}

@@ -15,7 +15,12 @@
 
 export type SpecCategoryId =
   | "bio-engineering"
+  | "site-clearance"
   | "maintenance"
+  | "bituminous"
+  | "pipes"
+  | "canal-works"
+  | "steel-works"
   | "gabion-drainage"
   | "road-base"
   | "earthwork"
@@ -25,6 +30,7 @@ export type SpecCategoryId =
   | "masonry"
   | "flooring"
   | "plaster-paint"
+  | "finishes"
   | "electrical"
   | "sanitary"
   | "general";
@@ -45,6 +51,138 @@ export type WorkSpec = {
 };
 
 export const WORK_SPECS: Record<SpecCategoryId, WorkSpec> = {
+  "site-clearance": {
+    id: "site-clearance",
+    titleEn: "Site Clearance & Dismantling",
+    titleNe: "साइट सफाइ तथा भत्काउने कार्य",
+    refCode: "DoR Sec 200 / DWRI Sec 200 (Site Clearance)",
+    measureEn:
+      "Measured in the specified unit (Sqm / Cum / No). Clearing is measured over the net area cleared; dismantling is measured net in place before removal. Salvaged reusable material remains the property of the Employer unless otherwise directed.",
+    measureNe:
+      "निर्दिष्ट एकाइ (Sqm / Cum / No) मा नापिन्छ। सफाइ खुद सफा गरिएको क्षेत्रफलमा नापिन्छ; भत्काउने काम हटाउनुअघि खुद ठाउँमा नापिन्छ। पुनः प्रयोगयोग्य सामग्री अन्यथा निर्देशन नभएसम्म नियोक्ताको सम्पत्ति रहन्छ।",
+    qcEn: [
+      "Vegetation, trees and stumps cleared to ground level; roots grubbed out where specified",
+      "Reusable materials carefully salvaged, stacked and handed over as directed",
+      "Debris disposed of at approved areas without blocking drains or watercourses",
+      "Dismantling executed carefully without damage to retained structures",
+    ],
+    qcNe: [
+      "वनस्पति, रुख र ठुटा जमिन तहसम्म सफा; निर्दिष्ट भएमा जरा उखेलिने",
+      "पुनः प्रयोगयोग्य सामग्री सावधानीपूर्वक जोगाई, थुपारी र निर्देशन अनुसार हस्तान्तरण गरिने",
+      "फोहोर नाली वा खोलानाल अवरुद्ध नगरी स्वीकृत क्षेत्रमा फालिने",
+      "राखिने संरचनामा क्षति नगरी सावधानीपूर्वक भत्काइने",
+    ],
+  },
+  bituminous: {
+    id: "bituminous",
+    titleEn: "Bituminous Pavement Works",
+    titleNe: "बिटुमिनस पेभमेन्ट कार्य",
+    refCode: "DoR Sec 1300 (Bituminous Works)",
+    measureEn:
+      "Measured in Sqm of finished surface (or Cum/Tonne as specified). Prime/tack coat is measured in Sqm of surface treated; no separate measurement for heating bitumen or for aggregate spreading.",
+    measureNe:
+      "तयार सतहको Sqm मा (वा निर्दिष्ट अनुसार Cum/Tonne मा) नापिन्छ। प्राइम/ट्याक कोट उपचार गरिएको सतहको Sqm मा नापिन्छ; बिटुमेन तताउने वा गिट्टी फैलाउनेको लागि छुट्टै नापिँदैन।",
+    qcEn: [
+      "Bitumen penetration grade 80/100 conforming to IS 73; binder content as per approved mix design",
+      "Aggregate: Los Angeles abrasion ≤ 30%, flakiness ≤ 30%, water absorption ≤ 2%",
+      "Mixing temperature 150–170°C, laying 120–140°C, compaction completed above 80°C",
+      "Finished surface within ± 10 mm of design level; no segregation or bleeding",
+    ],
+    qcNe: [
+      "बिटुमेन पेनिट्रेसन ग्रेड ८०/१०० IS 73 अनुसार; बाइन्डर मात्रा स्वीकृत मिक्स डिजाइन अनुसार",
+      "गिट्टी: लस एन्जलस घर्षण ≤ ३०%, फ्लेकिनेस ≤ ३०%, पानी सोस्ने क्षमता ≤ २%",
+      "मिसाउने तापक्रम १५०–१७०°C, बिछ्याउने १२०–१४०°C, कम्प्याक्सन ८०°C माथि सम्पन्न",
+      "तयार सतह डिजाइन तहबाट ± १० मिमी भित्र; छुट्टिने वा ब्लीडिङ नहुने",
+    ],
+  },
+  pipes: {
+    id: "pipes",
+    titleEn: "Pipes, Culverts & Water Supply / Sewerage",
+    titleNe: "पाइप, कल्भर्ट तथा पानी आपूर्ति / ढल कार्य",
+    refCode: "DoR Sec 700 / DWRI Sec 2100 (Pipes & Culverts)",
+    measureEn:
+      "Measured in Rm of pipe laid complete in place, including bedding, jointing and testing. Headwalls/wingwalls are measured separately under their respective items.",
+    measureNe:
+      "बेडिङ, जोर्नी र परीक्षणसहित ठाउँमा राखिएको पाइपको Rm मा नापिन्छ। हेडवाल/विङवाल सम्बन्धित आइटमहरूमा छुट्टै नापिन्छ।",
+    qcEn: [
+      "HDPE pipes IS 4984; RCC NP pipes IS 458; GI pipes IS 1239; CPVC IS 15778; uPVC IS 13592",
+      "Bedding of sand/granular material 100–150 mm thick, compacted before laying",
+      "Joints: rubber-ring/collar for RCC, butt-fusion for HDPE, threaded for GI — watertight",
+      "Hydrostatic/leakage test before backfilling; backfill compacted in 200 mm layers",
+    ],
+    qcNe: [
+      "HDPE पाइप IS 4984; RCC NP पाइप IS 458; GI पाइप IS 1239; CPVC IS 15778; uPVC IS 13592",
+      "१००–१५० मिमी बाक्लो बालुवा/ग्र्यानुलर बेडिङ, राख्नुअघि कम्प्याक्ट गरिएको",
+      "जोर्नी: RCC को लागि रबर-रिङ/कलर, HDPE को लागि बट-फ्युजन, GI को लागि थ्रेडेड — पानी नचुहिने",
+      "भर्नुअघि हाइड्रोस्ट्याटिक/चुहावट परीक्षण; २०० मिमी तहमा कम्प्याक्ट गरी भरिने",
+    ],
+  },
+  "canal-works": {
+    id: "canal-works",
+    titleEn: "Canal Lining, Gates & Hydraulic Structures",
+    titleNe: "नहर लाइनिङ, गेट तथा जल संरचना",
+    refCode: "DoR Sec 2200 / DWRI Sec 1900 (Canal & Gates)",
+    measureEn:
+      "Lining is measured in Sqm of finished surface (or Cum as specified); gates are measured complete in place in No/Set including hoisting arrangements. Expansion joints are included in the lining rate unless measured separately.",
+    measureNe:
+      "लाइनिङ तयार सतहको Sqm मा (वा निर्दिष्ट अनुसार Cum मा) नापिन्छ; गेट होइस्टिङ व्यवस्थासहित No/Set मा पूर्ण नापिन्छ। विस्तार जोर्नी लाइनिङ दरमा समावेश छ, छुट्टै नापिएमा बाहेक।",
+    qcEn: [
+      "Lining concrete/brickwork as per approved mix and thickness; joints sealed with bitumen/approved sealant",
+      "MS gates fabricated from approved sections, galvanized/painted, with hoist screws and guides",
+      "Bedding and sub-grade compacted to ≥ 95% Standard Proctor before lining",
+      "Curing ≥ 7 days; lining finished true to design section and gradient",
+    ],
+    qcNe: [
+      "लाइनिङ कंक्रिट/इँटा गाह्रो स्वीकृत मिक्स र बाक्लोपन अनुसार; जोर्नी बिटुमेन/स्वीकृत सिलेन्टले सिल गरिएको",
+      "MS गेट स्वीकृत सेक्सनबाट निर्मित, ग्याल्भेनाइज/पेन्ट गरिएको, होइस्ट स्क्रू र गाइडसहित",
+      "लाइनिङअघि बेडिङ र सब-ग्रेड मानक प्रोक्टरको ≥ ९५% सम्म कम्प्याक्ट गरिएको",
+      "क्युरिङ ≥ ७ दिन; लाइनिङ डिजाइन सेक्सन र ग्रेडियन्टमा मिलेको",
+    ],
+  },
+  "steel-works": {
+    id: "steel-works",
+    titleEn: "Structural Steel & Metal Works",
+    titleNe: "संरचनात्मक स्टील तथा मेटल कार्य",
+    refCode: "DoR Sec 2400 / DUDBC Sec 13 (Steel Works)",
+    measureEn:
+      "Measured in Kg/Tonne by theoretical weight of steel fabricated and fixed in place, including fabrication, welding/bolting and painting as specified. Gates and trusses are measured complete in place.",
+    measureNe:
+      "निर्माण गरी ठाउँमा जडान गरिएको स्टीलको सैद्धान्तिक तौल (Kg/Tonne) मा नापिन्छ; निर्दिष्ट अनुसार निर्माण, वेल्डिङ/बोल्टिङ र पेन्टिङ समावेश। गेट र ट्रस पूर्ण रूपमा नापिन्छ।",
+    qcEn: [
+      "Structural steel conforming to IS 2062 (Fe 410); welding electrodes IS 814",
+      "Fabrication true to approved drawings; bolt holes drilled/punched clean",
+      "Surface prepared and primed with red-oxide primer; finish coats as specified",
+      "Galvanizing zinc coating ≥ 610 g/m² where galvanized work is specified",
+    ],
+    qcNe: [
+      "संरचनात्मक स्टील IS 2062 (Fe 410) अनुसार; वेल्डिङ इलेक्ट्रोड IS 814",
+      "निर्माण स्वीकृत ड्रइङ अनुसार मिलेको; बोल्ट प्वाल सफासँग ड्रिल/पञ्च गरिएको",
+      "सतह तयार गरी रेड-अक्साइड प्राइमर लगाइएको; निर्दिष्ट फिनिस कोटहरू",
+      "ग्याल्भेनाइज कार्य निर्दिष्ट भएमा जस्ता लेप ≥ ६१० ग्राम/वर्ग मिटर",
+    ],
+  },
+  finishes: {
+    id: "finishes",
+    titleEn: "Doors, Windows, Roofing & Joinery",
+    titleNe: "ढोका, झ्याल, छाना तथा जोइनरी",
+    refCode: "DUDBC Sec 7 & 13 (Doors, Windows & Roofing)",
+    measureEn:
+      "Measured in Sqm of opening (or No/Set as specified) complete with frame, shutter, hardware and fixing. Roofing is measured in Sqm of slope surface covered including overlaps.",
+    measureNe:
+      "फ्रेम, शटर, हार्डवेयर र फिक्सिङसहित खुला भागको Sqm मा (वा निर्दिष्ट अनुसार No/Set मा) नापिन्छ। छाना ओभरल्यापसहित ढाकिएको ढलान सतहको Sqm मा नापिन्छ।",
+    qcEn: [
+      "Timber seasoned, free from knots/splits; sal/shisham conforming to IS 3629",
+      "CGI sheets 0.40 mm BMT galvanized; clay tiles sound and well burnt",
+      "Aluminium sections anodized; glass 4–5 mm conforming to IS 2553",
+      "Hardware: hinges, locks, handles of approved make; shutters true and plumb",
+    ],
+    qcNe: [
+      "काठ सुकाइएको, गाँठो/चिरा नभएको; साल/सिसम IS 3629 अनुसार",
+      "CGI पाना ०.४० मिमी BMT ग्याल्भेनाइज; माटोको टायल स्वस्थ र राम्ररी पोलेको",
+      "एल्युमिनियम सेक्सन एनोडाइज गरिएको; गिलास ४–५ मिमी IS 2553 अनुसार",
+      "हार्डवेयर: स्वीकृत ब्रान्डका कब्जा, ताला, ह्यान्डल; शटर सोझो र ठाडो",
+    ],
+  },
   "bio-engineering": {
     id: "bio-engineering",
     titleEn: "Bio-Engineering — Slope Protection & Vegetation",
@@ -359,19 +497,25 @@ export const WORK_SPECS: Record<SpecCategoryId, WorkSpec> = {
 
 /** Keyword classifier — specific categories first (mirrors classifyAocHead). */
 const SPEC_RULES: { id: SpecCategoryId; re: RegExp }[] = [
-  { id: "bio-engineering", re: /grass seed|grass slip|fascine|turfing|grass sod|broadcasting|bio-?engineering|jute netting|mulch/i },
+  { id: "bio-engineering", re: /grass seed|grass slip|fascine|turfing|grass sod|broadcasting|bio-?engineering|jute netting|mulch|brush layer|palisade|seedling plantation/i },
+  { id: "site-clearance", re: /site clear|clearing|grubbing|dismantl|demolition|vegetation|stump/i },
   { id: "maintenance", re: /pot-?hole|patch repair|hill side drain|drain clearance|landslide clearance|premix/i },
+  { id: "bituminous", re: /bitumin|asphalt|premix|surface dressing|otta seal|prime coat|tack coat|dbm|dense bituminous|bituminous macadam|\bbc\b|penetration macadam/i },
+  { id: "pipes", re: /pipe laying|pipe culvert|hume pipe|hdpe|gi pipe|di pipe|ppr pipe|rcc np\d|np3|culvert|pipe jointing/i },
+  { id: "canal-works", re: /canal lining|sluice gate|canal gate|head regulator|cross regulator|outlet gate|canal/i },
+  { id: "steel-works", re: /structural steel|steel fabrication|ms truss|tubular truss|suspension bridge|steel bridge|ms gate|sluice|fabrication & fixing|fabrication and fixing/i },
   { id: "gabion-drainage", re: /gabion|geotextile|sub-?surface drain|aggregate sub/i },
-  { id: "road-base", re: /granular sub|sub-?base|sub-?grade|water bound macadam|wbm|crusher run|embankment|capping|shoulders/i },
-  { id: "earthwork", re: /excavat|earthwork|dismantl|borrow|filling|marshy|chiseling|blasting/i },
+  { id: "road-base", re: /granular sub|sub-?base|sub-?grade|water bound macadam|wbm|crusher run|embankment|capping|shoulders|kerb|footpath|road marking|traffic sign/i },
+  { id: "earthwork", re: /excavat|earthwork|borrow|filling|marshy|chiseling|blasting/i },
   { id: "rebar", re: /reinforcement|rebar|hysd|bar reinforcement/i },
-  { id: "formwork", re: /formwork|shuttering/i },
+  { id: "formwork", re: /formwork|shuttering|centering|centring|falsework/i },
   { id: "concrete", re: /concrete|\bpcc\b|\brcc\b|plum concrete/i },
-  { id: "masonry", re: /masonry|soling|pointing|\bbrick\b|stone masonry|dpc|damp proof/i },
+  { id: "masonry", re: /masonry|soling|pointing|\bbrick\b|stone masonry|dpc|damp proof|cseb/i },
   { id: "flooring", re: /flooring|tile|granite|marble|interlock|paving|\bips\b|neat cement|skirting/i },
   { id: "plaster-paint", re: /plaster|paint|putty|distemper|emulsion|weathercoat|snowcem|enamel|primer/i },
+  { id: "finishes", re: /door|window|chaukhat|shutter|roofing|cgi|clay tile|glass|aluminium|alu |rolling shutter|collapsible|grill|railing|truss|fencing|chainlink|barbed wire|gypsum|false ceiling|polythene|tarfelt/i },
   { id: "electrical", re: /\bled\b|ceiling fan|socket|switch|wiring|cable|earthing|changeover|downlight/i },
-  { id: "sanitary", re: /water closet|\bwc\b|wash basin|urinal|cpvc|upvc|manhole|water tank|soil\/waste|drainage pipe/i },
+  { id: "sanitary", re: /water closet|\bwc\b|wash basin|urinal|cpvc|upvc|manhole|water tank|soil\/waste|drainage pipe|sanitary/i },
 ];
 
 /** Classify a norm/item description into its technical-specification category. */
