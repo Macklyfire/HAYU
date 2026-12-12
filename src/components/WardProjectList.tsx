@@ -16,6 +16,8 @@ import {
   computeProjectFinancials,
   normalizeProjectRecord,
   normalizeTotalWards,
+  normalizeWardLocation,
+  UNASSIGNED_WARD_VALUE,
   workflowStatusOf,
   type GlobalData,
   type ProjectRecord,
@@ -27,11 +29,11 @@ import type { Language } from "@/lib/translations";
 /**
  * Dedicated Ward-wise "Project List" view (Executive Console portal).
  *
- * Groups every project by `ward_location` — Ward No. 1 … up to
- * `master_settings.totalWards` (via buildWardOptions), plus an
- * "Unassigned / Municipal Level" group for projects whose ward is empty
- * (and any legacy free-text ward values, kept visible under their own
- * label so nothing is ever hidden).
+ * Groups every project by its normalized ward — Ward No. 1 … up to
+ * `master_settings.totalWards` (via buildWardOptions) — plus a single
+ * "Unassigned / वडा नतोकिएको" group (shown only when such projects exist)
+ * for empty / legacy free-text `ward_location` values. Raw free-text
+ * values never appear as their own ward groups.
  *
  * Toolbar: "+ Add Project" (creates + opens), search by Project Code /
  * Project Name, and filters for Fiscal Year, Execution Mode and Workflow
@@ -124,12 +126,13 @@ export default function WardProjectList({
   }, [safeProjects, search, fiscalYear, modeFilter, statusFilter]);
 
   const groups = useMemo<WardGroup[]>(() => {
-    const standard = buildWardOptions(normalizeTotalWards(globalData.totalWards));
+    const totalWards = normalizeTotalWards(globalData.totalWards);
+    const standard = buildWardOptions(totalWards);
     const byWard = new Map<string, ProjectRecord[]>();
     const unassigned: ProjectRecord[] = [];
     filtered.forEach((p) => {
-      const ward = String(p.wardLocation ?? "").trim();
-      if (!ward) {
+      const ward = normalizeWardLocation(p.wardLocation, totalWards);
+      if (ward === UNASSIGNED_WARD_VALUE) {
         unassigned.push(p);
         return;
       }
@@ -146,21 +149,13 @@ export default function WardProjectList({
     });
 
     const out: WardGroup[] = standard.map((w) => make(w, w, byWard.get(w) ?? []));
-    /* Legacy free-text wards (not in the standard list) stay visible under
-       their own label — never silently dropped. */
-    Array.from(byWard.keys())
-      .filter((w) => !standard.includes(w))
-      .sort()
-      .forEach((w) => out.push(make(w, w, byWard.get(w) ?? [])));
-    out.push(
-      make(
-        UNASSIGNED_KEY,
-        L("नियुक्त नभएको / नगरपालिका स्तरीय", "Unassigned / Municipal Level"),
-        unassigned,
-      ),
-    );
+    /* Single Unassigned group at the bottom — only when such projects exist.
+       Legacy free-text values are bucketed here, never shown as wards. */
+    if (unassigned.length) {
+      out.push(make(UNASSIGNED_KEY, UNASSIGNED_WARD_VALUE, unassigned));
+    }
     return out;
-  }, [filtered, globalData.totalWards, ne]);
+  }, [filtered, globalData.totalWards]);
 
   const visibleGroups = groups.filter((g) => g.projects.length > 0);
   const emptyGroups = groups.filter((g) => g.projects.length === 0);

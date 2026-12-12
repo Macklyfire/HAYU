@@ -3,9 +3,14 @@ import * as XLSX from "xlsx";
 import { Check, Upload, X } from "lucide-react";
 import { formatMoney, safeNumber, type Precision } from "@/lib/format";
 import {
+  buildWardOptions,
   deriveStatus,
   emptyWorkspace,
+  normalizeTotalWards,
+  normalizeWardLocation,
   parseMoney,
+  UNASSIGNED_WARD_VALUE,
+  wardOptionValue,
   type ProjectRecord,
   type State,
 } from "@/lib/projects";
@@ -100,9 +105,9 @@ export const downloadSampleTemplate = (profile?: MunicipalityProfile | null) => 
   const wb = XLSX.utils.book_new();
   const rows: (string | number)[][] = [
     ["Project Code", "Project Name", "Ward No.", "Fiscal Year", "Allocated Budget (NRs.)", "Execution Mode"],
-    [`${slug}-${fy}-01`, `${p.nameEn} Administrative Building Construction`, "Ward No. 3", fy, 4500000, "Contract / Tender"],
-    [`${slug}-${fy}-02`, `${p.address} Road Gravelling`, "Ward No. 5", fy, 2800000, "User Committee"],
-    [`${slug}-${fy}-03`, "Community Drinking Water Pipeline Extension", "Ward No. 2", fy, 1250000, "User Committee"],
+    [`${slug}-${fy}-01`, `${p.nameEn} Administrative Building Construction`, wardOptionValue(3), fy, 4500000, "Contract / Tender"],
+    [`${slug}-${fy}-02`, `${p.address} Road Gravelling`, wardOptionValue(5), fy, 2800000, "User Committee"],
+    [`${slug}-${fy}-03`, "Community Drinking Water Pipeline Extension", wardOptionValue(2), fy, 1250000, "User Committee"],
   ];
   const ws = XLSX.utils.aoa_to_sheet(rows);
   ws["!cols"] = [{ wch: 18 }, { wch: 52 }, { wch: 30 }, { wch: 14 }, { wch: 30 }, { wch: 34 }];
@@ -138,13 +143,22 @@ export default function ProjectExcelImport({
   const ownInputRef = useRef<HTMLInputElement>(null);
   const importInputRef = triggerRef ?? ownInputRef;
 
+  const totalWards = normalizeTotalWards(
+    (baseState as { totalWards?: number } | undefined)?.totalWards ??
+      (baseState as { municipality?: MunicipalityProfile } | undefined)?.municipality?.totalWards,
+  );
+
   const makeRecord = (row: ImportRow): ProjectRecord => {
     // Defensive: baseState may be a raw/partial workspace — never read
     // `.project.year` off a possibly-missing `project` object.
     const fallbackYear = baseState?.project?.year || fiscalYearLongFor(normalizeMunicipality((baseState as { municipality?: MunicipalityProfile } | undefined)?.municipality));
+    /* Standardize the imported ward: bare numbers ("3") become their
+       official label; free-text addresses become Unassigned so they never
+       surface as separate wards on the dashboard. */
+    const wardLocation = normalizeWardLocation(row.wardLocation, totalWards);
     const base = emptyWorkspace(baseState, {
       name: row.projectName,
-      location: row.wardLocation,
+      location: wardLocation,
       year: row.fiscalYear || fallbackYear,
     });
     const ded = ipcDeductionsForMode(row.executionMode);
@@ -158,7 +172,7 @@ export default function ProjectExcelImport({
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       projectCode: row.projectCode,
       projectName: row.projectName,
-      wardLocation: row.wardLocation,
+      wardLocation,
       fiscalYear: row.fiscalYear || fallbackYear,
       allocatedBudget: row.allocatedBudget || 0,
       status: deriveStatus(workspaceState),
@@ -281,7 +295,23 @@ export default function ProjectExcelImport({
                       </td>
                       <td>{r.projectCode || "—"}</td>
                       <td>{r.projectName}</td>
-                      <td>{r.wardLocation || "—"}</td>
+                      <td>
+                        <select
+                          className="exec-mode-select"
+                          value={normalizeWardLocation(r.wardLocation, totalWards)}
+                          aria-label={`Ward for ${r.projectName}`}
+                          onChange={(e) =>
+                            setImportRows((rows) =>
+                              rows.map((x, xi) => (xi === i ? { ...x, wardLocation: e.target.value } : x)),
+                            )
+                          }
+                        >
+                          {buildWardOptions(totalWards).map((w) => (
+                            <option key={w} value={w}>{w}</option>
+                          ))}
+                          <option value={UNASSIGNED_WARD_VALUE}>{UNASSIGNED_WARD_VALUE}</option>
+                        </select>
+                      </td>
                       <td>{r.fiscalYear || "—"}</td>
                       <td>
                         <select

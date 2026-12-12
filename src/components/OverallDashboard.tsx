@@ -29,6 +29,8 @@ import {
   computeProjectFinancials,
   normalizeProjectRecord,
   normalizeTotalWards,
+  normalizeWardLocation,
+  UNASSIGNED_WARD_VALUE,
   workflowStatusOf,
   type GlobalData,
   type ProjectRecord,
@@ -163,12 +165,15 @@ export default function OverallDashboard({
     () => Array.from(new Set(safeProjects.map((p) => p.fiscalYear).filter(Boolean))).sort(),
     [safeProjects],
   );
+  /* Ward filter options: strictly the official wards 1..totalWards, plus a
+     single "Unassigned" entry only when some project actually falls in that
+     bucket (empty / legacy free-text ward_location). Never raw free-text. */
   const wardOptions = useMemo(() => {
     const standard = buildWardOptions(normalizeTotalWards(globalData.totalWards));
-    const legacy = Array.from(new Set(safeProjects.map((p) => p.wardLocation).filter(Boolean)))
-      .filter((w) => !standard.includes(w))
-      .sort();
-    return [...standard, ...legacy];
+    const hasUnassigned = safeProjects.some(
+      (p) => normalizeWardLocation(p.wardLocation, globalData.totalWards) === UNASSIGNED_WARD_VALUE,
+    );
+    return hasUnassigned ? [...standard, UNASSIGNED_WARD_VALUE] : standard;
   }, [globalData.totalWards, safeProjects]);
 
   const enriched = useMemo(() => {
@@ -181,11 +186,13 @@ export default function OverallDashboard({
         String(p.projectCode ?? "").toLowerCase().includes(q) ||
         String(p.wardLocation ?? "").toLowerCase().includes(q);
       const okFY = effFY === "all" || p.fiscalYear === effFY;
-      const okWard = effWard === "all" || p.wardLocation === effWard;
+      const okWard =
+        effWard === "all" ||
+        normalizeWardLocation(p.wardLocation, globalData.totalWards) === effWard;
       const okMode = modeFilter === "all" || e.mode === modeFilter;
       return okQ && okFY && okWard && okMode;
     });
-  }, [enrichedAll, effSearch, effFY, effWard, modeFilter]);
+  }, [enrichedAll, effSearch, effFY, effWard, modeFilter, globalData.totalWards]);
 
   const totals = useMemo(() => {
     let budget = 0;
@@ -250,21 +257,34 @@ export default function OverallDashboard({
   }, [workflowData, enriched.length]);
 
   const wardData = useMemo(() => {
+    const totalWards = normalizeTotalWards(globalData.totalWards);
+    const official = buildWardOptions(totalWards);
     const map = new Map<string, { ward: string; count: number; budget: number; estimate: number }>();
+    /* Seed strictly the official wards 1..totalWards (shown even at zero).
+       Raw free-text ward_location values never create their own rows —
+       they fall into the single Unassigned bucket below. */
+    official.forEach((w) => map.set(w, { ward: w, count: 0, budget: 0, estimate: 0 }));
+    let unassigned: { ward: string; count: number; budget: number; estimate: number } | null = null;
     enrichedAll.forEach(({ project, fin }) => {
-      const ward = project.wardLocation?.trim() || (ne ? "वडा उल्लेख नभएको" : "Ward not specified");
+      const ward = normalizeWardLocation(project.wardLocation, totalWards);
+      if (ward === UNASSIGNED_WARD_VALUE) {
+        unassigned ??= { ward: UNASSIGNED_WARD_VALUE, count: 0, budget: 0, estimate: 0 };
+        unassigned.count += 1;
+        unassigned.budget += safeNumber(project.allocatedBudget);
+        unassigned.estimate += safeNumber(fin.contractGrand) > 0 ? safeNumber(fin.contractGrand) : safeNumber(fin.estimateGrand);
+        return;
+      }
       const row = map.get(ward) ?? { ward, count: 0, budget: 0, estimate: 0 };
       row.count += 1;
       row.budget += safeNumber(project.allocatedBudget);
       row.estimate += safeNumber(fin.contractGrand) > 0 ? safeNumber(fin.contractGrand) : safeNumber(fin.estimateGrand);
       map.set(ward, row);
     });
-    /* Always show every configured ward (totalWards) even at zero */
-    buildWardOptions(normalizeTotalWards(globalData.totalWards)).forEach((w) => {
-      if (!map.has(w)) map.set(w, { ward: w, count: 0, budget: 0, estimate: 0 });
-    });
-    return Array.from(map.values()).sort((a, b) => b.budget - a.budget || b.count - a.count);
-  }, [enrichedAll, globalData.totalWards, ne]);
+    const rows = Array.from(map.values()).sort((a, b) => b.budget - a.budget || b.count - a.count);
+    /* Single Unassigned row at the bottom — only when such projects exist. */
+    if (unassigned) rows.push(unassigned);
+    return rows;
+  }, [enrichedAll, globalData.totalWards]);
 
   const maxWardBudget = Math.max(1, ...wardData.map((w) => w.budget));
 
@@ -405,7 +425,7 @@ export default function OverallDashboard({
         i + 1,
         p.projectCode || "",
         p.projectName || "",
-        p.wardLocation || "",
+        normalizeWardLocation(p.wardLocation, globalData.totalWards),
         p.fiscalYear || "",
         (EXECUTION_MODE_LABELS[p.workspaceState.executionMode] || EXECUTION_MODE_LABELS.contract).en,
         safeNumber(p.allocatedBudget),
@@ -725,7 +745,7 @@ export default function OverallDashboard({
                         </span>
                       </td>
                       <td style={{ maxWidth: 170 }}>
-                        <span style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{project.wardLocation || "—"}</span>
+                        <span style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{normalizeWardLocation(project.wardLocation, globalData.totalWards)}</span>
                       </td>
                       <td className="ec-num">{project.fiscalYear || "—"}</td>
                       <td className="ec-num" style={{ textAlign: "right", fontWeight: 600, color: "var(--ec-text)" }}>

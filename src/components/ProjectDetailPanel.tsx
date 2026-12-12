@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { Camera, Trash2, ImagePlus, RefreshCw } from "lucide-react";
 import { clampContingencyPct, normalizeProjectDetail, type ProjectDetail, type SummaryOfCost, type ExecutionMode } from "@/lib/estimate";
 import { formatMoney, formatNum, type Precision } from "@/lib/format";
-import { buildWardOptions, normalizeTotalWards } from "@/lib/projects";
+import { buildWardOptions, normalizeTotalWards, normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/lib/projects";
 import type { Language } from "@/lib/translations";
 import { compressAndUploadImage, formatFileSize, dataUrlByteSize, PHOTO_MAX_DIMENSION } from "@/lib/imageCompressor";
 import { agreementPlaceholderFor, type MunicipalityProfile } from "@/lib/municipality";
@@ -70,6 +70,11 @@ export default function ProjectDetailPanel({
   const money = (n: number) => formatMoney(n, precision);
   const safeDetail = normalizeProjectDetail(detail);
   const wardOptions = buildWardOptions(normalizeTotalWards(totalWards));
+  /* Strict ward dropdown: legacy free-text / empty values display as
+     "Unassigned / वडा नतोकिएको" until a valid ward (1..totalWards) is picked.
+     The stored value is only overwritten when the user changes the select. */
+  const normalizedWard = normalizeWardLocation(wardLocation, totalWards);
+  const isUnassignedWard = normalizedWard === UNASSIGNED_WARD_VALUE;
   const fileRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const [uploadingSlot, setUploadingSlot] = useState<"pre" | "mid" | "final" | null>(null);
   const [photoSizes, setPhotoSizes] = useState<Partial<Record<"pre" | "mid" | "final", number>>>({});
@@ -170,15 +175,24 @@ export default function ProjectDetailPanel({
         <div className="gov-detail-grid">
           <label className="field">
             <span>{L("वडा नं.", "Ward No.")}</span>
-            <select value={wardLocation} onChange={(e) => onWardChange(e.target.value)}>
-              <option value="">{L("वडा छान्नुहोस्…", "Select ward…")}</option>
+            <select
+              value={normalizedWard}
+              onChange={(e) => onWardChange(e.target.value)}
+              aria-label={L("वडा नं.", "Ward No.")}
+            >
               {wardOptions.map((w) => (
                 <option key={w} value={w}>{w}</option>
               ))}
-              {wardLocation && !wardOptions.includes(wardLocation) && (
-                <option value={wardLocation}>{wardLocation}</option>
-              )}
+              <option value={UNASSIGNED_WARD_VALUE}>{UNASSIGNED_WARD_VALUE}</option>
             </select>
+            {isUnassignedWard && (
+              <small className="gov-field-hint">
+                {L(
+                  "मान्य वडा छान्नुहोस् — पुरानो स्वतन्त्र पाठ यसमा देखाइँदैन।",
+                  "Select a valid ward — legacy free-text is not shown here.",
+                )}
+              </small>
+            )}
           </label>
           <label className="field">
             <span>{L("टोल / बस्ती", "Tole / Settlement")}</span>
