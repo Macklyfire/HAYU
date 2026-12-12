@@ -51,11 +51,42 @@
 }
 .gov-ribbon-badge-uc { background: #e8f5ee; color: #14663f; border-color: #bfe3cf; }
 .gov-ribbon-badge-contract { background: #eef2ff; color: #3730a3; border-color: #c7d2fe; }
-.gov-ribbon-stat { display: inline-flex; align-items: baseline; gap: 6px; font-size: 12px; color: #73817c; }
-.gov-ribbon-stat b { color: #203431; font-size: 13px; }
-.gov-ribbon-stat .gov-ribbon-over { color: #a9443d; }
-.gov-ribbon-stat .gov-ribbon-ok { color: #14663f; }
+.gov-ribbon-stat { display: inline-flex; align-items: baseline; gap: 6px; font-size: 13px; color: #475569; }
+.gov-ribbon-stat b { color: #0f172a; font-size: 14px; }
+.gov-ribbon-stat .gov-ribbon-over { color: #b91c1c; }
+.gov-ribbon-stat .gov-ribbon-ok { color: #047857; }
+.gov-ribbon-total b { font-weight: 800; }
 .gov-ribbon-spacer { flex: 1 1 auto; }
+/* Budget status pill (consolidated from the removed upper BudgetBar) */
+.gov-ribbon-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 800;
+  border-radius: 999px;
+  padding: 3px 11px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.gov-ribbon-status-over { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+.gov-ribbon-status-ok { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+/* Inline allocated-budget quick-edit (✏️ pencil) */
+.gov-ribbon-pencil { margin-left: 6px; vertical-align: middle; }
+.gov-ribbon-budget-edit { display: inline-flex; align-items: center; gap: 4px; }
+.gov-ribbon-budget-edit input {
+  width: 150px;
+  padding: 4px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+  background: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+.gov-ribbon-budget-edit input:focus { outline: 2px solid rgba(15, 23, 42, 0.18); outline-offset: 1px; }
 
 /* ---------- Sequential Workspace Tabs (high-contrast government portal) ---------- */
 /* Single tab bar: Dashboard first, then the numbered workflow steps

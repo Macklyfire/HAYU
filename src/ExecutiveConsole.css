@@ -293,8 +293,6 @@ html[data-ec-theme="light"] .btn-primary{color:#FFFFFF!important}
 .brand-title-input:focus,.brand-sub-input:focus{background:var(--ec-input)!important;border-color:var(--ec-cyan)!important;box-shadow:0 0 0 3px rgba(34,211,238,.18)!important}
 .gov-ribbon{position:static!important;background:#ffffff!important;border-color:#e2e8f0!important;color:var(--ec-text)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html[data-ec-theme="dark"] .gov-ribbon{background:var(--ec-bg-2)!important;border-color:var(--ec-border)!important}
-.sticky-budget-row{position:static!important;background:#ffffff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-html[data-ec-theme="dark"] .sticky-budget-row{background:var(--ec-bg-2)!important}
 .sticky-header-stack{position:sticky!important;top:0!important;z-index:40!important;background:#ffffff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-bottom:1px solid #e2e8f0!important;box-shadow:0 2px 4px rgba(15,23,42,0.08)!important}
 html[data-ec-theme="dark"] .sticky-header-stack{background:var(--ec-bg-2)!important;border-bottom-color:var(--ec-border)!important}
 .workflow-bar{background:var(--ec-panel)!important;border-color:var(--ec-border)!important;color:var(--ec-body)!important;border-radius:16px}
@@ -479,29 +477,10 @@ html[data-ec-theme="light"] .modal-backdrop{background:rgba(60,48,24,.35)!import
    hardcoded light colors. These rules re-skin every class that is still
    rendered, using the --ec-* variables so both themes stay consistent.
    Print rules in those files are untouched (paper-white stays). */
-.pf-budget-bar{background:var(--ec-panel)!important;border-color:var(--ec-border)!important;color:var(--ec-body)}
-.pf-budget-over{border-left-color:var(--ec-rose)!important;background:rgba(251,113,133,.10)!important}
-.pf-over-warning{background:var(--ec-rose)!important;color:#fff!important}
-.pf-ok-badge{background:rgba(16,185,129,.14)!important;color:var(--ec-emerald)!important;border-color:rgba(16,185,129,.4)!important}
-.pf-budget-grid>div{background:var(--ec-panel-2)!important;border-color:var(--ec-border)!important}
-.pf-budget-grid span{color:var(--ec-muted)!important}
-.pf-budget-grid b{color:var(--ec-text)!important}
-.pf-budget-grid small{color:var(--ec-muted)!important}
-.pf-budget-grid .pf-neg{color:var(--ec-rose)!important}
-.pf-budget-grid .pf-pos{color:var(--ec-emerald)!important}
-.pf-budget-edit input{background:var(--ec-input)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
-.pf-budget-edit input:focus{outline-color:var(--ec-cyan)!important}
-.pf-budget-track{background:rgba(148,163,184,.18)!important}
-.pf-budget-track i{background:var(--ec-emerald)!important}
-.pf-budget-over .pf-budget-track i{background:var(--ec-rose)!important}
-.pf-budget-compact-title{color:var(--ec-text)!important}
-.pf-budget-compact-label{color:var(--ec-muted)!important}
-.pf-budget-compact-item b{color:var(--ec-text)!important}
-.pf-budget-compact-item .pf-neg{color:var(--ec-rose)!important}
-.pf-budget-compact-item .pf-pos{color:var(--ec-emerald)!important}
-.pf-budget-compact-track{background:rgba(148,163,184,.18)!important}
-.pf-budget-compact-track i{background:var(--ec-emerald)!important}
-.pf-budget-compact.pf-budget-over .pf-budget-compact-track i{background:var(--ec-rose)!important}
+.gov-ribbon-status-over{background:rgba(251,113,133,.14)!important;color:var(--ec-rose)!important;border-color:rgba(251,113,133,.45)!important}
+.gov-ribbon-status-ok{background:rgba(16,185,129,.14)!important;color:var(--ec-emerald)!important;border-color:rgba(16,185,129,.4)!important}
+.gov-ribbon-budget-edit input{background:var(--ec-input)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
+.gov-ribbon-budget-edit input:focus{outline-color:var(--ec-cyan)!important}
 .restore-option-merge{border-color:rgba(16,185,129,.45)!important;background:rgba(16,185,129,.10)!important}
 .restore-option-merge:hover{border-color:var(--ec-emerald)!important;background:rgba(16,185,129,.16)!important}
 .restore-option-merge b{color:var(--ec-emerald)!important}
@@ -1088,14 +1067,10 @@ html[data-ec-theme="light"] .tab8-subview-btn.active{color:#FFFFFF!important}
 .workflow-login-hint{color:var(--ec-muted)!important}
 .restore-option{background:var(--ec-panel)!important;border-color:var(--ec-border)!important}
 .restore-option:hover{border-color:var(--ec-emerald)!important}
-.pf-budget-bar{background:var(--ec-panel)!important;border-color:var(--ec-border)!important}
-.pf-budget-grid>div{background:var(--ec-panel-2)!important;border-color:var(--ec-border)!important}
-.pf-budget-edit input{background:var(--ec-input)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
-.pf-budget-edit input:focus{outline-color:var(--ec-emerald)!important}
-.pf-budget-compact{position:static!important;background:#ffffff!important;border-color:var(--ec-border)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-html[data-ec-theme="dark"] .pf-budget-compact{background:var(--ec-bg-2)!important}
-.pf-over-warning{color:var(--ec-rose)!important}
-.pf-ok-badge{color:var(--ec-emerald)!important}
+.gov-ribbon-budget-edit input{background:var(--ec-input)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
+.gov-ribbon-budget-edit input:focus{outline-color:var(--ec-emerald)!important}
+.gov-ribbon-status-over{color:var(--ec-rose)!important}
+.gov-ribbon-status-ok{color:var(--ec-emerald)!important}
 .step-tab{background:var(--ec-panel)!important;border-color:var(--ec-border)!important;color:var(--ec-body)!important}
 .step-tab:hover{border-color:var(--ec-emerald)!important}
 .step-tab.active{background:var(--ec-emerald)!important;border-color:var(--ec-emerald)!important;color:#04120C!important}
@@ -1154,7 +1129,7 @@ html[data-ec-theme="light"] .step-tab.active em{color:#FFFFFF!important}
   .boq-table thead th,.report-table thead th,.ec-table th{background:#f1f5f9!important;color:#000!important}
   .boq-table tbody td,.report-table tbody td,.ec-table td{color:#000!important;background:#fff!important}
   input,select,textarea{color:#000!important;background:transparent!important;border:0!important;box-shadow:none!important}
-  .btn,.tabs,.gov-steps,.topbar,.hero,.app-footer,.modal-backdrop,.toast-notice,.metric-row,.workflow-bar,.gov-ribbon,.sticky-header-stack,.sticky-top-shell,.sticky-budget-row,.sticky-subheader,.exec-mode-header,.pf-toolbar,.pf-cards,.budget-bar{display:none!important}
+  .btn,.tabs,.gov-steps,.topbar,.hero,.app-footer,.modal-backdrop,.toast-notice,.metric-row,.workflow-bar,.gov-ribbon,.sticky-header-stack,.sticky-top-shell,.sticky-subheader,.exec-mode-header,.pf-toolbar,.pf-cards,.budget-bar{display:none!important}
   .wf-badge,.ec-pill{border:1px solid #000!important;color:#000!important;background:#fff!important}
   .print-signatures,.signature-row{break-inside:avoid!important}
   .sig-input{color:#000!important}

@@ -157,6 +157,10 @@ export type State = {
   /** Engineer-edited Tab 4 (AoC) / Tab 5 (BoQ) item descriptions, keyed by
    *  smartSpecItemKey (normalized desc + unit + rate). Optional for legacy saves. */
   customDescriptions?: Record<string, string>;
+  /** Item keys whose description was manually edited by the engineer.
+   *  "↻ Regenerate Spec" refreshes auto-generated text but preserves these.
+   *  Optional for legacy saves. */
+  manualDescriptions?: Record<string, boolean>;
   /** Engineer-edited Technical Specification (Bid Document Section VI)
    *  overrides — general clauses, item-wise fields and custom clauses.
    *  Optional for legacy saves. */
@@ -584,6 +588,10 @@ export type WorkspaceState = {
   /** Engineer-edited Tab 4 (AoC) / Tab 5 (BoQ) item descriptions, keyed by
    *  smartSpecItemKey (normalized desc + unit + rate). Optional for legacy saves. */
   customDescriptions?: Record<string, string>;
+  /** Item keys whose description was manually edited by the engineer.
+   *  "↻ Regenerate Spec" refreshes auto-generated text but preserves these.
+   *  Optional for legacy saves. */
+  manualDescriptions?: Record<string, boolean>;
   /** Engineer-edited Technical Specification (Bid Document Section VI)
    *  overrides — general clauses, item-wise fields and custom clauses.
    *  Optional for legacy saves. */
@@ -654,6 +662,7 @@ export const WORKSPACE_KEYS: (keyof State)[] = [
   "detail",
   "rateOverrides",
   "customDescriptions",
+  "manualDescriptions",
   "technicalSpecifications",
 ];
 
@@ -864,6 +873,15 @@ const normalizeStringMap = (v: unknown): Record<string, string> => {
   Object.entries(asObj(v)).forEach(([k, val]) => {
     const text = asStr(val);
     if (text.trim() !== "") out[k] = text;
+  });
+  return out;
+};
+
+/** Coerce manual-edit markers (itemKey → true). Only truthy flags are kept. */
+const normalizeBooleanMap = (v: unknown): Record<string, boolean> => {
+  const out: Record<string, boolean> = {};
+  Object.entries(asObj(v)).forEach(([k, val]) => {
+    if (val === true || val === "true" || val === 1) out[k] = true;
   });
   return out;
 };

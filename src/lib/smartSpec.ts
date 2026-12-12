@@ -472,6 +472,11 @@ const enGeneral = (base: string, unit: string): string =>
   `and approved brands. Work shall be executed to the satisfaction of the Engineer.`;
 
 const enFor = (work: SpecCategoryId, base: string, unit: string, d: Detected): string => {
+  /* Dry stone soling / dry rubble masonry wins over every generic category
+     (soling is classified "masonry" by keyword, but must never receive the
+     mortar template). */
+  if (d.dryKind === "soling") return enDrySoling(base);
+  if (d.dryKind === "dry-rrm") return enDryRrm(base);
   switch (work) {
     case "concrete": return enConcrete(base, d);
     case "earthwork": return enEarthwork(base, d);
@@ -540,16 +545,42 @@ const neEarthwork = (base: string, d: Detected): string => {
 };
 
 const neMasonry = (base: string, d: Detected): string => {
+  /* Dry stone work (soling / dry rubble) NEVER uses cement mortar, curing
+     or pointing — route it to the dedicated dry templates. */
+  if (d.dryKind === "soling") return neDrySoling(base);
+  if (d.dryKind === "dry-rrm") return neDryRrm(base);
   const mortar = d.mortarRatio ? `, ${d.mortarRatio} सिमेन्ट-बालुवा मोर्टारमा` : "";
-  const kind = /dry stone/.test(norm(base)) ? "सुक्खा ढुङ्गा" : /brick/.test(norm(base)) ? "इँटा" : "अनियमित ढुङ्गा (RRM)";
+  const kind = /brick/.test(norm(base)) ? "इँटा" : "अनियमित ढुङ्गा (RRM)";
+  /* मोर्टार तयार गर्ने, ७ दिन क्युरिङ र पोइन्टिङ केवल सिमेन्ट मोर्टार गाह्रोको
+     लागि (दर विश्लेषणमा सिमेन्ट भएको अवस्थामा) मात्र समावेश गरिन्छ। */
+  const mortarTxt = d.hasCement
+    ? `, मोर्टार तयार गर्ने, लाइन, तह र ठाडोपनमा तह-तह राख्ने, जोर्नी भर्ने, कम्तीमा ७ दिन क्युरिङ गर्ने ` +
+      `र क्षतिबाट जोगाउने कामसहित। ढुङ्गा स्वस्थ, टिकाउ र चिरा नभएको हुनुपर्छ, विशिष्ट गुरुत्व कम्तीमा ` +
+      `२.५० हुनुपर्छ। निर्दिष्ट भएमा १२ मिमी गहिरो जोर्नी खोस्रिएपछि ${d.mortarRatio || "1:3"} मोर्टारमा ` +
+      `पोइन्टिङ गरिनेछ।`
+    : `, लाइन, तह र ठाडोपनमा तह-तह राख्ने, जोर्नी ढुङ्गा चिप्सले भर्ने र क्षतिबाट जोगाउने कामसहित। ` +
+      `ढुङ्गा स्वस्थ, टिकाउ र चिरा नभएको हुनुपर्छ, विशिष्ट गुरुत्व कम्तीमा २.५० हुनुपर्छ।`;
   return (
-    `${kind} गाह्रो${mortar} ${base}को लागि, ढुङ्गा/इँटा, मोर्टार तयार गर्ने, लाइन, तह र ठाडोपनमा तह-तह ` +
-    `राख्ने, जोर्नी भर्ने, कम्तीमा ७ दिन क्युरिङ गर्ने र क्षतिबाट जोगाउने कामसहित। ढुङ्गा स्वस्थ, टिकाउ ` +
-    `र चिरा नभएको हुनुपर्छ, विशिष्ट गुरुत्व कम्तीमा २.५० हुनुपर्छ। निर्दिष्ट भएमा १२ मिमी गहिरो जोर्नी ` +
-    `खोस्रिएपछि ${d.mortarRatio || "1:3"} मोर्टारमा पोइन्टिङ गरिनेछ। काम स्वीकृत ड्रइङ अनुसार र ` +
+    `${kind} गाह्रो${mortar} ${base}को लागि, ढुङ्गा/इँटा${mortarTxt} काम स्वीकृत ड्रइङ अनुसार र ` +
     `इन्जिनियरको सन्तुष्टि हुने गरी गरिनेछ।`
   );
 };
+
+/** सुक्खा ढुङ्गा सोलिङ — हातले प्याक गरिएको, मोर्टार/क्युरिङ/पोइन्टिङ छैन। */
+const neDrySoling = (base: string): string =>
+  `${base}को लागि जग/सब-बेसमा हातले प्याक गरिएको सुक्खा ढुङ्गा सोलिङ उपलब्ध गराई राख्ने, कडा, स्वस्थ, टिकाउ, ` +
+  `स्वीकृत खानी/नदीका ढुङ्गा (चिरा र मौसमले बिग्रेको नभएको) तयार, समतल र कम्प्याक्ट गरिएको बेडमा नजिक-नजिक ` +
+  `राखी, सबै खाली ठाउँ साना ढुङ्गा चिप्स/स्पल्सले कडा गरी भरी, ठोक्काएर साँचो लाइन, तह र क्याम्बरमा मिलाउने, ` +
+  `ड्रइङ, स्पेसिफिकेसन र इन्जिनियरको निर्देशन अनुसार। सुक्खा सोलिङमा सिमेन्ट मोर्टार प्रयोग गरिने छैन; ` +
+  `क्युरिङ वा पोइन्टिङ आवश्यक छैन।`;
+
+/** सुक्खा अनियमित ढुङ्गा गाह्रो (Dry RRM) — मोर्टार बिना हातले प्याक गरिएको। */
+const neDryRrm = (base: string): string =>
+  `${base}को लागि मोर्टार बिना हातले प्याक गरिएको सुक्खा अनियमित ढुङ्गा गाह्रो उपलब्ध गराई राख्ने, कडा, स्वस्थ, ` +
+  `टिकाउ, स्वीकृत ढुङ्गा (चिरा र मौसमले बिग्रेको नभएको) निर्दिष्ट अनुसार तहमा (तहबद्ध वा अतहबद्ध) लाइन, तह र ` +
+  `ठाडोपनमा राखी, नियमित अन्तरमा बन्धन ढुङ्गा/थ्रु ढुङ्गा राख्ने र सबै खाली ठाउँ ढुङ्गा चिप्स/स्पल्सले कडा गरी ` +
+  `भर्ने, ड्रइङ, स्पेसिफिकेसन र इन्जिनियरको निर्देशन अनुसार। सुक्खा ढुङ्गा गाह्रोमा सिमेन्ट मोर्टार प्रयोग ` +
+  `गरिने छैन; क्युरिङ वा पोइन्टिङ आवश्यक छैन।`;
 
 const neGabion = (base: string, d: Detected): string => {
   const size = d.gabionSize ? ` (${d.gabionSize} बक्स)` : "";
@@ -619,6 +650,11 @@ const neGeneral = (base: string, unit: string): string =>
   `हुने गरी गरिनेछ।`;
 
 const neFor = (work: SpecCategoryId, base: string, unit: string, d: Detected): string => {
+  /* Dry stone soling / dry rubble masonry wins over every generic category
+     (soling is classified "masonry" by keyword, but must never receive the
+     mortar template). */
+  if (d.dryKind === "soling") return neDrySoling(base);
+  if (d.dryKind === "dry-rrm") return neDryRrm(base);
   switch (work) {
     case "concrete": return neConcrete(base, d);
     case "earthwork": return neEarthwork(base, d);
@@ -660,7 +696,12 @@ export const generateSmartItemDescription = (
   const d = detect(safe, base);
   const isUC = mode === "user_committee";
   const body = isUC ? neFor(work, base, unit, d) : enFor(work, base, unit, d);
-  const clause = isUC ? smartSpecClauseNeOf(work, authority) : smartSpecClauseOf(work, authority);
+  /* Dry stone work cites its own clause (DoR Cl. 3111 / 2608, DWRI Sec. 700,
+     DUDBC Building Specifications) — never the generic masonry clause. */
+  const dryKind = d.dryKind || undefined;
+  const clause = isUC
+    ? smartSpecClauseNeOf(work, authority, dryKind)
+    : smartSpecClauseOf(work, authority, dryKind);
   const ref = isUC
     ? normCode
       ? `[नर्म्स: ${normCode}, स्पेसिफिकेसन: ${clause}]`
@@ -669,6 +710,19 @@ export const generateSmartItemDescription = (
       ? `[Norms: ${normCode}, Spec: ${clause}]`
       : `[Spec: ${clause}]`;
   return `${body} ${ref}`;
+};
+
+/**
+ * Strict dry-stone detection shared with the Technical Specification
+ * report generator: dry/soling/boulder-packing/dry-rubble keywords AND no
+ * cement in the Rate Analysis. Returns "" for mortar masonry and all other
+ * work. Exported so techSpec.ts applies the identical rule.
+ */
+export const dryStoneKindOf = (input: SmartSpecInput): DryStoneKind | "" => {
+  const safe = input && typeof input === "object" ? input : ({} as SmartSpecInput);
+  const parsed = splitSmartNormDesc(safe.desc ?? "");
+  const base = String(safe.baseDescription || parsed.name || "").trim();
+  return detect(safe, base).dryKind;
 };
 
 /**

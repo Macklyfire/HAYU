@@ -28,9 +28,11 @@
 import type { ExecutionMode } from "@/lib/estimate";
 import { specCategoryFor, WORK_SPECS, type SpecCategoryId } from "@/lib/specs";
 import {
+  dryStoneKindOf,
   smartSpecCategoryOf,
   smartSpecClauseOf,
   splitSmartNormDesc,
+  type DryStoneKind,
   type SmartSpecInput,
 } from "@/lib/smartSpec";
 
@@ -211,7 +213,7 @@ const buildGeneralClauses = (
     if (has("concrete")) qaExtra.push("Concrete cube tests shall be carried out at the specified frequency (minimum one set per 30 Cum or part thereof) and 28-day strength shall not be less than the specified grade.");
     if (has("road-base") || has("earthwork")) qaExtra.push("Field density tests shall be carried out for embankment, sub-grade and pavement layers to verify compaction against Standard Proctor density.");
     if (has("rebar")) qaExtra.push("Reinforcement steel shall be tested for yield strength, ultimate tensile strength and bend/rebend as per IS 1786.");
-    if (has("masonry")) qaExtra.push("Bricks and stones shall be tested for compressive strength and water absorption as per IS 1077 / IS 1124.");
+    if (has("masonry")) qaExtra.push("Bricks and stones shall be tested for compressive strength and water absorption as per IS 1077 / IS 1124. Dry stone soling/masonry (where applicable) shall use hard, sound, durable stones free from cracks and weathering, hand-packed without mortar.");
     const safetyExtra: string[] = [];
     if (has("earthwork")) safetyExtra.push("Excavations deeper than 1.5 m shall be properly shored, braced or battered, and dewatered where necessary; no person shall work in an unsupported trench.");
     if (has("gabion-drainage")) safetyExtra.push("Work near watercourses shall be scheduled in the dry season as far as practicable, with silt control measures to prevent sedimentation of streams.");
@@ -269,7 +271,7 @@ const buildGeneralClauses = (
   if (has("concrete")) qaExtraNe.push("कंक्रिटको क्युब परीक्षण निर्दिष्ट आवृत्तिमा (न्यूनतम प्रति ३० घन मिटर वा त्यसको अंशमा एक सेट) गरिनेछ र २८ दिनको शक्ति निर्दिष्ट ग्रेडभन्दा कम हुनु हुँदैन।");
   if (has("road-base") || has("earthwork")) qaExtraNe.push("बाँध, सब-ग्रेड र पेभमेन्ट तहको कम्प्याक्सन मानक प्रोक्टर घनत्वसँग तुलना गर्न क्षेत्र घनत्व परीक्षण गरिनेछ।");
   if (has("rebar")) qaExtraNe.push("रिबार स्टीलको उपज शक्ति, अन्तिम तनाव शक्ति र बेन्ड/रि-बेन्ड परीक्षण IS 1786 अनुसार गरिनेछ।");
-  if (has("masonry")) qaExtraNe.push("इँटा र ढुङ्गाको कम्प्रेसिभ शक्ति र पानी सोस्ने क्षमता IS 1077 / IS 1124 अनुसार परीक्षण गरिनेछ।");
+  if (has("masonry")) qaExtraNe.push("इँटा र ढुङ्गाको कम्प्रेसिभ शक्ति र पानी सोस्ने क्षमता IS 1077 / IS 1124 अनुसार परीक्षण गरिनेछ। सुक्खा ढुङ्गा सोलिङ/गाह्रो (लागू भएमा) मा चिरा र मौसमले बिग्रेको नभएको कडा, स्वस्थ, टिकाउ ढुङ्गा मोर्टार बिना हातले प्याक गरी प्रयोग गरिनेछ।");
   const safetyExtraNe: string[] = [];
   if (has("earthwork")) safetyExtraNe.push("१.५ मिटरभन्दा गहिरो खन्ने काममा उचित शोरिङ, ब्रेसिङ वा ब्याटरिङ गरिनेछ र आवश्यक परेमा पानी निकास गरिनेछ; असमर्थित खाडलमा कोही पनि काम गर्नु हुँदैन।");
   if (has("gabion-drainage")) safetyExtraNe.push("खोलानाल नजिकको काम सम्भव भएसम्म सुख्खा मौसममा गरिनेछ र खोलामा सिल्ट जम्मा हुन नदिन नियन्त्रण उपाय अपनाइनेछ।");
@@ -396,8 +398,14 @@ const buildItemBlock = (
   const authority = smartSpecCategoryOf(input ?? { normCode, baseDescription: base, unit, desc, sheet: input?.sheet });
   const category = specCategoryFor(`${normCode} ${base}`);
   const spec = WORK_SPECS[category];
-  const clauseEn = smartSpecClauseOf(category, authority);
   const inp: SmartSpecInput = input ?? { normCode, baseDescription: base, unit, desc };
+  /* Strict dry-stone detection (same rule as smartSpec.ts): dry/soling/
+     boulder-packing/dry-rubble keywords AND no cement in the Rate Analysis.
+     Dry work NEVER gets mortar preparation, curing or pointing. */
+  const dryKind: DryStoneKind | "" = dryStoneKindOf(inp);
+  const isDry = dryKind !== "";
+  const hasCement = anyRes(inp, /cement/i);
+  const clauseEn = smartSpecClauseOf(category, authority, isDry ? dryKind : undefined);
 
   /* --- 1. Specification Reference & Norm Code --- */
   const reference = isUC
@@ -405,7 +413,17 @@ const buildItemBlock = (
     : `${normCode ? `Norms: ${normCode} | ` : ""}Spec: ${clauseEn} | Ref: ${spec.refCode}`;
 
   /* --- 2. Scope of Work --- */
-  const scopeSentence = (isUC ? SCOPE_NE[category] : SCOPE_EN[category]) ?? (isUC ? SCOPE_NE.general : SCOPE_EN.general) ?? "";
+  const dryScopeEn = dryKind === "soling"
+    ? "Providing and laying hand-packed dry stone soling on a prepared, leveled and compacted bed, wedging all interstices tightly with smaller stone chips/spalls and ramming to true line, level and camber — without cement mortar, curing or pointing."
+    : "Providing and laying hand-packed dry random rubble stone masonry without mortar, with bond stones/through stones at regular intervals and all voids tightly filled with stone chips/spalls — without curing or pointing.";
+  const dryScopeNe = dryKind === "soling"
+    ? "तयार, समतल र कम्प्याक्ट गरिएको बेडमा हातले प्याक गरिएको सुक्खा ढुङ्गा सोलिङ उपलब्ध गराई राख्ने, सबै खाली ठाउँ साना ढुङ्गा चिप्स/स्पल्सले कडा गरी भरी साँचो लाइन, तह र क्याम्बरमा ठोक्काउने — सिमेन्ट मोर्टार, क्युरिङ वा पोइन्टिङ बिना।"
+    : "मोर्टार बिना हातले प्याक गरिएको सुक्खा अनियमित ढुङ्गा गाह्रो उपलब्ध गराई राख्ने, नियमित अन्तरमा बन्धन ढुङ्गा/थ्रु ढुङ्गा राख्ने र सबै खाली ठाउँ ढुङ्गा चिप्स/स्पल्सले कडा गरी भर्ने — क्युरिङ वा पोइन्टिङ बिना।";
+  const scopeSentence = isDry
+    ? isUC
+      ? dryScopeNe
+      : dryScopeEn
+    : (isUC ? SCOPE_NE[category] : SCOPE_EN[category]) ?? (isUC ? SCOPE_NE.general : SCOPE_EN.general) ?? "";
   const scope = `${base} — ${scopeSentence}`.trim();
 
   /* --- 3. Materials & Quality Standards (from Rate Analysis) --- */
@@ -442,8 +460,15 @@ const buildItemBlock = (
       if (hasRes(inp.equipment, /roller/i)) parts.push("Layers shall be spread, watered to optimum moisture content and compacted with a vibratory roller in layers not exceeding 200 mm.");
       if (hasRes(inp.equipment, /grader/i)) parts.push("Spreading and levelling shall be done by motor grader to the required cross-fall and tolerance.");
       if (hasRes(inp.equipment, /tipper|tractor|loader/i)) parts.push("Excavated/surplus material shall be loaded and hauled by tipper/tractor to the approved disposal area.");
-      if (category === "concrete" || category === "masonry" || category === "plaster-paint" || category === "flooring") {
+      if (isDry) {
+        parts.push(dryKind === "soling"
+          ? "Dry stone soling shall be hand-packed on a prepared, leveled and compacted bed: stones laid closely together, all interstices wedged tightly with smaller stone chips/spalls, rammed and finished to true line, level and camber. No cement mortar shall be used, and no curing or pointing is required."
+          : "Dry rubble masonry shall be hand-packed without mortar: stones laid in courses (coursed or uncoursed as specified) to line, level and plumb, bond stones/through stones provided at regular intervals, and all voids tightly filled with stone chips/spalls. No cement mortar shall be used, and no curing or pointing is required.");
+      } else if (category === "concrete" || category === "masonry" || category === "plaster-paint" || category === "flooring") {
         parts.push("Curing shall be carried out for at least 7 days (OPC) / 10 days (PPC) for concrete, and at least 7 days for masonry/plaster, and the work shall be protected from damage, rain and premature loading until handover.");
+      }
+      if (!isDry && category === "masonry" && hasCement) {
+        parts.push("Mortar shall be prepared in the specified cement-sand mix, joints shall be packed full, and pointing, where specified, shall be done in 1:3 mortar after raking joints 12 mm deep.");
       }
       if (category === "earthwork") parts.push("Excavated faces shall be trimmed true to line and level; unsuitable material shall be replaced with approved borrow material compacted to not less than 95% of Standard Proctor density.");
       if (category === "gabion-drainage") parts.push("Gabion boxes shall be filled with sound durable stone, laced and tied on all edges, and compacted in layers to the required line, level and slope.");
@@ -459,8 +484,15 @@ const buildItemBlock = (
       if (hasRes(inp.equipment, /roller/i)) parts.push("तहहरू २०० मिमी भन्दा नबढ्ने गरी फैलाइने, इष्टतम चिस्यानसम्म पानी हालिने र भाइब्रेटरी रोलरले कम्प्याक्ट गरिनेछ।");
       if (hasRes(inp.equipment, /grader/i)) parts.push("फैलाउने र मिलाउने काम मोटर ग्रेडरद्वारा आवश्यक क्रस-फल र सहनशीलतामा गरिनेछ।");
       if (hasRes(inp.equipment, /tipper|tractor|loader/i)) parts.push("खनेको/बढी माटो टिपर/ट्र्याक्टरले लोड गरी स्वीकृत फाल्ने क्षेत्रमा लगिनेछ।");
-      if (category === "concrete" || category === "masonry" || category === "plaster-paint" || category === "flooring") {
+      if (isDry) {
+        parts.push(dryKind === "soling"
+          ? "सुक्खा ढुङ्गा सोलिङ तयार, समतल र कम्प्याक्ट गरिएको बेडमा हातले प्याक गरिनेछ: ढुङ्गा नजिक-नजिक राखी, सबै खाली ठाउँ साना ढुङ्गा चिप्स/स्पल्सले कडा गरी भरी, ठोक्काएर साँचो लाइन, तह र क्याम्बरमा मिलाइनेछ। सिमेन्ट मोर्टार प्रयोग गरिने छैन, र क्युरिङ वा पोइन्टिङ आवश्यक छैन।"
+          : "सुक्खा ढुङ्गा गाह्रो मोर्टार बिना हातले प्याक गरिनेछ: ढुङ्गा निर्दिष्ट अनुसार तहमा (तहबद्ध वा अतहबद्ध) लाइन, तह र ठाडोपनमा राखी, नियमित अन्तरमा बन्धन ढुङ्गा/थ्रु ढुङ्गा राख्ने र सबै खाली ठाउँ ढुङ्गा चिप्स/स्पल्सले कडा गरी भरिनेछ। सिमेन्ट मोर्टार प्रयोग गरिने छैन, र क्युरिङ वा पोइन्टिङ आवश्यक छैन।");
+      } else if (category === "concrete" || category === "masonry" || category === "plaster-paint" || category === "flooring") {
         parts.push("कंक्रिटको लागि कम्तीमा ७ दिन (OPC) / १० दिन (PPC) र गाह्रो/प्लास्टरको लागि कम्तीमा ७ दिन क्युरिङ गरिनेछ, र हस्तान्तरण नभएसम्म क्षति, वर्षा र समयअघि लोडबाट जोगाइनेछ।");
+      }
+      if (!isDry && category === "masonry" && hasCement) {
+        parts.push("मोर्टार निर्दिष्ट सिमेन्ट-बालुवा मिक्समा तयार गरिनेछ, जोर्नी पूर्ण रूपमा भरिनेछ, र निर्दिष्ट भएमा १२ मिमी गहिरो जोर्नी खोस्रिएपछि १:३ मोर्टारमा पोइन्टिङ गरिनेछ।");
       }
       if (category === "earthwork") parts.push("खनेको सतह लाइन र तहमा मिलाइनेछ; अनुपयुक्त सामग्री स्वीकृत उधारो सामग्रीले प्रतिस्थापन गरी मानक प्रोक्टर घनत्वको कम्तीमा ९५% सम्म कम्प्याक्ट गरिनेछ।");
       if (category === "gabion-drainage") parts.push("ग्याबियन बक्स स्वस्थ टिकाउ ढुङ्गाले भरिनेछ, सबै किनारमा बाँधिनेछ, र आवश्यक लाइन, तह र ढलानमा तह-तहमा कम्प्याक्ट गरिनेछ।");
@@ -476,10 +508,19 @@ const buildItemBlock = (
   const measurement = (() => {
     const unitTxt = unit || (isUC ? "निर्दिष्ट एकाइ" : "specified unit");
     const measureRule = isUC ? spec.measureNe : spec.measureEn;
-    const inclusion = isUC
-      ? "दरमा सामग्री, श्रम, उपकरण, कार्यान्वयन, क्युरिङ/संरक्षण र निर्दिष्ट अनुसार बढी सामग्री फाल्ने लागत समावेश छ।"
-      : "The rate includes cost of materials, labour, equipment, execution, curing/protection and disposal of surplus material as specified.";
-    const exclusion = (isUC ? EXCLUSION_NE[category] : EXCLUSION_EN[category]) ?? "";
+    /* Dry stone work: no mortar/curing/pointing in the rate inclusion. */
+    const inclusion = isDry
+      ? isUC
+        ? "दरमा सामग्री, श्रम, उपकरण, कार्यान्वयन र निर्दिष्ट अनुसार बढी सामग्री फाल्ने लागत समावेश छ। सुक्खा काम भएकोले मोर्टार, क्युरिङ र पोइन्टिङ समावेश छैन।"
+        : "The rate includes cost of materials, labour, equipment, execution and disposal of surplus material as specified. Being dry work, no mortar, curing or pointing is included."
+      : isUC
+        ? "दरमा सामग्री, श्रम, उपकरण, कार्यान्वयन, क्युरिङ/संरक्षण र निर्दिष्ट अनुसार बढी सामग्री फाल्ने लागत समावेश छ।"
+        : "The rate includes cost of materials, labour, equipment, execution, curing/protection and disposal of surplus material as specified.";
+    const exclusion = isDry
+      ? isUC
+        ? "बाहेक: मोर्टार, क्युरिङ र पोइन्टिङ — सुक्खा ढुङ्गा काममा लागू हुँदैन।"
+        : "Excludes: mortar, curing and pointing — not applicable to dry stone work."
+      : (isUC ? EXCLUSION_NE[category] : EXCLUSION_EN[category]) ?? "";
     const payment = isUC
       ? `भुक्तानी BOQ दरमा ${unitTxt} मा नापिएको परिमाणको आधारमा गरिनेछ।`
       : `Payment shall be made at the BOQ rate for the quantity measured in ${unitTxt}.`;
