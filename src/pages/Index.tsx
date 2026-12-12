@@ -1472,10 +1472,6 @@ const App = () => {
      if(!rows.length){measRows.push([idx+1,item.normDesc,item.unit,"","","","","","","",item.quantity,""]);measTotalCellByRowId[item.rowId]=`K${measRowIdx}`;measRowIdx+=1;return;}
        const qtyFormula=m.rebar?`IF(OR(E${r}="",F${r}=""),0,E${r}*F${r}*(G${r}^2/162)/1000)`:`IF(AND(E${r}="",F${r}="",G${r}="",H${r}=""),0,IF(E${r}="",1,E${r})*IF(F${r}="",1,F${r})*IF(G${r}="",1,G${r})*IF(H${r}="",1,H${r}))`;
        measRows.push([mi===0?idx+1:"",mi===0?item.normDesc:"",mi===0?item.unit:"",m.description+(m.rebar?` (Ø${m.dia||12}mm × ${m.bars||0} bars × ${m.cutLength||0} m)`:""),m.rebar?"":((Number(m.no)||0)===0?"":m.no),m.rebar?"":((Number(m.length)||0)===0?"":m.length),m.rebar?"":((Number(m.breadth)||0)===0?"":m.breadth),m.rebar?"":((Number(m.height)||0)===0?"":m.height),isDed?"Yes":"",{f:signedQty} as unknown as number,mi===rows.length-1?{f:`SUM(J${firstRow}:J${r})`} as unknown as number:"",m.remarks||""]);
-       measRowIdx+=1;
-     });
-     measTotalCellByRowId[item.rowId]=`K${measRowIdx-1}`;
-   });
    const meas=XLSX.utils.aoa_to_sheet([[lhPrefix+(data.project.officeName?data.project.officeName.toUpperCase()+" — DETAILED MEASUREMENT SHEET (नापी खाता)":"DETAILED MEASUREMENT SHEET (नापी खाता)")],[L("Project"),data.project.name],[L("Ward No. (वडा नं.)"),normalizeWardLocation(data.project.location,globalData.totalWards)],[L("Fiscal Year"),data.project.year],[],measHeader,...measRows]);
    meas["!cols"]=[{wch:6},{wch:52},{wch:10},{wch:36},{wch:8},{wch:12},{wch:12},{wch:16},{wch:11},{wch:14},{wch:18},{wch:24}];
    XLSX.utils.book_append_sheet(wb,meas,MEAS_SHEET);
