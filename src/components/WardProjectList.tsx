@@ -86,6 +86,7 @@ export default function WardProjectList({
   const [modeFilter, setModeFilter] = useState<"all" | "user_committee" | "contract">("all");
   const [statusFilter, setStatusFilter] = useState<"all" | WorkflowStatus>("all");
   const [collapsedWards, setCollapsedWards] = useState<Set<string>>(new Set());
+  const [showEmptyWards, setShowEmptyWards] = useState(false);
 
   const safeProjects = useMemo(
     () => (Array.isArray(projects) ? projects : []).map((p) => normalizeProjectRecord(p)),
@@ -162,6 +163,7 @@ export default function WardProjectList({
   }, [filtered, globalData.totalWards, ne]);
 
   const visibleGroups = groups.filter((g) => g.projects.length > 0);
+  const emptyGroups = groups.filter((g) => g.projects.length === 0);
   const totalBudget = filtered.reduce((sum, p) => sum + safeNumber(p.allocatedBudget), 0);
   const totalEstimated = filtered.reduce((sum, p) => sum + (estimatedById.get(p.id) ?? 0), 0);
   const hasFilter = search.trim() !== "" || fiscalYear !== "all" || modeFilter !== "all" || statusFilter !== "all";
@@ -279,6 +281,18 @@ export default function WardProjectList({
               {L("फिल्टर हटाउनुहोस्", "Clear filters")}
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => setShowEmptyWards((v) => !v)}
+            className="btn btn-outline"
+            style={{ height: 40 }}
+            aria-pressed={showEmptyWards}
+            title={L("खाली वडा समूहहरू देखाउनुहोस् / लुकाउनुहोस्", "Show / hide empty ward groups")}
+          >
+            {showEmptyWards
+              ? L("खाली वडा लुकाउनुहोस्", "Hide empty wards")
+              : L("खाली वडा देखाउनुहोस्", "Show empty wards")}
+          </button>
         </div>
         <div style={{ marginTop: 10, fontSize: 12.5, color: "var(--ec-muted)" }}>
           <b className="ec-num" style={{ color: "var(--ec-text)" }}>{filtered.length}</b> / {safeProjects.length}{" "}
@@ -290,7 +304,8 @@ export default function WardProjectList({
 
       {/* Ward groups */}
       {visibleGroups.length ? (
-        visibleGroups.map((group) => {
+        <>
+        {visibleGroups.map((group) => {
           const collapsed = collapsedWards.has(group.key);
           return (
             <section key={group.key} className="ec-panel" aria-label={group.label} style={{ padding: 0, overflow: "hidden" }}>
@@ -336,7 +351,20 @@ export default function WardProjectList({
                         const ws = workflowStatusOf(p.workspaceState);
                         const est = estimatedById.get(p.id) ?? 0;
                         return (
-                          <tr key={p.id} onClick={() => onOpenProject(p.id)} title={L("यो आयोजना खोल्नुहोस्", "Open this project")}>
+                          <tr
+                            key={p.id}
+                            onClick={() => onOpenProject(p.id)}
+                            title={L("यो आयोजना खोल्नुहोस्", "Open this project")}
+                            tabIndex={0}
+                            role="button"
+                            aria-label={`${L("खोल्नुहोस्", "Open")}: ${p.projectName || p.projectCode}`}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                onOpenProject(p.id);
+                              }
+                            }}
+                          >
                             <td className="ec-num" style={{ fontFamily: "ui-monospace,monospace", fontSize: 12, color: "var(--ec-cyan)" }}>
                               {p.projectCode || "—"}
                             </td>
@@ -397,7 +425,22 @@ export default function WardProjectList({
               )}
             </section>
           );
-        })
+        })}
+        {showEmptyWards && emptyGroups.length > 0 && (
+          <section className="ec-panel" aria-label={L("खाली वडा समूहहरू", "Empty ward groups")} style={{ padding: 14 }}>
+            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--ec-muted)", marginBottom: 8 }}>
+              {L("खाली वडा समूहहरू", "Empty ward groups")} · {emptyGroups.length}
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {emptyGroups.map((g) => (
+                <span key={g.key} className="ec-pill" style={{ color: "var(--ec-muted)" }}>
+                  {g.label} · 0 {L("आयोजना", "projects")}
+                </span>
+              ))}
+            </div>
+          </section>
+        )}
+        </>
       ) : (
         <div className="ec-empty">
           <FolderOpen size={28} style={{ margin: "0 auto 8px", display: "block", color: "var(--ec-faint)" }} />

@@ -652,19 +652,65 @@ export const toDevanagari = (n: number): string =>
 /** Standardized ward option value stored on a project (e.g. "वडा नं. ३ (Ward No. 3)"). */
 export const wardOptionValue = (n: number): string => `वडा नं. ${toDevanagari(n)} (Ward No. ${n})`;
 
-/** Municipal-level option appended after all wards. */
+/**
+ * Municipal-level option appended after all wards (legacy).
+ * Kept exported for backward compatibility with older saved values —
+ * `normalizeWardLocation` maps it to the Unassigned bucket, and
+ * `buildWardOptions` no longer offers it as a selectable ward.
+ */
 export const MUNICIPAL_WARD_VALUE = "गाउँपालिका स्तरीय / मुख्य कार्यालय (Municipal Level)";
+
+/** Bucket label for projects whose stored ward is empty or legacy free-text. */
+export const UNASSIGNED_WARD_VALUE = "Unassigned / वडा नतोकिएको";
 
 /**
  * Generate the standardized ward dropdown options from the configured
- * total: वडा नं. १ … वडा नं. {totalWards}, plus Municipal Level at the end.
+ * total: वडा नं. १ (Ward No. 1) … वडा नं. {totalWards} (Ward No. {totalWards}).
+ * Strictly the official wards 1..totalWards — no Municipal Level, no
+ * free-text entries.
  */
 export const buildWardOptions = (totalWards: number): string[] => {
   const total = normalizeTotalWards(totalWards);
   const options: string[] = [];
   for (let i = 1; i <= total; i++) options.push(wardOptionValue(i));
-  options.push(MUNICIPAL_WARD_VALUE);
   return options;
+};
+
+/**
+ * Normalize any stored `ward_location` value to a canonical ward bucket:
+ *  - an exact official ward (`वडा नं. ३ (Ward No. 3)`, 1..totalWards) → itself
+ *  - a bare ward number (`"3"`, `"३"`, `"Ward No. 3"`, `"वडा नं. ३"`) → its
+ *    official label, when within 1..totalWards
+ *  - anything else (empty, legacy free-text addresses such as
+ *    "Gwaltar, Golanjor Rural…", the legacy Municipal Level value, or a
+ *    ward number outside the configured range) → `UNASSIGNED_WARD_VALUE`
+ *
+ * Display/aggregation only — the stored value is never rewritten here, so
+ * a legacy project stays "Unassigned" until the user picks a valid ward
+ * in Project Details (Tab 1).
+ */
+export const normalizeWardLocation = (value: unknown, totalWards: number): string => {
+  const total = normalizeTotalWards(totalWards);
+  const raw = typeof value === "string" ? value.trim() : value == null ? "" : String(value).trim();
+  if (!raw) return UNASSIGNED_WARD_VALUE;
+  const official = buildWardOptions(total);
+  if (official.includes(raw)) return raw;
+  // Bare / partial ward numbers ("3", "३", "Ward No. 3", "वडा नं. ३") map to
+  // their official label; free-text addresses never match this pattern.
+  const digits = raw
+    .replace(/[०-९]/g, (d) => String("०१२३४५६७८९".indexOf(d)))
+    .match(/^(?:वडा\s*नं\.?|ward\s*(?:no\.?)?)?\s*(\d{1,2})\s*(?:\(ward\s*no\.?\s*\d{1,2}\)|\(वडा\s*नं\.?\s*[०-९\d]+\))?$/i);
+  if (digits) {
+    const n = Number(digits[1]);
+    if (Number.isInteger(n) && n >= 1 && n <= total) return wardOptionValue(n);
+  }
+  return UNASSIGNED_WARD_VALUE;
+};
+
+/** True when `value` is exactly one of the official wards 1..totalWards. */
+export const isOfficialWard = (value: unknown, totalWards: number): boolean => {
+  if (typeof value !== "string") return false;
+  return buildWardOptions(normalizeTotalWards(totalWards)).includes(value.trim());
 };
 
 /* ------------------------------------------------------------------ */
