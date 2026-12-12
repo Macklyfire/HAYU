@@ -41,6 +41,7 @@ import SpecDrawer, { SpecButton, type SpecItemRef } from "@/components/SpecDrawe
 import { ROLE_META, type StaffDirectory, type WorkflowState } from "@/lib/auth";
 import type { CompletionSettings } from "@/lib/estimate";
 import type { LetterheadSettings } from "@/lib/letterhead";
+import { DEFAULT_MUNICIPALITY, type MunicipalityProfile } from "@/lib/municipality";
 
 type Props = {
   items: IpcBoqItem[];
@@ -85,6 +86,8 @@ type Props = {
     fiscalYear?: string;
     completion?: CompletionSettings;
     letterhead?: LetterheadSettings | null;
+    /** Palika profile (Settings) — drives the Excel export letterhead rows. */
+    municipality?: MunicipalityProfile | null;
   };
   /** Staff directory + workflow trail for the 4-column IPC print signatures. */
   staffDirectory?: StaffDirectory;
@@ -169,11 +172,12 @@ export default function RunningBill({
       every figure matches the on-screen Tab 7 table and summary block. */
   const exportOfficialExcel = () => {
     const wb = XLSX.utils.book_new();
+    const muni = printHeader?.municipality ?? DEFAULT_MUNICIPALITY;
     const letterheadRows: (string | number)[][] = [
-      ["Golanjor Rural Municipality"],
+      [muni.nameEn || DEFAULT_MUNICIPALITY.nameEn],
       ["Office of the Municipal Executive"],
-      ["Gwaltar, Sindhuli"],
-      ["Bagmati Province, Nepal"],
+      [muni.address || DEFAULT_MUNICIPALITY.address],
+      [`${muni.province || DEFAULT_MUNICIPALITY.province}, Nepal`],
       ["ठेक्का सम्बन्धी बिल (Thekka Bill / Interim Payment Certificate)"],
       [],
     ];

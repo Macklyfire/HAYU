@@ -32,12 +32,17 @@ import {
   type LetterheadSettings,
 } from "@/lib/letterhead";
 import {
+  normalizeMunicipality,
+  type MunicipalityProfile,
+} from "@/lib/municipality";
+import {
   normalizeDistrictEquipmentInputs,
   type DistrictEquipmentInputs,
 } from "@/data/dorEquipment";
 import { enrichNormsWithOfficialCodes } from "@/data/norms";
 
 export type { LetterheadSettings };
+export type { MunicipalityProfile };
 
 /* ------------------------------------------------------------------ */
 /* Shared types (mirrored from Index.tsx so the portfolio layer can   */
@@ -135,6 +140,8 @@ export type State = {
   totalWards?: number;
   /** Official print letterhead (shared across all projects). Optional for legacy saves. */
   letterhead?: LetterheadSettings;
+  /** Palika profile (shared across all projects). Optional for legacy saves. */
+  municipality?: MunicipalityProfile;
   /** Grouped district master rates (shared; preserved verbatim on save). Optional for legacy saves. */
   districtRates?: DistrictRatesPayload | null;
   /** DoR Plant & Machinery district input rates (diesel, heating oil, electricity, crew daily rates). Optional for legacy saves. */
@@ -159,10 +166,14 @@ export type GlobalData = {
   custom: Norm[];
   fees: { tp: boolean; overhead: boolean; vat: boolean };
   precision: Precision;
-  /** Total number of wards (कुल वडा संख्या) — Admin-configurable, 1–35, default 7. */
+  /** Total number of wards (कुल वडा संख्या) — Admin-configurable, 1–35, default 7.
+      Mirrored from `municipality.totalWards` (single source of truth). */
   totalWards: number;
   /** Official print letterhead (shared across all projects; Engineer/Admin editable). */
   letterhead: LetterheadSettings;
+  /** Palika profile (shared across all projects; Engineer/Admin editable).
+      `municipality.totalWards` is the single source of truth for wards. */
+  municipality: MunicipalityProfile;
   /** DoR Plant & Machinery district input rates (shared; Engineer/Admin editable, others view-only). */
   dorEquipmentInputs: DistrictEquipmentInputs;
   /** Grouped district master rates (master_settings.rates.manpower/materials/equipment_rental/transportation) — preserved verbatim on save so the grouped shape is never lost. */
@@ -596,6 +607,7 @@ export const GLOBAL_KEYS: (keyof State)[] = [
   "precision",
   "totalWards",
   "letterhead",
+  "municipality",
   "dorEquipmentInputs",
   "projects",
 ];
@@ -1104,8 +1116,23 @@ export const normalizeGlobalData = (v: unknown): GlobalData => {
     precision: ([2, 3, 4] as Precision[]).includes(o.precision as Precision)
       ? (o.precision as Precision)
       : 2,
-    totalWards: normalizeTotalWards(o.totalWards),
+    /* Single source of truth for wards: municipality.totalWards wins when
+       the block exists; the legacy top-level totalWards is only a fallback
+       for rows saved before the block existed. */
+    totalWards: normalizeTotalWards(
+      o.municipality && typeof o.municipality === "object"
+        ? (o.municipality as Record<string, unknown>).totalWards ?? o.totalWards
+        : o.totalWards,
+    ),
     letterhead: normalizeLetterhead(o.letterhead),
+    municipality: normalizeMunicipality({
+      ...(o.municipality && typeof o.municipality === "object" ? (o.municipality as Record<string, unknown>) : {}),
+      totalWards: normalizeTotalWards(
+        o.municipality && typeof o.municipality === "object"
+          ? (o.municipality as Record<string, unknown>).totalWards ?? o.totalWards
+          : o.totalWards,
+      ),
+    }),
     dorEquipmentInputs: dorEquipmentInputsFromRates(o.rates, o.dorEquipmentInputs),
     projects: asArr<unknown>(o.projects)
       .filter((p) => isPlainObj(p))
@@ -1193,6 +1220,10 @@ export const splitState = (s: State): { globalData: GlobalData; workspaceState: 
     precision: ([2, 3, 4] as Precision[]).includes(safe.precision) ? safe.precision : 2,
     totalWards: normalizeTotalWards(safe.totalWards),
     letterhead: normalizeLetterhead(safe.letterhead),
+    municipality: normalizeMunicipality({
+      ...(safe.municipality && typeof safe.municipality === "object" ? (safe.municipality as unknown as Record<string, unknown>) : {}),
+      totalWards: normalizeTotalWards(safe.totalWards),
+    }),
     dorEquipmentInputs: dorEquipmentInputsFromRates(safe.rates, safe.dorEquipmentInputs),
     projects: asArr<unknown>(safe.projects)
       .filter((p) => isPlainObj(p))
@@ -1245,6 +1276,10 @@ export const mergeState = (g: GlobalData, w: WorkspaceState): State => {
     precision: globalData.precision,
     totalWards: normalizeTotalWards(globalData.totalWards),
     letterhead: normalizeLetterhead(globalData.letterhead),
+    municipality: normalizeMunicipality({
+      ...(globalData.municipality && typeof globalData.municipality === "object" ? (globalData.municipality as unknown as Record<string, unknown>) : {}),
+      totalWards: normalizeTotalWards(globalData.totalWards),
+    }),
     dorEquipmentInputs: normalizeDistrictEquipmentInputs(globalData.dorEquipmentInputs),
     districtRates: globalData.districtRates,
     rateOverrides: workspace.rateOverrides ?? {},

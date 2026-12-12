@@ -8,6 +8,7 @@ import { OFFICIAL_CODE_BY_REF } from "@/data/norms";
 import { EstimateSignatureBlock } from "@/components/SignatureBlocks";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import type { LetterheadSettings } from "@/lib/letterhead";
+import { municipalityNameFor, type MunicipalityProfile } from "@/lib/municipality";
 import type { DistrictEquipmentInputs, DorEquipmentNorm } from "@/data/dorEquipment";
 import type { NormItem } from "@/lib/norms-types";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
@@ -57,6 +58,8 @@ type Props = {
   signatures?: { prepared: { name: string; designation: string; date?: string }; checked: { name: string; designation: string; date?: string }; approved: { name: string; designation: string; date?: string } };
   /** Official print letterhead shown at the top of the printed summary schedule. */
   letterhead?: LetterheadSettings | null;
+  /** Palika profile (Settings) — drives the rate-summary print heading. */
+  municipality?: MunicipalityProfile | null;
   /** Fiscal year label for the schedule heading (e.g. "2083/84"). */
   fiscalYear?: string;
   /** Opens the DoR Plant & Machinery Hourly Rate Calculator (Tab 3 button). */
@@ -125,7 +128,7 @@ const splitDesc = (desc: string): { ref: string; name: string } => {
  *      उपभोक्ता समिति एकाइ दर. Single-item and full-rate print buttons.
  *  (B) Consolidated Materials (Tonnes & Bags), Manpower (md), Equipment (Hours).
  */
-export default function RateAnalysisPanel({ items, itemResources, materials, labour, equipment, precision, language, summaryRows, staffDirectory, workflow, signatures, letterhead, fiscalYear, onOpenDorCalculator, executionMode, norms, rates, resourceLabel, resourceCategory, isAdmin = false, dorEquipmentInputs, onSaveDorEquipmentInputs, onApplyToMasterRates, onChangeNorm, onApplyEquipment, isDraft = true, rateOverrides, onRateOverride, onClearRateOverrides }: Props) {
+export default function RateAnalysisPanel({ items, itemResources, materials, labour, equipment, precision, language, summaryRows, staffDirectory, workflow, signatures, letterhead, municipality, fiscalYear, onOpenDorCalculator, executionMode, norms, rates, resourceLabel, resourceCategory, isAdmin = false, dorEquipmentInputs, onSaveDorEquipmentInputs, onApplyToMasterRates, onChangeNorm, onApplyEquipment, isDraft = true, rateOverrides, onRateOverride, onClearRateOverrides }: Props) {
   const [subTab, setSubTab] = useState<SubTab>("analysis");
   const [printItemId, setPrintItemId] = useState<string | null>(null);
   /** Technical specification drawer (DUDBC/DOR measurement rules) — item currently shown. */
@@ -591,7 +594,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
             <div className="gov-rate-summary-title">
               <h3>{L("दररेट सारांश सूची", "Approved Rate Summary Schedule")}</h3>
               <p>
-                {L("गोलन्जोर गाउँपालिका · स्वीकृत दररेट सारांश", "Golanjor Rural Municipality · Approved Rate Summary")}
+                {`${municipalityNameFor(municipality, language)} · ${L("स्वीकृत दररेट सारांश", "Approved Rate Summary")}`}
                 {fiscalYear ? ` · ${L("आ.व.", "F/Y")} ${fiscalYear}` : ""}
               </p>
             </div>

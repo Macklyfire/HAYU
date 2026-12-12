@@ -38,6 +38,7 @@ import {
 } from "@/lib/projects";
 import { safeNumber } from "@/lib/format";
 import { normalizeLetterhead, type LetterheadSettings } from "@/lib/letterhead";
+import { normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
 import {
   normalizeDistrictEquipmentInputs,
   type DistrictEquipmentInputs,
@@ -75,6 +76,8 @@ export type CloudMasterSettings = {
   totalWards: number;
   /** Official print letterhead (norms.letterhead) — null when never set. */
   letterhead: LetterheadSettings | null;
+  /** Palika profile (norms.municipality) — null when the block was never saved. */
+  municipality: MunicipalityProfile | null;
   /** DoR Plant & Machinery district input rates (rates.dor_equipment_inputs). */
   dorEquipmentInputs: DistrictEquipmentInputs;
   /** Grouped district master rates (rates.manpower/materials/equipment_rental/transportation) — null when the row is flat-only. */
@@ -325,6 +328,7 @@ const rowToMasterSettings = (row: Record<string, unknown>): CloudMasterSettings 
     precision: normsPayload.precision,
     totalWards: normsPayload.totalWards,
     letterhead: normsPayload.letterhead,
+    municipality: normsPayload.municipality,
     /* Canonical home is master_settings.rates.dor_equipment_inputs;
        fall back to the legacy norms.dorEquipmentInputs payload. */
     dorEquipmentInputs: dorEquipmentInputsFromRates(row.rates, normsPayload.dorEquipmentInputs),
@@ -353,11 +357,16 @@ const rowToMasterSettings = (row: Record<string, unknown>): CloudMasterSettings 
       precision: sanitized.precision,
       totalWards: sanitized.totalWards,
       letterhead: sanitized.letterhead,
+      municipality: sanitized.municipality,
       dorEquipmentInputs: sanitized.dorEquipmentInputs,
     },
     vatOverrides: sanitized.vatOverrides,
     totalWards: sanitized.totalWards,
     letterhead: sanitized.letterhead,
+    municipality:
+      normsPayload.municipality && typeof normsPayload.municipality === "object"
+        ? sanitized.municipality
+        : null,
     dorEquipmentInputs: sanitized.dorEquipmentInputs,
     updatedAt: typeof row.updated_at === "string" ? row.updated_at : null,
     updatedBy: typeof row.updated_by === "string" ? row.updated_by : null,
@@ -468,6 +477,9 @@ export type MasterSettingsPatch = {
   letterhead?: GlobalData;
   /** Total wards (written to `norms.totalWards` only). */
   totalWards?: GlobalData;
+  /** Palika profile (written to `norms.municipality` only; also syncs
+      `norms.totalWards` from `municipality.totalWards`). */
+  municipality?: GlobalData;
 };
 
 /** Build the `norms` JSONB payload for a norms-section write. */
@@ -486,6 +498,12 @@ const buildNormsPayload = (globalData: GlobalData): Record<string, unknown> => (
   precision: globalData.precision,
   totalWards: normalizeTotalWards(globalData.totalWards),
   letterhead: normalizeLetterhead(globalData.letterhead),
+  municipality: normalizeMunicipality({
+    ...(globalData.municipality && typeof globalData.municipality === "object"
+      ? (globalData.municipality as unknown as Record<string, unknown>)
+      : {}),
+    totalWards: normalizeTotalWards(globalData.totalWards),
+  }),
   dorEquipmentInputs: normalizeDistrictEquipmentInputs(globalData.dorEquipmentInputs),
 });
 
@@ -505,7 +523,8 @@ export const pushMasterSettingsPatch = async (
   const hasVat = patch.vatOverrides !== undefined;
   const hasLetterhead = patch.letterhead !== undefined;
   const hasTotalWards = patch.totalWards !== undefined;
-  if (!hasRates && !hasNorms && !hasVat && !hasLetterhead && !hasTotalWards) return true;
+  const hasMunicipality = patch.municipality !== undefined;
+  if (!hasRates && !hasNorms && !hasVat && !hasLetterhead && !hasTotalWards && !hasMunicipality) return true;
   try {
     /* Read-merge-write: start from the live DB row so keys written by
        other flows (dor_equipment_inputs, grouped district sections,
@@ -580,6 +599,28 @@ export const pushMasterSettingsPatch = async (
       payload.norms = {
         ...base,
         totalWards: normalizeTotalWards(patch.totalWards!.totalWards),
+      };
+    }
+
+    /* Palika profile lives INSIDE the norms JSONB as `municipality`.
+       Merge-only: rates / norms / vat_overrides / letterhead are never
+       touched by this section. `totalWards` is mirrored from
+       `municipality.totalWards` (single source of truth) so older builds
+       reading `norms.totalWards` stay in sync. */
+    if (hasMunicipality) {
+      const base = isPlainRecord(payload.norms)
+        ? (payload.norms as Record<string, unknown>)
+        : current.norms;
+      const profile = normalizeMunicipality({
+        ...(patch.municipality!.municipality && typeof patch.municipality!.municipality === "object"
+          ? (patch.municipality!.municipality as unknown as Record<string, unknown>)
+          : {}),
+        totalWards: normalizeTotalWards(patch.municipality!.totalWards),
+      });
+      payload.norms = {
+        ...base,
+        municipality: profile,
+        totalWards: profile.totalWards,
       };
     }
 

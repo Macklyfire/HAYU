@@ -1,5 +1,6 @@
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import { ROLE_META } from "@/lib/auth";
+import { DEFAULT_MUNICIPALITY } from "@/lib/municipality";
 
 type SigPerson = { name: string; designation: string; date?: string };
 
@@ -174,7 +175,7 @@ export function CompletionSignatureBlock({ directory, workflow, signatures, offi
       </div>
       <div className="completion-office-block">
         <div className="completion-office-details">
-          <b className="completion-office-name">{String(officeName || "Golanjor Rural Municipality").toUpperCase()}</b>
+          <b className="completion-office-name">{String(officeName || DEFAULT_MUNICIPALITY.nameEn).toUpperCase()}</b>
           {officeAddress ? <div className="completion-office-address">{officeAddress}</div> : null}
           {approval ? (
             <div className="completion-office-approval">
@@ -199,7 +200,7 @@ export function CompletionOfficeBlock({ officeName, officeAddress, approvalDate 
   return (
     <div className="print-office-block">
       <div className="print-office-details">
-        <b className="print-office-name">{String(officeName || "Golanjor Rural Municipality").toUpperCase()}</b>
+        <b className="print-office-name">{String(officeName || DEFAULT_MUNICIPALITY.nameEn).toUpperCase()}</b>
         {officeAddress ? <div className="print-office-address">{officeAddress}</div> : null}
         {approvalDate ? (
           <div className="print-office-approval">

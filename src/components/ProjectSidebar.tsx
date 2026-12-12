@@ -22,6 +22,7 @@ import {
   type ProjectRecord,
 } from "@/lib/projects";
 import { ROLE_META, type RoleId } from "@/lib/auth";
+import { municipalityNameFor, type MunicipalityProfile } from "@/lib/municipality";
 import type { Language } from "@/lib/translations";
 import { shortMoney } from "@/components/OverallDashboard";
 
@@ -62,6 +63,7 @@ export default function ProjectSidebar({
   onOpenUsers,
   isAdmin = false,
   municipalityName,
+  municipality,
   fiscalYearLabel,
   logoSrc,
   wardFilter = "all",
@@ -86,6 +88,8 @@ export default function ProjectSidebar({
   onOpenUsers?: () => void;
   isAdmin?: boolean;
   municipalityName?: string;
+  /** Palika profile (Settings) — drives name, fiscal year and footer credit. */
+  municipality?: MunicipalityProfile | null;
   fiscalYearLabel?: string;
   logoSrc?: string;
   wardFilter?: string;
@@ -164,10 +168,10 @@ export default function ProjectSidebar({
           </span>
           <span className="ec-side-hide" style={{ minWidth: 0 }}>
             <span className="ec-muni-name" style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-              {municipalityName || (ne ? "गोलन्जोर गाउँपालिका" : "Golanjor Rural Municipality")}
+              {municipalityName || municipalityNameFor(municipality, language)}
             </span>
             <span className="ec-muni-sub" style={{ display: "block" }}>
-              Executive Console{fiscalYearLabel ? ` · F/Y ${fiscalYearLabel}` : ""}
+              Executive Console{fiscalYearLabel ? ` · F/Y ${fiscalYearLabel}` : municipality?.fiscalYear ? ` · F/Y ${municipality.fiscalYear}` : ""}
             </span>
           </span>
           <button
@@ -353,10 +357,10 @@ export default function ProjectSidebar({
           </div>
         )}
 
-        {/* Branding */}
+        {/* Branding — developer credit comes from the Palika Profile settings */}
         <div className="ec-brand ec-side-hide">
-          <div className="ec-brand-name">Proudly Developed by Sudip</div>
-          <div className="ec-brand-sub">Golanjor Rural Municipality • Executive Console</div>
+          <div className="ec-brand-name">{municipality?.developerCredit?.trim() || municipalityNameFor(municipality, language)}</div>
+          <div className="ec-brand-sub">{municipalityNameFor(municipality, "en")} • Executive Console</div>
         </div>
       </aside>
     </>

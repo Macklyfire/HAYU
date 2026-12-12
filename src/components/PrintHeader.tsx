@@ -2,6 +2,7 @@ import type { CompletionSettings } from "@/lib/estimate";
 import { EXECUTION_MODE_LABELS, type ExecutionMode } from "@/lib/estimate";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
 import type { LetterheadSettings } from "@/lib/letterhead";
+import { DEFAULT_MUNICIPALITY } from "@/lib/municipality";
 
 type Props = {
   /** Office name printed at the top (project.officeName). */
@@ -32,7 +33,7 @@ export default function PrintHeader({ officeName, projectName, location, fiscalY
   return (
     <div className="print-header">
       <OfficialLetterhead letterhead={letterhead} />
-      <div className="print-header-office">{String(officeName || "Golanjor Rural Municipality").toUpperCase()}</div>
+      <div className="print-header-office">{String(officeName || DEFAULT_MUNICIPALITY.nameEn).toUpperCase()}</div>
       <div className="print-header-title">
         <span>Project: {projectName || "—"}</span>
         {location ? <span> · Location: {location}</span> : null}

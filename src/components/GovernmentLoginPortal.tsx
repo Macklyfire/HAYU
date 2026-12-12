@@ -18,6 +18,11 @@ import SecurityCaptcha, { CAPTCHA_ERROR_MESSAGE, CAPTCHA_EXPIRED_MESSAGE, isCapt
 import TurnstileCaptcha, { isTurnstileEnabled, TURNSTILE_ERROR_MESSAGE } from "@/components/TurnstileCaptcha";
 import type { Language } from "@/lib/translations";
 import type { LetterheadSettings } from "@/lib/letterhead";
+import {
+  appTitleFor,
+  municipalityNameFor,
+  type MunicipalityProfile,
+} from "@/lib/municipality";
 import { useState, type Dispatch, type SetStateAction } from "react";
 
 /* ------------------------------------------------------------------ */
@@ -36,6 +41,8 @@ export type LoginPortalProps = {
   language: Language;
   setLanguage: Dispatch<SetStateAction<Language>>;
   letterhead?: LetterheadSettings | null;
+  /** Palika profile (Settings) — drives login name, app title and footer credit. */
+  municipality?: MunicipalityProfile | null;
   authTab: AuthTab;
   setAuthTab: (tab: AuthTab) => void;
   resetMode: ResetMode;
@@ -128,6 +135,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
     language,
     setLanguage,
     letterhead,
+    municipality,
     authTab,
     setAuthTab,
     resetMode,
@@ -191,6 +199,13 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
   const emblemSrc = (typeof lh?.leftLogo === "string" ? lh.leftLogo : "") || (typeof lh?.rightLogo === "string" ? lh.rightLogo : "");
   const officeLine1 = (typeof lh?.line1 === "string" ? lh.line1.trim() : "") || "";
   const officeLine2 = (typeof lh?.line2 === "string" ? lh.line2.trim() : "") || "";
+  /* Palika identity from Settings (falls back to Golanjor defaults only
+     when no municipality block has been saved yet). */
+  const palikaName = municipalityNameFor(municipality, language);
+  const palikaNameEn = municipalityNameFor(municipality, "en");
+  const systemTitle = appTitleFor(municipality, language);
+  const systemTitleOther = appTitleFor(municipality, language === "ne" ? "en" : "ne");
+  const developerCredit = (municipality?.developerCredit || "").trim();
 
   const switchTab = (tab: AuthTab) => {
     setAuthTab(tab);
@@ -281,16 +296,24 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
               </span>
             )}
             <h1 className="ec-login-title text-xl font-extrabold leading-snug sm:text-[22px]">
-              {L("योजना तथा लागत अनुमान व्यवस्थापन प्रणाली", "Project & Cost Estimate Management System")}
+              {palikaName}
             </h1>
             <p className="ec-login-sub mt-1 text-sm font-semibold">
-              {L("Project & Cost Estimate Management Portal", "योजना तथा लागत अनुमान व्यवस्थापन प्रणाली")}
+              {systemTitle}
+            </p>
+            <p className="ec-login-muted mt-1 text-xs font-medium">
+              {systemTitleOther}
             </p>
             {(officeLine1 || officeLine2) && (
               <p className="ec-login-muted mt-2 text-xs leading-relaxed">
                 {officeLine1}
                 {officeLine1 && officeLine2 ? <br /> : null}
                 {officeLine2}
+              </p>
+            )}
+            {developerCredit && (
+              <p className="ec-login-muted mt-2 text-[11px] font-medium">
+                {developerCredit}
               </p>
             )}
           </div>
@@ -524,7 +547,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                           autoFocus
                           value={loginId}
                           onChange={(e) => setLoginId(e.target.value)}
-                          placeholder="you@golanjor.gov.np"
+                          placeholder={municipality?.email ? `you@${municipality.email.split("@")[1] || "example.gov.np"}` : "you@example.gov.np"}
                           autoComplete="username"
                           inputMode="email"
                           className={inputCls}

@@ -26,7 +26,12 @@ export type LetterheadSettings = {
   line4: string;
 };
 
-/** Brand-new workbooks start with the Golanjor official letterhead text. */
+/**
+ * Brand-new workbooks start with the Golanjor official letterhead text.
+ * (Fallback default only — the Palika Profile in Settings is the live
+ * source; see `letterheadFromMunicipality` in `@/lib/municipality` usage
+ * in Index.tsx, which keeps these lines in sync with the profile.)
+ */
 export const DEFAULT_LETTERHEAD: LetterheadSettings = {
   enabled: true,
   leftLogo: "",
