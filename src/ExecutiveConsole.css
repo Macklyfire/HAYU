@@ -161,7 +161,17 @@ html[data-ec-theme="light"] .project-sidebar{background:rgba(251,247,239,.94)!im
 .ec-search input{flex:1;min-width:0;background:transparent;border:0;outline:none;color:var(--ec-text);font-size:13px}
 .ec-select{height:40px;border-radius:12px;border:1px solid var(--ec-border);background:var(--ec-input);color:var(--ec-text);padding:0 10px;font-size:13px;max-width:260px}
 .ec-empty{border:1px dashed var(--ec-border-strong);border-radius:16px;padding:34px 20px;text-align:center;color:var(--ec-muted)}
+.onboarding-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.onboarding-list li{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ec-muted,#94a3b8)}
+.onboarding-list li.done{color:var(--ec-text,#e2e8f0)}
+.onboarding-list li.done svg{color:#34d399}
+.onboarding-list li.pending svg{color:#f59e0b}
 .ec-footer{text-align:center;padding:22px 16px 26px;color:var(--ec-faint);font-size:12px}
+.onboarding-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.onboarding-list li{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ec-muted,#94a3b8)}
+.onboarding-list li.done{color:var(--ec-text,#e2e8f0)}
+.onboarding-list li.done svg{color:#34d399}
+.onboarding-list li.pending svg{color:#f59e0b}
 .ec-footer b{color:var(--ec-muted);font-weight:600}
 
 /* ---------- Workspace tabs ---------- */
@@ -501,7 +511,12 @@ html,body{overflow-x:hidden}
 /* ---------- Print: paper-white, signatures exactly as before ---------- */
 @media print{
   html[data-ec-theme="dark"] body,html[data-ec-theme="light"] body{background:#fff!important;color:#000!important}
-  .project-sidebar,.ec-topbar,.ec-footer,.ec-theme-btn,.ec-collapse-btn,.sidebar-open-btn{display:none!important}
+  .project-sidebar,.ec-topbar,.onboarding-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.onboarding-list li{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ec-muted,#94a3b8)}
+.onboarding-list li.done{color:var(--ec-text,#e2e8f0)}
+.onboarding-list li.done svg{color:#34d399}
+.onboarding-list li.pending svg{color:#f59e0b}
+.ec-footer,.ec-theme-btn,.ec-collapse-btn,.sidebar-open-btn{display:none!important}
   .sheet-panel,.report-panel,.rates-panel,.norms-manager,.suite-panel,.ec-panel,.ec-kpi{background:#fff!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;color:#000!important;padding:0!important}
   .panel-heading h2,.ec-panel h3,.report-title h3{color:#000!important}
   .panel-heading p,.report-title p{color:#333!important}

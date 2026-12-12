@@ -63,10 +63,11 @@ export const slugifyFileName = (s: string): string =>
     .replace(/^_+|_+$/g, "")
     .slice(0, 80) || "Project";
 
-/** `Golanjor_Projects_Backup_YYYY-MM-DD.json` */
-export const fullBackupFileName = (date = new Date()): string => {
+/** `{MunicipalitySlug}_Projects_Backup_YYYY-MM-DD.json` (slug defaults to the Golanjor fallback). */
+export const fullBackupFileName = (date = new Date(), slug?: string): string => {
   const safeDate = date instanceof Date && Number.isFinite(date.getTime()) ? date : new Date();
-  return `Golanjor_Projects_Backup_${safeDate.toISOString().slice(0, 10)}.json`;
+  const safeSlug = (slug || "").trim().replace(/[^a-zA-Z0-9-]+/g, "-").replace(/^-+|-+$/g, "") || "Golanjor";
+  return `${safeSlug}_Projects_Backup_${safeDate.toISOString().slice(0, 10)}.json`;
 };
 
 /** `[ProjectCode]_[ProjectName].json` (code omitted when blank). */

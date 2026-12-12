@@ -180,7 +180,7 @@ export default function NormsImporter({ isAdmin = false }: Props) {
       { wch: 34 }, { wch: 12 }, { wch: 16 }, { wch: 60 },
     ];
     XLSX.utils.book_append_sheet(wb, ws, "Norms Import");
-    XLSX.writeFile(wb, "golanjor-norms-import-template.xlsx");
+    XLSX.writeFile(wb, "norms-import-template.xlsx");
   };
 
   const handleFile = async (file: File) => {

@@ -91,7 +91,7 @@ export const normalizeMunicipality = (v: unknown): MunicipalityProfile => {
   const d = DEFAULT_MUNICIPALITY;
   const pick = (key: keyof MunicipalityProfile): string => {
     const raw = str(o[key]).trim();
-    return raw || d[key];
+    return raw || String(d[key] ?? "");
   };
   const twRaw = typeof o.totalWards === "number" ? o.totalWards : Number(o.totalWards);
   const totalWards = Number.isFinite(twRaw)

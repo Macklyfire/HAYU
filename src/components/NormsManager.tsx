@@ -304,7 +304,7 @@ export default function NormsManager({ norms, rates, resourceLabel, resourceCate
 
           <div className="norms-sidebar-foot">
             {isAdmin ? (
-              <button className="btn btn-outline" onClick={() => { if (confirm(L("सबै मूल गोलन्जोर नर्म्स कायम गर्ने?", "Restore all original Golanjor norms?"))) onReset(); }}>
+              <button className="btn btn-outline" onClick={() => { if (confirm(L("सबै मूल नर्म्स कायम गर्ने?", "Restore all original norms?"))) onReset(); }}>
                 <RotateCcw size={15} /> {L("पुरानो नर्म्स कायम गर्नुहोस्", "Reset Default Norms")}
               </button>
             ) : (

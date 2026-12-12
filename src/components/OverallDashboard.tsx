@@ -38,6 +38,7 @@ import { WORKFLOW_STATUSES, workflowBadgeClass, type RoleId, type WorkflowStatus
 import { EXECUTION_MODE_LABELS } from "@/lib/estimate";
 import { buildSingleProjectFile, downloadJson, singleProjectFileName } from "@/lib/backup";
 import ProjectExcelImport, { downloadSampleTemplate } from "@/components/ProjectExcelImport";
+import { municipalitySlug, normalizeMunicipality } from "@/lib/municipality";
 import type { Language } from "@/lib/translations";
 
 /**
@@ -422,7 +423,7 @@ export default function OverallDashboard({
       { wch: 22 }, { wch: 24 }, { wch: 22 }, { wch: 18 }, { wch: 20 }, { wch: 16 },
     ];
     XLSX.utils.book_append_sheet(wb, ws, "Project Portfolio");
-    XLSX.writeFile(wb, "golanjor-project-portfolio.xlsx");
+    XLSX.writeFile(wb, `${municipalitySlug(normalizeMunicipality(globalData.municipality))}-project-portfolio.xlsx`);
     onNotify?.(`पोर्टफोलियो एक्सेल डाउनलोड भयो (${enriched.length} योजनाहरू) (Portfolio exported)`);
   };
 
@@ -458,7 +459,7 @@ export default function OverallDashboard({
           <button type="button" onClick={exportPortfolio} disabled={!enriched.length} className="btn btn-outline" style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
             <FileDown size={15} /> {L("Excel निर्यात", "Export Excel")}
           </button>
-          <button type="button" onClick={() => downloadSampleTemplate()} className="btn btn-outline" style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+          <button type="button" onClick={() => downloadSampleTemplate(normalizeMunicipality(globalData.municipality))} className="btn btn-outline" style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
             <Download size={15} /> {L("नमूना ढाँचा", "Sample Template")}
           </button>
           {onDownloadBackup && (

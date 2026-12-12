@@ -11,6 +11,7 @@ import {
 } from "@/lib/projects";
 import { EXECUTION_MODE_LABELS, detectExecutionMode, ipcDeductionsForMode, type ExecutionMode } from "@/lib/estimate";
 import type { Language } from "@/lib/translations";
+import { DEFAULT_MUNICIPALITY, municipalitySlug, normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
 
 /**
  * Excel project-list import (moved verbatim from the legacy ProjectPortfolio
@@ -91,14 +92,17 @@ const parseProjectSheet = (matrix: (string | number | null)[][]): ImportRow[] =>
   return rows;
 };
 
-/** Download a sample project-list template (.xlsx). */
-export const downloadSampleTemplate = () => {
+/** Download a sample project-list template (.xlsx) — sample rows use the active palika profile. */
+export const downloadSampleTemplate = (profile?: MunicipalityProfile | null) => {
+  const p = normalizeMunicipality(profile ?? DEFAULT_MUNICIPALITY);
+  const slug = municipalitySlug(p).toUpperCase();
+  const fy = p.fiscalYear || "2083/084";
   const wb = XLSX.utils.book_new();
   const rows: (string | number)[][] = [
     ["Project Code", "Project Name", "Ward No.", "Fiscal Year", "Allocated Budget (NRs.)", "Execution Mode"],
-    ["GRM-083/84-01", "Golanjor Administrative Building Construction", "Ward No. 3", "2083/084", 4500000, "Contract / Tender"],
-    ["GRM-083/84-02", "Gwaltar–Balefi Road Gravelling", "Ward No. 5", "2083/084", 2800000, "User Committee"],
-    ["GRM-083/84-03", "Community Drinking Water Pipeline Extension", "Ward No. 2", "2083/084", 1250000, "User Committee"],
+    [`${slug}-${fy}-01`, `${p.nameEn} Administrative Building Construction`, "Ward No. 3", fy, 4500000, "Contract / Tender"],
+    [`${slug}-${fy}-02`, `${p.address} Road Gravelling`, "Ward No. 5", fy, 2800000, "User Committee"],
+    [`${slug}-${fy}-03`, "Community Drinking Water Pipeline Extension", "Ward No. 2", fy, 1250000, "User Committee"],
   ];
   const ws = XLSX.utils.aoa_to_sheet(rows);
   ws["!cols"] = [{ wch: 18 }, { wch: 52 }, { wch: 30 }, { wch: 14 }, { wch: 30 }, { wch: 34 }];
@@ -137,7 +141,7 @@ export default function ProjectExcelImport({
   const makeRecord = (row: ImportRow): ProjectRecord => {
     // Defensive: baseState may be a raw/partial workspace — never read
     // `.project.year` off a possibly-missing `project` object.
-    const fallbackYear = baseState?.project?.year || "2083/084";
+    const fallbackYear = baseState?.project?.year || normalizeMunicipality((baseState as { municipality?: MunicipalityProfile } | undefined)?.municipality).fiscalYear || "2083/084";
     const base = emptyWorkspace(baseState, {
       name: row.projectName,
       location: row.wardLocation,

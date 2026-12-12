@@ -17,6 +17,7 @@ import {
 } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import PrintHeader from "@/components/PrintHeader";
+import type { MunicipalityProfile } from "@/lib/municipality";
 import { CompletionSignatureBlock, WorkflowStamp } from "@/components/SignatureBlocks";
 import SpecDrawer, { SpecButton, type SpecItemRef } from "@/components/SpecDrawer";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
@@ -45,6 +46,8 @@ type Props = {
     location?: string;
     fiscalYear?: string;
     letterhead?: LetterheadSettings | null;
+    /** Palika profile (Settings) — accepted for parity with RunningBill. */
+    municipality?: MunicipalityProfile | null;
   };
   /** Staff directory + workflow trail for the 3-column office signature block. */
   staffDirectory?: StaffDirectory;

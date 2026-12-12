@@ -1222,7 +1222,11 @@ export const splitState = (s: State): { globalData: GlobalData; workspaceState: 
     letterhead: normalizeLetterhead(safe.letterhead),
     municipality: normalizeMunicipality({
       ...(safe.municipality && typeof safe.municipality === "object" ? (safe.municipality as unknown as Record<string, unknown>) : {}),
-      totalWards: normalizeTotalWards(safe.totalWards),
+      totalWards: normalizeTotalWards(
+        safe.municipality && typeof safe.municipality === "object" && (safe.municipality as Record<string, unknown>).totalWards !== undefined
+          ? (safe.municipality as Record<string, unknown>).totalWards
+          : safe.totalWards,
+      ),
     }),
     dorEquipmentInputs: dorEquipmentInputsFromRates(safe.rates, safe.dorEquipmentInputs),
     projects: asArr<unknown>(safe.projects)
@@ -1278,7 +1282,11 @@ export const mergeState = (g: GlobalData, w: WorkspaceState): State => {
     letterhead: normalizeLetterhead(globalData.letterhead),
     municipality: normalizeMunicipality({
       ...(globalData.municipality && typeof globalData.municipality === "object" ? (globalData.municipality as unknown as Record<string, unknown>) : {}),
-      totalWards: normalizeTotalWards(globalData.totalWards),
+      totalWards: normalizeTotalWards(
+        globalData.municipality && typeof globalData.municipality === "object" && (globalData.municipality as Record<string, unknown>).totalWards !== undefined
+          ? (globalData.municipality as Record<string, unknown>).totalWards
+          : globalData.totalWards,
+      ),
     }),
     dorEquipmentInputs: normalizeDistrictEquipmentInputs(globalData.dorEquipmentInputs),
     districtRates: globalData.districtRates,
