@@ -1072,6 +1072,14 @@ html[data-ec-theme="light"] .step-tab.active em{color:#FFFFFF!important}
 .project-ribbon-title small{color:var(--ec-muted)!important}
 .project-ribbon-stat small{color:var(--ec-muted)!important}
 .project-ribbon-stat b{color:var(--ec-text)!important}
+.official-letterhead-preview{background:var(--ec-panel)!important;border-color:var(--ec-border)!important}
+.official-letterhead-preview .official-letterhead-center{border-bottom-color:var(--ec-border-strong)!important}
+.official-letterhead-preview .official-letterhead-line1{color:var(--ec-rose)!important}
+.official-letterhead-preview .official-letterhead-line2{color:var(--ec-text)!important}
+.official-letterhead-preview .official-letterhead-line3{color:var(--ec-body)!important}
+.official-letterhead-preview .official-letterhead-line4{color:var(--ec-muted)!important}
+.dlp-readiness-pending{border-color:rgba(245,158,11,.5)!important;background:rgba(245,158,11,.1)!important}
+.dlp-readiness-ok{border-color:rgba(16,185,129,.5)!important;background:rgba(16,185,129,.1)!important}
 
 /* ---------- Print: paper-white, signatures exactly as before ---------- */
 @media print{
