@@ -479,6 +479,14 @@ html[data-ec-theme="light"] .ec-login-primary{color:#FFFFFF}
 .recharts-cartesian-axis-tick text{fill:var(--ec-muted)}
 /* Mobile: no horizontal page scroll */
 html,body{overflow-x:hidden}
+/* Mobile topbar compaction: icon-only cloud pill + settings button */
+.ec-cloud-pill-mobile{display:none}
+@media(max-width:640px){
+  .cloud-status-wrap,.save-status{display:none!important}
+  .ec-cloud-pill-mobile{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;flex-shrink:0;background:var(--ec-panel-2);border:1px solid var(--ec-border);color:var(--ec-muted)}
+  .ec-settings-label{display:none}
+  .settings-button{padding:0 10px!important}
+}
 @media(max-width:767.98px){
   .project-sidebar{width:min(300px,88vw)!important;flex-basis:auto!important}
   .tabs,.gov-steps{top:64px;overflow-x:auto;flex-wrap:nowrap!important;width:auto!important}

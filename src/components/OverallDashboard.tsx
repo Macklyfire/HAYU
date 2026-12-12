@@ -1,7 +1,13 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import * as XLSX from "xlsx";
 import {
   BadgeCheck,
   Clock3,
+  Copy,
+  DatabaseBackup,
+  DatabaseZap,
+  Download,
+  FileDown,
   FileEdit,
   FolderOpen,
   IndianRupee,
@@ -9,6 +15,9 @@ import {
   MapPin,
   Scale,
   Search,
+  Share2,
+  Trash2,
+  Upload,
   Users,
   FileSignature,
   ArrowRight,
@@ -23,8 +32,12 @@ import {
   workflowStatusOf,
   type GlobalData,
   type ProjectRecord,
+  type State,
 } from "@/lib/projects";
-import { WORKFLOW_STATUSES, workflowBadgeClass, type WorkflowStatus } from "@/lib/auth";
+import { WORKFLOW_STATUSES, workflowBadgeClass, type RoleId, type WorkflowStatus } from "@/lib/auth";
+import { EXECUTION_MODE_LABELS } from "@/lib/estimate";
+import { buildSingleProjectFile, downloadJson, singleProjectFileName } from "@/lib/backup";
+import ProjectExcelImport, { downloadSampleTemplate } from "@/components/ProjectExcelImport";
 import type { Language } from "@/lib/translations";
 
 /**
@@ -69,10 +82,19 @@ export const shortMoney = (n: number): string => {
 export default function OverallDashboard({
   projects,
   globalData,
+  baseState,
   precision,
   language = "ne",
   onOpenProject,
   onAddProject,
+  onImportProjects,
+  onDeleteProject,
+  onDuplicateProject,
+  onDownloadBackup,
+  onRestoreClick,
+  onNotify,
+  currentUserId,
+  userRole,
   search,
   setSearch,
   fiscalYear,
@@ -82,10 +104,21 @@ export default function OverallDashboard({
 }: {
   projects: ProjectRecord[];
   globalData: GlobalData;
+  /** Workspace template used to seed imported projects (from Index). */
+  baseState?: State;
   precision: Precision;
   language?: Language;
   onOpenProject: (id: string) => void;
   onAddProject?: () => void;
+  onImportProjects?: (ps: ProjectRecord[]) => void;
+  /** Returns true when the cloud delete succeeded (row actually removed). */
+  onDeleteProject?: (id: string) => Promise<boolean>;
+  onDuplicateProject?: (p: ProjectRecord) => void;
+  onDownloadBackup?: () => void;
+  onRestoreClick?: () => void;
+  onNotify?: (msg: string) => void;
+  currentUserId?: string | null;
+  userRole?: RoleId | null;
   search?: string;
   setSearch?: (v: string) => void;
   fiscalYear?: string;
@@ -98,6 +131,8 @@ export default function OverallDashboard({
   const money = (n: number) => formatMoney(safeNumber(n), precision);
 
   const [localSearch, setLocalSearch] = useState("");
+  const [modeFilter, setModeFilter] = useState<"all" | "user_committee" | "contract">("all");
+  const importInputRef = useRef<HTMLInputElement>(null);
   const effSearch = search ?? localSearch;
   const effSetSearch = setSearch ?? setLocalSearch;
   const effFY = fiscalYear ?? "all";
@@ -146,13 +181,15 @@ export default function OverallDashboard({
         String(p.wardLocation ?? "").toLowerCase().includes(q);
       const okFY = effFY === "all" || p.fiscalYear === effFY;
       const okWard = effWard === "all" || p.wardLocation === effWard;
-      return okQ && okFY && okWard;
+      const okMode = modeFilter === "all" || e.mode === modeFilter;
+      return okQ && okFY && okWard && okMode;
     });
-  }, [enrichedAll, effSearch, effFY, effWard]);
+  }, [enrichedAll, effSearch, effFY, effWard, modeFilter]);
 
   const totals = useMemo(() => {
     let budget = 0;
     let estimate = 0;
+    let paid = 0;
     let within = 0;
     let over = 0;
     let uc = 0;
@@ -163,6 +200,7 @@ export default function OverallDashboard({
       budget += safeNumber(project.allocatedBudget);
       const est = safeNumber(fin.contractGrand) > 0 ? safeNumber(fin.contractGrand) : safeNumber(fin.estimateGrand);
       estimate += est;
+      paid += safeNumber(fin.netPaid);
       if (safeNumber(project.allocatedBudget) > 0) {
         if (est <= safeNumber(project.allocatedBudget)) within += 1;
         else over += 1;
@@ -175,7 +213,7 @@ export default function OverallDashboard({
         contractAmt += est;
       }
     });
-    return { budget, estimate, within, over, uc, contract, ucAmt, contractAmt };
+    return { budget, estimate, paid, within, over, uc, contract, ucAmt, contractAmt };
   }, [enriched]);
 
   const draftCount = enriched.filter((e) => e.workflowStatus === "Draft (Sub-Engineer)").length;
@@ -285,13 +323,107 @@ export default function OverallDashboard({
       value: `${totals.uc} / ${totals.contract}`,
       sub: L("कार्यान्वयन विधि विभाजन", "Execution-mode split"),
     },
+    {
+      icon: IndianRupee,
+      color: CYAN,
+      bg: "rgba(34,211,238,.12)",
+      label: L("हालसम्मको भुक्तानी", "Total Paid (Net)"),
+      value: `रु. ${shortMoney(totals.paid)}`,
+      full: `रु. ${money(totals.paid)}`,
+      sub: L("खुद भुक्तानी जम्मा", "Net paid across projects"),
+    },
   ];
 
-  const hasFilter = effSearch.trim() !== "" || effFY !== "all" || effWard !== "all";
+  const hasFilter = effSearch.trim() !== "" || effFY !== "all" || effWard !== "all" || modeFilter !== "all";
   const clearFilters = () => {
     effSetSearch("");
     setFiscalYear?.("all");
     setWardFilter?.("all");
+    setModeFilter("all");
+  };
+
+  /** Only the creator may delete, never on an "Approved by CAO" project, and never for the cao role. */
+  const canDelete = (p: ProjectRecord): boolean => {
+    if (!currentUserId) return false;
+    if (currentUserId !== p.createdBy) return false;
+    if (p.workflowStatus === "Approved by CAO") return false;
+    if (userRole === "cao") return false;
+    return true;
+  };
+
+  const handleDelete = async (p: ProjectRecord) => {
+    if (!onDeleteProject) return;
+    const confirmed = window.confirm(
+      ne
+        ? "यो आयोजना स्थायी रूपमा मेटिनेछ। के तपाईं निश्चित हुनुहुन्छ?"
+        : "This project will be permanently deleted. Are you sure?",
+    );
+    if (!confirmed) return;
+    const ok = await onDeleteProject(p.id);
+    if (ok) onNotify?.(ne ? `योजना हटाइयो: ${p.projectName} (Project deleted)` : `Project deleted: ${p.projectName}`);
+  };
+
+  const handleDuplicate = (p: ProjectRecord) => {
+    onDuplicateProject?.(p);
+    onNotify?.(`योजना प्रतिलिपि भयो: ${p.projectName} (Copy) (Project duplicated)`);
+  };
+
+  /** Download one project's complete state as a shareable .json file. */
+  const handleShareProject = (p: ProjectRecord) => {
+    downloadJson(buildSingleProjectFile(p, globalData), singleProjectFileName(p));
+    onNotify?.(`साझा फाइल डाउनलोड भयो: ${p.projectName} (Project file downloaded)`);
+  };
+
+  /** Export the (filtered) portfolio summary as an .xlsx workbook. */
+  const exportPortfolio = () => {
+    const wb = XLSX.utils.book_new();
+    const header = [
+      L("क्र.सं.", "S.N."),
+      L("योजना कोड", "Project Code"),
+      L("योजनाको नाम", "Project Name"),
+      L("वडा नं.", "Ward No."),
+      L("आर्थिक वर्ष", "Fiscal Year"),
+      L("कार्यान्वयन विधि", "Execution Mode"),
+      L("विनियोजित बजेट (रु.)", "Allocated Budget (NRs.)"),
+      L("लागत अनुमान / सम्झौता रकम (रु.)", "Estimated / Contract Amount (NRs.)"),
+      L("हालसम्मको भुक्तानी (रु.)", "Total Billed / Paid (NRs.)"),
+      L("भुक्तानी प्रगति %", "Financial Progress %"),
+      L("बाँकी बजेट (रु.)", "Balance (NRs.)"),
+      L("अवस्था", "Status"),
+    ];
+    const rows: (string | number)[][] = [header];
+    let totBudget = 0;
+    let totContract = 0;
+    let totPaid = 0;
+    enriched.forEach(({ project: p, fin }, i) => {
+      const contractRef = safeNumber(fin.contractGrand) > 0 ? safeNumber(fin.contractGrand) : safeNumber(fin.estimateGrand);
+      totBudget += safeNumber(p.allocatedBudget);
+      totContract += contractRef;
+      totPaid += safeNumber(fin.netPaid);
+      rows.push([
+        i + 1,
+        p.projectCode || "",
+        p.projectName || "",
+        p.wardLocation || "",
+        p.fiscalYear || "",
+        (EXECUTION_MODE_LABELS[p.workspaceState.executionMode] || EXECUTION_MODE_LABELS.contract).en,
+        safeNumber(p.allocatedBudget),
+        contractRef,
+        safeNumber(fin.netPaid),
+        Number(safeNumber(fin.financialProgressPct).toFixed(2)),
+        safeNumber(p.allocatedBudget) - contractRef,
+        p.status || "",
+      ]);
+    });
+    rows.push(["", "", L("जम्मा", "Total"), "", "", "", totBudget, totContract, totPaid, "", totBudget - totContract, ""]);
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws["!cols"] = [
+      { wch: 12 }, { wch: 18 }, { wch: 52 }, { wch: 28 }, { wch: 12 }, { wch: 22 },
+      { wch: 22 }, { wch: 24 }, { wch: 22 }, { wch: 18 }, { wch: 20 }, { wch: 16 },
+    ];
+    XLSX.utils.book_append_sheet(wb, ws, "Project Portfolio");
+    XLSX.writeFile(wb, "golanjor-project-portfolio.xlsx");
+    onNotify?.(`पोर्टफोलियो एक्सेल डाउनलोड भयो (${enriched.length} योजनाहरू) (Portfolio exported)`);
   };
 
   return (
@@ -312,12 +444,46 @@ export default function OverallDashboard({
             )}
           </p>
         </div>
-        {onAddProject && (
-          <button type="button" onClick={onAddProject} className="btn btn-primary" style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
-            <FolderOpen size={15} /> {L("नयाँ आयोजना थप्नुहोस्", "Add Project")}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+          {onAddProject && (
+            <button type="button" onClick={onAddProject} className="btn btn-primary" style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+              <FolderOpen size={15} /> {L("नयाँ आयोजना थप्नुहोस्", "Add Project")}
+            </button>
+          )}
+          {onImportProjects && baseState && (
+            <button type="button" onClick={() => importInputRef.current?.click()} className="btn btn-outline" style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+              <Upload size={15} /> {L("Excel बाट अपलोड", "Upload from Excel")}
+            </button>
+          )}
+          <button type="button" onClick={exportPortfolio} disabled={!enriched.length} className="btn btn-outline" style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+            <FileDown size={15} /> {L("Excel निर्यात", "Export Excel")}
           </button>
-        )}
+          <button type="button" onClick={() => downloadSampleTemplate()} className="btn btn-outline" style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+            <Download size={15} /> {L("नमूना ढाँचा", "Sample Template")}
+          </button>
+          {onDownloadBackup && (
+            <button type="button" onClick={onDownloadBackup} className="btn btn-outline" style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+              <DatabaseBackup size={15} /> {L("ब्याकअप (.json)", "Backup (.json)")}
+            </button>
+          )}
+          {onRestoreClick && (
+            <button type="button" onClick={onRestoreClick} className="btn btn-outline" style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+              <DatabaseZap size={15} /> {L("पुनर्स्थापना (.json)", "Restore (.json)")}
+            </button>
+          )}
+        </div>
       </div>
+      {onImportProjects && baseState && (
+        <ProjectExcelImport
+          baseState={baseState}
+          precision={precision}
+          language={language}
+          onImportProjects={onImportProjects}
+          onNotify={(m) => onNotify?.(m)}
+          currentUserId={currentUserId}
+          triggerRef={importInputRef}
+        />
+      )}
 
       {/* KPI row */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12 }}>
@@ -511,6 +677,16 @@ export default function OverallDashboard({
               ))}
             </select>
           )}
+          <select
+            className="ec-select"
+            value={modeFilter}
+            onChange={(e) => setModeFilter(e.target.value as "all" | "user_committee" | "contract")}
+            aria-label={L("कार्यान्वयन विधि", "Execution Mode")}
+          >
+            <option value="all">{L("सबै विधि", "All Modes")}</option>
+            <option value="user_committee">{L(EXECUTION_MODE_LABELS.user_committee.ne, EXECUTION_MODE_LABELS.user_committee.en)}</option>
+            <option value="contract">{L(EXECUTION_MODE_LABELS.contract.ne, EXECUTION_MODE_LABELS.contract.en)}</option>
+          </select>
           {hasFilter && (
             <button type="button" onClick={clearFilters} className="btn btn-outline" style={{ height: 40 }}>
               {L("फिल्टर हटाउनुहोस्", "Clear filters")}
@@ -566,16 +742,58 @@ export default function OverallDashboard({
                         <span className={workflowBadgeClass(workflowStatus)}>{workflowStatus}</span>
                       </td>
                       <td>
-                        <button
-                          type="button"
-                          className="ec-open-btn"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onOpenProject(project.id);
-                          }}
-                        >
-                          {L("खोल्नुहोस्", "Open")} <ArrowRight size={13} />
-                        </button>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "nowrap" }}>
+                          <button
+                            type="button"
+                            className="ec-open-btn"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onOpenProject(project.id);
+                            }}
+                          >
+                            {L("खोल्नुहोस्", "Open")} <ArrowRight size={13} />
+                          </button>
+                          {onDuplicateProject && (
+                            <button
+                              type="button"
+                              className="icon-btn"
+                              title={L("प्रतिलिपि बनाउनुहोस्", "Duplicate project")}
+                              aria-label={`${L("प्रतिलिपि", "Duplicate")} ${project.projectName}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDuplicate(project);
+                              }}
+                            >
+                              <Copy size={15} />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="icon-btn"
+                            title={L("साझा फाइल (.json) डाउनलोड", "Share / Export File (.json)")}
+                            aria-label={`${L("साझा", "Share")} ${project.projectName}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleShareProject(project);
+                            }}
+                          >
+                            <Share2 size={15} />
+                          </button>
+                          {onDeleteProject && canDelete(project) && (
+                            <button
+                              type="button"
+                              className="icon-btn delete"
+                              title={L("आयोजना मेटाउनुहोस्", "Delete project")}
+                              aria-label={`${L("मेटाउनुहोस्", "Delete")} ${project.projectName}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void handleDelete(project);
+                              }}
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
