@@ -193,6 +193,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
 
   const lh = letterhead;
   const emblemSrc = (typeof lh?.leftLogo === "string" ? lh.leftLogo : "") || (typeof lh?.rightLogo === "string" ? lh.rightLogo : "");
+  const developerCredit = (municipality?.developerCredit || "").trim() || "Proudly Developed by Sudip";
 
   const switchTab = (tab: AuthTab) => {
     setAuthTab(tab);
@@ -287,6 +288,9 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
             </h1>
             <p className="ec-login-sub mt-1 text-sm font-semibold">
               योजना व्यवस्थापन प्रणाली
+            </p>
+            <p className="ec-login-muted mt-2 text-[11px] font-medium">
+              {developerCredit}
             </p>
           </div>
 
