@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { BookOpen, X, Printer, Ruler, ShieldCheck, FileText } from "lucide-react";
 import { specForNorm, type WorkSpec } from "@/lib/specs";
-import { setBodyOverflow, useBodyScrollLock } from "@/lib/bodyScrollLock";
+import { useBodyScrollLock } from "@/lib/bodyScrollLock";
 
 export type SpecItemRef = {
   desc: string;
@@ -70,7 +70,9 @@ export default function SpecDrawer({ item, isUC, onClose }: DrawerProps) {
     if (!item) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setBodyOverflow(false); // reset immediately on Escape
+        /* Flipping `item` to null releases the lock via the hook
+           cleanup — no manual setBodyOverflow(false) (it would
+           double-decrement the counter for nested overlays). */
         onClose();
       }
     };

@@ -447,6 +447,10 @@
   background: rgba(15, 23, 42, 0.35);
   backdrop-filter: blur(2px);
   z-index: 61;
+  /* Scroll-through: wheel/touch over the dim forwards to the page
+     column (bodyScrollLock.ts); clicks still close the drawer. */
+  overscroll-behavior: visible;
+  -webkit-overflow-scrolling: touch;
 }
 .spec-drawer {
   position: fixed;
@@ -462,7 +466,12 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  overscroll-behavior: contain;
   animation: spec-slide-in 0.22s ease-out;
+}
+.spec-drawer-body {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 @keyframes spec-slide-in {
   from { transform: translateX(100%); }

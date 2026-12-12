@@ -156,6 +156,19 @@ html[data-ec-theme="light"] .project-sidebar{background:rgba(251,247,239,.94)!im
 .ec-scroll-region{border-radius:18px;padding:2px}
 body.modal-open .ec-scroll-region{position:relative;z-index:21}
 body.modal-open .ec-panel,body.modal-open .ec-kpi{position:relative;z-index:21}
+/* Workspace region: same lift for every tab's panels (progress bars,
+   estimate amounts, BOQ/AoC/IPC tables) so they stay visible through
+   the transparent backdrop and scroll with .gov-workspace-main while a
+   modal is open. The backdrop (z-index 50, App.css) still sits above
+   these lifted panels and the sticky shell/ribbon/tabs chrome, and the
+   modal panel itself is inside the backdrop, so the dialog always
+   renders on top while the page stays readable behind the dim. */
+body.modal-open .gov-workspace-main .content-area{position:relative;z-index:21}
+body.modal-open .gov-workspace-main .sheet-panel,
+body.modal-open .gov-workspace-main .report-panel,
+body.modal-open .gov-workspace-main .rates-panel,
+body.modal-open .gov-workspace-main .suite-panel,
+body.modal-open .gov-workspace-main .exec-mode-header{position:relative;z-index:21}
 .ec-panel h3{color:var(--ec-text)}
 .ec-kpi{background:var(--ec-panel);border:1px solid var(--ec-border);border-radius:18px;backdrop-filter:blur(12px);padding:16px 18px;box-shadow:var(--ec-shadow);min-width:0}
 .ec-kpi-icon{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:11px;flex-shrink:0}

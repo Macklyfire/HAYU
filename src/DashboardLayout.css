@@ -54,6 +54,10 @@
     background: rgba(10, 25, 40, 0.5);
     border: 0;
     cursor: pointer;
+    /* Scroll-through: gestures over the scrim forward to the page
+       column (bodyScrollLock.ts); taps still close the drawer. */
+    overscroll-behavior: visible;
+    -webkit-overflow-scrolling: touch;
   }
 }
 
@@ -77,6 +81,7 @@
   flex-direction: column;
   overflow-y: auto;
   overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* Workspace shell: sidebar sits beside the sticky header + content.
@@ -101,6 +106,7 @@
   flex-direction: column;
   overflow-y: auto;
   overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* Mobile "Projects" drawer trigger in the topbar. */
