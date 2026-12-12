@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { BookOpen, X, Printer, Ruler, ShieldCheck, FileText } from "lucide-react";
 import { specForNorm, type WorkSpec } from "@/lib/specs";
+import { normSpecCitation } from "@/data/norms";
 import { useBodyScrollLock } from "@/lib/bodyScrollLock";
 
 export type SpecItemRef = {
@@ -84,6 +85,9 @@ export default function SpecDrawer({ item, isUC, onClose }: DrawerProps) {
   const spec: WorkSpec = specForNorm(item.desc);
   const measure = isUC ? spec.measureNe : spec.measureEn;
   const qc = isUC ? spec.qcNe : spec.qcEn;
+  /* Exact bracket citation — `[Norms: <code>, Spec: <clause>]` (contract) /
+     `[नर्म्स: <code>, स्पेसिफिकेसन: <clause>]` (user committee). */
+  const bracket = normSpecCitation(item, isUC ? "ne" : "en");
 
   const drawer = (
     <div className="spec-drawer-portal" role="dialog" aria-modal="true" aria-label={isUC ? "प्राविधिक विवरण" : "Technical Specification"}>
@@ -111,7 +115,15 @@ export default function SpecDrawer({ item, isUC, onClose }: DrawerProps) {
             <h4>
               <FileText size={14} /> {isUC ? "सन्दर्भ कोड र खण्ड" : "Reference Code & Section"}
             </h4>
-            <p className="spec-refcode">{spec.refCode}</p>
+            <p className="spec-refcode">
+              {spec.refCode}
+              {bracket ? (
+                <>
+                  <br />
+                  <span className="spec-citation">{bracket}</span>
+                </>
+              ) : null}
+            </p>
           </section>
 
           <section className="spec-section">

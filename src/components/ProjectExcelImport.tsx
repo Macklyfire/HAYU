@@ -7,6 +7,7 @@ import {
   deriveStatus,
   emptyWorkspace,
   formatDisplayProjectCode,
+  generateSequentialProjectCode,
   normalizeTotalWards,
   normalizeWardLocation,
   parseMoney,
@@ -149,6 +150,15 @@ export default function ProjectExcelImport({
       (baseState as { municipality?: MunicipalityProfile } | undefined)?.municipality?.totalWards,
   );
 
+  /* Running pool of codes already taken (imported rows + generated ones)
+     so sequential generation never collides within one import batch. */
+  const takenCodesRef = useRef<Array<{ projectCode: string }>>([]);
+  const nextImportCode = (fiscalYear: string): string => {
+    const code = generateSequentialProjectCode(takenCodesRef.current, fiscalYear);
+    takenCodesRef.current = [...takenCodesRef.current, { projectCode: code }];
+    return code;
+  };
+
   const makeRecord = (row: ImportRow): ProjectRecord => {
     // Defensive: baseState may be a raw/partial workspace — never read
     // `.project.year` off a possibly-missing `project` object.
@@ -169,12 +179,17 @@ export default function ProjectExcelImport({
       quotedRates: row.executionMode === "user_committee" ? {} : base.quotedRates,
       ipcBills: base.ipcBills.map((b) => ({ ...b, retentionPct: ded.retentionPct, tdsPct: ded.tdsPct })),
     };
+    const fiscalYear = row.fiscalYear || fallbackYear;
+    /* Keep a clean human-readable code from the sheet; when it is blank
+       or an internal timestamp/UUID value, generate the next sequential
+       municipal code instead (the internal DB id below is unchanged). */
+    const cleanCode = formatDisplayProjectCode(row.projectCode);
     return {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      projectCode: row.projectCode,
+      projectCode: cleanCode || nextImportCode(fiscalYear),
       projectName: row.projectName,
       wardLocation,
-      fiscalYear: row.fiscalYear || fallbackYear,
+      fiscalYear,
       allocatedBudget: row.allocatedBudget || 0,
       status: deriveStatus(workspaceState),
       workspaceState,
@@ -212,6 +227,12 @@ export default function ProjectExcelImport({
         onNotify("Project columns not found — कृपया Sample Template प्रयोग गर्नुहोस्");
         return;
       }
+      /* Seed the taken-code pool with the sheet's clean codes so generated
+         sequential codes continue after them instead of colliding. */
+      takenCodesRef.current = parsed
+        .map((r) => formatDisplayProjectCode(r.projectCode))
+        .filter(Boolean)
+        .map((projectCode) => ({ projectCode }));
       setImportRows(parsed);
       setImportFileName(file.name);
       setImportOpen(true);
