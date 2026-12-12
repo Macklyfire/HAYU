@@ -1,5 +1,5 @@
 import type { GlobalData, PortfolioData, ProjectRecord, WorkspaceState } from "@/lib/projects";
-import { deriveStatus, normalizeTotalWards, workflowStatusOf, normalizeWorkspaceState, normalizeGlobalData, normalizePortfolioData, normalizeProjectRecord } from "@/lib/projects";
+import { deriveStatus, formatDisplayProjectCode, normalizeTotalWards, workflowStatusOf, normalizeWorkspaceState, normalizeGlobalData, normalizePortfolioData, normalizeProjectRecord } from "@/lib/projects";
 import { normalizeWorkflow } from "@/lib/auth";
 import { ipcDeductionsForMode, type ExecutionMode } from "@/lib/estimate";
 import { mergeNormItems, type NormItem } from "@/lib/norms-types";
@@ -70,9 +70,9 @@ export const fullBackupFileName = (date = new Date(), slug?: string): string => 
   return `${safeSlug}_Projects_Backup_${safeDate.toISOString().slice(0, 10)}.json`;
 };
 
-/** `[ProjectCode]_[ProjectName].json` (code omitted when blank). */
+/** `[ProjectCode]_[ProjectName].json` (code omitted when blank/internal). */
 export const singleProjectFileName = (p: ProjectRecord): string => {
-  const code = slugifyFileName(p.projectCode || "");
+  const code = slugifyFileName(formatDisplayProjectCode(p));
   const name = slugifyFileName(p.projectName || p.workspaceState?.project?.name || "Project");
   return code && code !== "Project" ? `${code}_${name}.json` : `${name}.json`;
 };

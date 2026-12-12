@@ -28,6 +28,7 @@ import {
   buildWardOptions,
   computeProjectFinancials,
   extractWardNumber,
+  formatDisplayProjectCode,
   normalizeProjectRecord,
   normalizeTotalWards,
   normalizeWardLocation,
@@ -204,7 +205,7 @@ export default function OverallDashboard({
       const okQ =
         !q ||
         String(p.projectName ?? "").toLowerCase().includes(q) ||
-        String(p.projectCode ?? "").toLowerCase().includes(q) ||
+        formatDisplayProjectCode(p).toLowerCase().includes(q) ||
         String(p.wardLocation ?? "").toLowerCase().includes(q) ||
         normalizeWardLocation(p.wardLocation, totalWards).toLowerCase().includes(q);
       const okFY = effFY === "all" || p.fiscalYear === effFY;
@@ -445,7 +446,7 @@ export default function OverallDashboard({
       totPaid += safeNumber(fin.netPaid);
       rows.push([
         i + 1,
-        p.projectCode || "",
+        formatDisplayProjectCode(p),
         p.projectName || "",
         normalizeWardLocation(p.wardLocation, globalData.totalWards),
         p.fiscalYear || "",
@@ -766,7 +767,7 @@ export default function OverallDashboard({
                   return (
                     <tr key={project.id} onClick={() => onOpenProject(project.id)} title={L("यो आयोजना खोल्नुहोस्", "Open this project")}>
                       <td className="ec-num" style={{ fontFamily: "ui-monospace,monospace", fontSize: 12, color: "var(--ec-cyan)" }}>
-                        {project.projectCode || "—"}
+                        {formatDisplayProjectCode(project) || "—"}
                       </td>
                       <td style={{ fontWeight: 600, color: "var(--ec-text)", maxWidth: 280 }}>
                         <span style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>

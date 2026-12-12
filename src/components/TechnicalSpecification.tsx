@@ -10,6 +10,7 @@ import {
   type TechnicalSpecifications,
 } from "@/lib/techSpec";
 import { smartSpecItemKey, type SmartSpecInput } from "@/lib/smartSpec";
+import { formatDisplayProjectCode } from "@/lib/projects";
 import { readSmartSpecInputs } from "@/components/SmartSpecCell";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
 import { EstimateSignatureBlock } from "@/components/SignatureBlocks";
@@ -149,7 +150,7 @@ export default function TechnicalSpecification({
   const stampedProject = readDatasetJson<TechSpecProjectStamp>("techspecProject");
   const stampedSigs = readDatasetJson<TechSpecSigStamp>("techspecSignatures");
   const effProjectName = projectName || stampedProject?.projectName || "";
-  const effProjectCode = projectCode || stampedProject?.projectCode || "";
+  const effProjectCode = formatDisplayProjectCode(projectCode || stampedProject?.projectCode || "");
   const effWard = wardLocation || stampedProject?.wardLocation || "";
   const effFiscalYear = fiscalYear || stampedProject?.fiscalYear || "";
   const effMunicipalityName = municipality

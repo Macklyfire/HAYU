@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { Camera, Trash2, ImagePlus, RefreshCw } from "lucide-react";
 import { clampContingencyPct, normalizeProjectDetail, type ProjectDetail, type SummaryOfCost, type ExecutionMode } from "@/lib/estimate";
 import { formatMoney, formatNum, type Precision } from "@/lib/format";
-import { buildWardOptions, normalizeTotalWards, normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/lib/projects";
+import { buildWardOptions, formatDisplayProjectCode, normalizeTotalWards, normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/lib/projects";
 import type { Language } from "@/lib/translations";
 import { compressAndUploadImage, formatFileSize, dataUrlByteSize, PHOTO_MAX_DIMENSION } from "@/lib/imageCompressor";
 import { agreementPlaceholderFor, type MunicipalityProfile } from "@/lib/municipality";
@@ -27,6 +27,10 @@ type Props = {
   summary?: SummaryOfCost;
   /** Active project id — used to build the Supabase Storage path for photos. */
   projectId?: string;
+  /** Human-readable project code (`projects.project_code`) — editable here in Tab 1. */
+  projectCode?: string;
+  /** Persist a project-code edit (stored on the portfolio record; id untouched). */
+  onProjectCodeChange?: (code: string) => void;
   /** Execution mode — contract hides People's Participation and shows contractor
       fields; user_committee shows जनसहभागिता and UC fields. Defaults from language. */
   executionMode?: ExecutionMode;
@@ -61,6 +65,8 @@ export default function ProjectDetailPanel({
   onContingencyChange,
   summary,
   projectId,
+  projectCode,
+  onProjectCodeChange,
   executionMode,
   municipality,
 }: Props) {
@@ -75,6 +81,10 @@ export default function ProjectDetailPanel({
      The stored value is only overwritten when the user changes the select. */
   const normalizedWard = normalizeWardLocation(wardLocation, totalWards);
   const isUnassignedWard = normalizedWard === UNASSIGNED_WARD_VALUE;
+  /* Project code input shows only the clean human-readable code — a raw
+     internal timestamp/UUID id stored in project_code is never surfaced
+     here (it reads as empty until a real code is entered). */
+  const displayProjectCode = formatDisplayProjectCode(projectCode);
   const fileRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const [uploadingSlot, setUploadingSlot] = useState<"pre" | "mid" | "final" | null>(null);
   const [photoSizes, setPhotoSizes] = useState<Partial<Record<"pre" | "mid" | "final", number>>>({});
@@ -108,6 +118,27 @@ export default function ProjectDetailPanel({
 
   return (
     <div className="gov-detail">
+      {/* ---- Project Code (योजना कोड) ---- */}
+      <section className="gov-detail-card">
+        <h3>{L("योजना कोड", "Project Code")}</h3>
+        <div className="gov-detail-grid">
+          <label className="field">
+            <span>{L("योजना कोड", "Project Code")}</span>
+            <input
+              id="project-code-input"
+              value={displayProjectCode}
+              placeholder="e.g. PRJ-083/84-001"
+              onChange={(e) => onProjectCodeChange?.(e.target.value)}
+            />
+            <small className="gov-field-hint">
+              {displayProjectCode
+                ? L("यो कोड ड्यासबोर्ड र प्रिन्टमा देखिन्छ।", "This code appears on the dashboard and in print.")
+                : L("कोड नतोकिएको — माथिको कोड नतोकिएको बटनबाट यहाँ आउनुभयो।", "Code pending — you arrived here from the Code Pending pill above.")}
+            </small>
+          </label>
+        </div>
+      </section>
+
       {/* ---- Budget & Funding Split ---- */}
       <section className="gov-detail-card">
         <h3>{L("बजेट तथा कोष विभाजन", "Budget & Funding Split")}</h3>

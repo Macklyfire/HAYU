@@ -157,7 +157,7 @@ export const smartSpecClauseOf = (
     if (/bitumin|asphalt|premix|\bdbm\b|\bbc\b/.test(h)) return "DoR Sec. 1300";
     switch (work) {
       case "concrete": return isPlum ? "DoR Cl. 3113" : "DoR Sec. 2000";
-      case "rebar": return "DoR Cl. 2014";
+      case "rebar": return "DoR Sec. 2000";
       case "formwork": return "DoR Sec. 1800";
       case "earthwork": return "DoR Sec. 900";
       case "road-base": return "DoR Sec. 1200";
@@ -236,7 +236,7 @@ const smartSpecClauseNeOf = (
     if (/bitumin|asphalt|premix|\bdbm\b|\bbc\b/.test(h)) return "DoR खण्ड १३००";
     switch (work) {
       case "concrete": return isPlum ? "DoR क्लज ३११३" : "DoR खण्ड २०००";
-      case "rebar": return "DoR क्लज २०१४";
+      case "rebar": return "DoR खण्ड २०००";
       case "formwork": return "DoR खण्ड १८००";
       case "earthwork": return "DoR खण्ड ९००";
       case "road-base": return "DoR खण्ड १२००";
@@ -479,12 +479,13 @@ const coreSubjectOf = (base: string): string => {
 const enConcrete = (base: string, d: Detected): string => {
   /* Plum (cyclopean) concrete has its own template — never the plain/RCC one. */
   if (d.grade === "Plum Concrete") return enPlumConcrete(d);
-  const gradeTxt = d.grade
-    ? `${d.grade} grade`
-    : d.mixRatio
-      ? `of mix ${d.mixRatio}`
-      : "";
-  const mixTxt = d.grade && d.mixRatio ? ` of mix ${d.mixRatio} (${d.grade})` : gradeTxt ? ` ${gradeTxt}` : "";
+  const mixTxt = d.grade && d.mixRatio
+    ? ` of mix ${d.mixRatio} (${d.grade})`
+    : d.grade
+      ? ` of ${d.grade} grade`
+      : d.mixRatio
+        ? ` of mix ${d.mixRatio}`
+        : "";
   const aggTxt = d.aggSize ? ` and ${d.aggSize} graded crushed stone aggregate` : " and graded crushed stone aggregate";
   const method = d.machineMixed && d.machineVibrated
     ? "machine mixed and machine vibrated"
@@ -578,7 +579,7 @@ const enMasonry = (base: string, d: Detected): string => {
   const mortarTxt = d.hasCement
     ? `, including mortar preparation, wetting, laying to line, level and plumb, raking joints, ` +
       `curing for at least 7 days, and protection from damage. Pointing, where specified, shall be ` +
-      `done in ${d.mortarRatio || "1:3"} mortar after raking joints 12mm deep.`
+      `done in ${d.mortarRatio ? `${d.mortarRatio} ` : "specified "}mortar after raking joints 12mm deep.`
     : `, including laying to line, level and plumb and packing of joints with stone chips, and ` +
       `protection from damage.`;
   const mortarHead = d.hasCement ? ` in cement-sand mortar${mortar}` : " (without mortar)";
@@ -945,9 +946,9 @@ const enSanitary = (base: string, d: Detected): string => {
 
 /** Cement pointing (standalone item) — only when cement is in the Rate Analysis. */
 const enPointing = (base: string, d: Detected): string => {
-  const mortar = d.mortarRatio || "1:3";
+  const mortarTxt = d.mortarRatio ? `${d.mortarRatio} mortar` : "specified cement-sand mortar";
   return (
-    `Providing and doing cement pointing in ${mortar} mortar including raking out joints 12mm deep, ` +
+    `Providing and doing cement pointing in ${mortarTxt} including raking out joints 12mm deep, ` +
     `cleaning and wetting the background, filling joints flush and finishing true to surface, and curing ` +
     `for at least 7 days. Work shall be executed as per approved drawing and to the satisfaction of the ` +
     `Engineer.`
@@ -1102,7 +1103,7 @@ const neMasonry = (base: string, d: Detected): string => {
      लागि (दर विश्लेषणमा सिमेन्ट भएको अवस्थामा) मात्र समावेश गरिन्छ। */
   const mortarTxt = d.hasCement
     ? `, मोर्टार तयार गर्ने, भिजाउने, लाइन, तह र ठाडोपनमा राख्ने, जोर्नी खोस्रिने, कम्तीमा ७ दिन क्युरिङ गर्ने ` +
-      `र क्षतिबाट जोगाउने कामसहित। निर्दिष्ट भएमा १२ मिमी गहिरो जोर्नी खोस्रिएपछि ${d.mortarRatio || "1:3"} मोर्टारमा ` +
+      `र क्षतिबाट जोगाउने कामसहित। निर्दिष्ट भएमा १२ मिमी गहिरो जोर्नी खोस्रिएपछि ${d.mortarRatio ? `${d.mortarRatio} ` : "निर्दिष्ट "}मोर्टारमा ` +
       `पोइन्टिङ गरिनेछ।`
     : `, लाइन, तह र ठाडोपनमा राख्ने, जोर्नी ढुङ्गा चिप्सले भर्ने र क्षतिबाट जोगाउने कामसहित।`;
   const mortarHead = d.hasCement ? ` सिमेन्ट-बालुवा मोर्टार${mortar}मा` : " (मोर्टार बिना)";
@@ -1454,9 +1455,9 @@ const neSanitary = (base: string, d: Detected): string => {
 
 /** सिमेन्ट पोइन्टिङ (छुट्टै आइटम) — दर विश्लेषणमा सिमेन्ट भएको अवस्थामा मात्र। */
 const nePointing = (base: string, d: Detected): string => {
-  const mortar = d.mortarRatio || "1:3";
+  const mortarTxt = d.mortarRatio ? `${d.mortarRatio} मोर्टार` : "निर्दिष्ट सिमेन्ट-बालुवा मोर्टार";
   return (
-    `उपलब्ध गराई गर्ने सिमेन्ट पोइन्टिङ ${mortar} मोर्टारमा, जोर्नी १२ मिमी गहिरो खोस्रिने, ब्याकग्राउन्ड सफा ` +
+    `उपलब्ध गराई गर्ने सिमेन्ट पोइन्टिङ ${mortarTxt}मा, जोर्नी १२ मिमी गहिरो खोस्रिने, ब्याकग्राउन्ड सफा ` +
     `गरी भिजाउने, जोर्नी सतहसँग मिल्ने गरी भर्ने र फिनिस गर्ने, र कम्तीमा ७ दिन क्युरिङ गर्ने कामसहित। काम ` +
     `स्वीकृत ड्रइङ अनुसार र इन्जिनियरको सन्तुष्टि हुने गरी गरिनेछ।`
   );

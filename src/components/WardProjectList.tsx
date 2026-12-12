@@ -15,6 +15,7 @@ import {
   buildWardOptions,
   computeProjectFinancials,
   extractWardNumber,
+  formatDisplayProjectCode,
   normalizeProjectRecord,
   normalizeTotalWards,
   normalizeWardLocation,
@@ -118,7 +119,7 @@ export default function WardProjectList({
       const okQ =
         !q ||
         String(p.projectName ?? "").toLowerCase().includes(q) ||
-        String(p.projectCode ?? "").toLowerCase().includes(q) ||
+        formatDisplayProjectCode(p).toLowerCase().includes(q) ||
         String(p.wardLocation ?? "").toLowerCase().includes(q) ||
         normalizeWardLocation(p.wardLocation, globalData.totalWards).toLowerCase().includes(q);
       const okFY = fiscalYear === "all" || p.fiscalYear === fiscalYear;
@@ -363,7 +364,7 @@ export default function WardProjectList({
                             title={L("यो आयोजना खोल्नुहोस्", "Open this project")}
                             tabIndex={0}
                             role="button"
-                            aria-label={`${L("खोल्नुहोस्", "Open")}: ${p.projectName || p.projectCode}`}
+                            aria-label={`${L("खोल्नुहोस्", "Open")}: ${p.projectName || formatDisplayProjectCode(p)}`}
                             onKeyDown={(e) => {
                               if (e.key === "Enter" || e.key === " ") {
                                 e.preventDefault();
@@ -372,7 +373,7 @@ export default function WardProjectList({
                             }}
                           >
                             <td className="ec-num" style={{ fontFamily: "ui-monospace,monospace", fontSize: 12, color: "var(--ec-cyan)" }}>
-                              {p.projectCode || "—"}
+                              {formatDisplayProjectCode(p) || "—"}
                             </td>
                             <td style={{ fontWeight: 600, color: "var(--ec-text)", maxWidth: 300 }}>
                               <span

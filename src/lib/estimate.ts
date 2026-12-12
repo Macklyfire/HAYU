@@ -697,15 +697,18 @@ export const classifyAocHead = (desc: string, sheet: 1 | 2): AocHeadId => {
   const d = String(desc ?? "").toLowerCase();
 
   // Head 5 — road sub-base / base / gabion / culverts / drainage / roadworks
+  // (incl. bituminous pavement, road maintenance, bio-engineering slope
+  // protection and road pipes — mirrors specCategoryFor in specs.ts)
   if (
-    /gabion|culvert|sub-?base|gsb|wbm|crusher run|water bound|macadam|hdpe|rcc np3|pipe culvert|geotextile|sub-?grade|embankment|roadway|hill side drain|landslide|sub-?surface drain|drain clearance|hand pack|cobble/.test(d)
+    /gabion|culvert|sub-?base|gsb|wbm|crusher run|water bound|macadam|hdpe|rcc np3|pipe culvert|geotextile|sub-?grade|embankment|roadway|hill side drain|landslide|sub-?surface drain|drain clearance|hand pack|cobble|bitumin|asphalt|premix|surface dressing|otta seal|prime coat|tack coat|dbm|dense bituminous|pot-?hole|patch repair|grass seed|grass slip|fascine|turfing|grass sod|broadcasting|bio-?engineering|jute netting|mulch|brush layer|palisade|seedling plantation|kerb|footpath|road marking|traffic sign/.test(d)
   ) {
     return 5;
   }
 
-  // Head 1 — earthwork & site clearance (excavation, filling, dismantling, sand filling)
+  // Head 1 — earthwork & site clearance (excavation, filling, dismantling,
+  // clearing/grubbing, sand filling, canal excavation)
   if (
-    /excavat|earthwork|dismantl|clearance|borrow|filling|sand filling|site clear/.test(d)
+    /excavat|earthwork|dismantl|clearance|borrow|filling|sand filling|site clear|clearing|grubbing|demolition|vegetation|stump|canal/.test(d)
   ) {
     return 1;
   }
@@ -725,8 +728,9 @@ export const classifyAocHead = (desc: string, sheet: 1 | 2): AocHeadId => {
   }
 
   // Head 4 — finishing, wood, metal, electrical, sanitary, painting, flooring, roofing…
+  // (incl. pipes/water-supply, canal gates & lining, structural steel works)
   if (
-    /plaster|paint|putty|distemper|emulsion|weathercoat|snowcem|enamel|primer|tile|flooring|granite|marble|interlock|paving|dpc|damp|tarfelt|bitumen|polythene|gypsum|ceiling|door|window|chaukhat|shutter|glass|aluminium|alu |cgi|roofing|clay tile|rolling|collapsible|chainlink|fencing|railing|truss|grill|ms |steel|led|fan|socket|switch|wiring|wire|cable|earthing|changeover|wc |water closet|wash basin|urinal|tank|cpvc|upvc|manhole|sanitary|electrical|elec|san |finishing|wood|timber|sal wood|shisham/.test(d)
+    /plaster|paint|putty|distemper|emulsion|weathercoat|snowcem|enamel|primer|tile|flooring|granite|marble|interlock|paving|dpc|damp|tarfelt|bitumen|polythene|gypsum|ceiling|door|window|chaukhat|shutter|glass|aluminium|alu |cgi|roofing|clay tile|rolling|collapsible|chainlink|fencing|railing|truss|grill|ms |steel|led|fan|socket|switch|wiring|wire|cable|earthing|changeover|wc |water closet|wash basin|urinal|tank|cpvc|upvc|manhole|sanitary|electrical|elec|san |finishing|wood|timber|sal wood|shisham|pipe laying|hume pipe|gi pipe|di pipe|ppr pipe|pipe jointing|sluice|canal lining|head regulator|cross regulator|outlet gate|structural steel|steel fabrication|suspension bridge|steel bridge|fabrication & fixing|fabrication and fixing/.test(d)
   ) {
     return 4;
   }

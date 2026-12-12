@@ -605,8 +605,8 @@ const buildItemBlock = (
         parts.push("Curing shall be carried out for at least 7 days (OPC) / 10 days (PPC) for concrete, and at least 7 days for masonry/plaster, and the work shall be protected from damage, rain and premature loading until handover.");
       }
       if (!isDry && category === "masonry" && hasCement) {
-        const pointingMix = detectRatioOf(hay) || "1:3";
-        parts.push(`Mortar shall be prepared in the specified cement-sand mix, joints shall be packed full, and pointing, where specified, shall be done in ${pointingMix} mortar after raking joints 12 mm deep.`);
+        const pointingMix = detectRatioOf(hay);
+        parts.push(`Mortar shall be prepared in the specified cement-sand mix, joints shall be packed full, and pointing, where specified, shall be done in ${pointingMix ? `${pointingMix} ` : "specified "}mortar after raking joints 12 mm deep.`);
       }
       if (category === "earthwork") parts.push("Excavated faces shall be trimmed true to line and level; unsuitable material shall be replaced with approved borrow material compacted to not less than 95% of Standard Proctor density.");
       if (category === "gabion-drainage") parts.push("Gabion boxes shall be filled with sound durable stone, laced and tied on all edges, and compacted in layers to the required line, level and slope.");
@@ -641,8 +641,8 @@ const buildItemBlock = (
         parts.push("कंक्रिटको लागि कम्तीमा ७ दिन (OPC) / १० दिन (PPC) र गाह्रो/प्लास्टरको लागि कम्तीमा ७ दिन क्युरिङ गरिनेछ, र हस्तान्तरण नभएसम्म क्षति, वर्षा र समयअघि लोडबाट जोगाइनेछ।");
       }
       if (!isDry && category === "masonry" && hasCement) {
-        const pointingMix = detectRatioOf(hay) || "1:3";
-        parts.push(`मोर्टार निर्दिष्ट सिमेन्ट-बालुवा मिक्समा तयार गरिनेछ, जोर्नी पूर्ण रूपमा भरिनेछ, र निर्दिष्ट भएमा १२ मिमी गहिरो जोर्नी खोस्रिएपछि ${pointingMix} मोर्टारमा पोइन्टिङ गरिनेछ।`);
+        const pointingMix = detectRatioOf(hay);
+        parts.push(`मोर्टार निर्दिष्ट सिमेन्ट-बालुवा मिक्समा तयार गरिनेछ, जोर्नी पूर्ण रूपमा भरिनेछ, र निर्दिष्ट भएमा १२ मिमी गहिरो जोर्नी खोस्रिएपछि ${pointingMix ? `${pointingMix} ` : "निर्दिष्ट "}मोर्टारमा पोइन्टिङ गरिनेछ।`);
       }
       if (category === "earthwork") parts.push("खनेको सतह लाइन र तहमा मिलाइनेछ; अनुपयुक्त सामग्री स्वीकृत उधारो सामग्रीले प्रतिस्थापन गरी मानक प्रोक्टर घनत्वको कम्तीमा ९५% सम्म कम्प्याक्ट गरिनेछ।");
       if (category === "gabion-drainage") parts.push("ग्याबियन बक्स स्वस्थ टिकाउ ढुङ्गाले भरिनेछ, सबै किनारमा बाँधिनेछ, र आवश्यक लाइन, तह र ढलानमा तह-तहमा कम्प्याक्ट गरिनेछ।");

@@ -7,6 +7,7 @@ import {
   normalizeProjectDetail,
 } from "@/lib/estimate";
 import { formatMoney, formatNum, type Precision } from "@/lib/format";
+import { formatDisplayProjectCode } from "@/lib/projects";
 import { normalizeLetterhead, type LetterheadSettings } from "@/lib/letterhead";
 import {
   letterheadLinesFromMunicipality,
@@ -307,7 +308,7 @@ function BundleCoverPage(props: BundleProps) {
         </div>
         <div className="bundle-cover-row">
           <span className="bundle-cover-label">{isUC ? "योजना कोड" : "Project Code"}</span>
-          <span className="bundle-cover-value">{props.projectCode || "—"}</span>
+          <span className="bundle-cover-value">{formatDisplayProjectCode(props.projectCode) || "—"}</span>
         </div>
         <div className="bundle-cover-row">
           <span className="bundle-cover-label">{isUC ? "वडा नं." : "Ward No."}</span>
@@ -364,7 +365,7 @@ function BundleCoverPage(props: BundleProps) {
       </div>
 
       <div className="bundle-cover-footer">
-        {isUC ? m.appTitleNp || "योजना व्यवस्थापन प्रणाली" : m.appTitleEn || "Project Management System"} •{" "}
+        {m.appTitleNp?.trim() || "योजना व्यवस्थापन प्रणाली"} •{" "}
         <b>Proudly Developed by Sudip Hayu</b>
       </div>
     </section>
@@ -383,7 +384,7 @@ function BundleDetailSection(props: BundleProps) {
   const rows: Array<[string, string]> = isUC
     ? [
         ["योजनाको नाम", props.projectName || "—"],
-        ["योजना कोड", props.projectCode || "—"],
+        ["योजना कोड", formatDisplayProjectCode(props.projectCode) || "—"],
         ["वडा नं.", props.wardLocation || "—"],
         ["आर्थिक वर्ष", props.fiscalYear || "—"],
         ["कार्यान्वयन विधि", "उपभोक्ता समिति"],
@@ -405,7 +406,7 @@ function BundleDetailSection(props: BundleProps) {
       ]
     : [
         ["Project Name", props.projectName || "—"],
-        ["Project Code", props.projectCode || "—"],
+        ["Project Code", formatDisplayProjectCode(props.projectCode) || "—"],
         ["Ward No.", props.wardLocation || "—"],
         ["Fiscal Year", props.fiscalYear || "—"],
         ["Execution Mode", "Contract / Tender"],

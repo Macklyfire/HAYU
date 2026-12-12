@@ -22,7 +22,7 @@ import {
 } from "@/lib/estimate";
 import { formatNum, formatMoney, safeNumber, type Precision } from "@/lib/format";
 import { workflowBadgeClass, type WorkflowStatus } from "@/lib/auth";
-import { normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/lib/projects";
+import { formatDisplayProjectCode, normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/lib/projects";
 import type { Language } from "@/lib/translations";
 
 /**
@@ -128,7 +128,7 @@ export default function ProjectWorkspaceDashboard({
     {
       icon: Hash,
       label: L("आयोजना कोड", "Project Code"),
-      value: projectCode || "—",
+      value: formatDisplayProjectCode(projectCode) || "—",
     },
     {
       icon: CalendarDays,

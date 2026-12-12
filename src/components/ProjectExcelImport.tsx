@@ -6,6 +6,7 @@ import {
   buildWardOptions,
   deriveStatus,
   emptyWorkspace,
+  formatDisplayProjectCode,
   normalizeTotalWards,
   normalizeWardLocation,
   parseMoney,
@@ -293,7 +294,7 @@ export default function ProjectExcelImport({
                           }
                         />
                       </td>
-                      <td>{r.projectCode || "—"}</td>
+                      <td>{formatDisplayProjectCode(r.projectCode) || "—"}</td>
                       <td>{r.projectName}</td>
                       <td>
                         <select

@@ -561,6 +561,26 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
   const descLineCount = new Map<string, number>();
   aocLines.forEach((l) => descLineCount.set(l.desc, (descLineCount.get(l.desc) || 0) + 1));
 
+  /* Clean FIDIC/PPMO description for an AoC line — identical on the AoC and
+     BoQ sheets: manual edits verbatim, otherwise re-synthesized from the
+     Rate Analysis (mirrors SmartSpecCell.resolveText). The SUMIF quantity
+     link stays keyed on the raw norm description (line.desc), so the
+     displayed text can be the full generated spec without breaking links. */
+  const excelDescForLine = (line: AocLine): string => {
+    const specInput = line.sourceRowIds[0] ? input.specInputs[line.sourceRowIds[0]] : undefined;
+    const srcRow = input.rows.find((r) => r.id === line.sourceRowIds[0]);
+    const srcNorm = srcRow ? normById.get(srcRow.normId) : undefined;
+    const deptRate = srcNorm ? r2(unitCostOf(srcNorm, line.sourceRowIds[0])) : line.rate;
+    const smartKey = smartSpecItemKey({ desc: line.desc, unit: line.unit, rate: deptRate });
+    const custom = input.customDescriptions?.[smartKey];
+    const isManual = !!input.manualDescriptions?.[smartKey];
+    return isManual && custom
+      ? custom
+      : specInput
+        ? generateSmartItemDescription(specInput, input.executionMode)
+        : custom ?? line.desc;
+  };
+
   /* JS mirrors (Summary amount-in-words + static seeds). The Excel cells
      themselves are live formulas; these only mirror the same arithmetic. */
   const labourCost = r2(
@@ -729,7 +749,7 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     const rateFormula: string | number | FCell = block ? F(`'Rate_Analysis'!F${block.finalRow}`) : num0(line.rate);
     aocRows.push([
       aocRow - aocFirstData + 1,
-      line.desc,
+      excelDescForLine(line),
       line.unit,
       qtyFormula,
       rateFormula,
@@ -904,23 +924,8 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
   let boqRow = boqFirstData;
   aocLines.forEach((line, i) => {
     const aocExcelRow = aocRowByLine.get(line) || 0;
-    const specInput = line.sourceRowIds[0] ? input.specInputs[line.sourceRowIds[0]] : undefined;
-    // Smart-spec keys are built from the DEPARTMENTAL rate (deptItems), not
-    // the contract quoted rate — mirror SmartSpecCell/TechnicalSpecification.
-    const srcRow = input.rows.find((r) => r.id === line.sourceRowIds[0]);
-    const srcNorm = srcRow ? normById.get(srcRow.normId) : undefined;
-    const deptRate = srcNorm ? r2(unitCostOf(srcNorm, line.sourceRowIds[0])) : line.rate;
-    const smartKey = smartSpecItemKey({ desc: line.desc, unit: line.unit, rate: deptRate });
-    const custom = input.customDescriptions?.[smartKey];
-    /* Manual edits are preserved verbatim; auto-generated descriptions are
-       re-synthesized from the current Rate Analysis so exports always carry
-       the latest clean phrasing (mirrors SmartSpecCell.resolveText). */
-    const isManual = !!input.manualDescriptions?.[smartKey];
-    const fullDesc = isManual && custom
-      ? custom
-      : specInput
-        ? generateSmartItemDescription(specInput, input.executionMode)
-        : custom ?? line.desc;
+    /* Identical clean phrasing as the AoC sheet (excelDescForLine). */
+    const fullDesc = excelDescForLine(line);
     const qtyCell: string | number | FCell = aocExcelRow ? F(`'AoC'!D${aocExcelRow}`) : num0(line.qty);
     const rateCell: string | number | FCell = aocExcelRow ? F(`'AoC'!E${aocExcelRow}`) : num0(line.rate);
     if (isUC) {

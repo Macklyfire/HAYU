@@ -227,7 +227,10 @@ export default function SmartSpecCell({
       (propCustom !== undefined && propCustom !== "" && raw === propCustom) ||
       (!!memory[itemKey] && raw === memory[itemKey]) ||
       raw === readCustomDescriptions()[itemKey];
-    return isCustom ? raw : bracketOf(raw);
+    if (isCustom) return raw;
+    /* Auto-generated text: keep the generator's exact clause bracket;
+       raw norm text gains the canonical bracket. */
+    return bracketOf(raw);
   };
 
   const [text, setText] = useState<string>(() => displayText(resolveText()));
