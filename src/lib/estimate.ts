@@ -422,6 +422,94 @@ export const measuredTotal = (rows: MeasureRow[] | undefined): number =>
 export const hasMeasurements = (rows: MeasureRow[] | undefined): boolean =>
   Array.isArray(rows) && rows.some((r) => rowQty(r) !== 0);
 
+/**
+ * One contributing Tab 2 (Quantity Estimate) entry behind a consolidated
+ * AoC / BOQ line — preserved during consolidation for on-screen
+ * verification ONLY (Tab 4 expandable sub-rows). Never persisted to
+ * workspace_state and never rendered in print.
+ */
+export type BreakdownSource = {
+  /** Original Tab 2 row id this entry belongs to. */
+  sourceRowId: string;
+  /** Section/component label from Tab 2 (e.g. "Footing", "Column", "Slab", row description/location). */
+  label: string;
+  /** Signed individual quantity (deductions are negative). */
+  quantity: number;
+  /** Individual amount = quantity × approved (departmental) rate. */
+  amount: number;
+  unit: string;
+  /** True for deduction rows (quantity already signed negative). */
+  deduction?: boolean;
+  kind: "measurement" | "cross-section" | "boq";
+};
+
+/**
+ * Build the per-entry breakdown for one Tab 2 row at its approved rate.
+ * Prefers the detailed No×L×B×H measurements (signed, deductions negative);
+ * falls back to the linked road cross-section volume, then to the plain
+ * BOQ quantity. Zero-quantity measurement rows are skipped so the entry
+ * count matches what actually contributes to the total.
+ */
+export const buildBreakdownSources = (args: {
+  rowId: string;
+  desc?: string;
+  unit?: string;
+  qty: number;
+  rate: number;
+  measurements?: MeasureRow[];
+  crossSection?: CrossSectionData;
+}): BreakdownSource[] => {
+  const rate = Number.isFinite(Number(args.rate)) ? Number(args.rate) : 0;
+  const unit = String(args.unit ?? "").trim();
+  const rows = (Array.isArray(args.measurements) ? args.measurements : []).filter(
+    (r) => !!r && typeof r === "object",
+  );
+  const measured = rows
+    .map((r) => ({ r, q: rowQty(r) }))
+    .filter((x) => x.q !== 0);
+  if (measured.length) {
+    return measured.map(({ r, q }) => {
+      const desc = String(r.description ?? "").trim();
+      return {
+        sourceRowId: args.rowId,
+        label: desc || (r.deduction ? "Deduction" : "Measurement"),
+        quantity: q,
+        amount: q * rate,
+        unit,
+        deduction: !!r.deduction,
+        kind: "measurement" as const,
+      };
+    });
+  }
+  if (hasCrossSection(args.crossSection)) {
+    const q = crossSectionLinkedQty(args.crossSection);
+    return [
+      {
+        sourceRowId: args.rowId,
+        label:
+          args.crossSection?.linkTo === "fill"
+            ? "Road Cross-Section — Filling Volume"
+            : "Road Cross-Section — Cutting Volume",
+        quantity: q,
+        amount: q * rate,
+        unit,
+        kind: "cross-section" as const,
+      },
+    ];
+  }
+  const q = Number.isFinite(Number(args.qty)) ? Number(args.qty) : 0;
+  return [
+    {
+      sourceRowId: args.rowId,
+      label: String(args.desc ?? "").trim() || "BOQ Quantity",
+      quantity: q,
+      amount: q * rate,
+      unit,
+      kind: "boq" as const,
+    },
+  ];
+};
+
 /** Weight in tonnes for one rebar row: (No × Length × (Dia²/162)) / 1000. */
 export const rebarWeight = (dia: number, bars: number, cutLength: number): number => {
   const d = Number(dia) || 0;
@@ -965,6 +1053,12 @@ export type IpcBoqItem = {
    * display/aggregation layer only, so legacy bills keep working unchanged.
    */
   sourceRowIds?: string[];
+  /**
+   * Individual Tab 2 measurement entries merged into this line (screen-only
+   * AoC verification sub-rows). Derived at consolidation time — never
+   * persisted to workspace_state and never printed.
+   */
+  breakdownSources?: BreakdownSource[];
 };
 
 /** Source Tab 2 row ids behind a (possibly consolidated) BOQ item. */
@@ -1007,8 +1101,20 @@ export const consolidateBoqItems = (items: IpcBoqItem[]): IpcBoqItem[] => {
       existing.qty += qty;
       const merged = Array.from(new Set([...(existing.sourceRowIds || []), ...sources]));
       existing.sourceRowIds = merged;
+      /* Preserve every contributing Tab 2 entry (in first-seen order) so
+         Tab 4 can expand the consolidated line for on-screen verification. */
+      const incoming = Array.isArray(it.breakdownSources) ? it.breakdownSources : [];
+      if (incoming.length) {
+        existing.breakdownSources = [...(existing.breakdownSources || []), ...incoming];
+      }
     } else {
-      groups.set(key, { ...it, qty, rate, sourceRowIds: sources });
+      groups.set(key, {
+        ...it,
+        qty,
+        rate,
+        sourceRowIds: sources,
+        breakdownSources: Array.isArray(it.breakdownSources) ? [...it.breakdownSources] : undefined,
+      });
     }
   });
   return Array.from(groups.values());
@@ -1674,7 +1780,14 @@ export const computeFinalBill = (args: {
       const q = quotedRates?.[it.rowId];
       // A stored 0 means "cleared" — fall back to the departmental rate.
       const quoted = Number.isFinite(Number(q)) && Number(q) > 0 ? Number(q) : deptRate;
-      return { ...it, qty: num(it.qty), rate: quoted, deptRate, sourceRowIds: boqSourceIds(it) };
+      return {
+        ...it,
+        qty: num(it.qty),
+        rate: quoted,
+        deptRate,
+        sourceRowIds: boqSourceIds(it),
+        breakdownSources: Array.isArray(it.breakdownSources) ? [...it.breakdownSources] : undefined,
+      };
     });
     const groups = new Map<string, ContractBoqItem>();
     resolved.forEach((it) => {
@@ -1683,6 +1796,12 @@ export const computeFinalBill = (args: {
       if (existing) {
         existing.qty += num(it.qty);
         existing.sourceRowIds = Array.from(new Set([...(existing.sourceRowIds || []), ...(it.sourceRowIds || [])]));
+        /* Keep every Tab 2 entry behind the merged line (screen-only AoC
+           verification) — amounts stay at the departmental rate. */
+        const incoming = Array.isArray(it.breakdownSources) ? it.breakdownSources : [];
+        if (incoming.length) {
+          existing.breakdownSources = [...(existing.breakdownSources || []), ...incoming];
+        }
       } else {
         groups.set(key, { ...it });
       }
