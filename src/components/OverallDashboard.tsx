@@ -638,7 +638,7 @@ export default function OverallDashboard({
               </ul>
             </div>
           ) : (
-            <p style={{ padding: "28px 0", textAlign: "center", fontSize: 13, color: "var(--ec-muted)" }}>
+            <p style={{ padding: "28px 0", textAlign: "center", fontSize: 14, color: "var(--ec-muted)" }}>
               {L("अहिलेसम्म कुनै आयोजना छैन।", "No projects yet.")}
             </p>
           )}
@@ -652,7 +652,7 @@ export default function OverallDashboard({
           </p>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <div className="ec-mode-tile">
-              <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 700, color: "var(--ec-text)" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, fontWeight: 700, color: "var(--ec-text)" }}>
                 <Users size={15} style={{ color: EMERALD }} /> {L("उपभोक्ता समिति", "User Committee")}
                 <span className="ec-num" style={{ marginLeft: "auto", color: "var(--ec-muted)", fontWeight: 600 }}>
                   {totals.uc} · रु. {shortMoney(totals.ucAmt)}
@@ -663,7 +663,7 @@ export default function OverallDashboard({
               </div>
             </div>
             <div className="ec-mode-tile">
-              <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 700, color: "var(--ec-text)" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, fontWeight: 700, color: "var(--ec-text)" }}>
                 <FileSignature size={15} style={{ color: VIOLET }} /> {L("ठेक्का", "Contract")}
                 <span className="ec-num" style={{ marginLeft: "auto", color: "var(--ec-muted)", fontWeight: 600 }}>
                   {totals.contract} · रु. {shortMoney(totals.contractAmt)}

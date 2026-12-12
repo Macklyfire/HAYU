@@ -1062,7 +1062,16 @@ export default function EstimateSheet({
   );
 }
 
-/** Read-only measurement sheet used inside the printable Cost Report. */
+/**
+ * Read-only measurement sheet used inside the printable Cost Report and
+ * the Full Estimate Package bundle (Section 05).
+ *
+ * Prints EVERY project measurement section/item from workspace_state —
+ * all building + road items that carry measurement rows or a road
+ * cross-section, including positive quantities, negative deductions and
+ * Rebar BBS rows. Items are grouped by sheet (Building first, then Road)
+ * in first-seen order; nothing is truncated to the first section.
+ */
 export function PrintMeasurementSheet({
   items,
   precision,
@@ -1076,6 +1085,13 @@ export function PrintMeasurementSheet({
     (i) => (Array.isArray(i.measurements) ? i.measurements.length > 0 : false) || hasCrossSection(i.crossSection),
   );
   if (!withRows.length) return null;
+  /* Group by sheet (Building → Road), preserving first-seen order within
+     each group so every measurement section prints exactly once. */
+  const grouped: Array<{ sheet: 1 | 2; label: string; items: EstimateItem[] }> = [
+    { sheet: 1, label: "Building Works", items: withRows.filter((i) => i.sheet === 1) },
+    { sheet: 2, label: "Road & Protection Works", items: withRows.filter((i) => i.sheet !== 1) },
+  ].filter((g) => g.items.length > 0);
+  let runningNo = 0;
   return (
     <div className="report-section print-section print-measurement">
       <div className="report-title">
@@ -1087,10 +1103,16 @@ export function PrintMeasurementSheet({
           </div>
         </div>
       </div>
-      {withRows.map((item, idx) => (
+      {grouped.map((group) => (
+        <div key={group.sheet}>
+          <div className="print-measure-group-head">{group.label}</div>
+          {group.items.map((item) => {
+            runningNo += 1;
+            const itemNo = runningNo;
+            return (
         <div className="print-measure-block" key={item.rowId}>
           <div className="print-measure-head">
-            <b>{idx + 1}. {item.normDesc}</b>
+            <b>{itemNo}. {item.normDesc}</b>
             <span>{item.sheet === 1 ? "Building" : "Road"} · {item.unit}</span>
           </div>
           {hasCrossSection(item.crossSection) ? (
@@ -1120,8 +1142,7 @@ export function PrintMeasurementSheet({
                     <td className="num">{fmt(c.fillVol)}</td>
                   </tr>
                 ))}
-              </tbody>
-              <tfoot>
+                {/* Totals in <tbody> (not <tfoot>) so they print once. */}
                 <tr>
                   <td colSpan={5}>Total Cutting Volume (Cum)</td>
                   <td className="num strong">{fmt(crossSectionTotals(item.crossSection?.rows).cut)}</td>
@@ -1133,7 +1154,7 @@ export function PrintMeasurementSheet({
                     Synced to BOQ ({item.crossSection?.linkTo === "fill" ? "Filling" : "Cutting"}): {fmt(crossSectionLinkedQty(item.crossSection))} {item.unit}
                   </td>
                 </tr>
-              </tfoot>
+              </tbody>
             </table>
           ) : (
             <table className="report-table">
@@ -1150,7 +1171,7 @@ export function PrintMeasurementSheet({
               </thead>
               <tbody>
                 {(Array.isArray(item.measurements) ? item.measurements : []).map((r) => (
-                  <tr key={r.id}>
+                  <tr key={r.id} className={r.deduction ? "measure-row-deduction" : undefined}>
                     <td>
                       {r.description || "—"}
                       {r.rebar && <small className="rebar-note"> · Ø{r.dia || 12}mm × {r.bars || 0} bars × {r.cutLength || 0} m</small>}
@@ -1164,15 +1185,17 @@ export function PrintMeasurementSheet({
                     <td>{r.remarks || "—"}</td>
                   </tr>
                 ))}
-              </tbody>
-              <tfoot>
+                {/* Total in <tbody> (not <tfoot>) so it prints once. */}
                 <tr>
                   <td colSpan={6}>Total Measured Qty</td>
                   <td className="num strong">{fmt(measuredTotal(Array.isArray(item.measurements) ? item.measurements : []))} {item.unit}</td>
                 </tr>
-              </tfoot>
+              </tbody>
             </table>
           )}
+        </div>
+            );
+          })}
         </div>
       ))}
     </div>

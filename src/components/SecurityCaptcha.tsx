@@ -324,7 +324,7 @@ export default function SecurityCaptcha({
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="block text-[13px] font-bold text-[var(--ec-text)]" id={`${inputId}-label`}>
+      <span className="block text-sm font-bold text-[var(--ec-text)]" id={`${inputId}-label`}>
         सुरक्षा कोड (Security Captcha) <span className="text-red-600">*</span>
       </span>
       <div className="flex items-center gap-2">
@@ -375,7 +375,7 @@ export default function SecurityCaptcha({
         maxLength={10}
         aria-labelledby={`${inputId}-label`}
         aria-invalid={invalid || undefined}
-        className={`h-[42px] w-full rounded-md border bg-[var(--ec-input)] px-3.5 text-[15px] font-semibold tracking-widest text-[var(--ec-text)] outline-none transition placeholder:font-normal placeholder:tracking-normal placeholder:text-[var(--ec-faint)] disabled:opacity-60 ${
+        className={`h-[42px] w-full rounded-md border bg-[var(--ec-input)] px-3.5 text-sm font-semibold tracking-widest text-[var(--ec-text)] outline-none transition placeholder:font-normal placeholder:tracking-normal placeholder:text-[var(--ec-faint)] disabled:opacity-60 ${
           invalid
             ? "border-red-500 focus:border-red-600 focus:ring-2 focus:ring-red-500/25"
             : "border-[var(--ec-border)] focus:border-[var(--ec-cyan)] focus:ring-2 focus:ring-[var(--ec-cyan)]/20"
@@ -383,7 +383,7 @@ export default function SecurityCaptcha({
       />
       {isLocked && (
         <p
-          className="flex items-start gap-2 rounded-md border border-red-300/60 bg-red-500/10 px-3 py-2 text-[13px] font-medium text-[var(--ec-rose)]"
+          className="flex items-start gap-2 rounded-md border border-red-300/60 bg-red-500/10 px-3 py-2 text-sm font-medium text-[var(--ec-rose)]"
           role="alert"
         >
           <Lock size={15} className="mt-0.5 shrink-0" aria-hidden />

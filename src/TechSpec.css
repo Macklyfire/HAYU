@@ -43,7 +43,7 @@
 }
 
 .techspec-muni {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 800;
   color: #7f1d1d;
   letter-spacing: 0.02em;
@@ -82,7 +82,7 @@
 }
 
 .techspec-particulars b {
-  font-size: 13px;
+  font-size: 14px;
   color: #0f172a;
 }
 
@@ -146,7 +146,7 @@
   padding: 8px 10px;
   border: 1px solid #cbd5e1;
   border-radius: 10px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.55;
   color: #1e293b;
   background: #fff;
@@ -206,14 +206,14 @@
 
 .techspec-add-clause h4 {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 800;
   color: #334155;
 }
 
 .techspec-empty {
   color: #64748b;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 /* BoQ sub-view switcher (Tab 5) */
@@ -276,7 +276,7 @@
   border-radius: 8px;
   background: transparent;
   color: #1e293b;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   text-align: left;
   cursor: pointer;

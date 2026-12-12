@@ -81,8 +81,8 @@ html[data-ec-theme="light"] .topbar,html[data-ec-theme="light"] .gov-topbar{back
    stack is the only sticky element (no nested sticky offsets). */
 .sticky-top-shell .topbar,.sticky-top-shell .gov-topbar{position:static!important;top:auto!important}
 .topbar-title{color:var(--ec-text)!important;font-weight:700!important;letter-spacing:-.02em}
-.ec-topbar-title{font-size:16px;font-weight:700;letter-spacing:-.02em;color:var(--ec-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media(min-width:640px){.ec-topbar-title{font-size:18px}}
+.ec-topbar-title{font-size:16px;font-weight:700;letter-spacing:-.02em;color:var(--ec-text)}
+@media(min-width:640px){.ec-topbar-title{font-size:16px}}
 .ec-topbar-sub{font-size:12px;font-weight:600;color:var(--ec-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ec-crumb{font-size:12px;color:var(--ec-muted)}
 .ec-crumb b{color:var(--ec-cyan);font-weight:600}
@@ -1225,6 +1225,75 @@ html[data-ec-theme="light"] .step-tab.active em{color:#FFFFFF!important}
 @media screen and (max-width:760px){.header-auth .header-logout-btn{font-size:0!important}}
 @media screen and (max-width:560px){.top-actions .btn{font-size:0!important}}
 
+/* ---------- Screen scale normalization (audit round 2) ----------
+   Legacy sheets sized body text at 13px, inputs at 15px, and headings/
+   values at 17–22px. This block normalizes SCREEN rendering to the
+   enterprise scale: body/inputs 14px, card titles 16px, KPI values
+   24px, page/panel headings 24px. It also swaps the legacy Manrope /
+   DM Sans families (no longer loaded) for Inter, and removes text
+   truncation from names/titles so they wrap instead of clipping.
+   @media print rules below are untouched (sizes preserved). */
+@media screen{
+  body{font-size:14px!important}
+  /* Legacy font families -> Inter (sizes/weights from shorthands kept) */
+  .brand-name,.hero h1,.hero-row h1,.panel-heading h2,.empty-state b,
+  .metric-card b,.report-letter,.report-title h3,.grand-top h3,.grand-value,
+  .grand-bottom b,.rate-summary b,.rate-group-head h3,.custom-heading h3,
+  .modal-head h3,.login-hero h3,.workflow-bar-title h3,.workflow-history-toggle,
+  .workflow-stamp b,.language-toggle,.gov-rate-official .gov-rate-group-head td,
+  .exec-lang-lock
+  {font-family:'Inter','Noto Sans Devanagari',sans-serif!important}
+  /* Sub-12px legacy pills -> 12px floor */
+  .exec-lang-lock,.gov-rate-official .gov-rate-group-head td{font-size:12px!important}
+  /* 13px body text -> 14px */
+  .tab,.gov-workspace .tab,.gov-tab,.gov-step-tab,.step-tab,.gov-subtab,
+  .vat-checkbox-field,.report-field-input,.auth-role-select,
+  .login-input-wrap input,.login-actions .btn,.letterhead-toggle b,
+  .master-rate-group h5,.add-master-rate h5,.norm-combo-input,
+  .gov-ribbon-stat,.gov-ribbon-budget-edit input,.gov-funding-title,
+  .pf-search input,.pf-filter select,.gov-register-count,
+  .gov-modal-head p,.gov-workspace .field input,.gov-workspace .field select,
+  .gov-workspace .boq-table tbody td,.gov-workspace .report-table tbody td,
+  .gov-workspace .report-table tfoot td,.gov-workspace .qty-input,
+  .gov-workspace .rate-inline,.gov-workspace .norm-picker select,
+  .gov-workspace .report-project b,.gov-workspace .rate-row,
+  .gov-workspace .rate-row input,.gov-workspace .material-rate input,
+  .gov-modal .locked-banner,.gov-modal .users-table td,
+  .smart-spec-textarea,.smart-spec-readonly,.ipc-crosslink,
+  .final-bill-remarks,.dash-composition-note,.contractboq-rate-input,
+  .contractboq-words,.exec-mode-header-title,.new-project-mode-btn b,
+  .ipc-receipt,.vo-summary-line,.completion-report-justification textarea,
+  .dlp-check-item input,.dlp-check-option,.dlp-inspection-remarks input,
+  .dlp-readiness b,.workflow-stamp b,.completion-sig-name,
+  .spec-section h4,.spec-section p,.spec-refcode,.spec-section ul,
+  .summary-of-cost th,.summary-of-cost td,.gov-ribbon-name
+  {font-size:14px!important}
+  /* 15px inputs -> 14px */
+  .modal-backdrop:has(>.settings-modal)>.settings-modal .master-rate-table .rate-inline-wrap input
+  {font-size:14px!important}
+  /* KPI labels -> 12px; table headers -> 12px */
+  .gov-kpi-label,.gov-modal .field span,.gov-register thead th,
+  .gov-modal .report-table thead th{font-size:12px!important}
+  /* Headings 17–19px -> 16px card-title scale */
+  .gov-modal-head h3,.gov-rate-summary-title h3,.dash-progress-head b,
+  .dlp-retention-box b,.completion-report-stat b,.dlp-check-item b,
+  .thekka-net,.project-ribbon-stat b,.spec-drawer-head h3,
+  .gov-topbar .topbar-title,.gov-workspace .workflow-bar-title h3,
+  .completion-office-name{font-size:16px!important}
+  /* Panel heading inside gov workspace -> 24px page scale (beats the
+     18px Portfolio.css rule on specificity) */
+  .gov-workspace .panel-heading h2{font-size:24px!important}
+  /* KPI / grand values -> 24px */
+  .pf-card b,.gov-kpi-value,.dash-kpi-value,.exec-card b,.aoc-grand b
+  {font-size:24px!important}
+  /* No truncation on names/titles — wrap instead of clipping */
+  .project-ribbon-title b,.norm-combo-name,.norm-combo-cat,.table-description,
+  .cloud-profile-who b,.cloud-profile-who small,.cloud-staff-id b,
+  .cloud-staff-id small,.topbar-title,.ec-topbar-title,.ec-topbar-sub,
+  .gov-tab-label,.top-actions .role-pill-text b,.top-actions .role-pill-text small
+  {white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere}
+}
+
 /* ---------- Print: paper-white, signatures exactly as before ---------- */
 @media print{
   :root{--ink:#203431;--muted:#73817c;--line:#e2e9e5;--paper:#fffefa;--canvas:#f5f7f3;--teal:#176b63;--teal-dark:#104f49;--teal-pale:#eaf4f1;--amber:#b37a31;--red:#a9443d}
@@ -1263,6 +1332,15 @@ html[data-ec-theme="light"] .step-tab.active em{color:#FFFFFF!important}
   .pl-table-wrap .pl-action-cell{position:static!important;box-shadow:none!important}
   .pl-table-wrap thead th:last-child{position:static!important}
   .pl-proj-name{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+  /* Print family normalized to Inter (Manrope/DM Sans no longer loaded);
+     all print sizes below and in legacy sheets are preserved exactly. */
+  .brand-name,.hero h1,.hero-row h1,.panel-heading h2,.empty-state b,
+  .metric-card b,.report-letter,.report-title h3,.grand-top h3,.grand-value,
+  .grand-bottom b,.rate-summary b,.rate-group-head h3,.custom-heading h3,
+  .modal-head h3,.login-hero h3,.workflow-bar-title h3,.workflow-history-toggle,
+  .workflow-stamp b,.language-toggle,.gov-rate-official .gov-rate-group-head td,
+  .exec-lang-lock
+  {font-family:'Inter','Noto Sans Devanagari',sans-serif!important}
   /* Print sizes preserved exactly (screen floor above is screen-only):
      signature blocks keep their original print typography. */
   .signature-row{font-size:9px!important}

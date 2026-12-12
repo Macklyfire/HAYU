@@ -3,7 +3,7 @@
    follows the light/dark theme. Print: panels are print:hidden. */
 .pn-panel{margin:0 0 18px;padding:16px;border:1px solid var(--ec-border);border-radius:12px;background:var(--ec-panel);color:var(--ec-body)}
 .pn-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:12px}
-.pn-head h3{margin:4px 0 6px;color:var(--ec-text);font:700 17px Manrope,sans-serif}
+.pn-head h3{margin:4px 0 6px;color:var(--ec-text);font:700 16px 'Inter','Noto Sans Devanagari',sans-serif}
 .pn-head p{margin:0;max-width:640px;color:var(--ec-muted);font-size:12px;line-height:1.55}
 .pn-propose-btn{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
 .pn-count-badge{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 8px;border-radius:999px;background:rgba(245,158,11,.18);border:1px solid rgba(245,158,11,.5);color:var(--ec-amber);font-size:12px;font-weight:800;vertical-align:middle}
@@ -12,29 +12,29 @@
 .pn-form-wide{grid-column:span 2}
 .pn-form-grid .field{gap:6px}
 .pn-form-grid .field>span{font-size:12px;font-weight:700;color:var(--ec-muted)}
-.pn-form-grid .field input,.pn-form-grid .field select{height:42px;padding:0 12px;font-size:15px;border-radius:8px;background:var(--ec-input);border:1px solid var(--ec-border);color:var(--ec-text)}
+.pn-form-grid .field input,.pn-form-grid .field select{height:42px;padding:0 12px;font-size:14px;border-radius:8px;background:var(--ec-input);border:1px solid var(--ec-border);color:var(--ec-text)}
 .pn-form-group{margin-bottom:14px}
 .pn-form-group-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
-.pn-form-group-head h4{margin:0;color:var(--ec-text);font-size:13px}
+.pn-form-group-head h4{margin:0;color:var(--ec-text);font-size:14px}
 .pn-add-select{display:flex;align-items:center;gap:8px}
-.pn-add-select select{height:40px;max-width:320px;border:1px solid var(--ec-border);border-radius:8px;background:var(--ec-input);color:var(--ec-text);font-size:13px;padding:0 10px}
+.pn-add-select select{height:40px;max-width:320px;border:1px solid var(--ec-border);border-radius:8px;background:var(--ec-input);color:var(--ec-text);font-size:14px;padding:0 10px}
 .pn-add-btn{display:inline-flex;align-items:center;gap:5px;min-height:40px}
 .pn-lines{border:1px solid var(--ec-border);border-radius:10px;overflow:hidden;background:var(--ec-panel)}
 .pn-line{display:grid;grid-template-columns:1fr 170px 150px 40px;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--ec-border)}
 .pn-line:last-child{border-bottom:0}
 .pn-line-name{display:flex;flex-direction:column;gap:2px;min-width:0}
-.pn-line-name b{color:var(--ec-text);font-size:13px;line-height:1.4}
+.pn-line-name b{color:var(--ec-text);font-size:14px;line-height:1.4}
 .pn-line-name small{color:var(--ec-muted);font-size:11px}
 .pn-line-coeff{display:flex;align-items:center;gap:7px;color:var(--ec-muted);font-size:11px;font-weight:600}
-.pn-line-coeff input{width:110px;height:40px;border:1px solid var(--ec-border);border-radius:8px;padding:0 10px;text-align:right;color:var(--ec-text);background:var(--ec-input);font-size:15px;font-variant-numeric:tabular-nums}
+.pn-line-coeff input{width:110px;height:40px;border:1px solid var(--ec-border);border-radius:8px;padding:0 10px;text-align:right;color:var(--ec-text);background:var(--ec-input);font-size:14px;font-variant-numeric:tabular-nums}
 .pn-line-coeff input:focus{border-color:var(--ec-cyan);box-shadow:0 0 0 3px rgba(34,211,238,.18);outline:none}
 .pn-line-qty{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;color:var(--ec-text)}
 .pn-line-amt{text-align:right;font-variant-numeric:tabular-nums;color:var(--ec-emerald);font-weight:700;font-size:12px;white-space:nowrap}
 .pn-group{margin-bottom:12px}
 .pn-group h5{margin:0 0 8px;color:var(--ec-text);font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
 .pn-group-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--ec-panel-2);border:1px solid var(--ec-border);color:var(--ec-muted);font-size:10px;font-weight:800;margin-left:6px}
-.pn-preview{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0;padding:12px 16px;border:1px solid rgba(16,185,129,.4);border-radius:10px;background:rgba(16,185,129,.10);color:var(--ec-body);font-size:13px}
-.pn-preview b{color:var(--ec-emerald);font:700 18px Manrope,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pn-preview{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0;padding:12px 16px;border:1px solid rgba(16,185,129,.4);border-radius:10px;background:rgba(16,185,129,.10);color:var(--ec-body);font-size:14px}
+.pn-preview b{color:var(--ec-emerald);font:700 24px 'Inter','Noto Sans Devanagari',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pn-error{margin:0 0 12px;padding:10px 14px;border-radius:8px;background:rgba(251,113,133,.14);border:1px solid rgba(251,113,133,.45);color:var(--ec-rose);font-size:12px;font-weight:600}
 .pn-form-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 .pn-form-actions .btn{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 18px}
@@ -48,7 +48,7 @@
 .pn-badge-rejected{background:rgba(251,113,133,.14);border:1px solid rgba(251,113,133,.45);color:var(--ec-rose)}
 .pn-meta{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 12px;padding:10px 12px;border:1px solid var(--ec-border);border-radius:8px;background:var(--ec-panel);color:var(--ec-body);font-size:12px;line-height:1.6}
 .pn-card-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px}
-.pn-rate{color:var(--ec-emerald);font-weight:800;font-size:13px;font-variant-numeric:tabular-nums}
+.pn-rate{color:var(--ec-emerald);font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}
 .pn-reject-note{margin:12px 0 0;padding:10px 12px;border-radius:8px;background:rgba(251,113,133,.12);border:1px solid rgba(251,113,133,.4);color:var(--ec-body);font-size:12px;line-height:1.55}
 .pn-reject-note b{color:var(--ec-rose)}
 .pn-review-backdrop{z-index:90}

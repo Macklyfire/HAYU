@@ -28,7 +28,7 @@ const NotFound = () => {
         </p>
         <a
           href="/"
-          className="mt-6 inline-flex items-center justify-center rounded-md bg-[var(--ec-emerald)] px-6 py-3 text-[15px] font-bold text-white transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ec-cyan)] focus-visible:ring-offset-2"
+          className="mt-6 inline-flex items-center justify-center rounded-md bg-[var(--ec-emerald)] px-6 py-3 text-sm font-bold text-white transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ec-cyan)] focus-visible:ring-offset-2"
         >
           मुख्य पृष्ठमा फर्कनुहोस् · Return to Home
         </a>

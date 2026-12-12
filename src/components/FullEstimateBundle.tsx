@@ -276,7 +276,7 @@ function BundleCoverPage(props: BundleProps) {
   const modeLabel = isUC ? "उपभोक्ता समिति" : "Contract / Tender";
   const vatOverheadLabel = isUC
     ? `भ्याट (१३% — भ्याट लाग्ने सामग्रीमा मात्र)`
-    : `Overhead 15% + VAT 13% (full)`;
+    : `Value Added Tax (VAT — 13%, Full Contract)`;
   const vatOverheadAmount = props.overhead + props.vat;
   const soc = props.summaryOfCost;
   const grantAmt = soc ? soc.netGrant : 0;
@@ -291,6 +291,7 @@ function BundleCoverPage(props: BundleProps) {
     ? [m.address, m.district, m.province, "नेपाल"].filter(Boolean).join(", ")
     : [m.address, m.district ? `${m.district} District` : "", m.province, "Nepal"].filter(Boolean).join(", ");
 
+  const cleanProjectName = cleanPrintProjectName(props.projectName);
   return (
     <section className="bundle-section bundle-cover" aria-label={isUC ? "आवरण पृष्ठ" : "Official Cover Page"}>
       <div className="bundle-cover-emblem">
@@ -313,7 +314,7 @@ function BundleCoverPage(props: BundleProps) {
         <div className="bundle-cover-box-title">{isUC ? "योजनाको विवरण" : "Project Particulars"}</div>
         <div className="bundle-cover-row">
           <span className="bundle-cover-label">{isUC ? "योजनाको नाम" : "Project Name"}</span>
-          <span className="bundle-cover-value">{props.projectName || "—"}</span>
+          <span className="bundle-cover-value">{cleanProjectName || "—"}</span>
         </div>
         <div className="bundle-cover-row">
           <span className="bundle-cover-label">{isUC ? "योजना कोड" : "Project Code"}</span>
@@ -375,9 +376,7 @@ function BundleCoverPage(props: BundleProps) {
 
       <div className="bundle-cover-footer">
         <div>{m.appTitleNp?.trim() || "योजना व्यवस्थापन प्रणाली"}</div>
-        <div>
-          <b>Proudly Developed by Sudip Hayu</b>
-        </div>
+        <div>{m.appTitleEn?.trim() || "Project Management System"}</div>
       </div>
     </section>
   );
@@ -392,9 +391,10 @@ function BundleDetailSection(props: BundleProps) {
   const d = normalizeProjectDetail(props.detail);
   const money = (n: number) => formatMoney(n, props.precision);
   const soc = props.summaryOfCost;
+  const cleanProjectName = cleanPrintProjectName(props.projectName);
   const rows: Array<[string, string]> = isUC
     ? [
-        ["योजनाको नाम", props.projectName || "—"],
+        ["योजनाको नाम", cleanProjectName || "—"],
         ["योजना कोड", formatDisplayProjectCode(props.projectCode) || "—"],
         ["वडा नं.", props.wardLocation || "—"],
         ["आर्थिक वर्ष", props.fiscalYear || "—"],
@@ -416,7 +416,7 @@ function BundleDetailSection(props: BundleProps) {
           : []),
       ]
     : [
-        ["Project Name", props.projectName || "—"],
+        ["Project Name", cleanProjectName || "—"],
         ["Project Code", formatDisplayProjectCode(props.projectCode) || "—"],
         ["Ward No.", props.wardLocation || "—"],
         ["Fiscal Year", props.fiscalYear || "—"],
@@ -444,7 +444,7 @@ function BundleDetailSection(props: BundleProps) {
       <div className="bundle-section-head">
         <span className="bundle-section-no">02</span>
         <h2>{isUC ? "योजनाको विवरण तथा मुख्य विशेषताहरू" : "Project Details & Salient Features"}</h2>
-        <small>{props.projectName}</small>
+        <small>{cleanProjectName}</small>
       </div>
       <table className="bundle-detail-table">
         <tbody>
@@ -501,16 +501,19 @@ function BundleSpecsSection(props: BundleProps) {
         </thead>
         <tbody>
           {items.map((it, i) => {
-            const spec = specForItemDesc(it.desc);
+            const spec = specForItemDesc(it.desc, it.unit);
             const qc = isUC ? spec.qcNe : spec.qcEn;
             /* Exact bracket citation — `[Norms: <code>, Spec: <clause>]`
                (contract) / `[नर्म्स: <code>, स्पेसिफिकेसन: <clause>]`
-               (user committee) — matching the on-screen cell and Excel. */
+               (user committee) — shown ONLY in the Ref Code column.
+               The Work Description is stripped of its trailing bracket
+               so the citation never duplicates. */
             const bracket = normSpecCitation(it, isUC ? "ne" : "en");
+            const cleanDesc = stripNormSpecBracket(it.desc);
             return (
               <tr key={it.rowId}>
                 <td>{i + 1}</td>
-                <td className="bundle-spec-desc">{it.desc}</td>
+                <td className="bundle-spec-desc">{cleanDesc}</td>
                 <td>{it.unit}</td>
                 <td>
                   {spec.refCode}
@@ -587,6 +590,7 @@ function BundleMeasurementSection({
 
 export default function FullEstimateBundle(props: BundleProps) {
   const isUC = props.executionMode === "user_committee";
+  const cleanProjectName = cleanPrintProjectName(props.projectName);
   const has = (id: BundleSectionId) => props.sections.includes(id);
   const sectionNo: Record<BundleSectionId, string> = {
     cover: "01",
@@ -603,7 +607,7 @@ export default function FullEstimateBundle(props: BundleProps) {
         <div className="bundle-section-head">
           <span className="bundle-section-no">{sectionNo[id]}</span>
           <h2>{isUC ? titleNe : titleEn}</h2>
-          <small>{props.projectName}</small>
+          <small>{cleanProjectName}</small>
         </div>
         {/* bundle-embedded: print CSS suppresses the embedded components'
             own letterheads + signature blocks (the bundle supplies one
@@ -631,7 +635,7 @@ export default function FullEstimateBundle(props: BundleProps) {
           props.boqNode,
         )}
       {has("measurement") && (
-        <BundleMeasurementSection node={props.measurementNode} isUC={isUC} projectName={props.projectName} />
+        <BundleMeasurementSection node={props.measurementNode} isUC={isUC} projectName={cleanProjectName} />
       )}
       {has("rateAnalysis") &&
         wrap(
@@ -642,13 +646,16 @@ export default function FullEstimateBundle(props: BundleProps) {
         )}
       {has("specs") && <BundleSpecsSection {...props} />}
 
-      {/* Standard Estimate/AoC signature block — kept together, never split */}
+      {/* Standard Estimate/AoC signature block — attached to the last
+          section (break-inside: avoid) so it never floats alone on an
+          empty final page. */}
       {props.staffDirectory && (
         <div className="bundle-signatures">
           <EstimateSignatureBlock
             directory={props.staffDirectory}
             workflow={props.workflow}
             signatures={props.signatures}
+            variant="bundle"
           />
         </div>
       )}

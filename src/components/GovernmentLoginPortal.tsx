@@ -118,11 +118,11 @@ export function PortalLoadingScreen() {
 const inputWrap =
   "ec-login-input flex items-center gap-2.5 px-3.5 py-2.5 transition";
 const inputCls =
-  "ec-login-input-text w-full bg-transparent text-[15px] outline-none";
+  "ec-login-input-text w-full bg-transparent text-sm outline-none";
 const labelCls = "ec-login-label block text-sm font-semibold";
 const fieldCls = "flex flex-col gap-1.5";
 const primaryBtn =
-  "ec-login-primary inline-flex w-full items-center justify-center gap-2 px-5 py-3 text-[15px] font-bold transition disabled:cursor-not-allowed disabled:opacity-60";
+  "ec-login-primary inline-flex w-full items-center justify-center gap-2 px-5 py-3 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-60";
 const errorCls =
   "ec-login-error flex items-start gap-2 px-3.5 py-2.5 text-sm font-medium";
 
@@ -306,7 +306,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                 className="flex flex-col gap-4"
               >
                 <div className="text-center">
-                  <h2 className="ec-login-title text-lg font-bold">{L("नयाँ पासवर्ड सेट गर्नुहोस्", "Set New Password")}</h2>
+                  <h2 className="ec-login-title text-base font-bold">{L("नयाँ पासवर्ड सेट गर्नुहोस्", "Set New Password")}</h2>
                   <p className="ec-login-muted mt-1 text-sm">{L("नयाँ पासवर्ड राख्नुहोस्।", "Enter your new password.")}</p>
                 </div>
                 <label className={fieldCls}>
@@ -646,7 +646,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                         </button>
                         <button
                           type="button"
-                          className="ec-login-back inline-flex w-full items-center justify-center gap-2 px-5 py-3 text-[15px] font-bold transition"
+                          className="ec-login-back inline-flex w-full items-center justify-center gap-2 px-5 py-3 text-sm font-bold transition"
                           onClick={() => setResetMode("login")}
                         >
                           ← {L("लगइनमा फर्कनुहोस्", "Back to Login")}

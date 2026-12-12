@@ -88,12 +88,12 @@
   margin-bottom: 12px;
 }
 .bundle-section-head .bundle-section-no {
-  font: 800 13px Manrope, sans-serif;
+  font: 800 13px 'Inter', 'Noto Sans Devanagari', sans-serif;
   color: #176b63;
 }
 .bundle-section-head h2 {
   margin: 0;
-  font: 800 16px Manrope, sans-serif;
+  font: 800 16px 'Inter', 'Noto Sans Devanagari', sans-serif;
   letter-spacing: 0.01em;
   color: #111;
 }
@@ -105,71 +105,81 @@
 }
 
 /* ---------- Official Cover Page (Page 1 of the bundle) ---------- */
+/* Strictly one A4 page: the cover is capped at 265mm (A4 297mm − 12mm
+   print margins ×2 − safety) with overflow hidden and a space-between
+   flex column, so Emblem + Letterhead + Title + Particulars + Financial
+   Summary + footer ALWAYS fit on Page 1 — never a blank Page 2. */
 .bundle-cover {
   text-align: center;
-  padding-top: 18mm;
+  max-height: 265mm;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-top: 6mm;
+  box-sizing: border-box;
 }
 .bundle-cover-emblem {
   display: flex;
   justify-content: center;
-  margin-bottom: 6mm;
+  margin-bottom: 3mm;
 }
 .bundle-cover-emblem img {
-  max-height: 34mm;
-  max-width: 40mm;
+  max-height: 26mm;
+  max-width: 34mm;
   object-fit: contain;
 }
 .bundle-cover-gov {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: #333;
 }
 .bundle-cover-muni {
-  margin-top: 4mm;
-  font: 800 24px/1.25 Manrope, 'Noto Sans Devanagari', sans-serif;
+  margin-top: 2mm;
+  font: 800 22px/1.2 'Inter', 'Noto Sans Devanagari', sans-serif;
   color: #7f1d1d;
 }
 .bundle-cover-office {
-  margin-top: 2mm;
-  font-size: 15px;
+  margin-top: 1.5mm;
+  font-size: 14px;
   font-weight: 700;
   color: #1e293b;
 }
 .bundle-cover-address {
-  margin-top: 1.5mm;
-  font-size: 12.5px;
+  margin-top: 1mm;
+  font-size: 12px;
   color: #334155;
 }
 .bundle-cover-rule {
   width: 55mm;
   height: 2px;
   background: #1e293b;
-  margin: 8mm auto 0;
+  margin: 5mm auto 0;
 }
 .bundle-cover-title {
-  margin-top: 10mm;
-  font: 800 21px/1.4 Manrope, 'Noto Sans Devanagari', sans-serif;
+  margin-top: 6mm;
+  font: 800 20px/1.35 'Inter', 'Noto Sans Devanagari', sans-serif;
   letter-spacing: 0.02em;
   color: #111;
   text-transform: uppercase;
 }
 .bundle-cover-subtitle {
-  margin-top: 3mm;
-  font-size: 13px;
+  margin-top: 2mm;
+  font-size: 12.5px;
   font-weight: 600;
   color: #334155;
 }
 .bundle-cover-box {
-  margin: 10mm auto 0;
+  margin: 6mm auto 0;
   max-width: 150mm;
   border: 1.5px solid #1e293b;
   border-radius: 4px;
   text-align: left;
 }
 .bundle-cover-box-title {
-  padding: 6px 12px;
+  padding: 5px 12px;
   background: #1e293b;
   color: #fff;
   font-size: 11px;
@@ -181,9 +191,9 @@
 .bundle-cover-row {
   display: flex;
   gap: 12px;
-  padding: 7px 12px;
+  padding: 5px 12px;
   border-top: 1px solid #cbd5e1;
-  font-size: 12.5px;
+  font-size: 12px;
 }
 .bundle-cover-row:first-of-type {
   border-top: 0;
@@ -205,10 +215,10 @@
   font-weight: 800;
 }
 .bundle-cover-footer {
-  margin-top: 14mm;
+  margin-top: 6mm;
   font-size: 11px;
   color: #475569;
-  line-height: 1.6;
+  line-height: 1.5;
 }
 .bundle-cover-footer > div {
   white-space: nowrap;
@@ -302,7 +312,8 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 24px;
-  margin-top: 26px;
+  margin-top: 18px;
+  padding-top: 10px;
   break-inside: avoid;
   page-break-inside: avoid;
 }
@@ -413,6 +424,63 @@
   #full-estimate-bundle-print .bundle-cover {
     break-after: page;
     page-break-after: always;
+    max-height: 265mm !important;
+    overflow: hidden !important;
+  }
+  /* BoQ section: the "04 Bill of Quantities" head must never orphan on its
+     own page — keep it glued to the table that follows. */
+  #full-estimate-bundle-print .bundle-section-head {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+  /* Embedded report sections (BoQ / Rate Analysis / Measurement) must flow
+     across pages — global print CSS (Executive.css) forces
+     .report-section { break-inside: avoid }, which pushes a whole section
+     to the next page and leaves the bundle head orphaned. */
+  #full-estimate-bundle-print .bundle-embedded .report-section,
+  #full-estimate-bundle-print .bundle-embedded .print-section {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+  /* Measurement blocks: allow long tables to flow (rows never split). */
+  #full-estimate-bundle-print .print-measure-block {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+  #full-estimate-bundle-print .print-measure-head {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+  /* Rate Analysis: the 14-page Approved Rate Summary Schedule (all master
+     norms) is NEVER part of the Full Estimate Package — only the items
+     actually used in this project print, followed by the consolidated
+     materials / manpower / equipment summaries. */
+  #full-estimate-bundle-print .gov-rate-summary {
+    display: none !important;
+  }
+  /* Consolidated rate cells: never show the screen-only "No rate mapped"
+     pill in print — the resolved rate (e.g. HYSD Rebar 100,000.00) prints. */
+  #full-estimate-bundle-print .no-rate-mapped {
+    display: none !important;
+  }
+  /* BoQ grand-total row (final <tbody> row) — bold, never split. */
+  #full-estimate-bundle-print .boq-grand-total-row td {
+    font-weight: 800 !important;
+    border-top: 2px solid #1e293b !important;
+    background: #f1f5f9 !important;
+  }
+  /* Measurement sheet group heads (Building / Road) + deduction rows. */
+  #full-estimate-bundle-print .print-measure-group-head {
+    font: 800 12px 'Inter', 'Noto Sans Devanagari', sans-serif;
+    color: #1e293b;
+    border-bottom: 1.5px solid #1e293b;
+    padding: 4px 2px 3px;
+    margin: 10px 0 6px;
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+  #full-estimate-bundle-print .measure-row-deduction td {
+    color: #7f1d1d !important;
   }
 
   /* Tables: repeat headers on every page, never split a row */

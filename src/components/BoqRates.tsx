@@ -247,7 +247,7 @@ export default function BoqRates({
           <div>
             <span className="report-letter print:hidden">BOQ</span>
             <div>
-              <h3>{isUC ? "विस्तृत BOQ र एकाइ दर विश्लेषण" : "Itemized BOQ & Unit Rate Analysis"}</h3>
+              <h3>{isUC ? "विस्तृत BOQ र एकाइ दर विश्लेषण" : "BILL OF QUANTITIES (BoQ)"}</h3>
               <p className="print:hidden">{isUC ? "परिमाणहरू मोड्युल ३ (नापी खाता) बाट स्वतः लिङ्क हुन्छन्। परिमाणहरू नापी खाता वा भवन/सडक सिटहरूमा सम्पादन गर्नुहोस्।" : "Quantities auto-link from Module 3 (Measurement Sheet). Edit quantities in the measurement sheet or the building/road sheets."}</p>
             </div>
           </div>
@@ -294,15 +294,16 @@ export default function BoqRates({
                   </td>
                 </tr>
               )}
-            </tbody>
-            {safeItems.length > 0 && (
-              <tfoot>
-                <tr>
+              {/* Grand total lives in <tbody> (NOT <tfoot>) so it prints
+                  exactly ONCE at the very bottom — a <tfoot> repeats on
+                  every printed page. */}
+              {safeItems.length > 0 && (
+                <tr className="boq-grand-total-row">
                   <td colSpan={5}>{isUC ? "कुल अनुमानित रकम (प्रत्यक्ष लागत)" : "Total Estimated Amount (Direct Cost)"}</td>
                   <td className="num strong">{money(total)}</td>
                 </tr>
-              </tfoot>
-            )}
+              )}
+            </tbody>
           </table>
         </div>
       </div>

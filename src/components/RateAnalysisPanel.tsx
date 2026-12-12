@@ -3,7 +3,7 @@ import { Printer, Package, Users, Cog, FileSpreadsheet, Search, ListOrdered, Bad
 import type { ExecutionMode, IpcBoqItem } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import type { Language } from "@/lib/translations";
-import { OFFICIAL_OVERHEAD_PCT } from "@/data/rates";
+import { OFFICIAL_OVERHEAD_PCT, OFFICIAL_CORE_RATES } from "@/data/rates";
 import { OFFICIAL_CODE_BY_REF } from "@/data/norms";
 import { EstimateSignatureBlock } from "@/components/SignatureBlocks";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
@@ -99,6 +99,14 @@ type Props = {
   canPropose?: boolean;
   /** Opens the propose-norm form (Settings → Rates & Norms panel). */
   onProposeNorm?: () => void;
+  /**
+   * Full Estimate Package bundle print: consolidate identical norms
+   * (norm_code + description + unit) into ONE analysis at the net
+   * accumulated quantity (matching AoC), drop non-positive standalone
+   * analyses, and never print the Approved Rate Summary Schedule.
+   * Screen behaviour is unchanged when false/undefined.
+   */
+  bundlePrint?: boolean;
 };
 
 type SubTab = "analysis" | "materials" | "summary";
@@ -135,7 +143,7 @@ const splitDesc = (desc: string): { ref: string; name: string } => {
  *      उपभोक्ता समिति एकाइ दर. Single-item and full-rate print buttons.
  *  (B) Consolidated Materials (Tonnes & Bags), Manpower (md), Equipment (Hours).
  */
-export default function RateAnalysisPanel({ items, itemResources, materials, labour, equipment, precision, language, summaryRows, staffDirectory, workflow, signatures, letterhead, municipality, fiscalYear, onOpenDorCalculator, executionMode, norms, rates, resourceLabel, resourceCategory, isAdmin = false, dorEquipmentInputs, onSaveDorEquipmentInputs, onApplyToMasterRates, onChangeNorm, onApplyEquipment, isDraft = true, rateOverrides, onRateOverride, onClearRateOverrides, pendingNormIds, canPropose, onProposeNorm }: Props) {
+export default function RateAnalysisPanel({ items, itemResources, materials, labour, equipment, precision, language, summaryRows, staffDirectory, workflow, signatures, letterhead, municipality, fiscalYear, onOpenDorCalculator, executionMode, norms, rates, resourceLabel, resourceCategory, isAdmin = false, dorEquipmentInputs, onSaveDorEquipmentInputs, onApplyToMasterRates, onChangeNorm, onApplyEquipment, isDraft = true, rateOverrides, onRateOverride, onClearRateOverrides, pendingNormIds, canPropose, onProposeNorm, bundlePrint = false }: Props) {
   const [subTab, setSubTab] = useState<SubTab>("analysis");
   const [printItemId, setPrintItemId] = useState<string | null>(null);
   /** Technical specification drawer (DUDBC/DOR measurement rules) — item currently shown. */
@@ -145,6 +153,12 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
   /** DWRI/DOR/DUDBC norm selector target row (null = closed). */
   const [selectorRowId, setSelectorRowId] = useState<string | null>(null);
   const ne = language === "ne";
+  /* Bundle mode: explicit prop wins; otherwise fall back to the
+     body[data-bundle-print="1"] stamp set by Index.tsx before printing
+     (the bundle usage sits on a giant single-line JSX block). */
+  const isBundlePrint =
+    bundlePrint ||
+    (typeof document !== "undefined" && document.body?.dataset?.bundlePrint === "1");
   const L = (neText: string, enText: string) => (ne ? neText : enText);
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
@@ -157,6 +171,54 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
   const safeMaterials = (Array.isArray(materials) ? materials : []).filter((r) => !!r && typeof r === "object");
   const safeLabour = (Array.isArray(labour) ? labour : []).filter((r) => !!r && typeof r === "object");
   const safeEquipment = (Array.isArray(equipment) ? equipment : []).filter((r) => !!r && typeof r === "object");
+
+  /* Bundle print consolidation: identical norms (norm_code + description +
+     unit) merge into ONE analysis at the net accumulated quantity
+     (matching AoC) — never 3 separate sheets for Norms 9.41-A(i) / 20.9,
+     and never a standalone negative-qty analysis with a 0.00 unit rate.
+     Resources are summed per key; the unit rate is recomputed from the
+     net quantity. Screen rendering keeps the per-row analyses. */
+  const displayItemResources = useMemo(() => {
+    if (!isBundlePrint) return safeItemResources;
+    const normKeyOf = (it: (typeof safeItemResources)[number]): string => {
+      const { ref } = splitDesc(it.desc);
+      const official = ref ? OFFICIAL_CODE_BY_REF[ref] : undefined;
+      const code = String(it.nrmId || official?.nrmId || it.dorCode || official?.dorCode || ref || "").trim().toLowerCase();
+      const desc = String(it.desc ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+      const unit = String(it.unit ?? "").trim().toLowerCase();
+      return `${code}|${desc}|${unit}`;
+    };
+    const groups = new Map<string, (typeof safeItemResources)[number]>();
+    safeItemResources.forEach((it) => {
+      const key = normKeyOf(it);
+      const existing = groups.get(key);
+      if (!existing) {
+        groups.set(key, {
+          ...it,
+          qty: Number(it.qty) || 0,
+          resources: it.resources.map((r) => ({ ...r })),
+        });
+        return;
+      }
+      existing.qty = (Number(existing.qty) || 0) + (Number(it.qty) || 0);
+      const byKey = new Map(existing.resources.map((r) => [r.key, r]));
+      it.resources.forEach((r) => {
+        const cur = byKey.get(r.key);
+        if (cur) {
+          cur.qty = (Number(cur.qty) || 0) + (Number(r.qty) || 0);
+          cur.amount = (Number(cur.amount) || 0) + (Number(r.amount) || 0);
+          if (r.rate) cur.rate = r.rate;
+          if (r.unmapped === false) cur.unmapped = false;
+        } else {
+          const copy = { ...r };
+          existing.resources.push(copy);
+          byKey.set(r.key, copy);
+        }
+      });
+    });
+    return Array.from(groups.values()).filter((it) => (Number(it.qty) || 0) > 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isBundlePrint, JSON.stringify(safeItemResources)]);
 
   const printFull = () => {
     setPrintItemId(null);
@@ -244,7 +306,13 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
+            {rows.map((r) => {
+              /* Official core-rate fallback so HYSD Rebar 10–20mm shows
+                 100,000.00 in the Rate column instead of a blank. */
+              const officialRate = OFFICIAL_CORE_RATES[r.key];
+              const resolvedRate = Number(r.rate) > 0 ? Number(r.rate) : officialRate;
+              const isUnmapped = r.unmapped === true && resolvedRate === undefined;
+              return (
               <tr key={r.key}>
                 <td>
                   {r.label}
@@ -252,24 +320,24 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                 </td>
                 <td>{r.unit}</td>
                 <td className="num">{fmt(r.qty)}</td>
-                <td className="num">{r.unmapped ? <span className="no-rate-mapped" title={L("यो स्रोतका लागि कुनै दर म्याप गरिएको छैन — मास्टर दररेटमा थप्नुहोस्।", "No rate is mapped for this resource — add it in Master Rates.")}>{L("दर म्याप छैन", "No rate mapped")}</span> : money(r.rate)}</td>
+                <td className="num">{isUnmapped ? <span className="no-rate-mapped" title={L("यो स्रोतका लागि कुनै दर म्याप गरिएको छैन — मास्टर दररेटमा थप्नुहोस्।", "No rate is mapped for this resource — add it in Master Rates.")}>{L("दर म्याप छैन", "No rate mapped")}</span> : money(resolvedRate ?? r.rate)}</td>
                 <td className="num strong">{money(r.amount)}</td>
               </tr>
-            ))}
+              );
+            })}
             {!rows.length && (
               <tr>
                 <td colSpan={5} className="muted-cell">{emptyText}</td>
               </tr>
             )}
-          </tbody>
-          {rows.length > 0 && (
-            <tfoot>
+            {/* Total in <tbody> (not <tfoot>) so it prints once. */}
+            {rows.length > 0 && (
               <tr>
                 <td colSpan={4}>{L("जम्मा", "Total")}</td>
                 <td className="num strong">{money(rows.reduce((s, r) => s + (Number(r.amount) || 0), 0))}</td>
               </tr>
-            </tfoot>
-          )}
+            )}
+          </tbody>
         </table>
       </div>
     </div>
@@ -340,7 +408,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
 
       {/* (A) Item Rate Analysis — official Golanjor format */}
       <div className={subTab === "analysis" ? "" : "gov-subtab-hidden"}>
-        {safeItemResources.map((it, idx) => {
+        {displayItemResources.map((it, idx) => {
           const isPrintTarget = printItemId === it.rowId;
           const hiddenByPrint = printItemId !== null && !isPrintTarget;
           const { ref, name } = splitDesc(it.desc);
@@ -370,7 +438,15 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
             rows.map((r) => {
               const overridden = rowOverrides[r.key] !== undefined;
               const masterRate = rates?.[r.key];
-              const unmapped = !overridden && (r.unmapped === true || (r.rate === 0 && masterRate === undefined));
+              /* Official core-rate fallback (e.g. HYSD Rebar 10–20mm =
+                 100,000.00/tonne) so a mapped resource never prints a
+                 blank Rate cell in the bundle. */
+              const officialRate = OFFICIAL_CORE_RATES[r.key];
+              const resolvedRate = Number(r.rate) > 0 ? Number(r.rate) : officialRate;
+              const unmapped =
+                !overridden &&
+                resolvedRate === undefined &&
+                (r.unmapped === true || (r.rate === 0 && masterRate === undefined));
               return (
               <tr key={r.key} className={overridden ? "gov-rate-row-overridden" : ""}>
                 <td>{r.label}{overridden && <span className="gov-rate-override-badge" title={L("यो परियोजनाका लागि मात्र परिवर्तन गरिएको दर", "Rate overridden for this project only")}>{L("परियोजना दर", "Project rate")}</span>}{unmapped && <span className="no-rate-mapped" title={L("यो स्रोतका लागि कुनै दर म्याप गरिएको छैन — मास्टर दररेटमा थप्नुहोस्।", "No rate is mapped for this resource — add it in Master Rates.")}>{L("दर म्याप छैन", "No rate mapped")}</span>}</td>
@@ -378,7 +454,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                 <td className="num">{fmt(perUnit(r))}</td>
                 <td className="num">{fmt(r.qty)}</td>
                 <td className="num">
-                  {onRateOverride ? (
+                  {onRateOverride && !bundlePrint ? (
                     <span className="rate-inline-wrap gov-rate-edit-wrap">
                       <input
                         type="number"
@@ -398,7 +474,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                   ) : unmapped ? (
                     <span className="no-rate-mapped">{L("दर म्याप छैन", "No rate mapped")}</span>
                   ) : (
-                    money(r.rate)
+                    money(resolvedRate ?? r.rate)
                   )}
                 </td>
                 <td className="num strong">{money(r.amount)}</td>
@@ -593,7 +669,11 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
         )}
       </div>
 
-      {/* (C) दररेट सारांश सूची — Approved Rate Summary Schedule (F/Y 2083/84) */}
+      {/* (C) दररेट सारांश सूची — Approved Rate Summary Schedule (F/Y 2083/84).
+          NEVER rendered in the Full Estimate Package bundle (bundlePrint):
+          the bundle prints only this project's used-item analyses plus the
+          consolidated materials/manpower/equipment summaries above. */}
+      {!bundlePrint && (
       <div className={subTab === "summary" ? "" : "gov-subtab-hidden"}>
         <div className="report-section print-section gov-rate-summary">
           <div className="gov-rate-summary-print-head">
@@ -725,6 +805,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
           <EstimateSignatureBlock directory={staffDirectory} workflow={workflow} signatures={signatures} />
         </div>
       </div>
+      )}
 
       {/* Technical specification drawer (DUDBC/DOR measurement rules) */}
       <SpecDrawer item={specItem} isUC={ne} onClose={() => setSpecItem(null)} />

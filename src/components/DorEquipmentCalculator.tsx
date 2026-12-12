@@ -280,7 +280,7 @@ export default function DorEquipmentCalculator({
           <span className={`text-sm ${strong ? "font-bold text-[var(--ec-text,#F8FAFC)]" : "font-medium text-[var(--ec-body,#CBD5E1)]"}`}>
             {label}
           </span>
-          <span className="block text-xs text-[var(--ec-muted,#94A3B8)] truncate">{detail}</span>
+          <span className="block text-xs text-[var(--ec-muted,#94A3B8)]">{detail}</span>
         </div>
         <span
           className={`shrink-0 tabular-nums ${
@@ -365,7 +365,7 @@ export default function DorEquipmentCalculator({
               <Calculator size={20} />
             </span>
             <div>
-              <h1 className="text-base font-extrabold leading-tight sm:text-lg">
+              <h1 className="text-xl font-extrabold leading-tight tracking-tight sm:text-2xl">
                 {L("सडक विभाग मेसिनरी दररेट क्याल्कुलेटर", "DoR Plant & Machinery Hourly Rate Calculator")}
               </h1>
               <p className="text-xs text-teal-100/90">
@@ -457,7 +457,7 @@ export default function DorEquipmentCalculator({
         <section className="rounded-2xl border border-[var(--ec-border,rgba(255,255,255,.08))] bg-[var(--ec-panel,rgba(255,255,255,.04))] p-5 shadow-sm">
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <div>
-              <h2 className="text-lg font-extrabold text-[var(--ec-text,#F8FAFC)]">{L("जिल्ला आधार दरहरू", "District Base Rates")}</h2>
+              <h2 className="text-base font-extrabold text-[var(--ec-text,#F8FAFC)]">{L("जिल्ला आधार दरहरू", "District Base Rates")}</h2>
               <p className="text-sm text-[var(--ec-muted,#94A3B8)]">
                 {L(
                   "हालको जिल्ला दरहरू प्रविष्ट गर्नुहोस् — तलका सबै घण्टा दरहरू तुरुन्तै पुनः गणना हुन्छन्।",

@@ -20,7 +20,7 @@
 .rns-select-btn:disabled{opacity:.5;cursor:not-allowed}
 .rns-count{padding-top:10px;text-align:right;color:var(--ec-muted);font-size:9px}
 .rns-equipment-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:12px;flex-wrap:wrap}
-.rns-equipment-head h4{margin:0;color:var(--ec-text);font-size:13px}
+.rns-equipment-head h4{margin:0;color:var(--ec-text);font-size:14px}
 .rns-equipment-head p{margin:5px 0 0;color:var(--ec-muted);font-size:10px;line-height:1.5;max-width:560px}
 .rns-cloud-msg{color:var(--ec-emerald)!important;font-weight:700}
 .rns-lock-note{display:inline-flex;align-items:center;gap:5px;color:var(--ec-amber)!important;font-weight:700}
