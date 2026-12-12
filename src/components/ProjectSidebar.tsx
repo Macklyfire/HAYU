@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Building2,
   Database,
-  FolderOpen,
   Gauge,
   LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   Ruler,
   Search,
@@ -94,6 +95,17 @@ export default function ProjectSidebar({
   const money = (n: number) => formatMoney(safeNumber(n), precision);
 
   const [search, setSearch] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const wasCollapsedRef = useRef(collapsed);
+
+  /* When the sidebar expands after being collapsed, focus the search field
+     (the collapsed search icon click expands via onToggleCollapse). */
+  useEffect(() => {
+    if (wasCollapsedRef.current && !collapsed) {
+      searchInputRef.current?.focus();
+    }
+    wasCollapsedRef.current = collapsed;
+  }, [collapsed]);
 
   const safeProjects = useMemo(
     () => (Array.isArray(projects) ? projects : []).map((p) => normalizeProjectRecord(p)),
@@ -170,10 +182,18 @@ export default function ProjectSidebar({
         </div>
 
         <div className="ec-side-scroll">
-          {/* Search */}
-          <label className="ec-side-search">
+          {/* Search — when collapsed, clicking the icon expands the sidebar and focuses the field */}
+          <label
+            className="ec-side-search"
+            onClick={() => {
+              if (collapsed) onToggleCollapse?.();
+            }}
+            style={collapsed ? { cursor: "pointer" } : undefined}
+            title={collapsed ? L("खोज्न विस्तार गर्नुहोस्", "Expand to search") : undefined}
+          >
             <Search size={15} style={{ flexShrink: 0 }} />
             <input
+              ref={searchInputRef}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={L("आयोजना खोज्नुहोस्…", "Search projects…")}
@@ -301,7 +321,7 @@ export default function ProjectSidebar({
           </button>
           {onToggleCollapse && (
             <button type="button" onClick={onToggleCollapse} className="ec-side-item" title={collapsed ? L("साइडबार विस्तार गर्नुहोस्", "Expand sidebar") : L("साइडबार खुम्च्याउनुहोस्", "Collapse sidebar")}>
-              <FolderOpen size={18} />
+              {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
               <span className="ec-side-label">{collapsed ? L("विस्तार गर्नुहोस्", "Expand") : L("खुम्च्याउनुहोस्", "Collapse")}</span>
             </button>
           )}

@@ -199,6 +199,7 @@ html[data-ec-theme="light"] input,html[data-ec-theme="light"] select,html[data-e
 }
 .btn{border-radius:12px!important;min-height:38px}
 .btn-primary{background:var(--ec-emerald)!important;border-color:var(--ec-emerald)!important;color:#04120C!important;font-weight:700}
+html[data-ec-theme="light"] .btn-primary{color:#FFFFFF!important}
 .btn-primary:hover{filter:brightness(1.08)}
 .btn-outline{background:var(--ec-panel)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
 .btn-outline:hover{border-color:var(--ec-cyan)!important}
@@ -493,6 +494,9 @@ html,body{overflow-x:hidden}
   .tab,.gov-tab{flex:0 0 auto}
   .ec-filter select{max-width:130px}
   .page-wrap{padding-left:14px;padding-right:14px}
+  .ec-search{min-width:0;flex:1 1 100%;max-width:none}
+  .ec-select{max-width:none;flex:1 1 0;min-width:0}
+  .ec-kpi-value{font-size:18px}
 }
 /* ---------- Print: paper-white, signatures exactly as before ---------- */
 @media print{
@@ -515,4 +519,7 @@ html,body{overflow-x:hidden}
   .metric-card b,.cost-lines b,.vat-breakdown b{color:#000!important}
   .amount-words,.amount-words b,.amount-words span{color:#000!important}
   .recharts-wrapper{display:none!important}
+  .ec-cloud-pill-mobile,.ec-settings-label{display:none!important}
+  .ec-table-wrap,.table-wrap{overflow:visible!important}
+  .ec-table,.boq-table,.report-table{min-width:0!important}
 }
