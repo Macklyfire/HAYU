@@ -96,8 +96,25 @@ export const smartSpecCategoryOf = (input: SmartSpecInput): SmartSpecCategory =>
   return input.sheet === 2 ? "DOR" : "DUDBC";
 };
 
-/** Matching Specification Section/Clause label for a work category + authority. */
-export const smartSpecClauseOf = (work: SpecCategoryId, authority: SmartSpecCategory): string => {
+/** Dry-work kind for clause mapping: soling vs dry rubble masonry. */
+export type DryStoneKind = "soling" | "dry-rrm";
+
+/**
+ * Matching Specification Section/Clause label for a work category + authority.
+ * `dryKind` (dry stone soling / dry rubble masonry) overrides the generic
+ * masonry clause so a DoR/DWRI dry item is never cited as "DUDBC Sec. 5".
+ */
+export const smartSpecClauseOf = (
+  work: SpecCategoryId,
+  authority: SmartSpecCategory,
+  dryKind?: DryStoneKind,
+): string => {
+  if (dryKind) {
+    if (authority === "DWRI") return "DWRI Sec. 700";
+    if (authority === "DOR") return dryKind === "soling" ? "DoR Cl. 3111" : "DoR Cl. 2608";
+    if (authority === "DUDBC") return "DUDBC Building Specifications";
+    return "Project Specification";
+  }
   if (authority === "DWRI") {
     switch (work) {
       case "concrete": return "DWRI Sec. 800 Cl. 801-815";
@@ -142,7 +159,17 @@ export const smartSpecClauseOf = (work: SpecCategoryId, authority: SmartSpecCate
 };
 
 /** Nepali clause label (स्पेसिफिकेसन) matching the English clause above. */
-const smartSpecClauseNeOf = (work: SpecCategoryId, authority: SmartSpecCategory): string => {
+const smartSpecClauseNeOf = (
+  work: SpecCategoryId,
+  authority: SmartSpecCategory,
+  dryKind?: DryStoneKind,
+): string => {
+  if (dryKind) {
+    if (authority === "DWRI") return "DWRI खण्ड ७००";
+    if (authority === "DOR") return dryKind === "soling" ? "DoR क्लज ३१११" : "DoR क्लज २६०८";
+    if (authority === "DUDBC") return "DUDBC भवन स्पेसिफिकेसन";
+    return "परियोजना स्पेसिफिकेसन";
+  }
   if (authority === "DWRI") {
     switch (work) {
       case "concrete": return "DWRI खण्ड ८००, क्लज ८०१-८१५";
@@ -214,6 +241,8 @@ type Detected = {
   hasPipe: boolean;
   pipeKind: string;       // HDPE / RCC NP3 / CPVC / uPVC / GI / ""
   pipeDia: string;        // 110mm / 300mm / …
+  hasCement: boolean;     // cement present in the Rate Analysis breakdown
+  dryKind: DryStoneKind | ""; // "soling" / "dry-rrm" / "" (not a dry stone item)
 };
 
 const detect = (input: SmartSpecInput, base: string): Detected => {
@@ -225,6 +254,20 @@ const detect = (input: SmartSpecInput, base: string): Detected => {
   const pipeM = hay.match(/(hdpe|rcc np3|cpvc|upvc|gi pipe)[^0-9]*(\d{2,4})\s*mm/i);
   const hasMixer = hasKey(input.equipment, /mixer/i);
   const hasVibrator = hasKey(input.equipment, /vibrator/i);
+  /* Cement presence in the Rate Analysis — the strict gate for mortar,
+     curing and pointing. Dry stone work (soling / dry rubble) never carries
+     cement; cement mortar masonry (RRM 1:4/1:6, brick) always does. */
+  const hasCement = anyResource(input, /cement/i);
+  /* Strict dry-stone detection: dry/soling/boulder-packing/dry-rubble
+     keywords AND no cement in the Rate Analysis. */
+  const dryHay = norm(`${input.normCode} ${base} ${input.desc ?? ""}`);
+  const isSoling = /soling|boulder packing|hand pack/.test(dryHay);
+  const isDryRubble = /dry rubble|dry stone|dry masonry/.test(dryHay);
+  const dryKind: DryStoneKind | "" = !hasCement && (isSoling || isDryRubble)
+    ? isSoling
+      ? "soling"
+      : "dry-rrm"
+    : "";
   const hasRebar = anyResource(input, /rebar|reinforcement|binding wire/i) || /\brcc\b|reinforced/i.test(hay);
   const hasFormwork = anyResource(input, /ply|timber|shuttering|formwork/i);
   const agg40 = hasKey(input.materials, /agg.*40|40mm/i);
@@ -259,6 +302,8 @@ const detect = (input: SmartSpecInput, base: string): Detected => {
     hasPipe: /pipe|culvert/.test(hay) || anyResource(input, /pipe/i),
     pipeKind: pipeM ? pipeM[1].toUpperCase().replace(/\s+/g, " ") : "",
     pipeDia: pipeM ? `${pipeM[2]}mm` : "",
+    hasCement,
+    dryKind,
   };
 };
 
@@ -319,16 +364,43 @@ const enEarthwork = (base: string, d: Detected): string => {
 };
 
 const enMasonry = (base: string, d: Detected): string => {
+  /* Dry stone work (soling / dry rubble) NEVER uses cement mortar, curing
+     or pointing — route it to the dedicated dry templates. */
+  if (d.dryKind === "soling") return enDrySoling(base);
+  if (d.dryKind === "dry-rrm") return enDryRrm(base);
   const mortar = d.mortarRatio ? ` in ${d.mortarRatio} cement-sand mortar` : "";
-  const kind = /dry stone/.test(norm(base)) ? "Dry Stone" : /brick/.test(norm(base)) ? "Brick" : "Random Rubble Stone";
+  const kind = /brick/.test(norm(base)) ? "Brick" : "Random Rubble Stone";
+  /* Mortar preparation, 7-day curing and pointing are included ONLY for
+     cement mortar masonry (cement present in the Rate Analysis). */
+  const mortarTxt = d.hasCement
+    ? `, mortar preparation, laying in courses to line, level and plumb, packing of joints, ` +
+      `curing for at least 7 days and protection from damage. Stones shall be sound, durable and ` +
+      `free from cracks, with specific gravity not less than 2.50. Pointing, where specified, shall ` +
+      `be done in ${d.mortarRatio || "1:3"} mortar after raking joints 12mm deep.`
+    : `, laying in courses to line, level and plumb, packing of joints with stone chips and ` +
+      `protection from damage. Stones shall be sound, durable and free from cracks, with specific ` +
+      `gravity not less than 2.50.`;
   return (
-    `${kind} masonry${mortar} for ${base}, including cost of stones/bricks, mortar preparation, laying in ` +
-    `courses to line, level and plumb, packing of joints, curing for at least 7 days and protection from ` +
-    `damage. Stones shall be sound, durable and free from cracks, with specific gravity not less than 2.50. ` +
-    `Pointing, where specified, shall be done in ${d.mortarRatio || "1:3"} mortar after raking joints 12mm deep. ` +
+    `${kind} masonry${mortar} for ${base}, including cost of stones/bricks${mortarTxt} ` +
     `Work shall be executed as per approved drawing and to the satisfaction of the Engineer.`
   );
 };
+
+/** Dry Stone Soling — hand-packed, NO mortar / NO curing / NO pointing. */
+const enDrySoling = (base: string): string =>
+  `Providing and laying hand-packed dry stone soling in foundation/sub-base for ${base}, using hard, sound, ` +
+  `durable, approved quarry/river stones free from cracks and weathering, laid closely together on a prepared, ` +
+  `leveled and compacted bed, wedging all interstices tightly with smaller stone chips/spalls, ramming and ` +
+  `finishing to true line, level and camber as per drawings, specifications and instructions of the Engineer. ` +
+  `No cement mortar shall be used; no curing or pointing is required for dry soling.`;
+
+/** Dry Random Rubble Masonry — hand-packed dry stone, NO mortar. */
+const enDryRrm = (base: string): string =>
+  `Providing and laying hand-packed dry random rubble stone masonry for ${base}, without mortar, using hard, ` +
+  `sound, durable, approved stones free from cracks and weathering, laid in courses (coursed or uncoursed as ` +
+  `specified) to line, level and plumb, with bond stones/through stones at regular intervals and all voids ` +
+  `tightly filled with stone chips/spalls, as per drawings, specifications and instructions of the Engineer. ` +
+  `No cement mortar shall be used; no curing or pointing is required for dry rubble masonry.`;
 
 const enGabion = (base: string, d: Detected): string => {
   const size = d.gabionSize ? ` (${d.gabionSize} box)` : "";

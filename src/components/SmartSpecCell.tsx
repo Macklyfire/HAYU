@@ -6,6 +6,7 @@ import {
   smartSpecItemKey,
   type SmartSpecInput,
 } from "@/lib/smartSpec";
+import { withNormSpecBracket } from "@/data/norms";
 
 /**
  * Inline-editable technical-specification cell for Tab 4 (AoC) and Tab 5 (BoQ).
@@ -62,7 +63,17 @@ export const readSmartSpecInputs = (): Record<string, SmartSpecInput> =>
 export const readCustomDescriptions = (): Record<string, string> =>
   readDatasetMap<string>("customDescriptions");
 
-type ItemLike = { desc?: string; unit?: string; rate?: number; rowId?: string; sourceRowIds?: string[] };
+type ItemLike = {
+  desc?: string;
+  unit?: string;
+  rate?: number;
+  rowId?: string;
+  sourceRowIds?: string[];
+  /** Bare norm ref / spec code when carried on the item (bracket resolution). */
+  normRefCode?: string;
+  dorCode?: string;
+  nrmId?: string;
+};
 
 /** Resolve the synthesizer input for a consolidated item from a rowId map. */
 export const smartSpecInputForItem = (
@@ -105,6 +116,12 @@ type Props = {
   mode: ExecutionMode;
   /** Bump to force re-resolution (used after bulk regeneration). */
   epoch?: number;
+  /**
+   * Admin (engineer) gate: true → description is an editable <input>;
+   * false/undefined → plain text (read-only). Falls back to
+   * body[data-is-admin] stamped by Index.tsx when omitted.
+   */
+  isAdmin?: boolean;
   /** Optional direct props — win over the body-dataset bridge when passed. */
   customDescriptions?: Record<string, string>;
   specInputs?: Record<string, SmartSpecInput>;
@@ -115,17 +132,28 @@ export default function SmartSpecCell({
   item,
   mode,
   epoch = 0,
+  isAdmin,
   customDescriptions,
   specInputs,
   onDescriptionChange,
 }: Props) {
   const isUC = mode === "user_committee";
+  /* Admin gate: explicit prop wins; Index.tsx stamps body[data-is-admin]
+     (same bridge pattern as executionMode) for the giant-line usages. */
+  const adminEditable =
+    isAdmin ??
+    (typeof document !== "undefined" && document.body.dataset.isAdmin === "1");
   const itemKey = smartSpecItemKey(item);
   const propCustom = customDescriptions?.[itemKey];
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const resolveInput = (): SmartSpecInput | undefined =>
     specInputs ? smartSpecInputForItem(item, specInputs) : smartSpecInputForItem(item, readSmartSpecInputs());
+
+  /* Canonical bracket suffix for this item — `[Norms 20.9 · Spec: DOR 20.9]`.
+     Resolved from the item's own codes, else OFFICIAL_CODE_BY_REF. */
+  const bracketOf = (desc: string): string =>
+    withNormSpecBracket(desc, { ...item, desc });
 
   const resolveText = (): string => {
     if (propCustom !== undefined && propCustom !== "") return propCustom;
@@ -137,7 +165,18 @@ export default function SmartSpecCell({
     return String(item.desc ?? "");
   };
 
-  const [text, setText] = useState<string>(() => resolveText());
+  /* Display text: auto-filled descriptions (generated spec / raw norm desc)
+     gain the canonical bracket; admin-customized text is preserved verbatim
+     (the admin may have edited the bracket itself). */
+  const displayText = (raw: string): string => {
+    const isCustom =
+      (propCustom !== undefined && propCustom !== "" && raw === propCustom) ||
+      (!!memory[itemKey] && raw === memory[itemKey]) ||
+      raw === readCustomDescriptions()[itemKey];
+    return isCustom ? raw : bracketOf(raw);
+  };
+
+  const [text, setText] = useState<string>(() => displayText(resolveText()));
   const [hasInput, setHasInput] = useState<boolean>(() => !!resolveInput());
   /* The text the engineer last typed/regenerated in THIS cell. While it
      matches the persisted value, re-resolution must not clobber typing
@@ -151,7 +190,7 @@ export default function SmartSpecCell({
     setHasInput(!!resolveInput());
     if (localEditRef.current !== null && propCustom === localEditRef.current) return;
     localEditRef.current = null;
-    setText(resolveText());
+    setText(displayText(resolveText()));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [itemKey, mode, epoch, propCustom]);
 
@@ -182,7 +221,7 @@ export default function SmartSpecCell({
   const handleRegenerate = () => {
     const input = resolveInput();
     if (!input) return;
-    const fresh = generateSmartItemDescription(input, mode);
+    const fresh = bracketOf(generateSmartItemDescription(input, mode));
     localEditRef.current = fresh;
     setText(fresh);
     persist(fresh);
@@ -191,18 +230,39 @@ export default function SmartSpecCell({
   return (
     <div className="smart-spec-wrap">
       <div className="print:hidden">
-        <textarea
-          ref={textareaRef}
-          className="smart-spec-textarea"
-          value={text}
-          rows={2}
-          spellCheck={false}
-          aria-label={isUC ? "कार्य विवरण (स्पेसिफिकेसन)" : "Work description (specification)"}
-          title={isUC ? "सम्पादन गर्नुहोस् — परिवर्तन स्वतः सुरक्षित हुन्छ" : "Edit — changes save automatically"}
-          onChange={(e) => handleChange(e.target.value)}
-          onClick={(e) => e.stopPropagation()}
-        />
-        {hasInput && (
+        {adminEditable ? (
+          <>
+            {/* Admin (engineer): editable description incl. spec references.
+                Single-line <input> per the strict fix; the auto-resizing
+                textarea below remains for long generated specs. */}
+            <input
+              type="text"
+              className="smart-spec-input"
+              value={text}
+              placeholder="Edit description including spec references"
+              spellCheck={false}
+              aria-label={isUC ? "कार्य विवरण (स्पेसिफिकेसन)" : "Work description (specification)"}
+              title={isUC ? "सम्पादन गर्नुहोस् — परिवर्तन स्वतः सुरक्षित हुन्छ" : "Edit — changes save automatically"}
+              onChange={(e) => handleChange(e.target.value)}
+              onClick={(e) => e.stopPropagation()}
+            />
+            <textarea
+              ref={textareaRef}
+              className="smart-spec-textarea"
+              value={text}
+              rows={2}
+              spellCheck={false}
+              aria-label={isUC ? "कार्य विवरण (स्पेसिफिकेसन)" : "Work description (specification)"}
+              title={isUC ? "सम्पादन गर्नुहोस् — परिवर्तन स्वतः सुरक्षित हुन्छ" : "Edit — changes save automatically"}
+              onChange={(e) => handleChange(e.target.value)}
+              onClick={(e) => e.stopPropagation()}
+            />
+          </>
+        ) : (
+          /* Non-admin: plain read-only text (no editor chrome). */
+          <span className="smart-spec-readonly">{text}</span>
+        )}
+        {adminEditable && hasInput && (
           <button
             type="button"
             className="smart-spec-regen print:hidden"

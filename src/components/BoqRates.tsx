@@ -9,6 +9,7 @@ import type { TechnicalSpecifications } from "@/lib/techSpec";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import type { MunicipalityProfile } from "@/lib/municipality";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
+import { withNormSpecBracket } from "@/data/norms";
 
 type Props = {
   items: IpcBoqItem[];
@@ -16,6 +17,8 @@ type Props = {
   onOpenUpload: () => void;
   /** Execution mode — drives pure-language headings. */
   executionMode?: "user_committee" | "contract";
+  /** Admin (engineer) — description field is editable; otherwise plain text. */
+  isAdmin?: boolean;
   /** Engineer-edited AoC/BoQ descriptions (workspace_state.customDescriptions). */
   customDescriptions?: Record<string, string>;
   /** Rate Analysis inputs per source rowId (synthesizer source). */
@@ -49,6 +52,7 @@ export default function BoqRates({
   precision,
   onOpenUpload,
   executionMode,
+  isAdmin,
   customDescriptions,
   specInputs,
   onDescriptionChange,
@@ -79,9 +83,22 @@ export default function BoqRates({
   /* Tab 5 consolidation: identical norm + unit + rate lines merge into one
      accumulated row (deductions net in). Tab 2 measurement rows stay separate;
      Σ qty × rate is identical before and after. */
+  /* Auto-fill the Norm + Specification bracket reference at the end of every
+     description: `${desc} [Norms ${normRefCode || splitNormRef(desc).ref} · Spec: ${dorCode}]`
+     (dorCode/nrmId from OFFICIAL_CODE_BY_REF when missing). Idempotent —
+     items already stamped in Index.tsx (deptItems) are not double-suffixed.
+     Only the description text changes; qty × rate is untouched. */
   const safeItems = consolidateBoqItems(
-    Array.isArray(items) ? items.filter((it) => !!it && typeof it === "object") : [],
+    (Array.isArray(items) ? items.filter((it) => !!it && typeof it === "object") : []).map((it) => ({
+      ...it,
+      desc: withNormSpecBracket(it.desc, it),
+    })),
   );
+  /* Admin gate: explicit prop wins; Index.tsx also stamps body[data-is-admin]
+     (same bridge pattern as executionMode above). */
+  const adminEditable =
+    isAdmin ??
+    (typeof document !== "undefined" && document.body.dataset.isAdmin === "1");
   const total = safeItems.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.rate) || 0), 0);
 
   /* Bulk spec regeneration epoch — bumped after "Generate Detailed Specs
@@ -253,6 +270,7 @@ export default function BoqRates({
                       item={it}
                       mode={mode}
                       epoch={specEpoch}
+                      isAdmin={adminEditable}
                       customDescriptions={customDescriptions}
                       specInputs={specInputs}
                       onDescriptionChange={onDescriptionChange}

@@ -23,6 +23,13 @@
 .smart-spec-textarea{width:100%;min-height:44px;resize:none;overflow:hidden;border:1px solid transparent;border-radius:8px;background:transparent;padding:6px 8px;font:inherit;font-size:13px;line-height:1.5;color:inherit;transition:border-color .15s ease,background .15s ease}
 .smart-spec-textarea:hover{border-color:var(--line);background:#fbfdfc}
 .smart-spec-textarea:focus{outline:none;border-color:#176b63;background:#fff;box-shadow:0 0 0 3px rgba(23,107,99,.12)}
+/* Admin-editable description <input> (Tab 4/5) + non-admin read-only text.
+   Screen-only chrome — hidden in @media print below; the clean
+   .smart-spec-print block carries the text into print. */
+.smart-spec-input{width:100%;border:1px solid transparent;border-radius:8px;background:transparent;padding:6px 8px;font:inherit;font-size:13px;line-height:1.5;color:inherit;transition:border-color .15s ease,background .15s ease}
+.smart-spec-input:hover{border-color:var(--line);background:#fbfdfc}
+.smart-spec-input:focus{outline:none;border-color:#176b63;background:#fff;box-shadow:0 0 0 3px rgba(23,107,99,.12)}
+.smart-spec-readonly{white-space:pre-wrap;font-size:13px;line-height:1.5}
 .smart-spec-regen{display:inline-flex;align-items:center;gap:4px;margin-top:2px;padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:#fff;color:#176b63;font-size:11px;font-weight:600;cursor:pointer}
 .smart-spec-regen:hover{background:#eaf4f1;border-color:#bcd9d2}
 .smart-spec-print{white-space:pre-wrap;font-size:12.5px;line-height:1.55}
@@ -312,7 +319,7 @@
   .aoc-breakdown-parent:hover td{background:#fff!important}
   /* Smart spec print isolation: the editable textarea + regenerate button
      never print; only the clean formatted description text block does. */
-  .smart-spec-textarea,.smart-spec-regen{display:none!important}
+  .smart-spec-textarea,.smart-spec-input,.smart-spec-regen{display:none!important}
   .smart-spec-print{display:block!important;color:#000!important}
 }
 /* Contract BOQ (ठेक्का BOQ) */

@@ -15,6 +15,7 @@ import OfficialLetterhead from "@/components/OfficialLetterhead";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import type { Language } from "@/lib/translations";
+import { withNormSpecBracket } from "@/data/norms";
 
 export type CostEstimateItem = {
   rowId: string;
@@ -59,6 +60,8 @@ type Props = {
   onGenerateMaterialEstimate?: () => void;
   /** Print this report (सिंगल / फुल प्रिन्ट). */
   onPrintReport?: () => void;
+  /** Admin (engineer) — description field is editable; otherwise plain text. */
+  isAdmin?: boolean;
   /** Engineer-edited AoC/BoQ descriptions (workspace_state.customDescriptions). */
   customDescriptions?: Record<string, string>;
   /** Persist one edited description (itemKey → text). */
@@ -94,6 +97,7 @@ export default function CostEstimatePanel({
   letterhead,
   onGenerateMaterialEstimate,
   onPrintReport,
+  isAdmin,
   customDescriptions,
   onDescriptionChange,
 }: Props) {
@@ -102,7 +106,20 @@ export default function CostEstimatePanel({
   /* Pure-language labels: contract = clean English, UC = clean Nepali (no mixed bilingual). */
   const PL = (neText: string, enText: string) => (ne ? neText : enText);
   const money = (n: number) => formatMoney(n, precision);
-  const safeItems = Array.isArray(items) ? items.filter((it) => !!it && typeof it === "object") : [];
+  /* Auto-fill the Norm + Specification bracket reference at the end of every
+     description: `${desc} [Norms ${normRefCode || splitNormRef(desc).ref} · Spec: ${dorCode}]`
+     (dorCode/nrmId from OFFICIAL_CODE_BY_REF when missing). Idempotent —
+     items already stamped in Index.tsx (deptItems) are not double-suffixed.
+     Only the description text changes; qty × rate is untouched. */
+  const safeItems = (Array.isArray(items) ? items.filter((it) => !!it && typeof it === "object") : []).map((it) => ({
+    ...it,
+    desc: withNormSpecBracket(it.desc, it),
+  }));
+  /* Admin gate: explicit prop wins; Index.tsx also stamps body[data-is-admin]
+     (same bridge pattern as executionMode in BoqRates). */
+  const adminEditable =
+    isAdmin ??
+    (typeof document !== "undefined" && document.body.dataset.isAdmin === "1");
   const safeTotals = totals && typeof totals === "object" ? totals : ({} as AocTotals);
   const safeAoc = aoc && typeof aoc === "object" ? aoc : ({} as AocSettings);
   const pctOf = (n: number) => (Number(safeTotals.grand) > 0 ? `${formatNum(((Number(n) || 0) / Number(safeTotals.grand)) * 100, 2)}%` : "—");
@@ -211,6 +228,7 @@ export default function CostEstimatePanel({
                           item={it}
                           mode={executionMode}
                           epoch={specEpoch}
+                          isAdmin={adminEditable}
                           customDescriptions={customDescriptions}
                           onDescriptionChange={onDescriptionChange}
                         />
