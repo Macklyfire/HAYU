@@ -1218,6 +1218,8 @@ const App = () => {
      below renders it so the header Print menu works from any tab. */
   const printTechnicalSpecification=()=>{document.body.dataset.printTab="techspec";try{window.print();}catch{/* print dialog unavailable — ignore */}finally{delete document.body.dataset.printTab;}};
   const [techSpecPrintOpen,setTechSpecPrintOpen]=useState(false);
+  /* Close the header Technical Specification menu on outside click / Escape. */
+  useEffect(()=>{if(!techSpecPrintOpen)return;const onDown=(e:MouseEvent)=>{const host=document.getElementById("techspec-print-menu-host");if(host&&!host.contains(e.target as Node))setTechSpecPrintOpen(false);};const onKey=(e:KeyboardEvent)=>{if(e.key==="Escape")setTechSpecPrintOpen(false);};document.addEventListener("mousedown",onDown);document.addEventListener("keydown",onKey);return ()=>{document.removeEventListener("mousedown",onDown);document.removeEventListener("keydown",onKey);};},[techSpecPrintOpen]);
   const setTechnicalSpecifications=(next:TechnicalSpecifications|null)=>update(s=>({...s,technicalSpecifications:next?normalizeTechnicalSpecifications(next):{}}));
   /* Bridge: TechnicalSpecification (BoQ sub-view + always-mounted print host)
      dispatches TECHSPEC_EVENT when no direct callback is passed. */

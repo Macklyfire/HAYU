@@ -89,13 +89,6 @@ const FIELD_LABELS_NE: Record<TechSpecField, string> = {
 
 const FIELDS: TechSpecField[] = ["reference", "scope", "materials", "methodology", "measurement"];
 
-/** Auto-grow a textarea to fit its content (screen editing only). */
-const autoGrow = (el: HTMLTextAreaElement | null) => {
-  if (!el) return;
-  el.style.height = "auto";
-  el.style.height = `${el.scrollHeight}px`;
-};
-
 /** Batched auto-grow for many textareas: reset all heights first, then
  *  measure + set — one reflow instead of one per element. */
 const autoGrowAll = (els: NodeListOf<HTMLTextAreaElement>) => {
@@ -206,9 +199,8 @@ export default function TechnicalSpecification({
      (covers typing, Reset, and project switches — not just ref mounts). */
   const panelRef = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
-    panelRef.current
-      ?.querySelectorAll<HTMLTextAreaElement>("textarea.techspec-edit")
-      .forEach((el) => autoGrow(el));
+    const els = panelRef.current?.querySelectorAll<HTMLTextAreaElement>("textarea.techspec-edit");
+    if (els) autoGrowAll(els);
   }, [localOverrides, doc]);
 
   const persistNow = (next: TechnicalSpecifications | null) => {

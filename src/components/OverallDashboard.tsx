@@ -28,11 +28,13 @@ import {
   buildWardOptions,
   computeProjectFinancials,
   deriveStatus,
+  extractWardNumber,
   normalizeProjectRecord,
   normalizeTotalWards,
   normalizeWardLocation,
   toDevanagari,
   UNASSIGNED_WARD_VALUE,
+  wardOptionValue,
   workflowStatusOf,
   type GlobalData,
   type ProjectRecord,
@@ -158,11 +160,6 @@ export default function OverallDashboard({
           fin: computeProjectFinancials(globalData, p.workspaceState, safeNumber(p.allocatedBudget)),
           workflowStatus,
           projectStatus,
-          /* Started/ongoing = past Draft AND estimate prepared / work in
-             progress. Excludes drafts, not-started, and completed projects.
-             (Deleted projects never reach this list — they are removed
-             from the portfolio on delete.) */
-          started: workflowStatus !== "Draft (Sub-Engineer)" && (projectStatus === "Estimate Ready" || projectStatus === "Ongoing (IPC)"),
           mode: p.workspaceState.executionMode === "user_committee" ? ("user_committee" as const) : ("contract" as const),
           ts: (() => {
             const ev = p.workspaceState.workflow?.events ?? [];
@@ -179,17 +176,32 @@ export default function OverallDashboard({
   );
   /* Ward filter options: strictly the official wards 1..totalWards, plus a
      single "Unassigned" entry only when some project actually falls in that
-     bucket (empty / legacy free-text ward_location). Never raw free-text. */
+     bucket (empty / legacy free-text ward_location). Never raw free-text.
+     Bucketing uses extractWardNumber so English (1–7) and Nepali (१–७)
+     ward_location values land in the same ward. */
   const wardOptions = useMemo(() => {
-    const standard = buildWardOptions(normalizeTotalWards(globalData.totalWards));
+    const totalWards = normalizeTotalWards(globalData.totalWards);
+    const standard = buildWardOptions(totalWards);
     const hasUnassigned = safeProjects.some(
-      (p) => normalizeWardLocation(p.wardLocation, globalData.totalWards) === UNASSIGNED_WARD_VALUE,
+      (p) => extractWardNumber(p.wardLocation, totalWards) === null,
     );
     return hasUnassigned ? [...standard, UNASSIGNED_WARD_VALUE] : standard;
   }, [globalData.totalWards, safeProjects]);
 
+  /* The ward filter value is the canonical ward label (or "all" /
+     UNASSIGNED_WARD_VALUE). Resolve it to a ward number once via
+     extractWardNumber and compare numbers — never raw strings — so
+     clicking Ward 1 shows every Ward 1 project regardless of whether its
+     stored ward_location uses English or Nepali digits. */
+  const effWardNumber = useMemo(() => {
+    if (effWard === "all") return "all" as const;
+    if (effWard === UNASSIGNED_WARD_VALUE) return null;
+    return extractWardNumber(effWard, globalData.totalWards);
+  }, [effWard, globalData.totalWards]);
+
   const enriched = useMemo(() => {
     const q = effSearch.trim().toLowerCase();
+    const totalWards = normalizeTotalWards(globalData.totalWards);
     return enrichedAll.filter((e) => {
       const p = e.project;
       const okQ =
@@ -197,15 +209,15 @@ export default function OverallDashboard({
         String(p.projectName ?? "").toLowerCase().includes(q) ||
         String(p.projectCode ?? "").toLowerCase().includes(q) ||
         String(p.wardLocation ?? "").toLowerCase().includes(q) ||
-        normalizeWardLocation(p.wardLocation, globalData.totalWards).toLowerCase().includes(q);
+        normalizeWardLocation(p.wardLocation, totalWards).toLowerCase().includes(q);
       const okFY = effFY === "all" || p.fiscalYear === effFY;
       const okWard =
-        effWard === "all" ||
-        normalizeWardLocation(p.wardLocation, globalData.totalWards) === effWard;
+        effWardNumber === "all" ||
+        extractWardNumber(p.wardLocation, totalWards) === effWardNumber;
       const okMode = modeFilter === "all" || e.mode === modeFilter;
       return okQ && okFY && okWard && okMode;
     });
-  }, [enrichedAll, effSearch, effFY, effWard, modeFilter, globalData.totalWards]);
+  }, [enrichedAll, effSearch, effFY, effWardNumber, modeFilter, globalData.totalWards]);
 
   const totals = useMemo(() => {
     let budget = 0;
@@ -269,37 +281,35 @@ export default function OverallDashboard({
     return { total, R, C, segs };
   }, [workflowData, enriched.length]);
 
-  /* Project by Ward: count of STARTED/ONGOING projects per official ward
-     1..totalWards (from master_settings via globalData.totalWards — never
-     hard-coded), in fixed ward order. Drafts, not-started and completed
-     projects are excluded (see `started` in enrichedAll). Raw free-text
-     ward_location values never create their own rows — they fall into the
-     single Unassigned bucket below. */
+  /* Projects by Ward: for each ward w in 1..totalWards (from
+     master_settings via globalData.totalWards — never hard-coded), count
+     every project where extractWardNumber(ward_location) === w. The
+     dataset is the same one the Workflow Status card uses — all projects
+     matching the active Fiscal Year filter (effFY) — so the card total
+     always agrees with the Recent Projects table. extractWardNumber
+     normalizes Nepali Devanagari digits (१–७) and English digits (1–7)
+     alike, so `वडा नं. १ (Ward No. 1)` counts under Ward 1. Projects with
+     no valid ward number fall into the single Unassigned row below. */
   const wardData = useMemo(() => {
     const totalWards = normalizeTotalWards(globalData.totalWards);
-    const official = buildWardOptions(totalWards);
-    const map = new Map<string, { ward: string; count: number }>();
-    /* Seed strictly the official wards 1..totalWards (shown even at zero). */
-    official.forEach((w) => map.set(w, { ward: w, count: 0 }));
-    let unassigned: { ward: string; count: number } | null = null;
-    enrichedAll.forEach(({ project, started }) => {
-      if (!started) return;
-      const ward = normalizeWardLocation(project.wardLocation, totalWards);
-      if (ward === UNASSIGNED_WARD_VALUE) {
-        unassigned ??= { ward: UNASSIGNED_WARD_VALUE, count: 0 };
-        unassigned.count += 1;
-        return;
-      }
-      const row = map.get(ward) ?? { ward, count: 0 };
-      row.count += 1;
-      map.set(ward, row);
+    const counts = new Array<number>(totalWards + 1).fill(0);
+    let unassignedCount = 0;
+    enrichedAll.forEach(({ project }) => {
+      if (effFY !== "all" && project.fiscalYear !== effFY) return;
+      const w = extractWardNumber(project.wardLocation, totalWards);
+      if (w === null) unassignedCount += 1;
+      else counts[w] += 1;
     });
-    /* Fixed ward order 1..totalWards (buildWardOptions order) — no sorting. */
-    const rows = official.map((w) => map.get(w) ?? { ward: w, count: 0 });
+    const rows: { ward: string; wardNumber: number | null; count: number }[] = [];
+    for (let w = 1; w <= totalWards; w++) {
+      rows.push({ ward: wardOptionValue(w), wardNumber: w, count: counts[w] });
+    }
     /* Single Unassigned row at the bottom — only when such projects exist. */
-    if (unassigned && unassigned.count > 0) rows.push(unassigned);
+    if (unassignedCount > 0) {
+      rows.push({ ward: UNASSIGNED_WARD_VALUE, wardNumber: null, count: unassignedCount });
+    }
     return rows;
-  }, [enrichedAll, globalData.totalWards]);
+  }, [enrichedAll, globalData.totalWards, effFY]);
 
   const maxWardCount = Math.max(1, ...wardData.map((w) => w.count));
 
@@ -544,17 +554,17 @@ export default function OverallDashboard({
 
       {/* Row 2: Ward bars / Donut / Mode split */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))", gap: 14 }}>
-        {/* Project by Ward — started/ongoing projects only */}
-        <section className="ec-panel" aria-label={L("वडा अनुसार योजना", "Project by Ward")}>
+        {/* Projects by Ward — same dataset as the Workflow Status card */}
+        <section className="ec-panel" aria-label={L("वडा अनुसार योजना", "Projects by Ward")}>
           <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700, display: "flex", alignItems: "center", gap: 8 }}>
-            <MapPin size={16} style={{ color: "var(--ec-cyan)" }} /> {L("वडा अनुसार योजना", "Project by Ward")}
+            <MapPin size={16} style={{ color: "var(--ec-cyan)" }} /> {L("वडा अनुसार योजना", "Projects by Ward")}
           </h3>
           <p style={{ margin: "3px 0 10px", fontSize: 12, color: "var(--ec-muted)" }}>
             {L("वडा थिच्नुहोस् — सूची र साइडबार फिल्टर हुन्छ।", "Click a ward to filter the project list.")}
           </p>
           <div style={{ display: "flex", flexDirection: "column", gap: 2, maxHeight: 320, overflowY: "auto" }}>
             {wardData.map((w) => {
-              const active = effWard === w.ward;
+              const active = effWardNumber !== "all" && effWardNumber === w.wardNumber;
               const countLabel = ne
                 ? `${toDevanagari(w.count)} ${w.count === 1 ? "योजना" : "योजनाहरू"}`
                 : `${w.count} ${w.count === 1 ? "Project" : "Projects"}`;

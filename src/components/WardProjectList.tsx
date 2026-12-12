@@ -14,10 +14,12 @@ import { formatMoney, safeNumber, type Precision } from "@/lib/format";
 import {
   buildWardOptions,
   computeProjectFinancials,
+  extractWardNumber,
   normalizeProjectRecord,
   normalizeTotalWards,
   normalizeWardLocation,
   UNASSIGNED_WARD_VALUE,
+  wardOptionValue,
   workflowStatusOf,
   type GlobalData,
   type ProjectRecord,
