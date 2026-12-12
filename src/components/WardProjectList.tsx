@@ -19,7 +19,6 @@ import {
   normalizeTotalWards,
   normalizeWardLocation,
   UNASSIGNED_WARD_VALUE,
-  wardOptionValue,
   workflowStatusOf,
   type GlobalData,
   type ProjectRecord,
@@ -133,17 +132,19 @@ export default function WardProjectList({
   const groups = useMemo<WardGroup[]>(() => {
     const totalWards = normalizeTotalWards(globalData.totalWards);
     const standard = buildWardOptions(totalWards);
-    const byWard = new Map<string, ProjectRecord[]>();
+    /* Bucket by ward NUMBER via extractWardNumber so English (1–7) and
+       Nepali (१–७) ward_location values group under the same ward. */
+    const byWard = new Map<number, ProjectRecord[]>();
     const unassigned: ProjectRecord[] = [];
     filtered.forEach((p) => {
-      const ward = normalizeWardLocation(p.wardLocation, totalWards);
-      if (ward === UNASSIGNED_WARD_VALUE) {
+      const w = extractWardNumber(p.wardLocation, totalWards);
+      if (w === null) {
         unassigned.push(p);
         return;
       }
-      const list = byWard.get(ward) ?? [];
+      const list = byWard.get(w) ?? [];
       list.push(p);
-      byWard.set(ward, list);
+      byWard.set(w, list);
     });
 
     const make = (key: string, label: string, list: ProjectRecord[]): WardGroup => ({
@@ -153,7 +154,7 @@ export default function WardProjectList({
       totalBudget: list.reduce((sum, p) => sum + safeNumber(p.allocatedBudget), 0),
     });
 
-    const out: WardGroup[] = standard.map((w) => make(w, w, byWard.get(w) ?? []));
+    const out: WardGroup[] = standard.map((w, i) => make(w, w, byWard.get(i + 1) ?? []));
     /* Single Unassigned group at the bottom — only when such projects exist.
        Legacy free-text values are bucketed here, never shown as wards. */
     if (unassigned.length) {

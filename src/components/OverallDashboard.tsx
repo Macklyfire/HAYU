@@ -27,7 +27,6 @@ import { formatMoney, safeNumber, type Precision } from "@/lib/format";
 import {
   buildWardOptions,
   computeProjectFinancials,
-  deriveStatus,
   extractWardNumber,
   normalizeProjectRecord,
   normalizeTotalWards,
@@ -154,12 +153,10 @@ export default function OverallDashboard({
     () =>
       safeProjects.map((p) => {
         const workflowStatus = workflowStatusOf(p.workspaceState);
-        const projectStatus = deriveStatus(p.workspaceState);
         return {
           project: p,
           fin: computeProjectFinancials(globalData, p.workspaceState, safeNumber(p.allocatedBudget)),
           workflowStatus,
-          projectStatus,
           mode: p.workspaceState.executionMode === "user_committee" ? ("user_committee" as const) : ("contract" as const),
           ts: (() => {
             const ev = p.workspaceState.workflow?.events ?? [];
