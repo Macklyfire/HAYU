@@ -1,5 +1,19 @@
 /* ===== End-to-End Suite: IPC, Completion, Resources, BOQ modules ===== */
 .suite-panel{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 10px 30px rgba(23,107,99,.06)}
+
+/* AoC (Tab 4) Itemized Cost Estimate — screen-only verification breakdown.
+   Consolidated lines with >1 Tab 2 entries get a chevron + entry-count
+   badge; expanded sub-rows list each contributing measurement. These are
+   verification aids ONLY: the @media print block at the end of this file
+   hides every breakdown element so A4 prints clean accumulated rows. */
+.aoc-breakdown-parent{cursor:pointer}
+.aoc-breakdown-parent:hover td{background:#f2f8f6}
+.aoc-breakdown-toggle{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-right:6px;border-radius:6px;color:#176b63;vertical-align:middle}
+.aoc-breakdown-badge{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:#eaf4f1;border:1px solid #bcd9d2;color:#176b63;font-size:10px;font-weight:700;letter-spacing:.02em;vertical-align:middle;white-space:nowrap}
+.aoc-breakdown-row td{background:rgba(248,250,252,.8)!important;color:#475569!important;font-size:12px}
+.aoc-breakdown-sn{color:#94a3b8!important;text-align:center}
+.aoc-breakdown-label{padding-left:28px!important}
+.aoc-breakdown-amount{font-weight:600}
 .suite-panel .panel-heading{margin-bottom:16px}
 
 /* IPC bill selector chips */
@@ -278,6 +292,13 @@
   .suite-panel .report-table th,.suite-panel .report-table td{border:1px solid #cbd5e1!important;color:#000!important}
   .suite-panel .report-table thead{display:table-header-group!important}
   .suite-panel .report-table tr{break-inside:avoid!important;page-break-inside:avoid!important}
+  /* AoC breakdown isolation (CRITICAL): chevrons, entry-count badges and
+     expanded verification sub-rows are screen-only. Even when left expanded
+     on screen, A4 prints ONLY the clean accumulated rows with sequential
+     S.N. — no breakdown element may appear in the printed document. */
+  .aoc-breakdown-toggle,.aoc-breakdown-badge,.aoc-breakdown-row,.aoc-breakdown-sn{display:none!important}
+  .aoc-breakdown-parent{cursor:default!important}
+  .aoc-breakdown-parent:hover td{background:#fff!important}
 }
 /* Contract BOQ (ठेक्का BOQ) */
 .contractboq-tools{display:flex;flex-direction:column;gap:8px;margin:0 0 16px;padding:14px 16px;border:1px solid #dbe4e0;border-radius:14px;background:#f4f8f6}

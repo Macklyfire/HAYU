@@ -1,7 +1,9 @@
-import { FileSpreadsheet, Package, Printer, Users } from "lucide-react";
+import { Fragment, useState } from "react";
+import { ChevronDown, ChevronRight, FileSpreadsheet, Package, Printer, Users } from "lucide-react";
 import {
   type AocSettings,
   type AocTotals,
+  type BreakdownSource,
   type ExecutionMode,
   EXECUTION_MODE_LABELS,
   clampPublicContributionPct,
@@ -23,6 +25,12 @@ export type CostEstimateItem = {
   /** Contractor quoted rate (NRs.) — contract mode only. */
   quotedRate?: number;
   amount: number;
+  /**
+   * Individual Tab 2 measurement entries merged into this consolidated
+   * line — shown as expandable verification sub-rows on screen ONLY.
+   * Never printed (print:hidden + @media print isolation).
+   */
+  breakdownSources?: BreakdownSource[];
 };
 
 type Props = {
@@ -107,6 +115,13 @@ export default function CostEstimatePanel({
   const ucpAmt = isContract ? 0 : Math.max(0, (Number(safeTotals.grand) || 0) - netGrant);
   const ucpPct = Number(safeTotals.grand) > 0 ? (ucpAmt / Number(safeTotals.grand)) * 100 : 0;
 
+  /* Screen-only verification: expanded consolidated lines (rowId → open).
+     Purely local UI state — never persisted, never printed. */
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const toggleExpanded = (rowId: string) =>
+    setExpanded((prev) => ({ ...prev, [rowId]: !prev[rowId] }));
+  const colSpan = isContract ? 7 : 6;
+
   return (
     <div className="suite-panel print-area" data-print-area="aoc">
       <OfficialLetterhead letterhead={letterhead} />
@@ -151,17 +166,59 @@ export default function CostEstimatePanel({
               </tr>
             </thead>
             <tbody>
-              {safeItems.map((it, i) => (
-                <tr key={it.rowId}>
-                  <td>{i + 1}</td>
-                  <td>{it.desc}</td>
-                  <td>{it.unit}</td>
-                  <td className="num">{formatNum(it.qty, precision)}</td>
-                  <td className="num">{money(it.rate)}</td>
-                  {isContract && <td className="num">{money(it.quotedRate ?? it.rate)}</td>}
-                  <td className="num strong">{money(it.amount)}</td>
-                </tr>
-              ))}
+              {safeItems.map((it, i) => {
+                const sources = Array.isArray(it.breakdownSources) ? it.breakdownSources : [];
+                const expandable = sources.length > 1;
+                const isOpen = expandable && !!expanded[it.rowId];
+                return (
+                  <Fragment key={it.rowId}>
+                    <tr
+                      className={expandable ? "aoc-breakdown-parent" : undefined}
+                      onClick={expandable ? () => toggleExpanded(it.rowId) : undefined}
+                      title={expandable ? L("विवरण हेर्न क्लिक गर्नुहोस्", "Click to verify Tab 2 entries") : undefined}
+                      style={expandable ? { cursor: "pointer" } : undefined}
+                    >
+                      <td>{i + 1}</td>
+                      <td>
+                        {expandable && (
+                          <span className="aoc-breakdown-toggle print:hidden" aria-hidden="true">
+                            {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                          </span>
+                        )}
+                        {it.desc}
+                        {expandable && (
+                          <span className="aoc-breakdown-badge print:hidden">
+                            {sources.length} {L("इन्ट्री", "entries")}
+                          </span>
+                        )}
+                      </td>
+                      <td>{it.unit}</td>
+                      <td className="num">{formatNum(it.qty, precision)}</td>
+                      <td className="num">{money(it.rate)}</td>
+                      {isContract && <td className="num">{money(it.quotedRate ?? it.rate)}</td>}
+                      <td className="num strong">{money(it.amount)}</td>
+                    </tr>
+                    {isOpen &&
+                      sources.map((src, si) => (
+                        <tr
+                          key={`${it.rowId}-src-${si}`}
+                          className="aoc-breakdown-row print:hidden bg-slate-50/80 text-xs text-slate-600"
+                        >
+                          <td className="aoc-breakdown-sn print:hidden">{si + 1}</td>
+                          <td colSpan={colSpan - 1} className="aoc-breakdown-label">
+                            ↳ {src.label}
+                            {src.deduction ? ` — ${L("कटौती", "Deduction")}` : ""}
+                            {": "}
+                            <b>
+                              {formatNum(src.quantity, precision)} {src.unit || it.unit}
+                            </b>
+                          </td>
+                          <td className="num aoc-breakdown-amount">{money(src.amount)}</td>
+                        </tr>
+                      ))}
+                  </Fragment>
+                );
+              })}
               {!safeItems.length && (
                 <tr>
                   <td colSpan={isContract ? 7 : 6} className="muted-cell">
