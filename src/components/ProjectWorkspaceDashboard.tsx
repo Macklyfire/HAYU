@@ -175,7 +175,7 @@ export default function ProjectWorkspaceDashboard({
               <w.icon size={16} />
               <span className="ec-kpi-label">{w.label}</span>
             </div>
-            <div className="mt-2 truncate text-base font-bold" style={{ color: "var(--ec-text)" }} title={w.value}>
+            <div className="mt-2 text-base font-bold leading-snug text-slate-800 dark:text-slate-100" style={{ color: "var(--ec-text)", overflowWrap: "anywhere" }} title={w.value}>
               {w.badge ? <span className={workflowBadgeClass(workflowStatus)}>{w.value}</span> : w.value}
             </div>
           </div>
@@ -239,8 +239,8 @@ export default function ProjectWorkspaceDashboard({
               {L("विनियोजित बजेट", "Allocated Budget")}
             </span>
           </div>
-          <div className="mt-2 text-lg font-bold ec-num" style={{ color: "var(--ec-text)" }}>NRs. {money(safeAllocated)}</div>
-          <div className="mt-0.5 text-[11px]" style={{ color: "var(--ec-muted)" }}>
+          <div className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 tabular-nums ec-num" style={{ color: "var(--ec-text)" }}>NRs. {money(safeAllocated)}</div>
+          <div className="mt-0.5 text-xs font-medium text-slate-500" style={{ color: "var(--ec-muted)" }}>
             {L("सम्झौता", "Agreement")} NRs. {money(safeAgreement)} · {L("प्रत्यक्ष लागत", "Direct")} NRs. {money(safeDirect)}
           </div>
         </button>
@@ -257,8 +257,8 @@ export default function ProjectWorkspaceDashboard({
               {isUserCommittee ? L("गाउँपालिकाले भुक्तानी गर्ने", "Municipality Payable") : L("हालसम्मको भुक्तानी", "Paid So Far")}
             </span>
           </div>
-          <div className="mt-2 text-lg font-bold ec-num" style={{ color: "var(--ec-text)" }}>NRs. {money(paid)}</div>
-          <div className="mt-0.5 text-[11px]" style={{ color: "var(--ec-muted)" }}>
+          <div className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 tabular-nums ec-num" style={{ color: "var(--ec-text)" }}>NRs. {money(paid)}</div>
+          <div className="mt-0.5 text-xs font-medium text-slate-500" style={{ color: "var(--ec-muted)" }}>
             {safeBills.length} {L("रनिङ बिल", "running bill(s)")} · {L("कुल बिल (Gross)", "Gross billed")} NRs. {money(exec.totalBilledGross)}
           </div>
         </button>
@@ -270,13 +270,13 @@ export default function ProjectWorkspaceDashboard({
               {L("बाँकी बजेट", "Remaining Budget")}
             </span>
           </div>
-          <div className="mt-2 text-lg font-bold ec-num" style={{ color: balance < 0 ? "var(--ec-rose)" : "var(--ec-text)" }}>
+          <div className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 tabular-nums ec-num" style={{ color: balance < 0 ? "var(--ec-rose)" : "var(--ec-text)" }}>
             NRs. {money(balance)}
           </div>
           <div className="mt-2 h-2 overflow-hidden rounded-full" style={{ background: "rgba(148,163,184,.18)" }}>
             <div className="h-full rounded-full" style={{ width: `${paidPctOfBudget}%`, background: "linear-gradient(90deg,var(--ec-emerald),var(--ec-cyan))" }} />
           </div>
-          <div className="mt-1 text-[11px]" style={{ color: "var(--ec-muted)" }}>
+          <div className="mt-1 text-xs font-medium text-slate-500" style={{ color: "var(--ec-muted)" }}>
             {fmt(paidPctOfBudget)}% {L("बजेट खर्च भएको", "of budget paid")}
           </div>
         </div>

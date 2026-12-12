@@ -208,7 +208,7 @@ export function BundleSectionSelector({
         </div>
 
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-          <span style={{ fontSize: 11, color: "#73817c" }}>
+          <span style={{ fontSize: 12, color: "#73817c" }}>
             {isUC ? `${chosen.length} / ${BUNDLE_SECTIONS.length} खण्ड छानियो` : `${chosen.length} of ${BUNDLE_SECTIONS.length} sections selected`}
           </span>
           <button type="button" className="bundle-select-all" onClick={() => setAll(chosen.length < BUNDLE_SECTIONS.length)}>

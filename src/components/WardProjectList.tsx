@@ -215,13 +215,13 @@ export default function WardProjectList({
       {/* Heading */}
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
         <div>
-          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".14em", textTransform: "uppercase", color: "var(--ec-cyan)" }}>
+          <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: ".14em", textTransform: "uppercase", color: "var(--ec-cyan)" }}>
             {L("Executive Console · आयोजना सूची", "Executive Console · Project List")}
           </div>
-          <h1 style={{ margin: "4px 0 0", fontSize: 26, fontWeight: 700, letterSpacing: "-.02em", color: "var(--ec-text)" }}>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white" style={{ margin: "4px 0 0", color: "var(--ec-text)" }}>
             {L("वडा अनुसार आयोजना सूची", "Ward-wise Project List")}
           </h1>
-          <p style={{ margin: "4px 0 0", fontSize: 13.5, color: "var(--ec-muted)" }}>
+          <p className="text-sm font-normal text-slate-500 mt-0.5" style={{ margin: "4px 0 0", color: "var(--ec-muted)" }}>
             {L(
               "सबै आयोजनाहरू वडा अनुसार समूहबद्ध — आयोजना खोल्न पङ्क्ति वा Open बटन थिच्नुहोस्।",
               "All projects grouped ward-wise — click a row or the Open button to open a project.",
@@ -375,11 +375,11 @@ export default function WardProjectList({
                             <td className="ec-num" style={{ fontFamily: "ui-monospace,monospace", fontSize: 12, color: "var(--ec-cyan)" }}>
                               {formatDisplayProjectCode(p) || "—"}
                             </td>
-                            <td style={{ fontWeight: 600, color: "var(--ec-text)", maxWidth: 300 }}>
+                            <td className="text-sm font-semibold text-slate-800 dark:text-slate-100" style={{ color: "var(--ec-text)", maxWidth: 300 }}>
                               <span
                                 className="pl-proj-name"
                                 title={p.projectName || undefined}
-                                style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
+                                style={{ display: "block", overflowWrap: "anywhere" }}
                               >
                                 {p.projectName || L("शीर्षकविहीन आयोजना", "Untitled Project")}
                               </span>
@@ -440,7 +440,7 @@ export default function WardProjectList({
         })}
         {showEmptyWards && emptyGroups.length > 0 && (
           <section className="ec-panel" aria-label={L("खाली वडा समूहहरू", "Empty ward groups")} style={{ padding: 14 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--ec-muted)", marginBottom: 8 }}>
+            <div className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400" style={{ color: "var(--ec-muted)", marginBottom: 8 }}>
               {L("खाली वडा समूहहरू", "Empty ward groups")} · {emptyGroups.length}
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>

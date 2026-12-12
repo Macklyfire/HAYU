@@ -373,7 +373,7 @@ const App = () => {
     Dashboard, "project-list" = dedicated Ward-wise Project List. Visual
     navigation only — portfolio/workspace state is untouched. */
  const [portalView,setPortalView]=useState<"dashboard"|"project-list">("dashboard");
- useEffect(()=>{try{document.documentElement.dataset.ecTheme=ecTheme;localStorage.setItem("golanjor-ec-theme",ecTheme);}catch{}},[ecTheme]);
+ useEffect(()=>{try{document.documentElement.dataset.ecTheme=ecTheme;document.documentElement.classList.toggle("dark",ecTheme==="dark");localStorage.setItem("golanjor-ec-theme",ecTheme);}catch{}},[ecTheme]);
  useEffect(()=>{try{localStorage.setItem("golanjor-ec-sidebar",sidebarCollapsed?"collapsed":"expanded");}catch{}},[sidebarCollapsed]);
  const [newProjectForm,setNewProjectForm]=useState({name:"",location:"",year:"2083/084",executionMode:"user_committee" as ExecutionMode});
  const [currentRole,setCurrentRole]=useState<RoleId|null>(null);

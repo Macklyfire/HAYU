@@ -346,7 +346,7 @@ export default function SecurityCaptcha({
           disabled={inputDisabled}
           title="Refresh Captcha — नयाँ कोड बनाउनुहोस् (Generate a new code)"
           aria-label="Refresh Captcha"
-          className="inline-flex h-[42px] shrink-0 items-center gap-1.5 rounded-md border border-[var(--ec-border)] bg-[var(--ec-panel)] px-3 text-[11px] font-bold text-[var(--ec-cyan)] transition hover:bg-[var(--ec-panel-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ec-cyan)]/40 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-[42px] shrink-0 items-center gap-1.5 rounded-md border border-[var(--ec-border)] bg-[var(--ec-panel)] px-3 text-xs font-bold text-[var(--ec-cyan)] transition hover:bg-[var(--ec-panel-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ec-cyan)]/40 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <RefreshCw size={15} aria-hidden />
           Refresh Captcha

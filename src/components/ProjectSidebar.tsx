@@ -150,11 +150,11 @@ export default function ProjectSidebar({
           <span className="ec-muni-mark">
             {logoSrc ? <img src={logoSrc} alt="" /> : <Building2 size={20} />}
           </span>
-          <span className="ec-side-hide" style={{ minWidth: 0 }}>
-            <span className="ec-muni-name" style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          <span className="ec-side-hide" style={{ minWidth: 0, flex: 1 }}>
+            <span className="ec-muni-name text-sm font-bold leading-snug text-slate-900 dark:text-slate-100" style={{ display: "block" }}>
               {municipalityName || municipalityNameFor(municipality, language)}
             </span>
-            <span className="ec-muni-sub" style={{ display: "block" }}>
+            <span className="ec-muni-sub text-xs font-medium text-slate-500 mt-0.5" style={{ display: "block" }}>
               Executive Console{fiscalYearLabel ? ` · F/Y ${fiscalYearLabel}` : municipality?.fiscalYear ? ` · F/Y ${municipality.fiscalYear}` : ""}
             </span>
           </span>
@@ -264,10 +264,10 @@ export default function ProjectSidebar({
           <div className="ec-user-chip">
             <span className="ec-avatar">{initials}</span>
             <span className="ec-side-hide" style={{ minWidth: 0, flex: 1 }}>
-              <span style={{ display: "block", fontSize: 13.5, fontWeight: 700, color: "var(--ec-text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              <span className="text-sm font-bold leading-snug text-slate-900 dark:text-slate-100" style={{ display: "block", overflowWrap: "anywhere" }} title={userName}>
                 {userName}
               </span>
-              <span style={{ display: "block", fontSize: 11, fontWeight: 600, color: "var(--ec-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              <span className="text-xs font-medium text-slate-500 mt-0.5" style={{ display: "block", overflowWrap: "anywhere" }} title={[userDesignation, roleBadge].filter(Boolean).join(" · ")}>
                 {[userDesignation, roleBadge].filter(Boolean).join(" · ")}
               </span>
             </span>
@@ -291,7 +291,7 @@ export default function ProjectSidebar({
           title="Project Management System — Proudly Developed by Sudip Hayu"
         >
           <div className="ec-brand-title text-xs font-bold tracking-tight text-emerald-900 dark:text-emerald-300">Project Management System</div>
-          <div className="ec-brand-credit text-[11px] font-medium text-slate-600 dark:text-slate-400 mt-0.5">{municipality?.developerCredit?.trim() || "Proudly Developed by Sudip Hayu"}</div>
+          <div className="ec-brand-credit text-xs font-medium text-slate-600 dark:text-slate-400 mt-0.5">{municipality?.developerCredit?.trim() || "Proudly Developed by Sudip Hayu"}</div>
         </div>
       </aside>
     </>

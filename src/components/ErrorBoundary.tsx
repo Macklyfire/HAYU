@@ -88,7 +88,7 @@ export default class ErrorBoundary extends Component<Props, State> {
 
           {this.state.errorMessage && (
             <div className="mt-4 rounded-xl border border-[var(--ec-border)] bg-[var(--ec-panel)] px-3 py-2 text-left">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ec-muted)]">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ec-muted)]">
                 त्रुटि विवरण · Error details
               </p>
               <p className="mt-1 break-words font-mono text-xs leading-relaxed text-[var(--ec-body)]">
@@ -114,7 +114,7 @@ export default class ErrorBoundary extends Component<Props, State> {
               <Trash2 className="h-3.5 w-3.5" />
               क्यास सफा गरी पुनः लोड गर्नुहोस् (Clear Cache &amp; Reload)
             </button>
-            <p className="text-[11px] leading-relaxed text-[var(--ec-muted)]">
+            <p className="text-xs leading-relaxed text-[var(--ec-muted)]">
               क्यास सफा गर्दा यो डिभाइसको स्थानीय डेटा हट्छ; क्लाउड (Supabase) डेटा
               सुरक्षित रहन्छ र लगइनपछि पुनः सिङ्क हुन्छ।
               <br />

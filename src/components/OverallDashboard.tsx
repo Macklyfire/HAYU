@@ -475,13 +475,13 @@ export default function OverallDashboard({
       {/* Heading */}
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
         <div>
-          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".14em", textTransform: "uppercase", color: "var(--ec-cyan)" }}>
+          <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: ".14em", textTransform: "uppercase", color: "var(--ec-cyan)" }}>
             {L("Executive Console · समग्र ड्यासबोर्ड", "Executive Console · Overall Dashboard")}
           </div>
-          <h1 style={{ margin: "4px 0 0", fontSize: 26, fontWeight: 700, letterSpacing: "-.02em", color: "var(--ec-text)" }}>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white" style={{ margin: "4px 0 0", color: "var(--ec-text)" }}>
             {L("समग्र अवलोकन", "Overall Overview")}
           </h1>
-          <p style={{ margin: "4px 0 0", fontSize: 13.5, color: "var(--ec-muted)" }}>
+          <p className="text-sm font-normal text-slate-500 mt-0.5" style={{ margin: "4px 0 0", color: "var(--ec-muted)" }}>
             {L(
               "सबै आयोजनाको वास्तविक तथ्याङ्क — आयोजना खोल्न तालिका वा साइडबारबाट छान्नुहोस्।",
               "Live aggregates across every project — open a project from the table or the sidebar.",
@@ -554,10 +554,10 @@ export default function OverallDashboard({
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))", gap: 14 }}>
         {/* Projects by Ward — same dataset as the Workflow Status card */}
         <section className="ec-panel" aria-label={L("वडा अनुसार योजना", "Projects by Ward")}>
-          <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700, display: "flex", alignItems: "center", gap: 8 }}>
+          <h3 className="text-base font-bold text-slate-800 dark:text-slate-100" style={{ margin: 0, display: "flex", alignItems: "center", gap: 8, color: "var(--ec-text)" }}>
             <MapPin size={16} style={{ color: "var(--ec-cyan)" }} /> {L("वडा अनुसार योजना", "Projects by Ward")}
           </h3>
-          <p style={{ margin: "3px 0 10px", fontSize: 12, color: "var(--ec-muted)" }}>
+          <p className="text-xs font-medium text-slate-500" style={{ margin: "3px 0 10px", color: "var(--ec-muted)" }}>
             {L("वडा थिच्नुहोस् — सूची र साइडबार फिल्टर हुन्छ।", "Click a ward to filter the project list.")}
           </p>
           <div style={{ display: "flex", flexDirection: "column", gap: 2, maxHeight: 320, overflowY: "auto" }}>
@@ -591,8 +591,8 @@ export default function OverallDashboard({
 
         {/* Workflow donut */}
         <section className="ec-panel" aria-label={L("कार्यप्रवाह अवस्था", "Workflow Status")}>
-          <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700 }}>{L("कार्यप्रवाह अवस्था", "Workflow Status")}</h3>
-          <p style={{ margin: "3px 0 6px", fontSize: 12, color: "var(--ec-muted)" }}>
+          <h3 className="text-base font-bold text-slate-800 dark:text-slate-100" style={{ margin: 0, color: "var(--ec-text)" }}>{L("कार्यप्रवाह अवस्था", "Workflow Status")}</h3>
+          <p className="text-xs font-medium text-slate-500" style={{ margin: "3px 0 6px", color: "var(--ec-muted)" }}>
             {L("कतिवटा योजना कुन चरणमा छन्", "How many projects sit in each stage")}
           </p>
           {donut.total > 0 ? (
@@ -618,7 +618,7 @@ export default function OverallDashboard({
                 <text x="84" y="80" textAnchor="middle" style={{ fill: "var(--ec-text)", fontSize: 26, fontWeight: 700 }}>
                   {donut.total}
                 </text>
-                <text x="84" y="100" textAnchor="middle" style={{ fill: "var(--ec-muted)", fontSize: 11 }}>
+                <text x="84" y="100" textAnchor="middle" style={{ fill: "var(--ec-muted)", fontSize: 12 }}>
                   {L("आयोजनाहरू", "projects")}
                 </text>
               </svg>
@@ -646,8 +646,8 @@ export default function OverallDashboard({
 
         {/* Execution mode split */}
         <section className="ec-panel" aria-label={L("कार्यान्वयन विधि", "Execution Mode")}>
-          <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700 }}>{L("कार्यान्वयन विधि", "Execution Mode Split")}</h3>
-          <p style={{ margin: "3px 0 12px", fontSize: 12, color: "var(--ec-muted)" }}>
+          <h3 className="text-base font-bold text-slate-800 dark:text-slate-100" style={{ margin: 0, color: "var(--ec-text)" }}>{L("कार्यान्वयन विधि", "Execution Mode Split")}</h3>
+          <p className="text-xs font-medium text-slate-500" style={{ margin: "3px 0 12px", color: "var(--ec-muted)" }}>
             {L("उपभोक्ता समिति बनाम ठेक्का", "User Committee vs Contract")}
           </p>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -658,7 +658,7 @@ export default function OverallDashboard({
                   {totals.uc} · रु. {shortMoney(totals.ucAmt)}
                 </span>
               </div>
-              <div style={{ fontSize: 11.5, color: "var(--ec-muted)", marginTop: 3 }}>
+              <div className="text-xs font-medium text-slate-500" style={{ color: "var(--ec-muted)", marginTop: 3 }}>
                 {L("ओभरहेड ०% · छनौट VAT · जनसहभागिता", "0% overhead · Selective VAT · Public contribution")}
               </div>
             </div>
@@ -669,7 +669,7 @@ export default function OverallDashboard({
                   {totals.contract} · रु. {shortMoney(totals.contractAmt)}
                 </span>
               </div>
-              <div style={{ fontSize: 11.5, color: "var(--ec-muted)", marginTop: 3 }}>
+              <div className="text-xs font-medium text-slate-500" style={{ color: "var(--ec-muted)", marginTop: 3 }}>
                 {L("ओभरहेड १५% · पूर्ण VAT · धरौटी ५% · TDS १.५%", "15% overhead · Full VAT · 5% retention · 1.5% TDS")}
               </div>
             </div>
@@ -688,9 +688,9 @@ export default function OverallDashboard({
       {/* Row 3: Recent projects table */}
       <section className="ec-panel" aria-label={L("हालका आयोजनाहरू", "Recent Projects")}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, marginBottom: 12 }}>
-          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, marginRight: "auto" }}>
+          <h3 className="text-base font-bold text-slate-800 dark:text-slate-100" style={{ margin: 0, marginRight: "auto", color: "var(--ec-text)" }}>
             {L("हालका आयोजनाहरू", "Recent Projects")}
-            <span style={{ fontSize: 12, color: "var(--ec-muted)", fontWeight: 500, marginLeft: 8 }}>
+            <span className="text-xs font-medium text-slate-500" style={{ color: "var(--ec-muted)", marginLeft: 8 }}>
               {enriched.length} / {safeProjects.length}
             </span>
           </h3>
@@ -769,13 +769,13 @@ export default function OverallDashboard({
                       <td className="ec-num" style={{ fontFamily: "ui-monospace,monospace", fontSize: 12, color: "var(--ec-cyan)" }}>
                         {formatDisplayProjectCode(project) || "—"}
                       </td>
-                      <td style={{ fontWeight: 600, color: "var(--ec-text)", maxWidth: 280 }}>
-                        <span style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      <td className="text-sm font-semibold text-slate-800 dark:text-slate-100" style={{ color: "var(--ec-text)", maxWidth: 280 }} title={project.projectName || undefined}>
+                        <span style={{ display: "block", overflowWrap: "anywhere" }}>
                           {project.projectName || L("शीर्षकविहीन आयोजना", "Untitled Project")}
                         </span>
                       </td>
-                      <td style={{ maxWidth: 170 }}>
-                        <span style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{normalizeWardLocation(project.wardLocation, globalData.totalWards)}</span>
+                      <td className="text-sm font-normal text-slate-800 dark:text-slate-200" style={{ color: "var(--ec-body)", maxWidth: 170 }}>
+                        <span style={{ display: "block", overflowWrap: "anywhere" }}>{normalizeWardLocation(project.wardLocation, globalData.totalWards)}</span>
                       </td>
                       <td className="ec-num">{project.fiscalYear || "—"}</td>
                       <td className="ec-num" style={{ textAlign: "right", fontWeight: 600, color: "var(--ec-text)" }}>

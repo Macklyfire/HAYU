@@ -289,7 +289,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
             <p className="ec-login-sub mt-1 text-sm font-semibold">
               योजना व्यवस्थापन प्रणाली
             </p>
-            <p className="ec-login-muted mt-2 text-[11px] font-medium">
+            <p className="ec-login-muted mt-2 text-xs font-medium">
               {developerCredit}
             </p>
           </div>

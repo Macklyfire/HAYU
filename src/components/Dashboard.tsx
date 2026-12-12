@@ -391,7 +391,7 @@ export default function Dashboard({
               <BarChart data={billSeries} margin={{ top: 8, right: 12, left: 8, bottom: 4 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                 <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                <YAxis tick={{ fontSize: 11 }} tickFormatter={(v: number) => (v >= 100000 ? `${Math.round(v / 100000)}L` : `${v}`)} />
+                <YAxis tick={{ fontSize: 12 }} tickFormatter={(v: number) => (v >= 100000 ? `${Math.round(v / 100000)}L` : `${v}`)} />
                 <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => `NRs. ${money(v)}`} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
                 <Bar dataKey="gross" name="Current Gross" fill={TEAL} radius={[6, 6, 0, 0]} />
@@ -419,8 +419,8 @@ export default function Dashboard({
             <ResponsiveContainer width="100%" height={280}>
               <BarChart data={topItems} layout="vertical" margin={{ top: 8, right: 12, left: 8, bottom: 4 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
-                <XAxis type="number" tick={{ fontSize: 11 }} tickFormatter={(v: number) => (v >= 100000 ? `${Math.round(v / 100000)}L` : `${v}`)} />
-                <YAxis type="category" dataKey="name" width={150} tick={{ fontSize: 11 }} />
+                <XAxis type="number" tick={{ fontSize: 12 }} tickFormatter={(v: number) => (v >= 100000 ? `${Math.round(v / 100000)}L` : `${v}`)} />
+                <YAxis type="category" dataKey="name" width={150} tick={{ fontSize: 12 }} />
                 <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => `NRs. ${money(v)}`} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
                 <Bar dataKey="executed" name="Executed" fill={TEAL} radius={[0, 6, 6, 0]} />

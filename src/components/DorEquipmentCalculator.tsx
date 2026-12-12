@@ -402,7 +402,7 @@ export default function DorEquipmentCalculator({
       {/* Print-only header + table */}
       <div className="dor-print-head">
         <h2 style={{ fontSize: 16, fontWeight: 800 }}>Department of Roads — Plant &amp; Machinery Hourly Rates</h2>
-        <p style={{ fontSize: 11 }}>
+        <p style={{ fontSize: 12 }}>
           Diesel NRs. {fmt(inputs.dieselRatePerLiter)}/L ÷1.13 · Heating Oil NRs. {fmt(inputs.heatingOilRatePerLiter)}/L ÷1.13 ·
           Electricity NRs. {fmt(inputs.electricityRatePerUnit)}/Unit · Skilled Crew NRs. {fmt(inputs.skilledCrewDailyRate)}/Day ·
           Assistant NRs. {fmt(inputs.unskilledAssistantDailyRate)}/Day
@@ -511,7 +511,7 @@ export default function DorEquipmentCalculator({
                     />
                     <span className="shrink-0 text-xs font-semibold text-[var(--ec-muted,#94A3B8)]">{ne ? f.unit.replace("NRs", "रु.") : f.unit}</span>
                   </span>
-                  <span className="mt-1.5 block text-[11px] leading-snug text-[var(--ec-faint,#64748B)]">{f.hint}</span>
+                  <span className="mt-1.5 block text-xs leading-snug text-[var(--ec-faint,#64748B)]">{f.hint}</span>
                 </label>
               );
             })}

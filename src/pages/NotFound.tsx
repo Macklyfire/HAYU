@@ -18,7 +18,7 @@ const NotFound = () => {
           <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[var(--ec-emerald)]">
             त्रुटि ४०४ · Error 404
           </p>
-          <h1 className="mt-2 text-4xl font-extrabold text-[var(--ec-text)]">पृष्ठ फेला परेन</h1>
+          <h1 className="mt-2 text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">पृष्ठ फेला परेन</h1>
           <p className="mt-1 text-base font-semibold text-[var(--ec-body)]">Page Not Found</p>
         </div>
         <p className="mt-5 text-sm leading-relaxed text-[var(--ec-muted)]">
