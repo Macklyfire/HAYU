@@ -184,7 +184,8 @@ export default function OverallDashboard({
         !q ||
         String(p.projectName ?? "").toLowerCase().includes(q) ||
         String(p.projectCode ?? "").toLowerCase().includes(q) ||
-        String(p.wardLocation ?? "").toLowerCase().includes(q);
+        String(p.wardLocation ?? "").toLowerCase().includes(q) ||
+        normalizeWardLocation(p.wardLocation, globalData.totalWards).toLowerCase().includes(q);
       const okFY = effFY === "all" || p.fiscalYear === effFY;
       const okWard =
         effWard === "all" ||

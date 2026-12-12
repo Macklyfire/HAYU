@@ -117,7 +117,9 @@ export default function WardProjectList({
       const okQ =
         !q ||
         String(p.projectName ?? "").toLowerCase().includes(q) ||
-        String(p.projectCode ?? "").toLowerCase().includes(q);
+        String(p.projectCode ?? "").toLowerCase().includes(q) ||
+        String(p.wardLocation ?? "").toLowerCase().includes(q) ||
+        normalizeWardLocation(p.wardLocation, globalData.totalWards).toLowerCase().includes(q);
       const okFY = fiscalYear === "all" || p.fiscalYear === fiscalYear;
       const mode = p.workspaceState.executionMode === "user_committee" ? "user_committee" : "contract";
       const okMode = modeFilter === "all" || mode === modeFilter;
