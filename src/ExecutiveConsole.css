@@ -11,6 +11,13 @@
   --ec-emerald:#10B981; --ec-cyan:#22D3EE; --ec-amber:#F59E0B; --ec-rose:#FB7185; --ec-violet:#A78BFA;
   --ec-input:rgba(255,255,255,.05); --ec-shadow:0 18px 40px rgba(2,6,18,.45);
   --ec-sidebar-w:272px;
+  /* Legacy variables (App.css/Executive.css :root) — dark values so every
+     var(--ink)/var(--line)/var(--teal-pale) usage follows the theme.
+     Light theme redefines them below; @media print resets them to light. */
+  --ink:#F1F5F9; --muted:#94A3B8; --line:rgba(255,255,255,.1);
+  --paper:rgba(255,255,255,.04); --canvas:#0A1226;
+  --teal:#10B981; --teal-dark:#34D399; --teal-pale:rgba(16,185,129,.14);
+  --amber:#F59E0B; --red:#FB7185;
 }
 html[data-ec-theme="light"]{
   --ec-bg-1:#FBF7EF; --ec-bg-2:#F7F1E5; --ec-bg-3:#F3ECDD;
@@ -20,6 +27,11 @@ html[data-ec-theme="light"]{
   --ec-input:#FFFFFF; --ec-shadow:0 14px 34px rgba(120,96,52,.12);
   /* Darker accent shades so coloured text stays readable on paper-white */
   --ec-emerald:#047857; --ec-cyan:#0E7490; --ec-amber:#B45309; --ec-rose:#BE123C; --ec-violet:#6D28D9;
+  /* Legacy variables — light values (match App.css :root) */
+  --ink:#203431; --muted:#73817c; --line:#e2e9e5;
+  --paper:#fffefa; --canvas:#f5f7f3;
+  --teal:#176b63; --teal-dark:#104f49; --teal-pale:#eaf4f1;
+  --amber:#b37a31; --red:#a9443d;
 }
 html{scrollbar-color:rgba(148,163,184,.45) transparent}
 body{background:var(--ec-bg-2);color:var(--ec-body);font-family:Inter,"Plus Jakarta Sans","Noto Sans Devanagari",system-ui,sans-serif}
@@ -172,6 +184,16 @@ html[data-ec-theme="light"] .project-sidebar{background:rgba(251,247,239,.94)!im
 .onboarding-list li.pending svg{color:var(--ec-amber)}
 .ec-footer{text-align:center;padding:22px 16px 26px;color:var(--ec-faint);font-size:12px}
 .ec-footer b{color:var(--ec-muted);font-weight:600}
+
+/* ---------- Ward-wise Project List ---------- */
+.pl-ward-head{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:14px 18px;background:var(--ec-panel-2);border:0;border-bottom:1px solid var(--ec-border);color:var(--ec-text);cursor:pointer;text-align:left;font:inherit}
+.pl-ward-head:hover{background:var(--ec-panel)}
+.pl-ward-head-main{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.pl-ward-head-main>svg:first-child{color:var(--ec-muted);flex-shrink:0}
+.pl-ward-name{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-ward-meta{display:inline-flex;align-items:center;gap:14px;font-size:12.5px;color:var(--ec-muted);white-space:nowrap;flex-shrink:0}
+.pl-ward-meta .ec-num:last-child{font-weight:700;color:var(--ec-text)}
+@media(max-width:640px){.pl-ward-meta{gap:8px;font-size:11.5px}.pl-ward-head{padding:12px 14px}}
 
 /* ---------- Workspace tabs ---------- */
 .tabs,.gov-steps{
@@ -903,8 +925,157 @@ html[data-ec-theme="light"] .workflow-step.done .workflow-step-dot{color:#FFFFFF
 .xl-paste-toast{color:var(--ec-emerald)!important;background:rgba(16,185,129,.12)!important;border-color:rgba(16,185,129,.45)!important}
 .xl-sn-cell{color:var(--ec-muted)!important;background:var(--ec-panel-2)!important}
 
+/* ---------- Legacy screen classes round 3 (theme-aware overrides) ----------
+   Classes with hardcoded light backgrounds that the variable redefinition
+   alone cannot fix (white/#fbfdfc fills), plus status pills/badges.
+   Print rules in the legacy files stay untouched (paper-white). */
+.role-pill{background:var(--ec-panel)!important;border-color:var(--ec-border)!important;color:var(--ec-body)!important}
+.role-pill-avatar{background:var(--ec-emerald)!important;color:#04120C!important}
+html[data-ec-theme="light"] .role-pill-avatar{color:#FFFFFF!important}
+.role-pill-badge{background:var(--ec-emerald)!important;color:#04120C!important}
+html[data-ec-theme="light"] .role-pill-badge{color:#FFFFFF!important}
+.role-pill-subeng{background:rgba(59,130,246,.12)!important;color:var(--ec-cyan)!important;border-color:rgba(59,130,246,.4)!important}
+.role-pill-subeng .role-pill-avatar{background:#3B82F6!important;color:#FFFFFF!important}
+.role-pill-subeng .role-pill-badge{background:#3B82F6!important;color:#FFFFFF!important}
+.role-pill-engineer{background:rgba(245,158,11,.12)!important;color:var(--ec-amber)!important;border-color:rgba(245,158,11,.4)!important}
+.role-pill-engineer .role-pill-avatar{background:#D97706!important;color:#FFFFFF!important}
+.role-pill-engineer .role-pill-badge{background:#D97706!important;color:#FFFFFF!important}
+.role-pill-cao{background:rgba(16,185,129,.12)!important;color:var(--ec-emerald)!important;border-color:rgba(16,185,129,.4)!important}
+.role-pill-cao .role-pill-avatar{background:var(--ec-emerald)!important;color:#04120C!important}
+html[data-ec-theme="light"] .role-pill-cao .role-pill-avatar{color:#FFFFFF!important}
+.role-pill-cao .role-pill-badge{background:var(--ec-emerald)!important;color:#04120C!important}
+html[data-ec-theme="light"] .role-pill-cao .role-pill-badge{color:#FFFFFF!important}
+.role-pill-guest{background:var(--ec-panel-2)!important;color:var(--ec-muted)!important;border-color:var(--ec-border)!important}
+.role-pill-guest .role-pill-avatar{background:var(--ec-faint)!important;color:#FFFFFF!important}
+.cloud-status-synced{background:rgba(16,185,129,.12)!important;color:var(--ec-emerald)!important;border-color:rgba(16,185,129,.4)!important}
+.cloud-status-syncing{background:rgba(34,211,238,.12)!important;color:var(--ec-cyan)!important;border-color:rgba(34,211,238,.4)!important}
+.cloud-status-error{background:rgba(251,113,133,.12)!important;color:var(--ec-rose)!important;border-color:rgba(251,113,133,.45)!important}
+.cloud-status-offline{background:rgba(245,158,11,.12)!important;color:var(--ec-amber)!important;border-color:rgba(245,158,11,.4)!important}
+.cloud-sync-now{background:rgba(34,211,238,.12)!important;color:var(--ec-cyan)!important;border-color:rgba(34,211,238,.4)!important}
+.cloud-sync-now:hover:not(:disabled){background:rgba(34,211,238,.2)!important}
+.cloud-pending-badge{background:var(--ec-rose)!important;color:#FFFFFF!important}
+.login-success-msg{color:var(--ec-emerald)!important;background:rgba(16,185,129,.12)!important;border-color:rgba(16,185,129,.4)!important}
+.forgot-password-link{color:var(--ec-cyan)!important}
+.forgot-password-link:hover{color:var(--ec-text)!important}
+.login-role-hint{color:var(--ec-muted)!important}
+.wf-badge-draft{background:var(--ec-panel-2)!important;color:var(--ec-muted)!important;border-color:var(--ec-border)!important}
+.wf-badge-submitted{background:rgba(34,211,238,.12)!important;color:var(--ec-cyan)!important;border-color:rgba(34,211,238,.4)!important}
+.wf-badge-checked{background:rgba(245,158,11,.12)!important;color:var(--ec-amber)!important;border-color:rgba(245,158,11,.4)!important}
+.wf-badge-approved{background:rgba(16,185,129,.12)!important;color:var(--ec-emerald)!important;border-color:rgba(16,185,129,.4)!important}
+.staff-row{background:var(--ec-panel)!important;border-color:var(--ec-border)!important}
+.cloud-profile-row{background:var(--ec-panel)!important;border-color:var(--ec-border)!important}
+.cloud-profile-who b{color:var(--ec-text)!important}
+.cloud-profile-who small{color:var(--ec-muted)!important}
+.cloud-profile-row select,.cloud-profile-row input{background:var(--ec-input)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
+.cloud-staff-row{background:var(--ec-panel)!important;border-color:var(--ec-border)!important}
+.ipc-chip{background:var(--ec-panel)!important;border-color:var(--ec-border)!important}
+.ipc-chip.active{border-color:var(--ec-emerald)!important;background:rgba(16,185,129,.12)!important;box-shadow:0 0 0 2px rgba(16,185,129,.18)!important}
+.ipc-chip-add{color:var(--ec-emerald)!important}
+.ipc-chip-add:hover{background:rgba(16,185,129,.12)!important}
+.ipc-header-card{background:var(--ec-panel)!important;border-color:var(--ec-border)!important}
+.ipc-qty-input{background:var(--ec-input)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
+.ipc-qty-input:focus{outline-color:var(--ec-cyan)!important;border-color:var(--ec-cyan)!important}
+.ipc-sub-table input{background:var(--ec-input)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
+.ipc-sub-table input:focus{outline-color:var(--ec-cyan)!important;border-color:var(--ec-cyan)!important}
+.ipc-mode-toggle{background:var(--ec-panel)!important;border-color:var(--ec-border)!important}
+.ipc-deduction-btn{background:var(--ec-panel)!important;border-color:var(--ec-border)!important;color:var(--ec-muted)!important}
+.ipc-deduction-btn:hover{border-color:var(--ec-rose)!important;color:var(--ec-rose)!important}
+.ipc-deduction-btn.active{background:rgba(251,113,133,.12)!important;border-color:var(--ec-rose)!important;color:var(--ec-rose)!important}
+.ipc-lump-wrap input{background:var(--ec-input)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
+.ipc-lump-wrap input:focus{outline-color:var(--ec-cyan)!important;border-color:var(--ec-cyan)!important}
+.final-bill-fields .field input{background:var(--ec-input)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
+.final-bill-fields .field input:focus{outline-color:var(--ec-cyan)!important;border-color:var(--ec-cyan)!important}
+.thekka-card{background:var(--ec-panel)!important;border-color:var(--ec-border)!important}
+.thekka-subtotal{background:rgba(16,185,129,.12)!important;color:var(--ec-text)!important}
+.thekka-words{background:var(--ec-panel)!important;border-top-color:var(--ec-border)!important}
+.thekka-note{background:var(--ec-panel)!important;color:var(--ec-muted)!important}
+.exec-card{background:var(--ec-panel)!important;border-color:var(--ec-border)!important}
+.exec-card.highlight{background:var(--ec-emerald)!important;border-color:var(--ec-emerald)!important}
+.exec-card.highlight span,.exec-card.highlight b,.exec-card.highlight small{color:#04120C!important}
+html[data-ec-theme="light"] .exec-card.highlight span,html[data-ec-theme="light"] .exec-card.highlight b,html[data-ec-theme="light"] .exec-card.highlight small{color:#FFFFFF!important}
+.exec-mode-header{background:var(--ec-panel)!important;border-color:var(--ec-border)!important}
+.new-project-mode-btn{background:var(--ec-panel)!important;border-color:var(--ec-border)!important}
+.new-project-mode-btn:hover{border-color:var(--ec-emerald)!important}
+.dash-progress-head span{color:var(--ec-text)!important}
+.dash-progress-head b{color:var(--ec-emerald)!important}
+.dash-progress small{color:var(--ec-muted)!important}
+.dash-composition-note{border-top-color:var(--ec-border)!important;color:var(--ec-body)!important}
+.dash-summary-table td:first-child{color:var(--ec-body)!important}
+.dash-project-name{color:var(--ec-emerald)!important}
+.dash-project-name:disabled{color:var(--ec-muted)!important}
+.aoc-mode-line{color:var(--ec-emerald)!important}
+.var-saving{background:rgba(16,185,129,.14)!important;color:var(--ec-emerald)!important}
+.variation-legend{color:var(--ec-muted)!important}
+.completion-title-input:focus{border-bottom-color:var(--ec-emerald)!important}
+.official-summary-head{background:rgba(16,185,129,.12)!important;border-bottom-color:var(--ec-border)!important}
+.official-summary-head b{color:var(--ec-emerald)!important}
+.official-summary-head span{color:var(--ec-muted)!important}
+.official-ipc-header-title b{color:var(--ec-text)!important}
+.official-ipc-header-title span{color:var(--ec-muted)!important}
+.official-ipc-header-adv{border-top-color:var(--ec-border)!important}
+.dlp-tracking-title{color:var(--ec-emerald)!important}
+.dlp-checklist-title{color:var(--ec-emerald)!important}
+.dlp-check-item input{background:var(--ec-input)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
+.dlp-end-field small{color:var(--ec-muted)!important}
+.dlp-retention-box small{color:var(--ec-muted)!important}
+.dlp-readiness-label{color:var(--ec-muted)!important}
+.dlp-inspection-label{color:var(--ec-muted)!important}
+.dlp-check-option{color:var(--ec-body)!important}
+.dlp-check-option input{accent-color:var(--ec-emerald)!important}
+.completion-certificate-body-en{color:var(--ec-muted)!important}
+.vo-summary-subtotal{border-bottom-color:var(--ec-border)!important;color:var(--ec-text)!important}
+.vo-ps-edit{color:var(--ec-muted)!important}
+.vo-summary-grand{color:var(--ec-emerald)!important}
+.vo-summary-words{color:var(--ec-muted)!important}
+.vo-summary-words b{color:var(--ec-text)!important}
+.tab8-subview-btn{background:var(--ec-panel)!important;border-color:var(--ec-border)!important;color:var(--ec-body)!important}
+.tab8-subview-btn:hover{border-color:var(--ec-emerald)!important;color:var(--ec-emerald)!important}
+.tab8-subview-btn.active{background:var(--ec-emerald)!important;border-color:var(--ec-emerald)!important;color:#04120C!important}
+html[data-ec-theme="light"] .tab8-subview-btn.active{color:#FFFFFF!important}
+.workflow-trail-label{color:var(--ec-muted)!important}
+.workflow-trail-who{color:var(--ec-body)!important}
+.workflow-trail-who small{color:var(--ec-muted)!important}
+.workflow-trail-pending{color:var(--ec-muted)!important}
+.workflow-actor{color:var(--ec-muted)!important}
+.workflow-actor b{color:var(--ec-text)!important}
+.workflow-history-body b{color:var(--ec-text)!important}
+.workflow-history-who{color:var(--ec-muted)!important}
+.workflow-history-date{color:var(--ec-muted)!important}
+.workflow-history-chevron{color:var(--ec-muted)!important}
+.workflow-login-hint{color:var(--ec-muted)!important}
+.restore-option{background:var(--ec-panel)!important;border-color:var(--ec-border)!important}
+.restore-option:hover{border-color:var(--ec-emerald)!important}
+.pf-budget-bar{background:var(--ec-panel)!important;border-color:var(--ec-border)!important}
+.pf-budget-grid>div{background:var(--ec-panel-2)!important;border-color:var(--ec-border)!important}
+.pf-budget-edit input{background:var(--ec-input)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
+.pf-budget-edit input:focus{outline-color:var(--ec-emerald)!important}
+.pf-budget-compact{background:var(--ec-panel)!important;border-color:var(--ec-border)!important}
+.pf-over-warning{color:var(--ec-rose)!important}
+.pf-ok-badge{color:var(--ec-emerald)!important}
+.step-tab{background:var(--ec-panel)!important;border-color:var(--ec-border)!important;color:var(--ec-body)!important}
+.step-tab:hover{border-color:var(--ec-emerald)!important}
+.step-tab.active{background:var(--ec-emerald)!important;border-color:var(--ec-emerald)!important;color:#04120C!important}
+html[data-ec-theme="light"] .step-tab.active{color:#FFFFFF!important}
+.step-tab em{background:rgba(16,185,129,.14)!important;color:var(--ec-emerald)!important}
+.step-tab.active em{background:rgba(255,255,255,.25)!important;color:#04120C!important}
+html[data-ec-theme="light"] .step-tab.active em{color:#FFFFFF!important}
+.detail-grid .field input,.detail-grid .field select,.detail-grid .field textarea{background:var(--ec-input)!important;border-color:var(--ec-border)!important;color:var(--ec-text)!important}
+.detail-grid .field input:focus,.detail-grid .field select:focus,.detail-grid .field textarea:focus{outline-color:var(--ec-cyan)!important;border-color:var(--ec-cyan)!important}
+.detail-photo-card{background:var(--ec-panel)!important;border-color:var(--ec-border)!important}
+.detail-photo-preview img{border-color:var(--ec-border)!important}
+.detail-photo-remove{color:var(--ec-rose)!important}
+.detail-photo-empty{background:var(--ec-panel)!important;border-color:var(--ec-border)!important;color:var(--ec-muted)!important}
+.detail-photo-empty:hover{border-color:var(--ec-emerald)!important;color:var(--ec-emerald)!important}
+.summary-of-cost th{color:var(--ec-muted)!important}
+.summary-of-cost .soc-total td{background:rgba(16,185,129,.12)!important;color:var(--ec-text)!important}
+.soc-inline-input:focus{outline-color:var(--ec-cyan)!important;border-color:var(--ec-cyan)!important}
+.project-ribbon-title small{color:var(--ec-muted)!important}
+.project-ribbon-stat small{color:var(--ec-muted)!important}
+.project-ribbon-stat b{color:var(--ec-text)!important}
+
 /* ---------- Print: paper-white, signatures exactly as before ---------- */
 @media print{
+  :root{--ink:#203431;--muted:#73817c;--line:#e2e9e5;--paper:#fffefa;--canvas:#f5f7f3;--teal:#176b63;--teal-dark:#104f49;--teal-pale:#eaf4f1;--amber:#b37a31;--red:#a9443d}
   html[data-ec-theme="dark"] body,html[data-ec-theme="light"] body{background:#fff!important;color:#000!important}
   .project-sidebar,.ec-topbar,.topbar,.gov-topbar{display:none!important}
 .ec-footer,.ec-theme-btn,.ec-collapse-btn,.sidebar-open-btn{display:none!important}
@@ -928,4 +1099,9 @@ html[data-ec-theme="light"] .workflow-step.done .workflow-step-dot{color:#FFFFFF
   .ec-cloud-pill-mobile,.ec-settings-label{display:none!important}
   .ec-table-wrap,.table-wrap{overflow:visible!important}
   .ec-table,.boq-table,.report-table{min-width:0!important}
+  /* Ward-wise Project List: keep the grouped tables printable, hide controls */
+  .pl-ward-head{background:#fff!important;color:#000!important;border-bottom:1px solid #cbd5e1!important}
+  .pl-ward-name,.pl-ward-meta,.pl-ward-meta .ec-num:last-child{color:#000!important}
+  .pl-ward-head-main>svg:first-child{color:#000!important}
+  .ec-open-btn,.icon-btn.delete{display:none!important}
 }

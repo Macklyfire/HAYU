@@ -1,56 +1,42 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo } from "react";
 import {
   Building2,
   Database,
+  FolderKanban,
   Gauge,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
-  Plus,
   Ruler,
-  Search,
   Settings,
   Users,
   X,
 } from "lucide-react";
-import { formatMoney, safeNumber, type Precision } from "@/lib/format";
 import {
-  buildWardOptions,
   normalizeProjectRecord,
-  normalizeTotalWards,
-  workflowStatusOf,
   type ProjectRecord,
 } from "@/lib/projects";
 import { ROLE_META, type RoleId } from "@/lib/auth";
 import { municipalityNameFor, type MunicipalityProfile } from "@/lib/municipality";
 import type { Language } from "@/lib/translations";
-import { shortMoney } from "@/components/OverallDashboard";
 
 /**
  * Executive Console sidebar (original grouping).
  * Desktop: 272px, collapses to 76px icons-only. Mobile: slide-in drawer.
  * Sections link ONLY to real existing screens:
- *  Overview (Overall Dashboard) · Projects (list + Add) · Estimation
+ *  Overview (Executive Dashboard) · Projects (Project List) · Estimation
  *  (selected project workspace) · Master Data (Settings → Rates & Norms)
  *  · Administration (Users / Settings). No dead modules.
  */
-
-const STATUS_DOT: Record<string, string> = {
-  "Draft (Sub-Engineer)": "#94A3B8",
-  "Submitted to Engineer": "#F59E0B",
-  "Checked by Engineer (Sent to CAO)": "#22D3EE",
-  "Approved by CAO": "#10B981",
-};
 
 export default function ProjectSidebar({
   projects,
   activeProjectId,
   onSelectProject,
-  onAddProject,
   onGoHome,
+  onOpenProjectList,
+  portalView = "dashboard",
   language = "ne",
-  precision,
-  totalWards = 7,
   mobileOpen = false,
   onCloseMobile,
   collapsed = false,
@@ -66,16 +52,16 @@ export default function ProjectSidebar({
   municipality,
   fiscalYearLabel,
   logoSrc,
-  wardFilter = "all",
 }: {
   projects: ProjectRecord[];
   activeProjectId: string | null;
   onSelectProject: (id: string) => void;
-  onAddProject: () => void;
   onGoHome: () => void;
+  /** Opens the dedicated Ward-wise Project List view (portal only). */
+  onOpenProjectList?: () => void;
+  /** Which portal screen is showing ("dashboard" | "project-list") — drives the active tab. */
+  portalView?: "dashboard" | "project-list";
   language?: Language;
-  precision: Precision;
-  totalWards?: number;
   mobileOpen?: boolean;
   onCloseMobile?: () => void;
   collapsed?: boolean;
@@ -92,42 +78,14 @@ export default function ProjectSidebar({
   municipality?: MunicipalityProfile | null;
   fiscalYearLabel?: string;
   logoSrc?: string;
-  wardFilter?: string;
 }) {
   const ne = language === "ne";
   const L = (neText: string, enText: string) => (ne ? neText : enText);
-  const money = (n: number) => formatMoney(safeNumber(n), precision);
-
-  const [search, setSearch] = useState("");
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  const wasCollapsedRef = useRef(collapsed);
-
-  /* When the sidebar expands after being collapsed, focus the search field
-     (the collapsed search icon click expands via onToggleCollapse). */
-  useEffect(() => {
-    if (wasCollapsedRef.current && !collapsed) {
-      searchInputRef.current?.focus();
-    }
-    wasCollapsedRef.current = collapsed;
-  }, [collapsed]);
 
   const safeProjects = useMemo(
     () => (Array.isArray(projects) ? projects : []).map((p) => normalizeProjectRecord(p)),
     [projects],
   );
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return safeProjects.filter((p) => {
-      const okQ =
-        !q ||
-        String(p.projectName ?? "").toLowerCase().includes(q) ||
-        String(p.projectCode ?? "").toLowerCase().includes(q) ||
-        String(p.wardLocation ?? "").toLowerCase().includes(q);
-      const okWard = wardFilter === "all" || p.wardLocation === wardFilter;
-      return okQ && okWard;
-    });
-  }, [safeProjects, search, wardFilter]);
 
   const handleSelect = (id: string) => {
     onSelectProject(id);
@@ -135,6 +93,10 @@ export default function ProjectSidebar({
   };
   const handleHome = () => {
     onGoHome();
+    onCloseMobile?.();
+  };
+  const handleProjectList = () => {
+    onOpenProjectList?.();
     onCloseMobile?.();
   };
 
@@ -186,84 +148,25 @@ export default function ProjectSidebar({
         </div>
 
         <div className="ec-side-scroll">
-          {/* Search — when collapsed, clicking the icon expands the sidebar and focuses the field */}
-          <label
-            className="ec-side-search"
-            onClick={() => {
-              if (collapsed) onToggleCollapse?.();
-            }}
-            style={collapsed ? { cursor: "pointer" } : undefined}
-            title={collapsed ? L("खोज्न विस्तार गर्नुहोस्", "Expand to search") : undefined}
-          >
-            <Search size={15} style={{ flexShrink: 0 }} />
-            <input
-              ref={searchInputRef}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={L("आयोजना खोज्नुहोस्…", "Search projects…")}
-              aria-label={L("आयोजना खोज्नुहोस्", "Search projects")}
-            />
-            {search && !collapsed && (
-              <button type="button" onClick={() => setSearch("")} aria-label={L("खोज हटाउनुहोस्", "Clear search")} style={{ background: "none", border: 0, color: "var(--ec-muted)", cursor: "pointer", display: "inline-flex" }}>
-                <X size={14} />
-              </button>
-            )}
-          </label>
-
           {/* Overview */}
           <div className="ec-side-section ec-side-hide">{L("अवलोकन", "Overview")}</div>
-          <button type="button" onClick={handleHome} className={`ec-side-item ${activeProjectId === null ? "active" : ""}`} title={L("समग्र ड्यासबोर्ड", "Executive Dashboard")}>
+          <button type="button" onClick={handleHome} className={`ec-side-item ${activeProjectId === null && portalView === "dashboard" ? "active" : ""}`} title={L("समग्र ड्यासबोर्ड", "Executive Dashboard")}>
             <Gauge size={18} />
             <span className="ec-side-label">{L("कार्यकारी ड्यासबोर्ड", "Executive Dashboard")}</span>
           </button>
 
-          {/* Projects */}
+          {/* Projects — single clean navigation tab to the dedicated Ward-wise Project List */}
           <div className="ec-side-section ec-side-hide">{L("आयोजनाहरू", "Projects")}</div>
           <button
             type="button"
-            onClick={() => {
-              onAddProject();
-              onCloseMobile?.();
-            }}
-            className="ec-side-item"
-            title={L("नयाँ आयोजना थप्नुहोस्", "Add Project")}
+            onClick={handleProjectList}
+            className={`ec-side-item ${activeProjectId === null && portalView === "project-list" ? "active" : ""}`}
+            title={L("वडा अनुसार आयोजना सूची", "Ward-wise Project List")}
           >
-            <Plus size={18} />
-            <span className="ec-side-label">{L("नयाँ आयोजना थप्नुहोस्", "Add Project")}</span>
+            <FolderKanban size={18} />
+            <span className="ec-side-label">{L("आयोजना सूची", "Project List")}</span>
             <span className="ec-side-badge ec-side-hide">{safeProjects.length}</span>
           </button>
-
-          <div style={{ display: "flex", flexDirection: "column", gap: 2, marginTop: 6 }}>
-            {filtered.map((p) => {
-              const isActive = p.id === activeProjectId;
-              const ws = workflowStatusOf(p.workspaceState);
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => handleSelect(p.id)}
-                  aria-current={isActive ? "true" : undefined}
-                  className={`ec-proj ${isActive ? "active" : ""}`}
-                  title={`${p.projectName || ""} — रु. ${money(p.allocatedBudget)} · ${ws}`}
-                >
-                  <span className="ec-dot" style={{ background: STATUS_DOT[ws] ?? "#94A3B8" }} />
-                  <span className="ec-side-hide" style={{ minWidth: 0 }}>
-                    <span className="ec-proj-name">{p.projectName || L("शीर्षकविहीन आयोजना", "Untitled Project")}</span>
-                    <span className="ec-proj-meta">
-                      रु. {shortMoney(p.allocatedBudget)} · {ws}
-                    </span>
-                  </span>
-                </button>
-              );
-            })}
-            {!filtered.length && (
-              <p className="ec-side-hide" style={{ padding: "10px 8px", fontSize: 12, color: "var(--ec-muted)", textAlign: "center" }}>
-                {safeProjects.length
-                  ? L("मिल्ने आयोजना भेटिएन।", "No projects match.")
-                  : L("अहिलेसम्म कुनै आयोजना छैन।", "No projects yet.")}
-              </p>
-            )}
-          </div>
 
           {/* Estimation */}
           <div className="ec-side-section ec-side-hide">{L("अनुमान", "Estimation")}</div>

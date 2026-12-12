@@ -1,0 +1,427 @@
+import { useMemo, useState } from "react";
+import {
+  ArrowRight,
+  ChevronDown,
+  ChevronRight,
+  FolderOpen,
+  MapPin,
+  Plus,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
+import { formatMoney, safeNumber, type Precision } from "@/lib/format";
+import {
+  buildWardOptions,
+  computeProjectFinancials,
+  normalizeProjectRecord,
+  normalizeTotalWards,
+  workflowStatusOf,
+  type GlobalData,
+  type ProjectRecord,
+} from "@/lib/projects";
+import { WORKFLOW_STATUSES, workflowBadgeClass, type RoleId, type WorkflowStatus } from "@/lib/auth";
+import { EXECUTION_MODE_LABELS } from "@/lib/estimate";
+import type { Language } from "@/lib/translations";
+
+/**
+ * Dedicated Ward-wise "Project List" view (Executive Console portal).
+ *
+ * Groups every project by `ward_location` — Ward No. 1 … up to
+ * `master_settings.totalWards` (via buildWardOptions), plus an
+ * "Unassigned / Municipal Level" group for projects whose ward is empty
+ * (and any legacy free-text ward values, kept visible under their own
+ * label so nothing is ever hidden).
+ *
+ * Toolbar: "+ Add Project" (creates + opens), search by Project Code /
+ * Project Name, and filters for Fiscal Year, Execution Mode and Workflow
+ * Status. Opening a row switches to the 9-Tab Project Workspace at Tab 1
+ * (Project Details) — handled by the parent via `onOpenProject`.
+ *
+ * Delete RBAC (preserved exactly): visible ONLY when
+ * `created_by === auth.uid()`, never on "Approved by CAO" projects, and
+ * never for the `cao` role.
+ */
+
+const UNASSIGNED_KEY = "__unassigned__";
+
+type WardGroup = {
+  key: string;
+  label: string;
+  projects: ProjectRecord[];
+  totalBudget: number;
+};
+
+export default function WardProjectList({
+  projects,
+  globalData,
+  precision,
+  language = "ne",
+  onOpenProject,
+  onAddProject,
+  onDeleteProject,
+  onNotify,
+  currentUserId,
+  userRole,
+}: {
+  projects: ProjectRecord[];
+  globalData: GlobalData;
+  precision: Precision;
+  language?: Language;
+  /** Opens the project workspace at Tab 1 (Project Details). */
+  onOpenProject: (id: string) => void;
+  onAddProject?: () => void;
+  /** Returns true when the cloud delete succeeded (row actually removed). */
+  onDeleteProject?: (id: string) => Promise<boolean>;
+  onNotify?: (msg: string) => void;
+  currentUserId?: string | null;
+  userRole?: RoleId | null;
+}) {
+  const ne = language === "ne";
+  const L = (neText: string, enText: string) => (ne ? neText : enText);
+  const money = (n: number) => formatMoney(safeNumber(n), precision);
+
+  const [search, setSearch] = useState("");
+  const [fiscalYear, setFiscalYear] = useState("all");
+  const [modeFilter, setModeFilter] = useState<"all" | "user_committee" | "contract">("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | WorkflowStatus>("all");
+  const [collapsedWards, setCollapsedWards] = useState<Set<string>>(new Set());
+
+  const safeProjects = useMemo(
+    () => (Array.isArray(projects) ? projects : []).map((p) => normalizeProjectRecord(p)),
+    [projects],
+  );
+
+  const fiscalYears = useMemo(
+    () => Array.from(new Set(safeProjects.map((p) => p.fiscalYear).filter(Boolean))).sort(),
+    [safeProjects],
+  );
+
+  /** Estimated cost per project (contract grand when quoted, else estimate grand). */
+  const estimatedById = useMemo(() => {
+    const map = new Map<string, number>();
+    safeProjects.forEach((p) => {
+      const fin = computeProjectFinancials(globalData, p.workspaceState, safeNumber(p.allocatedBudget));
+      map.set(p.id, safeNumber(fin.contractGrand) > 0 ? safeNumber(fin.contractGrand) : safeNumber(fin.estimateGrand));
+    });
+    return map;
+  }, [safeProjects, globalData]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return safeProjects.filter((p) => {
+      const okQ =
+        !q ||
+        String(p.projectName ?? "").toLowerCase().includes(q) ||
+        String(p.projectCode ?? "").toLowerCase().includes(q);
+      const okFY = fiscalYear === "all" || p.fiscalYear === fiscalYear;
+      const mode = p.workspaceState.executionMode === "user_committee" ? "user_committee" : "contract";
+      const okMode = modeFilter === "all" || mode === modeFilter;
+      const okStatus = statusFilter === "all" || workflowStatusOf(p.workspaceState) === statusFilter;
+      return okQ && okFY && okMode && okStatus;
+    });
+  }, [safeProjects, search, fiscalYear, modeFilter, statusFilter]);
+
+  const groups = useMemo<WardGroup[]>(() => {
+    const standard = buildWardOptions(normalizeTotalWards(globalData.totalWards));
+    const byWard = new Map<string, ProjectRecord[]>();
+    const unassigned: ProjectRecord[] = [];
+    filtered.forEach((p) => {
+      const ward = String(p.wardLocation ?? "").trim();
+      if (!ward) {
+        unassigned.push(p);
+        return;
+      }
+      const list = byWard.get(ward) ?? [];
+      list.push(p);
+      byWard.set(ward, list);
+    });
+
+    const make = (key: string, label: string, list: ProjectRecord[]): WardGroup => ({
+      key,
+      label,
+      projects: list,
+      totalBudget: list.reduce((sum, p) => sum + safeNumber(p.allocatedBudget), 0),
+    });
+
+    const out: WardGroup[] = standard.map((w) => make(w, w, byWard.get(w) ?? []));
+    /* Legacy free-text wards (not in the standard list) stay visible under
+       their own label — never silently dropped. */
+    Array.from(byWard.keys())
+      .filter((w) => !standard.includes(w))
+      .sort()
+      .forEach((w) => out.push(make(w, w, byWard.get(w) ?? [])));
+    out.push(
+      make(
+        UNASSIGNED_KEY,
+        L("नियुक्त नभएको / नगरपालिका स्तरीय", "Unassigned / Municipal Level"),
+        unassigned,
+      ),
+    );
+    return out;
+  }, [filtered, globalData.totalWards, ne]);
+
+  const visibleGroups = groups.filter((g) => g.projects.length > 0);
+  const totalBudget = filtered.reduce((sum, p) => sum + safeNumber(p.allocatedBudget), 0);
+  const totalEstimated = filtered.reduce((sum, p) => sum + (estimatedById.get(p.id) ?? 0), 0);
+  const hasFilter = search.trim() !== "" || fiscalYear !== "all" || modeFilter !== "all" || statusFilter !== "all";
+  const clearFilters = () => {
+    setSearch("");
+    setFiscalYear("all");
+    setModeFilter("all");
+    setStatusFilter("all");
+  };
+
+  const toggleWard = (key: string) =>
+    setCollapsedWards((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+
+  /** Only the creator may delete, never on an "Approved by CAO" project, and never for the cao role. */
+  const canDelete = (p: ProjectRecord): boolean => {
+    if (!currentUserId) return false;
+    if (currentUserId !== p.createdBy) return false;
+    if (workflowStatusOf(p.workspaceState) === "Approved by CAO") return false;
+    if (userRole === "cao") return false;
+    return true;
+  };
+
+  const handleDelete = async (p: ProjectRecord) => {
+    if (!onDeleteProject) return;
+    const confirmed = window.confirm(
+      ne
+        ? "यो आयोजना स्थायी रूपमा मेटिनेछ। के तपाईं निश्चित हुनुहुन्छ?"
+        : "This project will be permanently deleted. Are you sure?",
+    );
+    if (!confirmed) return;
+    const ok = await onDeleteProject(p.id);
+    if (ok) onNotify?.(ne ? `योजना हटाइयो: ${p.projectName} (Project deleted)` : `Project deleted: ${p.projectName}`);
+  };
+
+  return (
+    <div className="ec-fade" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+      {/* Heading */}
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
+        <div>
+          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".14em", textTransform: "uppercase", color: "var(--ec-cyan)" }}>
+            {L("Executive Console · आयोजना सूची", "Executive Console · Project List")}
+          </div>
+          <h1 style={{ margin: "4px 0 0", fontSize: 26, fontWeight: 700, letterSpacing: "-.02em", color: "var(--ec-text)" }}>
+            {L("वडा अनुसार आयोजना सूची", "Ward-wise Project List")}
+          </h1>
+          <p style={{ margin: "4px 0 0", fontSize: 13.5, color: "var(--ec-muted)" }}>
+            {L(
+              "सबै आयोजनाहरू वडा अनुसार समूहबद्ध — आयोजना खोल्न पङ्क्ति वा Open बटन थिच्नुहोस्।",
+              "All projects grouped ward-wise — click a row or the Open button to open a project.",
+            )}
+          </p>
+        </div>
+        {onAddProject && (
+          <button type="button" onClick={onAddProject} className="btn btn-primary" style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+            <Plus size={15} /> {L("नयाँ आयोजना थप्नुहोस्", "Add Project")}
+          </button>
+        )}
+      </div>
+
+      {/* Toolbar: search + filters */}
+      <section className="ec-panel" aria-label={L("खोज र फिल्टर", "Search and filters")} style={{ padding: 14 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
+          <label className="ec-search" style={{ flex: "1 1 260px", maxWidth: 420 }}>
+            <Search size={15} />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={L("आयोजना कोड वा नाम खोज्नुहोस्…", "Search by Project Code or Name…")}
+              aria-label={L("आयोजना कोड वा नाम खोज्नुहोस्", "Search by Project Code or Name")}
+            />
+            {search && (
+              <button type="button" onClick={() => setSearch("")} aria-label={L("खोज हटाउनुहोस्", "Clear search")} style={{ background: "none", border: 0, color: "var(--ec-muted)", cursor: "pointer", display: "inline-flex" }}>
+                <X size={14} />
+              </button>
+            )}
+          </label>
+          <select className="ec-select" value={fiscalYear} onChange={(e) => setFiscalYear(e.target.value)} aria-label={L("आर्थिक वर्ष", "Fiscal Year")}>
+            <option value="all">{L("सबै आ.व.", "All F/Y")}</option>
+            {fiscalYears.map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </select>
+          <select
+            className="ec-select"
+            value={modeFilter}
+            onChange={(e) => setModeFilter(e.target.value as "all" | "user_committee" | "contract")}
+            aria-label={L("कार्यान्वयन विधि", "Execution Mode")}
+          >
+            <option value="all">{L("सबै विधि", "All Modes")}</option>
+            <option value="user_committee">{L(EXECUTION_MODE_LABELS.user_committee.ne, EXECUTION_MODE_LABELS.user_committee.en)}</option>
+            <option value="contract">{L(EXECUTION_MODE_LABELS.contract.ne, EXECUTION_MODE_LABELS.contract.en)}</option>
+          </select>
+          <select
+            className="ec-select"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as "all" | WorkflowStatus)}
+            aria-label={L("कार्यप्रवाह अवस्था", "Workflow Status")}
+          >
+            <option value="all">{L("सबै अवस्था", "All Statuses")}</option>
+            {WORKFLOW_STATUSES.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+          {hasFilter && (
+            <button type="button" onClick={clearFilters} className="btn btn-outline" style={{ height: 40 }}>
+              {L("फिल्टर हटाउनुहोस्", "Clear filters")}
+            </button>
+          )}
+        </div>
+        <div style={{ marginTop: 10, fontSize: 12.5, color: "var(--ec-muted)" }}>
+          <b className="ec-num" style={{ color: "var(--ec-text)" }}>{filtered.length}</b> / {safeProjects.length}{" "}
+          {L("आयोजनाहरू", "projects")} · {L("कुल बजेट", "Total budget")}{" "}
+          <b className="ec-num" style={{ color: "var(--ec-text)" }}>रु. {money(totalBudget)}</b> · {L("कुल अनुमान", "Total estimated")}{" "}
+          <b className="ec-num" style={{ color: "var(--ec-text)" }}>रु. {money(totalEstimated)}</b>
+        </div>
+      </section>
+
+      {/* Ward groups */}
+      {visibleGroups.length ? (
+        visibleGroups.map((group) => {
+          const collapsed = collapsedWards.has(group.key);
+          return (
+            <section key={group.key} className="ec-panel" aria-label={group.label} style={{ padding: 0, overflow: "hidden" }}>
+              <button
+                type="button"
+                className="pl-ward-head"
+                onClick={() => toggleWard(group.key)}
+                aria-expanded={!collapsed}
+                title={collapsed ? L("विस्तार गर्नुहोस्", "Expand") : L("खुम्च्याउनुहोस्", "Collapse")}
+              >
+                <span className="pl-ward-head-main">
+                  {collapsed ? <ChevronRight size={17} /> : <ChevronDown size={17} />}
+                  <MapPin size={16} style={{ color: "var(--ec-cyan)", flexShrink: 0 }} />
+                  <span className="pl-ward-name">{group.label}</span>
+                </span>
+                <span className="pl-ward-meta">
+                  <span className="ec-num">
+                    {group.projects.length} {L("आयोजना", "projects")}
+                  </span>
+                  <span className="ec-num" title={L("कुल विनियोजित बजेट", "Total allocated budget")}>
+                    रु. {money(group.totalBudget)}
+                  </span>
+                </span>
+              </button>
+              {!collapsed && (
+                <div className="ec-table-wrap" style={{ border: 0, borderRadius: 0 }}>
+                  <table className="ec-table">
+                    <thead>
+                      <tr>
+                        <th>{L("कोड", "Code")}</th>
+                        <th>{L("आयोजनाको नाम", "Project Name")}</th>
+                        <th>{L("आ.व.", "F/Y")}</th>
+                        <th>{L("विधि", "Mode")}</th>
+                        <th style={{ textAlign: "right" }}>{L("बजेट (रु.)", "Budget")}</th>
+                        <th style={{ textAlign: "right" }}>{L("अनुमान (रु.)", "Estimated")}</th>
+                        <th>{L("अवस्था", "Status")}</th>
+                        <th>{L("कार्य", "Action")}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {group.projects.map((p) => {
+                        const mode = p.workspaceState.executionMode === "user_committee" ? "user_committee" : "contract";
+                        const ws = workflowStatusOf(p.workspaceState);
+                        const est = estimatedById.get(p.id) ?? 0;
+                        return (
+                          <tr key={p.id} onClick={() => onOpenProject(p.id)} title={L("यो आयोजना खोल्नुहोस्", "Open this project")}>
+                            <td className="ec-num" style={{ fontFamily: "ui-monospace,monospace", fontSize: 12, color: "var(--ec-cyan)" }}>
+                              {p.projectCode || "—"}
+                            </td>
+                            <td style={{ fontWeight: 600, color: "var(--ec-text)", maxWidth: 300 }}>
+                              <span style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                                {p.projectName || L("शीर्षकविहीन आयोजना", "Untitled Project")}
+                              </span>
+                            </td>
+                            <td className="ec-num">{p.fiscalYear || "—"}</td>
+                            <td>
+                              <span className={`ec-pill ${mode === "user_committee" ? "ec-pill-uc" : "ec-pill-contract"}`}>
+                                {mode === "user_committee" ? L("उपभोक्ता समिति", "User Committee") : L("ठेक्का", "Contract")}
+                              </span>
+                            </td>
+                            <td className="ec-num" style={{ textAlign: "right", fontWeight: 600, color: "var(--ec-text)" }}>
+                              रु. {money(p.allocatedBudget)}
+                            </td>
+                            <td className="ec-num" style={{ textAlign: "right" }}>
+                              रु. {money(est)}
+                            </td>
+                            <td>
+                              <span className={workflowBadgeClass(ws)}>{ws}</span>
+                            </td>
+                            <td>
+                              <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "nowrap" }}>
+                                <button
+                                  type="button"
+                                  className="ec-open-btn"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onOpenProject(p.id);
+                                  }}
+                                >
+                                  {L("खोल्नुहोस्", "Open")} <ArrowRight size={13} />
+                                </button>
+                                {onDeleteProject && canDelete(p) && (
+                                  <button
+                                    type="button"
+                                    className="icon-btn delete"
+                                    title={L("आयोजना मेटाउनुहोस्", "Delete project")}
+                                    aria-label={`${L("मेटाउनुहोस्", "Delete")} ${p.projectName}`}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      void handleDelete(p);
+                                    }}
+                                  >
+                                    <Trash2 size={15} />
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          );
+        })
+      ) : (
+        <div className="ec-empty">
+          <FolderOpen size={28} style={{ margin: "0 auto 8px", display: "block", color: "var(--ec-faint)" }} />
+          <div style={{ fontWeight: 700, color: "var(--ec-text)", fontSize: 14 }}>
+            {safeProjects.length ? L("मिल्ने आयोजना भेटिएन", "No projects match these filters") : L("अहिलेसम्म कुनै आयोजना छैन", "No projects yet")}
+          </div>
+          <p style={{ margin: "6px 0 12px", fontSize: 12.5 }}>
+            {safeProjects.length
+              ? L("खोज वा फिल्टर परिवर्तन गरेर पुनः प्रयास गर्नुहोस्।", "Try a different search or clear the filters.")
+              : L("पहिलो आयोजना थप्नुहोस् — अनुमान कार्यक्षेत्र त्यहीँबाट खुल्छ।", "Add your first project — its estimation workspace opens from here.")}
+          </p>
+          {safeProjects.length ? (
+            <button type="button" onClick={clearFilters} className="btn btn-outline">
+              {L("फिल्टर हटाउनुहोस्", "Clear filters")}
+            </button>
+          ) : (
+            onAddProject && (
+              <button type="button" onClick={onAddProject} className="btn btn-primary">
+                <Plus size={15} /> {L("नयाँ आयोजना थप्नुहोस्", "Add Project")}
+              </button>
+            )
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
