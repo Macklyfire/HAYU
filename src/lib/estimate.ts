@@ -1767,11 +1767,12 @@ export const computeFinalBill = (args: {
     const source = Array.isArray(deptItems) ? deptItems.filter((it) => !!it && typeof it === "object") : [];
     /* Resolve each source row's departmental + quoted rate FIRST (quoted
        rates stay keyed by the original Tab 2 row ids in saved state), then
-       consolidate identical lines: same normalized description + unit +
-       departmental rate + quoted rate merge into one accumulated row.
-       When merged sources carry different quoted rates they stay separate
-       (the quoted rate is part of the grouping key), so no entered rate is
-       ever silently averaged away. Σ qty × rate is unchanged. */
+       consolidate identical lines. Grouping key exactly matches
+       consolidateBoqItems — normalized description + unit + resolved rate
+       (deptRate deliberately excluded, so identical items differing only
+       in departmental rate merge into one accumulated row). Final rate
+       preference: quoted rate if available & >0, else deptRate (first-seen
+       row) — rates are never averaged. Σ qty × rate is unchanged. */
     const resolved: ContractBoqItem[] = source.map((it) => {
       // Idempotent: if the input already carries a departmental rate (e.g. a
       // previous ContractBoqItem whose `rate` is the quoted rate), prefer it.
@@ -1791,7 +1792,8 @@ export const computeFinalBill = (args: {
     });
     const groups = new Map<string, ContractBoqItem>();
     resolved.forEach((it) => {
-      const key = `${normalizeBoqDescKey(it.desc)}|${normalizeBoqUnitKey(it.unit)}|${boqRateKey(it.deptRate)}|${boqRateKey(it.rate)}`;
+      // Rate preference: quoted rate if available & >0, else deptRate — never averaged.
+      const key = `${normalizeBoqDescKey(it.desc)}|${normalizeBoqUnitKey(it.unit)}|${boqRateKey(it.rate)}`;
       const existing = groups.get(key);
       if (existing) {
         existing.qty += num(it.qty);
