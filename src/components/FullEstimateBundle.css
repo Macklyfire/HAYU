@@ -394,7 +394,7 @@
     padding: 0 !important;
     background: #fff !important;
     color: #000 !important;
-    font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif;
+    font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
   }
   #full-estimate-bundle-print .bundle-section {
     break-after: page;

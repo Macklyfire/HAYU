@@ -615,14 +615,14 @@ export default function OverallDashboard({
                     <title>{`${s.name}: ${s.value} (${Math.round(s.frac * 100)}%)`}</title>
                   </circle>
                 ))}
-                <text x="84" y="80" textAnchor="middle" style={{ fill: "var(--ec-text)", fontSize: 26, fontWeight: 700 }}>
+                <text x="84" y="80" textAnchor="middle" style={{ fill: "var(--ec-text)", fontSize: 24, fontWeight: 700 }}>
                   {donut.total}
                 </text>
                 <text x="84" y="100" textAnchor="middle" style={{ fill: "var(--ec-muted)", fontSize: 12 }}>
                   {L("आयोजनाहरू", "projects")}
                 </text>
               </svg>
-              <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 7, fontSize: 12.5 }}>
+              <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 7, fontSize: 12 }}>
                 {WORKFLOW_STATUSES.map((st) => {
                   const v = enriched.filter((e) => e.workflowStatus === st).length;
                   return (

@@ -1214,7 +1214,9 @@ html[data-ec-theme="light"] .step-tab.active em{color:#FFFFFF!important}
   .project-ribbon-title small,.project-ribbon-stat small,.step-tab em,
   .field-hint,.detail-photo-empty small,.summary-of-cost th,
   .signature-row,.sig-date,.completion-sig-label,.completion-sig-desig,
-  .completion-sig-date,.completion-office-stamp small,.header-auth .btn
+  .completion-sig-date,.completion-office-stamp small,.header-auth .btn,
+  .fy-inline,.master-rate-group .row-count,.gov-workspace .tab em,
+  .gov-workspace .section-eyebrow,.gov-workspace .report-project small
   {font-size:12px!important}
   /* Norms drawer footer buttons keep the larger 14px they already use */
   .norm-drawer-foot .btn{font-size:14px!important}

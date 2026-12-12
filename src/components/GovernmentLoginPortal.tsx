@@ -283,7 +283,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                 <Building2 size={32} aria-hidden />
               </span>
             )}
-            <h1 className="ec-login-title text-xl font-extrabold leading-snug sm:text-[22px]">
+            <h1 className="ec-login-title text-xl font-extrabold leading-snug sm:text-2xl">
               Project Management System
             </h1>
             <p className="ec-login-sub mt-1 text-sm font-semibold">

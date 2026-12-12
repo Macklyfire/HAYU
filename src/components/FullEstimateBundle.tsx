@@ -14,7 +14,7 @@ import {
   type MunicipalityProfile,
 } from "@/lib/municipality";
 import { specForItemDesc } from "@/lib/specs";
-import { normSpecCitation } from "@/data/norms";
+import { normSpecCitation, stripNormSpecBracket } from "@/data/norms";
 import { EstimateSignatureBlock } from "@/components/SignatureBlocks";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import "./FullEstimateBundle.css";
@@ -103,6 +103,14 @@ export const BUNDLE_SECTIONS: Array<{
 ];
 
 export const ALL_BUNDLE_SECTIONS: BundleSectionId[] = BUNDLE_SECTIONS.map((s) => s.id);
+
+/** Strip leading list hyphens/bullets from a project name for print headers
+ *  (e.g. "- Kalodhunga Haibar Nakajoli Sadak Staronnati" → "Kalodhunga …"). */
+export const cleanPrintProjectName = (name: string | null | undefined): string =>
+  String(name ?? "")
+    .trim()
+    .replace(/^[-–—•·*]+\s*/, "")
+    .trim();
 
 type SigPerson = { name: string; designation: string; date?: string };
 
