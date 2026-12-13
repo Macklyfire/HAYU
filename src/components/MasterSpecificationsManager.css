@@ -1,0 +1,21 @@
+/* Master Specifications library — reuses NormsManager theme tokens
+   (--ec-*) and table/modal conventions. Layout only. */
+.master-specs{display:flex;flex-direction:column;gap:14px;color:var(--ec-body)}
+.master-specs-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.master-specs-head h3{margin:4px 0;color:var(--ec-text);font:700 16px 'Inter','Noto Sans Devanagari',sans-serif}
+.master-specs-head p{margin:0;color:var(--ec-muted);font-size:12px;line-height:1.5;max-width:640px}
+.master-specs-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.master-specs-search{flex:1;min-width:220px}
+.master-specs-table-wrap{max-height:520px}
+.master-specs-table{min-width:900px}
+.master-spec-auth{display:inline-block;font-size:11px;font-weight:800;color:var(--ec-emerald);background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.4);border-radius:5px;padding:2px 8px;white-space:nowrap}
+.master-spec-codes{display:flex;flex-wrap:wrap;gap:4px}
+.master-spec-desc{display:block;min-width:280px;max-width:460px;white-space:normal;word-break:break-word;line-height:1.55;color:var(--ec-text)}
+.master-specs-empty{margin:0;padding:28px 18px;text-align:center;color:var(--ec-muted);font-size:13px;line-height:1.6;border:1px dashed var(--ec-border);border-radius:10px;background:var(--ec-panel)}
+.master-spec-form-grid textarea{width:100%;padding:10px 12px;font-size:14px;border-radius:8px;background:var(--ec-input);border:1px solid var(--ec-border);color:var(--ec-text);resize:vertical}
+.master-spec-form-grid textarea:focus{border-color:var(--ec-cyan);box-shadow:0 0 0 3px rgba(34,211,238,.18);outline:none}
+.master-spec-delete-msg{margin:0;padding:0 20px 6px;color:var(--ec-body);font-size:13px;line-height:1.6}
+@media(max-width:700px){
+  .master-specs-tools{flex-direction:column;align-items:stretch}
+  .master-spec-desc{min-width:220px}
+}

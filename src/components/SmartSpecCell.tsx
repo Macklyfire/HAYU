@@ -81,6 +81,20 @@ export const readCustomDescriptions = (): Record<string, string> =>
 export const readManualDescriptions = (): Record<string, boolean> =>
   readDatasetMap<boolean>("manualDescriptions");
 
+/** Master Specifications library stamped by Index (master_settings.specifications). */
+export const readMasterSpecifications = (): import("@/types/masterSpecification").MasterSpecification[] => {
+  try {
+    const raw = document.body?.dataset?.masterSpecifications;
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed)
+      ? (parsed as import("@/types/masterSpecification").MasterSpecification[])
+      : [];
+  } catch {
+    return [];
+  }
+};
+
 /** True when the item's description was manually edited by the engineer —
  *  "Regenerate Spec" must preserve it instead of overwriting. */
 export const isManualDescription = (
@@ -128,15 +142,23 @@ export const regenerateAllSmartSpecs = (
   items: ItemLike[],
   mode: ExecutionMode,
   manualDescriptions?: Record<string, boolean>,
+  masterSpecifications?: import("@/types/masterSpecification").MasterSpecification[],
 ): number => {
   const inputs = readSmartSpecInputs();
+  const specs =
+    masterSpecifications && masterSpecifications.length
+      ? masterSpecifications
+      : readMasterSpecifications();
   const entries: Record<string, string> = {};
   (Array.isArray(items) ? items : []).forEach((it) => {
     const input = smartSpecInputForItem(it, inputs);
     if (!input) return;
     const key = smartSpecItemKey(it);
     if (isManualDescription(key, manualDescriptions)) return;
-    entries[key] = generateSmartItemDescription(input, mode);
+    entries[key] = generateSmartItemDescription(
+      specs.length ? { ...input, masterSpecifications: specs } : input,
+      mode,
+    );
   });
   const count = Object.keys(entries).length;
   if (count) persistSmartDescriptions(entries);
@@ -184,8 +206,17 @@ export default function SmartSpecCell({
   const propCustom = customDescriptions?.[itemKey];
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
-  const resolveInput = (): SmartSpecInput | undefined =>
-    specInputs ? smartSpecInputForItem(item, specInputs) : smartSpecInputForItem(item, readSmartSpecInputs());
+  const resolveInput = (): SmartSpecInput | undefined => {
+    const base = specInputs
+      ? smartSpecInputForItem(item, specInputs)
+      : smartSpecInputForItem(item, readSmartSpecInputs());
+    if (!base) return base;
+    /* Attach the shared Master Specifications library (existing state —
+       never fetched here) so the generator can resolve a master spec. */
+    if (Array.isArray(base.masterSpecifications) && base.masterSpecifications.length) return base;
+    const specs = readMasterSpecifications();
+    return specs.length ? { ...base, masterSpecifications: specs } : base;
+  };
 
   /* Exact bracket citation for this item — the generated spec already ends
      with `[Norms: <code>, Spec: <clause>]` (contract) or
@@ -286,9 +317,10 @@ export default function SmartSpecCell({
   const handleRegenerate = () => {
     const input = resolveInput();
     if (!input) return;
-    /* Preserve manual custom edits: only refresh previously auto-generated
-       descriptions (or when there is no persisted text at all). */
-    if (isManualDescription(itemKey, manualDescriptions)) return;
+    /* Explicit Regenerate Spec: regenerate from the current Master
+       Specification / Rate Analysis even for a manually edited cell —
+       the engineer asked for a fresh auto-generated description. */
+    void 0;
     const fresh = bracketOf(generateSmartItemDescription(input, mode));
     localEditRef.current = fresh;
     setText(fresh);
@@ -317,7 +349,7 @@ export default function SmartSpecCell({
           /* Non-admin: plain read-only text (no editor chrome). */
           <span className="smart-spec-readonly">{text}</span>
         )}
-        {adminEditable && hasInput && !isManualDescription(itemKey, manualDescriptions) && (
+        {adminEditable && hasInput && (
           <button
             type="button"
             className="smart-spec-regen print:hidden"

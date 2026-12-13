@@ -208,6 +208,8 @@ export interface NormItem {
   source?: NormSource;
   /** Work variant — manual norms are preferred for user_committee, mechanical for contract. */
   variant?: NormVariant;
+  /** Master Specification linked to this norm (master_settings.specifications.spec_id) — carried from a pending-norm proposal on approval. Optional for legacy norms. */
+  linked_spec_id?: string;
   /** Optional sub-items / variants of this norm (chosen in the Rate Analysis selector). */
   subItems?: NormSubItem[];
   /** Section code this norm belongs to (e.g. "20", "26.3", "DWSSM 17"). */
@@ -727,6 +729,9 @@ export interface PendingNorm {
   /** Who rejected it (id + full_name) — set together with the remark. */
   rejected_by?: { id: string; full_name: string };
   rejected_at?: string;
+  /** Optional Master Specification link (spec_id) chosen by the proposer —
+      carried to the live norm on approval. Undefined when not selected. */
+  linked_spec_id?: string;
 }
 
 const asPendingResource = (v: unknown): PendingNormResource | null => {
@@ -787,6 +792,10 @@ export const normalizePendingNorms = (v: unknown): PendingNorm[] => {
         ? { id: String(rejectedByRaw.id ?? ""), full_name: String(rejectedByRaw.full_name ?? rejectedByRaw.fullName ?? "") }
         : undefined,
       rejected_at: typeof o.rejected_at === "string" && o.rejected_at ? o.rejected_at : undefined,
+      linked_spec_id:
+        typeof o.linked_spec_id === "string" && o.linked_spec_id.trim()
+          ? o.linked_spec_id.trim()
+          : undefined,
     });
   });
   return out;
@@ -840,6 +849,12 @@ export const pendingNormToNormItem = (norm: PendingNorm): NormItem => {
     source: norm.category === "DWRI" ? "DWRI 2081" : norm.category === "DOR" ? "DOR 2075" : norm.category === "DUDBC" ? "DUDBC" : "CUSTOM",
     authority: norm.category === "Custom" ? "CUSTOM" : norm.category,
     section: code || undefined,
+    /* Carry the proposer's Master Specification link to the live norm so
+       future items resolve it via Priority-1 lookup. Undefined when unset. */
+    linked_spec_id:
+      typeof norm.linked_spec_id === "string" && norm.linked_spec_id.trim()
+        ? norm.linked_spec_id.trim()
+        : undefined,
   };
 };
 

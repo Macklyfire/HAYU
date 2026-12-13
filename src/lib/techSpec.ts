@@ -35,6 +35,8 @@ import {
   type DryStoneKind,
   type SmartSpecInput,
 } from "@/lib/smartSpec";
+import type { MasterSpecification } from "@/types/masterSpecification";
+import { findMasterSpec, fillSpecTemplate } from "@/utils/specLookup";
 
 /* ------------------------------------------------------------------ */
 /* Persisted overrides (workspace_state.technicalSpecifications)       */
@@ -516,6 +518,7 @@ const buildItemBlock = (
   input: SmartSpecInput | undefined,
   index: number,
   mode: ExecutionMode,
+  masterSpecs?: MasterSpecification[],
 ): TechSpecItemBlock => {
   const isUC = mode === "user_committee";
   const desc = String(item?.desc ?? input?.desc ?? "");
@@ -539,6 +542,32 @@ const buildItemBlock = (
   const isMud = !hasCement && !isDry && /mud mortar|clay mortar|माटो मोर्टार/.test(`${normCode} ${base}`.toLowerCase().replace(/\s+/g, " ")) && anyRes(inp, /clay|mud/i);
   const hay = `${normCode} ${base}`.toLowerCase();
   const clauseEn = smartSpecClauseOf(category, authority, isDry ? dryKind : undefined, base);
+  /* Master Specification (shared library): when a spec resolves for this
+     item, its filled description / measurement rule / quality standards /
+     clause_ref drive the report fields below. The clause field shows the
+     clause_ref ONLY — never a duplicated [Norms: …] suffix. Unmatched
+     items keep the existing generator output unchanged. */
+  const masterSpec = Array.isArray(masterSpecs) && masterSpecs.length
+    ? findMasterSpec(masterSpecs, {
+        normCode,
+        linkedSpecId: inp.linkedSpecId,
+        category: inp.category || category,
+        itemName: base,
+      })
+    : null;
+  const filledMaster = masterSpec
+    ? fillSpecTemplate(masterSpec, {
+        executionMode: mode,
+        itemName: base,
+        category: inp.category || category,
+        normTitle: inp.desc || desc,
+        resources: [
+          ...(Array.isArray(inp.materials) ? inp.materials : []),
+          ...(Array.isArray(inp.manpower) ? inp.manpower : []),
+        ],
+        equipment: inp.equipment,
+      })
+    : null;
 
   /* --- 1. Specification Reference & Norm Code --- */
   /* Dry/mud stone work cites its own clause — never the generic masonry
@@ -550,9 +579,11 @@ const buildItemBlock = (
     : isMud
       ? "DoR Cl. 2608 / DWRI Sec. 700 (Mud-Mortar Masonry)"
       : spec.refCode;
-  const reference = isUC
-    ? `${normCode ? `नर्म्स: ${normCode} | ` : ""}स्पेसिफिकेसन: ${clauseNe(clauseEn)} | सन्दर्भ: ${refCode}`
-    : `${normCode ? `Norms: ${normCode} | ` : ""}Spec: ${clauseEn} | Ref: ${refCode}`;
+  const reference = filledMaster
+    ? filledMaster.clause_ref
+    : isUC
+      ? `${normCode ? `नर्म्स: ${normCode} | ` : ""}स्पेसिफिकेसन: ${clauseNe(clauseEn)} | सन्दर्भ: ${refCode}`
+      : `${normCode ? `Norms: ${normCode} | ` : ""}Spec: ${clauseEn} | Ref: ${refCode}`;
 
   /* --- 2. Scope of Work --- */
   const dryScopeEn = dryKind === "soling"
@@ -573,8 +604,10 @@ const buildItemBlock = (
         : mudScopeEn
       : scopeSentenceOf(category, isUC, hay, hasCement);
   /* Scope stands alone as a clean action phrase — the block title already
-     carries the item name, so no "<ItemName> — <ItemName>…" duplication. */
-  const scope = scopeSentence.trim();
+     carries the item name, so no "<ItemName> — <ItemName>…" duplication.
+     A resolved Master Specification description wins over the generated
+     scope sentence (manual report edits still override via itemOverrides). */
+  const scope = (filledMaster?.description.trim() || scopeSentence.trim());
 
   /* --- 3. Materials & Quality Standards (from Rate Analysis) --- */
   const mats = (Array.isArray(inp.materials) ? inp.materials : []).filter((m) => m && (m.label || m.key));
@@ -611,7 +644,9 @@ const buildItemBlock = (
       : isUC
         ? spec.qcNe
         : spec.qcEn;
-  const materials = (() => {
+  const materials = filledMaster?.quality_standards.trim()
+    ? filledMaster.quality_standards.trim()
+    : (() => {
     const head = isUC
       ? "सामग्री लागू हुने NS/IS मापदण्ड अनुसार र स्वीकृत स्रोतबाट हुनुपर्छ। स्वीकृत दर विश्लेषण अनुसार यस आइटमका मुख्य सामग्रीहरू:"
       : "Materials shall conform to the applicable NS/IS standards and shall be procured from approved sources. The principal materials for this item, as per the approved Rate Analysis, are:";
@@ -759,7 +794,10 @@ const buildItemBlock = (
       ? `भुक्तानी BOQ दरमा ${unitTxt} मा नापिएको परिमाणको आधारमा गरिनेछ।`
       : `Payment shall be made at the BOQ rate for the quantity measured in ${unitTxt}.`;
     const head = isUC ? `${unitTxt} मा नापिनेछ।` : `Measured in ${unitTxt}.`;
-    return [head, measureRule, inclusion, exclusion, payment].filter(Boolean).join(" ");
+    /* A resolved Master Specification measurement rule replaces the
+       generated rule (inclusion/exclusion/payment boilerplate kept). */
+    const effectiveRule = filledMaster?.measurement_rule.trim() || measureRule;
+    return [head, effectiveRule, inclusion, exclusion, payment].filter(Boolean).join(" ");
   })();
 
   return {
@@ -789,6 +827,7 @@ export const buildTechnicalSpecification = (
   inputs: Record<string, SmartSpecInput>,
   mode: ExecutionMode,
   keyOf: (item: TechSpecItemLike) => string,
+  masterSpecs?: MasterSpecification[],
 ): TechSpecDocument => {
   const safeItems = Array.isArray(items) ? items.filter((it) => !!it && typeof it === "object") : [];
   const safeInputs = inputs && typeof inputs === "object" ? inputs : {};
@@ -797,7 +836,7 @@ export const buildTechnicalSpecification = (
   const categories = new Set<SpecCategoryId>();
   safeItems.forEach((item, i) => {
     const input = inputForItem(item, safeInputs);
-    const block = buildItemBlock(item, input, i + 1, mode);
+    const block = buildItemBlock(item, input, i + 1, mode, masterSpecs);
     block.key = keyOf(item);
     blocks.push(block);
     if (block.authority) authorities.add(block.authority);

@@ -11,6 +11,8 @@ import { formatDisplayProjectCode } from "@/lib/projects";
 import { type LetterheadSettings } from "@/lib/letterhead";
 import { type MunicipalityProfile } from "@/lib/municipality";
 import { specForItemDesc } from "@/lib/specs";
+import type { MasterSpecification } from "@/types/masterSpecification";
+import { findMasterSpec, fillSpecTemplate } from "@/utils/specLookup";
 import { normSpecCitation, stripNormSpecBracket } from "@/data/norms";
 import { PrintSignatureFooter } from "@/components/SignatureBlocks";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
@@ -149,6 +151,10 @@ export type BundleProps = {
   rateAnalysisNode: ReactNode;
   /** BOQ lines for the Technical Specifications section. */
   specItems: Array<{ rowId: string; desc: string; unit: string }>;
+  /** Master Specifications library (master_settings.specifications) — when a
+      spec resolves for an item, its measurement rule / quality standards /
+      clause drive this section. Optional: absent → existing specs unchanged. */
+  masterSpecifications?: MasterSpecification[];
   staffDirectory?: StaffDirectory;
   workflow?: WorkflowState;
   signatures?: { prepared: SigPerson; checked: SigPerson; approved: SigPerson };
@@ -522,6 +528,19 @@ function BundleSpecsSection(props: BundleProps) {
           {items.map((it, i) => {
             const spec = specForItemDesc(it.desc, it.unit);
             const qc = isUC ? spec.qcNe : spec.qcEn;
+            /* Master Specification: when a spec resolves for this item, its
+               measurement rule / quality standards / clause_ref drive the
+               row (clause only — no duplicated [Norms: …] suffix). */
+            const master = Array.isArray(props.masterSpecifications) && props.masterSpecifications.length
+              ? findMasterSpec(props.masterSpecifications, { itemName: it.desc, category: it.desc })
+              : null;
+            const filled = master
+              ? fillSpecTemplate(master, {
+                  executionMode: props.executionMode,
+                  itemName: it.desc,
+                  category: it.desc,
+                })
+              : null;
             /* Exact bracket citation — `[Norms: <code>, Spec: <clause>]`
                (contract) / `[नर्म्स: <code>, स्पेसिफिकेसन: <clause>]`
                (user committee) — shown ONLY in the Ref Code column.
@@ -532,16 +551,20 @@ function BundleSpecsSection(props: BundleProps) {
             return (
               <tr key={it.rowId}>
                 <td>{i + 1}</td>
-                <td className="bundle-spec-desc">{cleanDesc}</td>
+                <td className="bundle-spec-desc">{filled?.description || cleanDesc}</td>
                 <td className="whitespace-nowrap" style={{ width: "7%" }}>{it.unit}</td>
-                <td>{spec.refCode}</td>
-                <td>{isUC ? spec.measureNe : spec.measureEn}</td>
+                <td>{filled?.clause_ref || spec.refCode}</td>
+                <td>{filled?.measurement_rule || (isUC ? spec.measureNe : spec.measureEn)}</td>
                 <td>
-                  <ul className="bundle-spec-qc">
-                    {qc.map((line, j) => (
-                      <li key={j}>{line}</li>
-                    ))}
-                  </ul>
+                  {filled?.quality_standards ? (
+                    filled.quality_standards
+                  ) : (
+                    <ul className="bundle-spec-qc">
+                      {qc.map((line, j) => (
+                        <li key={j}>{line}</li>
+                      ))}
+                    </ul>
+                  )}
                 </td>
               </tr>
             );

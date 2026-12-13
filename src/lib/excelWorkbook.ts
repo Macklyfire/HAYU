@@ -76,6 +76,7 @@ import {
 import { normalizeLetterhead, type LetterheadSettings } from "@/lib/letterhead";
 import { letterheadLinesFromMunicipality, type MunicipalityProfile } from "@/lib/municipality";
 import { generateSmartItemDescription, smartSpecItemKey, type SmartSpecInput } from "@/lib/smartSpec";
+import type { MasterSpecification } from "@/types/masterSpecification";
 import { formatDisplayProjectCode } from "@/lib/projects";
 
 /* ------------------------------------------------------------------ */
@@ -185,6 +186,10 @@ export type WorkbookInput = {
   manualDescriptions?: Record<string, boolean>;
   /** Smart-spec inputs per BOQ row id (WH-question description synthesis). */
   specInputs: Record<string, SmartSpecInput>;
+  /** Master Specifications library (master_settings.specifications) — when a
+      spec resolves for an item, its filled template drives the AoC/BoQ
+      description text. Optional: absent → existing generator unchanged. */
+  masterSpecifications?: MasterSpecification[];
   /** Amount-in-words helpers (English / Nepali). */
   amountInWordsEn: (n: number) => string;
   amountInWordsNe: (n: number) => string;
@@ -641,7 +646,12 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     return isManual && custom
       ? custom
       : specInput
-        ? generateSmartItemDescription(specInput, input.executionMode)
+        ? generateSmartItemDescription(
+            input.masterSpecifications?.length
+              ? { ...specInput, masterSpecifications: input.masterSpecifications }
+              : specInput,
+            input.executionMode,
+          )
         : custom ?? line.desc;
   };
 

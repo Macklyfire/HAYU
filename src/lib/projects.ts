@@ -43,6 +43,10 @@ import {
 import { enrichNormsWithOfficialCodes, withNormSpecBracket } from "@/data/norms";
 import { normalizePendingNorms, type PendingNorm } from "@/lib/norms-types";
 import {
+  normalizeMasterSpecifications,
+  type MasterSpecification,
+} from "@/types/masterSpecification";
+import {
   normalizeTechnicalSpecifications,
   type TechnicalSpecifications,
 } from "@/lib/techSpec";
@@ -72,6 +76,8 @@ export type Norm = {
   ucRate?: number;
   /** Approved Contractor rate (NRs.) — F/Y 2083/84 Rate Summary Schedule. Optional. */
   contractorRate?: number;
+  /** Master Specification linked to this norm (master_settings.specifications.spec_id) — carried from a pending-norm proposal on approval. Optional for legacy norms. */
+  linked_spec_id?: string;
   /* --- Extended DWRI 2081 / DOR 2075 / DUDBC fields (optional, preserved
      through normalization so cloud `items` never lose their identity) --- */
   authority?: string;
@@ -199,6 +205,9 @@ export type GlobalData = {
       (master_settings.norms.pending_norms) — NEVER merged into live `norms`
       until approved. Optional for legacy saves. */
   pendingNorms?: PendingNorm[];
+  /** Master Specifications library (master_settings.specifications) — shared
+      technical reference clauses. Optional for legacy saves; defaults to []. */
+  specifications?: MasterSpecification[];
   /** Lightweight registry of project names/modes (kept in sync with projectsList). */
   projects: State["projects"];
 };
@@ -636,6 +645,7 @@ export const GLOBAL_KEYS: (keyof State)[] = [
   "norms",
   "custom",
   "pendingNorms",
+  "specifications",
   "fees",
   "precision",
   "totalWards",
@@ -1013,6 +1023,7 @@ const normalizeNorm = (v: unknown): Norm | null => {
     nameNe: str(o.nameNe),
     ucRate: num(o.ucRate),
     contractorRate: num(o.contractorRate),
+    linked_spec_id: str(o.linked_spec_id),
     /* Extended DWRI 2081 / DOR 2075 / DUDBC fields — preserved (never
        stripped) so cloud `master_settings.norms.items` keep their
        source / variant / sub-items / section / remarks identity. */
@@ -1330,6 +1341,9 @@ export const normalizeGlobalData = (v: unknown): GlobalData => {
     /* Proposed norms (master_settings.norms.pending_norms) — kept SEPARATE
        from the live library; only an engineer_admin approval merges one in. */
     pendingNorms: normalizePendingNorms(o.pendingNorms ?? o.pending_norms),
+    /* Master Specifications library (master_settings.specifications) —
+       defensively normalized; missing/invalid payloads default to []. */
+    specifications: normalizeMasterSpecifications(o.specifications),
     fees: {
       tp: fees.tp !== false,
       overhead: fees.overhead !== false,
@@ -1455,6 +1469,7 @@ export const splitState = (s: State): { globalData: GlobalData; workspaceState: 
     norms: normalizeNorms(safe.norms),
     custom: normalizeNorms(safe.custom),
     pendingNorms: normalizePendingNorms((safe as unknown as GlobalData).pendingNorms),
+    specifications: normalizeMasterSpecifications((safe as unknown as GlobalData).specifications),
     fees: {
       tp: safe.fees?.tp !== false,
       overhead: safe.fees?.overhead !== false,
@@ -1537,6 +1552,7 @@ export const mergeState = (g: GlobalData, w: WorkspaceState): State => {
     norms: globalData.norms,
     custom: globalData.custom,
     pendingNorms: normalizePendingNorms(globalData.pendingNorms),
+    specifications: normalizeMasterSpecifications(globalData.specifications),
     fees: globalData.fees,
     precision: globalData.precision,
     totalWards: normalizeTotalWards(globalData.totalWards),

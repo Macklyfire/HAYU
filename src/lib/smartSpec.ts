@@ -31,6 +31,8 @@
 
 import type { ExecutionMode } from "@/lib/estimate";
 import { specCategoryFor, type SpecCategoryId } from "@/lib/specs";
+import type { MasterSpecification } from "@/types/masterSpecification";
+import { findMasterSpec, fillSpecTemplate } from "@/utils/specLookup";
 
 /** One Rate Analysis resource line of an item (coefficient per output unit). */
 export type SmartSpecResource = {
@@ -57,6 +59,12 @@ export type SmartSpecInput = {
   desc?: string;
   /** Norm sheet (1 = building, 2 = road) — used only for authority inference. */
   sheet?: 1 | 2;
+  /** Master Specification linked to the underlying norm (Priority-1 lookup). */
+  linkedSpecId?: string;
+  /** Existing Master Specifications library (master_settings.specifications) —
+      when a spec matches, its filled template wins over the built-in
+      generator; otherwise the existing generator runs unchanged. */
+  masterSpecifications?: MasterSpecification[];
 };
 
 export type SmartSpecCategory = "DWRI" | "DOR" | "DUDBC" | "Custom";
@@ -1629,6 +1637,44 @@ export const generateSmartItemDescription = (
   const normCode = String(safe.normCode || parsed.ref || "").trim();
   const base = String(safe.baseDescription || parsed.name || "").trim() || "Specified work";
   const unit = String(safe.unit ?? "").trim();
+  /* Master Specification engine: when the shared library (passed in via
+     `masterSpecifications` — never fetched here) resolves a spec for this
+     item, its filled template becomes the description body. Unmatched
+     items fall through to the existing generator below, unchanged. */
+  const masterSpecs = Array.isArray(safe.masterSpecifications) ? safe.masterSpecifications : [];
+  if (masterSpecs.length) {
+    const spec = findMasterSpec(masterSpecs, {
+      normCode,
+      linkedSpecId: safe.linkedSpecId,
+      category: safe.category,
+      itemName: base,
+    });
+    if (spec) {
+      const filled = fillSpecTemplate(spec, {
+        executionMode: mode,
+        itemName: base,
+        category: safe.category,
+        normTitle: safe.desc,
+        resources: [
+          ...(Array.isArray(safe.materials) ? safe.materials : []),
+          ...(Array.isArray(safe.manpower) ? safe.manpower : []),
+        ],
+        equipment: safe.equipment,
+      });
+      const isUC = mode === "user_committee";
+      const clauseRef = filled.clause_ref || String(spec.clause_ref ?? "").trim();
+      const ref = isUC
+        ? normCode
+          ? `[नर्म्स: ${normCode}, स्पेसिफिकेसन: ${clauseRef}]`
+          : `[स्पेसिफिकेसन: ${clauseRef}]`
+        : normCode
+          ? `[Norms: ${normCode}, Spec: ${clauseRef}]`
+          : `[Spec: ${clauseRef}]`;
+      const body = filled.description.trim();
+      if (body && !body.includes(ref)) return `${body} ${ref}`;
+      return body || `${body} ${ref}`;
+    }
+  }
   const authority = smartSpecCategoryOf(safe);
   const work = specCategoryFor(`${normCode} ${base}`);
   const d = detect(safe, base);

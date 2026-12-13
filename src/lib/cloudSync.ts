@@ -51,6 +51,10 @@ import {
   type NormItem,
   type PendingNorm,
 } from "@/lib/norms-types";
+import {
+  normalizeMasterSpecifications,
+  type MasterSpecification,
+} from "@/types/masterSpecification";
 
 export { isSupabaseConfigured };
 
@@ -92,6 +96,8 @@ export type CloudMasterSettings = {
   /** Proposed norms awaiting verification (norms.pending_norms) — separate
       from the live library until an engineer_admin approves one. */
   pendingNorms: PendingNorm[];
+  /** Master Specifications library (master_settings.specifications). */
+  specifications: MasterSpecification[];
   updatedAt: string | null;
   updatedBy: string | null;
 };
@@ -340,6 +346,7 @@ const rowToMasterSettings = (row: Record<string, unknown>): CloudMasterSettings 
     letterhead: normsPayload.letterhead,
     municipality: normsPayload.municipality,
     pendingNorms: normsPayload.pending_norms ?? normsPayload.pendingNorms,
+    specifications: row.specifications,
     /* Canonical home is master_settings.rates.dor_equipment_inputs;
        fall back to the legacy norms.dorEquipmentInputs payload. */
     dorEquipmentInputs: dorEquipmentInputsFromRates(row.rates, normsPayload.dorEquipmentInputs),
@@ -381,6 +388,7 @@ const rowToMasterSettings = (row: Record<string, unknown>): CloudMasterSettings 
         : null,
     dorEquipmentInputs: sanitized.dorEquipmentInputs,
     pendingNorms: sanitized.pendingNorms ?? [],
+    specifications: normalizeMasterSpecifications(row.specifications),
     updatedAt: typeof row.updated_at === "string" ? row.updated_at : null,
     updatedBy: typeof row.updated_by === "string" ? row.updated_by : null,
   };
@@ -392,7 +400,7 @@ export const fetchMasterSettings = async (): Promise<CloudMasterSettings | null>
   try {
     const { data, error } = await supabase
       .from("master_settings")
-      .select("rates, norms, vat_overrides, updated_at, updated_by")
+      .select("rates, norms, vat_overrides, specifications, updated_at, updated_by")
       .eq("id", MASTER_ID)
       .maybeSingle();
     if (error || !data) return null;
@@ -598,6 +606,61 @@ export const rejectPendingNorm = async (
 /** Convert a pending norm to its live NormItem shape (local use / preview). */
 export const pendingNormAsLiveItem = (norm: PendingNorm): NormItem =>
   pendingNormToNormItem(norm);
+
+/* ------------------------------------------------------------------ */
+/* Master Specifications library (master_settings.specifications)      */
+/*                                                                     */
+/* Primary save: the `merge_master_settings` RPC (engineer_admin only, */
+/* server-verified) writing ONLY the `specifications` column. Fallback */
+/* (explicitly authorized): a column-only update of the same column.   */
+/* The full master_settings row is NEVER written from this feature.    */
+/* ------------------------------------------------------------------ */
+
+export type SaveSpecificationsResult = { ok: boolean; error?: string };
+
+const isPermissionError = (message: string): boolean =>
+  /permission denied|unauthorized|42501|not authorized|only engineer|engineer_admin required/i.test(
+    message,
+  );
+
+/**
+ * Persist the Master Specifications library. Tries the RPC first; on
+ * failure falls back to a column-only update. A permission/RLS failure
+ * is surfaced immediately (never treated as a successful fallback).
+ * Returns `{ ok: true }` only when the database confirmed the write.
+ */
+export const saveMasterSpecifications = async (
+  newSpecifications: MasterSpecification[],
+): Promise<SaveSpecificationsResult> => {
+  if (!supabase) return { ok: false, error: "Supabase not configured" };
+  const specs = normalizeMasterSpecifications(newSpecifications);
+  try {
+    const { error } = await supabase.rpc("merge_master_settings", {
+      p_key: "specifications",
+      p_value: specs,
+    });
+    if (!error) return { ok: true };
+    const primaryMessage = error.message || "merge_master_settings failed";
+    if (isPermissionError(primaryMessage)) {
+      return {
+        ok: false,
+        error: `Authorization failed — only an active Engineer (Admin) can save Master Specifications. (${primaryMessage})`,
+      };
+    }
+    const { error: fallbackError } = await supabase
+      .from("master_settings")
+      .update({ specifications: specs })
+      .eq("id", "global_config");
+    if (!fallbackError) return { ok: true };
+    return {
+      ok: false,
+      error: `Failed to save Master Specifications. RPC: ${primaryMessage} · Fallback: ${fallbackError.message || "column update failed"}`,
+    };
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Network error";
+    return { ok: false, error: `Failed to save Master Specifications: ${message}` };
+  }
+};
 
 /**
  * Persist ONLY the sections present in `patch` (rates / norms /

@@ -10,6 +10,7 @@ import {
   type TechnicalSpecifications,
 } from "@/lib/techSpec";
 import { smartSpecItemKey, type SmartSpecInput } from "@/lib/smartSpec";
+import type { MasterSpecification } from "@/types/masterSpecification";
 import { formatDisplayProjectCode } from "@/lib/projects";
 import { readSmartSpecInputs } from "@/components/SmartSpecCell";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
@@ -56,6 +57,10 @@ type Props = {
   items: Array<{ desc?: string; unit?: string; rate?: number; rowId?: string; sourceRowIds?: string[] }>;
   /** Rate Analysis inputs per source rowId. */
   specInputs?: Record<string, SmartSpecInput>;
+  /** Master Specifications library (master_settings.specifications) — when a
+      spec resolves for an item, its description/measurement/quality/clause
+      drive the report fields. Falls back to body[data-master-specifications]. */
+  masterSpecifications?: MasterSpecification[];
   executionMode: ExecutionMode;
   /** Persisted overrides (workspace_state.technicalSpecifications). */
   technicalSpecifications?: TechnicalSpecifications;
@@ -118,6 +123,7 @@ const autoGrowAll = (els: NodeListOf<HTMLTextAreaElement>) => {
 export default function TechnicalSpecification({
   items,
   specInputs,
+  masterSpecifications,
   executionMode,
   technicalSpecifications,
   onChangeTechnicalSpecifications,
@@ -164,10 +170,17 @@ export default function TechnicalSpecification({
   const effWorkflow = workflow ?? stampedSigs?.workflow;
   const effSignatures = signatures ?? stampedSigs?.signatures;
 
+  const stampedSpecs = readDatasetJson<MasterSpecification[]>("masterSpecifications");
+  const safeMasterSpecs =
+    masterSpecifications && masterSpecifications.length
+      ? masterSpecifications
+      : Array.isArray(stampedSpecs)
+        ? stampedSpecs
+        : [];
   const doc = useMemo(
-    () => buildTechnicalSpecification(safeItems, safeInputs, executionMode, (it) => smartSpecItemKey(it)),
+    () => buildTechnicalSpecification(safeItems, safeInputs, executionMode, (it) => smartSpecItemKey(it), safeMasterSpecs),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [JSON.stringify(safeItems), JSON.stringify(safeInputs), executionMode],
+    [JSON.stringify(safeItems), JSON.stringify(safeInputs), executionMode, JSON.stringify(safeMasterSpecs)],
   );
 
   const stampedOverrides = readDatasetJson<TechnicalSpecifications>("technicalSpecifications");

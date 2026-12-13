@@ -21,6 +21,7 @@ import {
   type PendingNormCategory,
   type PendingNormResource,
 } from "@/lib/norms-types";
+import type { MasterSpecification } from "@/types/masterSpecification";
 import "./PendingNormsPanel.css";
 
 /* ------------------------------------------------------------------ */
@@ -56,6 +57,7 @@ const emptyDraft = () => ({
   description: "",
   unit: "Cum",
   base_quantity: 1,
+  linked_spec_id: "",
   manpower: [] as DraftLine[],
   materials: [] as DraftLine[],
   equipment: [] as DraftLine[],
@@ -71,6 +73,8 @@ type Props = {
   role: "subeng" | "engineer" | "cao" | null;
   /** Existing master rate items the proposer can pick from. */
   resourceOptions: PendingNormResourceOption[];
+  /** Master Specifications library — optional link dropdown source. */
+  masterSpecifications?: MasterSpecification[];
   rates: Record<string, number>;
   precision?: Precision;
   executionMode?: ExecutionMode;
@@ -90,6 +94,7 @@ export default function PendingNormsPanel({
   currentUserName,
   role,
   resourceOptions,
+  masterSpecifications,
   rates,
   precision = 2,
   executionMode = "contract",
@@ -237,6 +242,9 @@ export default function PendingNormsPanel({
       proposed_by: { id: currentUserId ?? "", full_name: currentUserName },
       proposed_at: new Date().toISOString(),
       status: "pending",
+      /* Optional Master Specification link — left undefined when nothing
+         is selected so the pending_norms shape stays backwards compatible. */
+      ...(draft.linked_spec_id.trim() ? { linked_spec_id: draft.linked_spec_id.trim() } : {}),
     };
     setSubmitting(true);
     const ok = await onPropose(norm);
@@ -395,6 +403,11 @@ export default function PendingNormsPanel({
       <span>
         <b>{L("आधार परिमाण", "Base Qty")}:</b> {fmt(Number(norm.base_quantity) || 1)}
       </span>
+      {norm.linked_spec_id && (
+        <span>
+          <b>{L("स्पेसिफिकेसन", "Spec")}:</b> {norm.linked_spec_id}
+        </span>
+      )}
       <span>
         <b>{L("प्रस्तावक", "Proposed by")}:</b> {norm.proposed_by?.full_name || "—"}
       </span>
@@ -498,6 +511,21 @@ export default function PendingNormsPanel({
                       setDraft({ ...draft, base_quantity: Number(e.target.value) || 0 })
                     }
                   />
+                </label>
+                <label className="field pn-form-wide">
+                  <span>{L("मास्टर स्पेसिफिकेसनसँग जोड्नुहोस् (वैकल्पिक)", "Link to Master Specification (optional)")}</span>
+                  <select
+                    value={draft.linked_spec_id}
+                    onChange={(e) => setDraft({ ...draft, linked_spec_id: e.target.value })}
+                    aria-label={L("मास्टर स्पेसिफिकेसनसँग जोड्नुहोस् (वैकल्पिक)", "Link to Master Specification (optional)")}
+                  >
+                    <option value="">{L("— कुनै स्पेसिफिकेसन छैन —", "— No specification —")}</option>
+                    {(Array.isArray(masterSpecifications) ? masterSpecifications : []).map((s) => (
+                      <option key={s.spec_id} value={s.spec_id}>
+                        {s.spec_id} — {s.clause_ref} — {s.category}
+                      </option>
+                    ))}
+                  </select>
                 </label>
               </div>
 
@@ -814,6 +842,26 @@ export default function PendingNormsPanel({
                           })
                         }
                       />
+                    </label>
+                    <label className="field pn-form-wide">
+                      <span>{L("मास्टर स्पेसिफिकेसनसँग जोड्नुहोस् (वैकल्पिक)", "Link to Master Specification (optional)")}</span>
+                      <select
+                        value={reviewDraft.linked_spec_id ?? ""}
+                        onChange={(e) =>
+                          setReviewDraft({
+                            ...reviewDraft,
+                            linked_spec_id: e.target.value.trim() ? e.target.value : undefined,
+                          })
+                        }
+                        aria-label={L("मास्टर स्पेसिफिकेसनसँग जोड्नुहोस् (वैकल्पिक)", "Link to Master Specification (optional)")}
+                      >
+                        <option value="">{L("— कुनै स्पेसिफिकेसन छैन —", "— No specification —")}</option>
+                        {(Array.isArray(masterSpecifications) ? masterSpecifications : []).map((s) => (
+                          <option key={s.spec_id} value={s.spec_id}>
+                            {s.spec_id} — {s.clause_ref} — {s.category}
+                          </option>
+                        ))}
+                      </select>
                     </label>
                   </div>
 
