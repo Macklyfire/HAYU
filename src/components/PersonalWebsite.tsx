@@ -16,6 +16,7 @@ import {
   ClipboardList,
   Code2,
   Download,
+  ExternalLink,
   Expand,
   FileText,
   FolderKanban,
@@ -757,13 +758,11 @@ export default function PersonalWebsite() {
     toast.success(`Opening your email app — your message is addressed to ${profile.email}.`);
   };
 
-  /* Download CV: uploaded PDF when set, otherwise the built-in CV page. */
+  /* Download CV: always open the built-in executive CV viewer — when
+     Sudip has also uploaded a custom CV PDF in the CMS, the viewer
+     offers an additional "Open Uploaded PDF" button alongside it. */
   const handleDownloadCv = () => {
-    if (profile.cvUrl) {
-      window.open(profile.cvUrl, "_blank", "noopener,noreferrer");
-    } else {
-      setCvOpen(true);
-    }
+    setCvOpen(true);
   };
 
   const openProjectLink = (project: PortfolioProject) => {
@@ -1672,12 +1671,22 @@ export default function PersonalWebsite() {
                 <FileText size={17} aria-hidden /> Curriculum Vitae
               </span>
               <div className="pf-cv-toolbar-actions">
+                {profile.cvUrl && (
+                  <button
+                    type="button"
+                    className="pf-btn pf-btn-outline pf-cv-print-btn"
+                    onClick={() => window.open(profile.cvUrl, "_blank", "noopener,noreferrer")}
+                    title="Open the CV PDF uploaded in the Website CMS"
+                  >
+                    <ExternalLink size={15} aria-hidden /> Open Uploaded PDF
+                  </button>
+                )}
                 <button
                   type="button"
                   className="pf-btn pf-btn-light pf-cv-print-btn"
                   onClick={() => window.print()}
                 >
-                  <Printer size={15} aria-hidden /> Print / Save PDF
+                  <Printer size={15} aria-hidden /> Print / Download PDF
                 </button>
                 <button
                   type="button"
@@ -1692,24 +1701,133 @@ export default function PersonalWebsite() {
 
             <div className="pf-cv-sheet">
               <header className="pf-cv-head">
-                <h2>{profile.name}</h2>
-                <p>{profile.designation} · {profile.location}</p>
-                <p>
-                  Civil Engineering (Diploma in Civil Engineering — Nepal
-                  Polytechnic Institute (NPI) · Bachelor&apos;s in Civil
-                  Engineering, BE Civil — Purbanchal University, 4th Year
-                  Running) · 7+ Years in Local Government (स्थानीय तह) &amp;
-                  GovTech Development, Nepal
-                </p>
-                <p className="pf-cv-meta">
-                  {profile.email} · {profile.website} · {profile.location}
-                </p>
+                <div className="pf-cv-head-text">
+                  <h2>{profile.name.toUpperCase()}</h2>
+                  <p className="pf-cv-subtitle">{profile.designation}</p>
+                  <p className="pf-cv-meta">
+                    {profile.email} <span aria-hidden>•</span> {profile.website}{" "}
+                    <span aria-hidden>•</span> {profile.location}
+                  </p>
+                </div>
+                {profile.photoUrl && (
+                  <CmsImage
+                    src={profile.photoUrl}
+                    alt={`${profile.name} — ${profile.designation}`}
+                    className="pf-cv-photo"
+                    resetKey={profile.photoUrl}
+                  />
+                )}
               </header>
 
               <section>
                 <h3>Professional Summary</h3>
-                <p>{profile.bio}</p>
-                <p>{profile.aboutText1}</p>
+                <p className="pf-cv-justify">{profile.bio}</p>
+                <p className="pf-cv-justify">{profile.aboutText1}</p>
+                <p className="pf-cv-justify">{profile.aboutText2}</p>
+              </section>
+
+              <section>
+                <h3>Core Competencies</h3>
+                <div className="pf-cv-competencies">
+                  <div className="pf-cv-competency">
+                    <h4>Civil &amp; Municipal Engineering</h4>
+                    <ul>
+                      <li>DUDBC / DoR / DWSSM Norms &amp; District Rate Schedules</li>
+                      <li>Cost Estimation, Rate Analysis &amp; Abstract of Cost</li>
+                      <li>Rural Roads, Drainage &amp; Earthwork</li>
+                      <li>RCC Buildings &amp; Retaining Walls</li>
+                      <li>Total Station Surveying &amp; Setting Out</li>
+                      <li>Running Bills, Measurement &amp; Site Supervision</li>
+                    </ul>
+                  </div>
+                  <div className="pf-cv-competency">
+                    <h4>Software &amp; GovTech Systems</h4>
+                    <ul>
+                      <li>React, TypeScript &amp; Tailwind CSS</li>
+                      <li>Supabase — PostgreSQL, RLS &amp; RPC</li>
+                      <li>Multi-Role RBAC Workflows &amp; Approvals</li>
+                      <li>Realtime Cloud Sync &amp; Non-Destructive Merging</li>
+                      <li>Linked Excel &amp; A4 Print Engines</li>
+                      <li>Enterprise GovTech — योजना व्यवस्थापन प्रणाली (PMS)</li>
+                    </ul>
+                  </div>
+                </div>
+              </section>
+
+              <section>
+                <h3>Experience &amp; Key Systems</h3>
+                <div className="pf-cv-role">
+                  <div className="pf-cv-role-head">
+                    <strong>Sub-Engineer — Local Government (स्थानीय तह), Nepal</strong>
+                    <span>7+ Years</span>
+                  </div>
+                  <ul className="pf-cv-justify">
+                    <li>
+                      Municipal infrastructure planning, surveying, quantity &amp; cost
+                      estimation, rate analysis, running bills and site supervision of
+                      roads, buildings, culverts, retaining structures, drainage and
+                      water-supply works — prepared to DUDBC / DoR / DWSSM norms and
+                      district rate schedules.
+                    </li>
+                    <li>
+                      Detailed estimates, BoQ, rate analysis and Abstract of Cost for
+                      rural roads, buildings, drainage and water-supply schemes, with
+                      measurement sheets, running &amp; final bills and completion
+                      reporting for contract and user-committee execution modes.
+                    </li>
+                    <li>
+                      Topographic survey with total station, alignment and level
+                      setting-out, and day-to-day quality control — reinforcement,
+                      formwork and concreting checked against drawing before every pour.
+                    </li>
+                  </ul>
+                </div>
+                <div className="pf-cv-role">
+                  <div className="pf-cv-role-head">
+                    <strong>
+                      Architect &amp; Lead Developer — योजना व्यवस्थापन प्रणाली (Project
+                      Management System - PMS)
+                    </strong>
+                    <span>GovTech</span>
+                  </div>
+                  <ul className="pf-cv-justify">
+                    <li>
+                      Designed and built the enterprise PMS used in production by
+                      municipal offices — a 9-tab estimating workspace with master
+                      rates &amp; norms, multi-role (Sub-Engineer · Engineer · CAO)
+                      approval workflows, realtime cloud sync and non-destructive
+                      master-data merging.
+                    </li>
+                    <li>
+                      Print-perfect A4 government documents (estimates, BoQ, rate
+                      analysis, running bills) and linked SheetJS Excel workbooks,
+                      powered by React, TypeScript, Tailwind CSS and Supabase
+                      PostgreSQL with RLS-guarded RPC writes.
+                    </li>
+                  </ul>
+                </div>
+              </section>
+
+              <section>
+                <h3>Education</h3>
+                <div className="pf-cv-edu">
+                  <div className="pf-cv-edu-row">
+                    <div>
+                      <strong>Bachelor&apos;s in Civil Engineering (BE Civil)</strong>
+                      <span className="pf-cv-edu-org">Purbanchal University</span>
+                    </div>
+                    <span className="pf-cv-edu-period">4th Year Running</span>
+                  </div>
+                  <div className="pf-cv-edu-row">
+                    <div>
+                      <strong>Diploma in Civil Engineering</strong>
+                      <span className="pf-cv-edu-org">
+                        Nepal Polytechnic Institute (NPI)
+                      </span>
+                    </div>
+                    <span className="pf-cv-edu-period">Completed</span>
+                  </div>
+                </div>
               </section>
 
               {profile.stats.length > 0 && (
@@ -1723,57 +1841,6 @@ export default function PersonalWebsite() {
                           {stat.suffix}
                         </strong>{" "}
                         — {stat.label}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-
-              {cms.services.length > 0 && (
-                <section>
-                  <h3>Core Expertise</h3>
-                  <ul>
-                    {cms.services.map((service, i) => (
-                      <li key={`${service.num}-${i}`}>
-                        <strong>{service.title}</strong>
-                        {service.text ? ` — ${service.text}` : ""}
-                        {service.points.length > 0 && (
-                          <>
-                            {" "}
-                            ({service.points.join("; ")})
-                          </>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-
-              {cms.timeline.length > 0 && (
-                <section>
-                  <h3>Education &amp; Experience</h3>
-                  <ul>
-                    {cms.timeline.map((item, i) => (
-                      <li key={`${item.title}-${i}`}>
-                        <strong>{item.title}</strong>
-                        {item.org ? ` — ${item.org}` : ""}
-                        {item.period ? ` · ${item.period}` : ""}
-                        {item.text ? ` — ${item.text}` : ""}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-
-              {cms.projects.length > 0 && (
-                <section>
-                  <h3>Featured Work</h3>
-                  <ul>
-                    {cms.projects.map((project, i) => (
-                      <li key={`${project.id}-${i}`}>
-                        <strong>{project.title}</strong>
-                        {project.category ? ` — ${project.category}` : ""}
-                        {project.description ? ` — ${project.description}` : ""}
                       </li>
                     ))}
                   </ul>

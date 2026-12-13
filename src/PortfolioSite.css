@@ -2053,7 +2053,7 @@
 
 .pf-cv-modal {
   width: 100%;
-  max-width: 46rem;
+  max-width: 48rem; /* max-w-3xl — crisp A4-proportioned document */
   margin: auto 0;
 }
 
@@ -2106,44 +2106,69 @@
 
 .pf-cv-sheet {
   background: #fff;
-  color: #22332f;
+  color: #0f172a; /* slate-900 */
   border-radius: 0 0 16px 16px;
-  padding: 2.25rem 2.5rem 2.5rem;
-  box-shadow: 0 24px 50px rgba(14, 27, 24, 0.3);
+  padding: 2.5rem 2.75rem 2.75rem;
+  box-shadow: 0 25px 50px -12px rgba(14, 27, 24, 0.35); /* shadow-2xl */
   font-size: 0.96rem;
   line-height: 1.65;
 }
 
+/* Executive header — name block left, uploaded profile photo right. */
 .pf-cv-head {
-  text-align: center;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.5rem;
   border-bottom: 2px solid var(--pf-accent);
-  padding-bottom: 1.1rem;
-  margin-bottom: 1.4rem;
+  padding-bottom: 1.15rem;
+  margin-bottom: 1.5rem;
+}
+
+.pf-cv-head-text {
+  min-width: 0;
 }
 
 .pf-cv-head h2 {
-  font-size: 1.9rem;
+  font-size: 2rem;
   font-weight: 800;
-  letter-spacing: -0.01em;
-  color: var(--pf-ink);
-  margin: 0 0 0.3rem;
+  letter-spacing: 0.02em;
+  color: #0f172a;
+  margin: 0 0 0.25rem;
 }
 
-.pf-cv-head p {
+.pf-cv-subtitle {
   margin: 0;
+  font-size: 1.05rem;
   font-weight: 650;
   color: var(--pf-accent-dark);
 }
 
 .pf-cv-meta {
   font-size: 0.88rem;
-  font-weight: 550 !important;
-  color: var(--pf-muted) !important;
-  margin-top: 0.35rem !important;
+  font-weight: 550;
+  color: var(--pf-muted);
+  margin: 0.4rem 0 0;
+}
+
+.pf-cv-meta span {
+  margin: 0 0.15rem;
+  color: var(--pf-accent);
+}
+
+.pf-cv-photo {
+  flex-shrink: 0;
+  width: 92px;
+  height: 112px;
+  object-fit: cover;
+  object-position: top;
+  border-radius: 10px;
+  border: 1px solid var(--pf-line);
+  box-shadow: 0 10px 24px rgba(14, 27, 24, 0.16);
 }
 
 .pf-cv-sheet section {
-  margin-bottom: 1.3rem;
+  margin-bottom: 1.45rem;
 }
 
 .pf-cv-sheet section:last-child {
@@ -2151,18 +2176,18 @@
 }
 
 .pf-cv-sheet h3 {
-  font-size: 1.02rem;
+  font-size: 0.98rem;
   font-weight: 800;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--pf-accent-dark);
   border-bottom: 1px solid var(--pf-line);
-  padding-bottom: 0.35rem;
-  margin: 0 0 0.7rem;
+  padding-bottom: 0.4rem;
+  margin: 0 0 0.8rem;
 }
 
 .pf-cv-sheet p {
-  margin: 0 0 0.6rem;
+  margin: 0 0 0.65rem;
 }
 
 .pf-cv-sheet ul {
@@ -2173,8 +2198,111 @@
   gap: 0.35rem;
 }
 
-/* Print: only the CV sheet */
+/* Justified narrative + bullets (text-justify, balanced leading). */
+.pf-cv-justify {
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+  line-height: 1.7;
+}
+
+/* Core Competencies — clean 2-column grid. */
+.pf-cv-competencies {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem 2rem;
+}
+
+.pf-cv-competency h4 {
+  font-size: 0.92rem;
+  font-weight: 750;
+  color: #0f172a;
+  margin: 0 0 0.5rem;
+}
+
+.pf-cv-competency ul {
+  gap: 0.3rem;
+}
+
+/* Experience roles — title left, period pill right. */
+.pf-cv-role {
+  margin-bottom: 1.1rem;
+}
+
+.pf-cv-role:last-child {
+  margin-bottom: 0;
+}
+
+.pf-cv-role-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.45rem;
+}
+
+.pf-cv-role-head strong {
+  color: #0f172a;
+  font-size: 0.98rem;
+}
+
+.pf-cv-role-head span {
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--pf-accent-dark);
+  background: #e9f3f0;
+  border: 1px solid #cfe3dc;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+}
+
+/* Education rows — degree left, period right. */
+.pf-cv-edu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.pf-cv-edu-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.pf-cv-edu-row strong {
+  display: block;
+  color: #0f172a;
+  font-size: 0.98rem;
+}
+
+.pf-cv-edu-org {
+  display: block;
+  font-style: italic;
+  color: var(--pf-muted);
+  font-size: 0.9rem;
+}
+
+.pf-cv-edu-period {
+  flex-shrink: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--pf-accent-dark);
+}
+
+/* Print: ONLY the clean A4 CV sheet — the background page, backdrop
+   and toolbar are removed entirely (display:none, not just hidden),
+   so nothing clips or leaves awkward blank space. Sections and role
+   blocks avoid breaking across pages. */
 @media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
   body * {
     visibility: hidden;
   }
@@ -2184,23 +2312,46 @@
     visibility: visible;
   }
 
-  .pf-cv-sheet {
-    position: absolute;
-    inset: 0;
-    box-shadow: none;
-    border-radius: 0;
-    padding: 0;
+  .pf-cv-backdrop {
+    position: static !important;
+    background: none !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    display: block !important;
   }
 
-  .pf-cv-backdrop {
-    position: static;
-    background: none;
-    padding: 0;
-    overflow: visible;
+  .pf-cv-modal {
+    max-width: none !important;
+    margin: 0 !important;
   }
 
   .pf-cv-toolbar {
-    display: none;
+    display: none !important;
+  }
+
+  .pf-cv-sheet {
+    position: static !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .pf-cv-sheet section,
+  .pf-cv-role,
+  .pf-cv-edu-row,
+  .pf-cv-competency {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .pf-cv-sheet h3 {
+    break-after: avoid;
+    page-break-after: avoid;
   }
 }
 
@@ -2373,6 +2524,15 @@
 
   .pf-cv-sheet {
     padding: 1.5rem 1.25rem 1.75rem;
+  }
+
+  .pf-cv-competencies {
+    grid-template-columns: 1fr;
+  }
+
+  .pf-cv-photo {
+    width: 72px;
+    height: 88px;
   }
 
   .pf-cv-backdrop {
