@@ -1265,12 +1265,12 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
             <b>{cur} {money(fb.totalSettled)}</b>
           </div>
           <div className="thekka-line">
-            <span>{pickPrintLabel(executionMode, "रोक्का धरौटी (DLP सम्म)", "Retention Still Held")}</span>
+            <span>{PL("रोक्का धरौटी (DLP सम्म)", "Retention Still Held")}</span>
             <b>{cur} {money(fb.retentionHeld)}</b>
           </div>
           <div className="thekka-line">
-            <span>{pickPrintLabel(executionMode, "त्रुटि दायित्व अवधि", "Defect Liability Period")}</span>
-            <b>{fb.dlpMonths} {pickPrintLabel(executionMode, "महिना", "months")}</b>
+            <span>{PL("त्रुटि दायित्व अवधि", "Defect Liability Period")}</span>
+            <b>{fb.dlpMonths} {PL("महिना", "months")}</b>
           </div>
         </div>
         <div className="final-bill-fields print:hidden">
@@ -1301,8 +1301,8 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
         </div>
         {safeFinalBill.finalBillRemarks && (
           <p className="final-bill-remarks">
-            <b>{pickPrintLabel(executionMode, "कैफियत", "Remarks")}:</b> {safeFinalBill.finalBillRemarks}
-            {safeFinalBill.finalBillDate ? ` · ${pickPrintLabel(executionMode, "मिति", "Date")}: ${safeFinalBill.finalBillDate}` : ""}
+            <b>{PL("कैफियत", "Remarks")}:</b> {safeFinalBill.finalBillRemarks}
+            {safeFinalBill.finalBillDate ? ` · ${PL("मिति", "Date")}: ${safeFinalBill.finalBillDate}` : ""}
           </p>
         )}
       </div>
@@ -1343,7 +1343,7 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
           Shown on screen as a preview and in print. In contract mode the
           Stage 1 & Stage 2 blocks above carry their own signatures, so this
           shared block renders only for user_committee mode. */}
-      <WorkflowStamp workflow={workflow} executionMode={executionMode} />
+      <WorkflowStamp workflow={workflow} executionMode={execMode} />
       {isUserCommittee && staffDirectory && (
         <CompletionSignatureBlock
           directory={staffDirectory}
@@ -1353,7 +1353,7 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
           officeAddress={printHeader?.officeAddress}
           municipality={printHeader?.municipality}
           approvalDate={workflow?.approvedBy?.date}
-          executionMode={executionMode}
+          executionMode={execMode}
         />
       )}
       <SpecDrawer item={specItem} isUC={isUserCommittee} onClose={() => setSpecItem(null)} />

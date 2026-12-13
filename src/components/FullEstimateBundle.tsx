@@ -8,7 +8,8 @@ import {
   computeAocTotals,
   DEFAULT_AOC,
 } from "@/lib/estimate";
-import { STATUTORY, executionModeConfig } from "@/lib/constants";
+import { STATUTORY } from "@/lib/constants";
+import { useExecutionMode } from "@/context/ExecutionModeContext";
 import { formatMoney, formatNum, type Precision } from "@/lib/format";
 import { formatDisplayProjectCode } from "@/lib/projects";
 import { type LetterheadSettings } from "@/lib/letterhead";
@@ -205,7 +206,9 @@ export function BundleSectionSelector({
   onClose: () => void;
   onGenerate: (sections: BundleSectionId[]) => void;
 }) {
-  const isUC = executionModeConfig(executionMode).isUserCommittee;
+  /* Execution mode from the provider (Index.tsx wraps the workspace);
+     the `executionMode` prop is kept only for backward compatibility. */
+  const { isUserCommittee: isUC, mode: execMode } = useExecutionMode();
   const [selected, setSelected] = useState<Record<BundleSectionId, boolean>>({
     cover: true,
     detail: true,
@@ -253,7 +256,7 @@ export function BundleSectionSelector({
           <PrintHeaderModeToggle
             value={printHeaderMode}
             onChange={onPrintHeaderModeChange}
-            executionMode={executionMode}
+            executionMode={execMode}
             variant="modal"
           />
         )}
@@ -309,7 +312,8 @@ export function BundleSectionSelector({
 /* ------------------------------------------------------------------ */
 
 function BundleCoverPage(props: BundleProps) {
-  const isUC = executionModeConfig(props.executionMode).isUserCommittee;
+  /* Execution mode from the provider; `props.executionMode` kept for backward compatibility. */
+  const { isUserCommittee: isUC, mode: execMode } = useExecutionMode();
   const m = props.municipality;
   const money = (n: number) => formatMoney(n, props.precision);
   const pct = (n: number) => `${formatNum(n, 2)}%`;
