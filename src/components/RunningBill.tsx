@@ -376,7 +376,7 @@ export default function RunningBill({
         ipcCount > 0 &&
         !confirm(
           isUserCommittee
-            ? `यो आइटमका सबै ${ipcCount} IPC नापी पङ्क्तिहरू इस्टिमेटका नापीहरूले प्रतिस्थापन गर्ने? तपाईंले सम्पादन गरेका IPC नापीहरू हट्नेछन्।`
+            ? `यो आइटमका सबै ${ipcCount} रनिङ बिल नापी पङ्क्तिहरू इस्टिमेटका नापीहरूले प्रतिस्थापन गर्ने? तपाईंले सम्पादन गरेका नापीहरू हट्नेछन्।`
             : `Replace all ${ipcCount} IPC measurement row(s) for this item with the Estimate Sheet rows? Your edited IPC rows will be discarded.`,
         )
       )
@@ -481,12 +481,12 @@ export default function RunningBill({
           <h2>{isUserCommittee ? "रनिङ बिल (IPC)" : "Running & Thekka Bill (IPC)"}</h2>
           <p>
             {isUserCommittee
-              ? "नापी खाताबाट स्वतः लिङ्क गरिएको अन्तरक्रियात्मक IPC नापी खाता। सम्पादन गर्नुहोस् — उपभोक्ता समिति बिल सारांश, कार्य सम्पन्न र Excel निर्यात तुरुन्तै अद्यावधिक हुन्छ।"
+              ? "नापी खाताबाट स्वतः लिङ्क गरिएको अन्तरक्रियात्मक रनिङ बिल नापी खाता। सम्पादन गर्नुहोस् — उपभोक्ता समिति बिल सारांश, कार्य सम्पन्न र Excel निर्यात तुरुन्तै अद्यावधिक हुन्छ।"
               : "Interactive IPC measurement sheet auto-linked from the Estimate. All amounts are valued at the Contractor Quoted Rates. Edit No × L × B × H rows — the Thekka Bill summary, Work Completion and Excel export update instantly."}
           </p>
         </div>
         <div className="heading-actions print:hidden">
-          <button className="btn btn-outline" onClick={() => onSyncFromEstimate(activeIndex)} title="Pull Estimate sub-measurements into this bill — untouched items are auto-filled, already-edited IPC rows are never overwritten">
+          <button className="btn btn-outline" onClick={() => onSyncFromEstimate(activeIndex)} title={isUserCommittee ? "इस्टिमेटका उप-नापीहरू यो बिलमा तान्नुहोस् — नछोइएका आइटमहरू स्वतः भरिन्छन्, सम्पादन गरिएका नापीहरू कहिल्यै मेटिँदैनन्" : "Pull Estimate sub-measurements into this bill — untouched items are auto-filled, already-edited IPC rows are never overwritten"}>
           <Download size={15} /> {isUserCommittee ? "इस्टिमेटबाट नापी तान्नुहोस्" : "Pull / Sync from Estimate"}
         </button>
           {!isUserCommittee && (
@@ -519,14 +519,14 @@ export default function RunningBill({
               {b.date ? <small>{b.date}</small> : null}
             </button>
             {safeBills.length > 1 && (
-              <button type="button" className="ipc-chip-delete" title="Delete this bill" onClick={() => onDeleteBill(i)}>
+              <button type="button" className="ipc-chip-delete" title={isUserCommittee ? "यो बिल मेटाउनुहोस्" : "Delete this bill"} onClick={() => onDeleteBill(i)}>
                 <Trash2 size={12} />
               </button>
             )}
           </div>
         ))}
         <button type="button" className="ipc-chip ipc-chip-add" onClick={onAddBill}>
-          <Plus size={13} /> New IPC
+          <Plus size={13} /> {isUserCommittee ? "नयाँ रनिङ बिल" : "New IPC"}
         </button>
       </div>
 
@@ -700,7 +700,7 @@ export default function RunningBill({
                   </p>
                 </div>
               </div>
-              <span className="row-count print:hidden">{safeItems.length} items</span>
+              <span className="row-count print:hidden">{safeItems.length} {isUserCommittee ? "आइटमहरू" : "items"}</span>
             </div>
             <div className="table-wrap">
               <table className="report-table ipc-table">
@@ -749,17 +749,17 @@ export default function RunningBill({
                           }}
                         >
                           <td className="print:hidden">
-                            <button type="button" className="icon-btn" title="Sub-measurements" onClick={() => toggleExpand(c.item.rowId)}>
+                            <button type="button" className="icon-btn" title={isUserCommittee ? "उप-नापीहरू" : "Sub-measurements"} onClick={() => toggleExpand(c.item.rowId)}>
                               {isOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
                             </button>
                           </td>
                           <td>{i + 1}</td>
                           <td>
                             {c.item.desc}
-                            {c.remainingQty < -1e-9 && <span className="ipc-over-badge">Excess over agreement</span>}
+                            {c.remainingQty < -1e-9 && <span className="ipc-over-badge">{isUserCommittee ? "सम्झौताभन्दा बढी" : "Excess over agreement"}</span>}
                             {synced && (
-                              <span className="ipc-sync-badge print:hidden" title="Sub-measurements pulled from the Estimate Sheet">
-                                <Link2 size={10} /> From Estimate
+                              <span className="ipc-sync-badge print:hidden" title={isUserCommittee ? "उप-नापीहरू नापी खाताबाट तानिएका" : "Sub-measurements pulled from the Estimate Sheet"}>
+                                <Link2 size={10} /> {isUserCommittee ? "इस्टिमेटबाट" : "From Estimate"}
                               </span>
                             )}
                             <SpecButton
@@ -771,10 +771,10 @@ export default function RunningBill({
                                 type="button"
                                 className="btn btn-outline ipc-row-pull print:hidden"
                                 onClick={() => handlePullItem(c.item, "add")}
-                                title="Pull the new Estimate Sheet rows into this IPC item"
+                                title={isUserCommittee ? "नयाँ नापी खाता पङ्क्तिहरू यो आइटममा तान्नुहोस्" : "Pull the new Estimate Sheet rows into this IPC item"}
                               >
-                                <Download size={12} /> इस्टिमेटबाट नापी तान्नुहोस्
-                                <span className="ipc-pull-count">+{newEstimateRowCount(c.item)} new</span>
+                                <Download size={12} /> {isUserCommittee ? "इस्टिमेटबाट नापी तान्नुहोस्" : "Pull from Estimate"}
+                                <span className="ipc-pull-count">+{newEstimateRowCount(c.item)} {isUserCommittee ? "नयाँ" : "new"}</span>
                               </button>
                             )}
                           </td>
@@ -811,11 +811,11 @@ export default function RunningBill({
                             <td colSpan={11}>
                               <div className="ipc-sub-wrap">
                                 <div className="ipc-sub-head">
-                                  <b>Sub-measurements for this IPC</b>
+                                  <b>{isUserCommittee ? "यो बिलका उप-नापीहरू" : "Sub-measurements for this IPC"}</b>
                                   <span>
-                                    Total: <b>{fmt(measuredTotal(subRows))} {c.item.unit}</b>
+                                    {isUserCommittee ? "कुल" : "Total"}: <b>{fmt(measuredTotal(subRows))} {c.item.unit}</b>
                                   </span>
-                                  <div className="ipc-mode-toggle" role="tablist" aria-label="Quantity entry mode">
+                                  <div className="ipc-mode-toggle" role="tablist" aria-label={isUserCommittee ? "परिमाण प्रविष्टि विधि" : "Quantity entry mode"}>
                                     <button
                                       type="button"
                                       role="tab"
@@ -823,7 +823,7 @@ export default function RunningBill({
                                       className={`ipc-mode-btn ${mode === "rows" ? "active" : ""}`}
                                       onClick={() => setMode(c.item, "rows")}
                                     >
-                                      <Ruler size={12} /> Detailed (No × L × B × H)
+                                      <Ruler size={12} /> {isUserCommittee ? "विस्तृत (No × L × B × H)" : "Detailed (No × L × B × H)"}
                                     </button>
                                     <button
                                       type="button"
@@ -832,7 +832,7 @@ export default function RunningBill({
                                       className={`ipc-mode-btn ${mode === "lump" ? "active" : ""}`}
                                       onClick={() => setMode(c.item, "lump")}
                                     >
-                                      Lump Sum Qty
+                                      {isUserCommittee ? "एकमुष्ट परिमाण" : "Lump Sum Qty"}
                                     </button>
                                   </div>
                                   {mode === "rows" && (
@@ -841,11 +841,11 @@ export default function RunningBill({
                                         type="button"
                                         className="btn btn-outline"
                                         onClick={() => handlePullItem(c.item, "add")}
-                                        title="Append Estimate rows that are not yet in this IPC — edited IPC rows stay untouched"
+                                        title={isUserCommittee ? "यो बिलमा नभएका नापी खाता पङ्क्तिहरू थप्नुहोस् — सम्पादन गरिएका नापीहरू अछुतो रहन्छन्" : "Append Estimate rows that are not yet in this IPC — edited IPC rows stay untouched"}
                                       >
-                                        <Download size={13} /> इस्टिमेटबाट नापी तान्नुहोस् (Pull from Estimate)
+                                        <Download size={13} /> {isUserCommittee ? "इस्टिमेटबाट नापी तान्नुहोस्" : "Pull from Estimate"}
                                         {newEstimateRowCount(c.item) > 0 && (
-                                          <span className="ipc-pull-count">+{newEstimateRowCount(c.item)} new</span>
+                                          <span className="ipc-pull-count">+{newEstimateRowCount(c.item)} {isUserCommittee ? "नयाँ" : "new"}</span>
                                         )}
                                       </button>
                                       {subRows.length > 0 && (
@@ -853,13 +853,13 @@ export default function RunningBill({
                                           type="button"
                                           className="btn btn-outline"
                                           onClick={() => handlePullItem(c.item, "replace")}
-                                          title="Discard the IPC rows and re-clone the Estimate Sheet rows for this item"
+                                          title={isUserCommittee ? "नापीहरू हटाएर नापी खाता पङ्क्तिहरू पुनः प्रतिलिपि गर्नुहोस्" : "Discard the IPC rows and re-clone the Estimate Sheet rows for this item"}
                                         >
-                                          <RefreshCw size={13} /> Replace with Estimate Rows
+                                          <RefreshCw size={13} /> {isUserCommittee ? "इस्टिमेट पङ्क्तिहरूले प्रतिस्थापन गर्नुहोस्" : "Replace with Estimate Rows"}
                                         </button>
                                       )}
                                       <button type="button" className="btn btn-outline" onClick={() => onAddSubRow(activeIndex, srcIds[0] || c.item.rowId)}>
-                                        <Plus size={13} /> + Add Measurement Row
+                                        <Plus size={13} /> {isUserCommittee ? "+ नापी पङ्क्ति थप्नुहोस्" : "+ Add Measurement Row"}
                                       </button>
                                     </>
                                   )}
@@ -869,13 +869,14 @@ export default function RunningBill({
                                     {srcIds.length > 1 ? (
                                       <>
                                         <p className="muted-cell">
-                                          Consolidated item — lump quantities are entered per source row below; the
-                                          bill total is their sum.
+                                          {isUserCommittee
+                                            ? "एकीकृत आइटम — एकमुष्ट परिमाणहरू तल प्रत्येक स्रोत पङ्क्ति अनुसार प्रविष्ट गरिन्छन्; बिलको कुल तिनको जम्मा हो।"
+                                            : "Consolidated item — lump quantities are entered per source row below; the bill total is their sum."}
                                         </p>
                                         {srcIds.map((id, si) => (
                                           <label className="field" key={id}>
                                             <span>
-                                              Source {si + 1} — This Bill Qty ({c.item.unit})
+                                              {isUserCommittee ? `स्रोत ${si + 1} — यो बिलको परिमाण (${c.item.unit})` : `Source ${si + 1} — This Bill Qty (${c.item.unit})`}
                                             </span>
                                             <DecimalInput
                                               value={ipcEffectiveQty(bill, id) || 0}
@@ -887,7 +888,7 @@ export default function RunningBill({
                                       </>
                                     ) : (
                                       <label className="field">
-                                        <span>This Bill Qty ({c.item.unit}) — lump sum</span>
+                                        <span>{isUserCommittee ? `यो बिलको परिमाण (${c.item.unit}) — एकमुष्ट` : `This Bill Qty (${c.item.unit}) — lump sum`}</span>
                                         <DecimalInput
                                           value={thisQty || 0}
                                           placeholder="—"
@@ -896,22 +897,23 @@ export default function RunningBill({
                                       </label>
                                     )}
                                     <p className="muted-cell">
-                                      Lump-sum entry — the detailed rows below are kept but not counted. Switch back to
-                                      “Detailed” to bill from No × L × B × H rows.
+                                      {isUserCommittee
+                                        ? "एकमुष्ट प्रविष्टि — तलका विस्तृत पङ्क्तिहरू राखिन्छन् तर गणना हुँदैनन्। No × L × B × H पङ्क्तिहरूबाट बिल गर्न “विस्तृत” मा फर्कनुहोस्।"
+                                        : "Lump-sum entry — the detailed rows below are kept but not counted. Switch back to “Detailed” to bill from No × L × B × H rows."}
                                     </p>
                                   </div>
                                 ) : subRows.length ? (
                                   <table className="report-table ipc-sub-table">
                                     <thead>
                                       <tr>
-                                        <th>Sub-Description / Location</th>
+                                        <th>{isUserCommittee ? "उप-विवरण / स्थान" : "Sub-Description / Location"}</th>
                                         <th className="num">No.</th>
                                         <th className="num">L</th>
                                         <th className="num">B</th>
                                         <th className="num">H</th>
-                                        <th className="num">Row Qty</th>
-                                        <th>Remarks</th>
-                                        <th className="print:hidden">Deduction</th>
+                                        <th className="num">{isUserCommittee ? "पङ्क्ति परिमाण" : "Row Qty"}</th>
+                                        <th>{isUserCommittee ? "कैफियत" : "Remarks"}</th>
+                                        <th className="print:hidden">{isUserCommittee ? "कटौती" : "Deduction"}</th>
                                         <th className="print:hidden"></th>
                                       </tr>
                                     </thead>
@@ -923,13 +925,13 @@ export default function RunningBill({
                                               <input
                                                 className="measure-input measure-desc xl-cell"
                                                 value={m.description}
-                                                placeholder="Location / chainage…"
+                                                placeholder={isUserCommittee ? "स्थान / चेनेज…" : "Location / chainage…"}
                                                 onFocus={(e) => e.currentTarget.select()}
                                                 onChange={(e) => onUpdateSubRow(activeIndex, g.sourceId, m.id, { description: e.target.value })}
                                               />
                                               {srcIds.length > 1 && (
-                                                <span className="ipc-sync-badge print:hidden" title="Source Tab 2 row behind this consolidated line">
-                                                  Src {gi + 1}
+                                                <span className="ipc-sync-badge print:hidden" title={isUserCommittee ? "यो एकीकृत पङ्क्ति पछाडिको स्रोत नापी खाता पङ्क्ति" : "Source Tab 2 row behind this consolidated line"}>
+                                                  {isUserCommittee ? "स्रोत" : "Src"} {gi + 1}
                                                 </span>
                                               )}
                                             </td>
@@ -945,7 +947,7 @@ export default function RunningBill({
                                               <input
                                                 className="measure-input xl-cell xl-remarks"
                                                 value={m.remarks || ""}
-                                                placeholder="Remarks…"
+                                                placeholder={isUserCommittee ? "कैफियत…" : "Remarks…"}
                                                 onFocus={(e) => e.currentTarget.select()}
                                                 onChange={(e) => onUpdateSubRow(activeIndex, g.sourceId, m.id, { remarks: e.target.value })}
                                               />
@@ -954,12 +956,12 @@ export default function RunningBill({
                                               <input
                                                 type="checkbox"
                                                 checked={!!m.deduction}
-                                                title="Deduction — subtract from total"
+                                                title={isUserCommittee ? "कटौती — कुलबाट घटाउनुहोस्" : "Deduction — subtract from total"}
                                                 onChange={(e) => onUpdateSubRow(activeIndex, g.sourceId, m.id, { deduction: e.target.checked })}
                                               />
                                             </td>
                                             <td className="print:hidden">
-                                              <button type="button" className="icon-btn delete" title="Delete measurement row" onClick={() => onDeleteSubRow(activeIndex, g.sourceId, m.id)}>
+                                              <button type="button" className="icon-btn delete" title={isUserCommittee ? "नापी पङ्क्ति मेटाउनुहोस्" : "Delete measurement row"} onClick={() => onDeleteSubRow(activeIndex, g.sourceId, m.id)}>
                                                 <Trash2 size={13} />
                                               </button>
                                             </td>
@@ -969,7 +971,7 @@ export default function RunningBill({
                                     {/* Total in <tbody> (not <tfoot>) so it prints
                                         exactly ONCE — a <tfoot> repeats on every page. */}
                                     <tr>
-                                      <td colSpan={5}>This Bill Qty (Σ rows)</td>
+                                      <td colSpan={5}>{isUserCommittee ? "यो बिलको परिमाण (Σ पङ्क्तिहरू)" : "This Bill Qty (Σ rows)"}</td>
                                       <td className="num strong">{fmt(measuredTotal(subRows))}</td>
                                       <td colSpan={3} className="print:hidden"></td>
                                     </tr>
@@ -977,8 +979,9 @@ export default function RunningBill({
                                   </table>
                                 ) : (
                                   <p className="muted-cell">
-                                    No sub-measurement rows yet — add rows above, or use “इस्टिमेटबाट नापी तान्नुहोस् (Pull
-                                    from Estimate)” to clone the Estimate Sheet rows for this item.
+                                    {isUserCommittee
+                                      ? "अझै उप-नापी पङ्क्तिहरू छैनन् — माथि पङ्क्तिहरू थप्नुहोस्, वा यो आइटमका नापी खाता पङ्क्तिहरू प्रतिलिपि गर्न “इस्टिमेटबाट नापी तान्नुहोस्” प्रयोग गर्नुहोस्।"
+                                      : "No sub-measurement rows yet — add rows above, or use “Pull from Estimate” to clone the Estimate Sheet rows for this item."}
                                   </p>
                                 )}
                               </div>
@@ -991,7 +994,9 @@ export default function RunningBill({
                   {!safeItems.length && (
                     <tr>
                       <td colSpan={11} className="muted-cell">
-                        Add BOQ items in Module 2 / 3 first — they appear here automatically.
+                        {isUserCommittee
+                          ? "पहिले मोड्युल २ / ३ मा BOQ आइटमहरू थप्नुहोस् — तिनीहरू यहाँ स्वतः देखिन्छन्।"
+                          : "Add BOQ items in Module 2 / 3 first — they appear here automatically."}
                       </td>
                     </tr>
                   )}
@@ -1011,7 +1016,7 @@ export default function RunningBill({
             <div className="ipc-crosslink print:hidden">
               <span>{isUserCommittee ? "नापी सकिएपछि भुक्तानी सारांश हेर्नुहोस्:" : "Measurements done? Open the payment summary:"}</span>
               <button type="button" className="btn btn-primary" onClick={() => onNavigateTab("thekkabill")}>
-                <ListOrdered size={15} /> {isUserCommittee ? "७. उपभोक्ता समिति बिल (UC Bill) →" : "7. Thekka Bill →"}
+                <ListOrdered size={15} /> {isUserCommittee ? "७. उपभोक्ता समिति बिल →" : "7. Thekka Bill →"}
               </button>
             </div>
           )}
@@ -1345,10 +1350,10 @@ export default function RunningBill({
           <div className="empty-icon">
             <ReceiptText size={26} />
           </div>
-          <b>No running bill yet</b>
-          <span>Create IPC-1 — its measurement rows are auto-filled from the Estimate Sheet.</span>
+          <b>{isUserCommittee ? "अझै रनिङ बिल छैन" : "No running bill yet"}</b>
+          <span>{isUserCommittee ? "रनिङ बिल १ बनाउनुहोस् — यसका नापी पङ्क्तिहरू नापी खाताबाट स्वतः भरिन्छन्।" : "Create IPC-1 — its measurement rows are auto-filled from the Estimate Sheet."}</span>
           <button className="btn btn-primary" onClick={onAddBill}>
-            <Plus size={15} /> Create IPC-1
+            <Plus size={15} /> {isUserCommittee ? "रनिङ बिल १ बनाउनुहोस्" : "Create IPC-1"}
           </button>
         </div>
       )}

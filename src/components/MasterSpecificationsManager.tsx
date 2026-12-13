@@ -6,6 +6,7 @@ import {
   type MasterSpecification,
 } from "@/types/masterSpecification";
 import { saveMasterSpecifications } from "@/lib/cloudSync";
+import type { Language } from "@/lib/translations";
 import { showError, showSuccess } from "@/utils/toast";
 import "./MasterSpecificationsManager.css";
 
@@ -25,13 +26,17 @@ import "./MasterSpecificationsManager.css";
 /* ------------------------------------------------------------------ */
 
 const AUTHORITIES: MasterSpecification["authority"][] = ["DOR", "DWRI", "DUDBC", "CUSTOM"];
-const DELETE_MESSAGE =
+const DELETE_MESSAGE_EN =
   "Deleting this Master Specification may affect linked project norms. Any linked norms will fall back to automatic specification generation. Existing manually edited project descriptions will remain unchanged. Do you want to continue?";
+const DELETE_MESSAGE_NE =
+  "यो मुख्य स्पेसिफिकेसन मेटाउँदा लिङ्क गरिएका योजना नर्म्सहरू प्रभावित हुन सक्छन्। लिङ्क गरिएका नर्म्सहरू स्वतः स्पेसिफिकेसन उत्पादनमा फर्कनेछन्। म्यानुअल रूपमा सम्पादन गरिएका योजना विवरणहरू अपरिवर्तित रहनेछन्। जारी राख्न चाहनुहुन्छ?";
 
 type Draft = MasterSpecification & { mappedText: string };
 
 type Props = {
   specifications: MasterSpecification[];
+  /** Interface language — pure Nepali in ne mode, pure English in en mode. */
+  language?: Language;
   /** True only for an active engineer_admin (existing profile state). */
   isAdmin: boolean;
   /** Refetch master_settings via the existing loader after a save. */
@@ -79,30 +84,36 @@ const validateDraft = (
   clean: MasterSpecification,
   isNew: boolean,
   existing: MasterSpecification[],
+  ne: boolean,
 ): string | null => {
-  if (!clean.spec_id) return "Specification ID is required.";
-  if (!clean.clause_ref) return "Clause Reference is required.";
-  if (!clean.category) return "Category is required.";
+  if (!clean.spec_id) return ne ? "स्पेसिफिकेसन ID आवश्यक छ।" : "Specification ID is required.";
+  if (!clean.clause_ref) return ne ? "खण्ड सन्दर्भ आवश्यक छ।" : "Clause Reference is required.";
+  if (!clean.category) return ne ? "श्रेणी आवश्यक छ।" : "Category is required.";
   if (!clean.boq_description_en && !clean.boq_description_np)
-    return "At least one description (English or Nepali) is required.";
-  if (!clean.measurement_rule) return "Measurement Rule is required.";
-  if (!clean.quality_standards) return "Quality Standards are required.";
+    return ne ? "कम्तीमा एउटा विवरण (अङ्ग्रेजी वा नेपाली) आवश्यक छ।" : "At least one description (English or Nepali) is required.";
+  if (!clean.measurement_rule) return ne ? "नापी नियम आवश्यक छ।" : "Measurement Rule is required.";
+  if (!clean.quality_standards) return ne ? "गुणस्तर मापदण्डहरू आवश्यक छन्।" : "Quality Standards are required.";
   if (isNew) {
     const wanted = clean.spec_id.trim().toUpperCase();
     if (existing.some((s) => String(s.spec_id ?? "").trim().toUpperCase() === wanted))
-      return `Specification ID "${clean.spec_id}" already exists. Please choose a unique ID.`;
+      return ne
+        ? `स्पेसिफिकेसन ID "${clean.spec_id}" पहिले नै छ। कृपया अद्वितीय ID छान्नुहोस्।`
+        : `Specification ID "${clean.spec_id}" already exists. Please choose a unique ID.`;
   }
   return null;
 };
 
 export default function MasterSpecificationsManager({
   specifications,
+  language = "ne",
   isAdmin,
   onRefetch,
   onSaved,
   loading = false,
   loadError = null,
 }: Props) {
+  const ne = language === "ne";
+  const L = (neText: string, enText: string) => (ne ? neText : enText);
   const safeSpecs = useMemo(
     () => normalizeMasterSpecifications(specifications),
     [specifications],
@@ -141,7 +152,7 @@ export default function MasterSpecificationsManager({
     const res = await saveMasterSpecifications(next);
     setSaving(false);
     if (!res.ok) {
-      showError(res.error || "Failed to save Master Specifications.");
+      showError(res.error || L("मुख्य स्पेसिफिकेसनहरू सुरक्षित गर्न असफल भयो।", "Failed to save Master Specifications."));
       return false;
     }
     const normalized = normalizeMasterSpecifications(next);
@@ -151,7 +162,7 @@ export default function MasterSpecificationsManager({
     } catch {
       /* refetch is best-effort — the saved library is already in shared state */
     }
-    showSuccess("Master Specifications saved.");
+    showSuccess(L("मुख्य स्पेसिफिकेसनहरू सुरक्षित भयो।", "Master Specifications saved."));
     return true;
   };
 
@@ -183,7 +194,7 @@ export default function MasterSpecificationsManager({
   const handleSave = async () => {
     if (!draft || !isAdmin) return;
     const clean = fromDraft(draft);
-    const error = validateDraft(clean, isNew, safeSpecs);
+    const error = validateDraft(clean, isNew, safeSpecs, ne);
     if (error) {
       setFormError(error);
       showError(error);
@@ -213,32 +224,36 @@ export default function MasterSpecificationsManager({
     setDraft((d) => (d ? { ...d, ...patch } : d));
 
   return (
-    <section className="master-specs print:hidden" aria-label="Master Specifications">
+    <section className="master-specs print:hidden" aria-label={L("मुख्य स्पेसिफिकेसनहरू", "Master Specifications")}>
       <div className="master-specs-head">
         <div>
-          <span className="section-eyebrow">MASTER SPECIFICATIONS LIBRARY</span>
-          <h3>Master Specifications</h3>
+          <span className="section-eyebrow">{L("मुख्य स्पेसिफिकेसन पुस्तकालय", "MASTER SPECIFICATIONS LIBRARY")}</span>
+          <h3>{L("मुख्य स्पेसिफिकेसनहरू", "Master Specifications")}</h3>
           <p>
-            Central technical reference clauses (DOR / DWRI / DUDBC / CUSTOM) used to
-            generate BoQ descriptions, measurement rules and quality standards.
+            {L(
+              "BOQ विवरणहरू, नापी नियमहरू र गुणस्तर मापदण्डहरू उत्पादन गर्न प्रयोग हुने केन्द्रीय प्राविधिक सन्दर्भ खण्डहरू (DOR / DWRI / DUDBC / CUSTOM)।",
+              "Central technical reference clauses (DOR / DWRI / DUDBC / CUSTOM) used to generate BoQ descriptions, measurement rules and quality standards.",
+            )}
           </p>
         </div>
         {isAdmin && (
           <button type="button" className="btn btn-primary" onClick={openAdd}>
-            <Plus size={15} /> + Add Specification Clause
+            <Plus size={15} /> {L("+ स्पेसिफिकेसन खण्ड थप्नुहोस्", "+ Add Specification Clause")}
           </button>
         )}
       </div>
 
       {loadError && (
         <p className="master-specs-error" role="alert">
-          Could not load Master Specifications from the cloud ({loadError}). Showing the
-          last loaded library — please reopen Settings to retry.
+          {L(
+            `क्लाउडबाट मुख्य स्पेसिफिकेसनहरू लोड गर्न सकिएन (${loadError})। अन्तिम लोड गरिएको पुस्तकालय देखाइँदैछ — पुनः प्रयास गर्न सेटिङहरू पुनः खोल्नुहोस्।`,
+            `Could not load Master Specifications from the cloud (${loadError}). Showing the last loaded library — please reopen Settings to retry.`,
+          )}
         </p>
       )}
 
       <div className="master-specs-tools">
-        <div className="norms-filters" role="group" aria-label="Authority filter">
+        <div className="norms-filters" role="group" aria-label={L("निकाय फिल्टर", "Authority filter")}>
           {((["ALL", "DOR", "DWRI", "DUDBC", "CUSTOM"] as const)).map((a) => (
             <button
               key={a}
@@ -246,7 +261,7 @@ export default function MasterSpecificationsManager({
               className={authorityFilter === a ? "active" : ""}
               onClick={() => setAuthorityFilter(a)}
             >
-              {a === "ALL" ? "All" : a}
+              {a === "ALL" ? L("सबै", "All") : a}
             </button>
           ))}
         </div>
@@ -255,36 +270,38 @@ export default function MasterSpecificationsManager({
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search Spec ID, clause, category, norm code or description…"
-            aria-label="Search master specifications"
+            placeholder={L("स्पेसिफिकेसन ID, खण्ड, श्रेणी, नर्म्स कोड वा विवरण खोज्नुहोस्…", "Search Spec ID, clause, category, norm code or description…")}
+            aria-label={L("मुख्य स्पेसिफिकेसनहरू खोज्नुहोस्", "Search master specifications")}
           />
         </label>
         <span className="norms-count-badge">
-          {filtered.length} / {safeSpecs.length} specs
+          {filtered.length} / {safeSpecs.length} {L("स्पेसिफिकेसनहरू", "specs")}
         </span>
       </div>
 
       {loading && !safeSpecs.length ? (
         <p className="master-specs-empty" role="status">
-          Loading Master Specifications…
+          {L("मुख्य स्पेसिफिकेसनहरू लोड हुँदैछ…", "Loading Master Specifications…")}
         </p>
       ) : !safeSpecs.length ? (
         <p className="master-specs-empty">
-          No Master Specifications available. Add your first specification clause to build
-          the technical reference library.
+          {L(
+            "कुनै मुख्य स्पेसिफिकेसनहरू उपलब्ध छैनन्। प्राविधिक सन्दर्भ पुस्तकालय बनाउन पहिलो स्पेसिफिकेसन खण्ड थप्नुहोस्।",
+            "No Master Specifications available. Add your first specification clause to build the technical reference library.",
+          )}
         </p>
       ) : (
         <div className="table-wrap norms-table-wrap master-specs-table-wrap">
           <table className="report-table norms-table master-specs-table">
             <thead>
               <tr>
-                <th>Spec ID</th>
-                <th>Authority</th>
-                <th>Clause</th>
-                <th>Category</th>
-                <th>Mapped Norm Codes</th>
-                <th>Description</th>
-                <th className="print:hidden">Action</th>
+                <th>{L("स्पेसिफिकेसन ID", "Spec ID")}</th>
+                <th>{L("निकाय", "Authority")}</th>
+                <th>{L("खण्ड", "Clause")}</th>
+                <th>{L("श्रेणी", "Category")}</th>
+                <th>{L("लिङ्क गरिएका नर्म्स कोडहरू", "Mapped Norm Codes")}</th>
+                <th>{L("विवरण", "Description")}</th>
+                <th className="print:hidden">{L("कार्य", "Action")}</th>
               </tr>
             </thead>
             <tbody>
@@ -295,7 +312,7 @@ export default function MasterSpecificationsManager({
                       type="button"
                       className="master-spec-id-link"
                       onClick={() => setViewing(s)}
-                      title={`View ${s.spec_id}`}
+                      title={L(`हेर्नुहोस् ${s.spec_id}`, `View ${s.spec_id}`)}
                     >
                       {s.spec_id}
                     </button>
@@ -330,7 +347,7 @@ export default function MasterSpecificationsManager({
                         className="btn btn-outline"
                         onClick={() => setViewing(s)}
                       >
-                        <Eye size={13} /> View
+                        <Eye size={13} /> {L("हेर्नुहोस्", "View")}
                       </button>
                       {isAdmin && (
                         <>
@@ -339,13 +356,13 @@ export default function MasterSpecificationsManager({
                             className="btn btn-outline"
                             onClick={() => openEdit(s)}
                           >
-                            <Pencil size={13} /> Edit
+                            <Pencil size={13} /> {L("सम्पादन", "Edit")}
                           </button>
                           <button
                             type="button"
                             className="icon-btn delete"
-                            title="Delete specification"
-                            aria-label={`Delete ${s.spec_id}`}
+                            title={L("स्पेसिफिकेसन मेटाउनुहोस्", "Delete specification")}
+                            aria-label={L(`मेटाउनुहोस् ${s.spec_id}`, `Delete ${s.spec_id}`)}
                             onClick={() => setPendingDelete(s)}
                           >
                             <Trash2 size={14} />
@@ -359,7 +376,7 @@ export default function MasterSpecificationsManager({
               {!filtered.length && (
                 <tr>
                   <td colSpan={7} className="muted-cell">
-                    No specifications match this search.
+                    {L("यो खोजीसँग कुनै स्पेसिफिकेसनहरू मिल्दैनन्।", "No specifications match this search.")}
                   </td>
                 </tr>
               )}
@@ -376,7 +393,7 @@ export default function MasterSpecificationsManager({
           <div className="modal norm-editor-modal norm-drawer" onClick={(e) => e.stopPropagation()}>
             <div className="modal-head norm-drawer-head">
               <div>
-                <span className="section-eyebrow">MASTER SPECIFICATION</span>
+                <span className="section-eyebrow">{L("मुख्य स्पेसिफिकेसन", "MASTER SPECIFICATION")}</span>
                 <h3>{viewing.spec_id}</h3>
                 <p>
                   {viewing.authority} · {viewing.clause_ref || "—"} · {viewing.category}
@@ -386,14 +403,14 @@ export default function MasterSpecificationsManager({
                 type="button"
                 className="icon-btn"
                 onClick={() => setViewing(null)}
-                aria-label="Close"
+                aria-label={L("बन्द गर्नुहोस्", "Close")}
               >
                 <X size={18} />
               </button>
             </div>
             <div className="norm-drawer-body master-spec-view">
               <div className="master-spec-view-row">
-                <span>Mapped Norm Codes</span>
+                <span>{L("लिङ्क गरिएका नर्म्स कोडहरू", "Mapped Norm Codes")}</span>
                 <p>
                   {(Array.isArray(viewing.mapped_norm_codes) ? viewing.mapped_norm_codes : []).length
                     ? (viewing.mapped_norm_codes ?? []).join(", ")
@@ -401,25 +418,25 @@ export default function MasterSpecificationsManager({
                 </p>
               </div>
               <div className="master-spec-view-row">
-                <span>BOQ Description (English)</span>
+                <span>{L("BOQ विवरण (अङ्ग्रेजी)", "BOQ Description (English)")}</span>
                 <p>{viewing.boq_description_en || "—"}</p>
               </div>
               <div className="master-spec-view-row">
-                <span>BOQ Description (Nepali)</span>
+                <span>{L("BOQ विवरण (नेपाली)", "BOQ Description (Nepali)")}</span>
                 <p>{viewing.boq_description_np || "—"}</p>
               </div>
               <div className="master-spec-view-row">
-                <span>Measurement Rule</span>
+                <span>{L("नापी नियम", "Measurement Rule")}</span>
                 <p>{viewing.measurement_rule || "—"}</p>
               </div>
               <div className="master-spec-view-row">
-                <span>Quality Standards</span>
+                <span>{L("गुणस्तर मापदण्डहरू", "Quality Standards")}</span>
                 <p>{viewing.quality_standards || "—"}</p>
               </div>
             </div>
             <div className="modal-actions norm-drawer-foot">
               <button type="button" className="btn btn-outline" onClick={() => setViewing(null)}>
-                Close
+                {L("बन्द गर्नुहोस्", "Close")}
               </button>
               {isAdmin && (
                 <button
@@ -431,7 +448,7 @@ export default function MasterSpecificationsManager({
                     openEdit(spec);
                   }}
                 >
-                  <Pencil size={13} /> Edit Specification
+                  <Pencil size={13} /> {L("स्पेसिफिकेसन सम्पादन गर्नुहोस्", "Edit Specification")}
                 </button>
               )}
             </div>
@@ -447,15 +464,15 @@ export default function MasterSpecificationsManager({
           <div className="modal norm-editor-modal norm-drawer" onClick={(e) => e.stopPropagation()}>
             <div className="modal-head norm-drawer-head">
               <div>
-                <span className="section-eyebrow">MASTER SPECIFICATION</span>
-                <h3>{isNew ? "Add Specification Clause" : `Edit ${draft.spec_id}`}</h3>
+                <span className="section-eyebrow">{L("मुख्य स्पेसिफिकेसन", "MASTER SPECIFICATION")}</span>
+                <h3>{isNew ? L("स्पेसिफिकेसन खण्ड थप्नुहोस्", "Add Specification Clause") : L(`सम्पादन ${draft.spec_id}`, `Edit ${draft.spec_id}`)}</h3>
                 <p>{draft.spec_id}</p>
               </div>
               <button
                 type="button"
                 className="icon-btn"
                 onClick={() => setDraft(null)}
-                aria-label="Close"
+                aria-label={L("बन्द गर्नुहोस्", "Close")}
               >
                 <X size={18} />
               </button>
@@ -468,20 +485,20 @@ export default function MasterSpecificationsManager({
               )}
               <div className="norm-form-grid master-spec-form-grid">
                 <label className="field">
-                  <span>Spec ID</span>
+                  <span>{L("स्पेसिफिकेसन ID", "Spec ID")}</span>
                   {isNew ? (
                     <input
                       value={draft.spec_id}
                       onChange={(e) => setField({ spec_id: e.target.value })}
-                      placeholder="e.g. CUSTOM-001"
-                      aria-label="Spec ID"
+                      placeholder={L("उदा. CUSTOM-001", "e.g. CUSTOM-001")}
+                      aria-label={L("स्पेसिफिकेसन ID", "Spec ID")}
                     />
                   ) : (
-                    <input value={draft.spec_id} readOnly aria-label="Spec ID" />
+                    <input value={draft.spec_id} readOnly aria-label={L("स्पेसिफिकेसन ID", "Spec ID")} />
                   )}
                 </label>
                 <label className="field">
-                  <span>Authority</span>
+                  <span>{L("निकाय", "Authority")}</span>
                   <select
                     value={draft.authority}
                     onChange={(e) =>
@@ -496,49 +513,49 @@ export default function MasterSpecificationsManager({
                   </select>
                 </label>
                 <label className="field">
-                  <span>Clause Reference *</span>
+                  <span>{L("खण्ड सन्दर्भ *", "Clause Reference *")}</span>
                   <input
                     value={draft.clause_ref}
                     onChange={(e) => setField({ clause_ref: e.target.value })}
-                    placeholder="e.g. DoR Cl. 3111"
+                    placeholder={L("उदा. DoR खण्ड ३१११", "e.g. DoR Cl. 3111")}
                   />
                 </label>
                 <label className="field">
-                  <span>Category *</span>
+                  <span>{L("श्रेणी *", "Category *")}</span>
                   <input
                     value={draft.category}
                     onChange={(e) => setField({ category: e.target.value })}
-                    placeholder="e.g. Dry Stone Soling"
+                    placeholder={L("उदा. सुक्खा ढुङ्गा सोलिङ", "e.g. Dry Stone Soling")}
                   />
                 </label>
                 <label className="field norm-work-field">
-                  <span>Mapped Norm Codes (comma-separated)</span>
+                  <span>{L("लिङ्क गरिएका नर्म्स कोडहरू (अल्पविरामले छुट्याइएको)", "Mapped Norm Codes (comma-separated)")}</span>
                   <input
                     value={draft.mappedText}
                     onChange={(e) => setField({ mappedText: e.target.value })}
-                    placeholder="e.g. DSS-01, DSS-02"
+                    placeholder={L("उदा. DSS-01, DSS-02", "e.g. DSS-01, DSS-02")}
                   />
                 </label>
                 <label className="field norm-work-field">
-                  <span>BOQ Description (English) *</span>
+                  <span>{L("BOQ विवरण (अङ्ग्रेजी) *", "BOQ Description (English) *")}</span>
                   <textarea
                     rows={5}
                     value={draft.boq_description_en}
                     onChange={(e) => setField({ boq_description_en: e.target.value })}
-                    placeholder="English BOQ description template…"
+                    placeholder={L("अङ्ग्रेजी BOQ विवरण टेम्प्लेट…", "English BOQ description template…")}
                   />
                 </label>
                 <label className="field norm-work-field">
-                  <span>BOQ Description (Nepali)</span>
+                  <span>{L("BOQ विवरण (नेपाली)", "BOQ Description (Nepali)")}</span>
                   <textarea
                     rows={5}
                     value={draft.boq_description_np}
                     onChange={(e) => setField({ boq_description_np: e.target.value })}
-                    placeholder="नेपाली BOQ विवरण टेम्प्लेट…"
+                    placeholder={L("नेपाली BOQ विवरण टेम्प्लेट…", "Nepali BOQ description template…")}
                   />
                 </label>
                 <label className="field norm-work-field">
-                  <span>Measurement Rule *</span>
+                  <span>{L("नापी नियम *", "Measurement Rule *")}</span>
                   <textarea
                     rows={3}
                     value={draft.measurement_rule}
@@ -546,7 +563,7 @@ export default function MasterSpecificationsManager({
                   />
                 </label>
                 <label className="field norm-work-field">
-                  <span>Quality Standards *</span>
+                  <span>{L("गुणस्तर मापदण्डहरू *", "Quality Standards *")}</span>
                   <textarea
                     rows={3}
                     value={draft.quality_standards}
@@ -557,7 +574,7 @@ export default function MasterSpecificationsManager({
             </div>
             <div className="modal-actions norm-drawer-foot">
               <button type="button" className="btn btn-outline" onClick={() => setDraft(null)}>
-                Cancel
+                {L("रद्द गर्नुहोस्", "Cancel")}
               </button>
               <button
                 type="button"
@@ -565,7 +582,7 @@ export default function MasterSpecificationsManager({
                 disabled={saving}
                 onClick={() => void handleSave()}
               >
-                {saving ? "Saving…" : "Save Specification"}
+                {saving ? L("सुरक्षित हुँदैछ…", "Saving…") : L("स्पेसिफिकेसन सुरक्षित गर्नुहोस्", "Save Specification")}
               </button>
             </div>
           </div>
@@ -580,26 +597,26 @@ export default function MasterSpecificationsManager({
           <div className="modal gov-modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-head gov-modal-head">
               <div>
-                <span className="section-eyebrow gov-eyebrow">DELETE SPECIFICATION</span>
-                <h3>Delete {pendingDelete.spec_id}?</h3>
+                <span className="section-eyebrow gov-eyebrow">{L("स्पेसिफिकेसन मेटाउनुहोस्", "DELETE SPECIFICATION")}</span>
+                <h3>{L(`${pendingDelete.spec_id} मेटाउने?`, `Delete ${pendingDelete.spec_id}?`)}</h3>
               </div>
               <button
                 type="button"
                 className="icon-btn"
                 onClick={() => setPendingDelete(null)}
-                aria-label="Close"
+                aria-label={L("बन्द गर्नुहोस्", "Close")}
               >
                 <X size={18} />
               </button>
             </div>
-            <p className="master-spec-delete-msg">{DELETE_MESSAGE}</p>
+            <p className="master-spec-delete-msg">{ne ? DELETE_MESSAGE_NE : DELETE_MESSAGE_EN}</p>
             <div className="modal-actions">
               <button
                 type="button"
                 className="btn btn-outline"
                 onClick={() => setPendingDelete(null)}
               >
-                Cancel
+                {L("रद्द गर्नुहोस्", "Cancel")}
               </button>
               <button
                 type="button"
@@ -607,7 +624,7 @@ export default function MasterSpecificationsManager({
                 disabled={saving}
                 onClick={() => void handleDelete()}
               >
-                <Trash2 size={14} /> {saving ? "Deleting…" : "Delete Specification"}
+                <Trash2 size={14} /> {saving ? L("मेटाउँदैछ…", "Deleting…") : L("स्पेसिफिकेसन मेटाउनुहोस्", "Delete Specification")}
               </button>
             </div>
           </div>

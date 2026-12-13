@@ -706,8 +706,8 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
   /* ---- Assemble sheets ---- */
   const wb = XLSX.utils.book_new();
   const metaRows: Array<Array<string | number>> = [
-    [isUC ? "आयोजनाको नाम" : "Project Name", input.project.name],
-    [isUC ? "आयोजना कोड" : "Project Code", formatDisplayProjectCode(input.project.code)],
+    [isUC ? "योजनाको नाम" : "Project Name", input.project.name],
+    [isUC ? "योजना कोड" : "Project Code", formatDisplayProjectCode(input.project.code)],
     [isUC ? "वडा / स्थान" : "Ward / Location", input.project.location],
     [isUC ? "आर्थिक वर्ष" : "Fiscal Year", input.project.year],
     [isUC ? "कार्यान्वयन विधि" : "Execution Mode", isUC ? "उपभोक्ता समिति" : "Contract / Tender"],
@@ -1253,7 +1253,7 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
      Every financial figure is a live cross-sheet formula into the AoC
      sheet (Direct Cost, T&P, Contingency, PS, VAT, Grand Total, and for
      UC the Allocated Budget / Grant / Public Contribution split). */
-  const sumTitle = isUC ? "आयोजना सारांश" : "Project Summary";
+  const sumTitle = isUC ? "योजना सारांश" : "Project Summary";
   const sig = input.signatures;
   const sumRows: Array<Array<string | number>> = [
     ...headerLines.map((l) => [l]),

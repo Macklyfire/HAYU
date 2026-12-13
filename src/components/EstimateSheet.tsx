@@ -712,16 +712,27 @@ export default function EstimateSheet({
         </div>
         <div className="heading-actions print:hidden">
           <button className="btn btn-outline" onClick={() => onGoBoq(1)}>
-            <Link2 size={15} /> View BOQ
+            <Link2 size={15} /> {isUC ? "BOQ हेर्नुहोस्" : "View BOQ"}
           </button>
         </div>
       </div>
 
       <div className="xl-hints print:hidden">
-        <span><Keyboard size={13} /> Enter ↓ · Tab → · Shift+Tab ← · ↑ ↓ arrows move between cells</span>
-        <span><ClipboardPaste size={13} /> Ctrl+V paste from Excel (Description | No | L | B | H)</span>
-        <span>Expressions: <code>=2*4.5+0.6</code> → <b>9.6</b> · hover a cell to see its formula</span>
-        <span><Route size={13} /> Road items: switch to <b>Road Cross-Section</b> for chainage-wise earthwork (Average End Area)</span>
+        {isUC ? (
+          <>
+            <span><Keyboard size={13} /> Enter ↓ · Tab → · Shift+Tab ← · ↑ ↓ कुञ्जीहरूले सेलहरूबीच सार्नुहोस्</span>
+            <span><ClipboardPaste size={13} /> Ctrl+V ले Excel बाट टाँस्नुहोस् (विवरण | संख्या | L | B | H)</span>
+            <span>अभिव्यक्तिहरू: <code>=2*4.5+0.6</code> → <b>9.6</b> · सूत्र हेर्न सेलमा होभर गर्नुहोस्</span>
+            <span><Route size={13} /> सडक आइटमहरू: चेनेज अनुसार माटोको कामको लागि <b>सडक क्रस-सेक्सन</b> मा बदल्नुहोस् (औसत अन्त्य क्षेत्रफल)</span>
+          </>
+        ) : (
+          <>
+            <span><Keyboard size={13} /> Enter ↓ · Tab → · Shift+Tab ← · ↑ ↓ arrows move between cells</span>
+            <span><ClipboardPaste size={13} /> Ctrl+V paste from Excel (Description | No | L | B | H)</span>
+            <span>Expressions: <code>=2*4.5+0.6</code> → <b>9.6</b> · hover a cell to see its formula</span>
+            <span><Route size={13} /> Road items: switch to <b>Road Cross-Section</b> for chainage-wise earthwork (Average End Area)</span>
+          </>
+        )}
       </div>
       {pasteMsg && <div className="xl-paste-toast print:hidden">{pasteMsg}</div>}
 
@@ -732,7 +743,7 @@ export default function EstimateSheet({
         <div className="empty-state">
           <div className="empty-icon"><Ruler size={26} /></div>
           <b>{isUC ? "BOQ आइटमहरू छैनन् — नापी खाता खाली छ" : "No BOQ items yet — the measurement sheet is empty"}</b>
-          <span>Add a norm above, or add items in the Building / Road BOQ tabs — they will appear here automatically.</span>
+          <span>{isUC ? "माथि नर्म्स थप्नुहोस्, वा भवन / सडक BOQ ट्याबहरूमा आइटमहरू थप्नुहोस् — तिनीहरू यहाँ स्वतः देखिन्छन्।" : "Add a norm above, or add items in the Building / Road BOQ tabs — they will appear here automatically."}</span>
         </div>
       )}
 
@@ -752,15 +763,15 @@ export default function EstimateSheet({
         return (
           <div className="estimate-block xl-block" key={item.rowId} onPaste={(e) => handlePaste(e, item)}>
             <div className="estimate-block-head">
-              <button type="button" className="icon-btn estimate-toggle print:hidden" onClick={() => toggle(item.rowId)} title={isOpen ? "Collapse" : "Expand"}>
+              <button type="button" className="icon-btn estimate-toggle print:hidden" onClick={() => toggle(item.rowId)} title={isUC ? (isOpen ? "खुम्च्याउनुहोस्" : "फैलाउनुहोस्") : isOpen ? "Collapse" : "Expand"}>
                 {isOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
               </button>
               <span className="estimate-sn">{String(idx + 1).padStart(2, "0")}</span>
               <div className="estimate-block-title">
                 <div className="norm-picker estimate-norm-picker print:hidden">
                   <Search size={14} />
-                  <select value={item.normId} onChange={(e) => onChangeNorm(item.sheet, item.rowId, e.target.value)} aria-label="Norm">
-                    <option value="">Select a norm…</option>
+                  <select value={item.normId} onChange={(e) => onChangeNorm(item.sheet, item.rowId, e.target.value)} aria-label={isUC ? "नर्म्स" : "Norm"}>
+                    <option value="">{isUC ? "नर्म्स छान्नुहोस्…" : "Select a norm…"}</option>
                     {safeNorms.filter((n) => n.sheet === item.sheet).map((n) => {
                       const official = OFFICIAL_CODE_BY_REF[splitNormDesc(n.desc).ref];
                       const codes = [n.nrmId || official?.nrmId, n.dorCode || official?.dorCode].filter(Boolean).join(" · ");
@@ -768,9 +779,9 @@ export default function EstimateSheet({
                     })}
                   </select>
                 </div>
-                <span className="estimate-desc-print">{item.normDesc || "— Select a norm —"}</span>
-                <span className={`category ${item.sheet === 1 ? "building" : "road"}`}>{item.sheet === 1 ? "Building" : "Road"}</span>
-                {displayLinked && <span className="linked-badge"><Link2 size={11} /> Linked from Estimate Sheet</span>}
+                <span className="estimate-desc-print">{item.normDesc || (isUC ? "— नर्म्स छान्नुहोस् —" : "— Select a norm —")}</span>
+                <span className={`category ${item.sheet === 1 ? "building" : "road"}`}>{isUC ? (item.sheet === 1 ? "भवन" : "सडक") : item.sheet === 1 ? "Building" : "Road"}</span>
+                {displayLinked && <span className="linked-badge"><Link2 size={11} /> {isUC ? "नापी खाताबाट लिङ्क गरिएको" : "Linked from Estimate Sheet"}</span>}
               </div>
               <div className="estimate-block-meta">
                 <span className="estimate-unit">{item.unit || "—"}</span>
@@ -784,7 +795,7 @@ export default function EstimateSheet({
                       : <>Total Measured Qty: <b>{fmt(displayTotal)}</b> {item.unit}</>}
                 </span>
                 {/* Departmental / Norms rate auto-linked from Rate Analysis (Tab 3) */}
-                <span className="estimate-rate-badge" title="Departmental / Norms Unit Rate — auto-linked from Rate Analysis (Tab 3) / Master Norms & Rates">
+                <span className="estimate-rate-badge" title={isUC ? "विभागीय / नर्म्स एकाइ दर — दर विश्लेषण (ट्याब ३) / मुख्य नर्म्स र दरहरूबाट स्वतः लिङ्क गरिएको" : "Departmental / Norms Unit Rate — auto-linked from Rate Analysis (Tab 3) / Master Norms & Rates"}>
                   {isUC ? <>दर (रु.): <b>{fmt(item.deptRate || 0)}</b></> : <>Rate (NRs.): <b>{fmt(item.deptRate || 0)}</b></>}
                 </span>
                 <button
@@ -799,10 +810,10 @@ export default function EstimateSheet({
                   isUC={isUC}
                   onClick={() => setSpecItem({ desc: item.normDesc || "", unit: item.unit, ref: splitNormDesc(item.normDesc || "").ref || undefined })}
                 />
-                <span className="estimate-amount-badge" title="Estimated Amount = Total Measured Qty × Departmental Rate">
+                <span className="estimate-amount-badge" title={isUC ? "अनुमानित रकम = कुल नापिएको परिमाण × विभागीय दर" : "Estimated Amount = Total Measured Qty × Departmental Rate"}>
                   {isUC ? <>अनुमानित रकम: <b>रु. {fmt(displayTotal * (item.deptRate || 0))}</b></> : <>Estimated Amount: <b>NRs. {fmt(displayTotal * (item.deptRate || 0))}</b></>}
                 </span>
-                <button type="button" className="icon-btn delete print:hidden" title="Remove item from BOQ" onClick={() => onRemoveItem(item.sheet, item.rowId)}>
+                <button type="button" className="icon-btn delete print:hidden" title={isUC ? "BOQ बाट आइटम हटाउनुहोस्" : "Remove item from BOQ"} onClick={() => onRemoveItem(item.sheet, item.rowId)}>
                   <Trash2 size={15} />
                 </button>
               </div>
@@ -810,8 +821,8 @@ export default function EstimateSheet({
 
             {isOpen && isRoad && (
               <div className="cs-mode-toggle print:hidden">
-                <span className="cs-mode-label"><Route size={13} /> Measurement mode:</span>
-                <div className="cs-mode-btns" role="tablist" aria-label="Measurement mode">
+                <span className="cs-mode-label"><Route size={13} /> {isUC ? "नापी विधि:" : "Measurement mode:"}</span>
+                <div className="cs-mode-btns" role="tablist" aria-label={isUC ? "नापी विधि" : "Measurement mode"}>
                   <button
                     type="button"
                     role="tab"
@@ -819,7 +830,7 @@ export default function EstimateSheet({
                     className={`cs-mode-btn ${!csMode ? "active" : ""}`}
                     onClick={() => setMode((m) => ({ ...m, [item.rowId]: "standard" }))}
                   >
-                    Standard (No × L × B × H)
+                    {isUC ? "सामान्य (No × L × B × H)" : "Standard (No × L × B × H)"}
                   </button>
                   <button
                     type="button"
@@ -828,7 +839,7 @@ export default function EstimateSheet({
                     className={`cs-mode-btn ${csMode ? "active" : ""}`}
                     onClick={() => setMode((m) => ({ ...m, [item.rowId]: "cross" }))}
                   >
-                    Road Cross-Section (Chainage & Area)
+                    {isUC ? "सडक क्रस-सेक्सन (चेनेज र क्षेत्रफल)" : "Road Cross-Section (Chainage & Area)"}
                   </button>
                 </div>
               </div>
@@ -838,9 +849,9 @@ export default function EstimateSheet({
               <div className="cs-wrap" onPaste={(e) => handleCrossPaste(e, item)}>
                 <div className="cs-toolbar print:hidden">
                   <div className="cs-generator">
-                    <span className="cs-gen-title"><Wand2 size={13} /> Generate Chainages</span>
+                    <span className="cs-gen-title"><Wand2 size={13} /> {isUC ? "चेनेजहरू बनाउनुहोस्" : "Generate Chainages"}</span>
                     <label>
-                      <span>Start Chainage</span>
+                      <span>{isUC ? "सुरु चेनेज" : "Start Chainage"}</span>
                       <input
                         value={(gen[item.rowId] || { start: "0", end: "100", interval: "20" }).start}
                         placeholder="0+000"
@@ -848,7 +859,7 @@ export default function EstimateSheet({
                       />
                     </label>
                     <label>
-                      <span>End Chainage</span>
+                      <span>{isUC ? "अन्त्य चेनेज" : "End Chainage"}</span>
                       <input
                         value={(gen[item.rowId] || { start: "0", end: "100", interval: "20" }).end}
                         placeholder="0+100"
@@ -856,7 +867,7 @@ export default function EstimateSheet({
                       />
                     </label>
                     <label>
-                      <span>Interval (m)</span>
+                      <span>{isUC ? "अन्तराल (मि.)" : "Interval (m)"}</span>
                       <input
                         value={(gen[item.rowId] || { start: "0", end: "100", interval: "20" }).interval}
                         placeholder="20"
@@ -864,21 +875,21 @@ export default function EstimateSheet({
                       />
                     </label>
                     <button type="button" className="btn btn-outline" onClick={() => generateForItem(item)}>
-                      <Wand2 size={14} /> Generate
+                      <Wand2 size={14} /> {isUC ? "बनाउनुहोस्" : "Generate"}
                     </button>
                   </div>
                   <div className="cs-link-selector">
                     <label>
-                      <span>Sync to BOQ quantity:</span>
+                      <span>{isUC ? "BOQ परिमाणमा सिङ्क गर्नुहोस्:" : "Sync to BOQ quantity:"}</span>
                       <select
                         value={item.crossSection?.linkTo || "cut"}
                         onChange={(e) => applyCrossSection(item, { rows: safeCrossSection(item).rows, linkTo: e.target.value as "cut" | "fill" })}
                       >
-                        <option value="cut">Cutting Volume (Cum)</option>
-                        <option value="fill">Filling Volume (Cum)</option>
+                        <option value="cut">{isUC ? "खन्ने आयतन (घनमि.)" : "Cutting Volume (Cum)"}</option>
+                        <option value="fill">{isUC ? "भर्ने आयतन (घनमि.)" : "Filling Volume (Cum)"}</option>
                       </select>
                     </label>
-                    <span className="cs-hint">Ctrl+V paste from Excel: Chainage | Cutting Area | Filling Area</span>
+                    <span className="cs-hint">{isUC ? "Ctrl+V ले Excel बाट टाँस्नुहोस्: चेनेज | खन्ने क्षेत्रफल | भर्ने क्षेत्रफल" : "Ctrl+V paste from Excel: Chainage | Cutting Area | Filling Area"}</span>
                   </div>
                 </div>
 
@@ -886,23 +897,23 @@ export default function EstimateSheet({
                   <table className="report-table estimate-table xl-grid cs-table">
                     <thead>
                       <tr>
-                        <th className="xl-sn">S.N.</th>
-                        <th className="num">Chainage (m)</th>
-                        <th className="num">Cutting Area A1/A2 (Sqm)</th>
-                        <th className="num">Filling Area A1/A2 (Sqm)</th>
-                        <th className="num">Interval Length L (m)</th>
-                        <th className="num">Mean Cutting Area (Sqm)</th>
-                        <th className="num">Cutting Volume (Cum)</th>
-                        <th className="num">Mean Filling Area (Sqm)</th>
-                        <th className="num">Filling Volume (Cum)</th>
-                        <th className="print:hidden">Actions</th>
+                        <th className="xl-sn">{isUC ? "क्र.सं." : "S.N."}</th>
+                        <th className="num">{isUC ? "चेनेज (मि.)" : "Chainage (m)"}</th>
+                        <th className="num">{isUC ? "खन्ने क्षेत्रफल A1/A2 (वर्गमि.)" : "Cutting Area A1/A2 (Sqm)"}</th>
+                        <th className="num">{isUC ? "भर्ने क्षेत्रफल A1/A2 (वर्गमि.)" : "Filling Area A1/A2 (Sqm)"}</th>
+                        <th className="num">{isUC ? "अन्तराल लम्बाइ L (मि.)" : "Interval Length L (m)"}</th>
+                        <th className="num">{isUC ? "औसत खन्ने क्षेत्रफल (वर्गमि.)" : "Mean Cutting Area (Sqm)"}</th>
+                        <th className="num">{isUC ? "खन्ने आयतन (घनमि.)" : "Cutting Volume (Cum)"}</th>
+                        <th className="num">{isUC ? "औसत भर्ने क्षेत्रफल (वर्गमि.)" : "Mean Filling Area (Sqm)"}</th>
+                        <th className="num">{isUC ? "भर्ने आयतन (घनमि.)" : "Filling Volume (Cum)"}</th>
+                        <th className="print:hidden">{isUC ? "कार्यहरू" : "Actions"}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {computeCrossSection(item.crossSection?.rows).map((c, rowIdx) => (
                         <tr key={c.row.id}>
                           <td className="xl-sn-cell">{rowIdx + 1}</td>
-                          <td className="num">{crossCell(item, c.row, "chainage", { placeholder: "0+000", title: "Chainage — type 0+020 or plain metres (20)" })}</td>
+                          <td className="num">{crossCell(item, c.row, "chainage", { placeholder: "0+000", title: isUC ? "चेनेज — 0+020 वा साधारण मिटर (20) लेख्नुहोस्" : "Chainage — type 0+020 or plain metres (20)" })}</td>
                           <td className="num">{crossCell(item, c.row, "cutArea", { placeholder: "0.00" })}</td>
                           <td className="num">{crossCell(item, c.row, "fillArea", { placeholder: "0.00" })}</td>
                           <td className="num">
@@ -917,7 +928,7 @@ export default function EstimateSheet({
                           <td className="num cs-computed">{fmt(c.meanFill)}</td>
                           <td className="num strong cs-computed">{fmt(c.fillVol)}</td>
                           <td className="print:hidden">
-                            <button type="button" className="icon-btn delete" title="Delete chainage row" onClick={() => deleteCrossRow(item, c.row.id)}>
+                            <button type="button" className="icon-btn delete" title={isUC ? "चेनेज पङ्क्ति मेटाउनुहोस्" : "Delete chainage row"} onClick={() => deleteCrossRow(item, c.row.id)}>
                               <Trash2 size={14} />
                             </button>
                           </td>
@@ -926,24 +937,26 @@ export default function EstimateSheet({
                       {!(item.crossSection?.rows?.length) && (
                         <tr>
                           <td colSpan={10} className="muted-cell">
-                            No chainages yet — use <b>Generate Chainages</b> above, add a row, or paste <b>Chainage | Cutting Area | Filling Area</b> from Excel with Ctrl+V.
-                          </td>
+                              {isUC
+                                ? <>अझै चेनेजहरू छैनन् — माथि <b>चेनेजहरू बनाउनुहोस्</b> प्रयोग गर्नुहोस्, पङ्क्ति थप्नुहोस्, वा Ctrl+V ले Excel बाट <b>चेनेज | खन्ने क्षेत्रफल | भर्ने क्षेत्रफल</b> टाँस्नुहोस्।</>
+                                : <>No chainages yet — use <b>Generate Chainages</b> above, add a row, or paste <b>Chainage | Cutting Area | Filling Area</b> from Excel with Ctrl+V.</>}
+                            </td>
                         </tr>
                       )}
                     {/* Totals in <tbody> (not <tfoot>) so they print exactly
                         ONCE at the very bottom — a <tfoot> repeats on every page. */}
                     <tr>
-                      <td colSpan={6}>Total Cutting Volume (Cum)</td>
+                      <td colSpan={6}>{isUC ? "कुल खन्ने आयतन (घनमि.)" : "Total Cutting Volume (Cum)"}</td>
                       <td className="num strong">{fmt(csTotals.cut)}</td>
                       <td colSpan={3} className="print:hidden">
-                        {(item.crossSection?.linkTo || "cut") === "cut" ? <span className="linked-badge"><Link2 size={11} /> Synced to BOQ</span> : <span className="muted-cell">Not linked</span>}
+                        {(item.crossSection?.linkTo || "cut") === "cut" ? <span className="linked-badge"><Link2 size={11} /> {isUC ? "BOQ मा सिङ्क गरिएको" : "Synced to BOQ"}</span> : <span className="muted-cell">{isUC ? "लिङ्क गरिएको छैन" : "Not linked"}</span>}
                       </td>
                     </tr>
                     <tr>
-                      <td colSpan={6}>Total Filling Volume (Cum)</td>
+                      <td colSpan={6}>{isUC ? "कुल भर्ने आयतन (घनमि.)" : "Total Filling Volume (Cum)"}</td>
                       <td className="num strong">{fmt(csTotals.fill)}</td>
                       <td colSpan={3} className="print:hidden">
-                        {(item.crossSection?.linkTo || "cut") === "fill" ? <span className="linked-badge"><Link2 size={11} /> Synced to BOQ</span> : <span className="muted-cell">Not linked</span>}
+                        {(item.crossSection?.linkTo || "cut") === "fill" ? <span className="linked-badge"><Link2 size={11} /> {isUC ? "BOQ मा सिङ्क गरिएको" : "Synced to BOQ"}</span> : <span className="muted-cell">{isUC ? "लिङ्क गरिएको छैन" : "Not linked"}</span>}
                       </td>
                     </tr>
                     </tbody>
@@ -951,10 +964,10 @@ export default function EstimateSheet({
                 </div>
                 <div className="estimate-row-actions print:hidden">
                   <button type="button" className="btn btn-outline" onClick={() => addCrossRow(item)}>
-                    <Plus size={14} /> Add chainage row
+                    <Plus size={14} /> {isUC ? "चेनेज पङ्क्ति थप्नुहोस्" : "Add chainage row"}
                   </button>
                   <button type="button" className="text-action" onClick={() => onGoBoq(item.sheet)}>
-                    Open in BOQ <ChevronRight size={14} />
+                    {isUC ? "BOQ मा खोल्नुहोस्" : "Open in BOQ"} <ChevronRight size={14} />
                   </button>
                 </div>
               </div>
@@ -965,16 +978,16 @@ export default function EstimateSheet({
                 <table className="report-table estimate-table xl-grid">
                   <thead>
                     <tr>
-                      <th className="xl-sn">S.N.</th>
-                      <th>Description of Work</th>
+                      <th className="xl-sn">{isUC ? "क्र.सं." : "S.N."}</th>
+                      <th>{isUC ? "कामको विवरण" : "Description of Work"}</th>
                       <th className="num">No.</th>
-                      <th className="num">Length (L)</th>
-                      <th className="num">Breadth (B)</th>
-                      <th className="num">Height/Depth (H)</th>
-                      <th className="num">Quantity</th>
-                      <th>Remarks</th>
-                      <th className="print:hidden">Deduction</th>
-                      <th className="print:hidden">Actions</th>
+                      <th className="num">{isUC ? "लम्बाइ (L)" : "Length (L)"}</th>
+                      <th className="num">{isUC ? "चौडाइ (B)" : "Breadth (B)"}</th>
+                      <th className="num">{isUC ? "उचाइ/गहिराइ (H)" : "Height/Depth (H)"}</th>
+                      <th className="num">{isUC ? "परिमाण" : "Quantity"}</th>
+                      <th>{isUC ? "कैफियत" : "Remarks"}</th>
+                      <th className="print:hidden">{isUC ? "कटौती" : "Deduction"}</th>
+                      <th className="print:hidden">{isUC ? "कार्यहरू" : "Actions"}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -991,7 +1004,7 @@ export default function EstimateSheet({
                               data-field={cellKey(item.rowId, r.id, "desc")}
                               data-rowid={item.rowId}
                               value={r.description}
-                              placeholder={r.rebar ? "e.g. Column C1–C4 bars" : "e.g. Grid A-1 to A-4 Footing"}
+                              placeholder={isUC ? (r.rebar ? "उदा. स्तम्भ C1–C4 का डण्डीहरू" : "उदा. ग्रिड A-1 देखि A-4 फुटिङ") : r.rebar ? "e.g. Column C1–C4 bars" : "e.g. Grid A-1 to A-4 Footing"}
                               onChange={(e) => onUpdateRow(item.sheet, item.rowId, r.id, { description: e.target.value })}
                               onKeyDown={(e) => handleGridKeyDown(e, item, rowIdx, "desc")}
                             />
@@ -1002,27 +1015,27 @@ export default function EstimateSheet({
                                   checked={!!r.rebar}
                                   onChange={(e) => onToggleRebar(item.sheet, item.rowId, r.id, e.target.checked)}
                                 />
-                                Bar-bending helper (Rebar)
+                                {isUC ? "डण्डी बेन्डिङ सहयोगी (रिबार)" : "Bar-bending helper (Rebar)"}
                               </label>
                             )}
                             {r.rebar && (
                               <div className="rebar-fields print:hidden">
                                 <label>
-                                  <span>Bar Dia (mm)</span>
+                                  <span>{isUC ? "डण्डी व्यास (मिमी)" : "Bar Dia (mm)"}</span>
                                   <select value={r.dia || 12} onChange={(e) => onUpdateRow(item.sheet, item.rowId, r.id, { dia: Number(e.target.value) })}>
                                     {REBAR_DIAS.map((d) => <option key={d} value={d}>{d} mm</option>)}
                                   </select>
                                 </label>
                                 <label>
-                                  <span>No. of Bars</span>
+                                  <span>{isUC ? "डण्डीहरूको संख्या" : "No. of Bars"}</span>
                                   <DecimalInput data-field={`rebar-bars:${item.rowId}:${r.id}`} value={r.bars || 0} placeholder="—" onChange={(n) => onUpdateRow(item.sheet, item.rowId, r.id, { bars: n })} />
                                 </label>
                                 <label>
-                                  <span>Cutting Length (m)</span>
+                                  <span>{isUC ? "काट्ने लम्बाइ (मि.)" : "Cutting Length (m)"}</span>
                                   <DecimalInput data-field={`rebar-cut:${item.rowId}:${r.id}`} value={r.cutLength || 0} placeholder="—" onChange={(n) => onUpdateRow(item.sheet, item.rowId, r.id, { cutLength: n })} />
                                 </label>
                                 <span className="rebar-weight">
-                                  = {fmt(rebarWeight(r.dia || 0, r.bars || 0, r.cutLength || 0))} Tonne
+                                  = {fmt(rebarWeight(r.dia || 0, r.bars || 0, r.cutLength || 0))} {isUC ? "टन" : "Tonne"}
                                 </span>
                               </div>
                             )}
@@ -1033,7 +1046,7 @@ export default function EstimateSheet({
                           <td className="num">{numericCell(item, r, rowIdx, "height", "height")}</td>
                           <td className="num strong xl-qty">
                             {r.deduction ? "−" : ""}{fmt(abs)}
-                            {r.rebar && <small className="rebar-tonne"> Tonne</small>}
+                            {r.rebar && <small className="rebar-tonne"> {isUC ? "टन" : "Tonne"}</small>}
                           </td>
                           <td>
                             <input
@@ -1042,7 +1055,7 @@ export default function EstimateSheet({
                               data-field={cellKey(item.rowId, r.id, "remarks")}
                               data-rowid={item.rowId}
                               value={r.remarks || ""}
-                              placeholder="Remarks…"
+                              placeholder={isUC ? "कैफियत…" : "Remarks…"}
                               onChange={(e) => onUpdateRow(item.sheet, item.rowId, r.id, { remarks: e.target.value })}
                               onKeyDown={(e) => handleGridKeyDown(e, item, rowIdx, "remarks")}
                             />
@@ -1051,12 +1064,12 @@ export default function EstimateSheet({
                             <input
                               type="checkbox"
                               checked={r.deduction}
-                              title="Deduction — subtract from total"
+                              title={isUC ? "कटौती — कुलबाट घटाउनुहोस्" : "Deduction — subtract from total"}
                               onChange={(e) => onUpdateRow(item.sheet, item.rowId, r.id, { deduction: e.target.checked })}
                             />
                           </td>
                           <td className="print:hidden">
-                            <button type="button" className="icon-btn delete" title="Delete measurement row" onClick={() => onDeleteRow(item.sheet, item.rowId, r.id)}>
+                            <button type="button" className="icon-btn delete" title={isUC ? "नापी पङ्क्ति मेटाउनुहोस्" : "Delete measurement row"} onClick={() => onDeleteRow(item.sheet, item.rowId, r.id)}>
                               <Trash2 size={14} />
                             </button>
                           </td>
@@ -1066,32 +1079,32 @@ export default function EstimateSheet({
                     {!safeMeasurements.length && (
                       <tr>
                         <td colSpan={10} className="muted-cell">
-                          No measurements yet — quantity is entered manually in the BOQ tab. Add a measurement row, or paste rows from Excel with Ctrl+V.
+                          {isUC ? "अझै नापीहरू छैनन् — परिमाण BOQ ट्याबमा म्यानुअल रूपमा प्रविष्ट गरिएको छ। नापी पङ्क्ति थप्नुहोस्, वा Ctrl+V ले Excel बाट पङ्क्तिहरू टाँस्नुहोस्।" : "No measurements yet — quantity is entered manually in the BOQ tab. Add a measurement row, or paste rows from Excel with Ctrl+V."}
                         </td>
                       </tr>
                     )}
                   {/* Total in <tbody> (not <tfoot>) so it prints exactly
                       ONCE at the very bottom — a <tfoot> repeats on every page. */}
                   <tr>
-                    <td colSpan={6}>Total Measured Qty → BOQ Quantity ({item.unit})</td>
+                    <td colSpan={6}>{isUC ? `कुल नापिएको परिमाण → BOQ परिमाण (${item.unit})` : `Total Measured Qty → BOQ Quantity (${item.unit})`}</td>
                     <td className="num strong">{fmt(total)}</td>
                     <td colSpan={3} className="print:hidden">
-                      {linked ? <span className="linked-badge"><Link2 size={11} /> Synced to BOQ</span> : <span className="muted-cell">Manual in BOQ</span>}
+                      {linked ? <span className="linked-badge"><Link2 size={11} /> {isUC ? "BOQ मा सिङ्क गरिएको" : "Synced to BOQ"}</span> : <span className="muted-cell">{isUC ? "BOQ मा म्यानुअल" : "Manual in BOQ"}</span>}
                     </td>
                   </tr>
                   </tbody>
                 </table>
                 <div className="estimate-row-actions print:hidden">
                   <button type="button" className="btn btn-outline" onClick={() => onAddRow(item.sheet, item.rowId, false)}>
-                    <Plus size={14} /> Add measurement row
+                    <Plus size={14} /> {isUC ? "नापी पङ्क्ति थप्नुहोस्" : "Add measurement row"}
                   </button>
                   {rebarItem && (
                     <button type="button" className="btn btn-outline" onClick={() => onAddRow(item.sheet, item.rowId, true)}>
-                      <Plus size={14} /> Add rebar row
+                      <Plus size={14} /> {isUC ? "रिबार पङ्क्ति थप्नुहोस्" : "Add rebar row"}
                     </button>
                   )}
                   <button type="button" className="text-action" onClick={() => onGoBoq(item.sheet)}>
-                    Open in BOQ <ChevronRight size={14} />
+                    {isUC ? "BOQ मा खोल्नुहोस्" : "Open in BOQ"} <ChevronRight size={14} />
                   </button>
                 </div>
               </div>
@@ -1161,7 +1174,7 @@ export function PrintMeasurementSheet({
           <span className="report-letter print:hidden">M</span>
           <div>
             <h3>{pickPrintLabel(mode, "विस्तृत नापी विवरण", "Detailed Measurement Sheet")}</h3>
-            <p className="print:hidden">No × L × B × H measurements linked to BOQ quantities</p>
+            <p className="print:hidden">{isUC ? "BOQ परिमाणहरूसँग लिङ्क गरिएका No × L × B × H नापीहरू" : "No × L × B × H measurements linked to BOQ quantities"}</p>
           </div>
         </div>
       </div>

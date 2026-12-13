@@ -227,7 +227,7 @@ export default function ProjectExcelImport({
         if (parsed.length) break;
       }
       if (!parsed.length) {
-        onNotify(L("कृपया Sample Template प्रयोग गर्नुहोस् — योजना स्तम्भहरू भेटिएनन्", "Project columns not found — please use the Sample Template"));
+        onNotify(L("कृपया नमुना टेम्प्लेट प्रयोग गर्नुहोस् — योजना स्तम्भहरू भेटिएनन्", "Project columns not found — please use the Sample Template"));
         return;
       }
       /* Seed the taken-code pool with the sheet's clean codes so generated

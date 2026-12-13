@@ -212,7 +212,7 @@ export default function NormsManager({ norms, rates, resourceLabel, resourceCate
     const work = splitDescription(draft.desc).work;
     onSave({
       ...draft,
-      desc: code.trim() ? `Norms ${code.trim()} — ${work.trim()}` : work.trim(),
+      desc: code.trim() ? `${ne ? "नर्म्स" : "Norms"} ${code.trim()} — ${work.trim()}` : work.trim(),
       nrmId: nrmId.trim() || undefined,
       dorCode: dorCode.trim() || undefined,
     });
@@ -226,7 +226,7 @@ export default function NormsManager({ norms, rates, resourceLabel, resourceCate
     onDuplicate({
       ...norm,
       id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      desc: `Norms ${parts.code || "Custom"} — ${parts.work} (${L("प्रतिलिपि", "Copy")})`,
+      desc: `${ne ? "नर्म्स" : "Norms"} ${parts.code || (ne ? "अनुकूल" : "Custom")} — ${parts.work} (${L("प्रतिलिपि", "Copy")})`,
       resources: { ...safeResources(norm) },
     });
   };

@@ -366,10 +366,10 @@ export default function CompletionSheet({
                   className="completion-title-input"
                   value={safeCompletion.certificateTitle ?? ""}
                   onChange={(e) => onChangeCompletion({ certificateTitle: e.target.value })}
-                  aria-label="Work completion certificate title"
+                  aria-label={isUserCommittee ? "कार्य सम्पन्न प्रमाणपत्र शीर्षक" : "Work completion certificate title"}
                 />
               </h3>
-              <p className="print:hidden">Editable certificate header — printed at the top of the completion sheet.</p>
+              <p className="print:hidden">{isUserCommittee ? "सम्पादन योग्य प्रमाणपत्र शीर्षक — सम्पन्न विवरणको माथि छापिन्छ।" : "Editable certificate header — printed at the top of the completion sheet."}</p>
             </div>
           </div>
         </div>
@@ -428,27 +428,31 @@ export default function CompletionSheet({
                 <GitBranch size={14} />
               </span>
               <div>
-                <h3>Variation Order (अनुसूची ७.१)</h3>
+                <h3>{isUserCommittee ? "भेरिएसन अर्डर (अनुसूची ७.१)" : "Variation Order (अनुसूची ७.१)"}</h3>
                 <p className="print:hidden">
-                  PPMO +25% rule: quantity up to 125% of BoQ uses the Initial Contract Rate; quantity above 125% splits into a separate line at the New Analyzed Rate.
+                  {isUserCommittee
+                    ? "PPMO +२५% नियम: BOQ को १२५% सम्मको परिमाण प्रारम्भिक सम्झौता दरमा; १२५% भन्दा बढी परिमाण नयाँ विश्लेषित दरमा छुट्टै पङ्क्तिमा विभाजन हुन्छ।"
+                    : "PPMO +25% rule: quantity up to 125% of BoQ uses the Initial Contract Rate; quantity above 125% splits into a separate line at the New Analyzed Rate."}
                 </p>
               </div>
             </div>
-            <span className="row-count print:hidden">{voRows.length} items</span>
+            <span className="row-count print:hidden">{voRows.length} {isUserCommittee ? "आइटमहरू" : "items"}</span>
           </div>
           <div className="completion-fields vo-meta-fields">
             <label className="field">
-              <span>Variation Order No.</span>
-              <input value={safeCompletion.variationOrderNo ?? ""} onChange={(e) => onChangeCompletion({ variationOrderNo: e.target.value })} placeholder="e.g. VO-1" />
+              <span>{isUserCommittee ? "भेरिएसन अर्डर नं." : "Variation Order No."}</span>
+              <input value={safeCompletion.variationOrderNo ?? ""} onChange={(e) => onChangeCompletion({ variationOrderNo: e.target.value })} placeholder={isUserCommittee ? "उदा. VO-1" : "e.g. VO-1"} />
             </label>
             <label className="field">
-              <span>Variation Order Date (BS)</span>
+              <span>{isUserCommittee ? "भेरिएसन अर्डर मिति (वि.सं.)" : "Variation Order Date (BS)"}</span>
               <input value={safeCompletion.variationOrderDate ?? ""} onChange={(e) => onChangeCompletion({ variationOrderDate: e.target.value })} placeholder="DD/MM/YYYY" />
             </label>
           </div>
           {voExceedsCount > 0 && (
             <div className="vo-alert" role="alert">
-              <b>{voExceedsCount} item{voExceedsCount === 1 ? "" : "s"}</b> exceed +25% of the BoQ quantity — the quantity above 125% is split below at the New Analyzed Rate (PPMO rule).
+              {isUserCommittee
+                ? <><b>{voExceedsCount} आइटम{voExceedsCount === 1 ? "" : "हरू"}</b> BOQ परिमाणको +२५% भन्दा बढी छन् — १२५% भन्दा बढी परिमाण तल नयाँ विश्लेषित दरमा विभाजन गरिएको छ (PPMO नियम)।</>
+                : <><b>{voExceedsCount} item{voExceedsCount === 1 ? "" : "s"}</b> exceed +25% of the BoQ quantity — the quantity above 125% is split below at the New Analyzed Rate (PPMO rule).</>}
             </div>
           )}
           <div className="table-wrap">
@@ -491,9 +495,9 @@ export default function CompletionSheet({
                         className="measure-input xl-cell vo-qty-input print:hidden"
                         value={r.revisedQty || 0}
                         placeholder={fmt(r.initialQty)}
-                        title="Revised quantity — blank = initial BoQ quantity"
+                        title={isUserCommittee ? "संशोधित परिमाण — खाली = प्रारम्भिक BOQ परिमाण" : "Revised quantity — blank = initial BoQ quantity"}
                         onChange={(n) => patchVariationQty(r.item, n)}
-                        aria-label={`Revised quantity for ${r.item.desc}`}
+                        aria-label={isUserCommittee ? `संशोधित परिमाण: ${r.item.desc}` : `Revised quantity for ${r.item.desc}`}
                       />
                       <span className="vo-qty-print">{fmt(r.revisedQty)}</span>
                     </td>
@@ -508,9 +512,9 @@ export default function CompletionSheet({
                             className="measure-input xl-cell vo-rate-input print:hidden"
                             value={r.above25Rate || 0}
                             placeholder="—"
-                            title="New Analyzed Rate for the quantity above 125% of BoQ"
+                            title={isUserCommittee ? "BOQ को १२५% भन्दा बढी परिमाणको लागि नयाँ विश्लेषित दर" : "New Analyzed Rate for the quantity above 125% of BoQ"}
                             onChange={(n) => patchVoAbove25Rate(r.item, n)}
-                            aria-label={`New analyzed rate for ${r.item.desc}`}
+                            aria-label={isUserCommittee ? `नयाँ विश्लेषित दर: ${r.item.desc}` : `New analyzed rate for ${r.item.desc}`}
                           />
                           <span className="vo-rate-print">{money(r.above25Rate)}</span>
                         </>
@@ -583,11 +587,11 @@ export default function CompletionSheet({
                   className="measure-input xl-cell vo-ps-input"
                   value={voProvisionalSum || 0}
                   placeholder="0"
-                  title="Provisional Sum — defaults to the AOC Provisional Sum; edit to override for this VO"
+                  title={isUserCommittee ? "प्रोभिजनल रकम — AoC प्रोभिजनल रकम पूर्वनिर्धारित; यो भेरिएसन अर्डरको लागि सम्पादन गर्नुहोस्" : "Provisional Sum — defaults to the AOC Provisional Sum; edit to override for this VO"}
                   onChange={(n) => onChangeCompletion({ voProvisionalSum: n })}
-                  aria-label="Provisional Sum for Variation Order totals"
+                  aria-label={isUserCommittee ? "भेरिएसन अर्डर कुलको लागि प्रोभिजनल रकम" : "Provisional Sum for Variation Order totals"}
                 />
-                <span>NRs.</span>
+                <span>{isUserCommittee ? "रु." : "NRs."}</span>
               </span>
               <b className="vo-ps-print">{cur} {money(voSummary.provisionalSum)}</b>
             </div>
@@ -602,9 +606,9 @@ export default function CompletionSheet({
           </div>
           <div className="variation-legend print:hidden">
             <span className="var-badge var-excess">
-              <TrendingUp size={11} /> Revised Qty &gt; 125% of BoQ — excess split at New Analyzed Rate
+              <TrendingUp size={11} /> {isUserCommittee ? "संशोधित परिमाण > BOQ को १२५% — बढी भाग नयाँ विश्लेषित दरमा विभाजन" : "Revised Qty > 125% of BoQ — excess split at New Analyzed Rate"}
             </span>
-            <span>Approved variation rate (for the Completion Report) defaults to the Initial Contract Rate — edit it in the report below.</span>
+            <span>{isUserCommittee ? "स्वीकृत भेरिएसन दर (सम्पन्न प्रतिवेदनको लागि) प्रारम्भिक सम्झौता दर पूर्वनिर्धारित छ — तलको प्रतिवेदनमा सम्पादन गर्नुहोस्।" : "Approved variation rate (for the Completion Report) defaults to the Initial Contract Rate — edit it in the report below."}</span>
           </div>
         </div>
       )}
@@ -681,7 +685,7 @@ export default function CompletionSheet({
                   <DecimalInput
                     value={dlpDays || 0}
                     placeholder="365"
-                    title="DLP duration in days — default 365"
+                    title={isUserCommittee ? "DLP अवधि दिनमा — पूर्वनिर्धारित ३६५" : "DLP duration in days — default 365"}
                     onChange={(n) => onChangeCompletion({ dlpDays: n })}
                   />
                 </label>
@@ -748,9 +752,9 @@ export default function CompletionSheet({
                         className="measure-input xl-cell vo-rate-input print:hidden"
                         value={r.variationRate || 0}
                         placeholder="—"
-                        title="Approved variation rate — defaults to the initial contract rate"
+                        title={isUserCommittee ? "स्वीकृत भेरिएसन दर — प्रारम्भिक सम्झौता दर पूर्वनिर्धारित" : "Approved variation rate — defaults to the initial contract rate"}
                         onChange={(n) => patchVariationRate(r.item, n)}
-                        aria-label={`Approved variation rate for ${r.item.desc}`}
+                        aria-label={isUserCommittee ? `स्वीकृत भेरिएसन दर: ${r.item.desc}` : `Approved variation rate for ${r.item.desc}`}
                       />
                       <span className="vo-rate-print">{money(r.variationRate)}</span>
                     </td>
@@ -909,12 +913,14 @@ export default function CompletionSheet({
           {/* Official certificate body (Stage 2) */}
           <div className="completion-certificate-body">
             <p>
-              यो प्रमाणित गरिन्छ कि मिति <b>{reportActualDate || "…………"}</b> मा सम्पन्न भएको कार्यको त्रुटि सच्याउने अवधि (Defect Liability Period){" "}
+              यो प्रमाणित गरिन्छ कि मिति <b>{reportActualDate || "…………"}</b> मा सम्पन्न भएको कार्यको त्रुटि सच्याउने अवधि{" "}
               <b>{dlpDays} दिन</b> (मिति <b>{dlpEndDate || "…………"}</b> सम्म) सफलतापूर्वक समाप्त भएको छ। सार्वजनिक खरिद नियमावली बमोजिम त्रुटि दायित्व अवधि सफलतापूर्वक सम्पन्न भएको हुँदा उक्त कार्य अन्तिम रूपमा सम्पन्न भएको प्रमाणित गरिएको छ।
             </p>
-            <p className="completion-certificate-body-en">
-              It is certified that the Defect Liability Period of <b>{dlpDays} days</b> (up to <b>{dlpEndDate || "…………"}</b>) for the work completed on <b>{reportActualDate || "…………"}</b> has successfully concluded as per the Public Procurement Rules, and the work is certified as finally completed.
-            </p>
+            {!isUserCommittee && (
+              <p className="completion-certificate-body-en">
+                It is certified that the Defect Liability Period of <b>{dlpDays} days</b> (up to <b>{dlpEndDate || "…………"}</b>) for the work completed on <b>{reportActualDate || "…………"}</b> has successfully concluded as per the Public Procurement Rules, and the work is certified as finally completed.
+              </p>
+            )}
           </div>
           {/* Stage 2 signatures: Checked by · Reviewed by · Approved by + Office Stamp — NO Contractor */}
           {staffDirectory && (
@@ -937,11 +943,11 @@ export default function CompletionSheet({
           <div>
             <span className="report-letter print:hidden">VAR</span>
             <div>
-              <h3>Work Completion / Variation Comparison Sheet</h3>
-              <p className="print:hidden">As per Agreement vs As Executed (up-to-date billed quantities). Excess (+) and Saving (−) highlighted automatically.</p>
+              <h3>{isUserCommittee ? "कार्य सम्पन्न / भेरिएसन तुलना तालिका" : "Work Completion / Variation Comparison Sheet"}</h3>
+              <p className="print:hidden">{isUserCommittee ? "सम्झौता अनुसार विरुद्ध सम्पन्न अनुसार (हालसम्म बिल गरिएको परिमाणहरू)। बढी (+) र बचत (−) स्वतः हाइलाइट हुन्छन्।" : "As per Agreement vs As Executed (up-to-date billed quantities). Excess (+) and Saving (−) highlighted automatically."}</p>
             </div>
           </div>
-          <span className="row-count print:hidden">{rows.length} items</span>
+          <span className="row-count print:hidden">{rows.length} {isUserCommittee ? "आइटमहरू" : "items"}</span>
         </div>
         <div className="table-wrap">
           <table className="report-table completion-table">
@@ -1038,8 +1044,8 @@ export default function CompletionSheet({
           <div>
             <span className="report-letter print:hidden">SUM</span>
             <div>
-              <h3>Master Executive Summary Sheet</h3>
-              <p className="print:hidden">Single-page overview of the whole contract — agreement, billing, deductions, net paid and progress.</p>
+              <h3>{isUserCommittee ? "मुख्य कार्यकारी सारांश तालिका" : "Master Executive Summary Sheet"}</h3>
+              <p className="print:hidden">{isUserCommittee ? "सम्पूर्ण सम्झौताको एक-पृष्ठ अवलोकन — सम्झौता, बिलिङ, कटौतीहरू, खुद भुक्तानी र प्रगति।" : "Single-page overview of the whole contract — agreement, billing, deductions, net paid and progress."}</p>
             </div>
           </div>
         </div>
@@ -1087,9 +1093,9 @@ export default function CompletionSheet({
             </div>
           </div>
           <div className="exec-card">
-            <span>Financial Progress</span>
+            <span>{isUserCommittee ? "वित्तीय प्रगति" : "Financial Progress"}</span>
             <b>{fmt(exec.financialProgressPct)}%</b>
-            <small>Executed amount ÷ agreement amount</small>
+            <small>{isUserCommittee ? "सम्पन्न रकम ÷ सम्झौता रकम" : "Executed amount ÷ agreement amount"}</small>
             <div className="exec-progress">
               <i style={{ width: `${Math.min(100, Math.max(0, exec.financialProgressPct))}%` }} />
             </div>
@@ -1181,28 +1187,28 @@ export default function CompletionSheet({
         </div>
         <div className="final-bill-fields print:hidden">
           <label className="field">
-            <span>Retention Release (NRs.)</span>
+            <span>{isUserCommittee ? "फिर्ता धरौटी रकम (रु.)" : "Retention Release (NRs.)"}</span>
             <DecimalInput value={safeFinalBill.retentionRelease || 0} placeholder="—" onChange={(n) => onChangeFinalBill({ retentionRelease: n })} />
           </label>
           <label className="field">
-            <span>Retention Held (NRs.)</span>
+            <span>{isUserCommittee ? "रोक्का धरौटी रकम (रु.)" : "Retention Held (NRs.)"}</span>
             <DecimalInput value={safeFinalBill.retentionHeld || 0} placeholder="—" onChange={(n) => onChangeFinalBill({ retentionHeld: n })} />
           </label>
           <label className="field">
-            <span>Other Adjustments (NRs., +/−)</span>
+            <span>{isUserCommittee ? "अन्य समायोजनहरू (रु., +/−)" : "Other Adjustments (NRs., +/−)"}</span>
             <DecimalInput value={safeFinalBill.otherAdjustments || 0} placeholder="—" onChange={(n) => onChangeFinalBill({ otherAdjustments: n })} />
           </label>
           <label className="field">
-            <span>DLP (months)</span>
+            <span>{isUserCommittee ? "DLP (महिना)" : "DLP (months)"}</span>
             <DecimalInput value={safeFinalBill.dlpMonths || 0} placeholder="—" onChange={(n) => onChangeFinalBill({ dlpMonths: n })} />
           </label>
           <label className="field">
-            <span>Final Bill Date</span>
+            <span>{isUserCommittee ? "अन्तिम बिल मिति" : "Final Bill Date"}</span>
             <input value={safeFinalBill.finalBillDate ?? ""} placeholder="DD/MM/YYYY" onChange={(e) => onChangeFinalBill({ finalBillDate: e.target.value })} />
           </label>
           <label className="field wide">
-            <span>Final Bill Remarks</span>
-            <input value={safeFinalBill.finalBillRemarks ?? ""} placeholder="e.g. Retention released after satisfactory completion" onChange={(e) => onChangeFinalBill({ finalBillRemarks: e.target.value })} />
+            <span>{isUserCommittee ? "अन्तिम बिल कैफियत" : "Final Bill Remarks"}</span>
+            <input value={safeFinalBill.finalBillRemarks ?? ""} placeholder={isUserCommittee ? "उदा. सन्तोषजनक सम्पन्न पछि फिर्ता धरौटी" : "e.g. Retention released after satisfactory completion"} onChange={(e) => onChangeFinalBill({ finalBillRemarks: e.target.value })} />
           </label>
         </div>
         {safeFinalBill.finalBillRemarks && (

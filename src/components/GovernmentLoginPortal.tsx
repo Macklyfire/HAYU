@@ -454,7 +454,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                     </label>
                     <p className="ec-login-muted text-xs leading-relaxed">
                       {L(
-                        "नयाँ दर्ता स्वतः सब-इन्जिनियर / अपरेटर (sub_engineer) का रूपमा हुन्छ। इन्जिनियर (प्रशासक) ले पछि भूमिका परिवर्तन गर्न सक्नुहुन्छ।",
+                        "नयाँ दर्ता स्वतः सब-इन्जिनियर / अपरेटरका रूपमा हुन्छ। इन्जिनियर (प्रशासक) ले पछि भूमिका परिवर्तन गर्न सक्नुहुन्छ।",
                         "New accounts always start as Sub-Engineer / Operator — the Engineer Admin can change roles later.",
                       )}
                     </p>

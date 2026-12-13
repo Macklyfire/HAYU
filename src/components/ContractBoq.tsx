@@ -166,14 +166,14 @@ export default function ContractBoq({
           </p>
         </div>
         <div className="heading-actions print:hidden">
-          <button className="btn btn-outline" onClick={copyEstimateRates} title="Copy all Departmental Estimate Rates into Contractor Quoted Rates">
-            <Copy size={15} /> Copy Estimate Rates
+          <button className="btn btn-outline" onClick={copyEstimateRates} title={isUserCommittee ? "सबै विभागीय अनुमान दरहरू निर्माण व्यवसायीको दरमा प्रतिलिपि गर्नुहोस्" : "Copy all Departmental Estimate Rates into Contractor Quoted Rates"}>
+            <Copy size={15} /> {isUserCommittee ? "अनुमान दरहरू प्रतिलिपि गर्नुहोस्" : "Copy Estimate Rates"}
           </button>
-          <button className="btn btn-outline" onClick={clearAllRates} disabled={!enteredCount} title="Clear all Contractor Quoted Rates — every item falls back to its Departmental Rate">
-            <Eraser size={15} /> Clear Quoted Rates
+          <button className="btn btn-outline" onClick={clearAllRates} disabled={!enteredCount} title={isUserCommittee ? "सबै निर्माण व्यवसायी दरहरू खाली गर्नुहोस् — प्रत्येक आइटम विभागीय दरमा फर्कन्छ" : "Clear all Contractor Quoted Rates — every item falls back to its Departmental Rate"}>
+            <Eraser size={15} /> {isUserCommittee ? "दरहरू खाली गर्नुहोस्" : "Clear Quoted Rates"}
           </button>
-          <button className="btn btn-primary" onClick={() => setPrintSpecSummary(true)} title="Print Technical Specification Summary for tender/contract documentation">
-            <FileText size={15} /> Print Technical Specification Summary
+          <button className="btn btn-primary" onClick={() => setPrintSpecSummary(true)} title={isUserCommittee ? "टेन्डर/सम्झौता कागजातको लागि प्राविधिक स्पेसिफिकेसन सारांश छाप्नुहोस्" : "Print Technical Specification Summary for tender/contract documentation"}>
+            <FileText size={15} /> {isUserCommittee ? "प्राविधिक स्पेसिफिकेसन सारांश छाप्नुहोस्" : "Print Technical Specification Summary"}
           </button>
         </div>
       </div>
@@ -187,14 +187,14 @@ export default function ContractBoq({
             </span>
             <div>
               <h3>{pickPrintLabel(executionMode, "ठेक्का विवरण", "Contract Details")}</h3>
-              <p className="print:hidden">Same contractor / agreement details used in the Work Completion certificate (Module 8).</p>
+              <p className="print:hidden">{isUserCommittee ? "कार्य सम्पन्न प्रमाणपत्र (मोड्युल ८) मा प्रयोग हुने उही निर्माण व्यवसायी / सम्झौता विवरणहरू।" : "Same contractor / agreement details used in the Work Completion certificate (Module 8)."}</p>
             </div>
           </div>
         </div>
         <div className="completion-fields">
           <label className="field wide">
             <span>{pickPrintLabel(executionMode, "निर्माण व्यवसायीको नाम", "Contractor Name")}</span>
-            <input className="print:hidden" value={safeCompletion.contractorName ?? ""} onChange={(e) => onChangeCompletion({ contractorName: e.target.value })} placeholder="Contractor / firm name" />
+            <input className="print:hidden" value={safeCompletion.contractorName ?? ""} onChange={(e) => onChangeCompletion({ contractorName: e.target.value })} placeholder={isUserCommittee ? "निर्माण व्यवसायी / फर्मको नाम" : "Contractor / firm name"} />
             <span className="contractboq-detail-print">{safeCompletion.contractorName || "—"}</span>
           </label>
           <label className="field">
@@ -209,7 +209,7 @@ export default function ContractBoq({
           </label>
           <label className="field">
             <span>{pickPrintLabel(executionMode, "कार्य आदेश नं.", "Work Order No.")}</span>
-            <input className="print:hidden" value={safeCompletion.workOrderNo ?? ""} onChange={(e) => onChangeCompletion({ workOrderNo: e.target.value })} placeholder="Work order reference" />
+            <input className="print:hidden" value={safeCompletion.workOrderNo ?? ""} onChange={(e) => onChangeCompletion({ workOrderNo: e.target.value })} placeholder={isUserCommittee ? "कार्य आदेश सन्दर्भ" : "Work order reference"} />
             <span className="contractboq-detail-print">{safeCompletion.workOrderNo || "—"}</span>
           </label>
         </div>
@@ -221,7 +221,7 @@ export default function ContractBoq({
         <div className="contractboq-tender">
           <Percent size={16} />
           <label>
-            <span>Apply Tender % Adjustment (टेन्डर % समायोजन)</span>
+            <span>Apply Tender % Adjustment</span>
             <input
               type="text"
               inputMode="decimal"
@@ -251,16 +251,17 @@ export default function ContractBoq({
             <div>
               <h3>{pickPrintLabel(executionMode, "ठेक्का BOQ — सम्झौता परिमाण र दरहरू", "Contract BOQ — Agreement Quantities & Contractor Quoted Rates")}</h3>
               <p className="print:hidden">
-                <Link2 size={12} /> S.N., description, unit and quantity auto-link from the Estimate / AOC.{" "}
+                <Link2 size={12} /> {isUserCommittee ? "क्र.सं., विवरण, एकाइ र परिमाण नापी खाता / AoC बाट स्वतः लिङ्क हुन्छन्।" : "S.N., description, unit and quantity auto-link from the Estimate / AOC."}{" "}
                 {isUserCommittee
-                  ? "User Committee mode: Quoted Rates auto-sync to the Departmental Estimate Rates."
+                  ? "उपभोक्ता समिति मोड: दरहरू विभागीय अनुमान दरहरूसँग स्वतः सिङ्क हुन्छन्।"
                   : "The Departmental Rate is a read-only reference; edit the Quoted Rate column."}
               </p>
             </div>
           </div>
           <span className="row-count print:hidden">
-            {items.length} items · {enteredCount} quoted rate{enteredCount === 1 ? "" : "s"} entered
-            {enteredCount < items.length ? ` · ${items.length - enteredCount} at estimate rate` : ""}
+            {isUserCommittee
+              ? `${items.length} आइटमहरू · ${enteredCount} दरहरू प्रविष्ट${enteredCount < items.length ? ` · ${items.length - enteredCount} अनुमान दरमा` : ""}`
+              : `${items.length} items · ${enteredCount} quoted rate${enteredCount === 1 ? "" : "s"} entered${enteredCount < items.length ? ` · ${items.length - enteredCount} at estimate rate` : ""}`}
           </span>
         </div>
         <div className="table-wrap">
@@ -305,8 +306,8 @@ export default function ContractBoq({
                       )}
                       <span className="contractboq-rate-print">{money(it.rate)}</span>
                       {isUserCommittee ? (
-                        <span className="contractboq-fallback print:hidden" title="User Committee mode — rate auto-synced to the Departmental Estimate Rate">
-                          auto
+                        <span className="contractboq-fallback print:hidden" title="उपभोक्ता समिति मोड — दर विभागीय अनुमान दरसँग स्वतः सिङ्क गरिएको">
+                          स्वतः
                         </span>
                       ) : (() => {
                         const entered = boqSourceIds(it).some((id) => {
@@ -318,14 +319,14 @@ export default function ContractBoq({
                             type="button"
                             className="contractboq-reset print:hidden"
                             onClick={() => resetRate(it)}
-                            title="Reset to Departmental Estimate Rate"
+                            title="विभागीय अनुमान दरमा फर्काउनुहोस्"
                             aria-label={`Reset quoted rate for ${it.desc} to departmental rate`}
                           >
                             <RotateCcw size={13} />
                           </button>
                         ) : (
-                          <span className="contractboq-fallback print:hidden" title="No quoted rate entered — bills at the Departmental Estimate Rate">
-                            est.
+                          <span className="contractboq-fallback print:hidden" title="दर प्रविष्ट गरिएको छैन — विभागीय अनुमान दरमा बिल हुन्छ">
+                            अनुमान
                           </span>
                         );
                       })()}
@@ -384,15 +385,15 @@ export default function ContractBoq({
         {items.length > 0 && (
           <div className="contractboq-summary print:hidden">
             <div>
-              <span>Departmental Estimate (Direct)</span>
-              <b>NRs. {money(calc.deptSubtotal)}</b>
+              <span>{isUserCommittee ? "विभागीय अनुमान (प्रत्यक्ष)" : "Departmental Estimate (Direct)"}</span>
+              <b>{isUserCommittee ? "रु." : "NRs."} {money(calc.deptSubtotal)}</b>
             </div>
             <div>
-              <span>Contract Agreement (Direct)</span>
-              <b>NRs. {money(calc.subtotal)}</b>
+              <span>{isUserCommittee ? "सम्झौता रकम (प्रत्यक्ष)" : "Contract Agreement (Direct)"}</span>
+              <b>{isUserCommittee ? "रु." : "NRs."} {money(calc.subtotal)}</b>
             </div>
             <div>
-              <span>Variance vs Estimate</span>
+              <span>{isUserCommittee ? "अनुमान विरुद्ध भिन्नता" : "Variance vs Estimate"}</span>
               <b className={calc.variancePct < 0 ? "var-neg" : calc.variancePct > 0 ? "var-pos" : ""}>
                 {calc.variancePct > 0 ? "+" : ""}
                 {fmt(calc.variancePct)}%
@@ -426,8 +427,9 @@ export default function ContractBoq({
           <div className="contractboq-spec-summary print-section">
             <h3>{pickPrintLabel(executionMode, "प्राविधिक स्पेसिफिकेसन र नापी नियम सारांश", "Technical Specification & Measurement Rule Summary")}</h3>
             <p className="print:hidden">
-              Official DUDBC Building Norms / DOR Road &amp; Bridge Norms 2075 measurement rules and quality-control
-              standards for each BOQ item. Print this page for tender/contract documentation.
+              {isUserCommittee
+                ? "प्रत्येक BOQ आइटमको लागि आधिकारिक DUDBC भवन नर्म्स / DoR सडक तथा पुल नर्म्स २०७५ नापी नियमहरू र गुणस्तर नियन्त्रण मापदण्डहरू। टेन्डर/सम्झौता कागजातको लागि यो पृष्ठ छाप्नुहोस्।"
+                : "Official DUDBC Building Norms / DOR Road & Bridge Norms 2075 measurement rules and quality-control standards for each BOQ item. Print this page for tender/contract documentation."}
             </p>
             <table className="report-table contractboq-spec-table">
               <thead>

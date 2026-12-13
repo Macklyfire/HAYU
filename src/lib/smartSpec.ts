@@ -244,13 +244,13 @@ const smartSpecClauseNeOf = (
     if (authority === "DWRI") return "DWRI खण्ड ७००";
     if (authority === "DOR") return "DoR क्लज २६०८";
     if (authority === "DUDBC") return "DUDBC भवन स्पेसिफिकेसन";
-    return "परियोजना स्पेसिफिकेसन";
+    return "योजना स्पेसिफिकेसन";
   }
   if (dryKind) {
     if (authority === "DWRI") return "DWRI खण्ड ७००";
     if (authority === "DOR") return dryKind === "soling" ? "DoR क्लज ३१११" : "DoR क्लज २६०८";
     if (authority === "DUDBC") return "DUDBC भवन स्पेसिफिकेसन";
-    return "परियोजना स्पेसिफिकेसन";
+    return "योजना स्पेसिफिकेसन";
   }
   if (authority === "DWRI") {
     if (/site clear|clearance/.test(h)) return "DWRI खण्ड २००";
@@ -311,7 +311,7 @@ const smartSpecClauseNeOf = (
       default: return "DUDBC खण्ड ८";
     }
   }
-  return "परियोजना स्पेसिफिकेसन";
+  return "योजना स्पेसिफिकेसन";
 };
 
 /* ------------------------------------------------------------------ */

@@ -395,7 +395,7 @@ export default function DorEquipmentCalculator({
               onClick={() => window.print()}
               className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1.5 text-sm font-semibold hover:bg-white/20"
             >
-              <Printer size={15} /> Print
+              <Printer size={15} /> {L("छाप्नुहोस्", "Print")}
             </button>
           </div>
         </div>
@@ -403,28 +403,38 @@ export default function DorEquipmentCalculator({
 
       {/* Print-only header + table */}
       <div className="dor-print-head">
-        <h2 style={{ fontSize: 16, fontWeight: 800 }}>Department of Roads — Plant &amp; Machinery Hourly Rates</h2>
+        <h2 style={{ fontSize: 16, fontWeight: 800 }}>{L("सडक विभाग — प्लान्ट तथा मेसिनरी घण्टा दरहरू", "Department of Roads — Plant & Machinery Hourly Rates")}</h2>
         <p style={{ fontSize: 12 }}>
-          Diesel NRs. {fmt(inputs.dieselRatePerLiter)}/L ÷1.13 · Heating Oil NRs. {fmt(inputs.heatingOilRatePerLiter)}/L ÷1.13 ·
-          Electricity NRs. {fmt(inputs.electricityRatePerUnit)}/Unit · Skilled Crew NRs. {fmt(inputs.skilledCrewDailyRate)}/Day ·
-          Assistant NRs. {fmt(inputs.unskilledAssistantDailyRate)}/Day
+          {ne ? (
+            <>
+              डिजेल रु. {fmt(inputs.dieselRatePerLiter)}/लि. ÷१.१३ · हिटिङ तेल रु. {fmt(inputs.heatingOilRatePerLiter)}/लि. ÷१.१३ ·
+              विद्युत रु. {fmt(inputs.electricityRatePerUnit)}/युनिट · दक्ष जनशक्ति रु. {fmt(inputs.skilledCrewDailyRate)}/दिन ·
+              सहयोगी रु. {fmt(inputs.unskilledAssistantDailyRate)}/दिन
+            </>
+          ) : (
+            <>
+              Diesel NRs. {fmt(inputs.dieselRatePerLiter)}/L ÷1.13 · Heating Oil NRs. {fmt(inputs.heatingOilRatePerLiter)}/L ÷1.13 ·
+              Electricity NRs. {fmt(inputs.electricityRatePerUnit)}/Unit · Skilled Crew NRs. {fmt(inputs.skilledCrewDailyRate)}/Day ·
+              Assistant NRs. {fmt(inputs.unskilledAssistantDailyRate)}/Day
+            </>
+          )}
         </p>
       </div>
       <table className="dor-print-table">
         <thead>
           <tr>
-            <th>S.N.</th>
-            <th>Equipment</th>
-            <th>Activity</th>
-            <th className="num">Ownership</th>
-            <th className="num">Servicing</th>
-            <th className="num">Maintenance</th>
-            <th className="num">Fuel Cost</th>
-            <th className="num">Heating Oil</th>
-            <th className="num">Electricity</th>
-            <th className="num">Crew &amp; Asst.</th>
-            <th className="num">Operational</th>
-            <th className="num">Total (NRs/Hr)</th>
+            <th>{L("क्र.सं.", "S.N.")}</th>
+            <th>{L("उपकरण", "Equipment")}</th>
+            <th>{L("क्रियाकलाप", "Activity")}</th>
+            <th className="num">{L("स्वामित्व", "Ownership")}</th>
+            <th className="num">{L("सर्भिसिङ", "Servicing")}</th>
+            <th className="num">{L("मर्मत", "Maintenance")}</th>
+            <th className="num">{L("इन्धन लागत", "Fuel Cost")}</th>
+            <th className="num">{L("हिटिङ तेल", "Heating Oil")}</th>
+            <th className="num">{L("विद्युत", "Electricity")}</th>
+            <th className="num">{L("जनशक्ति र सहयोगी", "Crew & Asst.")}</th>
+            <th className="num">{L("सञ्चालन", "Operational")}</th>
+            <th className="num">{L("कुल (रु./घण्टा)", "Total (NRs/Hr)")}</th>
           </tr>
         </thead>
         <tbody>
