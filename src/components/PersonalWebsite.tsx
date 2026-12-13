@@ -4,7 +4,10 @@ import {
   ArrowUp,
   ArrowUpRight,
   Award,
+  BadgeCheck,
   Bell,
+  BookOpen,
+  Briefcase,
   Building2,
   Calculator,
   ChevronDown,
@@ -15,6 +18,8 @@ import {
   FolderKanban,
   GraduationCap,
   HardHat,
+  Landmark,
+  Layers,
   LayoutDashboard,
   Lock,
   Mail,
@@ -41,11 +46,40 @@ const NAV_LINKS = [
   { href: "#faq", label: "FAQ" },
 ] as const;
 
-const STATS = [
-  { value: 7, suffix: "+", label: "Years in Local Government" },
-  { value: 100, suffix: "+", label: "Infrastructure Projects Estimated" },
-  { value: 751, suffix: "+", label: "Official Norms Digitized" },
-  { value: 24, suffix: "", label: "Master Specifications Integrated" },
+const STATS: {
+  value: number;
+  suffix: string;
+  label: string;
+  icon: LucideIcon;
+}[] = [
+  { value: 7, suffix: "+", label: "Years in Local Government", icon: Landmark },
+  { value: 100, suffix: "+", label: "Infrastructure Projects Estimated", icon: HardHat },
+  { value: 751, suffix: "+", label: "Official Norms Digitized", icon: BookOpen },
+  { value: 24, suffix: "", label: "Master Specifications Integrated", icon: Layers },
+];
+
+const HERO_CREDENTIALS = [
+  { icon: Landmark, label: "7+ Years · Local Government (स्थानीय तह)" },
+  { icon: GraduationCap, label: "Diploma — Nepal Polytechnic Institute" },
+  { icon: BookOpen, label: "BE Civil — Purbanchal University · 4th Year" },
+] as const;
+
+const NORMS = [
+  { code: "DUDBC", label: "Building norms & district rates" },
+  { code: "DoR", label: "Roads & equipment rates" },
+  { code: "DWSSM", label: "Water supply & sanitation" },
+  { code: "751+", label: "Official norms digitized in PMS" },
+] as const;
+
+const STACK = [
+  "React",
+  "TypeScript",
+  "Supabase",
+  "Realtime Sync",
+  "RBAC Workflows",
+  "A4 Print Engine",
+  "SheetJS Excel",
+  "Tailwind CSS",
 ] as const;
 
 const MARQUEE_ITEMS = [
@@ -96,32 +130,47 @@ const SERVICES: {
   },
 ];
 
-const TIMELINE = [
+const TIMELINE: {
+  period: string;
+  title: string;
+  org: string;
+  text: string;
+  icon: LucideIcon;
+  tag: string;
+}[] = [
   {
     period: "Education · 4th Year Running",
     title: "Bachelor's in Civil Engineering (BE Civil)",
     org: "Purbanchal University — 4th year running",
     text: "Advanced civil engineering studies at Purbanchal University — structural design, transportation, hydraulics and construction management — building on a completed Diploma in Civil Engineering from Nepal Polytechnic Institute (NPI) and 7+ years of practical local-government engineering experience.",
+    icon: GraduationCap,
+    tag: "BE Civil · In Progress",
   },
   {
     period: "Education · Completed",
     title: "Diploma in Civil Engineering",
     org: "Nepal Polytechnic Institute (NPI) — completed",
     text: "Completed diploma at Nepal Polytechnic Institute (NPI) providing the practical foundation in surveying, estimation, drawing and construction practice that underpins a career as a Sub-Engineer in local government (स्थानीय तह) — roads, buildings, culverts, retaining structures, drainage and water-supply works.",
+    icon: BookOpen,
+    tag: "Diploma · Completed",
   },
   {
     period: "7+ Years · Local Government (स्थानीय तह), Nepal",
     title: "Sub-Engineer — Local Government Infrastructure",
     org: "Municipal infrastructure planning, estimation & site supervision",
     text: "7+ years of hands-on experience as a Sub-Engineer in local government (स्थानीय तह) in Nepal — municipal infrastructure planning, surveying, quantity & cost estimation, rate analysis, running bills and site supervision of roads, buildings, drainage and water-supply works, prepared to DUDBC / DoR / DWSSM norms and district rate schedules.",
+    icon: Briefcase,
+    tag: "7+ Years · Sub-Engineer",
   },
   {
     period: "GovTech Software Development",
     title: "Designer & Developer — योजना व्यवस्थापन प्रणाली (PMS)",
     org: "Enterprise GovTech systems",
     text: "That frontline local-government engineering experience is exactly why he architected and built the योजना व्यवस्थापन प्रणाली (Project Management System - PMS) — to digitize and streamline municipal project workflows: 9-tab estimating workspace, RBAC workflow approvals, debounced realtime cloud sync, A4 print engine and SheetJS Excel export, used in production by municipal offices.",
+    icon: Code2,
+    tag: "Flagship · Live System",
   },
-] as const;
+];
 
 const FAQS = [
   {
@@ -395,6 +444,7 @@ export default function PersonalWebsite() {
   const [openFaq, setOpenFaq] = useState<number>(0);
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [scrolled, setScrolled] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
   const [statsActive, setStatsActive] = useState(false);
   const siteRef = useRef<HTMLDivElement>(null);
 
@@ -432,9 +482,13 @@ export default function PersonalWebsite() {
     };
   }, []);
 
-  /* Header shadow + back-to-top visibility once the page is scrolled. */
+  /* Header shadow + back-to-top visibility + scroll progress bar. */
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const onScroll = () => {
+      setScrolled(window.scrollY > 24);
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      setScrollProgress(max > 0 ? Math.min(1, window.scrollY / max) : 0);
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -515,6 +569,11 @@ export default function PersonalWebsite() {
 
   return (
     <div className="pf-site" ref={siteRef}>
+      {/* Scroll progress */}
+      <div className="pf-scroll-progress" aria-hidden>
+        <span style={{ transform: `scaleX(${scrollProgress})` }} />
+      </div>
+
       {/* ---------- Sticky minimalist header ---------- */}
       <header className={`pf-header${scrolled ? " pf-header-scrolled" : ""}`}>
         <div className="pf-header-inner">
@@ -626,7 +685,7 @@ export default function PersonalWebsite() {
                   CIVIL ENGINEERING / LOCAL GOVERNMENT / GOVTECH
                 </p>
                 <h1 className="pf-hero-title pf-hero-anim" style={{ animationDelay: "90ms" }}>
-                  Sub-Engineer &amp; GovTech Developer
+                  Sub-Engineer &amp; <span className="pf-hero-title-accent">GovTech</span> Developer
                 </h1>
                 <p className="pf-hero-lead pf-hero-anim" style={{ animationDelay: "180ms" }}>
                   I&apos;m <strong>Sudip Hayu</strong> —{" "}
@@ -653,6 +712,13 @@ export default function PersonalWebsite() {
                     Launch PMS <ArrowRight size={17} aria-hidden />
                   </button>
                 </div>
+                <ul className="pf-hero-creds pf-hero-anim" style={{ animationDelay: "360ms" }}>
+                  {HERO_CREDENTIALS.map((cred) => (
+                    <li key={cred.label}>
+                      <cred.icon size={15} aria-hidden /> {cred.label}
+                    </li>
+                  ))}
+                </ul>
               </div>
 
               {/* Right — macOS-style browser frame with the live PMS dashboard */}
@@ -678,6 +744,12 @@ export default function PersonalWebsite() {
                   </span>
                   <PmsDashboardShowcase className="pf-pms-dash-frame" />
                 </button>
+                <span className="pf-hero-chip pf-hero-chip-live" aria-hidden>
+                  <i /> Live System
+                </span>
+                <span className="pf-hero-chip pf-hero-chip-sync" aria-hidden>
+                  <BadgeCheck size={15} /> Cloud Synced · Realtime
+                </span>
                 <p className="pf-hero-visual-caption">
                   Live preview — Golanjor Rural Municipality PMS Executive Dashboard
                 </p>
@@ -688,6 +760,9 @@ export default function PersonalWebsite() {
             <dl className="pf-stats-strip">
               {STATS.map((stat) => (
                 <div key={stat.label} className="pf-stat">
+                  <span className="pf-stat-icon" aria-hidden>
+                    <stat.icon size={19} />
+                  </span>
                   <dt>{stat.label}</dt>
                   <dd>
                     <AnimatedNumber target={stat.value} suffix={stat.suffix} active={statsActive} />
@@ -708,6 +783,37 @@ export default function PersonalWebsite() {
             ))}
           </div>
         </div>
+
+        {/* ---------- Norms & stack band ---------- */}
+        <section className="pf-norms" aria-label="Engineering norms and technology stack">
+          <div className="pf-container">
+            <div className="pf-norms-grid">
+              <div className="pf-norms-col" data-reveal>
+                <p className="pf-norms-title">Standards I build to</p>
+                <ul className="pf-norms-list">
+                  {NORMS.map((norm) => (
+                    <li key={norm.code}>
+                      <strong>{norm.code}</strong>
+                      <span>{norm.label}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="pf-norms-col" data-reveal style={{ transitionDelay: "120ms" }}>
+                <p className="pf-norms-title">Technology stack</p>
+                <ul className="pf-stack-list">
+                  {STACK.map((tech) => (
+                    <li key={tech}>{tech}</li>
+                  ))}
+                </ul>
+                <p className="pf-norms-note">
+                  The same stack powers the live PMS — open it above to see it
+                  running in production.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
 
         {/* ---------- About ---------- */}
         <section id="about" className="pf-section">
@@ -951,9 +1057,15 @@ export default function PersonalWebsite() {
                   data-reveal
                   style={{ transitionDelay: `${i * 100}ms` }}
                 >
+                  <span className="pf-timeline-icon" aria-hidden>
+                    <item.icon size={20} />
+                  </span>
                   <p className="pf-timeline-period">{item.period}</p>
                   <div className="pf-timeline-body">
-                    <h3>{item.title}</h3>
+                    <div className="pf-timeline-head">
+                      <h3>{item.title}</h3>
+                      <span className="pf-timeline-tag">{item.tag}</span>
+                    </div>
                     <p className="pf-timeline-org">{item.org}</p>
                     <p>{item.text}</p>
                   </div>
@@ -965,10 +1077,27 @@ export default function PersonalWebsite() {
 
         {/* ---------- FAQ ---------- */}
         <section id="faq" className="pf-section">
-          <div className="pf-container pf-faq-wrap">
-            <div data-reveal>
+          <div className="pf-container pf-faq-grid">
+            <div className="pf-faq-intro" data-reveal>
               <p className="pf-eyebrow">FAQ</p>
               <h2 className="pf-section-title">Frequently asked questions</h2>
+              <p className="pf-faq-intro-text">
+                Municipal engineering, GovTech deployment, or a custom system
+                for your office — start here, or email directly and I&apos;ll
+                reply with next steps.
+              </p>
+              <div className="pf-faq-intro-actions">
+                <a className="pf-btn pf-btn-dark" href="mailto:sudiphayu@gmail.com">
+                  <Mail size={16} aria-hidden /> sudiphayu@gmail.com
+                </a>
+                <button
+                  type="button"
+                  className="pf-btn pf-btn-outline"
+                  onClick={() => navigateSpa("/pms")}
+                >
+                  Try the live PMS <ArrowUpRight size={16} aria-hidden />
+                </button>
+              </div>
             </div>
             <div className="pf-faq-list">
               {FAQS.map((faq, i) => {
@@ -1013,6 +1142,13 @@ export default function PersonalWebsite() {
         <section id="contact" className="pf-section pf-contact-section">
           <div className="pf-container">
             <div className="pf-cta-banner" data-reveal>
+              <img
+                className="pf-cta-bg"
+                src="https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=1600&q=80"
+                alt=""
+                aria-hidden
+                loading="lazy"
+              />
               <div className="pf-cta-copy">
                 <p className="pf-eyebrow pf-eyebrow-light">Contact</p>
                 <h2>Let&apos;s build together</h2>

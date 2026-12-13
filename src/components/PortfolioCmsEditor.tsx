@@ -1,0 +1,710 @@
+/* ------------------------------------------------------------------ */
+/* Super Admin Website CMS Editor                                      */
+/*                                                                     */
+/* Live-edit UI for `master_settings.portfolio_cms`. Rendered ONLY     */
+/* for the Super Admin (sudiphayu@gmail.com / role 'super_admin'):     */
+/*  - as a floating drawer on the public portfolio (`/`), and          */
+/*  - as the "Website CMS" tab inside PMS Settings.                    */
+/*                                                                     */
+/* Saves go through `savePortfolioCms` → the `merge_master_settings`   */
+/* RPC with p_key 'portfolio_cms' (single-column fallback), so PMS     */
+/* master data (rates / norms / specifications / pending_norms /       */
+/* totalWards / municipality) is never overwritten. Media uploads go   */
+/* to the existing `project-media` Storage bucket under `portfolio/`.  */
+/* ------------------------------------------------------------------ */
+
+import { useState, type ChangeEvent, type ReactNode } from "react";
+import {
+  ChevronDown,
+  ChevronUp,
+  FileText,
+  Globe,
+  ImagePlus,
+  Loader2,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Save,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
+import { toast } from "sonner";
+import {
+  DEFAULT_PORTFOLIO_CMS,
+  normalizePortfolioCms,
+  savePortfolioCms,
+  uploadPortfolioPdf,
+  type PortfolioCmsData,
+  type PortfolioFaq,
+  type PortfolioProject,
+  type PortfolioService,
+  type PortfolioStat,
+  type PortfolioTimelineItem,
+} from "@/lib/portfolioCms";
+import { compressAndUploadImage } from "@/lib/imageCompressor";
+
+type EditorTab = "profile" | "projects" | "services" | "timeline" | "faqs";
+
+const TABS: { id: EditorTab; label: string }[] = [
+  { id: "profile", label: "Profile & Hero" },
+  { id: "projects", label: "Selected Work" },
+  { id: "services", label: "Services" },
+  { id: "timeline", label: "Education & Experience" },
+  { id: "faqs", label: "FAQs" },
+];
+
+const clone = (d: PortfolioCmsData): PortfolioCmsData =>
+  JSON.parse(JSON.stringify(d)) as PortfolioCmsData;
+
+const move = <T,>(list: T[], index: number, dir: -1 | 1): T[] => {
+  const next = [...list];
+  const target = index + dir;
+  if (target < 0 || target >= next.length) return next;
+  [next[index], next[target]] = [next[target], next[index]];
+  return next;
+};
+
+const newId = (prefix: string): string =>
+  `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
+function Field({
+  label,
+  hint,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  children: ReactNode;
+}) {
+  return (
+    <label className="pf-cms-field">
+      <span className="pf-cms-field-label">{label}</span>
+      {children}
+      {hint && <small className="pf-cms-field-hint">{hint}</small>}
+    </label>
+  );
+}
+
+function RowActions({
+  onUp,
+  onDown,
+  onDelete,
+  disableUp,
+  disableDown,
+}: {
+  onUp: () => void;
+  onDown: () => void;
+  onDelete: () => void;
+  disableUp?: boolean;
+  disableDown?: boolean;
+}) {
+  return (
+    <span className="pf-cms-row-actions">
+      <button type="button" className="pf-cms-icon-btn" onClick={onUp} disabled={disableUp} aria-label="Move up" title="Move up">
+        <ChevronUp size={15} />
+      </button>
+      <button type="button" className="pf-cms-icon-btn" onClick={onDown} disabled={disableDown} aria-label="Move down" title="Move down">
+        <ChevronDown size={15} />
+      </button>
+      <button type="button" className="pf-cms-icon-btn pf-cms-icon-danger" onClick={onDelete} aria-label="Delete item" title="Delete">
+        <Trash2 size={15} />
+      </button>
+    </span>
+  );
+}
+
+export type PortfolioCmsEditorProps = {
+  initialData: PortfolioCmsData;
+  /** Called after a successful save with the persisted (normalized) data. */
+  onSaved?: (data: PortfolioCmsData) => void;
+  /** Drawer mode shows a close button in the header. */
+  onClose?: () => void;
+};
+
+export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: PortfolioCmsEditorProps) {
+  const [draft, setDraft] = useState<PortfolioCmsData>(() => clone(normalizePortfolioCms(initialData)));
+  const [tab, setTab] = useState<EditorTab>("profile");
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState<string | null>(null);
+
+  const patchProfile = (patch: Partial<PortfolioCmsData["profile"]>) =>
+    setDraft((d) => ({ ...d, profile: { ...d.profile, ...patch } }));
+
+  const patchStat = (index: number, patch: Partial<PortfolioStat>) =>
+    setDraft((d) => ({
+      ...d,
+      profile: {
+        ...d.profile,
+        stats: d.profile.stats.map((s, i) => (i === index ? { ...s, ...patch } : s)),
+      },
+    }));
+
+  const patchProject = (id: string, patch: Partial<PortfolioProject>) =>
+    setDraft((d) => ({
+      ...d,
+      projects: d.projects.map((p) => (p.id === id ? { ...p, ...patch } : p)),
+    }));
+
+  const patchService = (index: number, patch: Partial<PortfolioService>) =>
+    setDraft((d) => ({
+      ...d,
+      services: d.services.map((s, i) => (i === index ? { ...s, ...patch } : s)),
+    }));
+
+  const patchTimeline = (index: number, patch: Partial<PortfolioTimelineItem>) =>
+    setDraft((d) => ({
+      ...d,
+      timeline: d.timeline.map((t, i) => (i === index ? { ...t, ...patch } : t)),
+    }));
+
+  const patchFaq = (index: number, patch: Partial<PortfolioFaq>) =>
+    setDraft((d) => ({
+      ...d,
+      faqs: d.faqs.map((f, i) => (i === index ? { ...f, ...patch } : f)),
+    }));
+
+  /* ---------------- uploads ---------------- */
+
+  const onPhotoUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.currentTarget.value = "";
+    if (!file) return;
+    setUploading("photo");
+    try {
+      const res = await compressAndUploadImage(file, {
+        maxWidth: 900,
+        folder: "portfolio",
+        baseName: "profile-photo",
+      });
+      patchProfile({ photoUrl: res.src });
+      toast.success(res.uploaded ? "Profile photo uploaded to Supabase Storage." : "Profile photo saved locally (offline fallback).");
+    } catch {
+      toast.error("Could not read that image file.");
+    } finally {
+      setUploading(null);
+    }
+  };
+
+  const onProjectImageUpload = (projectId: string) => async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.currentTarget.value = "";
+    if (!file) return;
+    setUploading(`project-${projectId}`);
+    try {
+      const res = await compressAndUploadImage(file, {
+        maxWidth: 1400,
+        folder: "portfolio/projects",
+        baseName: "screenshot",
+      });
+      patchProject(projectId, { imageUrl: res.src });
+      toast.success(res.uploaded ? "Project screenshot uploaded." : "Screenshot saved locally (offline fallback).");
+    } catch {
+      toast.error("Could not read that image file.");
+    } finally {
+      setUploading(null);
+    }
+  };
+
+  const onCvUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.currentTarget.value = "";
+    if (!file) return;
+    if (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) {
+      toast.error("Please choose a PDF file for the CV.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("CV PDF is too large — max 10 MB.");
+      return;
+    }
+    setUploading("cv");
+    try {
+      const url = await uploadPortfolioPdf(file);
+      patchProfile({ cvUrl: url });
+      toast.success("CV PDF uploaded — the Download CV button now serves it.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "CV upload failed.");
+    } finally {
+      setUploading(null);
+    }
+  };
+
+  /* ---------------- save / reset ---------------- */
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const result = await savePortfolioCms(draft);
+      if (result.ok && result.data) {
+        setDraft(clone(result.data));
+        onSaved?.(result.data);
+        toast.success("Website content saved — the live site is updated.");
+      } else {
+        toast.error(result.error || "Save failed. Please try again.");
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleResetDefaults = () => {
+    if (!window.confirm("Reset the editor to the built-in default content? Your unsaved edits will be lost (nothing is saved until you press Save).")) return;
+    setDraft(clone(DEFAULT_PORTFOLIO_CMS));
+    toast.info("Editor reset to defaults — press Save to publish.");
+  };
+
+  const p = draft.profile;
+
+  return (
+    <div className="pf-cms">
+      <div className="pf-cms-head">
+        <div className="pf-cms-head-text">
+          <span className="pf-cms-eyebrow">
+            <Globe size={13} aria-hidden /> Super Admin · Website CMS
+          </span>
+          <h3 className="pf-cms-title">Edit Portfolio Website</h3>
+          <p className="pf-cms-subtitle">
+            Changes save to <code>master_settings.portfolio_cms</code> via the merge RPC — PMS rates, norms &amp; specs are never touched.
+          </p>
+        </div>
+        {onClose && (
+          <button type="button" className="pf-cms-icon-btn pf-cms-close" onClick={onClose} aria-label="Close editor">
+            <X size={18} />
+          </button>
+        )}
+      </div>
+
+      <div className="pf-cms-tabs" role="tablist" aria-label="Website CMS sections">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            className={`pf-cms-tab${tab === t.id ? " active" : ""}`}
+            onClick={() => setTab(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="pf-cms-body">
+        {tab === "profile" && (
+          <div className="pf-cms-section">
+            <div className="pf-cms-grid-2">
+              <Field label="Full name">
+                <input value={p.name} onChange={(e) => patchProfile({ name: e.target.value })} placeholder="Sudip Hayu" />
+              </Field>
+              <Field label="Designation (hero title)">
+                <input value={p.designation} onChange={(e) => patchProfile({ designation: e.target.value })} placeholder="Sub-Engineer & Software Developer" />
+              </Field>
+            </div>
+            <Field label="Tagline (CV / footer line)">
+              <input value={p.tagline} onChange={(e) => patchProfile({ tagline: e.target.value })} placeholder="Sub-Engineer & GovTech Developer" />
+            </Field>
+            <Field label="Hero overline">
+              <input value={p.overline} onChange={(e) => patchProfile({ overline: e.target.value })} placeholder="CIVIL ENGINEERING / LOCAL GOVERNMENT / GOVTECH" />
+            </Field>
+            <Field label="Hero bio">
+              <textarea rows={4} value={p.bio} onChange={(e) => patchProfile({ bio: e.target.value })} />
+            </Field>
+            <Field label="About — paragraph 1">
+              <textarea rows={5} value={p.aboutText1} onChange={(e) => patchProfile({ aboutText1: e.target.value })} />
+            </Field>
+            <Field label="About — paragraph 2">
+              <textarea rows={5} value={p.aboutText2} onChange={(e) => patchProfile({ aboutText2: e.target.value })} />
+            </Field>
+            <div className="pf-cms-grid-3">
+              <Field label="Contact email">
+                <input type="email" value={p.email} onChange={(e) => patchProfile({ email: e.target.value })} placeholder="sudiphayu@gmail.com" />
+              </Field>
+              <Field label="Location">
+                <input value={p.location} onChange={(e) => patchProfile({ location: e.target.value })} placeholder="Nepal" />
+              </Field>
+              <Field label="Website">
+                <input value={p.website} onChange={(e) => patchProfile({ website: e.target.value })} placeholder="sudiphayu.com.np" />
+              </Field>
+            </div>
+
+            <div className="pf-cms-media-grid">
+              <div className="pf-cms-media-card">
+                <span className="pf-cms-field-label">Profile photo (About section)</span>
+                {p.photoUrl ? (
+                  <img src={p.photoUrl} alt="Profile" className="pf-cms-thumb" />
+                ) : (
+                  <span className="pf-cms-thumb-empty"><ImagePlus size={20} aria-hidden /></span>
+                )}
+                <div className="pf-cms-media-actions">
+                  <label className="pf-cms-upload-btn">
+                    {uploading === "photo" ? <Loader2 size={15} className="pf-cms-spin" aria-hidden /> : <Upload size={15} aria-hidden />}
+                    {uploading === "photo" ? "Uploading…" : "Upload photo"}
+                    <input type="file" accept="image/*" hidden onChange={onPhotoUpload} disabled={uploading === "photo"} />
+                  </label>
+                  {p.photoUrl && (
+                    <button type="button" className="pf-cms-icon-btn pf-cms-icon-danger" onClick={() => patchProfile({ photoUrl: "" })} aria-label="Remove photo" title="Remove photo">
+                      <Trash2 size={15} />
+                    </button>
+                  )}
+                </div>
+                <Field label="…or image URL">
+                  <input value={p.photoUrl} onChange={(e) => patchProfile({ photoUrl: e.target.value })} placeholder="https://…" />
+                </Field>
+              </div>
+
+              <div className="pf-cms-media-card">
+                <span className="pf-cms-field-label">CV PDF (Download CV button)</span>
+                <span className="pf-cms-thumb-empty pf-cms-thumb-pdf">
+                  <FileText size={22} aria-hidden />
+                  <small>{p.cvUrl ? "CV uploaded" : "Built-in CV page"}</small>
+                </span>
+                <div className="pf-cms-media-actions">
+                  <label className="pf-cms-upload-btn">
+                    {uploading === "cv" ? <Loader2 size={15} className="pf-cms-spin" aria-hidden /> : <Upload size={15} aria-hidden />}
+                    {uploading === "cv" ? "Uploading…" : "Upload CV PDF"}
+                    <input type="file" accept="application/pdf,.pdf" hidden onChange={onCvUpload} disabled={uploading === "cv"} />
+                  </label>
+                  {p.cvUrl && (
+                    <button type="button" className="pf-cms-icon-btn pf-cms-icon-danger" onClick={() => patchProfile({ cvUrl: "" })} aria-label="Remove CV" title="Remove CV (falls back to built-in CV page)">
+                      <Trash2 size={15} />
+                    </button>
+                  )}
+                </div>
+                <Field label="…or PDF URL" hint="Leave empty to use the built-in printable CV page.">
+                  <input value={p.cvUrl} onChange={(e) => patchProfile({ cvUrl: e.target.value })} placeholder="https://…/cv.pdf" />
+                </Field>
+              </div>
+            </div>
+
+            <div className="pf-cms-subhead">
+              <h4>Hero metric stats</h4>
+              <button
+                type="button"
+                className="pf-cms-add-btn"
+                onClick={() => patchProfile({ stats: [...p.stats, { value: 0, suffix: "", label: "New metric" }] })}
+              >
+                <Plus size={14} aria-hidden /> Add stat
+              </button>
+            </div>
+            {p.stats.map((stat, i) => (
+              <div key={i} className="pf-cms-stat-row">
+                <Field label="Value">
+                  <input
+                    type="number"
+                    value={stat.value}
+                    onChange={(e) => patchStat(i, { value: Number(e.target.value) || 0 })}
+                  />
+                </Field>
+                <Field label="Suffix">
+                  <input value={stat.suffix} onChange={(e) => patchStat(i, { suffix: e.target.value })} placeholder="+" />
+                </Field>
+                <Field label="Label">
+                  <input value={stat.label} onChange={(e) => patchStat(i, { label: e.target.value })} />
+                </Field>
+                <RowActions
+                  onUp={() => patchProfile({ stats: move(p.stats, i, -1) })}
+                  onDown={() => patchProfile({ stats: move(p.stats, i, 1) })}
+                  onDelete={() => patchProfile({ stats: p.stats.filter((_, j) => j !== i) })}
+                  disableUp={i === 0}
+                  disableDown={i === p.stats.length - 1}
+                />
+              </div>
+            ))}
+          </div>
+        )}
+
+        {tab === "projects" && (
+          <div className="pf-cms-section">
+            <div className="pf-cms-subhead">
+              <h4>Selected Work projects</h4>
+              <button
+                type="button"
+                className="pf-cms-add-btn"
+                onClick={() =>
+                  setDraft((d) => ({
+                    ...d,
+                    projects: [
+                      ...d.projects,
+                      {
+                        id: newId("project"),
+                        title: "New Project",
+                        category: "Category",
+                        description: "Describe this project…",
+                        meta: "",
+                        link: "",
+                        linkLabel: "",
+                        imageUrl: "",
+                        badge: "",
+                        featured: false,
+                      },
+                    ],
+                  }))
+                }
+              >
+                <Plus size={14} aria-hidden /> Add project
+              </button>
+            </div>
+            {draft.projects.map((project, i) => (
+              <div key={project.id} className="pf-cms-card">
+                <div className="pf-cms-card-head">
+                  <strong>{project.featured ? "★ " : ""}{project.title || "Untitled project"}</strong>
+                  <RowActions
+                    onUp={() => setDraft((d) => ({ ...d, projects: move(d.projects, i, -1) }))}
+                    onDown={() => setDraft((d) => ({ ...d, projects: move(d.projects, i, 1) }))}
+                    onDelete={() => setDraft((d) => ({ ...d, projects: d.projects.filter((_, j) => j !== i) }))}
+                    disableUp={i === 0}
+                    disableDown={i === draft.projects.length - 1}
+                  />
+                </div>
+                <div className="pf-cms-grid-2">
+                  <Field label="Title">
+                    <input value={project.title} onChange={(e) => patchProject(project.id, { title: e.target.value })} />
+                  </Field>
+                  <Field label="Category / tag">
+                    <input value={project.category} onChange={(e) => patchProject(project.id, { category: e.target.value })} placeholder="Flagship System · GovTech" />
+                  </Field>
+                </div>
+                <Field label="Description">
+                  <textarea rows={3} value={project.description} onChange={(e) => patchProject(project.id, { description: e.target.value })} />
+                </Field>
+                <div className="pf-cms-grid-2">
+                  <Field label="Meta line (tech / norms)">
+                    <input value={project.meta} onChange={(e) => patchProject(project.id, { meta: e.target.value })} placeholder="React · TypeScript · Supabase" />
+                  </Field>
+                  <Field label="Badge (on image)">
+                    <input value={project.badge} onChange={(e) => patchProject(project.id, { badge: e.target.value })} placeholder="7+ Years Field Supervision" />
+                  </Field>
+                </div>
+                <div className="pf-cms-grid-2">
+                  <Field label="Link" hint="Use /pms for the internal PMS portal, or a full https:// URL. Leave empty for no link.">
+                    <input value={project.link} onChange={(e) => patchProject(project.id, { link: e.target.value })} placeholder="/pms" />
+                  </Field>
+                  <Field label="Link button label">
+                    <input value={project.linkLabel} onChange={(e) => patchProject(project.id, { linkLabel: e.target.value })} placeholder="Launch Live System" />
+                  </Field>
+                </div>
+                <label className="pf-cms-check">
+                  <input
+                    type="checkbox"
+                    checked={project.featured}
+                    onChange={(e) => patchProject(project.id, { featured: e.target.checked })}
+                  />
+                  <span>Featured project (large card with PMS dashboard preview)</span>
+                </label>
+                <div className="pf-cms-media-card pf-cms-media-inline">
+                  {project.imageUrl ? (
+                    <img src={project.imageUrl} alt="" className="pf-cms-thumb pf-cms-thumb-wide" />
+                  ) : (
+                    <span className="pf-cms-thumb-empty pf-cms-thumb-wide"><ImagePlus size={20} aria-hidden /></span>
+                  )}
+                  <div className="pf-cms-media-actions">
+                    <label className="pf-cms-upload-btn">
+                      {uploading === `project-${project.id}` ? <Loader2 size={15} className="pf-cms-spin" aria-hidden /> : <Upload size={15} aria-hidden />}
+                      {uploading === `project-${project.id}` ? "Uploading…" : "Upload screenshot"}
+                      <input type="file" accept="image/*" hidden onChange={onProjectImageUpload(project.id)} disabled={uploading === `project-${project.id}`} />
+                    </label>
+                    {project.imageUrl && (
+                      <button type="button" className="pf-cms-icon-btn pf-cms-icon-danger" onClick={() => patchProject(project.id, { imageUrl: "" })} aria-label="Remove screenshot" title="Remove screenshot">
+                        <Trash2 size={15} />
+                      </button>
+                    )}
+                  </div>
+                  <Field label="…or image URL">
+                    <input value={project.imageUrl} onChange={(e) => patchProject(project.id, { imageUrl: e.target.value })} placeholder="https://… (leave empty for the built-in PMS preview on the featured card)" />
+                  </Field>
+                </div>
+              </div>
+            ))}
+            {draft.projects.length === 0 && <p className="pf-cms-empty">No projects yet — add your first one above.</p>}
+          </div>
+        )}
+
+        {tab === "services" && (
+          <div className="pf-cms-section">
+            <div className="pf-cms-subhead">
+              <h4>Services (01–04)</h4>
+              <button
+                type="button"
+                className="pf-cms-add-btn"
+                onClick={() =>
+                  setDraft((d) => ({
+                    ...d,
+                    services: [
+                      ...d.services,
+                      { num: `${String(d.services.length + 1).padStart(2, "0")}.`, title: "New Service", text: "Describe this service…", points: ["Point one"] },
+                    ],
+                  }))
+                }
+              >
+                <Plus size={14} aria-hidden /> Add service
+              </button>
+            </div>
+            {draft.services.map((service, i) => (
+              <div key={i} className="pf-cms-card">
+                <div className="pf-cms-card-head">
+                  <strong>{service.num} {service.title || "Untitled service"}</strong>
+                  <RowActions
+                    onUp={() => setDraft((d) => ({ ...d, services: move(d.services, i, -1) }))}
+                    onDown={() => setDraft((d) => ({ ...d, services: move(d.services, i, 1) }))}
+                    onDelete={() => setDraft((d) => ({ ...d, services: d.services.filter((_, j) => j !== i) }))}
+                    disableUp={i === 0}
+                    disableDown={i === draft.services.length - 1}
+                  />
+                </div>
+                <div className="pf-cms-grid-2 pf-cms-grid-service">
+                  <Field label="Number">
+                    <input value={service.num} onChange={(e) => patchService(i, { num: e.target.value })} placeholder="01." />
+                  </Field>
+                  <Field label="Title">
+                    <input value={service.title} onChange={(e) => patchService(i, { title: e.target.value })} />
+                  </Field>
+                </div>
+                <Field label="Description">
+                  <textarea rows={3} value={service.text} onChange={(e) => patchService(i, { text: e.target.value })} />
+                </Field>
+                <Field label="Bullet points (one per line)">
+                  <textarea
+                    rows={3}
+                    value={service.points.join("\n")}
+                    onChange={(e) => patchService(i, { points: e.target.value.split("\n") })}
+                  />
+                </Field>
+              </div>
+            ))}
+            {draft.services.length === 0 && <p className="pf-cms-empty">No services yet — add your first one above.</p>}
+          </div>
+        )}
+
+        {tab === "timeline" && (
+          <div className="pf-cms-section">
+            <div className="pf-cms-subhead">
+              <h4>Education &amp; Experience</h4>
+              <button
+                type="button"
+                className="pf-cms-add-btn"
+                onClick={() =>
+                  setDraft((d) => ({
+                    ...d,
+                    timeline: [...d.timeline, { period: "Period", title: "New Milestone", org: "Organization", text: "Details…" }],
+                  }))
+                }
+              >
+                <Plus size={14} aria-hidden /> Add milestone
+              </button>
+            </div>
+            {draft.timeline.map((item, i) => (
+              <div key={i} className="pf-cms-card">
+                <div className="pf-cms-card-head">
+                  <strong>{item.title || "Untitled milestone"}</strong>
+                  <RowActions
+                    onUp={() => setDraft((d) => ({ ...d, timeline: move(d.timeline, i, -1) }))}
+                    onDown={() => setDraft((d) => ({ ...d, timeline: move(d.timeline, i, 1) }))}
+                    onDelete={() => setDraft((d) => ({ ...d, timeline: d.timeline.filter((_, j) => j !== i) }))}
+                    disableUp={i === 0}
+                    disableDown={i === draft.timeline.length - 1}
+                  />
+                </div>
+                <div className="pf-cms-grid-2">
+                  <Field label="Period label">
+                    <input value={item.period} onChange={(e) => patchTimeline(i, { period: e.target.value })} placeholder="Education · Completed" />
+                  </Field>
+                  <Field label="Title">
+                    <input value={item.title} onChange={(e) => patchTimeline(i, { title: e.target.value })} />
+                  </Field>
+                </div>
+                <Field label="Organization">
+                  <input value={item.org} onChange={(e) => patchTimeline(i, { org: e.target.value })} />
+                </Field>
+                <Field label="Description">
+                  <textarea rows={3} value={item.text} onChange={(e) => patchTimeline(i, { text: e.target.value })} />
+                </Field>
+              </div>
+            ))}
+            {draft.timeline.length === 0 && <p className="pf-cms-empty">No milestones yet — add your first one above.</p>}
+          </div>
+        )}
+
+        {tab === "faqs" && (
+          <div className="pf-cms-section">
+            <div className="pf-cms-subhead">
+              <h4>Frequently Asked Questions</h4>
+              <button
+                type="button"
+                className="pf-cms-add-btn"
+                onClick={() => setDraft((d) => ({ ...d, faqs: [...d.faqs, { q: "New question?", a: "Answer…" }] }))}
+              >
+                <Plus size={14} aria-hidden /> Add FAQ
+              </button>
+            </div>
+            {draft.faqs.map((faq, i) => (
+              <div key={i} className="pf-cms-card">
+                <div className="pf-cms-card-head">
+                  <strong>{faq.q || "Untitled question"}</strong>
+                  <RowActions
+                    onUp={() => setDraft((d) => ({ ...d, faqs: move(d.faqs, i, -1) }))}
+                    onDown={() => setDraft((d) => ({ ...d, faqs: move(d.faqs, i, 1) }))}
+                    onDelete={() => setDraft((d) => ({ ...d, faqs: d.faqs.filter((_, j) => j !== i) }))}
+                    disableUp={i === 0}
+                    disableDown={i === draft.faqs.length - 1}
+                  />
+                </div>
+                <Field label="Question">
+                  <input value={faq.q} onChange={(e) => patchFaq(i, { q: e.target.value })} />
+                </Field>
+                <Field label="Answer">
+                  <textarea rows={4} value={faq.a} onChange={(e) => patchFaq(i, { a: e.target.value })} />
+                </Field>
+              </div>
+            ))}
+            {draft.faqs.length === 0 && <p className="pf-cms-empty">No FAQs yet — add your first one above.</p>}
+          </div>
+        )}
+      </div>
+
+      <div className="pf-cms-foot">
+        <button type="button" className="pf-cms-reset-btn" onClick={handleResetDefaults} disabled={saving}>
+          <RotateCcw size={15} aria-hidden /> Restore defaults
+        </button>
+        <button type="button" className="pf-cms-save-btn" onClick={handleSave} disabled={saving}>
+          {saving ? <Loader2 size={16} className="pf-cms-spin" aria-hidden /> : <Save size={16} aria-hidden />}
+          {saving ? "Saving…" : "Save Website Content"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Drawer wrapper — floating editor used on the public portfolio.      */
+/* ------------------------------------------------------------------ */
+
+export function PortfolioCmsDrawer({
+  open,
+  initialData,
+  onClose,
+  onSaved,
+}: {
+  open: boolean;
+  initialData: PortfolioCmsData;
+  onClose: () => void;
+  onSaved: (data: PortfolioCmsData) => void;
+}) {
+  if (!open) return null;
+  return (
+    <div className="pf-cms-backdrop" role="dialog" aria-modal="true" aria-label="Website CMS editor" onClick={onClose}>
+      <div className="pf-cms-drawer" onClick={(e) => e.stopPropagation()}>
+        <PortfolioCmsEditor initialData={initialData} onSaved={onSaved} onClose={onClose} />
+      </div>
+    </div>
+  );
+}
+
+/** Floating trigger shown only to the Super Admin on `/`. */
+export function PortfolioCmsFab({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" className="pf-cms-fab" onClick={onClick} title="Open the Website CMS editor">
+      <Pencil size={16} aria-hidden /> Edit Website (Super Admin)
+    </button>
+  );
+}
