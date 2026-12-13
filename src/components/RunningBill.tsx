@@ -73,6 +73,8 @@ type Props = {
   initialSubView?: "measure" | "summary";
   /** Cross-tab navigation (Tab 6 ↔ Tab 7 links). */
   onNavigateTab?: (tab: string) => void;
+  /** Opens the Billing & Completion Package selector (Tabs 6/7/8). */
+  onPrintBillingPackage?: () => void;
   vatMode: "selective" | "full";
   vatableShare: number;
   precision: Precision;
@@ -127,6 +129,7 @@ export default function RunningBill({
   onPullItemFromEstimate,
   initialSubView,
   onNavigateTab,
+  onPrintBillingPackage,
   vatMode,
   vatableShare,
   precision,
@@ -485,6 +488,16 @@ export default function RunningBill({
           {!isUserCommittee && (
             <button className="btn btn-outline" onClick={exportOfficialExcel} title="Export the official 16-column Thekka Bill and Summary of IPC sheets (.xlsx)">
               <FileSpreadsheet size={15} /> Export Thekka Bill (.xlsx)
+            </button>
+          )}
+          {onPrintBillingPackage && (
+            <button
+              type="button"
+              className="btn btn-primary print:hidden"
+              onClick={onPrintBillingPackage}
+              title={isUserCommittee ? "बिलिङ र सम्पन्न प्याकेज A4 मा एकै क्लिकमा प्रिन्ट गर्नुहोस्" : "Print the complete billing & completion package (Tabs 6/7/8) on A4 in one click"}
+            >
+              <ReceiptText size={15} /> {isUserCommittee ? "बिलिङ र सम्पन्न प्याकेज प्रिन्ट" : "Print Billing / Completion Package"}
             </button>
           )}
           <button className="btn btn-primary" onClick={onAddBill}>

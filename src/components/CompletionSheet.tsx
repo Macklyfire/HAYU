@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BadgeCheck, FileCheck2, FileSpreadsheet, TrendingDown, TrendingUp, Camera, GitBranch, ShieldCheck, Award } from "lucide-react";
+import { BadgeCheck, FileCheck2, FileSpreadsheet, TrendingDown, TrendingUp, Camera, GitBranch, ShieldCheck, Award, ReceiptText } from "lucide-react";
 import * as XLSX from "xlsx";
 import {
   type CompletionSettings,
@@ -70,6 +70,8 @@ type Props = {
   provisionalSum?: number;
   /** Configured total wards — used to normalize the print-header ward. */
   totalWards?: number;
+  /** Opens the Billing & Completion Package selector (Tabs 6/7/8). */
+  onPrintBillingPackage?: () => void;
 };
 
 export default function CompletionSheet({
@@ -92,6 +94,7 @@ export default function CompletionSheet({
   photos,
   provisionalSum,
   totalWards,
+  onPrintBillingPackage,
 }: Props) {
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
@@ -334,6 +337,18 @@ export default function CompletionSheet({
           <h2>{isUserCommittee ? "कार्य सम्पन्न र सारांश" : "Work Completion & Summary"}</h2>
           <p>{isUserCommittee ? "सम्झौता र कार्यान्वयन बीचको भिन्नता विवरण, कार्य सम्पन्न प्रमाणपत्र शीर्षक र मुख्य कार्यकारी सारांश।" : "Agreement vs as-executed variation statement, completion certificate header and the master executive summary. All amounts value at the Contractor Quoted Rates."}</p>
         </div>
+        {onPrintBillingPackage && (
+          <div className="heading-actions print:hidden">
+            <button
+              type="button"
+              className="btn btn-primary print:hidden"
+              onClick={onPrintBillingPackage}
+              title={isUserCommittee ? "बिलिङ र सम्पन्न प्याकेज A4 मा एकै क्लिकमा प्रिन्ट गर्नुहोस्" : "Print the complete billing & completion package (Tabs 6/7/8) on A4 in one click"}
+            >
+              <ReceiptText size={15} /> {isUserCommittee ? "बिलिङ र सम्पन्न प्याकेज प्रिन्ट" : "Print Billing / Completion Package"}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Completion certificate header */}

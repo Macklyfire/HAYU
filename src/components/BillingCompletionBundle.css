@@ -1,0 +1,432 @@
+/* =====================================================================
+   Print Billing & Completion Package — Complete Billing & Completion
+   ---------------------------------------------------------------------
+   Screen: the bundle root is hidden (the normal single-tab workspace
+   stays fully visible). When the engineer confirms the document
+   selector, Index.tsx stamps `body[data-billing-print="1"]`, renders
+   the selected documents sequentially inside
+   #billing-completion-bundle-print and calls window.print().
+   @media print then shows ONLY the billing bundle (every other app
+   surface is hidden) and restores the normal view on
+   window.onafterprint. No workspace_state / master_settings is touched.
+
+   Header: respects the shared With Letterhead (3-column crimson
+   municipal letterhead) vs Blank Pad (38mm empty top spacer) toggle
+   stamped on <body data-print-header-mode> — the letterhead/spacer
+   rules live in PrintSignatureFooter.css; this stylesheet only adds
+   the per-document page breaks so each document starts cleanly.
+
+   Signatures: ONE clean horizontal line per column
+   (border-t border-slate-800, min-h-[34px], NO double top border) at
+   the bottom of every document — Tab 6 & Tab 7 use the 4-column
+   BillingSignatureBlock (PREPARED BY blank · CHECKED BY · REVIEWED BY ·
+   APPROVED BY); Tab 8 uses the 3-column CompletionSignatureBlock +
+   Official Office Stamp Box (कार्यालयको छाप), STRICTLY NO Contractor.
+   ===================================================================== */
+
+/* ---------- Screen: bundle root stays hidden until a print job ---------- */
+#billing-completion-bundle-print {
+  display: none;
+}
+
+/* ---------- Bundle documents (print layout) ---------- */
+.billing-section {
+  background: #fff;
+  color: #111;
+}
+.billing-doc-head {
+  margin-bottom: 10px;
+}
+.billing-doc-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  border-bottom: 2px solid #1e293b;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+}
+.billing-doc-title-row .billing-doc-no {
+  font: 800 13px 'Inter', 'Noto Sans Devanagari', sans-serif;
+  color: #176b63;
+}
+.billing-doc-title-row h2 {
+  margin: 0;
+  font: 800 15px 'Inter', 'Noto Sans Devanagari', sans-serif;
+  letter-spacing: 0.01em;
+  color: #111;
+}
+.billing-doc-particulars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 11px;
+  color: #334155;
+  margin-bottom: 10px;
+}
+.billing-doc-particulars b {
+  color: #1e293b;
+}
+
+/* ---------- Tables ---------- */
+.billing-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 12px;
+}
+.billing-table th,
+.billing-table td {
+  border: 1px solid #94a3b8;
+  padding: 5px 7px;
+  font-size: 10.5px;
+  vertical-align: top;
+  text-align: left;
+  color: #111;
+}
+.billing-table thead th {
+  background: #f1f5f9;
+  font-weight: 700;
+  color: #1e293b;
+  text-align: center;
+}
+.billing-table td.num,
+.billing-table th.num {
+  text-align: right;
+  white-space: nowrap;
+}
+.billing-table td.strong {
+  font-weight: 700;
+}
+.billing-table .billing-empty {
+  text-align: center;
+  color: #64748b;
+}
+.billing-table .billing-total-row td {
+  font-weight: 800;
+  border-top: 2px solid #1e293b;
+  background: #f1f5f9;
+}
+/* Tab 6 IPC abstract: 11 columns — keep numeric columns on one line and
+   let only the description wrap (word boundaries, never mid-word). */
+.billing-ipc-table {
+  table-layout: fixed;
+}
+.billing-ipc-table th:nth-child(1),
+.billing-ipc-table td:nth-child(1) { width: 4%; }
+.billing-ipc-table th:nth-child(2),
+.billing-ipc-table td:nth-child(2) { width: 24%; }
+.billing-ipc-table th:nth-child(3),
+.billing-ipc-table td:nth-child(3) { width: 6%; }
+.billing-ipc-table th:nth-child(4),
+.billing-ipc-table td:nth-child(4) { width: 8%; }
+.billing-ipc-table th:nth-child(5),
+.billing-ipc-table td:nth-child(5) { width: 9%; }
+.billing-ipc-table th:nth-child(6),
+.billing-ipc-table td:nth-child(6) { width: 9%; }
+.billing-ipc-table th:nth-child(7),
+.billing-ipc-table td:nth-child(7) { width: 9%; }
+.billing-ipc-table th:nth-child(8),
+.billing-ipc-table td:nth-child(8) { width: 8%; }
+.billing-ipc-table th:nth-child(9),
+.billing-ipc-table td:nth-child(9) { width: 8%; }
+.billing-ipc-table th:nth-child(10),
+.billing-ipc-table td:nth-child(10) { width: 8%; }
+.billing-ipc-table th:nth-child(11),
+.billing-ipc-table td:nth-child(11) { width: 7%; }
+.billing-ipc-table th {
+  font-size: 9.5px;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.billing-ipc-table td:nth-child(2) {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+/* Tab 8 variation statement: 10 columns. */
+.billing-variation-table {
+  table-layout: fixed;
+}
+.billing-variation-table th:nth-child(1),
+.billing-variation-table td:nth-child(1) { width: 4%; }
+.billing-variation-table th:nth-child(2),
+.billing-variation-table td:nth-child(2) { width: 26%; }
+.billing-variation-table th:nth-child(3),
+.billing-variation-table td:nth-child(3) { width: 6%; }
+.billing-variation-table th:nth-child(4),
+.billing-variation-table td:nth-child(4) { width: 8%; }
+.billing-variation-table th:nth-child(5),
+.billing-variation-table td:nth-child(5) { width: 10%; }
+.billing-variation-table th:nth-child(6),
+.billing-variation-table td:nth-child(6) { width: 10%; }
+.billing-variation-table th:nth-child(7),
+.billing-variation-table td:nth-child(7) { width: 10%; }
+.billing-variation-table th:nth-child(8),
+.billing-variation-table td:nth-child(8) { width: 10%; }
+.billing-variation-table th:nth-child(9),
+.billing-variation-table td:nth-child(9) { width: 10%; }
+.billing-variation-table th:nth-child(10),
+.billing-variation-table td:nth-child(10) { width: 6%; }
+.billing-variation-table th {
+  font-size: 9.5px;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.billing-variation-table td:nth-child(2) {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* ---------- Summary cards (Tab 7 certificate + Tab 8 final cost) ---------- */
+.billing-summary-card {
+  border: 1.5px solid #1e293b;
+  border-radius: 4px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.billing-summary-title {
+  font: 800 12px 'Inter', 'Noto Sans Devanagari', sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #1e293b;
+  border-bottom: 1px solid #cbd5e1;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+}
+.billing-summary-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 0;
+  font-size: 12px;
+  color: #1e293b;
+}
+.billing-summary-line b {
+  white-space: nowrap;
+  font-weight: 700;
+  color: #111;
+}
+.billing-summary-line.billing-summary-subtotal {
+  border-top: 1px solid #cbd5e1;
+  font-weight: 700;
+}
+.billing-summary-net {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 10px;
+  margin-top: 6px;
+  background: #1e293b;
+  color: #fff;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 800;
+}
+.billing-summary-net b {
+  white-space: nowrap;
+}
+.billing-summary-words {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0 0;
+  font-size: 11.5px;
+  color: #334155;
+}
+.billing-summary-words b {
+  font-weight: 700;
+  color: #111;
+  text-align: right;
+}
+
+/* ---------- Tab 8 certificate particulars + photos ---------- */
+.billing-cert-particulars {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px 16px;
+  border: 1px solid #94a3b8;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  font-size: 11.5px;
+}
+.billing-cert-particulars span {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+.billing-cert-particulars b {
+  color: #111;
+}
+.billing-photos {
+  margin-bottom: 14px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.billing-photos-title {
+  font: 800 12px 'Inter', 'Noto Sans Devanagari', sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #1e293b;
+  border-bottom: 1px solid #cbd5e1;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+}
+.billing-photo-grid {
+  display: flex;
+  gap: 10px;
+}
+.billing-photo {
+  flex: 1;
+  margin: 0;
+  border: 1px solid #94a3b8;
+  padding: 6px;
+  text-align: center;
+}
+.billing-photo img {
+  width: 100%;
+  max-height: 55mm;
+  object-fit: contain;
+  display: block;
+}
+.billing-photo figcaption {
+  margin-top: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #334155;
+}
+
+/* ---------- Signatures (in-flow, bottom of every document) ----------
+   ONE clean horizontal line per column: the line is the TOP border of
+   a fixed min-h-[34px] signing area (border-t border-slate-800) — no
+   full-width top border, no double line. Tab 6 & Tab 7 use the
+   4-column BillingSignatureBlock; Tab 8 uses CompletionSignatureBlock
+   (3 columns + Official Office Stamp Box, NO Contractor). */
+#billing-completion-bundle-print .billing-signatures,
+#billing-completion-bundle-print .completion-signatures {
+  margin-top: 16px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+#billing-completion-bundle-print .sig-line,
+#billing-completion-bundle-print .completion-sig-line {
+  border-bottom: 0 !important;
+  border-top: 1px solid #1e293b !important;
+  min-height: 34px !important;
+  height: auto !important;
+  margin-bottom: 4px !important;
+}
+
+/* =====================================================================
+   @media print — A4 billing bundle pagination & isolation
+   ===================================================================== */
+@media print {
+  /* 44mm bottom margin reserves a clean band for the signature area on
+     EVERY page (matches PrintSignatureFooter.css). */
+  @page {
+    size: A4 portrait;
+    margin: 12mm 12mm 44mm 12mm;
+  }
+
+  /* Show ONLY the billing bundle. The bundle root lives INSIDE
+     .gov-workspace-main, so we must NEVER hide that ancestor (or
+     .app-shell) — instead hide every sibling surface around it and
+     neutralize the single-tab print system. */
+  body[data-billing-print="1"] .gov-workspace-main > *:not(#billing-completion-bundle-print),
+  body[data-billing-print="1"] .gov-workspace-with-sidebar > *:not(.gov-workspace-main),
+  body[data-billing-print="1"] .project-sidebar,
+  body[data-billing-print="1"] .project-sidebar-scrim,
+  body[data-billing-print="1"] .modal-backdrop,
+  body[data-billing-print="1"] .toast-notice,
+  body[data-billing-print="1"] .print-running-head,
+  body[data-billing-print="1"] .print-running-foot,
+  body[data-billing-print="1"] #suite-modules-host,
+  body[data-billing-print="1"] #exec-mode-host,
+  body[data-billing-print="1"] #rate-selector-host,
+  body[data-billing-print="1"] #techspec-print-host,
+  body[data-billing-print="1"] .sheet-print-letterhead,
+  body[data-billing-print="1"] #printable-estimate-report,
+  body[data-billing-print="1"] #full-estimate-bundle-print {
+    display: none !important;
+  }
+  /* Ancestors stay visible but become plain, full-height-free flow boxes */
+  body[data-billing-print="1"] html,
+  body[data-billing-print="1"] body,
+  body[data-billing-print="1"] .app-shell,
+  body[data-billing-print="1"] .gov-workspace-with-sidebar,
+  body[data-billing-print="1"] .gov-workspace-main {
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    display: block !important;
+    background: #fff !important;
+  }
+  /* Neutralize the single-tab print system (body[data-print-tab]) so a
+     stale marker can never resurrect a hidden panel or duplicate the
+     billing bundle. */
+  body[data-billing-print="1"] .print-area,
+  body[data-billing-print="1"] .sheet-panel,
+  body[data-billing-print="1"] .rates-panel,
+  body[data-billing-print="1"] .estimate-panel {
+    display: block !important;
+  }
+  body[data-billing-print="1"] .report-screen-hidden {
+    display: block !important;
+  }
+
+  /* The billing bundle itself */
+  #billing-completion-bundle-print {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    color: #000 !important;
+    font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
+  }
+  /* Each document starts on a fresh A4 page; the last one simply ends
+     the document (no forced blank trailing page). */
+  #billing-completion-bundle-print .billing-section {
+    break-after: page;
+    page-break-after: always;
+  }
+  #billing-completion-bundle-print .billing-section:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+  /* Document head (letterhead + title) must never orphan on its own
+     page — keep it glued to the table/card that follows. */
+  #billing-completion-bundle-print .billing-doc-head {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+  /* Tables: repeat headers on every page, never split a row */
+  #billing-completion-bundle-print table thead {
+    display: table-header-group !important;
+  }
+  /* Any <tfoot> renders ONCE in place — table-footer-group would
+     repeat it on every page. */
+  #billing-completion-bundle-print table tfoot {
+    display: table-row-group !important;
+  }
+  #billing-completion-bundle-print table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  #billing-completion-bundle-print .table-wrap {
+    overflow: visible !important;
+    max-height: none !important;
+  }
+  /* Scrollbars / sticky chrome never print */
+  #billing-completion-bundle-print * {
+    scrollbar-width: none !important;
+  }
+  #billing-completion-bundle-print *::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+}

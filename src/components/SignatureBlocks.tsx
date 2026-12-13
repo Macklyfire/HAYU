@@ -212,6 +212,72 @@ export function IpcSignatureBlock({ directory, workflow, executionMode }: Props)
 }
 
 /**
+ * Billing & Completion Package signature block for Tab 6 (Running Bill /
+ * IPC) and Tab 7 (Payment Certificate) — 4 columns with a SINGLE clean
+ * signature line per column (`border-t border-slate-800`, `min-h-[34px]`,
+ * no double top border):
+ *   PREPARED BY : (Contractor / उपभोक्ता समिति — blank for manual
+ *   signature) · CHECKED BY : (Sub-Engineer) · REVIEWED BY : (Engineer) ·
+ *   APPROVED BY : (Chief Administrative Officer)
+ * UC mode (pure Nepali): तयार गर्ने · जाँच गर्ने · पुनरावलोकन गर्ने · स्वीकृत गर्ने.
+ * Used only by the Billing & Completion Package print bundle; the
+ * single-tab IPC block above is unchanged.
+ */
+export function BillingSignatureBlock({ directory, workflow, executionMode }: Props) {
+  const mode = resolveMode(executionMode);
+  const uc = isUserCommitteeMode(mode);
+  const subD = dirPerson(directory, "subeng");
+  const engD = dirPerson(directory, "engineer");
+  const caoD = dirPerson(directory, "cao");
+  const checked = person(workflow?.submittedBy, subD.name, subD.designation);
+  const reviewed = person(workflow?.checkedBy, engD.name, engD.designation);
+  const approved = person(workflow?.approvedBy, caoD.name, caoD.designation);
+  const people: Record<string, SigPerson> = { checked, reviewed, approved };
+  const cols: Array<{ key: string; label: string; hint: string }> = uc
+    ? [
+        { key: "prepared", label: "तयार गर्ने", hint: "उपभोक्ता समिति" },
+        { key: "checked", label: "जाँच गर्ने", hint: "सब-इन्जिनियर" },
+        { key: "reviewed", label: "पुनरावलोकन गर्ने", hint: "इन्जिनियर" },
+        { key: "approved", label: "स्वीकृत गर्ने", hint: "प्रमुख प्रशासकीय अधिकृत" },
+      ]
+    : [
+        { key: "prepared", label: "PREPARED BY", hint: "Contractor" },
+        { key: "checked", label: "CHECKED BY", hint: "Sub-Engineer" },
+        { key: "reviewed", label: "REVIEWED BY", hint: "Engineer" },
+        { key: "approved", label: "APPROVED BY", hint: "Chief Administrative Officer" },
+      ];
+  const dateLabel = printDateLabel(mode);
+  return (
+    <div className="print-signatures-suite print-signatures-4 billing-signatures">
+      {cols.map(({ key, label, hint }) => {
+        if (key === "prepared") {
+          /* Blank for manual signature — Contractor / User Committee signs
+             by hand above the line; only the role hint prints below it. */
+          return (
+            <div className="sig-col" key={key}>
+              <span>{label} :</span>
+              <div className="sig-line min-h-[34px] border-t border-slate-800" />
+              <small>{hint}</small>
+            </div>
+          );
+        }
+        const p = people[key];
+        const desig = cleanDesignation(p.designation, hint);
+        return (
+          <div className="sig-col" key={key}>
+            <span>{label} :</span>
+            <div className="sig-line min-h-[34px] border-t border-slate-800" />
+            <b className="sig-name-print">{p.name}</b>
+            {desig ? <small>{desig}</small> : null}
+            {p.date ? <small className="sig-date-print">{dateLabel}: {p.date}</small> : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
  * Work Completion Certificate signature block — NO contractor signature.
  * Clean 3-column Official Office Staff block — clean top labels, no
  * parenthetical role suffixes (Name + Designation show once under the
