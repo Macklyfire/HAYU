@@ -431,8 +431,8 @@
      deduction row appeared). Force flow here so EVERY item and EVERY
      measurement row prints. */
   #full-estimate-bundle-print .print-measure-block {
-    break-inside: auto !important;
-    page-break-inside: auto !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
   #full-estimate-bundle-print .print-measure-head {
     break-after: avoid !important;
@@ -487,17 +487,25 @@
     white-space: normal !important;
   }
   #full-estimate-bundle-print .bundle-boq-table th:nth-child(1),
-  #full-estimate-bundle-print .bundle-boq-table td:nth-child(1) { width: 6% !important; }
+  #full-estimate-bundle-print .bundle-boq-table td:nth-child(1) { width: 5% !important; }
   #full-estimate-bundle-print .bundle-boq-table th:nth-child(2),
-  #full-estimate-bundle-print .bundle-boq-table td:nth-child(2) { width: 48% !important; }
+  #full-estimate-bundle-print .bundle-boq-table td:nth-child(2) { width: 44% !important; }
   #full-estimate-bundle-print .bundle-boq-table th:nth-child(3),
-  #full-estimate-bundle-print .bundle-boq-table td:nth-child(3) { width: 8% !important; }
+  #full-estimate-bundle-print .bundle-boq-table td:nth-child(3) { width: 7% !important; }
   #full-estimate-bundle-print .bundle-boq-table th:nth-child(4),
-  #full-estimate-bundle-print .bundle-boq-table td:nth-child(4) { width: 11% !important; }
+  #full-estimate-bundle-print .bundle-boq-table td:nth-child(4) { width: 12% !important; }
   #full-estimate-bundle-print .bundle-boq-table th:nth-child(5),
-  #full-estimate-bundle-print .bundle-boq-table td:nth-child(5) { width: 13% !important; }
+  #full-estimate-bundle-print .bundle-boq-table td:nth-child(5) { width: 14% !important; }
   #full-estimate-bundle-print .bundle-boq-table th:nth-child(6),
-  #full-estimate-bundle-print .bundle-boq-table td:nth-child(6) { width: 14% !important; }
+  #full-estimate-bundle-print .bundle-boq-table td:nth-child(6) { width: 18% !important; }
+  #full-estimate-bundle-print .bundle-boq-table th:nth-child(3),
+  #full-estimate-bundle-print .bundle-boq-table td:nth-child(3) { white-space: nowrap !important; text-align: center !important; }
+  #full-estimate-bundle-print .bundle-boq-table th:nth-child(4),
+  #full-estimate-bundle-print .bundle-boq-table td:nth-child(4) { white-space: nowrap !important; text-align: right !important; }
+  #full-estimate-bundle-print .bundle-boq-table th:nth-child(5),
+  #full-estimate-bundle-print .bundle-boq-table td:nth-child(5) { white-space: nowrap !important; text-align: right !important; }
+  #full-estimate-bundle-print .bundle-boq-table th:nth-child(6),
+  #full-estimate-bundle-print .bundle-boq-table td:nth-child(6) { white-space: nowrap !important; text-align: right !important; }
   /* Measurement sheet group heads (Building / Road) + deduction rows. */
   #full-estimate-bundle-print .print-measure-group-head {
     font: 800 12px 'Inter', 'Noto Sans Devanagari', sans-serif;

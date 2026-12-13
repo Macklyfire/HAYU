@@ -265,21 +265,21 @@ export default function BoqRates({
               right edge (see FullEstimateBundle.css @media print). */}
           <table className="report-table bundle-boq-table">
             <colgroup>
-              <col style={{ width: "6%" }} />
-              <col style={{ width: "48%" }} />
-              <col style={{ width: "8%" }} />
-              <col style={{ width: "11%" }} />
-              <col style={{ width: "13%" }} />
+              <col style={{ width: "5%" }} />
+              <col style={{ width: "44%" }} />
+              <col style={{ width: "7%" }} />
+              <col style={{ width: "12%" }} />
               <col style={{ width: "14%" }} />
+              <col style={{ width: "18%" }} />
             </colgroup>
             <thead>
               <tr>
                 <th>{pickPrintLabel(mode, "क्र.सं.", "S.N.")}</th>
                 <th>{pickPrintLabel(mode, "नर्म नं. र कार्य विवरण", "Norms No. & Work Description")}</th>
-                <th>{pickPrintLabel(mode, "एकाइ", "Unit")}</th>
-                <th className="num">{pickPrintLabel(mode, "अनुमानित परिमाण", "Estimated Qty")}</th>
-                <th className="num">{pickPrintLabel(mode, "एकाइ दर (रु.)", "Unit Rate (NRs.)")}</th>
-                <th className="num">{pickPrintLabel(mode, "अनुमानित रकम (रु.)", "Estimated Amount (NRs.)")}</th>
+                <th className="whitespace-nowrap text-center">{pickPrintLabel(mode, "एकाइ", "Unit")}</th>
+                <th className="num whitespace-nowrap text-right">{pickPrintLabel(mode, "अनुमानित परिमाण", "Estimated Qty")}</th>
+                <th className="num whitespace-nowrap text-right">{pickPrintLabel(mode, "एकाइ दर (रु.)", "Unit Rate (NRs.)")}</th>
+                <th className="num whitespace-nowrap text-right">{pickPrintLabel(mode, "अनुमानित रकम (रु.)", "Estimated Amount (NRs.)")}</th>
               </tr>
             </thead>
             <tbody>
@@ -298,10 +298,10 @@ export default function BoqRates({
                       onDescriptionChange={onDescriptionChange}
                     />
                   </td>
-                  <td>{it.unit}</td>
-                  <td className="num">{fmt(it.qty)}</td>
-                  <td className="num">{money(it.rate)}</td>
-                  <td className="num strong">{money((Number(it.qty) || 0) * (Number(it.rate) || 0))}</td>
+                  <td className="whitespace-nowrap text-center">{it.unit}</td>
+                  <td className="num whitespace-nowrap text-right">{fmt(it.qty)}</td>
+                  <td className="num whitespace-nowrap text-right">{money(it.rate)}</td>
+                  <td className="num strong whitespace-nowrap text-right">{money((Number(it.qty) || 0) * (Number(it.rate) || 0))}</td>
                 </tr>
               ))}
               {!safeItems.length && (

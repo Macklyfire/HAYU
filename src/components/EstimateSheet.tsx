@@ -1217,13 +1217,13 @@ export function PrintMeasurementSheet({
             <table className="report-table">
               <thead>
                 <tr>
-                  <th>{pickPrintLabel(mode, "उप-विवरण / स्थान", "Sub-Description / Location")}</th>
-                  <th className="num">{pickPrintLabel(mode, "संख्या", "No.")}</th>
-                  <th className="num">L</th>
-                  <th className="num">B</th>
-                  <th className="num">H</th>
-                  <th className="num">{pickPrintLabel(mode, "पङ्क्ति परिमाण", "Row Qty")}</th>
-                  <th>{pickPrintLabel(mode, "कैफियत", "Remarks")}</th>
+                  <th style={{ width: "42%" }}>{pickPrintLabel(mode, "उप-विवरण / स्थान", "Sub-Description / Location")}</th>
+                  <th className="num" style={{ width: "8%" }}>{pickPrintLabel(mode, "संख्या", "No.")}</th>
+                  <th className="num" style={{ width: "9%" }}>L</th>
+                  <th className="num" style={{ width: "9%" }}>B</th>
+                  <th className="num" style={{ width: "9%" }}>H</th>
+                  <th className="num" style={{ width: "11%" }}>{pickPrintLabel(mode, "पङ्क्ति परिमाण", "Row Qty")}</th>
+                  <th style={{ width: "12%" }}>{pickPrintLabel(mode, "कैफियत", "Remarks")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1253,7 +1253,11 @@ export function PrintMeasurementSheet({
                 {/* Total in <tbody> (not <tfoot>) so it prints once. */}
                 <tr>
                   <td colSpan={6}>{pickPrintLabel(mode, "कुल नापिएको परिमाण", "Total Measured Qty")}</td>
-                  <td className="num strong">{fmt(measuredTotal(Array.isArray(item.measurements) ? item.measurements : []))} {item.unit}</td>
+                  <td className="num strong">
+                    {(Array.isArray(item.measurements) ? item.measurements : []).length === 0
+                      ? fmt(item.quantity)
+                      : fmt(measuredTotal(Array.isArray(item.measurements) ? item.measurements : []))}
+                  } {item.unit}</td>
                 </tr>
               </tbody>
             </table>

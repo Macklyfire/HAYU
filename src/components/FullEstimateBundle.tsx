@@ -533,16 +533,8 @@ function BundleSpecsSection(props: BundleProps) {
               <tr key={it.rowId}>
                 <td>{i + 1}</td>
                 <td className="bundle-spec-desc">{cleanDesc}</td>
-                <td>{it.unit}</td>
-                <td>
-                  {spec.refCode}
-                  {bracket ? (
-                    <>
-                      <br />
-                      <span className="bundle-spec-citation">{bracket}</span>
-                    </>
-                  ) : null}
-                </td>
+                <td className="whitespace-nowrap" style={{ width: "7%" }}>{it.unit}</td>
+                <td>{spec.refCode}</td>
                 <td>{isUC ? spec.measureNe : spec.measureEn}</td>
                 <td>
                   <ul className="bundle-spec-qc">
