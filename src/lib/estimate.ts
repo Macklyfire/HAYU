@@ -359,8 +359,8 @@ export const computeSummaryOfCost = (args: {
 export type ExecutionMode = "user_committee" | "contract";
 
 export const EXECUTION_MODE_LABELS: Record<ExecutionMode, { en: string; ne: string; full: string }> = {
-  user_committee: { en: "User Committee", ne: "उपभोक्ता समिति", full: "उपभोक्ता समिति (User Committee)" },
-  contract: { en: "Contract / Tender", ne: "ठेक्का", full: "ठेक्का (Contract / Tender)" },
+  user_committee: { en: "User Committee", ne: "उपभोक्ता समिति", full: "उपभोक्ता समिति" },
+  contract: { en: "Contract / Tender", ne: "ठेक्का", full: "ठेक्का" },
 };
 
 /** Clamp a public-contribution percentage to the statutory 0–30% band. */
@@ -924,7 +924,7 @@ export type CompletionSettings = {
 };
 
 export const DEFAULT_COMPLETION: CompletionSettings = {
-  certificateTitle: "कार्य सम्पन्न प्रतिवेदन (Work Completion Certificate)",
+  certificateTitle: "कार्य सम्पन्न प्रतिवेदन",
   contractorName: "",
   agreementNo: "",
   agreementDate: "",

@@ -110,7 +110,7 @@ export type CloudSyncStatus = "local" | "syncing" | "synced" | "error" | "offlin
 
 /** Exact Nepali message shown when Supabase's free email rate limit (2/hour) is hit. */
 export const PASSWORD_RESET_RATE_LIMIT_MESSAGE =
-  "इमेल पठाउने सीमा (२ इमेल/घण्टा) पूरा भयो। कृपया १ घण्टा पर्खनुहोस् वा Engineer (Admin) मार्फत तुरुन्तै पासवर्ड रिसेट गराउनुहोस्।";
+  "इमेल पठाउने सीमा (२ इमेल/घण्टा) पूरा भयो। कृपया १ घण्टा पर्खनुहोस् वा इन्जिनियर (प्रशासक) मार्फत तुरुन्तै पासवर्ड रिसेट गराउनुहोस्।";
 
 /**
  * Send a password-reset email. The link returns to the app with a

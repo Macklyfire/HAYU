@@ -165,9 +165,11 @@ const rowsFromJson = (parsed: unknown): ImportedNormRow[] => {
   return rows;
 };
 
-type Props = { isAdmin?: boolean };
+type Props = { isAdmin?: boolean; language?: "ne" | "en" };
 
-export default function NormsImporter({ isAdmin = false }: Props) {
+export default function NormsImporter({ isAdmin = false, language = "ne" }: Props) {
+  const ne = language === "ne";
+  const L = (neText: string, enText: string) => (ne ? neText : enText);
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -186,7 +188,7 @@ export default function NormsImporter({ isAdmin = false }: Props) {
   const handleFile = async (file: File) => {
     if (!isAdmin) return;
     if (file.size > 10 * 1024 * 1024) {
-      setMessage("फाइल धेरै ठूलो छ (अधिकतम 10 MB) — File too large (max 10 MB).");
+      setMessage(L("फाइल धेरै ठूलो छ (अधिकतम 10 MB)।", "File too large (max 10 MB)."));
       return;
     }
     setBusy(true);
