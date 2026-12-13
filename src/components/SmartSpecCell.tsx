@@ -7,6 +7,7 @@ import {
   type SmartSpecInput,
 } from "@/lib/smartSpec";
 import { withNormSpecBracket } from "@/data/norms";
+import { useMasterSettings } from "@/context/MasterSettingsContext";
 
 /**
  * Inline-editable technical-specification cell for Tab 4 (AoC) and Tab 5 (BoQ).
@@ -32,17 +33,13 @@ const memory: Record<string, string> = {};
 /** In-memory mirror of manually-edited item keys (see manualDescriptions). */
 const manualMemory: Record<string, boolean> = {};
 
+/* Dataset bridges removed: spec inputs / descriptions / master specs now
+   come from props + MasterSettingsContext (wired in Index.tsx). These
+   helpers return empty fallbacks for the non-React callers that still
+   reference them; the React component below uses the context directly. */
 const readDatasetMap = <T,>(name: string): Record<string, T> => {
-  try {
-    const raw = document.body?.dataset?.[name];
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as unknown;
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? (parsed as Record<string, T>)
-      : {};
-  } catch {
-    return {};
-  }
+  void name;
+  return {};
 };
 
 /** Persist edited descriptions: memory mirror + window event for Index.tsx.
@@ -81,19 +78,9 @@ export const readCustomDescriptions = (): Record<string, string> =>
 export const readManualDescriptions = (): Record<string, boolean> =>
   readDatasetMap<boolean>("manualDescriptions");
 
-/** Master Specifications library stamped by Index (master_settings.specifications). */
-export const readMasterSpecifications = (): import("@/types/masterSpecification").MasterSpecification[] => {
-  try {
-    const raw = document.body?.dataset?.masterSpecifications;
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as unknown;
-    return Array.isArray(parsed)
-      ? (parsed as import("@/types/masterSpecification").MasterSpecification[])
-      : [];
-  } catch {
-    return [];
-  }
-};
+/** Master Specifications library — now from MasterSettingsContext (React)
+ *  or explicit props; the <body> dataset stamp is no longer written. */
+export const readMasterSpecifications = (): import("@/types/masterSpecification").MasterSpecification[] => [];
 
 /** True when the item's description was manually edited by the engineer —
  *  "Regenerate Spec" must preserve it instead of overwriting. */
@@ -248,14 +235,14 @@ export default function SmartSpecCell({
   onDescriptionChange,
 }: Props) {
   const isUC = mode === "user_committee";
-  /* Admin gate: explicit prop wins; Index.tsx stamps body[data-is-admin]
-     (same bridge pattern as executionMode) for the giant-line usages. */
-  const adminEditable =
-    isAdmin ??
-    (typeof document !== "undefined" && document.body.dataset.isAdmin === "1");
+  /* Admin gate: explicit prop wins (Index.tsx passes isAdmin inline). */
+  const adminEditable = isAdmin ?? false;
   const itemKey = smartSpecItemKey(item);
   const propCustom = customDescriptions?.[itemKey];
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  /* Master Specifications from context (wired in Index.tsx) — replaces the
+     old <body> dataset stamp. */
+  const contextSpecs = useMasterSettings().specifications;
 
   const resolveInput = (): SmartSpecInput | undefined => {
     const base = specInputs
@@ -265,7 +252,7 @@ export default function SmartSpecCell({
     /* Attach the shared Master Specifications library (existing state —
        never fetched here) so the generator can resolve a master spec. */
     if (Array.isArray(base.masterSpecifications) && base.masterSpecifications.length) return base;
-    const specs = readMasterSpecifications();
+    const specs = contextSpecs;
     return specs.length ? { ...base, masterSpecifications: specs } : base;
   };
 

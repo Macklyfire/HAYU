@@ -124,11 +124,8 @@ export default function CostEstimatePanel({
     ...it,
     desc: withNormSpecBracket(it.desc, it),
   }));
-  /* Admin gate: explicit prop wins; Index.tsx also stamps body[data-is-admin]
-     (same bridge pattern as executionMode in BoqRates). */
-  const adminEditable =
-    isAdmin ??
-    (typeof document !== "undefined" && document.body.dataset.isAdmin === "1");
+  /* Admin gate: explicit prop wins (Index.tsx passes isAdmin inline). */
+  const adminEditable = isAdmin ?? false;
   const safeTotals = totals && typeof totals === "object" ? totals : ({} as AocTotals);
   const safeAoc = aoc && typeof aoc === "object" ? aoc : ({} as AocSettings);
   const pctOf = (n: number) => (Number(safeTotals.grand) > 0 ? `${formatNum(((Number(n) || 0) / Number(safeTotals.grand)) * 100, 2)}%` : "—");

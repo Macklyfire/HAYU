@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   Building2,
   Database,
@@ -19,6 +19,7 @@ import {
 import { ROLE_META, isSuperAdminEmail, roleBadgeLabelNe, type RoleId, type SupabaseRole } from "@/lib/auth";
 import { municipalityNameFor, normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
 import type { Language } from "@/lib/translations";
+import { useMasterSettings } from "@/context/MasterSettingsContext";
 
 /**
  * Executive Console sidebar (original grouping).
@@ -97,20 +98,10 @@ export default function ProjectSidebar({
     [projects],
   );
 
-  /* Pending-norm badge: prop wins; otherwise read the body stamp Index.tsx
-     sets (its sidebar usage sits on a giant single-line JSX block). */
-  const [stampedPending, setStampedPending] = useState(0);
-  useEffect(() => {
-    const sync = () => {
-      const n = Number(document.body?.dataset.pendingNormsCount ?? 0);
-      setStampedPending(Number.isFinite(n) && n > 0 ? n : 0);
-    };
-    sync();
-    const observer = new MutationObserver(sync);
-    observer.observe(document.body, { attributes: true, attributeFilter: ["data-pending-norms-count"] });
-    return () => observer.disconnect();
-  }, []);
-  const effectivePendingCount = pendingNormsCount > 0 ? pendingNormsCount : stampedPending;
+  /* Pending-norm badge: prop wins; otherwise count pending norms from
+     MasterSettingsContext (wired in Index.tsx). */
+  const contextPending = useMasterSettings().pendingNorms.filter((n) => n.status === "pending").length;
+  const effectivePendingCount = pendingNormsCount > 0 ? pendingNormsCount : contextPending;
 
   const handleSelect = (id: string) => {
     onSelectProject(id);

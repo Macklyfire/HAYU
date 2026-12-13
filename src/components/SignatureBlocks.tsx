@@ -62,12 +62,11 @@ const dirPerson = (directory: StaffDirectory | undefined, role: "subeng" | "engi
   };
 };
 
-/** Resolve the effective execution mode (prop → body stamp → contract). */
+/** Resolve the effective execution mode (prop → contract). The <body>
+ *  dataset stamp is no longer written; callers pass the mode inline or
+ *  via ExecutionModeContext. */
 const resolveMode = (mode?: ExecutionMode): ExecutionMode => {
   if (mode === "user_committee" || mode === "contract") return mode;
-  if (typeof document !== "undefined" && document.body?.dataset?.executionMode === "user_committee") {
-    return "user_committee";
-  }
   return "contract";
 };
 

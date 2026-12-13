@@ -41,6 +41,8 @@ import { pickPrintLabel } from "@/lib/printLabels";
 import { PrintSignatureFooter } from "@/components/SignatureBlocks";
 import DecimalInput from "@/components/DecimalInput";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
+import { useMasterSettings } from "@/context/MasterSettingsContext";
+import { useExecutionMode } from "@/context/ExecutionModeContext";
 
 export type EstimateItem = {
   rowId: string;
@@ -153,33 +155,21 @@ export default function EstimateSheet({
   workflow,
   signatures,
 }: Props) {
-  /* Fallback: Index.tsx stamps the active mode on <body> (same pattern as
-     printTab) because this component's usage sits on a giant single-line
-     JSX block where the prop cannot be passed. */
+  /* Fallback: ExecutionModeContext (wired in Index.tsx) because this
+     component's usage sits on a giant single-line JSX block where the
+     prop cannot be passed. */
   /* NOTE: named `execMode`, NOT `mode` — this component also has a
      `const [mode, setMode]` state below (per-item measurement mode), and
      declaring both in the same scope is a SyntaxError:
      "Identifier 'mode' has already been declared". */
-  const execMode: "user_committee" | "contract" =
-    executionMode ??
-    (typeof document !== "undefined" && document.body.dataset.executionMode === "user_committee"
-      ? "user_committee"
-      : "contract");
+  const contextMode = useExecutionMode().mode;
+  const execMode: "user_committee" | "contract" = executionMode ?? contextMode;
   const isUC = execMode === "user_committee";
-  /* Fallback: Index.tsx stamps {directory, workflow, signatures} on <body>
-     (data-techspec-signatures) because this component's usage sits on a
-     giant single-line JSX block where the props cannot be passed. */
+  /* Signatures come from props (passed inline by Index.tsx); the old
+     <body> dataset stamp (data-techspec-signatures) is no longer written. */
   const stamp = ((): { directory?: StaffDirectory; workflow?: WorkflowState; signatures?: Props["signatures"] } => {
     if (staffDirectory) return { directory: staffDirectory, workflow, signatures };
-    if (typeof document === "undefined") return {};
-    try {
-      const raw = document.body?.dataset?.techspecSignatures;
-      if (!raw) return {};
-      const parsed = JSON.parse(raw) as { directory?: StaffDirectory; workflow?: WorkflowState; signatures?: Props["signatures"] };
-      return { directory: parsed.directory, workflow: parsed.workflow, signatures: parsed.signatures };
-    } catch {
-      return {};
-    }
+    return {};
   })();
   /** Technical specification drawer (DUDBC/DOR measurement rules) — item currently shown. */
   const [specItem, setSpecItem] = useState<SpecItemRef | null>(null);
@@ -296,23 +286,21 @@ export default function EstimateSheet({
      Every norm (132 standard + custom Admin norms) enriched with its
      reference, work name, AOC category and LIVE unit rate computed from
      its Rate Analysis resources × current Master Rates. */
+  const masterSettings = useMasterSettings();
   const pickerNorms = useMemo(() => {
-    /* Live unit rates (normId → NRs.) stamped on <body> by Index.tsx —
-       computed there from each norm's Rate Analysis × current Master Rates
-       (same dataset-bridge pattern as executionMode / printTab). */
-    let liveRates: Record<string, number> = {};
-    try {
-      liveRates = JSON.parse(document.body.dataset.normRates || "{}");
-    } catch {
-      liveRates = {};
-    }
-    /* Official NRM/DOR codes stamped on <body> by Index.tsx (normId → "NRM320 · DWSSM 17-2"). */
-    let liveCodes: Record<string, string> = {};
-    try {
-      liveCodes = JSON.parse(document.body.dataset.normCodes || "{}");
-    } catch {
-      liveCodes = {};
-    }
+    /* Live unit rates (normId → NRs.) computed from each norm's Rate
+       Analysis × current Master Rates (MasterSettingsContext). */
+    const liveRates: Record<string, number> = {};
+    const liveCodes: Record<string, string> = {};
+    (masterSettings.norms || []).forEach((n) => {
+      const resources = (n as { resources?: Record<string, number> }).resources || {};
+      liveRates[n.id] = Object.entries(resources).reduce(
+        (sum, [k, v]) => sum + (Number(v) || 0) * (Number(masterSettings.rates?.[k]) || 0),
+        0,
+      );
+      const codes = [n.nrmId, n.dorCode].filter(Boolean).join(" · ");
+      if (codes) liveCodes[n.id] = codes;
+    });
     return safeNorms.map((n) => {
       const { ref, name } = splitNormDesc(n.desc);
       const official = OFFICIAL_CODE_BY_REF[ref];
@@ -338,7 +326,7 @@ export default function EstimateSheet({
       };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [norms]);
+  }, [norms, masterSettings.norms, masterSettings.rates]);
 
   /** Ranked real-time filter: NRM/DOR code > ref > name prefix > name contains > category. */
   const pickerResults = (query: string) => {
@@ -1143,11 +1131,8 @@ export function PrintMeasurementSheet({
   executionMode?: "user_committee" | "contract";
 }) {
   const fmt = (n: number) => formatNum(n, precision);
-  const mode: "user_committee" | "contract" =
-    executionMode ??
-    (typeof document !== "undefined" && document.body.dataset.executionMode === "user_committee"
-      ? "user_committee"
-      : "contract");
+  const contextMode = useExecutionMode().mode;
+  const mode: "user_committee" | "contract" = executionMode ?? contextMode;
   const isUC = mode === "user_committee";
   const safeItems = (Array.isArray(items) ? items : []).filter((i) => !!i && typeof i === "object");
   /* EVERY norm item prints — not just items[0]. An item is included when

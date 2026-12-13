@@ -1,4 +1,5 @@
 import { isLetterheadActive, normalizeLetterhead, type LetterheadSettings } from "@/lib/letterhead";
+import { useMasterSettings } from "@/context/MasterSettingsContext";
 import {
   letterheadPartsFromMunicipality,
   normalizeMunicipality,
@@ -39,20 +40,19 @@ type Props = {
  * Renders nothing when the letterhead is disabled. Logos/banners are
  * Base64 data URLs or public URLs, so printing works offline/online.
  */
-/** Read the municipality profile stamped on <body> by Index.tsx (same
- *  bridge pattern as executionMode / techspecSignatures) — used when this
+/** Municipality profile from MasterSettingsContext — used when this
  *  component's usage sits on a giant single-line JSX block where the
- *  `municipality` prop cannot be passed. */
-const municipalityFromBody = (): MunicipalityProfile | null => {
-  if (typeof document === "undefined") return null;
-  const raw = document.body?.dataset?.municipalityProfile;
-  if (!raw) return null;
+ *  `municipality` prop cannot be passed. Returns null outside a provider
+ *  (e.g. the personal website) so legacy lines still render. */
+const useMunicipalityFromContext = (): MunicipalityProfile | null => {
+  let settings: ReturnType<typeof useMasterSettings> | null = null;
   try {
-    const parsed = JSON.parse(raw) as MunicipalityProfile;
-    return parsed && typeof parsed === "object" ? normalizeMunicipality(parsed) : null;
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    settings = useMasterSettings();
   } catch {
-    return null;
+    settings = null;
   }
+  return settings?.municipality ?? null;
 };
 
 /**
@@ -81,9 +81,10 @@ const bilingualAddressLine = (locationNp: string, locationEn: string): string =>
 };
 
 export default function OfficialLetterhead({ letterhead, municipality, variant = "print" }: Props) {
+  const contextMunicipality = useMunicipalityFromContext();
   if (!isLetterheadActive(letterhead)) return null;
   const lh = normalizeLetterhead(letterhead);
-  const muni = municipality ? normalizeMunicipality(municipality) : municipalityFromBody();
+  const muni = municipality ? normalizeMunicipality(municipality) : contextMunicipality ? normalizeMunicipality(contextMunicipality) : null;
   const cls = variant === "preview" ? "official-letterhead official-letterhead-preview" : "official-letterhead";
 
   /* 1) Custom full-width banner image (scanned/designed letterhead). */

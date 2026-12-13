@@ -160,13 +160,12 @@ export default function CompletionSheet({
     onChangeCompletion({ variationRemarks: next });
   };
   /* VO totals (अनुसूची ७.१): PS = VO override if set, else AOC Provisional Sum
-     (prop first, then the <body data-aoc-provisional-sum> stamp from Index). */
+     (prop — Index.tsx passes aoc.provisionalSum inline). */
   const voPsOverride = safeCompletion.voProvisionalSum;
-  const bodyPs = typeof document !== "undefined" ? Number(document.body?.dataset?.aocProvisionalSum) : NaN;
   const voProvisionalSum = Number.isFinite(Number(voPsOverride)) && voPsOverride !== undefined && voPsOverride !== null
     ? Number(voPsOverride)
     : Number.isFinite(Number(provisionalSum)) ? Number(provisionalSum)
-    : Number.isFinite(bodyPs) ? bodyPs : 0;
+    : 0;
   const voSummary = computeVariationOrderSummary({ rows: voRows, provisionalSum: voProvisionalSum });
   /* Completion Report header dates — completion fields first, then latest IPC bill. */
   const lastBill = safeBills.length ? safeBills[safeBills.length - 1] : undefined;

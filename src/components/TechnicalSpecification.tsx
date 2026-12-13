@@ -25,14 +25,12 @@ export const TECHSPEC_EVENT = "techspec-specifications";
  *  before printing from the header menu). */
 export const TECHSPEC_FLUSH_EVENT = "techspec-flush";
 
+/* Dataset bridges removed: project particulars, signatures, master specs
+   and overrides now come from props + MasterSettingsContext (wired in
+   Index.tsx). This helper returns undefined for the legacy fallbacks. */
 const readDatasetJson = <T,>(name: string): T | undefined => {
-  try {
-    const raw = document.body?.dataset?.[name];
-    if (!raw) return undefined;
-    return JSON.parse(raw) as T;
-  } catch {
-    return undefined;
-  }
+  void name;
+  return undefined;
 };
 
 type TechSpecProjectStamp = {

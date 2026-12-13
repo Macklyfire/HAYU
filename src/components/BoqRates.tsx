@@ -14,6 +14,7 @@ import { withNormSpecBracket } from "@/data/norms";
 import { formatDisplayProjectCode } from "@/lib/projects";
 import { PrintSignatureFooter } from "@/components/SignatureBlocks";
 import { pickPrintLabel } from "@/lib/printLabels";
+import { useExecutionMode } from "@/context/ExecutionModeContext";
 
 type Props = {
   items: IpcBoqItem[];
@@ -80,14 +81,11 @@ export default function BoqRates({
   signatures,
   onPrintTechnicalSpecification,
 }: Props) {
-  /* Fallback: Index.tsx stamps the active mode on <body> (same pattern as
-     printTab) because this component's usage sits on a giant single-line
-     JSX block where the prop cannot be passed. */
-  const mode: "user_committee" | "contract" =
-    executionMode ??
-    (typeof document !== "undefined" && document.body.dataset.executionMode === "user_committee"
-      ? "user_committee"
-      : "contract");
+  /* Fallback: ExecutionModeContext (wired in Index.tsx) because this
+     component's usage sits on a giant single-line JSX block where the
+     prop cannot be passed. */
+  const contextMode = useExecutionMode().mode;
+  const mode: "user_committee" | "contract" = executionMode ?? contextMode;
   const isUC = mode === "user_committee";
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
@@ -105,11 +103,8 @@ export default function BoqRates({
       desc: withNormSpecBracket(it.desc, it),
     })),
   );
-  /* Admin gate: explicit prop wins; Index.tsx also stamps body[data-is-admin]
-     (same bridge pattern as executionMode above). */
-  const adminEditable =
-    isAdmin ??
-    (typeof document !== "undefined" && document.body.dataset.isAdmin === "1");
+  /* Admin gate: explicit prop wins (Index.tsx passes isAdmin inline). */
+  const adminEditable = isAdmin ?? false;
   const total = safeItems.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.rate) || 0), 0);
 
   /* Bulk spec regeneration epoch — bumped after "Generate Detailed Specs
