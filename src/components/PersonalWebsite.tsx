@@ -3,17 +3,10 @@ import {
   ArrowRight,
   ArrowUpRight,
   Building2,
-  Calculator,
-  CheckCircle2,
-  Compass,
+  ChevronDown,
   Download,
   FileText,
-  FolderKanban,
-  GraduationCap,
-  HardHat,
-  Landmark,
   Mail,
-  Map,
   MapPin,
   Menu,
   Printer,
@@ -27,49 +20,59 @@ import "@/PortfolioSite.css";
 const NAV_LINKS = [
   { href: "#about", label: "About" },
   { href: "#services", label: "Services" },
+  { href: "#work", label: "Selected Work" },
   { href: "#experience", label: "Experience" },
-  { href: "#projects", label: "Projects" },
-  { href: "#contact", label: "Contact" },
+  { href: "#faq", label: "FAQ" },
+] as const;
+
+const STATS = [
+  { value: "7+", label: "Years in Local Government" },
+  { value: "100+", label: "Infrastructure Projects Estimated" },
+  { value: "751+", label: "Official Norms Digitized" },
+  { value: "24", label: "Master Specifications Integrated" },
 ] as const;
 
 const SERVICES = [
   {
-    icon: Landmark,
-    title: "Municipal Infrastructure & Cost Estimation",
-    text: "Planning, detailed estimation and supervision of roads, buildings, drainage and water-supply works for local governments — aligned with DUDBC, DoR and DWSSM norms and district rate schedules.",
-    points: ["Detailed estimates & rate analysis", "Abstract of Cost, running bills & completion", "Contract & user-committee execution modes"],
+    num: "01.",
+    title: "Cost Estimation & Rate Analysis",
+    text: "Detailed estimates, rate analysis and Abstract of Cost for roads, buildings, drainage and water-supply works — prepared to DUDBC, DoR and DWSSM norms and district rate schedules.",
+    points: ["Detailed estimates & BoQ", "Rate analysis & AoC", "District rate schedules"],
   },
   {
-    icon: Map,
-    title: "Geomatics, Surveying & GIS Mapping",
+    num: "02.",
+    title: "GovTech & Web Applications",
+    text: "Production government web systems with React, TypeScript and Supabase — role-based access, realtime cloud sync, print-ready official documents and linked Excel workbooks.",
+    points: ["Multi-role systems & approvals", "Realtime cloud sync", "A4 print & Excel export"],
+  },
+  {
+    num: "03.",
+    title: "Geomatics & Topographic Survey",
     text: "Ground surveying, topographic mapping and GIS-based planning that give every municipal project an accurate spatial foundation — from alignment surveys to ward-level asset mapping.",
-    points: ["Topographic & alignment surveys", "GIS mapping and spatial data management", "Ward-level infrastructure inventories"],
+    points: ["Topographic & alignment surveys", "GIS mapping & spatial data", "Ward-level inventories"],
   },
   {
-    icon: Building2,
-    title: "Enterprise GovTech & Web Software",
-    text: "Production government web systems built with React, TypeScript and Supabase — role-based access, realtime cloud sync, print-ready official documents and linked Excel workbooks.",
-    points: ["Multi-role systems (Sub-Engineer · Engineer · CAO)", "Realtime sync with non-destructive data merging", "Print-perfect government documents & Excel export"],
+    num: "04.",
+    title: "Site Supervision & Billing",
+    text: "Site supervision, measurement, running bills and completion reporting for contract and user-committee execution modes — from first estimate to final bill.",
+    points: ["Running & final bills", "Measurement sheets", "Completion reporting"],
   },
 ] as const;
 
 const TIMELINE = [
   {
-    icon: GraduationCap,
     period: "Education",
     title: "Bachelor in Geomatics Engineering",
-    org: "Geomatics & surveying engineering — land surveying, photogrammetry, remote sensing and GIS.",
-    text: "Academic foundation in spatial measurement and mapping that underpins a career spanning field survey, municipal infrastructure and geospatial software.",
+    org: "Geomatics & surveying engineering",
+    text: "Academic foundation in spatial measurement and mapping — land surveying, photogrammetry, remote sensing and GIS — that underpins a career spanning field survey, municipal infrastructure and geospatial software.",
   },
   {
-    icon: HardHat,
     period: "7+ Years · Local Government (स्थानीय तह), Nepal",
     title: "Sub-Engineer — Local Government Infrastructure",
     org: "Municipal infrastructure planning, estimation & site supervision",
     text: "7+ years of hands-on experience as a Sub-Engineer in local government (स्थानीय तह) in Nepal — municipal infrastructure planning, surveying, quantity & cost estimation, rate analysis, running bills and site supervision of roads, buildings, drainage and water-supply works, prepared to DUDBC / DoR / DWSSM norms and district rate schedules.",
   },
   {
-    icon: FolderKanban,
     period: "GovTech Software Development",
     title: "Designer & Developer — योजना व्यवस्थापन प्रणाली (PMS)",
     org: "Enterprise GovTech systems",
@@ -77,33 +80,22 @@ const TIMELINE = [
   },
 ] as const;
 
-const PROJECTS = [
+const FAQS = [
   {
-    icon: FolderKanban,
-    tag: "Flagship System",
-    title: "योजना व्यवस्थापन प्रणाली (PMS)",
-    text: "A complete municipal project lifecycle platform — executive dashboard, 9-tab estimating workspace, master rates & norms, workflow approvals, print engine and SheetJS Excel export. Live for office staff.",
-    meta: "React · TypeScript · Supabase · Realtime sync",
-    action: "Launch PMS →",
-    onAction: () => navigateSpa("/pms"),
+    q: "Can you provide engineering consultation for municipal projects?",
+    a: "Yes. With 7+ years as a Local Government Sub-Engineer (स्थानीय तह) in Nepal, I can support municipal infrastructure planning, surveying, detailed cost estimation, rate analysis, running bills and site supervision — for roads, buildings, drainage and water-supply works, prepared to DUDBC / DoR / DWSSM norms and district rate schedules. Email sudiphayu@gmail.com with your project details to start a conversation.",
   },
   {
-    icon: Calculator,
-    tag: "Estimation Systems",
-    title: "Municipal Infrastructure & Road/Building Estimation",
-    text: "Detailed cost estimates, rate analysis and billing documents for roads, buildings and drainage works — prepared to DUDBC / DoR norms and district rate schedules for contract and user-committee modes.",
-    meta: "DUDBC · DoR · District rate schedules",
-    action: "See Services",
-    onAction: () => scrollToSection("#services"),
+    q: "Can the PMS be demonstrated or deployed for our municipality?",
+    a: "Yes — the योजना व्यवस्थापन प्रणाली (Project Management System - PMS) on this website is the live system. Open the PMS portal to explore the executive dashboard, 9-tab estimating workspace, master rates & norms, workflow approvals, A4 print engine and Excel export. For a guided demo or deployment for your municipality or office, get in touch by email and we can arrange a walkthrough.",
   },
   {
-    icon: Map,
-    tag: "Surveying & Mapping",
-    title: "Surveying & GIS Mapping Works",
-    text: "Topographic and alignment surveys, GIS mapping and ward-level spatial inventories that give municipal projects an accurate foundation for planning, estimation and asset management.",
-    meta: "Topographic survey · GIS · Spatial data",
-    action: "See Experience",
-    onAction: () => scrollToSection("#experience"),
+    q: "Do you build custom web applications for local governments?",
+    a: "Yes. Alongside field engineering, I design and build enterprise GovTech web systems with React, TypeScript and Supabase — secure multi-role access (Sub-Engineer · Engineer · CAO), realtime cloud synchronisation, non-destructive master-data merging, and print-perfect government documents with linked Excel workbooks.",
+  },
+  {
+    q: "What surveying and GIS work do you offer?",
+    a: "As a Bachelor in Geomatics Engineering, I offer topographic and alignment surveys, GIS mapping and ward-level spatial inventories — giving municipal projects an accurate foundation for planning, estimation and asset management. Share your ward or project area by email to discuss scope and timelines.",
   },
 ] as const;
 
@@ -116,6 +108,7 @@ export default function PersonalWebsite() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<string>("");
   const [cvOpen, setCvOpen] = useState(false);
+  const [openFaq, setOpenFaq] = useState<number>(0);
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
 
   /* Highlight the nav link for the section currently in view. */
@@ -189,7 +182,7 @@ export default function PersonalWebsite() {
 
   return (
     <div className="pf-site">
-      {/* ---------- Sticky header ---------- */}
+      {/* ---------- Sticky minimalist header ---------- */}
       <header className="pf-header">
         <div className="pf-header-inner">
           <a
@@ -201,13 +194,7 @@ export default function PersonalWebsite() {
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
           >
-            <span className="pf-brand-mark" aria-hidden>
-              <Compass size={20} />
-            </span>
-            <span className="pf-brand-text">
-              <strong>Sudip Hayu</strong>
-              <small>sudiphayu.com.np</small>
-            </span>
+            SUDIP HAYU
           </a>
 
           <nav className="pf-nav" aria-label="Website sections">
@@ -230,11 +217,18 @@ export default function PersonalWebsite() {
           <div className="pf-header-actions">
             <button
               type="button"
-              className="pf-pms-btn"
+              className="pf-btn pf-btn-dark pf-btn-sm"
               onClick={() => navigateSpa("/pms")}
               title="Open the Project Management System"
             >
-              PMS <ArrowUpRight size={16} aria-hidden />
+              PMS
+            </button>
+            <button
+              type="button"
+              className="pf-btn pf-btn-outline pf-btn-sm pf-talk-btn"
+              onClick={() => goToSection("#contact")}
+            >
+              Let&apos;s talk
             </button>
             <button
               type="button"
@@ -264,16 +258,25 @@ export default function PersonalWebsite() {
                 {link.label}
               </a>
             ))}
-            <button
-              type="button"
-              className="pf-pms-btn pf-pms-btn-mobile"
-              onClick={() => {
-                setMenuOpen(false);
-                navigateSpa("/pms");
-              }}
-            >
-              PMS <ArrowUpRight size={16} aria-hidden />
-            </button>
+            <div className="pf-mobile-actions">
+              <button
+                type="button"
+                className="pf-btn pf-btn-dark pf-btn-sm"
+                onClick={() => {
+                  setMenuOpen(false);
+                  navigateSpa("/pms");
+                }}
+              >
+                PMS
+              </button>
+              <button
+                type="button"
+                className="pf-btn pf-btn-outline pf-btn-sm"
+                onClick={() => goToSection("#contact")}
+              >
+                Let&apos;s talk
+              </button>
+            </div>
           </nav>
         )}
       </header>
@@ -281,75 +284,75 @@ export default function PersonalWebsite() {
       <main id="top">
         {/* ---------- Hero ---------- */}
         <section className="pf-hero">
-          <div className="pf-container pf-hero-grid">
-            <div className="pf-hero-copy">
-              <p className="pf-eyebrow">
-                <MapPin size={14} aria-hidden /> Nepal · Engineering &amp; Software
-              </p>
-              <h1>
-                Sudip Hayu
-                <span>Sub-Engineer &amp; Software Developer</span>
-                <span className="pf-hero-subtitle">
-                  7+ Years of Experience in Local Government Infrastructure &amp;
-                  GovTech Development, Nepal
-                </span>
-              </h1>
-              <p className="pf-hero-lead">
-                I build the infrastructure — and the software that manages it. With
-                7+ years of hands-on experience as a Sub-Engineer in local
-                government (स्थानीय तह) in Nepal — municipal infrastructure
-                planning, surveying, quantity &amp; cost estimation, rate
-                analysis, running bills and site supervision — I architected and
-                built the योजना व्यवस्थापन प्रणाली (Project Management System -
-                PMS) to digitize and streamline municipal project workflows.
-              </p>
-              <div className="pf-hero-cta">
-                <button
-                  type="button"
-                  className="pf-btn pf-btn-primary"
-                  onClick={() => setCvOpen(true)}
-                >
-                  <Download size={17} aria-hidden /> Download CV
-                </button>
-                <a
-                  href="#contact"
-                  className="pf-btn pf-btn-ghost"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    goToSection("#contact");
-                  }}
-                >
-                  Get in Touch <ArrowRight size={17} aria-hidden />
-                </a>
-              </div>
-              <ul className="pf-hero-points">
-                <li>
-                  <CheckCircle2 size={16} aria-hidden /> 7+ years as a Local Government
-                  Sub-Engineer (स्थानीय तह)
-                </li>
-                <li>
-                  <CheckCircle2 size={16} aria-hidden /> Surveying, estimation, rate analysis,
-                  running bills &amp; site supervision
-                </li>
-                <li>
-                  <CheckCircle2 size={16} aria-hidden /> Enterprise GovTech software — योजना
-                  व्यवस्थापन प्रणाली (PMS)
-                </li>
-              </ul>
+          <div className="pf-container pf-hero-inner">
+            <p className="pf-overline">
+              <span className="pf-overline-dot" aria-hidden />
+              CIVIL INFRASTRUCTURE / GEOMATICS / GOVTECH
+            </p>
+            <h1 className="pf-hero-title">
+              Practical engineering &amp; smart digital systems for local
+              governments.
+            </h1>
+            <p className="pf-hero-lead">
+              I&apos;m <strong>Sudip Hayu</strong>, a Sub-Engineer with{" "}
+              <strong>7+ years of hands-on experience in Local Government
+              (स्थानीय तह) in Nepal</strong>, a Bachelor in Geomatics
+              Engineering, and the creator of enterprise municipal software —
+              including the योजना व्यवस्थापन प्रणाली (Project Management
+              System - PMS) used in production by municipal offices.
+            </p>
+            <div className="pf-hero-cta">
+              <button
+                type="button"
+                className="pf-btn pf-btn-dark"
+                onClick={() => setCvOpen(true)}
+              >
+                <Download size={17} aria-hidden /> Download CV
+              </button>
+              <a
+                href="#work"
+                className="pf-btn pf-btn-outline"
+                onClick={(e) => {
+                  e.preventDefault();
+                  goToSection("#work");
+                }}
+              >
+                Explore Selected Work <ArrowRight size={17} aria-hidden />
+              </a>
             </div>
 
-            {/* Decorative product preview — pure CSS mock of the PMS workspace */}
-            <div className="pf-hero-visual" aria-hidden>
-              <div className="pf-mock">
-                <div className="pf-mock-bar">
+            {/* Hero visual — PMS workspace preview over a survey contour field */}
+            <div className="pf-hero-panel" aria-hidden>
+              <svg
+                className="pf-hero-contours"
+                viewBox="0 0 1200 420"
+                preserveAspectRatio="xMidYMid slice"
+                focusable="false"
+              >
+                <g fill="none" stroke="#0f766e" strokeOpacity="0.16" strokeWidth="1.5">
+                  <path d="M-40 320 C 200 240, 340 380, 560 300 S 980 180, 1260 260" />
+                  <path d="M-40 260 C 220 180, 360 320, 580 240 S 1000 120, 1260 200" />
+                  <path d="M-40 200 C 240 120, 380 260, 600 180 S 1020 60, 1260 140" />
+                  <path d="M-40 140 C 260 60, 400 200, 620 120 S 1040 0, 1260 80" />
+                  <path d="M-40 380 C 200 300, 340 440, 560 360 S 980 240, 1260 320" />
+                </g>
+                <g fill="#0f766e" fillOpacity="0.35">
+                  <circle cx="180" cy="150" r="4" />
+                  <circle cx="420" cy="300" r="4" />
+                  <circle cx="760" cy="120" r="4" />
+                  <circle cx="1020" cy="280" r="4" />
+                </g>
+              </svg>
+              <div className="pf-window">
+                <div className="pf-window-bar">
                   <span />
                   <span />
                   <span />
-                  <em>Project Management System</em>
+                  <em>Project Management System — Executive Dashboard</em>
                 </div>
-                <div className="pf-mock-body">
-                  <div className="pf-mock-side">
-                    <span className="pf-mock-logo">
+                <div className="pf-window-body">
+                  <div className="pf-window-side">
+                    <span className="pf-window-logo">
                       <Building2 size={16} />
                     </span>
                     <span className="active" />
@@ -357,12 +360,12 @@ export default function PersonalWebsite() {
                     <span />
                     <span />
                   </div>
-                  <div className="pf-mock-main">
-                    <div className="pf-mock-title">
+                  <div className="pf-window-main">
+                    <div className="pf-window-title">
                       <strong>Executive Dashboard</strong>
                       <small>Ward-wise portfolio · F/Y 2083/084</small>
                     </div>
-                    <div className="pf-mock-cards">
+                    <div className="pf-window-cards">
                       <div>
                         <small>Active Projects</small>
                         <b>Ward Portfolio</b>
@@ -376,7 +379,7 @@ export default function PersonalWebsite() {
                         <b>A4 Ready</b>
                       </div>
                     </div>
-                    <div className="pf-mock-rows">
+                    <div className="pf-window-rows">
                       <span>
                         <i /> Administrative Building &amp; Access Road
                       </span>
@@ -391,53 +394,227 @@ export default function PersonalWebsite() {
                 </div>
               </div>
             </div>
+
+            {/* 4-column metrics bar */}
+            <dl className="pf-stats-strip">
+              {STATS.map((stat) => (
+                <div key={stat.label} className="pf-stat">
+                  <dt>{stat.label}</dt>
+                  <dd>{stat.value}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </section>
 
         {/* ---------- About ---------- */}
-        <section id="about" className="pf-section pf-section-alt">
+        <section id="about" className="pf-section">
           <div className="pf-container pf-about-grid">
             <div>
-              <p className="pf-section-eyebrow">About</p>
-              <h2>Engineering rigour, software craftsmanship.</h2>
+              <p className="pf-eyebrow">About</p>
+              <h2 className="pf-section-title">
+                Engineering rigour, software craftsmanship.
+              </h2>
             </div>
             <div className="pf-about-copy">
               <p>
                 Sudip Hayu is a Sub-Engineer &amp; Software Developer based in
                 Nepal, with 7+ years of hands-on experience working as a
                 Sub-Engineer in local government (स्थानीय तह). Trained as a
-                Geomatics Engineer (Bachelor in Geomatics Engineering), his work
-                spans the full life of a public project — municipal infrastructure
-                planning, surveying and GIS mapping, quantity &amp; cost
-                estimation against DUDBC / DoR / DWSSM norms, rate analysis,
-                running bills, site supervision, and completion reporting for
-                local governments.
+                Geomatics Engineer (Bachelor in Geomatics Engineering), his
+                work spans the full life of a public project — municipal
+                infrastructure planning, surveying and GIS mapping, quantity
+                &amp; cost estimation against DUDBC / DoR / DWSSM norms, rate
+                analysis, running bills, site supervision, and completion
+                reporting for local governments.
               </p>
               <p>
-                That real-world local government engineering experience is exactly
-                why he architected and built the योजना व्यवस्थापन प्रणाली
-                (Project Management System - PMS): to digitize and streamline
-                municipal project workflows. Alongside field engineering, he
-                designs and builds the digital tools his office relies on —
-                secure multi-role systems with realtime cloud synchronisation,
-                non-destructive master-data merging, and print-perfect government
-                documents. The PMS on this site is one of those systems — built,
-                maintained and used in production.
+                That real-world local government engineering experience is
+                exactly why he architected and built the योजना व्यवस्थापन
+                प्रणाली (Project Management System - PMS): to digitize and
+                streamline municipal project workflows. Alongside field
+                engineering, he designs and builds the digital tools his
+                office relies on — secure multi-role systems with realtime
+                cloud synchronisation, non-destructive master-data merging,
+                and print-perfect government documents. The PMS on this site
+                is one of those systems — built, maintained and used in
+                production.
               </p>
-              <div className="pf-stats">
-                <div>
-                  <b>7+</b>
-                  <span>Years as a Local Government Sub-Engineer (स्थानीय तह)</span>
+              <ul className="pf-about-points">
+                <li>7+ years as a Local Government Sub-Engineer (स्थानीय तह)</li>
+                <li>Surveying, estimation, rate analysis, running bills &amp; site supervision</li>
+                <li>Enterprise GovTech software — योजना व्यवस्थापन प्रणाली (PMS)</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        {/* ---------- Selected Work ---------- */}
+        <section id="work" className="pf-section pf-section-soft">
+          <div className="pf-container">
+            <p className="pf-eyebrow">Selected Work</p>
+            <h2 className="pf-section-title">
+              Turning field experience into real outcomes
+            </h2>
+            <p className="pf-section-lead">
+              From the survey peg to the signed bill — and the software that
+              ties it all together.
+            </p>
+
+            <div className="pf-work-grid">
+              {/* Featured: PMS */}
+              <article
+                className="pf-work-card pf-work-card-featured"
+                onClick={() => navigateSpa("/pms")}
+                role="button"
+                tabIndex={0}
+                aria-label="Open the Project Management System (PMS)"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    navigateSpa("/pms");
+                  }
+                }}
+              >
+                <span className="pf-work-arrow" aria-hidden>
+                  <ArrowUpRight size={20} />
+                </span>
+                <div className="pf-work-visual pf-work-visual-pms" aria-hidden>
+                  <div className="pf-mini-window">
+                    <div className="pf-mini-bar">
+                      <span />
+                      <span />
+                      <span />
+                      <em>PMS Workspace</em>
+                    </div>
+                    <div className="pf-mini-body">
+                      <div className="pf-mini-row pf-mini-row-head">
+                        <span>Estimate</span>
+                        <span>Rate Analysis</span>
+                        <span>BoQ</span>
+                        <span>Running Bill</span>
+                      </div>
+                      <div className="pf-mini-row">
+                        <span>Road &amp; Drainage Works</span>
+                        <b>NRs. —</b>
+                      </div>
+                      <div className="pf-mini-row">
+                        <span>Administrative Building</span>
+                        <b>NRs. —</b>
+                      </div>
+                      <div className="pf-mini-row">
+                        <span>Water Supply Scheme</span>
+                        <b>NRs. —</b>
+                      </div>
+                      <div className="pf-mini-foot">
+                        <span>A4 Print</span>
+                        <span>Live Excel</span>
+                        <span>Cloud Sync</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <b>9</b>
-                  <span>Workspace tabs — estimate to completion</span>
+                <div className="pf-work-body">
+                  <p className="pf-work-tag">Flagship System · GovTech</p>
+                  <h3>योजना व्यवस्थापन प्रणाली (Project Management System - PMS)</h3>
+                  <p>
+                    Complete municipal cost estimation, rate analysis, AoC,
+                    BoQ, running bill, A4 print &amp; live Excel engine —
+                    the enterprise system built from 7+ years of frontline
+                    local-government engineering, live for office staff.
+                  </p>
+                  <p className="pf-work-meta">
+                    React · TypeScript · Supabase · Realtime sync
+                  </p>
+                  <span className="pf-work-link">
+                    Launch PMS <ArrowRight size={16} aria-hidden />
+                  </span>
                 </div>
-                <div>
-                  <b>3</b>
-                  <span>Roles — Sub-Engineer · Engineer · CAO</span>
+              </article>
+
+              {/* Roads, culverts & buildings */}
+              <article className="pf-work-card">
+                <span className="pf-work-arrow" aria-hidden>
+                  <ArrowUpRight size={20} />
+                </span>
+                <div className="pf-work-visual" aria-hidden>
+                  <svg viewBox="0 0 560 260" preserveAspectRatio="xMidYMid slice" focusable="false">
+                    <rect width="560" height="260" fill="#eef2ef" />
+                    <path d="M0 190 C 140 150, 260 210, 400 160 S 520 130, 560 140" fill="none" stroke="#0e1b18" strokeWidth="5" strokeLinecap="round" />
+                    <path d="M0 205 C 140 165, 260 225, 400 175 S 520 145, 560 155" fill="none" stroke="#0f766e" strokeWidth="2.5" strokeDasharray="10 8" />
+                    <g stroke="#0e1b18" strokeWidth="3" fill="none">
+                      <path d="M250 205 v34 M310 205 v34" />
+                      <path d="M238 239 h84" />
+                    </g>
+                    <path d="M238 239 q42 18 84 0" fill="none" stroke="#0f766e" strokeWidth="3" />
+                    <g fill="#0e1b18">
+                      <circle cx="120" cy="168" r="5" />
+                      <circle cx="280" cy="188" r="5" />
+                      <circle cx="460" cy="148" r="5" />
+                    </g>
+                    <g stroke="#0f766e" strokeOpacity="0.5" strokeWidth="1.5" fill="none">
+                      <path d="M0 90 C 160 50, 320 110, 560 60" />
+                      <path d="M0 60 C 180 20, 340 80, 560 30" />
+                    </g>
+                    <rect x="392" y="52" width="86" height="52" rx="8" fill="#ffffff" stroke="#d8ded9" />
+                    <path d="M402 92 l14-18 12 12 10-14 12 20" fill="none" stroke="#0f766e" strokeWidth="2.5" />
+                  </svg>
                 </div>
-              </div>
+                <div className="pf-work-body">
+                  <p className="pf-work-tag">Estimation &amp; Supervision</p>
+                  <h3>Rural Road, Culvert &amp; Building Estimation Works</h3>
+                  <p>
+                    7+ years of survey, design, quantity estimation, and site
+                    supervision across local government wards — roads,
+                    culverts, buildings, drainage and water-supply works to
+                    DUDBC / DoR norms.
+                  </p>
+                  <p className="pf-work-meta">DUDBC · DoR · District rate schedules</p>
+                </div>
+              </article>
+
+              {/* Geomatics & GIS */}
+              <article className="pf-work-card">
+                <span className="pf-work-arrow" aria-hidden>
+                  <ArrowUpRight size={20} />
+                </span>
+                <div className="pf-work-visual" aria-hidden>
+                  <svg viewBox="0 0 560 260" preserveAspectRatio="xMidYMid slice" focusable="false">
+                    <rect width="560" height="260" fill="#eef2ef" />
+                    <g fill="none" stroke="#0f766e" strokeWidth="1.8">
+                      <path d="M60 210 C 140 120, 220 190, 300 110 S 440 60, 510 90" strokeOpacity="0.55" />
+                      <path d="M40 240 C 140 150, 240 220, 330 140 S 460 90, 530 120" strokeOpacity="0.4" />
+                      <path d="M80 180 C 160 90, 240 160, 320 80 S 450 30, 500 60" strokeOpacity="0.7" />
+                      <path d="M100 150 C 180 60, 260 130, 340 50" strokeOpacity="0.85" />
+                    </g>
+                    <g stroke="#0e1b18" strokeOpacity="0.25">
+                      <path d="M0 65 H560 M0 130 H560 M0 195 H560" />
+                      <path d="M140 0 V260 M280 0 V260 M420 0 V260" />
+                    </g>
+                    <g fill="#0e1b18">
+                      <circle cx="180" cy="150" r="5" />
+                      <circle cx="340" cy="80" r="5" />
+                      <circle cx="300" cy="170" r="5" />
+                    </g>
+                    <path d="M180 150 L340 80 L300 170 Z" fill="none" stroke="#0e1b18" strokeWidth="2" strokeDasharray="6 5" />
+                    <g>
+                      <path d="M452 118 c-14 0-24 10-24 22 0 16 24 34 24 34 s24-18 24-34 c0-12-10-22-24-22z" fill="#0f766e" />
+                      <circle cx="452" cy="140" r="8" fill="#ffffff" />
+                    </g>
+                  </svg>
+                </div>
+                <div className="pf-work-body">
+                  <p className="pf-work-tag">Surveying &amp; Mapping</p>
+                  <h3>Geomatics, Topographic Survey &amp; GIS Mapping</h3>
+                  <p>
+                    Land surveying, alignment profiling, and spatial
+                    planning — topographic and alignment surveys, GIS
+                    mapping and ward-level inventories that give municipal
+                    projects an accurate foundation.
+                  </p>
+                  <p className="pf-work-meta">Topographic survey · GIS · Spatial data</p>
+                </div>
+              </article>
             </div>
           </div>
         </section>
@@ -445,21 +622,17 @@ export default function PersonalWebsite() {
         {/* ---------- Services ---------- */}
         <section id="services" className="pf-section">
           <div className="pf-container">
-            <p className="pf-section-eyebrow">Services</p>
-            <h2 className="pf-section-title">Core services &amp; expertise</h2>
-            <div className="pf-services">
+            <p className="pf-eyebrow">Services</p>
+            <h2 className="pf-section-title">What I can do for your municipality</h2>
+            <div className="pf-services-grid">
               {SERVICES.map((service) => (
-                <article key={service.title} className="pf-card">
-                  <span className="pf-card-icon">
-                    <service.icon size={22} aria-hidden />
-                  </span>
+                <article key={service.num} className="pf-service-card">
+                  <p className="pf-service-num">{service.num}</p>
                   <h3>{service.title}</h3>
                   <p>{service.text}</p>
-                  <ul className="pf-card-points">
+                  <ul className="pf-service-points">
                     {service.points.map((point) => (
-                      <li key={point}>
-                        <CheckCircle2 size={15} aria-hidden /> {point}
-                      </li>
+                      <li key={point}>{point}</li>
                     ))}
                   </ul>
                 </article>
@@ -468,19 +641,16 @@ export default function PersonalWebsite() {
           </div>
         </section>
 
-        {/* ---------- Education & Experience ---------- */}
-        <section id="experience" className="pf-section pf-section-alt">
+        {/* ---------- Experience ---------- */}
+        <section id="experience" className="pf-section pf-section-soft">
           <div className="pf-container">
-            <p className="pf-section-eyebrow">Experience</p>
+            <p className="pf-eyebrow">Experience</p>
             <h2 className="pf-section-title">Education &amp; experience</h2>
             <ol className="pf-timeline">
               {TIMELINE.map((item) => (
                 <li key={item.title} className="pf-timeline-item">
-                  <span className="pf-timeline-icon">
-                    <item.icon size={20} aria-hidden />
-                  </span>
+                  <p className="pf-timeline-period">{item.period}</p>
                   <div className="pf-timeline-body">
-                    <p className="pf-timeline-period">{item.period}</p>
                     <h3>{item.title}</h3>
                     <p className="pf-timeline-org">{item.org}</p>
                     <p>{item.text}</p>
@@ -491,116 +661,134 @@ export default function PersonalWebsite() {
           </div>
         </section>
 
-        {/* ---------- Featured projects ---------- */}
-        <section id="projects" className="pf-section">
-          <div className="pf-container">
-            <p className="pf-section-eyebrow">Projects</p>
-            <h2 className="pf-section-title">Featured projects</h2>
-            <div className="pf-projects">
-              {PROJECTS.map((project) => (
-                <article key={project.title} className="pf-project">
-                  <div className="pf-project-head">
-                    <span className="pf-card-icon">
-                      <project.icon size={22} aria-hidden />
-                    </span>
-                    <span className="pf-project-tag">{project.tag}</span>
+        {/* ---------- FAQ ---------- */}
+        <section id="faq" className="pf-section">
+          <div className="pf-container pf-faq-wrap">
+            <p className="pf-eyebrow">FAQ</p>
+            <h2 className="pf-section-title">Frequently asked questions</h2>
+            <div className="pf-faq-list">
+              {FAQS.map((faq, i) => {
+                const open = openFaq === i;
+                return (
+                  <div key={faq.q} className={`pf-faq-item${open ? " open" : ""}`}>
+                    <button
+                      type="button"
+                      className="pf-faq-question"
+                      aria-expanded={open}
+                      aria-controls={`pf-faq-panel-${i}`}
+                      id={`pf-faq-button-${i}`}
+                      onClick={() => setOpenFaq(open ? -1 : i)}
+                    >
+                      <span>{faq.q}</span>
+                      <ChevronDown size={20} aria-hidden className="pf-faq-chevron" />
+                    </button>
+                    <div
+                      className="pf-faq-panel"
+                      id={`pf-faq-panel-${i}`}
+                      role="region"
+                      aria-labelledby={`pf-faq-button-${i}`}
+                      hidden={!open}
+                    >
+                      <p>{faq.a}</p>
+                    </div>
                   </div>
-                  <h3>{project.title}</h3>
-                  <p>{project.text}</p>
-                  <p className="pf-project-meta">{project.meta}</p>
-                  <button
-                    type="button"
-                    className="pf-project-link"
-                    onClick={() => project.onAction()}
-                  >
-                    {project.action} <ArrowRight size={15} aria-hidden />
-                  </button>
-                </article>
-              ))}
+                );
+              })}
             </div>
           </div>
         </section>
 
-        {/* ---------- Contact ---------- */}
-        <section id="contact" className="pf-section pf-section-alt">
-          <div className="pf-container pf-contact-grid">
-            <div className="pf-contact-info">
-              <p className="pf-section-eyebrow">Contact</p>
-              <h2>Let’s build something durable.</h2>
-              <p>
-                For local government infrastructure work, estimation support,
-                surveying or GIS mapping, or custom GovTech software for your
-                office — send a message below or email directly. For the live
-                योजना व्यवस्थापन प्रणाली (Project Management System - PMS), use
-                the PMS portal.
-              </p>
-              <ul className="pf-contact-details">
-                <li>
-                  <Mail size={17} aria-hidden />
-                  <a href="mailto:sudiphayu@gmail.com">sudiphayu@gmail.com</a>
-                </li>
-                <li>
-                  <MapPin size={17} aria-hidden /> Nepal
-                </li>
-                <li>
-                  <FolderKanban size={17} aria-hidden />
-                  <button type="button" onClick={() => navigateSpa("/pms")}>
-                    Project Management System (PMS) →
+        {/* ---------- Contact / CTA ---------- */}
+        <section id="contact" className="pf-section pf-contact-section">
+          <div className="pf-container">
+            <div className="pf-cta-banner">
+              <div className="pf-cta-copy">
+                <p className="pf-eyebrow pf-eyebrow-light">Contact</p>
+                <h2>Let&apos;s build together</h2>
+                <p>
+                  For local government infrastructure work, estimation
+                  support, surveying or GIS mapping, or custom GovTech
+                  software for your office — send a message or email
+                  directly.
+                </p>
+                <ul className="pf-contact-details">
+                  <li>
+                    <Mail size={17} aria-hidden />
+                    <a href="mailto:sudiphayu@gmail.com">sudiphayu@gmail.com</a>
+                  </li>
+                  <li>
+                    <MapPin size={17} aria-hidden /> Nepal
+                  </li>
+                </ul>
+                <div className="pf-cta-actions">
+                  <button
+                    type="button"
+                    className="pf-btn pf-btn-light"
+                    onClick={() => setCvOpen(true)}
+                  >
+                    <Download size={16} aria-hidden /> Download CV
                   </button>
-                </li>
-              </ul>
-            </div>
+                  <button
+                    type="button"
+                    className="pf-btn pf-btn-ghost-light"
+                    onClick={() => navigateSpa("/pms")}
+                  >
+                    Open PMS <ArrowUpRight size={16} aria-hidden />
+                  </button>
+                </div>
+              </div>
 
-            <form className="pf-contact-form" onSubmit={handleContactSubmit}>
-              <label>
-                <span>Your name</span>
-                <input
-                  type="text"
-                  required
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="Full name"
-                  autoComplete="name"
-                />
-              </label>
-              <label>
-                <span>Email address</span>
-                <input
-                  type="email"
-                  required
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  placeholder="you@example.com"
-                  autoComplete="email"
-                />
-              </label>
-              <label>
-                <span>Subject</span>
-                <input
-                  type="text"
-                  value={form.subject}
-                  onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                  placeholder="Estimation support, software, surveying…"
-                />
-              </label>
-              <label>
-                <span>Message</span>
-                <textarea
-                  required
-                  rows={5}
-                  value={form.message}
-                  onChange={(e) => setForm({ ...form, message: e.target.value })}
-                  placeholder="Tell me about your project or requirement…"
-                />
-              </label>
-              <button type="submit" className="pf-btn pf-btn-primary pf-form-submit">
-                <Send size={16} aria-hidden /> Send Message
-              </button>
-              <p className="pf-form-note">
-                Opens your email app addressed to sudiphayu@gmail.com — no data is
-                stored on this website.
-              </p>
-            </form>
+              <form className="pf-contact-form" onSubmit={handleContactSubmit}>
+                <label>
+                  <span>Your name</span>
+                  <input
+                    type="text"
+                    required
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    placeholder="Full name"
+                    autoComplete="name"
+                  />
+                </label>
+                <label>
+                  <span>Email address</span>
+                  <input
+                    type="email"
+                    required
+                    value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                  />
+                </label>
+                <label>
+                  <span>Subject</span>
+                  <input
+                    type="text"
+                    value={form.subject}
+                    onChange={(e) => setForm({ ...form, subject: e.target.value })}
+                    placeholder="Estimation support, software, surveying…"
+                  />
+                </label>
+                <label>
+                  <span>Message</span>
+                  <textarea
+                    required
+                    rows={4}
+                    value={form.message}
+                    onChange={(e) => setForm({ ...form, message: e.target.value })}
+                    placeholder="Tell me about your project or requirement…"
+                  />
+                </label>
+                <button type="submit" className="pf-btn pf-btn-light pf-form-submit">
+                  <Send size={16} aria-hidden /> Send Message
+                </button>
+                <p className="pf-form-note">
+                  Opens your email app addressed to sudiphayu@gmail.com — no
+                  data is stored on this website.
+                </p>
+              </form>
+            </div>
           </div>
         </section>
       </main>
@@ -608,17 +796,20 @@ export default function PersonalWebsite() {
       {/* ---------- Footer ---------- */}
       <footer className="pf-footer">
         <div className="pf-container pf-footer-inner">
-          <div className="pf-brand pf-brand-footer">
-            <span className="pf-brand-mark" aria-hidden>
-              <Compass size={18} />
-            </span>
-            <span className="pf-brand-text">
-              <strong>Sudip Hayu</strong>
-              <small>sudiphayu.com.np</small>
-            </span>
-          </div>
-          <p>Sub-Engineer &amp; Software Developer · Nepal</p>
-          <p className="pf-footer-links">
+          <a
+            href="#top"
+            className="pf-brand pf-brand-footer"
+            onClick={(e) => {
+              e.preventDefault();
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          >
+            SUDIP HAYU
+          </a>
+          <p className="pf-footer-tagline">
+            Sub-Engineer &amp; Software Developer · Nepal
+          </p>
+          <nav className="pf-footer-links" aria-label="Footer">
             {NAV_LINKS.map((link) => (
               <a
                 key={link.href}
@@ -634,9 +825,11 @@ export default function PersonalWebsite() {
             <button type="button" onClick={() => navigateSpa("/pms")}>
               PMS Portal
             </button>
-          </p>
+          </nav>
           <p className="pf-footer-copy">
-            © {new Date().getFullYear()} Sudip Hayu. All rights reserved.
+            © {new Date().getFullYear()} Sudip Hayu ·{" "}
+            <a href="mailto:sudiphayu@gmail.com">sudiphayu@gmail.com</a> · All
+            rights reserved.
           </p>
         </div>
       </footer>
@@ -658,7 +851,7 @@ export default function PersonalWebsite() {
               <div className="pf-cv-toolbar-actions">
                 <button
                   type="button"
-                  className="pf-btn pf-btn-primary pf-cv-print-btn"
+                  className="pf-btn pf-btn-light pf-cv-print-btn"
                   onClick={() => window.print()}
                 >
                   <Printer size={15} aria-hidden /> Print / Save PDF
@@ -728,7 +921,7 @@ export default function PersonalWebsite() {
                 <h3>Experience Highlights</h3>
                 <ul>
                   <li>
-                    <strong>Sub-Engineer — Local Government (स्थानीय तह), Nepal · 7+ years</strong> —
+                    <strong>Sub-Engineer — Local Government (स्थानीय तह), Nepal · 7+ years</strong> —{" "}
                     municipal infrastructure planning, surveying, quantity &amp;
                     cost estimation, rate analysis, running bills and site
                     supervision of local-government infrastructure works to

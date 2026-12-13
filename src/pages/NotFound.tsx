@@ -35,14 +35,14 @@ const NotFound = () => {
         <div className="pf-notfound-actions">
           <button
             type="button"
-            className="pf-btn pf-btn-primary"
+            className="pf-btn pf-btn-dark"
             onClick={() => navigateSpa("/")}
           >
             <Home size={17} aria-hidden /> Back to Website
           </button>
           <button
             type="button"
-            className="pf-btn pf-btn-ghost"
+            className="pf-btn pf-btn-outline"
             onClick={() => navigateSpa("/pms")}
           >
             <FolderKanban size={17} aria-hidden /> Open PMS Portal
