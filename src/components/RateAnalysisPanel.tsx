@@ -757,10 +757,14 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
               <tbody>
                 {filteredSummaryRows.map((r, idx) => {
                   const uc = typeof r.ucRate === "number" && Number.isFinite(r.ucRate) ? r.ucRate : r.computedRate;
+                  /* UC mode: contractor rate = UC rate (0% overhead) —
+                     never apply the 15% contractor fallback. */
                   const contractor =
                     typeof r.contractorRate === "number" && Number.isFinite(r.contractorRate)
                       ? r.contractorRate
-                      : r.computedRate * (1 + OFFICIAL_OVERHEAD_PCT / 100);
+                      : executionMode === "user_committee"
+                        ? uc
+                        : r.computedRate * (1 + OFFICIAL_OVERHEAD_PCT / 100);
                   return (
                     <tr key={`${r.nrmId || r.code || r.name}-${idx}`}>
                       <td>{idx + 1}</td>

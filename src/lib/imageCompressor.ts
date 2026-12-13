@@ -22,6 +22,8 @@ export const PHOTO_MAX_DIMENSION = 1000;
 export const LOGO_MAX_DIMENSION = 400;
 /** Default WebP/JPEG quality (0–1). */
 export const DEFAULT_IMAGE_QUALITY = 0.72;
+/** Hard size ceiling for compressed uploads (~100 KB). */
+export const MAX_IMAGE_BYTES = 100 * 1024;
 
 /** Human-readable file size, e.g. "112 KB", "1.4 MB". */
 export const formatFileSize = (bytes: number): string => {
@@ -106,11 +108,35 @@ export const compressImage = async (
   ctx.drawImage(img, 0, 0, w, h);
 
   const preferred = supportsWebp() ? "image/webp" : "image/jpeg";
-  try {
-    return await canvasToBlob(canvas, preferred, quality);
-  } catch {
-    return canvasToBlob(canvas, "image/jpeg", quality);
+  const encode = async (type: string, q: number): Promise<Blob> => {
+    try {
+      return await canvasToBlob(canvas, type, q);
+    } catch {
+      return canvasToBlob(canvas, "image/jpeg", q);
+    }
+  };
+  let blob = await encode(preferred, quality);
+  /* Size ceiling (~100 KB): step quality down, then shrink the canvas,
+     until the blob fits. A dimension cap alone does not guarantee the
+     byte size for noisy photos. */
+  let q = quality;
+  let guard = 0;
+  while (blob.size > MAX_IMAGE_BYTES && q > 0.3 && guard < 6) {
+    q = Math.max(0.3, q - 0.12);
+    blob = await encode(preferred, q);
+    guard += 1;
   }
+  guard = 0;
+  while (blob.size > MAX_IMAGE_BYTES && canvas.width > 200 && guard < 6) {
+    canvas.width = Math.max(1, Math.round(canvas.width * 0.8));
+    canvas.height = Math.max(1, Math.round(canvas.height * 0.8));
+    const ctx2 = canvas.getContext("2d");
+    if (!ctx2) break;
+    ctx2.drawImage(img, 0, 0, canvas.width, canvas.height);
+    blob = await encode(preferred, q);
+    guard += 1;
+  }
+  return blob;
 };
 
 /** Read a Blob as a Base64 data URL (offline fallback storage format). */

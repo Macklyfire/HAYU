@@ -272,7 +272,43 @@ export default function CompletionSheet({
       ["", "TOTAL", "", "", "", reportTotals.agreementAmount, "", "", reportTotals.variationAmount, "", "", reportTotals.actualAmount, "", reportTotals.diffInitialAmount, "", reportTotals.diffVariationAmount],
     ]);
     repSheet["!cols"] = [{ wch: 6 }, { wch: 52 }, { wch: 10 }, { wch: 16 }, { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }];
-    XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
+        /* Live formulas (F-004): amount columns = qty × rate from the sheet's
+       own cells; difference columns = actual − initial / variation.
+       Layout (1-based): title 1, meta 2–14, blank 15, header 16,
+       data 17…, TOTAL last row. Cached values keep the file readable
+       before recalc. */
+    {
+      const firstRepRow = 17;
+      const lastRepRow = firstRepRow + repData.length - 1;
+      const totalRepRow = lastRepRow + 1;
+      const setF = (addr: string, formula: string, cached: number) => {
+        const cell = repSheet[addr];
+        if (cell) {
+          cell.f = formula;
+          cell.v = cached;
+        }
+      };
+      repData.forEach((_, i) => {
+        const r = firstRepRow + i;
+        const row = reportRows[i];
+        if (!row) return;
+        setF(`F${r}`, `ROUND(D${r}*E${r},2)`, row.agreementAmount);
+        setF(`I${r}`, `ROUND(G${r}*H${r},2)`, row.variationAmount);
+        setF(`L${r}`, `ROUND(J${r}*K${r},2)`, row.actualAmount);
+        setF(`M${r}`, `J${r}-D${r}`, row.diffInitialQty);
+        setF(`N${r}`, `L${r}-F${r}`, row.diffInitialAmount);
+        setF(`O${r}`, `J${r}-G${r}`, row.diffVariationQty);
+        setF(`P${r}`, `L${r}-I${r}`, row.diffVariationAmount);
+      });
+      if (repData.length > 0) {
+        setF(`F${totalRepRow}`, `SUM(F${firstRepRow}:F${lastRepRow})`, reportTotals.agreementAmount);
+        setF(`I${totalRepRow}`, `SUM(I${firstRepRow}:I${lastRepRow})`, reportTotals.variationAmount);
+        setF(`L${totalRepRow}`, `SUM(L${firstRepRow}:L${lastRepRow})`, reportTotals.actualAmount);
+        setF(`N${totalRepRow}`, `SUM(N${firstRepRow}:N${lastRepRow})`, reportTotals.diffInitialAmount);
+        setF(`P${totalRepRow}`, `SUM(P${firstRepRow}:P${lastRepRow})`, reportTotals.diffVariationAmount);
+      }
+    }
+XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
     /* Stage 2 sheet — Work Completion Certificate (post-DLP, Rule 118). */
     const certSheet = XLSX.utils.aoa_to_sheet([
       [xl("कार्य सम्पन्न प्रमाणपत्र — चरण २: DLP पछि (नियम ११८)", "Work Completion Certificate — Stage 2: Post DLP (Rule 118)")],
@@ -1093,7 +1129,7 @@ export default function CompletionSheet({
             </div>
           </div>
           <div className="exec-card">
-            <span>{isUserCommittee ? "वित्तीय प्रगति" : "Financial Progress"}</span>
+            <span>{pickPrintLabel(executionMode, "वित्तीय प्रगति", "Financial Progress")}</span>
             <b>{fmt(exec.financialProgressPct)}%</b>
             <small>{isUserCommittee ? "सम्पन्न रकम ÷ सम्झौता रकम" : "Executed amount ÷ agreement amount"}</small>
             <div className="exec-progress">

@@ -418,14 +418,9 @@ export default function CostEstimatePanel({
                 {PL("कार्यान्वयन विधि", "Execution Mode")}: <b>{EXECUTION_MODE_LABELS.user_committee.ne}</b>
                 {" · "}
                 {PL("जनसहभागिता", "Public Contribution")} (
-                <DecimalInput
-                  className="aoc-inline-input print:hidden"
-                  value={safeAoc.publicContributionPct || 0}
-                  placeholder="—"
-                  onChange={(n) => onChange({ publicContributionPct: clampPublicContributionPct(n) })}
-                  aria-label={L("जनसहभागिता प्रतिशत", "Public contribution percent")}
-                />
-                <span className="aoc-inline-print">{formatNum(safeAoc.publicContributionPct, 2)}%</span>)
+                {/* Auto-derived (Total Cost − Net Grant) — read-only display,
+                    never an editable percentage. */}
+                <span className="aoc-inline-print">{formatNum(safeTotals.grand > 0 ? (safeTotals.publicContribution / safeTotals.grand) * 100 : 0, 2)}%</span>)
               </span>
               <b>{cur} {money(safeTotals.publicContribution)}</b>
               <span className="gov-summary-pct">{pctOf(safeTotals.publicContribution)}</span>

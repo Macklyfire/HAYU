@@ -17,6 +17,8 @@
 /* stored row has no municipality block yet.                           */
 /* ------------------------------------------------------------------ */
 
+import { FISCAL_YEAR_LABEL } from "@/data/rates";
+
 export type MunicipalityType =
   | "rural_municipality"
   | "municipality"
@@ -76,7 +78,8 @@ export const DEFAULT_MUNICIPALITY: MunicipalityProfile = {
   coatOfArms: "",
   logo: "",
   panNo: "",
-  fiscalYear: "083/84",
+  /* Short form derived from the canonical long label (2083/084 → 083/84). */
+  fiscalYear: FISCAL_YEAR_LABEL.slice(2),
   totalWards: 7,
   developerCredit: "Proudly Developed by Sudip Hayu",
   appTitleNp: "योजना व्यवस्थापन प्रणाली",

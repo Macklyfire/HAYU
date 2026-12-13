@@ -394,6 +394,8 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     finalRow: number;
     baseQty: number;
     finalRate: number;
+    /** Overhead-free subtotal rate — the AoC line rate (engine parity). */
+    subtotalRate: number;
     /** Cached JS mirrors for the formula cells (display before recalc). */
     subtotal: number;
     overhead: number;
@@ -492,6 +494,7 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
       // JS mirror of the Excel final-rate formula (grouping / words only).
       // Coefficients are already per-unit-output, so no baseQty division.
       finalRate: finalVal,
+      subtotalRate: r2(subtotalVal),
       subtotal: subtotalVal,
       overhead: overheadVal,
       amountByRow,
@@ -607,7 +610,9 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     const norm = normById.get(row.normId);
     if (!norm) return;
     const block = raBlockByRowId.get(row.id);
-    const rate = block ? block.finalRate : r2(unitCostOf(norm, row.id));
+    /* AoC line rate = overhead-free subtotal rate (engine parity):
+       overhead is added once at summary level, never embedded here. */
+    const rate = block ? block.subtotalRate : r2(unitCostOf(norm, row.id));
     // Mirror consolidateBoqItems grouping exactly (trim/collapse/lowercase).
     const key = `${norm.desc.trim().replace(/\s+/g, " ").toLowerCase()}|${norm.unit.trim().toLowerCase()}|${Math.round(rate * 100)}`;
     const existing = aocLineMap.get(key);
@@ -686,10 +691,13 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
   );
   const directJS = r2(aocLines.reduce((s, l) => s + l.amount, 0));
   const tpJS = input.fees.tp ? r2(labourCost * 0.03) : 0;
-  // Mirror computeAocTotals: contingency on (Direct + T&P + Overhead) and
-  // Grand = Direct + T&P + Overhead + Contingency + PS + VAT. Overhead is
-  // embedded in the Rate_Analysis unit rates (contract), so the AoC sheet
-  // carries no separate overhead row — the JS mirror adds it back here.
+  // Engine parity (Index.tsx): overhead is added ONCE at summary level —
+  // unitCost() is overhead-free, so Direct here is overhead-free too.
+  // Contingency = (Direct + T&P + Overhead) × pct; VAT base (contract) =
+  // Direct + T&P + Overhead + Contingency + PS; Grand = Direct + T&P +
+  // Overhead + Contingency + PS + VAT. The Rate_Analysis sheet shows the
+  // per-item overhead breakdown for display only — its final rate is NOT
+  // used as the AoC line rate (that would double-count overhead).
   const contPct = clampContingencyPct(input.aoc.contingencyPct);
   const overheadJS = overheadApplies ? r2((directJS + tpJS) * 0.15) : 0;
   const contJS = r2(((directJS + tpJS + overheadJS) * contPct) / 100);
@@ -905,7 +913,7 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     const qtyCached = line.sourceRowIds.reduce((s, id) => s + (qeTotalQtyByRowId.get(id) || 0), 0);
     aocFormulas.push({ row: aocRow, col: 3, formula: qtyFormula, cached: qtyCached, fmt: QTY_FMT });
     if (block) {
-      aocFormulas.push({ row: aocRow, col: 4, formula: `'Rate_Analysis'!F${block.finalRow}`, cached: block.finalRate, fmt: MONEY_FMT });
+      aocFormulas.push({ row: aocRow, col: 4, formula: `'Rate_Analysis'!F${block.subtotalRow}`, cached: block.subtotalRate, fmt: MONEY_FMT });
     }
     aocFormulas.push({ row: aocRow, col: 5, formula: `ROUND(D${aocRow}*E${aocRow},2)`, cached: line.amount, fmt: MONEY_FMT });
     aocRows.push([
@@ -951,6 +959,23 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     : "0";
   aocFormulas.push({ row: aocTpRow, col: 5, formula: tpFormula, cached: tpJS, fmt: MONEY_FMT });
   aocRow += 1;
+  const aocOhRow = aocRow;
+  aocRows.push([
+    "",
+    isUC ? "ठेकेदार ओभरहेड (०%)" : "Contractor Overhead (15%)",
+    "",
+    "",
+    "",
+    overheadJS,
+  ]);
+  aocFormulas.push({
+    row: aocOhRow,
+    col: 5,
+    formula: overheadApplies ? `ROUND((F${aocDirectRow}+F${aocTpRow})*0.15,2)` : "0",
+    cached: overheadJS,
+    fmt: MONEY_FMT,
+  });
+  aocRow += 1;
   const aocContRow = aocRow;
   aocRows.push([
     "",
@@ -960,7 +985,7 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     "",
     contJS,
   ]);
-  aocFormulas.push({ row: aocContRow, col: 5, formula: `ROUND((F${aocDirectRow}+F${aocTpRow})*${contPct}/100,2)`, cached: contJS, fmt: MONEY_FMT });
+  aocFormulas.push({ row: aocContRow, col: 5, formula: `ROUND((F${aocDirectRow}+F${aocTpRow}+F${aocOhRow})*${contPct}/100,2)`, cached: contJS, fmt: MONEY_FMT });
   aocRow += 1;
   const aocPsRow = aocRow;
   aocRows.push([
@@ -978,10 +1003,7 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
   // UC: 13% VAT only on vatable materials — live SUMPRODUCT over
   // District_Rates (Category = सामग्री, Is_Vatable = TRUE) × Total Qty Used
   // × Rate, plus T&P. Contract: VAT on the full pre-VAT total (Direct +
-  // T&P + Contingency + PS). Overhead is embedded in the Rate_Analysis
-  // unit rates, so the contract base is Direct + T&P + Contingency + PS
-  // with contingency computed on (Direct + T&P) — the embedded overhead
-  // is already inside Direct.
+  // T&P + Overhead + Contingency + PS) — engine parity (Index.tsx).
   const ucVatBaseFormula = `ROUND(SUMPRODUCT((District_Rates!$G$${drFirstData}:$G$${drLastData}="सामग्री")*(District_Rates!$E$${drFirstData}:$E$${drLastData}=TRUE)*District_Rates!$I$${drFirstData}:$I$${drLastData}*District_Rates!$D$${drFirstData}:$D$${drLastData})+F${aocTpRow},2)`;
   aocRows.push([
     "",
@@ -994,7 +1016,7 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
   aocFormulas.push({
     row: aocVatBaseRow,
     col: 5,
-    formula: isUC ? ucVatBaseFormula : `F${aocDirectRow}+F${aocTpRow}+F${aocContRow}+F${aocPsRow}`,
+    formula: isUC ? ucVatBaseFormula : `F${aocDirectRow}+F${aocTpRow}+F${aocOhRow}+F${aocContRow}+F${aocPsRow}`,
     cached: vatBaseJS,
     fmt: MONEY_FMT,
   });
@@ -1017,9 +1039,9 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
   });
   aocRow += 1;
   const aocGrandRow = aocRow;
-  // Grand = Direct + T&P + Contingency + PS + VAT (overhead embedded in
-  // the unit rates). In UC mode the VAT base is selective, so the grand
-  // total must NOT be VatBase + VAT — it is the full pre-VAT total + VAT.
+  // Grand = Direct + T&P + Overhead + Contingency + PS + VAT (engine
+  // parity). In UC mode the VAT base is selective, so the grand total
+  // must NOT be VatBase + VAT — it is the full pre-VAT total + VAT.
   aocRows.push([
     "",
     isUC ? "कुल लागत (भ्याट सहित)" : "GRAND TOTAL COST",
@@ -1031,7 +1053,7 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
   aocFormulas.push({
     row: aocGrandRow,
     col: 5,
-    formula: `F${aocDirectRow}+F${aocTpRow}+F${aocContRow}+F${aocPsRow}+F${aocVatRow}`,
+    formula: `F${aocDirectRow}+F${aocTpRow}+F${aocOhRow}+F${aocContRow}+F${aocPsRow}+F${aocVatRow}`,
     cached: grandJS,
     fmt: MONEY_FMT,
   });

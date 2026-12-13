@@ -303,12 +303,12 @@ export default function AbstractOfCost({
             <div className="aoc-quick-actions print:hidden">
               {onGenerateMaterialEstimate && (
                 <button type="button" className="btn btn-primary" onClick={onGenerateMaterialEstimate}>
-                  <Package size={15} /> सामग्री परिमाण निकाल्नुहोस् (Generate Material Estimate)
+                  <Package size={15} /> {isContract ? "Generate Material Estimate" : "सामग्री परिमाण निकाल्नुहोस्"}
                 </button>
               )}
               {onPrintReport && (
                 <button type="button" className="btn btn-outline" onClick={onPrintReport}>
-                  <Printer size={15} /> सिंगल / फुल प्रिन्ट (Print Report)
+                  <Printer size={15} /> {isContract ? "Print Report" : "सिंगल / फुल प्रिन्ट"}
                 </button>
               )}
             </div>

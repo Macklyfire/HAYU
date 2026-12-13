@@ -275,6 +275,64 @@ export default function RunningBill({
       ["", "", "", "", prepared.date ? `Date: ${prepared.date}` : "", "", "", "", checked.date ? `Date: ${checked.date}` : "", "", "", "", approved.date ? `Date: ${approved.date}` : "", "", "", "", ""],
     ];
     const billSheet = XLSX.utils.aoa_to_sheet([...letterheadRows, ...meta, header1, header2, ...partARow, ...partBHeader, ...dataRows, ...partBRow, ...deductions, ...signatureRows]);
+    /* Live formulas (F-004): amount columns recompute from the sheet's own
+       qty × rate cells, and the summary block recomputes from the Part A/B
+       subtotal cells — editing a quantity or rate in Excel flows through
+       to Net Payable. Cached values keep the file readable before recalc.
+       Row layout (1-based): letterhead 1–6, meta 7–17, header1 18,
+       header2 19, Part A rows 20–22, Part B header 23, data 24…,
+       Part B subtotal, then deductions block. */
+    const firstDataRow = 24;
+    const lastDataRow = firstDataRow + dataRows.length - 1;
+    const partBSubtotalRow = lastDataRow + 1;
+    const dedStartRow = partBSubtotalRow + 2; // after the blank separator row
+    const setCellFormula = (addr: string, formula: string, cached: number) => {
+      const cell = billSheet[addr];
+      if (cell) {
+        cell.f = formula;
+        cell.v = cached;
+      }
+    };
+    const colL = (n: number) => XLSX.utils.encode_col(n);
+    dataRows.forEach((_, i) => {
+      const r = firstDataRow + i;
+      const row = officialRows[i];
+      if (!row) return;
+      setCellFormula(`${colL(5)}${r}`, `ROUND(D${r}*E${r},2)`, row.boqAmount);
+      if (row.variationQty) setCellFormula(`${colL(8)}${r}`, `ROUND(G${r}*H${r},2)`, row.variationAmount);
+      setCellFormula(`${colL(10)}${r}`, `ROUND(J${r}*K${r},2)`, row.uptoAmount);
+      setCellFormula(`${colL(12)}${r}`, `ROUND(L${r}*M${r},2)`, row.previousAmount);
+      setCellFormula(`${colL(14)}${r}`, `ROUND(N${r}*O${r},2)`, row.thisAmount);
+    });
+    if (dataRows.length > 0) {
+      setCellFormula(`${colL(14)}${partBSubtotalRow}`, `SUM(N${firstDataRow}:N${lastDataRow})`, officialSummary.partB);
+    }
+    /* Deductions block rows (1-based, col N = 14): Part A, Part B, VAT,
+       Civil+VAT, Grand, TDS, VAT-deduction, Retention, MobAdv, Other, Net. */
+    const dPartA = dedStartRow + 2;
+    const dPartB = dedStartRow + 3;
+    const dVat = dedStartRow + 4;
+    const dCivil = dedStartRow + 5;
+    const dGrand = dedStartRow + 6;
+    const dTds = dedStartRow + 7;
+    const dVatDed = dedStartRow + 8;
+    const dRet = dedStartRow + 9;
+    const dMob = dedStartRow + 10;
+    const dOther = dedStartRow + 11;
+    const dNet = dedStartRow + 12;
+    const nCol = colL(13);
+    setCellFormula(`${nCol}${dPartB}`, `N${partBSubtotalRow}`, officialSummary.partB);
+    setCellFormula(`${nCol}${dVat}`, `ROUND(${nCol}${dPartB}*0.13,2)`, officialSummary.vat);
+    setCellFormula(`${nCol}${dCivil}`, `${nCol}${dPartB}+${nCol}${dVat}`, officialSummary.civilWithVat);
+    setCellFormula(`${nCol}${dGrand}`, `${nCol}${dPartA}+${nCol}${dCivil}`, officialSummary.grandTotal);
+    setCellFormula(`${nCol}${dTds}`, `ROUND(${nCol}${dPartB}*0.015,2)`, officialSummary.tds);
+    setCellFormula(`${nCol}${dVatDed}`, `ROUND(${nCol}${dVat}*0.3,2)`, officialSummary.vatDeduction);
+    setCellFormula(`${nCol}${dRet}`, `ROUND(${nCol}${dPartB}*0.05,2)`, officialSummary.retention);
+    setCellFormula(
+      `${nCol}${dNet}`,
+      `${nCol}${dGrand}-${nCol}${dTds}-${nCol}${dVatDed}-${nCol}${dRet}-${nCol}${dMob}-${nCol}${dOther}`,
+      officialSummary.netPayable,
+    );
     billSheet["!cols"] = [
       { wch: 6 }, { wch: 52 }, { wch: 10 }, { wch: 12 }, { wch: 14 }, { wch: 16 },
       { wch: 12 }, { wch: 14 }, { wch: 16 }, { wch: 14 }, { wch: 16 }, { wch: 12 },

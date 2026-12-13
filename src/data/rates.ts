@@ -15,7 +15,14 @@
  *  - steel / wire  → NRs. per kg (rebar is stored per tonne = kg × 1000)
  */
 
-export const FY_LABEL = "2083/84";
+/**
+ * Canonical fiscal-year label — the single source of truth for the
+ * long-form label stored on project records (`2083/084`, matching the
+ * DB default). Short forms (`083/84`) are derived from this, never
+ * hardcoded separately.
+ */
+export const FISCAL_YEAR_LABEL = "2083/084";
+export const FY_LABEL = FISCAL_YEAR_LABEL;
 export const FY_LABEL_NE = "२०८३/८४";
 
 /** Official overhead percentage applied in the Rate Analysis print view. */

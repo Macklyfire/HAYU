@@ -182,7 +182,9 @@ export type AocSettings = {
   provisionalSum: number;
   /** Optional note shown next to the PS line (Insurance / Lab Test / Signboard…). */
   provisionalNote: string;
-  /** User Committee public contribution (जनसहभागिता %) — editable 0–30, default 10. */
+  /** Legacy stored UC public contribution % — kept for backward
+      compatibility only; the live value is auto-derived
+      (Total Cost − Net Grant) and never user-edited. */
   publicContributionPct: number;
 };
 
@@ -2002,8 +2004,11 @@ export const computeOfficialIpcSummary = (args: {
   const vat = partB * 0.13;
   const civilWithVat = partB + vat;
   const grandTotal = partA + civilWithVat;
-  const retentionPct = Number.isFinite(Number(bill?.retentionPct)) ? Number(bill!.retentionPct) : 5;
-  const tdsPct = Number.isFinite(Number(bill?.tdsPct)) ? Number(bill!.tdsPct) : 1.5;
+  /* Missing deductions default to 0 — never to contract values (5/1.5).
+     UC bills carry explicit 0/0; a missing value must not leak contract
+     Retention/TDS into a User Committee bill. */
+  const retentionPct = Number.isFinite(Number(bill?.retentionPct)) ? Number(bill!.retentionPct) : 0;
+  const tdsPct = Number.isFinite(Number(bill?.tdsPct)) ? Number(bill!.tdsPct) : 0;
   const tds = (partB * tdsPct) / 100;
   const vatDeduction = vat * 0.3;
   const retention = (partB * retentionPct) / 100;

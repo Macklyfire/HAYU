@@ -1807,7 +1807,10 @@ export const computeProjectFinancials = (
   });
 
   const budget = safeNumber(allocatedBudget);
-  const reference = contractGrand > 0 ? contractGrand : estimateGrand;
+  /* Single estimated-cost precedence (matches the Ribbon): the AoC
+     grand total is authoritative; the contract grand is only a
+     fallback when no estimate exists. */
+  const reference = estimateGrand > 0 ? estimateGrand : contractGrand;
   return {
     estimateGrand,
     contractGrand,

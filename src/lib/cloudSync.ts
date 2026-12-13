@@ -468,10 +468,13 @@ export const pushDorEquipmentInputs = async (
       ...sanitizeRatesForWrite(current.rates),
       dor_equipment_inputs: normalizeDistrictEquipmentInputs(inputs),
     };
-    const { error } = await supabase.from("master_settings").upsert(
-      { id: MASTER_ID, rates: mergedRates, updated_by: userId },
-      { onConflict: "id" },
-    );
+    /* RPC-only write (engineer_admin verified server-side). The merged
+       object is sent whole so the RPC's shallow `||` merge is a no-op
+       replace of the already-merged payload. */
+    const { error } = await supabase.rpc("merge_master_settings", {
+      p_key: "rates",
+      p_value: mergedRates,
+    });
     if (error) console.warn("[cloudSync] pushDorEquipmentInputs failed", error.message);
     return !error;
   } catch (e) {
@@ -713,10 +716,11 @@ export const patchApprovedNormSpecLink = async (
 /* ------------------------------------------------------------------ */
 /* Master Specifications library (master_settings.specifications)      */
 /*                                                                     */
-/* Primary save: the `merge_master_settings` RPC (engineer_admin only, */
-/* server-verified) writing ONLY the `specifications` column. Fallback */
-/* (explicitly authorized): a column-only update of the same column.   */
-/* The full master_settings row is NEVER written from this feature.    */
+/* RPC-only save: the `merge_master_settings` RPC (engineer_admin      */
+/* only, server-verified) writing ONLY the `specifications` column.    */
+/* No direct table writes — the RPC refuses to replace a non-empty     */
+/* library with an empty array, so an emptied library is rejected      */
+/* with an explicit error instead of silently erasing the library.     */
 /* ------------------------------------------------------------------ */
 
 export type SaveSpecificationsResult = { ok: boolean; error?: string };
@@ -727,38 +731,25 @@ const isPermissionError = (message: string): boolean =>
   );
 
 /**
- * Persist the Master Specifications library. Tries the RPC first; on
- * failure falls back to a column-only update. A permission/RLS failure
- * is surfaced immediately (never treated as a successful fallback).
- * Returns `{ ok: true }` only when the database confirmed the write.
+ * Persist the Master Specifications library via the
+ * `merge_master_settings` RPC only (engineer_admin verified
+ * server-side). A permission failure is surfaced immediately. An
+ * emptied library is rejected explicitly — the RPC refuses to erase a
+ * non-empty library with an empty array, and no direct table write is
+ * used as a fallback. Returns `{ ok: true }` only when the database
+ * confirmed the write.
  */
 export const saveMasterSpecifications = async (
   newSpecifications: MasterSpecification[],
 ): Promise<SaveSpecificationsResult> => {
   if (!supabase) return { ok: false, error: "Supabase not configured" };
   const specs = normalizeMasterSpecifications(newSpecifications);
-  /* The merge_master_settings RPC refuses to replace a non-empty library
-     with an empty array (it silently keeps the existing rows), so an
-     emptied library must go straight to the column-only update. */
   if (specs.length === 0) {
-    try {
-      const { error } = await supabase
-        .from("master_settings")
-        .update({ specifications: specs })
-        .eq("id", "global_config");
-      if (!error) return { ok: true };
-      const message = error.message || "column update failed";
-      if (isPermissionError(message)) {
-        return {
-          ok: false,
-          error: `Authorization failed — only an active Engineer (Admin) can save Master Specifications. (${message})`,
-        };
-      }
-      return { ok: false, error: `Failed to save Master Specifications: ${message}` };
-    } catch (e) {
-      const message = e instanceof Error ? e.message : "Network error";
-      return { ok: false, error: `Failed to save Master Specifications: ${message}` };
-    }
+    return {
+      ok: false,
+      error:
+        "Cannot save an empty Master Specifications library — delete individual specifications instead of clearing the whole library.",
+    };
   }
   try {
     const { error } = await supabase.rpc("merge_master_settings", {
@@ -766,22 +757,14 @@ export const saveMasterSpecifications = async (
       p_value: specs,
     });
     if (!error) return { ok: true };
-    const primaryMessage = error.message || "merge_master_settings failed";
-    if (isPermissionError(primaryMessage)) {
+    const message = error.message || "merge_master_settings failed";
+    if (isPermissionError(message)) {
       return {
         ok: false,
-        error: `Authorization failed — only an active Engineer (Admin) can save Master Specifications. (${primaryMessage})`,
+        error: `Authorization failed — only an active Engineer (Admin) can save Master Specifications. (${message})`,
       };
     }
-    const { error: fallbackError } = await supabase
-      .from("master_settings")
-      .update({ specifications: specs })
-      .eq("id", "global_config");
-    if (!fallbackError) return { ok: true };
-    return {
-      ok: false,
-      error: `Failed to save Master Specifications. RPC: ${primaryMessage} · Fallback: ${fallbackError.message || "column update failed"}`,
-    };
+    return { ok: false, error: `Failed to save Master Specifications: ${message}` };
   } catch (e) {
     const message = e instanceof Error ? e.message : "Network error";
     return { ok: false, error: `Failed to save Master Specifications: ${message}` };
@@ -815,7 +798,11 @@ export const pushMasterSettingsPatch = async (
       console.warn("[cloudSync] pushMasterSettingsPatch read failed");
       return false;
     }
-    const payload: Record<string, unknown> = { id: MASTER_ID, updated_by: userId };
+    /* RPC-only writes: each section is sent through
+       `merge_master_settings` (engineer_admin verified server-side).
+       Object payloads are pre-merged against the live DB row above, so
+       the RPC's shallow `||` merge never drops keys. */
+    const payload: Record<string, unknown> = {};
 
     if (hasRates) {
       const globalData = patch.rates!;
@@ -905,11 +892,23 @@ export const pushMasterSettingsPatch = async (
       };
     }
 
-    const { error } = await supabase
-      .from("master_settings")
-      .upsert(payload, { onConflict: "id" });
-    if (error) console.warn("[cloudSync] pushMasterSettingsPatch failed", error.message);
-    return !error;
+    /* Write each present section through the RPC. A permission failure
+       is surfaced immediately (never silently treated as success). */
+    const sections: Array<{ key: string; value: unknown }> = [];
+    if (hasRates) sections.push({ key: "rates", value: payload.rates });
+    if (payload.norms !== undefined) sections.push({ key: "norms", value: payload.norms });
+    if (hasVat) sections.push({ key: "vat_overrides", value: payload.vat_overrides });
+    for (const section of sections) {
+      const { error } = await supabase.rpc("merge_master_settings", {
+        p_key: section.key,
+        p_value: section.value,
+      });
+      if (error) {
+        console.warn(`[cloudSync] pushMasterSettingsPatch ${section.key} failed`, error.message);
+        return false;
+      }
+    }
+    return true;
   } catch (e) {
     console.warn("[cloudSync] pushMasterSettingsPatch threw", e instanceof Error ? e.message : e);
     return false;
@@ -974,18 +973,25 @@ export const pushMasterSettings = async (
     };
     if (grouped.fiscal_year) mergedRates.fiscal_year = grouped.fiscal_year;
     if (grouped.municipality) mergedRates.municipality = grouped.municipality;
-    const { error } = await supabase.from("master_settings").upsert(
-      {
-        id: MASTER_ID,
-        rates: sanitizeRatesForWrite(mergedRates, currentRates),
-        norms: buildNormsPayload(globalData),
-        vat_overrides: globalData.vatOverrides,
-        updated_by: userId,
-      },
-      { onConflict: "id" },
-    );
-    if (error) console.warn("[cloudSync] pushMasterSettings failed", error.message);
-    return !error;
+    /* RPC-only writes (engineer_admin verified server-side). Payloads
+       are pre-merged against the live DB row, so the RPC's shallow
+       merge is a no-op replace. */
+    const writes: Array<{ key: string; value: unknown }> = [
+      { key: "rates", value: sanitizeRatesForWrite(mergedRates, currentRates) },
+      { key: "norms", value: buildNormsPayload(globalData) },
+      { key: "vat_overrides", value: globalData.vatOverrides },
+    ];
+    for (const write of writes) {
+      const { error } = await supabase.rpc("merge_master_settings", {
+        p_key: write.key,
+        p_value: write.value,
+      });
+      if (error) {
+        console.warn(`[cloudSync] pushMasterSettings ${write.key} failed`, error.message);
+        return false;
+      }
+    }
+    return true;
   } catch (e) {
     console.warn("[cloudSync] pushMasterSettings threw", e instanceof Error ? e.message : e);
     return false;
