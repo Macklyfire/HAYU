@@ -43,6 +43,9 @@ import {
   type PortfolioTimelineItem,
 } from "@/lib/portfolioCms";
 import { compressAndUploadImage } from "@/lib/imageCompressor";
+/* CMS styles live in PortfolioSite.css (`.pf-cms*` rules) — import here so
+   the editor is styled both in the `/` drawer and the PMS Settings tab. */
+import "@/PortfolioSite.css";
 
 type EditorTab = "profile" | "projects" | "services" | "timeline" | "faqs";
 

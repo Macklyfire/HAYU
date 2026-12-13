@@ -397,7 +397,7 @@
   color: #176b63; font: 600 11px 'DM Sans', sans-serif; white-space: nowrap;
 }
 
-/* ---------- Rate Analysis: official Golanjor print format ---------- */
+/* ---------- Rate Analysis: official Demo print format ---------- */
 .gov-rate-nrm{display:inline-block;font-size:10px;font-weight:800;color:#065f46;background:#d1fae5;border:1px solid #6ee7b7;border-radius:5px;padding:1px 6px;margin-right:5px;font-variant-numeric:tabular-nums}
 .gov-rate-dor{display:inline-block;font-size:10px;font-weight:700;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:5px;padding:1px 6px;margin-right:8px;font-variant-numeric:tabular-nums}
 .gov-rate-official .gov-rate-group-head td{background:#eef6f2;color:#176b63;font-weight:800;font-size:11px;letter-spacing:.02em}

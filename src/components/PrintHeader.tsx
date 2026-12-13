@@ -44,7 +44,7 @@ export default function PrintHeader({ officeName, projectName, location, totalWa
   return (
     <div className="print-header">
       <OfficialLetterhead letterhead={letterhead} municipality={municipality} />
-      <div className="print-header-office">{String(officeName || DEFAULT_MUNICIPALITY.nameEn).toUpperCase()}</div>
+      <div className="print-header-office">{String(officeName || municipality?.nameEn || DEFAULT_MUNICIPALITY.nameEn).toUpperCase()}</div>
       <div className="print-header-title">
         <span>{pickPrintLabel(executionMode, "योजना", "Project")}: {projectName || "—"}</span>
         {normalizedWard !== UNASSIGNED_WARD_VALUE ? <span> · {pickPrintLabel(executionMode, "वडा", "Ward")}: {normalizedWard}</span> : null}

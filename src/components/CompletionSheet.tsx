@@ -710,7 +710,7 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
             </div>
             <span className="row-count print:hidden">{reportRows.length} items</span>
           </div>
-          {/* Header Summary — Golanjor Rural Municipality completion format */}
+          {/* Header Summary — Demo Rural Municipality completion format */}
           <div className="completion-report-summary">
             <div className="completion-report-summary-grid">
               <div className="completion-report-stat">

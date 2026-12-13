@@ -34,19 +34,19 @@ export type LetterheadSettings = {
 };
 
 /**
- * Brand-new workbooks start with the Golanjor official letterhead text.
+ * Brand-new workbooks start with the neutral demo letterhead text.
  * (Fallback default only — the Palika Profile in Settings is the live
- * source; see `letterheadFromMunicipality` in `@/lib/municipality` usage
- * in Index.tsx, which keeps these lines in sync with the profile.)
+ * source; see `letterheadLinesFromMunicipality` in `@/lib/municipality`
+ * usage in Index.tsx, which keeps these lines in sync with the profile.)
  */
 export const DEFAULT_LETTERHEAD: LetterheadSettings = {
   enabled: true,
   bannerImage: "",
   leftLogo: "",
   rightLogo: "",
-  line1: "गोलन्जोर गाउँपालिका / Golanjor Rural Municipality",
-  line2: "गाउँ कार्यपालिकाको कार्यालय / Office of the Rural Municipal Executive",
-  line3: "ग्वालटार, सिन्धुली, बागमती प्रदेश, नेपाल",
+  line1: "नमूना गाउँपालिका / Demo Rural Municipality",
+  line2: "गाउँकार्यपालिकाको कार्यालय / Office of the Rural Municipal Executive",
+  line3: "बागमती प्रदेश, नेपाल",
   line4: "",
 };
 

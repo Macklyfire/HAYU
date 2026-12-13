@@ -66,7 +66,7 @@ export type Norm = {
   desc: string;
   unit: string;
   resources: Res;
-  /** Official NRM ID (e.g. "NRM514") — Golanjor F/Y 2083/84. Optional for legacy/custom norms. */
+  /** Official NRM ID (e.g. "NRM514") — Demo F/Y 2083/84. Optional for legacy/custom norms. */
   nrmId?: string;
   /** DOR / DUDBC reference code (e.g. "DOR 26.3 (C)", "DUDBC D1 7-2"). Optional for legacy/custom norms. */
   dorCode?: string;
@@ -230,7 +230,7 @@ export type DistrictRateItem = {
   isVatable: boolean;
 };
 
-/** The four grouped sections of the Golanjor district rate schedule. */
+/** The four grouped sections of the Demo district rate schedule. */
 export type DistrictRatesPayload = {
   manpower: Record<string, DistrictRateItem>;
   materials: Record<string, DistrictRateItem>;
@@ -805,7 +805,7 @@ export const extractWardNumber = (
  *  - a bare ward number (`"3"`, `"३"`, `"Ward No. 3"`, `"वडा नं. ३"`) → its
  *    official label, when within 1..totalWards
  *  - anything else (empty, legacy free-text addresses such as
- *    "Gwaltar, Golanjor Rural…", the legacy Municipal Level value, or a
+ *    "Demo Rural…", the legacy Municipal Level value, or a
  *    ward number outside the configured range) → `UNASSIGNED_WARD_VALUE`
  *
  * Display/aggregation only — the stored value is never rewritten here, so
@@ -935,7 +935,7 @@ const normalizeRatesMap = (v: unknown): Record<string, number> => {
     // rates — flatten them via flattenDistrictRates instead of coercing
     // to 0 (which previously polluted the flat map with `manpower: 0`).
     if (DISTRICT_NON_RATE_KEYS.has(k)) return;
-    // Legacy key migration: pre-Golanjor saves used `hdpe_110mm`; the
+    // Legacy key migration: pre-Demo saves used `hdpe_110mm`; the
     // canonical key is now `hdpe_110mm_rm` (DWSSM 17-2 (IV)).
     const key = k === "hdpe_110mm" ? "hdpe_110mm_rm" : k;
     out[key] = safeNumber(val);

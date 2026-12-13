@@ -36,6 +36,17 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { navigateSpa } from "@/lib/spaNavigate";
+import {
+  fetchPortfolioCms,
+  normalizePortfolioCms,
+  useSuperAdminSession,
+  type PortfolioCmsData,
+  type PortfolioProject,
+} from "@/lib/portfolioCms";
+import {
+  PortfolioCmsDrawer,
+  PortfolioCmsFab,
+} from "@/components/PortfolioCmsEditor";
 import "@/PortfolioSite.css";
 
 const NAV_LINKS = [
@@ -46,17 +57,10 @@ const NAV_LINKS = [
   { href: "#faq", label: "FAQ" },
 ] as const;
 
-const STATS: {
-  value: number;
-  suffix: string;
-  label: string;
-  icon: LucideIcon;
-}[] = [
-  { value: 7, suffix: "+", label: "Years in Local Government", icon: Landmark },
-  { value: 100, suffix: "+", label: "Infrastructure Projects Estimated", icon: HardHat },
-  { value: 751, suffix: "+", label: "Official Norms Digitized", icon: BookOpen },
-  { value: 24, suffix: "", label: "Master Specifications Integrated", icon: Layers },
-];
+/* Presentation-only icon maps (content itself comes from the CMS). */
+const STAT_ICONS: LucideIcon[] = [Landmark, HardHat, BookOpen, Layers];
+const SERVICE_ICONS: LucideIcon[] = [Calculator, Code2, HardHat, ClipboardList];
+const TIMELINE_ICONS: LucideIcon[] = [GraduationCap, BookOpen, Briefcase, Code2];
 
 const HERO_CREDENTIALS = [
   { icon: Landmark, label: "7+ Years · Local Government (स्थानीय तह)" },
@@ -93,113 +97,18 @@ const MARQUEE_ITEMS = [
   "DUDBC · DoR · DWSSM Norms",
 ] as const;
 
-const SERVICES: {
-  num: string;
-  icon: LucideIcon;
-  title: string;
-  text: string;
-  points: string[];
-}[] = [
-  {
-    num: "01.",
-    icon: Calculator,
-    title: "Cost Estimation & Rate Analysis",
-    text: "Detailed estimates, rate analysis and Abstract of Cost for roads, buildings, drainage and water-supply works — prepared to DUDBC, DoR and DWSSM norms and district rate schedules.",
-    points: ["Detailed estimates & BoQ", "Rate analysis & AoC", "District rate schedules"],
-  },
-  {
-    num: "02.",
-    icon: Code2,
-    title: "GovTech & Web Applications",
-    text: "Production government web systems with React, TypeScript and Supabase — role-based access, realtime cloud sync, print-ready official documents and linked Excel workbooks.",
-    points: ["Multi-role systems & approvals", "Realtime cloud sync", "A4 print & Excel export"],
-  },
-  {
-    num: "03.",
-    icon: HardHat,
-    title: "Civil Engineering Design, Surveying & Quantity Estimation",
-    text: "Civil engineering design, surveying and quantity estimation for rural roads, buildings, culverts and retaining structures — with rate analysis and site supervision from first survey to final bill.",
-    points: ["Rural roads, buildings & culverts", "Retaining structures & drainage", "Rate analysis & site supervision"],
-  },
-  {
-    num: "04.",
-    icon: ClipboardList,
-    title: "Site Supervision & Billing",
-    text: "Site supervision, measurement, running bills and completion reporting for contract and user-committee execution modes — from first estimate to final bill.",
-    points: ["Running & final bills", "Measurement sheets", "Completion reporting"],
-  },
-];
-
-const TIMELINE: {
-  period: string;
-  title: string;
-  org: string;
-  text: string;
-  icon: LucideIcon;
-  tag: string;
-}[] = [
-  {
-    period: "Education · 4th Year Running",
-    title: "Bachelor's in Civil Engineering (BE Civil)",
-    org: "Purbanchal University — 4th year running",
-    text: "Advanced civil engineering studies at Purbanchal University — structural design, transportation, hydraulics and construction management — building on a completed Diploma in Civil Engineering from Nepal Polytechnic Institute (NPI) and 7+ years of practical local-government engineering experience.",
-    icon: GraduationCap,
-    tag: "BE Civil · In Progress",
-  },
-  {
-    period: "Education · Completed",
-    title: "Diploma in Civil Engineering",
-    org: "Nepal Polytechnic Institute (NPI) — completed",
-    text: "Completed diploma at Nepal Polytechnic Institute (NPI) providing the practical foundation in surveying, estimation, drawing and construction practice that underpins a career as a Sub-Engineer in local government (स्थानीय तह) — roads, buildings, culverts, retaining structures, drainage and water-supply works.",
-    icon: BookOpen,
-    tag: "Diploma · Completed",
-  },
-  {
-    period: "7+ Years · Local Government (स्थानीय तह), Nepal",
-    title: "Sub-Engineer — Local Government Infrastructure",
-    org: "Municipal infrastructure planning, estimation & site supervision",
-    text: "7+ years of hands-on experience as a Sub-Engineer in local government (स्थानीय तह) in Nepal — municipal infrastructure planning, surveying, quantity & cost estimation, rate analysis, running bills and site supervision of roads, buildings, drainage and water-supply works, prepared to DUDBC / DoR / DWSSM norms and district rate schedules.",
-    icon: Briefcase,
-    tag: "7+ Years · Sub-Engineer",
-  },
-  {
-    period: "GovTech Software Development",
-    title: "Designer & Developer — योजना व्यवस्थापन प्रणाली (PMS)",
-    org: "Enterprise GovTech systems",
-    text: "That frontline local-government engineering experience is exactly why he architected and built the योजना व्यवस्थापन प्रणाली (Project Management System - PMS) — to digitize and streamline municipal project workflows: 9-tab estimating workspace, RBAC workflow approvals, debounced realtime cloud sync, A4 print engine and SheetJS Excel export, used in production by municipal offices.",
-    icon: Code2,
-    tag: "Flagship · Live System",
-  },
-];
-
-const FAQS = [
-  {
-    q: "Can you provide engineering consultation for municipal projects?",
-    a: "Yes. With 7+ years as a Local Government Sub-Engineer (स्थानीय तह) in Nepal, I can support municipal infrastructure planning, surveying, detailed cost estimation, rate analysis, running bills and site supervision — for roads, buildings, drainage and water-supply works, prepared to DUDBC / DoR / DWSSM norms and district rate schedules. Email sudiphayu@gmail.com with your project details to start a conversation.",
-  },
-  {
-    q: "Can the PMS be demonstrated or deployed for our municipality?",
-    a: "Yes — the योजना व्यवस्थापन प्रणाली (Project Management System - PMS) on this website is the live system. Open the PMS portal to explore the executive dashboard, 9-tab estimating workspace, master rates & norms, workflow approvals, A4 print engine and Excel export. For a guided demo or deployment for your municipality or office, get in touch by email and we can arrange a walkthrough.",
-  },
-  {
-    q: "Do you build custom web applications for local governments?",
-    a: "Yes. Alongside field engineering, I design and build enterprise GovTech web systems with React, TypeScript and Supabase — secure multi-role access (Sub-Engineer · Engineer · CAO), realtime cloud synchronisation, non-destructive master-data merging, and print-perfect government documents with linked Excel workbooks.",
-  },
-  {
-    q: "What civil engineering design and surveying work do you offer?",
-    a: "With a Diploma in Civil Engineering (completed, Nepal Polytechnic Institute — NPI) and a Bachelor's in Civil Engineering (BE Civil, 4th year running, Purbanchal University), I offer civil engineering design, surveying and quantity estimation for rural roads, buildings, culverts and retaining structures — including rate analysis and site supervision. Share your ward or project details by email to discuss scope and timelines.",
-  },
-] as const;
+/* Content (services / timeline / FAQs) is CMS-driven — see
+   `src/lib/portfolioCms.ts` defaults + `master_settings.portfolio_cms`. */
 
 /* ------------------------------------------------------------------ */
-/* Golanjor Rural Municipality PMS — Executive Dashboard showcase.     */
+/* Demo Rural Municipality PMS — Executive Dashboard showcase.         */
 /* Renders the real screenshot at /pms-dashboard.png when Sudip drops  */
 /* it into public/; until then (or if it fails to load) it falls back  */
 /* to a high-fidelity miniature of the live dashboard UI.              */
 /* ------------------------------------------------------------------ */
 
 const PMS_DASHBOARD_IMG = "/pms-dashboard.png";
-const PMS_DASHBOARD_ALT = "Golanjor Rural Municipality PMS Executive Dashboard";
+const PMS_DASHBOARD_ALT = "Demo Rural Municipality PMS Executive Dashboard";
 
 const PMS_KPIS = [
   { label: "Total Projects", value: "128", sub: "All wards · F/Y 2083/084", tone: "blue" },
@@ -239,8 +148,8 @@ function PmsDashboardMockup() {
             <Building2 size={15} />
           </span>
           <span className="pf-pms-dash-brand-text">
-            <strong>गोलन्जोर गाउँपालिका</strong>
-            <small>Golanjor Rural Municipality · PMS</small>
+            <strong>नमूना गाउँपालिका</strong>
+            <small>Demo Rural Municipality · PMS</small>
           </span>
         </span>
         <span className="pf-pms-dash-topbar-actions">
@@ -448,6 +357,84 @@ export default function PersonalWebsite() {
   const [statsActive, setStatsActive] = useState(false);
   const siteRef = useRef<HTMLDivElement>(null);
 
+  /* ---- Website CMS (master_settings.portfolio_cms) ---- */
+  const [cms, setCms] = useState<PortfolioCmsData>(() => normalizePortfolioCms(null));
+  const [cmsEditorOpen, setCmsEditorOpen] = useState(false);
+  const { isSuperAdmin } = useSuperAdminSession();
+  const profile = cms.profile;
+
+  /* Load live CMS content (falls back to rich defaults when unsaved). */
+  useEffect(() => {
+    let cancelled = false;
+    void fetchPortfolioCms().then((data) => {
+      if (!cancelled) setCms(data);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  /* Live updates: reflect Super Admin saves from any tab/device. */
+  useEffect(() => {
+    let channel: { unsubscribe: () => void } | undefined;
+    let cancelled = false;
+    void (async () => {
+      const { supabase } = await import("@/lib/supabase");
+      if (!supabase || cancelled) return;
+      channel = supabase
+        .channel("portfolio-cms-live")
+        .on(
+          "postgres_changes",
+          { event: "UPDATE", schema: "public", table: "master_settings", filter: "id=eq.global_config" },
+          (payload) => {
+            const next = (payload.new as Record<string, unknown> | null)?.portfolio_cms;
+            if (next) setCms(normalizePortfolioCms(next));
+          },
+        )
+        .subscribe();
+    })();
+    return () => {
+      cancelled = true;
+      channel?.unsubscribe();
+    };
+  }, []);
+
+  /* Re-observe reveal targets + stat counters when CMS content swaps in. */
+  useEffect(() => {
+    const root = siteRef.current;
+    if (!root) return;
+    const revealObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("pf-revealed");
+            revealObserver.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -8% 0px" },
+    );
+    root.querySelectorAll("[data-reveal]:not(.pf-revealed)").forEach((el) => revealObserver.observe(el));
+    const statsEl = root.querySelector(".pf-stats-strip");
+    let statsObserver: IntersectionObserver | undefined;
+    if (statsEl && !statsActive) {
+      statsObserver = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            setStatsActive(true);
+            statsObserver?.disconnect();
+          }
+        },
+        { threshold: 0.35 },
+      );
+      statsObserver.observe(statsEl);
+    }
+    return () => {
+      revealObserver.disconnect();
+      statsObserver?.disconnect();
+    };
+  }, [cms, statsActive]);
+
   /* Highlight the nav link for the section currently in view. */
   useEffect(() => {
     const ids = NAV_LINKS.map((l) => l.href.slice(1));
@@ -494,43 +481,8 @@ export default function PersonalWebsite() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  /* Scroll-reveal: fade/slide `[data-reveal]` elements in as they enter
-     the viewport (once). Also triggers the hero stat counters. */
-  useEffect(() => {
-    const root = siteRef.current;
-    if (!root) return;
-    const revealObserver = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("pf-revealed");
-            revealObserver.unobserve(entry.target);
-          }
-        }
-      },
-      { threshold: 0.12, rootMargin: "0px 0px -8% 0px" }
-    );
-    root.querySelectorAll("[data-reveal]").forEach((el) => revealObserver.observe(el));
-
-    const statsEl = root.querySelector(".pf-stats-strip");
-    let statsObserver: IntersectionObserver | undefined;
-    if (statsEl) {
-      statsObserver = new IntersectionObserver(
-        (entries) => {
-          if (entries.some((e) => e.isIntersecting)) {
-            setStatsActive(true);
-            statsObserver?.disconnect();
-          }
-        },
-        { threshold: 0.35 }
-      );
-      statsObserver.observe(statsEl);
-    }
-    return () => {
-      revealObserver.disconnect();
-      statsObserver?.disconnect();
-    };
-  }, []);
+  /* Scroll-reveal + stat counters are handled by the CMS-aware effect
+     above (re-runs when live content swaps in). */
 
   /* Close the CV modal with Escape and lock body scroll while open. */
   useEffect(() => {
@@ -554,17 +506,36 @@ export default function PersonalWebsite() {
 
   const handleContactSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const subject = form.subject.trim() || "Website enquiry — sudiphayu.com.np";
+    const subject = form.subject.trim() || `Website enquiry — ${profile.website}`;
     const body = [
       `Name: ${form.name.trim()}`,
       `Email: ${form.email.trim()}`,
       "",
       form.message.trim(),
     ].join("\n");
-    const mailto = `mailto:sudiphayu@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    const mailto = `mailto:${profile.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     window.location.href = mailto;
-    toast.success("Opening your email app — your message is addressed to sudiphayu@gmail.com.");
+    toast.success(`Opening your email app — your message is addressed to ${profile.email}.`);
     setForm({ name: "", email: "", subject: "", message: "" });
+  };
+
+  /* Download CV: uploaded PDF when set, otherwise the built-in CV page. */
+  const handleDownloadCv = () => {
+    if (profile.cvUrl) {
+      window.open(profile.cvUrl, "_blank", "noopener,noreferrer");
+    } else {
+      setCvOpen(true);
+    }
+  };
+
+  const openProjectLink = (project: PortfolioProject) => {
+    const link = project.link.trim();
+    if (!link) return;
+    if (link.startsWith("/")) {
+      navigateSpa(link);
+    } else {
+      window.open(link, "_blank", "noopener,noreferrer");
+    }
   };
 
   return (
@@ -682,25 +653,19 @@ export default function PersonalWebsite() {
               <div className="pf-hero-copy">
                 <p className="pf-overline pf-hero-anim" style={{ animationDelay: "0ms" }}>
                   <span className="pf-overline-dot" aria-hidden />
-                  CIVIL ENGINEERING / LOCAL GOVERNMENT / GOVTECH
+                  {profile.overline}
                 </p>
                 <h1 className="pf-hero-title pf-hero-anim" style={{ animationDelay: "90ms" }}>
-                  Sub-Engineer &amp; <span className="pf-hero-title-accent">GovTech</span> Developer
+                  {profile.designation}
                 </h1>
                 <p className="pf-hero-lead pf-hero-anim" style={{ animationDelay: "180ms" }}>
-                  I&apos;m <strong>Sudip Hayu</strong> —{" "}
-                  <strong>7+ years in Local Government (स्थानीय तह) in Nepal</strong>,
-                  Diploma in Civil Engineering (Nepal Polytechnic Institute) and
-                  Bachelor&apos;s in Civil Engineering (Purbanchal University, 4th
-                  Year Running). I build the municipal infrastructure — and the
-                  enterprise software, the योजना व्यवस्थापन प्रणाली (PMS), that
-                  plans, estimates and bills it.
+                  {profile.bio}
                 </p>
                 <div className="pf-hero-cta pf-hero-anim" style={{ animationDelay: "270ms" }}>
                   <button
                     type="button"
                     className="pf-btn pf-btn-dark"
-                    onClick={() => setCvOpen(true)}
+                    onClick={handleDownloadCv}
                   >
                     <Download size={17} aria-hidden /> Download CV
                   </button>
@@ -727,7 +692,7 @@ export default function PersonalWebsite() {
                   type="button"
                   className="pf-browser"
                   onClick={() => navigateSpa("/pms")}
-                  aria-label="Open the Golanjor Rural Municipality PMS Executive Dashboard"
+                  aria-label="Open the Demo Rural Municipality PMS Executive Dashboard"
                 >
                   <span className="pf-browser-bar">
                     <span className="pf-browser-dots" aria-hidden>
@@ -739,7 +704,7 @@ export default function PersonalWebsite() {
                       <RotateCw size={13} />
                     </span>
                     <span className="pf-browser-url">
-                      <Lock size={12} aria-hidden /> golanjor-pms.sudiphayu.com.np
+                      <Lock size={12} aria-hidden /> demo-pms.sudiphayu.com.np
                     </span>
                   </span>
                   <PmsDashboardShowcase className="pf-pms-dash-frame" />
@@ -751,24 +716,27 @@ export default function PersonalWebsite() {
                   <BadgeCheck size={15} /> Cloud Synced · Realtime
                 </span>
                 <p className="pf-hero-visual-caption">
-                  Live preview — Golanjor Rural Municipality PMS Executive Dashboard
+                  Live preview — Demo Rural Municipality PMS Executive Dashboard
                 </p>
               </div>
             </div>
 
             {/* 4-column metrics bar */}
             <dl className="pf-stats-strip">
-              {STATS.map((stat) => (
-                <div key={stat.label} className="pf-stat">
-                  <span className="pf-stat-icon" aria-hidden>
-                    <stat.icon size={19} />
-                  </span>
-                  <dt>{stat.label}</dt>
-                  <dd>
-                    <AnimatedNumber target={stat.value} suffix={stat.suffix} active={statsActive} />
-                  </dd>
-                </div>
-              ))}
+              {profile.stats.map((stat, i) => {
+                const StatIcon = STAT_ICONS[i % STAT_ICONS.length];
+                return (
+                  <div key={`${stat.label}-${i}`} className="pf-stat">
+                    <span className="pf-stat-icon" aria-hidden>
+                      <StatIcon size={19} />
+                    </span>
+                    <dt>{stat.label}</dt>
+                    <dd>
+                      <AnimatedNumber target={stat.value} suffix={stat.suffix} active={statsActive} />
+                    </dd>
+                  </div>
+                );
+              })}
             </dl>
           </div>
         </section>
@@ -819,11 +787,13 @@ export default function PersonalWebsite() {
         <section id="about" className="pf-section">
           <div className="pf-container pf-about-grid">
             <div className="pf-about-visual" data-reveal>
-              <img
-                src="https://images.unsplash.com/photo-1581094794329-c8112a89af12?auto=format&fit=crop&w=1000&q=80"
-                alt="Civil engineer reviewing plans at a construction site in Nepal"
-                loading="lazy"
-              />
+              {profile.photoUrl && (
+                <img
+                  src={profile.photoUrl}
+                  alt={`${profile.name} — ${profile.designation}`}
+                  loading="lazy"
+                />
+              )}
               <div className="pf-about-badge" aria-hidden>
                 <Award size={22} />
                 <span>
@@ -837,32 +807,8 @@ export default function PersonalWebsite() {
               <h2 className="pf-section-title">
                 Engineering rigour, software craftsmanship.
               </h2>
-              <p>
-                Sudip Hayu is a Sub-Engineer &amp; Software Developer based in
-                Nepal, with 7+ years of hands-on experience working as a
-                Sub-Engineer in local government (स्थानीय तह). With a Diploma
-                in Civil Engineering (completed) from Nepal Polytechnic
-                Institute (NPI) and a Bachelor&apos;s in Civil Engineering
-                (BE Civil, 4th year running) at Purbanchal University, his work
-                spans the full life of a public project — civil engineering
-                design, surveying and quantity estimation for rural roads,
-                buildings, culverts and retaining structures, quantity &amp;
-                cost estimation against DUDBC / DoR / DWSSM norms, rate
-                analysis, running bills, site supervision, and completion
-                reporting for local governments.
-              </p>
-              <p>
-                That real-world local government engineering experience is
-                exactly why he architected and built the योजना व्यवस्थापन
-                प्रणाली (Project Management System - PMS): to digitize and
-                streamline municipal project workflows. Alongside field
-                engineering, he designs and builds the digital tools his
-                office relies on — secure multi-role systems with realtime
-                cloud synchronisation, non-destructive master-data merging,
-                and print-perfect government documents. The PMS on this site
-                is one of those systems — built, maintained and used in
-                production.
-              </p>
+              <p>{profile.aboutText1}</p>
+              <p>{profile.aboutText2}</p>
               <div className="pf-about-cards">
                 <div className="pf-about-card">
                   <span className="pf-about-card-icon" aria-hidden>
@@ -912,98 +858,68 @@ export default function PersonalWebsite() {
             </div>
 
             <div className="pf-work-grid">
-              {/* Featured: PMS */}
-              <article
-                data-reveal
-                className="pf-work-card pf-work-card-featured"
-                onClick={() => navigateSpa("/pms")}
-                role="button"
-                tabIndex={0}
-                aria-label="Open the Project Management System (PMS)"
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    navigateSpa("/pms");
-                  }
-                }}
-              >
-                <span className="pf-work-arrow" aria-hidden>
-                  <ArrowUpRight size={20} />
-                </span>
-                <div className="pf-work-visual pf-work-visual-pms">
-                  <PmsDashboardShowcase className="pf-pms-dash-frame pf-pms-dash-frame-featured" />
-                  <PmsBoqSheetPreview />
-                </div>
-                <div className="pf-work-body">
-                  <p className="pf-work-tag">Flagship System · GovTech</p>
-                  <h3>योजना व्यवस्थापन प्रणाली (Project Management System - PMS)</h3>
-                  <p>
-                    Complete municipal cost estimation, rate analysis, AoC,
-                    BoQ, running bill, A4 print &amp; live Excel engine —
-                    the enterprise system built from 7+ years of frontline
-                    local-government engineering, live for office staff.
-                  </p>
-                  <p className="pf-work-meta">
-                    React · TypeScript · Supabase · Realtime sync
-                  </p>
-                  <span className="pf-work-link">
-                    Launch Live System <ArrowUpRight size={16} aria-hidden />
-                  </span>
-                </div>
-              </article>
-
-              {/* Municipal Road, Culvert & Retaining Structure Works */}
-              <article className="pf-work-card" data-reveal>
-                <span className="pf-work-arrow" aria-hidden>
-                  <ArrowUpRight size={20} />
-                </span>
-                <div className="pf-work-visual pf-work-visual-photo">
-                  <img
-                    src="https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=1200&q=80"
-                    alt="Mountain road and civil infrastructure construction"
-                    loading="lazy"
-                  />
-                  <span className="pf-work-badge">7+ Years Field Supervision &amp; Estimation</span>
-                </div>
-                <div className="pf-work-body">
-                  <p className="pf-work-tag">Estimation &amp; Supervision</p>
-                  <h3>Municipal Road, Culvert &amp; Retaining Structure Works</h3>
-                  <p>
-                    7+ years of survey, design, quantity estimation, and site
-                    supervision across local government wards — rural roads,
-                    culverts, retaining structures, drainage and water-supply
-                    works to DUDBC / DoR norms.
-                  </p>
-                  <p className="pf-work-meta">DUDBC · DoR · District rate schedules</p>
-                </div>
-              </article>
-
-              {/* Public Building & Community Infrastructure Design */}
-              <article className="pf-work-card" data-reveal style={{ transitionDelay: "120ms" }}>
-                <span className="pf-work-arrow" aria-hidden>
-                  <ArrowUpRight size={20} />
-                </span>
-                <div className="pf-work-visual pf-work-visual-photo">
-                  <img
-                    src="https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1200&q=80"
-                    alt="Architectural and structural engineering design of a public building"
-                    loading="lazy"
-                  />
-                  <span className="pf-work-badge">Quantity, Rate Analysis &amp; BBS</span>
-                </div>
-                <div className="pf-work-body">
-                  <p className="pf-work-tag">Design, Survey &amp; Estimation</p>
-                  <h3>Public Building &amp; Community Infrastructure Design</h3>
-                  <p>
-                    Civil engineering design, surveying and quantity
-                    estimation for public buildings and community
-                    infrastructure — with rate analysis, bar bending schedules
-                    and site supervision that give municipal projects an
-                    accurate, buildable foundation.
-                  </p>
-                  <p className="pf-work-meta">Buildings · BBS · Rate analysis · Site supervision</p>
-                </div>
-              </article>
+              {cms.projects.map((project, i) => {
+                const clickable = project.link.trim() !== "";
+                const isFeatured = project.featured;
+                return (
+                  <article
+                    key={project.id}
+                    data-reveal
+                    style={{ transitionDelay: `${(i % 2) * 120}ms` }}
+                    className={`pf-work-card${isFeatured ? " pf-work-card-featured" : ""}`}
+                    onClick={clickable ? () => openProjectLink(project) : undefined}
+                    role={clickable ? "button" : undefined}
+                    tabIndex={clickable ? 0 : undefined}
+                    aria-label={clickable ? `Open ${project.title}` : undefined}
+                    onKeyDown={
+                      clickable
+                        ? (e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              openProjectLink(project);
+                            }
+                          }
+                        : undefined
+                    }
+                  >
+                    <span className="pf-work-arrow" aria-hidden>
+                      <ArrowUpRight size={20} />
+                    </span>
+                    {isFeatured ? (
+                      <div className="pf-work-visual pf-work-visual-pms">
+                        {project.imageUrl ? (
+                          <img src={project.imageUrl} alt={project.title} loading="lazy" />
+                        ) : (
+                          <>
+                            <PmsDashboardShowcase className="pf-pms-dash-frame pf-pms-dash-frame-featured" />
+                            <PmsBoqSheetPreview />
+                          </>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="pf-work-visual pf-work-visual-photo">
+                        {project.imageUrl && (
+                          <img src={project.imageUrl} alt={project.title} loading="lazy" />
+                        )}
+                        {project.badge && (
+                          <span className="pf-work-badge">{project.badge}</span>
+                        )}
+                      </div>
+                    )}
+                    <div className="pf-work-body">
+                      <p className="pf-work-tag">{project.category}</p>
+                      <h3>{project.title}</h3>
+                      <p>{project.description}</p>
+                      {project.meta && <p className="pf-work-meta">{project.meta}</p>}
+                      {project.linkLabel && (
+                        <span className="pf-work-link">
+                          {project.linkLabel} <ArrowUpRight size={16} aria-hidden />
+                        </span>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -1016,28 +932,31 @@ export default function PersonalWebsite() {
               <h2 className="pf-section-title">What I can do for your municipality</h2>
             </div>
             <div className="pf-services-grid">
-              {SERVICES.map((service, i) => (
-                <article
-                  key={service.num}
-                  className="pf-service-card"
-                  data-reveal
-                  style={{ transitionDelay: `${i * 90}ms` }}
-                >
-                  <div className="pf-service-head">
-                    <span className="pf-service-icon" aria-hidden>
-                      <service.icon size={22} />
-                    </span>
-                    <p className="pf-service-num">{service.num}</p>
-                  </div>
-                  <h3>{service.title}</h3>
-                  <p>{service.text}</p>
-                  <ul className="pf-service-points">
-                    {service.points.map((point) => (
-                      <li key={point}>{point}</li>
-                    ))}
-                  </ul>
-                </article>
-              ))}
+              {cms.services.map((service, i) => {
+                const ServiceIcon = SERVICE_ICONS[i % SERVICE_ICONS.length];
+                return (
+                  <article
+                    key={`${service.num}-${i}`}
+                    className="pf-service-card"
+                    data-reveal
+                    style={{ transitionDelay: `${i * 90}ms` }}
+                  >
+                    <div className="pf-service-head">
+                      <span className="pf-service-icon" aria-hidden>
+                        <ServiceIcon size={22} />
+                      </span>
+                      <p className="pf-service-num">{service.num}</p>
+                    </div>
+                    <h3>{service.title}</h3>
+                    <p>{service.text}</p>
+                    <ul className="pf-service-points">
+                      {service.points.map((point) => (
+                        <li key={point}>{point}</li>
+                      ))}
+                    </ul>
+                  </article>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -1050,27 +969,29 @@ export default function PersonalWebsite() {
               <h2 className="pf-section-title">Education &amp; experience</h2>
             </div>
             <ol className="pf-timeline">
-              {TIMELINE.map((item, i) => (
-                <li
-                  key={item.title}
-                  className="pf-timeline-item"
-                  data-reveal
-                  style={{ transitionDelay: `${i * 100}ms` }}
-                >
-                  <span className="pf-timeline-icon" aria-hidden>
-                    <item.icon size={20} />
-                  </span>
-                  <p className="pf-timeline-period">{item.period}</p>
-                  <div className="pf-timeline-body">
-                    <div className="pf-timeline-head">
-                      <h3>{item.title}</h3>
-                      <span className="pf-timeline-tag">{item.tag}</span>
+              {cms.timeline.map((item, i) => {
+                const TimelineIcon = TIMELINE_ICONS[i % TIMELINE_ICONS.length];
+                return (
+                  <li
+                    key={`${item.title}-${i}`}
+                    className="pf-timeline-item"
+                    data-reveal
+                    style={{ transitionDelay: `${i * 100}ms` }}
+                  >
+                    <span className="pf-timeline-icon" aria-hidden>
+                      <TimelineIcon size={20} />
+                    </span>
+                    <p className="pf-timeline-period">{item.period}</p>
+                    <div className="pf-timeline-body">
+                      <div className="pf-timeline-head">
+                        <h3>{item.title}</h3>
+                      </div>
+                      <p className="pf-timeline-org">{item.org}</p>
+                      <p>{item.text}</p>
                     </div>
-                    <p className="pf-timeline-org">{item.org}</p>
-                    <p>{item.text}</p>
-                  </div>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ol>
           </div>
         </section>
@@ -1087,8 +1008,8 @@ export default function PersonalWebsite() {
                 reply with next steps.
               </p>
               <div className="pf-faq-intro-actions">
-                <a className="pf-btn pf-btn-dark" href="mailto:sudiphayu@gmail.com">
-                  <Mail size={16} aria-hidden /> sudiphayu@gmail.com
+                <a className="pf-btn pf-btn-dark" href={`mailto:${profile.email}`}>
+                  <Mail size={16} aria-hidden /> {profile.email}
                 </a>
                 <button
                   type="button"
@@ -1100,7 +1021,7 @@ export default function PersonalWebsite() {
               </div>
             </div>
             <div className="pf-faq-list">
-              {FAQS.map((faq, i) => {
+              {cms.faqs.map((faq, i) => {
                 const open = openFaq === i;
                 return (
                   <div
@@ -1161,17 +1082,17 @@ export default function PersonalWebsite() {
                 <ul className="pf-contact-details">
                   <li>
                     <Mail size={17} aria-hidden />
-                    <a href="mailto:sudiphayu@gmail.com">sudiphayu@gmail.com</a>
+                    <a href={`mailto:${profile.email}`}>{profile.email}</a>
                   </li>
                   <li>
-                    <MapPin size={17} aria-hidden /> Nepal
+                    <MapPin size={17} aria-hidden /> {profile.location}
                   </li>
                 </ul>
                 <div className="pf-cta-actions">
                   <button
                     type="button"
                     className="pf-btn pf-btn-light"
-                    onClick={() => setCvOpen(true)}
+                    onClick={handleDownloadCv}
                   >
                     <Download size={16} aria-hidden /> Download CV
                   </button>
@@ -1231,7 +1152,7 @@ export default function PersonalWebsite() {
                   <Send size={16} aria-hidden /> Send Message
                 </button>
                 <p className="pf-form-note">
-                  Opens your email app addressed to sudiphayu@gmail.com — no
+                  Opens your email app addressed to {profile.email} — no
                   data is stored on this website.
                 </p>
               </form>
@@ -1251,6 +1172,19 @@ export default function PersonalWebsite() {
         <ArrowUp size={19} />
       </button>
 
+      {/* ---------- Super Admin Website CMS (super_admin only) ---------- */}
+      {isSuperAdmin && (
+        <>
+          <PortfolioCmsFab onClick={() => setCmsEditorOpen(true)} />
+          <PortfolioCmsDrawer
+            open={cmsEditorOpen}
+            initialData={cms}
+            onClose={() => setCmsEditorOpen(false)}
+            onSaved={(data) => setCms(data)}
+          />
+        </>
+      )}
+
       {/* ---------- Footer ---------- */}
       <footer className="pf-footer">
         <div className="pf-container pf-footer-inner">
@@ -1265,7 +1199,7 @@ export default function PersonalWebsite() {
             SUDIP HAYU
           </a>
           <p className="pf-footer-tagline">
-            Sub-Engineer &amp; Software Developer · Nepal
+            {profile.tagline} · {profile.location}
           </p>
           <nav className="pf-footer-links" aria-label="Footer">
             {NAV_LINKS.map((link) => (
@@ -1285,8 +1219,8 @@ export default function PersonalWebsite() {
             </button>
           </nav>
           <p className="pf-footer-copy">
-            © {new Date().getFullYear()} Sudip Hayu ·{" "}
-            <a href="mailto:sudiphayu@gmail.com">sudiphayu@gmail.com</a> · All
+            © {new Date().getFullYear()} {profile.name} ·{" "}
+            <a href={`mailto:${profile.email}`}>{profile.email}</a> · All
             rights reserved.
           </p>
         </div>
@@ -1327,8 +1261,8 @@ export default function PersonalWebsite() {
 
             <div className="pf-cv-sheet">
               <header className="pf-cv-head">
-                <h2>Sudip Hayu</h2>
-                <p>Sub-Engineer &amp; Software Developer · Nepal</p>
+                <h2>{profile.name}</h2>
+                <p>{profile.designation} · {profile.location}</p>
                 <p>
                   Civil Engineering (Diploma in Civil Engineering — Nepal
                   Polytechnic Institute (NPI) · Bachelor&apos;s in Civil
@@ -1337,7 +1271,7 @@ export default function PersonalWebsite() {
                   GovTech Development, Nepal
                 </p>
                 <p className="pf-cv-meta">
-                  sudiphayu@gmail.com · sudiphayu.com.np · Nepal
+                  {profile.email} · {profile.website} · {profile.location}
                 </p>
               </header>
 

@@ -56,12 +56,12 @@ const municipalityFromBody = (): MunicipalityProfile | null => {
 
 /**
  * Line 5 (address) — ONE bilingual line, e.g.
- * `ग्वाल्टार, सिन्धुली (Gwaltar, Sindhuli)`.
+ * `बागमती प्रदेश, नेपाल (Bagmati Province, Nepal)`.
  * `locationNp`/`locationEn` are built from the same profile fields, so
  * parts that already appear in the Nepali half (e.g. a Latin-script
- * address "Gwaltar, Sindhuli" stored in `address`) are de-duplicated
- * instead of printing twice. When the Nepali half already contains the
- * English half (or there is no Nepali half), a single clean line prints.
+ * address stored in `address`) are de-duplicated instead of printing
+ * twice. When the Nepali half already contains the English half (or
+ * there is no Nepali half), a single clean line prints.
  */
 const bilingualAddressLine = (locationNp: string, locationEn: string): string => {
   const np = (locationNp || "").trim();
@@ -70,7 +70,7 @@ const bilingualAddressLine = (locationNp: string, locationEn: string): string =>
   if (!en || en === np) return np;
   if (np.toLowerCase().includes(en.toLowerCase())) return np;
   /* Drop English parts already present verbatim in the Nepali half
-     (e.g. address "Gwaltar, Sindhuli" + district "Sindhuli"). */
+     (e.g. a Latin-script address repeated in both halves). */
   const enParts = en
     .split(",")
     .map((s) => s.trim())
@@ -99,8 +99,8 @@ export default function OfficialLetterhead({ letterhead, municipality, variant =
     const p = letterheadPartsFromMunicipality(muni, lh);
     const addressLine = bilingualAddressLine(p.locationNp, p.locationEn);
     /* Right-column caption: `बागमती प्रदेश, नेपाल / BAGMATI PROVINCE, NEPAL`
-       (single 9px line). Falls back to the province parts when the
-       profile carries no province text. */
+       (single 9px line) — the demo default province. Falls back to the
+       province parts when the profile carries no province text. */
     const provinceCaption = [p.provinceNp.trim(), p.provinceEn.trim()].filter(Boolean).join(" / ");
     return (
       <div className={`${cls} official-letterhead-dynamic`} aria-hidden={variant === "print" ? true : undefined}>

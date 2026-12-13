@@ -45,7 +45,7 @@ import SpecDrawer, { SpecButton, type SpecItemRef } from "@/components/SpecDrawe
 import { ROLE_META, type StaffDirectory, type WorkflowState } from "@/lib/auth";
 import type { CompletionSettings } from "@/lib/estimate";
 import type { LetterheadSettings } from "@/lib/letterhead";
-import { contractPlaceholderFor, DEFAULT_MUNICIPALITY, type MunicipalityProfile } from "@/lib/municipality";
+import { contractPlaceholderFor, DEFAULT_MUNICIPALITY, letterheadLinesFromMunicipality, type MunicipalityProfile } from "@/lib/municipality";
 import { buildWardOptions, normalizeTotalWards, normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/lib/projects";
 import DecimalInput from "@/components/DecimalInput";
 
@@ -187,11 +187,11 @@ export default function RunningBill({
     const wb = XLSX.utils.book_new();
     const xl = (neText: string, enText: string) => (isUserCommittee ? neText : enText);
     const muni = printHeader?.municipality ?? DEFAULT_MUNICIPALITY;
+    const muniLines = letterheadLinesFromMunicipality(muni);
     const letterheadRows: (string | number)[][] = [
-      [muni.nameEn || DEFAULT_MUNICIPALITY.nameEn],
-      ["Office of the Municipal Executive"],
-      [muni.address || DEFAULT_MUNICIPALITY.address],
-      [`${muni.province || DEFAULT_MUNICIPALITY.province}, Nepal`],
+      [muniLines.line1],
+      [muniLines.line2],
+      [muniLines.line3],
       [xl("ठेक्का सम्बन्धी बिल (अन्तरिम भुक्तानी प्रमाणपत्र)", "Thekka Bill / Interim Payment Certificate")],
       [],
     ];

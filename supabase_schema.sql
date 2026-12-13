@@ -1,5 +1,5 @@
 -- =====================================================================
--- Golanjor Cost Estimate & Rate Analysis System — Supabase Schema
+-- Demo Cost Estimate & Rate Analysis System — Supabase Schema
 -- =====================================================================
 -- HOW TO RUN (one click):
 --   1. Open your Supabase project → SQL Editor → New query
@@ -221,15 +221,20 @@ create table if not exists public.master_settings (
   vat_overrides jsonb not null default '{}'::jsonb,
   specifications jsonb not null default '[]'::jsonb,
   pending_norms  jsonb not null default '[]'::jsonb,
+  portfolio_cms  jsonb not null default '{}'::jsonb,
   updated_by    uuid references auth.users (id) on delete set null,
   updated_at    timestamptz not null default now()
 );
 
 -- Idempotent column adds for databases created before specifications /
--- pending_norms existed (create-table-if-not-exists is a no-op there).
+-- pending_norms / portfolio_cms existed (create-table-if-not-exists is
+-- a no-op there). portfolio_cms holds the public portfolio website
+-- content (Super Admin Website CMS) — written ONLY via the
+-- merge_master_settings RPC with p_key 'portfolio_cms'.
 alter table public.master_settings
   add column if not exists specifications jsonb not null default '[]'::jsonb,
-  add column if not exists pending_norms  jsonb not null default '[]'::jsonb;
+  add column if not exists pending_norms  jsonb not null default '[]'::jsonb,
+  add column if not exists portfolio_cms jsonb not null default '{}'::jsonb;
 
 comment on table public.master_settings is
   'Shared master data: rates, norms (incl. custom rates/norms), vat_overrides. Single row id=''global_config''.';
@@ -391,6 +396,17 @@ drop policy if exists "staff can read master settings" on public.master_settings
 create policy "staff can read master settings"
   on public.master_settings for select
   to authenticated
+  using (true);
+
+-- Public visitors on `/` read portfolio_cms (the public portfolio
+-- website content) — SELECT only; UPDATE stays restricted below
+-- (engineer_admin via RLS, and portfolio_cms writes additionally
+-- require Super Admin inside the merge RPC).
+grant select on table public.master_settings to anon;
+drop policy if exists "Public read master_settings" on public.master_settings;
+create policy "Public read master_settings"
+  on public.master_settings for select
+  to anon
   using (true);
 
 -- …but only the Engineer (Admin) may change them.
@@ -658,7 +674,7 @@ declare
   v_json_type text;
   v_nested text;
 begin
-  if p_key is null or p_key not in ('specifications', 'pending_norms', 'rates', 'norms', 'vat_overrides', 'letterhead', 'municipality') then
+  if p_key is null or p_key not in ('specifications', 'pending_norms', 'rates', 'norms', 'vat_overrides', 'letterhead', 'municipality', 'portfolio_cms') then
     raise exception 'Invalid master settings key';
   end if;
   if p_value is null or p_value = 'null'::jsonb then
@@ -669,6 +685,11 @@ begin
     where id = auth.uid() and role in ('engineer_admin', 'super_admin') and is_active = true
   ) then
     raise exception 'Unauthorized: Active engineer_admin required' using errcode = '42501';
+  end if;
+  -- portfolio_cms (public portfolio website content) is Super Admin ONLY:
+  -- the creator email (sudiphayu@gmail.com) OR the stored super_admin role.
+  if p_key = 'portfolio_cms' and not public.is_super_admin() then
+    raise exception 'Unauthorized: Super Admin required to edit website content' using errcode = '42501';
   end if;
 
   v_json_type := jsonb_typeof(p_value);
@@ -821,15 +842,15 @@ create policy "project-media authenticated delete"
 --
 --    update public.user_profiles
 --       set role = 'engineer_admin', full_name = 'Engineer', designation = 'Engineer (6th/7th Level)'
---     where email = 'engineer@golanjor.gov.np';
+--     where email = 'engineer@demo.gov.np';
 --
 --    update public.user_profiles
 --       set role = 'cao', full_name = 'Chief Administrative Officer', designation = 'Chief Administrative Officer (CAO)'
---     where email = 'cao@golanjor.gov.np';
+--     where email = 'cao@demo.gov.np';
 --
 --    update public.user_profiles
 --       set role = 'sub_engineer', full_name = 'Sub-Engineer', designation = 'Sub-Engineer (5th Level)'
---     where email = 'subeng@golanjor.gov.np';
+--     where email = 'subeng@demo.gov.np';
 --
 -- After that, the Engineer (Admin) can create further staff accounts
 -- directly from the app: Settings → Staff Accounts (Supabase).

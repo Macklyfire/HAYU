@@ -125,7 +125,7 @@ const summaryCategoryOf = (row: RateSummaryRow): Exclude<SummaryCategory, "all">
   return "building";
 };
 
-/** Resource category for the official Golanjor print grouping. */
+/** Resource category for the official Demo print grouping. */
 const categoryOf = (key: string): "material" | "labour" | "equipment" =>
   key.endsWith("_md") ? "labour" : key.endsWith("_hr") ? "equipment" : "material";
 
@@ -139,7 +139,7 @@ const splitDesc = (desc: string): { ref: string; name: string } => {
 
 /**
  * Tab 3 — दर विश्लेषण र सामग्री (Rate Analysis & Materials):
- *  (A) Item Rate Analysis — official Golanjor format per item:
+ *  (A) Item Rate Analysis — official Demo format per item:
  *      सामाग्री / जनशक्ति / मेसिन subtotals, उपकरण खर्च % (15% overhead),
  *      अन्तिम जम्मा, निर्माणकर्ता एकाइ दर (१५.००% ओभरहेड सहित) and
  *      उपभोक्ता समिति एकाइ दर. Single-item and full-rate print buttons.
@@ -416,7 +416,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
         </button>
       </div>
 
-      {/* (A) Item Rate Analysis — official Golanjor format */}
+      {/* (A) Item Rate Analysis — official Demo format */}
       <div className={subTab === "analysis" ? "" : "gov-subtab-hidden"}>
         {displayItemResources.map((it, idx) => {
           const isPrintTarget = printItemId === it.rowId;

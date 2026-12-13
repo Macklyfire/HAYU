@@ -19,7 +19,7 @@ import TurnstileCaptcha, { isTurnstileEnabled, TURNSTILE_ERROR_MESSAGE, TURNSTIL
 import { navigateSpa } from "@/lib/spaNavigate";
 import type { Language } from "@/lib/translations";
 import type { LetterheadSettings } from "@/lib/letterhead";
-import type { MunicipalityProfile } from "@/lib/municipality";
+import { DEFAULT_MUNICIPALITY, municipalityNameFor, type MunicipalityProfile } from "@/lib/municipality";
 import { useState, type Dispatch, type SetStateAction } from "react";
 
 /* ------------------------------------------------------------------ */
@@ -195,6 +195,10 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
   const lh = letterhead;
   const emblemSrc = (typeof lh?.leftLogo === "string" ? lh.leftLogo : "") || (typeof lh?.rightLogo === "string" ? lh.rightLogo : "");
   const developerCredit = (municipality?.developerCredit || "").trim() || "Proudly Developed by Sudip Hayu";
+  /* Municipality identity from master_settings.municipality (Settings),
+     falling back cleanly to the demo profile when not customized. */
+  const municipalityDisplayName = municipalityNameFor(municipality, language);
+  const municipalitySubtitle = language === "ne" ? "गाउँकार्यपालिकाको कार्यालय" : "Office of the Rural Municipal Executive";
 
   const switchTab = (tab: AuthTab) => {
     setAuthTab(tab);
@@ -285,8 +289,11 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
               </span>
             )}
             <h1 className="ec-login-title text-xl font-extrabold leading-snug sm:text-2xl" data-no-translate>
-              {language === "ne" ? "आयोजना व्यवस्थापन प्रणाली" : "Project Management System"}
+              {municipalityDisplayName}
             </h1>
+            <p className="ec-login-sub mt-1 text-sm font-semibold" data-no-translate>
+              {municipalitySubtitle}
+            </p>
             <p className="ec-login-sub mt-1 text-sm font-semibold" data-no-translate>
               {language === "ne" ? "आयोजना व्यवस्थापन प्रणाली" : "Project Management System"}
             </p>

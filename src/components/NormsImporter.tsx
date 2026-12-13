@@ -4,7 +4,7 @@ import * as XLSX from "xlsx";
 import { MASTER_LOCK_TOOLTIP } from "@/lib/auth";
 
 /**
- * Admin-only Import / Update Norms (.xlsx / .json) — Golanjor F/Y 2083/84.
+ * Admin-only Import / Update Norms (.xlsx / .json) — Demo F/Y 2083/84.
  *
  * Lives inside NormsManager (Master Rates & Norms tab) rather than the
  * SettingsModal giant-line JSX in Index.tsx. It dispatches a

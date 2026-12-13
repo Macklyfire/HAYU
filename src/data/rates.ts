@@ -1,5 +1,5 @@
 /**
- * Golanjor Rural Municipality — Master Rates Database
+ * Demo Rural Municipality — Master Rates Database
  * आर्थिक वर्ष २०८३/८४ (F/Y 2083/84) Official Rate Analysis
  *
  * Canonical source for the core material & labour rates below. The full

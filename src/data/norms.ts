@@ -1,5 +1,5 @@
 /**
- * Golanjor Rural Municipality — Norms Reference Codes
+ * Demo Rural Municipality — Norms Reference Codes
  * आर्थिक वर्ष २०८३/८४ (F/Y 2083/84) Official Rate Analysis
  *
  * Maps each standard norm (identified by its stored description prefix,
