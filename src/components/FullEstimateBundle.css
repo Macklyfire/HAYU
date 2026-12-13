@@ -439,7 +439,11 @@
     page-break-after: avoid !important;
   }
   /* Measurement tables: fixed layout inside the printable width so no
-     column (incl. Row Qty / Remarks) can clip at the right edge. */
+     column (incl. Row Qty / Remarks) can clip at the right edge.
+     Column widths (Location 39% · No. 8% · L 9% · B 9% · H 9% ·
+     Row Qty 11% · Remarks 15%) come from the <th> inline styles in
+     PrintMeasurementSheet; numeric cells stay on one line so values
+     like "1,627.33 Cum" / "38.85 Tonne" never break or clip. */
   #full-estimate-bundle-print .print-measurement .report-table {
     table-layout: fixed !important;
     width: 100% !important;
@@ -448,6 +452,11 @@
   #full-estimate-bundle-print .print-measurement .report-table td {
     overflow-wrap: anywhere !important;
     word-break: break-word !important;
+  }
+  #full-estimate-bundle-print .print-measurement .report-table td.num {
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
   }
   /* Rate Analysis: the 14-page Approved Rate Summary Schedule (all master
      norms) is NEVER part of the Full Estimate Package — only the items

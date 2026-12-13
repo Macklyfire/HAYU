@@ -1217,13 +1217,13 @@ export function PrintMeasurementSheet({
             <table className="report-table">
               <thead>
                 <tr>
-                  <th style={{ width: "42%" }}>{pickPrintLabel(mode, "उप-विवरण / स्थान", "Sub-Description / Location")}</th>
+                  <th style={{ width: "39%" }}>{pickPrintLabel(mode, "उप-विवरण / स्थान", "Sub-Description / Location")}</th>
                   <th className="num" style={{ width: "8%" }}>{pickPrintLabel(mode, "संख्या", "No.")}</th>
                   <th className="num" style={{ width: "9%" }}>L</th>
                   <th className="num" style={{ width: "9%" }}>B</th>
                   <th className="num" style={{ width: "9%" }}>H</th>
                   <th className="num" style={{ width: "11%" }}>{pickPrintLabel(mode, "पङ्क्ति परिमाण", "Row Qty")}</th>
-                  <th style={{ width: "12%" }}>{pickPrintLabel(mode, "कैफियत", "Remarks")}</th>
+                  <th style={{ width: "15%" }}>{pickPrintLabel(mode, "कैफियत", "Remarks")}</th>
                 </tr>
               </thead>
               <tbody>
