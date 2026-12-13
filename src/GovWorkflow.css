@@ -116,14 +116,21 @@
 .gov-steps {
   display: flex;
   flex-wrap: nowrap;
-  gap: 4px;
-  padding: 6px;
-  margin: 0 0 15px;
-  background: #f1f5f9; /* slate-100 */
-  border: 1px solid #cbd5e1; /* slate-300 */
-  border-radius: 12px;
+  align-items: center;
+  gap: 6px; /* gap-1.5 */
+  padding: 6px 8px; /* py-1.5 px-2 */
+  margin: 0;
+  background: rgba(255, 255, 255, 0.95); /* bg-white/95 */
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 0;
+  border-bottom: 1px solid #e2e8f0; /* border-slate-200 */
+  border-radius: 0;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); /* shadow-sm */
   width: 100%;
   overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
   scrollbar-width: thin;
 }
 .gov-tab,
@@ -131,16 +138,16 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  flex: 1 1 0;
+  flex: 0 0 auto;
   min-width: 0;
   justify-content: center;
-  padding: 9px 8px;
+  padding: 6px 10px; /* py-1.5 px-2.5 */
   border-radius: 9px;
   border: 1px solid #cbd5e1; /* slate-300 */
   background: #ffffff; /* white */
   color: #1e293b; /* slate-800 — crisp, never washed-out gray */
   font-weight: 500;
-  font-size: 13px;
+  font-size: 12px; /* text-xs */
   line-height: 1.2;
   cursor: pointer;
   white-space: nowrap;
@@ -158,7 +165,7 @@
   font-weight: 600;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
 }
-.gov-tab-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.gov-tab-label { white-space: nowrap; overflow: visible; text-overflow: clip; overflow-wrap: normal; min-width: 0; }
 .gov-tab-active-badge {
   font-size: 8px;
   line-height: 1;
@@ -463,8 +470,8 @@
   .gov-summary-box .gov-summary-pct { grid-column: 2; grid-row: 2; }
   .gov-ribbon { gap: 6px 10px; padding: 8px 12px; }
   .gov-ribbon-name { font-size: 13px; }
-  .gov-steps { padding: 6px; gap: 5px; }
-  .gov-tab, .gov-step-tab { font-size: 12px; padding: 8px 10px; }
+  .gov-steps { padding: 6px 8px; gap: 6px; flex-wrap: nowrap; white-space: nowrap; overflow-x: auto; }
+  .gov-tab, .gov-step-tab { font-size: 12px; padding: 6px 10px; flex: 0 0 auto; white-space: nowrap; }
 }
 
 /* ================================================================== */

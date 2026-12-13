@@ -244,25 +244,36 @@ body.modal-open .gov-workspace-main .exec-mode-header{position:relative;z-index:
 }
 
 /* ---------- Workspace tabs ---------- */
-/* Tabs live INSIDE the unified .sticky-subheader wrapper (z-30, solid
-   white) — static in flow, solid slate-50 tray, no blur/bleed-through. */
+/* The 9-tab bar lives INSIDE the unified .sticky-header-stack, directly
+   beneath the Sticky Project Context Bar (.sticky-subheader > .gov-ribbon).
+   The stack itself is the single sticky element (position:sticky;top:0;
+   z-40 in Portfolio.css) inside the .gov-workspace-main scroll container,
+   so the tab bar stays pinned at the top of the viewport while scrolling
+   deep inside long Quantity Estimate / Rate Analysis / AoC / BOQ /
+   Running Bill forms — no fragile top-[...] offset math needed. The bar
+   itself is static in flow (never a second sticky offset to collide with
+   the ribbon) with the requested translucent white + blur + bottom border
+   + soft shadow. Single-line compact row: flex-nowrap, horizontal scroll
+   on narrow widths, labels never wrap onto two lines. */
 .tabs,.gov-steps{
-  position:static!important;top:auto!important;z-index:auto!important;
-  background:#f8fafc!important;
-  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
-  border:1px solid var(--ec-border)!important;border-radius:16px!important;
-  padding:8px!important;gap:6px!important;box-shadow:none!important;
+  position:static!important;top:auto!important;z-index:30!important;
+  background:rgba(255,255,255,.95)!important;
+  backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important;
+  border:0!important;border-bottom:1px solid #e2e8f0!important;border-radius:0!important;
+  padding:6px 8px!important;gap:6px!important;box-shadow:0 1px 2px rgba(15,23,42,.06)!important;
+  display:flex!important;align-items:center!important;flex-wrap:nowrap!important;
+  white-space:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;
+  width:100%!important;scrollbar-width:thin;
 }
-html[data-ec-theme="dark"] .tabs,html[data-ec-theme="dark"] .gov-steps{background:var(--ec-bg-2)!important}
+html[data-ec-theme="dark"] .tabs,html[data-ec-theme="dark"] .gov-steps{background:var(--ec-bg-2)!important;border-bottom-color:var(--ec-border)!important}
 .tab,.gov-tab{
   border-radius:12px!important;border:1px solid var(--ec-border)!important;
   background:var(--ec-panel)!important;color:var(--ec-body)!important;
-  min-height:44px;padding:9px 8px!important;font-size:14px!important;font-weight:600!important;
-  flex:1 1 0;min-width:0;justify-content:center;
+  min-height:0!important;padding:6px 10px!important;font-size:12px!important;font-weight:600!important;
+  flex:0 0 auto!important;min-width:0;justify-content:center;white-space:nowrap!important;
 }
 .tab.active,.gov-tab.active{font-weight:700!important}
-.tabs,.gov-steps{width:100%!important;flex-wrap:nowrap!important;overflow-x:auto}
-.gov-tab-label{min-width:0;overflow-wrap:anywhere}
+.gov-tab-label{min-width:0;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:normal!important}
 .tab:hover,.gov-tab:hover{border-color:var(--ec-cyan)!important;color:var(--ec-text)!important}
 .tab.active,.gov-tab.active{background:rgba(16,185,129,.16)!important;border-color:rgba(16,185,129,.55)!important;color:var(--ec-text)!important;box-shadow:none!important}
 .gov-step-num{background:rgba(34,211,238,.16);color:var(--ec-cyan);border:1px solid rgba(34,211,238,.35)}
@@ -731,8 +742,8 @@ html,body{overflow-x:hidden}
 }
 @media(max-width:767.98px){
   .project-sidebar{width:min(300px,88vw)!important;flex-basis:auto!important}
-  .tabs,.gov-steps{overflow-x:auto;flex-wrap:nowrap!important;width:100%!important}
-  .tab,.gov-tab{flex:0 0 auto}
+  .tabs,.gov-steps{overflow-x:auto;flex-wrap:nowrap!important;width:100%!important;white-space:nowrap!important}
+  .tab,.gov-tab{flex:0 0 auto;white-space:nowrap!important}
   .ec-filter select{max-width:130px}
   .page-wrap{padding-left:16px;padding-right:16px}
   .content-area{padding-left:16px;padding-right:16px}
@@ -1257,8 +1268,8 @@ html[data-ec-theme="light"] .step-tab.active em{color:#FFFFFF!important}
   {font-family:'Inter','Noto Sans Devanagari',sans-serif!important}
   /* Sub-12px legacy pills -> 12px floor */
   .exec-lang-lock,.gov-rate-official .gov-rate-group-head td{font-size:12px!important}
-  /* 13px body text -> 14px */
-  .tab,.gov-workspace .tab,.gov-tab,.gov-step-tab,.step-tab,.gov-subtab,
+  /* 13px body text -> 14px (workspace tabs excluded — compact 12px single-line bar) */
+  .tab,.gov-workspace .tab,.step-tab,.gov-subtab,
   .vat-checkbox-field,.report-field-input,.auth-role-select,
   .login-input-wrap input,.login-actions .btn,.letterhead-toggle b,
   .master-rate-group h5,.add-master-rate h5,.norm-combo-input,
@@ -1302,8 +1313,10 @@ html[data-ec-theme="light"] .step-tab.active em{color:#FFFFFF!important}
   .project-ribbon-title b,.norm-combo-name,.norm-combo-cat,.table-description,
   .cloud-profile-who b,.cloud-profile-who small,.cloud-staff-id b,
   .cloud-staff-id small,.topbar-title,.ec-topbar-title,.ec-topbar-sub,
-  .gov-tab-label,.top-actions .role-pill-text b,.top-actions .role-pill-text small
+  .top-actions .role-pill-text b,.top-actions .role-pill-text small
   {white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere}
+  /* Workspace tab labels stay on ONE line (never wrap to two lines) */
+  .gov-tab-label{white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:normal!important}
 }
 
 /* ---------- Screen scale normalization (audit round 3) ----------
