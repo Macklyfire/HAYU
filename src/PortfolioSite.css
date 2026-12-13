@@ -1586,6 +1586,13 @@
   margin: 0;
 }
 
+/* Justified service description (excludes the short service number). */
+.pf-service-card p:not(.pf-service-num) {
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+}
+
 .pf-service-points {
   list-style: none;
   margin: 1.1rem 0 0;
@@ -1724,6 +1731,13 @@
   margin: 0;
 }
 
+/* Justified timeline description (excludes the short organisation line). */
+.pf-timeline-body p:not(.pf-timeline-org) {
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+}
+
 /* ---------------- FAQ ---------------- */
 
 .pf-faq-grid {
@@ -1744,6 +1758,9 @@
   color: var(--pf-ink-soft);
   margin: 0 0 1.6rem;
   max-width: 26rem;
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
 }
 
 .pf-faq-intro-actions {
@@ -1810,6 +1827,9 @@
   line-height: 1.7;
   color: var(--pf-ink-soft);
   margin: 0;
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
 }
 
 /* ---------------- Contact / CTA ---------------- */
