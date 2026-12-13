@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import {
   ArrowRight,
   ArrowUp,
@@ -24,6 +24,7 @@ import {
   Landmark,
   Layers,
   LayoutDashboard,
+  Loader2,
   Lock,
   Mail,
   MapPin,
@@ -34,6 +35,7 @@ import {
   Search,
   Send,
   Settings,
+  Upload,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -42,11 +44,13 @@ import { navigateSpa } from "@/lib/spaNavigate";
 import {
   fetchPortfolioCms,
   normalizePortfolioCms,
+  savePortfolioCms,
   useSuperAdminSession,
   type PortfolioCmsData,
   type PortfolioGalleryImage,
   type PortfolioProject,
 } from "@/lib/portfolioCms";
+import { compressAndUploadPortfolioImage } from "@/lib/imageCompressor";
 import {
   PortfolioCmsDrawer,
   PortfolioCmsFab,
@@ -574,6 +578,8 @@ export default function PersonalWebsite() {
   const [scrollProgress, setScrollProgress] = useState(0);
   const [statsActive, setStatsActive] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  /* Super Admin quick-upload state for the About profile card. */
+  const [aboutPhotoUploading, setAboutPhotoUploading] = useState(false);
   /* A clicked photo that isn't in the gallery list (e.g. a CMS-uploaded
      project primary) — prepended to the lightbox so it opens exactly. */
   const [lightboxExtra, setLightboxExtra] = useState<LightboxPhoto | null>(null);
@@ -776,6 +782,37 @@ export default function PersonalWebsite() {
     ...photo,
     context: "Field Engineering & Site Supervision",
   }));
+
+  /* Super Admin quick-upload on the About card: compress the chosen
+     photo (~120–180 KB), upload it to the `project-media` bucket under
+     `portfolio/`, then persist the new `profile.photoUrl` through the
+     same `merge_master_settings` RPC (`p_key: 'portfolio_cms'`) the CMS
+     editor uses — so PMS master data is never touched. The live site
+     updates immediately via the realtime subscription above. */
+  const handleAboutPhotoUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.currentTarget.value = "";
+    if (!file) return;
+    setAboutPhotoUploading(true);
+    try {
+      const res = await compressAndUploadPortfolioImage(file, "profile-photo");
+      const next: PortfolioCmsData = {
+        ...cms,
+        profile: { ...cms.profile, photoUrl: res.src },
+      };
+      const result = await savePortfolioCms(next);
+      if (result.ok && result.data) {
+        setCms(result.data);
+        toast.success("Profile photo updated — the About section now shows it.");
+      } else {
+        toast.error(result.error || "Could not save the profile photo. Please try again.");
+      }
+    } catch {
+      toast.error("Could not read that image file.");
+    } finally {
+      setAboutPhotoUploading(false);
+    }
+  };
 
   const openGalleryPhoto = (src: string, caption?: string, alt?: string) => {
     const idx = galleryPhotos.findIndex((p) => p.src === src);
@@ -1070,14 +1107,38 @@ export default function PersonalWebsite() {
                   <small>Local Gov Experience</small>
                 </span>
               </div>
+              {isSuperAdmin && (
+                <label
+                  className={`pf-about-photo-upload${aboutPhotoUploading ? " is-busy" : ""}`}
+                  title="Upload or replace the profile photo (Super Admin)"
+                >
+                  {aboutPhotoUploading ? (
+                    <Loader2 size={14} className="pf-about-photo-upload-spin" aria-hidden />
+                  ) : (
+                    <Upload size={14} aria-hidden />
+                  )}
+                  {aboutPhotoUploading
+                    ? "Uploading…"
+                    : profile.photoUrl
+                      ? "Replace photo"
+                      : "Upload photo"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    hidden
+                    onChange={handleAboutPhotoUpload}
+                    disabled={aboutPhotoUploading}
+                  />
+                </label>
+              )}
             </div>
             <div className="pf-about-copy" data-reveal style={{ transitionDelay: "120ms" }}>
               <p className="pf-eyebrow">About</p>
               <h2 className="pf-section-title">
                 Engineering rigour, software craftsmanship.
               </h2>
-              <p>{profile.aboutText1}</p>
-              <p>{profile.aboutText2}</p>
+              <p className="pf-about-narrative">{profile.aboutText1}</p>
+              <p className="pf-about-narrative">{profile.aboutText2}</p>
               <div className="pf-about-cards">
                 <div className="pf-about-card">
                   <span className="pf-about-card-icon" aria-hidden>

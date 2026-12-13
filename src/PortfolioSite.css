@@ -1110,6 +1110,7 @@
   height: 100%;
   min-height: 320px;
   object-fit: cover;
+  object-position: top;
 }
 
 .pf-about-badge {
@@ -1202,6 +1203,15 @@
   line-height: 1.7;
   color: var(--pf-ink-soft);
   margin: 0 0 1.1rem;
+}
+
+/* Narrative paragraphs under the ABOUT heading — justified so both
+   text edges align crisply. Scoped to the direct narrative paragraphs
+   only; the Education/Experience mini-cards keep their own alignment. */
+.pf-about-copy > p.pf-about-narrative {
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
 }
 
 .pf-about-points {
@@ -3690,6 +3700,58 @@
   letter-spacing: 0.04em;
   color: #fff;
   box-shadow: 0 18px 36px rgba(14, 27, 24, 0.22);
+}
+
+/* Subtle Super Admin quick-upload on the About profile card — a small
+   frosted pill in the top-right corner, visible only to the Super
+   Admin. Uploads go through the same compressor + project-media
+   pipeline as the CMS editor, then persist via merge_master_settings. */
+.pf-about-photo-upload {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(14, 27, 24, 0.55);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(14, 27, 24, 0.28);
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.pf-about-photo-upload:hover {
+  background: rgba(14, 27, 24, 0.78);
+  transform: translateY(-1px);
+}
+
+.pf-about-photo-upload:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.pf-about-photo-upload.is-busy {
+  cursor: wait;
+  opacity: 0.85;
+}
+
+.pf-about-photo-upload-spin {
+  animation: pf-spin 0.9s linear infinite;
+}
+
+@keyframes pf-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .pf-work-photo-fallback {
