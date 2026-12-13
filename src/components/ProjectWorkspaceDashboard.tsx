@@ -14,7 +14,6 @@ import {
 import {
   type IpcBill,
   type IpcBoqItem,
-  type ExecutionMode,
   EXECUTION_MODE_LABELS,
   computeCompletionItems,
   computeCompletionTotals,
@@ -49,14 +48,12 @@ type Props = {
   wardLocation: string;
   /** Configured total wards — used to normalize legacy free-text ward values. */
   totalWards?: number;
-  executionMode: ExecutionMode;
   workflowStatus: WorkflowStatus;
   allocatedBudget: number;
   items: IpcBoqItem[];
   bills: IpcBill[];
   agreementGrandTotal: number;
   directSubtotal: number;
-  vatMode: "selective" | "full";
   vatableShare: number;
   precision: Precision;
   language: Language;
@@ -72,14 +69,12 @@ export default function ProjectWorkspaceDashboard({
   fiscalYear,
   wardLocation,
   totalWards,
-  executionMode,
   workflowStatus,
   allocatedBudget,
   items,
   bills,
   agreementGrandTotal,
   directSubtotal,
-  vatMode,
   vatableShare,
   precision,
   language,
@@ -98,9 +93,7 @@ export default function ProjectWorkspaceDashboard({
   const safeAgreement = safeNumber(agreementGrandTotal);
   const safeDirect = safeNumber(directSubtotal);
   const safeVatableShare = Math.min(1, Math.max(0, safeNumber(vatableShare) || 1));
-  /* Execution mode from the provider (Index.tsx wraps the workspace);
-     the `executionMode`/`vatMode` props are kept only for backward
-     compatibility — internal logic sources values from the hook. */
+  /* Execution mode from the provider (Index.tsx wraps the workspace). */
   const { mode: execMode, isUserCommittee, vatMode: hookVatMode } = useExecutionMode();
   const effectiveVatMode = hookVatMode;
 

@@ -4,7 +4,6 @@ import { supabase } from "@/lib/supabase";
 import { resolveResourceRate } from "@/lib/projects";
 import { MASTER_LOCK_TOOLTIP } from "@/lib/auth";
 import { formatNum, type Precision } from "@/lib/format";
-import type { ExecutionMode } from "@/lib/estimate";
 import { useExecutionMode } from "@/context/ExecutionModeContext";
 import {
   generateNormsLookup,
@@ -35,8 +34,6 @@ export interface RateAnalysisNormSelectorProps {
   resourceLabel: (key: string) => string;
   resourceCategory?: (key: string) => "material" | "labour" | "equipment";
   precision?: Precision;
-  /** Bilingual driver: pure Nepali for user_committee, pure English for contract. */
-  executionMode?: ExecutionMode;
   /** True only for engineer_admin — gates saving DoR district inputs. */
   isAdmin?: boolean;
   /** Saved district inputs (master_settings.rates.dor_equipment_inputs). */
@@ -69,9 +66,10 @@ type PanelTab = "all" | "materials" | "manpower" | "equipment" | "approved";
  *
  * - Uses the existing Vite `supabase` client from `@/lib/supabase`
  *   (never `@supabase/auth-helpers-nextjs` / Next.js helpers).
- * - Bilingual UI driven by `executionMode`: pure Nepali labels in
- *   User Committee mode (manual variants preferred), pure English
- *   labels in Contract mode (mechanical variants preferred).
+ * - Bilingual UI driven by the execution mode (from the provider):
+ *   pure Nepali labels in User Committee mode (manual variants
+ *   preferred), pure English labels in Contract mode (mechanical
+ *   variants preferred).
  * - Four category panels: Materials, Manpower, Equipment, Approved Rates.
  *   The Equipment panel header carries the button that launches the
  *   DoR 48 Plant & Machinery Hourly Rate Calculator modal (official
@@ -91,7 +89,6 @@ export default function RateAnalysisNormSelector({
   resourceLabel,
   resourceCategory,
   precision = 2,
-  executionMode = "contract",
   isAdmin = false,
   dorEquipmentInputs,
   onSaveDorEquipmentInputs,
@@ -104,8 +101,7 @@ export default function RateAnalysisNormSelector({
   canPropose = false,
   onProposeNorm,
 }: RateAnalysisNormSelectorProps) {
-  /* Execution mode from the provider (Index.tsx wraps the workspace);
-     the `executionMode` prop is kept only for backward compatibility. */
+  /* Execution mode from the provider (Index.tsx wraps the workspace). */
   const { isUserCommittee: ne } = useExecutionMode();
   const L = (neText: string, enText: string) => (ne ? neText : enText);
   const fmt = (n: number) => formatNum(n, precision);

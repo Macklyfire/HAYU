@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, Copy, Eye, Lock, Maximize2, Menu, Minimize2, Pencil, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
 import { MASTER_LOCK_TOOLTIP } from "@/lib/auth";
 import { formatNum, DEFAULT_PRECISION, type Precision } from "@/lib/format";
-import type { ExecutionMode } from "@/lib/estimate";
 import { supabase } from "@/lib/supabase";
 import { resolveResourceRate } from "@/lib/projects";
 import { useBodyScrollLock } from "@/lib/bodyScrollLock";
@@ -30,8 +29,6 @@ type Props = {
   resourceCategory?: (key: string) => "material" | "labour" | "equipment";
   precision?: Precision;
   isAdmin?: boolean;
-  /** Bilingual driver: pure Nepali for user_committee, pure English for contract. */
-  executionMode?: ExecutionMode;
   onSave: (norm: Norm) => void;
   onDuplicate: (norm: Norm) => void;
   onReset: () => void;
@@ -51,11 +48,10 @@ const splitDescription = (desc: string) => {
   return { code: ref, work: name };
 };
 
-export default function NormsManager({ norms, rates, resourceLabel, resourceCategory, precision = DEFAULT_PRECISION, isAdmin = false, executionMode, onSave, onDuplicate, onReset }: Props) {
-  /* Bilingual UI by executionMode: pure Nepali when user_committee,
+export default function NormsManager({ norms, rates, resourceLabel, resourceCategory, precision = DEFAULT_PRECISION, isAdmin = false, onSave, onDuplicate, onReset }: Props) {
+  /* Bilingual UI by execution mode: pure Nepali when user_committee,
      pure English when contract. Execution mode comes from the provider
-     (Index.tsx wraps the workspace); the `executionMode` prop is kept
-     only for backward compatibility.
+     (Index.tsx wraps the workspace).
      Uses the existing Vite `supabase` client from @/lib/supabase —
      never Next.js helpers. */
   const { mode, isUserCommittee: ne } = useExecutionMode();

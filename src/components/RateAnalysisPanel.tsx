@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Printer, Package, Users, Cog, FileSpreadsheet, Search, ListOrdered, BadgeCheck, Calculator, BookOpen } from "lucide-react";
-import type { ExecutionMode, IpcBoqItem } from "@/lib/estimate";
+import type { IpcBoqItem } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import type { Language } from "@/lib/translations";
 import { OFFICIAL_OVERHEAD_PCT, OFFICIAL_CORE_RATES } from "@/data/rates";
@@ -68,8 +68,6 @@ type Props = {
   fiscalYear?: string;
   /** Opens the DoR Plant & Machinery Hourly Rate Calculator (Tab 3 button). */
   onOpenDorCalculator?: () => void;
-  /** Bilingual driver for the norm selector: pure Nepali (user_committee) / pure English (contract). */
-  executionMode?: ExecutionMode;
   /** Full norms library for the DWRI/DOR/DUDBC norm selector. */
   norms?: NormItem[];
   /** Master rates map (for selector unit-rate preview). */
@@ -147,7 +145,7 @@ const splitDesc = (desc: string): { ref: string; name: string } => {
  *      उपभोक्ता समिति एकाइ दर. Single-item and full-rate print buttons.
  *  (B) Consolidated Materials (Tonnes & Bags), Manpower (md), Equipment (Hours).
  */
-export default function RateAnalysisPanel({ items, itemResources, materials, labour, equipment, precision, language, summaryRows, staffDirectory, workflow, signatures, letterhead, municipality, fiscalYear, onOpenDorCalculator, executionMode, norms, rates, resourceLabel, resourceCategory, isAdmin = false, dorEquipmentInputs, onSaveDorEquipmentInputs, onApplyToMasterRates, onChangeNorm, onApplyEquipment, isDraft = true, rateOverrides, onRateOverride, onClearRateOverrides, pendingNormIds, canPropose, onProposeNorm, bundlePrint = false }: Props) {
+export default function RateAnalysisPanel({ items, itemResources, materials, labour, equipment, precision, language, summaryRows, staffDirectory, workflow, signatures, letterhead, municipality, fiscalYear, onOpenDorCalculator, norms, rates, resourceLabel, resourceCategory, isAdmin = false, dorEquipmentInputs, onSaveDorEquipmentInputs, onApplyToMasterRates, onChangeNorm, onApplyEquipment, isDraft = true, rateOverrides, onRateOverride, onClearRateOverrides, pendingNormIds, canPropose, onProposeNorm, bundlePrint = false }: Props) {
   const [subTab, setSubTab] = useState<SubTab>("analysis");
   const [printItemId, setPrintItemId] = useState<string | null>(null);
   /** Technical specification drawer (DUDBC/DOR measurement rules) — item currently shown. */
@@ -162,8 +160,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
      (the bundle usage sits on a giant single-line JSX block). */
   const isBundlePrint = bundlePrint || isBundlePrintClass();
   const L = (neText: string, enText: string) => (ne ? neText : enText);
-  /* Execution mode from the provider (Index.tsx wraps the workspace);
-     the `executionMode` prop is kept only for backward compatibility. */
+  /* Execution mode from the provider (Index.tsx wraps the workspace). */
   const { mode: execMode, isUserCommittee: isUC, currency: cur } = useExecutionMode();
   /* Mode-pure printed labels (Tender = English, UC = Nepali) — print output
      follows the execution mode, not the screen language toggle. */

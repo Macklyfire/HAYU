@@ -1,5 +1,5 @@
 import { FileSpreadsheet, Package, Printer, Users } from "lucide-react";
-import { type AocSettings, type AocTotals, type SummaryOfCost, AOC_HEADS, type ExecutionMode, EXECUTION_MODE_LABELS, clampPublicContributionPct } from "@/lib/estimate";
+import { type AocSettings, type AocTotals, type SummaryOfCost, AOC_HEADS, EXECUTION_MODE_LABELS, clampPublicContributionPct } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import { EstimateSignatureBlock, PrintSignatureFooter, WorkflowStamp } from "@/components/SignatureBlocks";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
@@ -15,12 +15,9 @@ type Props = {
   totals: AocTotals;
   aoc: AocSettings;
   onChange: (patch: Partial<AocSettings>) => void;
-  vatMode: "selective" | "full";
   amountWordsEn: string;
   amountWordsNe: string;
   precision: Precision;
-  /** Execution mode — public contribution block shows only for user_committee. */
-  executionMode?: ExecutionMode;
   /** Staff directory + workflow trail for the 3-column Estimate/AOC print signatures. */
   staffDirectory?: StaffDirectory;
   workflow?: WorkflowState;
@@ -51,11 +48,9 @@ export default function AbstractOfCost({
   totals,
   aoc,
   onChange,
-  vatMode,
   amountWordsEn,
   amountWordsNe,
   precision,
-  executionMode,
   staffDirectory,
   workflow,
   signatures,
@@ -67,8 +62,7 @@ export default function AbstractOfCost({
 }: Props) {
   const money = (n: number) => formatMoney(n, precision);
   const pct = (n: number) => `${formatNum(n, 2)}%`;
-  /* Execution mode from the provider (Index.tsx wraps the workspace);
-     the `executionMode` prop is kept only for backward compatibility. */
+  /* Execution mode from the provider (Index.tsx wraps the workspace). */
   const { mode: execMode, isContract, showPublicContribution, currency: cur, vatMode: hookVatMode } = useExecutionMode();
   const effectiveVatMode = hookVatMode;
   /* Mode-pure printed label bound to the hook mode (Tender = English, UC = Nepali). */

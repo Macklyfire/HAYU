@@ -1,7 +1,7 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { ArrowLeft, Check, Pencil, Users, FileSignature, X } from "lucide-react";
 import { formatMoney, safeNumber, type Precision } from "@/lib/format";
-import { EXECUTION_MODE_LABELS, type ExecutionMode } from "@/lib/estimate";
+import { EXECUTION_MODE_LABELS } from "@/lib/estimate";
 import { useExecutionMode } from "@/context/ExecutionModeContext";
 import { formatDisplayProjectCode, parseMoney } from "@/lib/projects";
 import { LanguageToggle } from "@/components/LanguageToggle";
@@ -17,7 +17,6 @@ type Props = {
   projectCode?: string;
   /** Click handler for the "Code Pending" pill — focuses Tab 1's Project Code input. */
   onCodePendingClick?: () => void;
-  executionMode: ExecutionMode;
   allocatedBudget: number;
   /** Final Grand Total (incl. Overhead/VAT per execution mode) — aocTotals.grand. */
   estimatedCost: number;
@@ -42,7 +41,6 @@ export default function ProjectRibbon({
   projectName,
   projectCode,
   onCodePendingClick,
-  executionMode,
   allocatedBudget,
   estimatedCost,
   publicParticipationPct,
@@ -58,8 +56,7 @@ export default function ProjectRibbon({
   const safeAllocated = safeNumber(allocatedBudget);
   const safeEstimated = safeNumber(estimatedCost);
   const safeUcp = safeNumber(publicParticipationPct);
-  /* Execution mode from the provider (Index.tsx wraps the workspace);
-     the `executionMode` prop is kept only for backward compatibility. */
+  /* Execution mode from the provider (Index.tsx wraps the workspace). */
   const { mode: safeMode, isUserCommittee: isUC } = useExecutionMode();
   const overBy = safeEstimated - safeAllocated;
   // Over-budget pill only when a budget is actually set (allocated > 0);

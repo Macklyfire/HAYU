@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Camera, Trash2, ImagePlus, RefreshCw } from "lucide-react";
-import { clampContingencyPct, normalizeProjectDetail, type ProjectDetail, type SummaryOfCost, type ExecutionMode } from "@/lib/estimate";
+import { clampContingencyPct, normalizeProjectDetail, type ProjectDetail, type SummaryOfCost } from "@/lib/estimate";
 import { useExecutionMode } from "@/context/ExecutionModeContext";
 import { formatMoney, formatNum, type Precision } from "@/lib/format";
 import { buildWardOptions, formatDisplayProjectCode, normalizeTotalWards, normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/lib/projects";
@@ -33,9 +33,6 @@ type Props = {
   projectCode?: string;
   /** Persist a project-code edit (stored on the portfolio record; id untouched). */
   onProjectCodeChange?: (code: string) => void;
-  /** Execution mode — contract hides People's Participation and shows contractor
-      fields; user_committee shows जनसहभागिता and UC fields. Defaults from language. */
-  executionMode?: ExecutionMode;
   /** Palika profile (Settings) — drives the agreement-number example placeholder. */
   municipality?: MunicipalityProfile | null;
 };
@@ -69,13 +66,11 @@ export default function ProjectDetailPanel({
   projectId,
   projectCode,
   onProjectCodeChange,
-  executionMode,
   municipality,
 }: Props) {
   const ne = language === "ne";
   const L = (neText: string, enText: string) => (ne ? neText : enText);
-  /* Execution mode from the provider (Index.tsx wraps the workspace);
-     the `executionMode` prop is kept only for backward compatibility. */
+  /* Execution mode from the provider (Index.tsx wraps the workspace). */
   const { isContract } = useExecutionMode();
   const money = (n: number) => formatMoney(n, precision);
   const safeDetail = normalizeProjectDetail(detail);

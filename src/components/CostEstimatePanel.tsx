@@ -5,7 +5,6 @@ import {
   type AocSettings,
   type AocTotals,
   type BreakdownSource,
-  type ExecutionMode,
   EXECUTION_MODE_LABELS,
   clampPublicContributionPct,
 } from "@/lib/estimate";
@@ -45,11 +44,9 @@ type Props = {
   totals: AocTotals;
   aoc: AocSettings;
   onChange: (patch: Partial<AocSettings>) => void;
-  vatMode: "selective" | "full";
   amountWordsEn: string;
   amountWordsNe: string;
   precision: Precision;
-  executionMode: ExecutionMode;
   /** Allocated budget (NRs.) for the funding breakdown. */
   allocatedBudget: number;
   language: Language;
@@ -97,11 +94,9 @@ export default function CostEstimatePanel({
   totals,
   aoc,
   onChange,
-  vatMode,
   amountWordsEn,
   amountWordsNe,
   precision,
-  executionMode,
   allocatedBudget,
   language,
   staffDirectory,
@@ -120,8 +115,7 @@ export default function CostEstimatePanel({
 }: Props) {
   const ne = language === "ne";
   const L = (neText: string, enText: string) => (ne ? neText : enText);
-  /* Execution mode from the provider (Index.tsx wraps the workspace);
-     the `executionMode` prop is kept only for backward compatibility. */
+  /* Execution mode from the provider (Index.tsx wraps the workspace). */
   const { mode: execMode, isContract, showPublicContribution, currency: cur } = useExecutionMode();
   /* Pure-language labels: contract = clean English, UC = clean Nepali (no mixed bilingual). */
   const PL = (neText: string, enText: string) => pickPrintLabel(execMode, neText, enText);
@@ -245,7 +239,6 @@ export default function CostEstimatePanel({
                         )}
                         <SmartSpecCell
                           item={it}
-                          mode={execMode}
                           epoch={specEpoch}
                           isAdmin={adminEditable}
                           customDescriptions={customDescriptions}

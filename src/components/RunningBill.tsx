@@ -78,12 +78,9 @@ type Props = {
   onNavigateTab?: (tab: string) => void;
   /** Opens the Billing & Completion Package selector (Tabs 6/7/8). */
   onPrintBillingPackage?: () => void;
-  vatMode: "selective" | "full";
   vatableShare: number;
   precision: Precision;
   amountWords: (n: number) => string;
-  /** Execution mode — user_committee: Retention/TDS 0% + public contribution deducted. */
-  executionMode?: "user_committee" | "contract";
   /** Public Contribution % (जनसहभागिता) — user_committee mode only. */
   publicContributionPct?: number;
   /** Editable public contribution % (AOC input lives in Module 5; IPC shows it read-only). */
@@ -133,11 +130,9 @@ export default function RunningBill({
   initialSubView,
   onNavigateTab,
   onPrintBillingPackage,
-  vatMode,
   vatableShare,
   precision,
   amountWords,
-  executionMode,
   publicContributionPct,
   onChangePublicContributionPct,
   printHeader,
@@ -163,8 +158,7 @@ export default function RunningBill({
   const safeBills = (Array.isArray(bills) ? bills : []).filter((b) => !!b && typeof b === "object");
   const safeActiveIndex = Math.min(Math.max(0, Number(activeIndex) || 0), Math.max(0, safeBills.length - 1));
   const bill = safeBills[safeActiveIndex];
-  /* Execution mode from the provider (Index.tsx wraps the workspace);
-     the `executionMode` prop is kept only for backward compatibility. */
+  /* Execution mode from the provider (Index.tsx wraps the workspace). */
   const { mode: execMode, isUserCommittee, currency: cur, vatMode: hookVatMode } = useExecutionMode();
   const effectiveVatMode = hookVatMode;
   /* Mode-pure printed label bound to the hook mode (Tender = English, UC = Nepali). */
@@ -556,7 +550,6 @@ export default function RunningBill({
           location={printHeader.location}
           totalWards={totalWards}
           fiscalYear={printHeader.fiscalYear}
-          executionMode={execMode}
           completion={printHeader.completion}
           letterhead={printHeader.letterhead}
           municipality={printHeader.municipality}

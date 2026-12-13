@@ -256,8 +256,7 @@ type Ctx = {
 };
 
 /* `mode`/`vatMode`/`isUC`/`cur` come from useExecutionMode() in the bundle
-   root (the provider wraps the workspace in Index.tsx); the
-   `executionMode`/`vatMode` props are kept only for backward compatibility. */
+   root (the provider wraps the workspace in Index.tsx). */
 const makeCtx = (
   props: BillingBundleProps,
   mode: ExecutionMode,
@@ -774,9 +773,7 @@ function BillingCompletionSection(props: BillingBundleProps, ctx: Ctx) {
 
 export default function BillingCompletionBundle(props: BillingBundleProps) {
   /* Execution mode from the provider (Index.tsx wraps the workspace);
-     the `executionMode`/`vatMode` props are kept only for backward
-     compatibility — hook values flow into the plain section helpers
-     via ctx. */
+     hook values flow into the plain section helpers via ctx. */
   const { mode: execMode, vatMode: hookVatMode, isUserCommittee: isUC, currency: cur } = useExecutionMode();
   const ctx = makeCtx(props, execMode, hookVatMode, isUC, cur);
   const has = (id: BillingSectionId) => props.sections.includes(id);

@@ -29,6 +29,14 @@ import {
   type PastedCrossSectionRow,
   classifyAocHead,
   AOC_HEADS,
+  hasRReference,
+  measureFieldFormula,
+  measureFieldRaw,
+  linkedCellLabel,
+  flattenMeasureRows,
+  resolveMeasureFormulas,
+  type MeasureField,
+  type ResolvedMeasureRow,
 } from "@/lib/estimate";
 import { formatNum, type Precision } from "@/lib/format";
 import { translateText } from "@/lib/translations";
@@ -69,8 +77,6 @@ type Props = {
   items: EstimateItem[];
   norms: NormOption[];
   precision: Precision;
-  /** Execution mode — drives pure-language headings (contract = English, UC = Nepali). */
-  executionMode?: "user_committee" | "contract";
   onAddItem: (sheet: 1 | 2, normId: string) => void;
   onRemoveItem: (sheet: 1 | 2, rowId: string) => void;
   onChangeNorm: (sheet: 1 | 2, rowId: string, normId: string) => void;
@@ -142,7 +148,6 @@ export default function EstimateSheet({
   items,
   norms,
   precision,
-  executionMode,
   onAddItem,
   onRemoveItem,
   onChangeNorm,
@@ -162,8 +167,7 @@ export default function EstimateSheet({
   workflow,
   signatures,
 }: Props) {
-  /* Execution mode from the provider (Index.tsx wraps the workspace);
-     the `executionMode` prop is kept only for backward compatibility.
+  /* Execution mode from the provider (Index.tsx wraps the workspace).
      NOTE: named `execMode`, NOT `mode` — this component also has a
      `const [mode, setMode]` state below (per-item measurement mode), and
      declaring both in the same scope is a SyntaxError:
@@ -294,6 +298,27 @@ export default function EstimateSheet({
   const toggle = (id: string) => setOpen((o) => ({ ...o, [id]: !(o[id] ?? true) }));
   const safeItems = (Array.isArray(items) ? items : []).filter((it) => !!it && typeof it === "object");
   const safeNorms = (Array.isArray(norms) ? norms : []).filter((n) => !!n && typeof n === "object");
+
+  /* ---- Excel-style R-reference linking (global across all items) ----
+     R1, R2, … are assigned positionally across every measurement row in
+     display order (building items first, then road) — the same numbering
+     the resolver in Index.tsx and the Excel export use. The local
+     resolution mirrors the persisted one so badges / #REF! flags update
+     instantly while typing, without waiting for the debounced sync. */
+  const rNumberByMeasureId = useMemo(() => {
+    const map = new Map<string, number>();
+    flattenMeasureRows(safeItems.map((it) => ({ rowId: it.rowId, measurements: it.measurements }))).forEach((f) => {
+      map.set(f.row.id, f.rNumber);
+    });
+    return map;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items]);
+  const localResolution = useMemo(
+    () => resolveMeasureFormulas(safeItems.map((it) => ({ rowId: it.rowId, measurements: it.measurements }))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [items],
+  );
+  const resolvedRowFor = (r: MeasureRow): ResolvedMeasureRow => localResolution.byMeasureId.get(r.id) ?? r;
 
   /* ---- Smart norm picker data -------------------------------------------
      Every norm (132 standard + custom Admin norms) enriched with its
@@ -480,54 +505,99 @@ export default function EstimateSheet({
   /** Commit a numeric cell: evaluate expressions like =2*4.5+0.6, keep the raw text for hover/edit. */
   const commitNumeric = (item: EstimateItem, r: MeasureRow, field: "no" | "length" | "breadth" | "height", raw: string) => {
     const exprKey = `${field}Expr` as const;
+    const formulaKey = ({ no: "formulaNo", length: "formulaL", breadth: "formulaB", height: "formulaH" } as const)[field];
     const trimmed = raw.trim();
+    /* R-reference formula (=R1, =R1.L-0.30, …): store the raw formula string
+       alongside the evaluated numeric value. The global resolver in
+       Index.tsx re-evaluates it (and every dependent row) on this update,
+       so the numeric written here is only the immediate local value. */
+    if (hasRReference(trimmed)) {
+      const local = resolveMeasureFormulas(
+        safeItems.map((it) => ({
+          rowId: it.rowId,
+          measurements: (Array.isArray(it.measurements) ? it.measurements : []).map((m) =>
+            m.id === r.id ? { ...m, [formulaKey]: trimmed, [exprKey]: undefined } : m,
+          ),
+        })),
+      );
+      const resolved = local.byMeasureId.get(r.id);
+      const ev = resolved ? Number(resolved[field]) || 0 : 0;
+      onUpdateRow(item.sheet, item.rowId, r.id, { [field]: ev, [formulaKey]: trimmed, [exprKey]: undefined } as Partial<MeasureRow>);
+      return;
+    }
     if (isExpression(trimmed)) {
       const ev = evalExpression(trimmed);
       if (ev !== null) {
-        onUpdateRow(item.sheet, item.rowId, r.id, { [field]: ev, [exprKey]: trimmed } as Partial<MeasureRow>);
+        onUpdateRow(item.sheet, item.rowId, r.id, { [field]: ev, [exprKey]: trimmed, [formulaKey]: undefined } as Partial<MeasureRow>);
         return;
       }
     }
-    onUpdateRow(item.sheet, item.rowId, r.id, { [field]: parseCellNumber(trimmed), [exprKey]: undefined } as Partial<MeasureRow>);
+    onUpdateRow(item.sheet, item.rowId, r.id, { [field]: parseCellNumber(trimmed), [exprKey]: undefined, [formulaKey]: undefined } as Partial<MeasureRow>);
   };
 
-  const numericCell = (item: EstimateItem, r: MeasureRow, rowIdx: number, field: "no" | "length" | "breadth" | "height", col: GridCol) => {
+  const numericCell = (item: EstimateItem, r: MeasureRow, rowIdx: number, field: MeasureField, col: GridCol) => {
+    const formulaKey = ({ no: "formulaNo", length: "formulaL", breadth: "formulaB", height: "formulaH" } as const)[field];
+    const formula = measureFieldFormula(r, field);
     const expr = r[`${field}Expr` as const];
+    const rawText = measureFieldRaw(r, field);
+    const resolved = resolvedRowFor(r);
+    const hasRefError = !!resolved.hasRefError && !!formula;
     const key = cellKey(item.rowId, r.id, col);
     const isEditing = editing === key;
     // Excel-like: blank/0 dimensions render empty (with a "—" placeholder);
     // No. keeps its default "1" until cleared. While editing, show the draft.
-    const display = expr || formatCellValueBlank(r[field] || 0);
+    // Linked cells show the clean evaluated value (never the raw =R1 text)
+    // until the cell is focused for editing.
+    const display = rawText && !formula ? rawText : formatCellValueBlank(Number(resolved[field]) || 0);
     const value = isEditing ? (draft[key] ?? display) : display;
+    const linkLabel = formula ? linkedCellLabel(formula, field) : "";
+    const title = hasRefError
+      ? `#REF! — ${formula} (circular or missing reference)`
+      : formula
+        ? `${formula} = ${formatCellValue(Number(resolved[field]) || 0)} · Linked to ${linkLabel}`
+        : expr
+          ? `${expr} = ${formatCellValue(Number(resolved[field]) || 0)}`
+          : "Type a number, expression (=2*4.5+0.6) or link (=R1, =R1.L-0.30)";
     return (
-      <input
-        className="measure-input measure-num xl-cell"
-        data-cell={key}
-        data-field={key}
-        data-rowid={item.rowId}
-        value={value}
-        placeholder="—"
-        title={expr ? `${expr} = ${formatCellValue(r[field] || 0)}` : "Type a number or expression, e.g. =2*4.5+0.6"}
-        disabled={r.rebar}
-        onFocus={(e) => { setEditing(key); setDraft((d) => ({ ...d, [key]: display })); e.target.select(); }}
-        onBlur={(e) => {
-          setEditing(null);
-          setDraft((d) => { const next = { ...d }; delete next[key]; return next; });
-          commitNumeric(item, r, field, e.target.value);
-        }}
-        onChange={(e) => {
-          // Keep raw text local for smooth typing; live-evaluate so Row Qty updates instantly.
-          const raw = e.target.value;
-          setDraft((d) => ({ ...d, [key]: raw }));
-          if (isExpression(raw)) {
-            const ev = evalExpression(raw);
-            if (ev !== null) onUpdateRow(item.sheet, item.rowId, r.id, { [field]: ev, [`${field}Expr`]: raw.trim() } as Partial<MeasureRow>);
-          } else {
-            onUpdateRow(item.sheet, item.rowId, r.id, { [field]: parseCellNumber(raw), [`${field}Expr`]: undefined } as Partial<MeasureRow>);
-          }
-        }}
-        onKeyDown={(e) => handleGridKeyDown(e, item, rowIdx, col)}
-      />
+      <span className={`xl-cell-wrap${formula ? " xl-cell-linked" : ""}${hasRefError ? " xl-cell-ref-error" : ""}`}>
+        <input
+          className="measure-input measure-num xl-cell"
+          data-cell={key}
+          data-field={key}
+          data-rowid={item.rowId}
+          value={value}
+          placeholder="—"
+          title={title}
+          disabled={r.rebar}
+          onFocus={(e) => { setEditing(key); setDraft((d) => ({ ...d, [key]: rawText ?? display })); e.target.select(); }}
+          onBlur={(e) => {
+            setEditing(null);
+            setDraft((d) => { const next = { ...d }; delete next[key]; return next; });
+            commitNumeric(item, r, field, e.target.value);
+          }}
+          onChange={(e) => {
+            // Keep raw text local for smooth typing; live-evaluate so Row Qty updates instantly.
+            const raw = e.target.value;
+            setDraft((d) => ({ ...d, [key]: raw }));
+            if (hasRReference(raw)) {
+              // Store the raw formula immediately; the global resolver
+              // (Index.tsx syncQty) re-evaluates every dependent row.
+              onUpdateRow(item.sheet, item.rowId, r.id, { [formulaKey]: raw.trim(), [`${field}Expr`]: undefined } as Partial<MeasureRow>);
+            } else if (isExpression(raw)) {
+              const ev = evalExpression(raw);
+              if (ev !== null) onUpdateRow(item.sheet, item.rowId, r.id, { [field]: ev, [`${field}Expr`]: raw.trim(), [formulaKey]: undefined } as Partial<MeasureRow>);
+            } else {
+              onUpdateRow(item.sheet, item.rowId, r.id, { [field]: parseCellNumber(raw), [`${field}Expr`]: undefined, [formulaKey]: undefined } as Partial<MeasureRow>);
+            }
+          }}
+          onKeyDown={(e) => handleGridKeyDown(e, item, rowIdx, col)}
+        />
+        {!isEditing && formula && (
+          <span className="xl-link-badge" title={title}>
+            <Link2 size={10} /> {hasRefError ? "#REF!" : linkLabel}
+          </span>
+        )}
+      </span>
     );
   };
 
@@ -739,6 +809,7 @@ export default function EstimateSheet({
             <span><Keyboard size={13} /> Enter ↓ · Tab → · Shift+Tab ← · ↑ ↓ arrows move between cells</span>
             <span><ClipboardPaste size={13} /> Ctrl+V paste from Excel (Description | No | L | B | H)</span>
             <span>Expressions: <code>=2*4.5+0.6</code> → <b>9.6</b> · hover a cell to see its formula</span>
+            <span>Row links: <code>=R1</code> (same column) · <code>=R1.L-0.30</code> · <code>=R1.Qty</code> — edit the source row and dependents recalculate</span>
             <span><Route size={13} /> Road items: switch to <b>Road Cross-Section</b> for chainage-wise earthwork (Average End Area)</span>
           </>
         )}
@@ -1001,11 +1072,20 @@ export default function EstimateSheet({
                   </thead>
                   <tbody>
                     {safeMeasurements.map((r, rowIdx) => {
-                      const q = rowQty(r);
-                      const abs = rowQtyAbs(r);
+                      const resolvedR = resolvedRowFor(r);
+                      const q = rowQty(resolvedR);
+                      const abs = rowQtyAbs(resolvedR);
+                      const rNumber = rNumberByMeasureId.get(r.id);
                       return (
-                        <tr key={r.id} className={r.deduction ? "row-deduction" : ""}>
-                          <td className="xl-sn-cell">{rowIdx + 1}</td>
+                        <tr key={r.id} className={`${r.deduction ? "row-deduction" : ""}${resolvedR.hasRefError ? " row-ref-error" : ""}`}>
+                          <td className="xl-sn-cell">
+                            {rowIdx + 1}
+                            {rNumber !== undefined && (
+                              <span className="xl-r-tag" title={isUC ? `पङ्क्ति सन्दर्भ R${rNumber} — सूत्रहरूमा =R${rNumber} लेख्नुहोस्` : `Row reference R${rNumber} — type =R${rNumber} in a formula to link here`}>
+                                R{rNumber}
+                              </span>
+                            )}
+                          </td>
                           <td>
                             <input
                               className="measure-input measure-desc xl-cell"
@@ -1054,8 +1134,11 @@ export default function EstimateSheet({
                           <td className="num">{numericCell(item, r, rowIdx, "breadth", "breadth")}</td>
                           <td className="num">{numericCell(item, r, rowIdx, "height", "height")}</td>
                           <td className="num strong xl-qty">
-                            {r.deduction ? "−" : ""}{fmt(abs)}
-                            {r.rebar && <small className="rebar-tonne"> {isUC ? "टन" : "Tonne"}</small>}
+                            {resolvedR.hasRefError ? (
+                              <span className="xl-ref-error" title={isUC ? "वृत्ताकार / अमान्य सन्दर्भ" : "Circular or invalid reference"}>#REF!</span>
+                            ) : (
+                              <>{r.deduction ? "−" : ""}{fmt(abs)}{r.rebar && <small className="rebar-tonne"> {isUC ? "टन" : "Tonne"}</small>}</>
+                            )}
                           </td>
                           <td>
                             <input
@@ -1144,15 +1227,12 @@ export default function EstimateSheet({
 export function PrintMeasurementSheet({
   items,
   precision,
-  executionMode,
 }: {
   items: EstimateItem[];
   precision: Precision;
-  /** Execution mode — strict print language (Tender = English, UC = Nepali). */
-  executionMode?: "user_committee" | "contract";
 }) {
   const fmt = (n: number) => formatNum(n, precision);
-  /* Execution mode from the provider; the prop is kept for backward compatibility. */
+  /* Execution mode from the provider. */
   const { mode, isUserCommittee: isUC } = useExecutionMode();
   const safeItems = (Array.isArray(items) ? items : []).filter((i) => !!i && typeof i === "object");
   /* EVERY norm item prints — not just items[0]. An item is included when

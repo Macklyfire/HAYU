@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, Plus, Printer, RefreshCw, Trash2, X } from "lucide-react";
-import type { ExecutionMode } from "@/lib/estimate";
 import { useExecutionMode } from "@/context/ExecutionModeContext";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import { normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
@@ -37,7 +36,6 @@ type Props = {
       spec resolves for an item, its description/measurement/quality/clause
       drive the report fields. */
   masterSpecifications?: MasterSpecification[];
-  executionMode: ExecutionMode;
   /** Persisted overrides (workspace_state.technicalSpecifications). */
   technicalSpecifications?: TechnicalSpecifications;
   /** Persist the full overrides object (null clears all). */
@@ -100,7 +98,6 @@ export default function TechnicalSpecification({
   items,
   specInputs,
   masterSpecifications,
-  executionMode,
   technicalSpecifications,
   onChangeTechnicalSpecifications,
   projectName,
@@ -115,8 +112,7 @@ export default function TechnicalSpecification({
   onPrint,
   onClose,
 }: Props) {
-  /* Execution mode from the provider (Index.tsx wraps the workspace);
-     the `executionMode` prop is kept only for backward compatibility. */
+  /* Execution mode from the provider (Index.tsx wraps the workspace). */
   const { isUserCommittee: isUC, mode: execMode } = useExecutionMode();
   const [newClauseTitle, setNewClauseTitle] = useState("");
   const [newClauseBody, setNewClauseBody] = useState("");

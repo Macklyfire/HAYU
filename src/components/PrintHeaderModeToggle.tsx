@@ -41,9 +41,6 @@ export const storePrintHeaderMode = (mode: PrintHeaderMode): void => {
 type Props = {
   value: PrintHeaderMode;
   onChange: (mode: PrintHeaderMode) => void;
-  /** Execution mode drives the strict print-language rule for labels:
-   *  user_committee = pure Nepali, contract = pure English. */
-  executionMode?: "user_committee" | "contract";
   /** "compact" = top header bar segmented toggle.
    *  "modal" = larger labelled block inside the bundle print modal. */
   variant?: "compact" | "modal";
@@ -57,12 +54,10 @@ type Props = {
 export default function PrintHeaderModeToggle({
   value,
   onChange,
-  executionMode,
   variant = "compact",
   id,
 }: Props) {
-  /* Execution mode from the provider (Index.tsx wraps the workspace);
-     the `executionMode` prop is kept only for backward compatibility. */
+  /* Execution mode from the provider (Index.tsx wraps the workspace). */
   const { isUserCommittee: isUC } = useExecutionMode();
   const withLabel = isUC ? "लेटरप्याडसहित" : "With Letterhead";
   const blankLabel = isUC ? "ब्ल्याङ्क प्याड" : "Blank Pad";

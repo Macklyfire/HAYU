@@ -12,7 +12,6 @@ import {
   XCircle,
 } from "lucide-react";
 import { formatNum, type Precision } from "@/lib/format";
-import type { ExecutionMode } from "@/lib/estimate";
 import { useExecutionMode } from "@/context/ExecutionModeContext";
 import { resolveResourceRate } from "@/lib/projects";
 import {
@@ -79,7 +78,6 @@ type Props = {
   masterSpecifications?: MasterSpecification[];
   rates: Record<string, number>;
   precision?: Precision;
-  executionMode?: ExecutionMode;
   /** Submit a new proposal (RPC append to pending_norms). */
   onPropose: (norm: PendingNorm) => Promise<boolean>;
   /** Approve & make live (engineer_admin only). */
@@ -99,14 +97,12 @@ export default function PendingNormsPanel({
   masterSpecifications,
   rates,
   precision = 2,
-  executionMode = "contract",
   onPropose,
   onApprove,
   onReject,
   onUseLocally,
 }: Props) {
-  /* Execution mode from the provider (Index.tsx wraps the workspace);
-     the `executionMode` prop is kept only for backward compatibility. */
+  /* Execution mode from the provider (Index.tsx wraps the workspace). */
   const { isUserCommittee: ne } = useExecutionMode();
   const L = (neText: string, enText: string) => (ne ? neText : enText);
   const fmt = (n: number) => formatNum(n, precision);

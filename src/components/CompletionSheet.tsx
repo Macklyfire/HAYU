@@ -36,12 +36,9 @@ type Props = {
   onChangeCompletion: (patch: Partial<CompletionSettings>) => void;
   finalBill: FinalBillSettings;
   onChangeFinalBill: (patch: Partial<FinalBillSettings>) => void;
-  vatMode: "selective" | "full";
   vatableShare: number;
   precision: Precision;
   amountWords: (n: number) => string;
-  /** Execution mode — user_committee shows the public contribution breakdown. */
-  executionMode?: "user_committee" | "contract";
   /** Public Contribution % (जनसहभागिता) — user_committee mode only. */
   publicContributionPct?: number;
   /** Print header particulars (office/project) — shown only when printing. */
@@ -84,11 +81,9 @@ export default function CompletionSheet({
   onChangeCompletion,
   finalBill,
   onChangeFinalBill,
-  vatMode,
   vatableShare,
   precision,
   amountWords,
-  executionMode,
   publicContributionPct,
   printHeader,
   staffDirectory,
@@ -101,9 +96,7 @@ export default function CompletionSheet({
 }: Props) {
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
-  /* Execution mode from the provider (Index.tsx wraps the workspace);
-     the `executionMode`/`vatMode` props are kept only for backward
-     compatibility — internal logic sources values from the hook. */
+  /* Execution mode from the provider (Index.tsx wraps the workspace). */
   const { mode: execMode, isUserCommittee, currency: cur, vatMode: hookVatMode } = useExecutionMode();
   const effectiveVatMode = hookVatMode;
   /* Mode-pure printed label bound to the hook mode (Tender = English, UC = Nepali). */
@@ -413,7 +406,6 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
           location={normalizeWardLocation(printHeader.location, totalWards ?? 7)}
           totalWards={totalWards}
           fiscalYear={printHeader.fiscalYear}
-          executionMode={execMode}
           completion={completion}
           letterhead={printHeader.letterhead}
           municipality={printHeader.municipality}

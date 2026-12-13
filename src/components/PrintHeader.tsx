@@ -1,5 +1,5 @@
 import type { CompletionSettings } from "@/lib/estimate";
-import { EXECUTION_MODE_LABELS, type ExecutionMode } from "@/lib/estimate";
+import { EXECUTION_MODE_LABELS } from "@/lib/estimate";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import { DEFAULT_MUNICIPALITY, normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
@@ -18,8 +18,6 @@ type Props = {
   totalWards?: number;
   /** Fiscal year (data.project.year). */
   fiscalYear?: string;
-  /** Execution mode label line (contract / user committee). */
-  executionMode?: ExecutionMode;
   /** Shared contract details (contractor, agreement no./date, work order). */
   completion?: CompletionSettings;
   /** Extra line under the contract details (e.g. bill label + date for IPC). */
@@ -35,15 +33,14 @@ type Props = {
  * office name, project particulars, execution mode and contractor/agreement
  * details. Screen-hidden (print-only) so it never clutters the workspace.
  */
-export default function PrintHeader({ officeName, projectName, location, totalWards, fiscalYear, executionMode, completion, extraLine, letterhead, municipality }: Props) {
+export default function PrintHeader({ officeName, projectName, location, totalWards, fiscalYear, completion, extraLine, letterhead, municipality }: Props) {
   const muni = normalizeMunicipality(municipality ?? undefined);
   const resolvedOfficeName = (typeof officeName === "string" ? officeName.trim() : "") || muni.nameEn || DEFAULT_MUNICIPALITY.nameEn;
   const hasContract = completion && (completion.contractorName || completion.agreementNo || completion.agreementDate || completion.workOrderNo);
   const normalizedWard = normalizeWardLocation(location, totalWards ?? 7);
   /* Strict print language: Tender = Pure English, UC = Pure Nepali
      (the bilingual letterhead above is the sole exception).
-     Execution mode from the provider (Index.tsx wraps the workspace);
-     the `executionMode` prop is kept only for backward compatibility. */
+     Execution mode from the provider (Index.tsx wraps the workspace). */
   const { mode: execMode, isUserCommittee: uc } = useExecutionMode();
   const PL = (neText: string, enText: string) => pickPrintLabel(execMode, neText, enText);
   const modeLabel = uc ? EXECUTION_MODE_LABELS.user_committee.ne : EXECUTION_MODE_LABELS.contract.en;

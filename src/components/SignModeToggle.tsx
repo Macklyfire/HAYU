@@ -41,9 +41,6 @@ export const storeSignMode = (mode: SignMode): void => {
 type Props = {
   value: SignMode;
   onChange: (mode: SignMode) => void;
-  /** Execution mode drives the strict print-language rule for labels:
-   *  user_committee = pure Nepali, contract = pure English. */
-  executionMode?: "user_committee" | "contract";
   id?: string;
 };
 
@@ -51,9 +48,8 @@ type Props = {
  * Compact segmented toggle `[Auto E-Sign] | [Manual Sign]` for the Top
  * Header / Print Bar. Always `print:hidden` — the control never prints.
  */
-export default function SignModeToggle({ value, onChange, executionMode, id }: Props) {
-  /* Execution mode from the provider (Index.tsx wraps the workspace);
-     the `executionMode` prop is kept only for backward compatibility. */
+export default function SignModeToggle({ value, onChange, id }: Props) {
+  /* Execution mode from the provider (Index.tsx wraps the workspace). */
   const { isUserCommittee: isUC } = useExecutionMode();
   const autoLabel = isUC ? "अटो ई-साइन" : "Auto E-Sign";
   const manualLabel = isUC ? "म्यानुअल सही" : "Manual Sign";

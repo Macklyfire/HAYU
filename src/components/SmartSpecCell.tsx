@@ -172,8 +172,6 @@ export const regenerateAllSmartSpecs = (
 type Props = {
   /** Consolidated item (desc + unit + rate form the persistence key). */
   item: ItemLike;
-  /** Execution mode — contract (English) / user_committee (pure Nepali). */
-  mode: ExecutionMode;
   /** Bump to force re-resolution (used after bulk regeneration). */
   epoch?: number;
   /**
@@ -191,7 +189,6 @@ type Props = {
 
 export default function SmartSpecCell({
   item,
-  mode,
   epoch = 0,
   isAdmin,
   customDescriptions,
@@ -199,9 +196,8 @@ export default function SmartSpecCell({
   specInputs,
   onDescriptionChange,
 }: Props) {
-  /* Execution mode from the provider (Index.tsx wraps the workspace);
-     the `mode` prop is kept only for backward compatibility. */
-  const { isUserCommittee: isUC } = useExecutionMode();
+  /* Execution mode from the provider (Index.tsx wraps the workspace). */
+  const { isUserCommittee: isUC, mode } = useExecutionMode();
   /* Admin gate: explicit prop wins (Index.tsx passes isAdmin inline). */
   const adminEditable = isAdmin ?? false;
   const itemKey = smartSpecItemKey(item);

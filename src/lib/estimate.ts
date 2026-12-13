@@ -26,6 +26,12 @@ export type MeasureRow = {
   lengthExpr?: string;
   breadthExpr?: string;
   heightExpr?: string;
+  /** Raw Excel-style R-reference formulas (e.g. "=R1", "=R1.L-0.30"). Stored
+   *  alongside the evaluated numeric value above in workspace_state. */
+  formulaNo?: string;
+  formulaL?: string;
+  formulaB?: string;
+  formulaH?: string;
   /** Rebar helper fields — only used when the parent item is Norms 20.9. */
   rebar?: boolean;
   dia?: number;
@@ -591,6 +597,296 @@ export const evalExpression = (raw: string): number | null => {
   } catch {
     return null;
   }
+};
+
+/* ------------------------------------------------------------------ */
+/* Excel-style R-reference linking across measurement rows             */
+/* ------------------------------------------------------------------ */
+
+export type MeasureField = "no" | "length" | "breadth" | "height";
+export type MeasureRefField = MeasureField | "qty";
+
+export const MEASURE_FIELD_EXPR_KEY: Record<MeasureField, "noExpr" | "lengthExpr" | "breadthExpr" | "heightExpr"> = {
+  no: "noExpr",
+  length: "lengthExpr",
+  breadth: "breadthExpr",
+  height: "heightExpr",
+};
+
+export const MEASURE_FIELD_FORMULA_KEY: Record<MeasureField, "formulaNo" | "formulaL" | "formulaB" | "formulaH"> = {
+  no: "formulaNo",
+  length: "formulaL",
+  breadth: "formulaB",
+  height: "formulaH",
+};
+
+export const measureFieldFormula = (r: MeasureRow | undefined | null, field: MeasureField): string | undefined => {
+  if (!r || typeof r !== "object") return undefined;
+  const v = r[MEASURE_FIELD_FORMULA_KEY[field]];
+  return typeof v === "string" && v.trim() ? v : undefined;
+};
+
+export const measureFieldExpr = (r: MeasureRow | undefined | null, field: MeasureField): string | undefined => {
+  if (!r || typeof r !== "object") return undefined;
+  const v = r[MEASURE_FIELD_EXPR_KEY[field]];
+  return typeof v === "string" && v.trim() ? v : undefined;
+};
+
+/** Raw text shown while editing a cell: R-formula wins, then plain expression. */
+export const measureFieldRaw = (r: MeasureRow | undefined | null, field: MeasureField): string | undefined =>
+  measureFieldFormula(r, field) ?? measureFieldExpr(r, field);
+
+const REF_FIELD_ALIASES: Record<string, MeasureRefField> = {
+  no: "no",
+  n: "no",
+  l: "length",
+  length: "length",
+  b: "breadth",
+  breadth: "breadth",
+  h: "height",
+  height: "height",
+  qty: "qty",
+  quantity: "qty",
+  q: "qty",
+};
+
+export const REF_FIELD_LABEL: Record<MeasureRefField, string> = {
+  no: "No",
+  length: "L",
+  breadth: "B",
+  height: "H",
+  qty: "Qty",
+};
+
+const REF_TOKEN_RE = /R(\d+)(?:\.(No|L|B|H|Qty|Length|Breadth|Height|Quantity|N|Q))?/gi;
+
+export const hasRReference = (raw: string | undefined | null): boolean => {
+  const s = String(raw ?? "");
+  REF_TOKEN_RE.lastIndex = 0;
+  return REF_TOKEN_RE.test(s);
+};
+
+export const extractRReferences = (raw: string | undefined | null): Array<{ row: number; field?: MeasureRefField }> => {
+  const s = String(raw ?? "");
+  const out: Array<{ row: number; field?: MeasureRefField }> = [];
+  REF_TOKEN_RE.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = REF_TOKEN_RE.exec(s)) !== null) {
+    const row = Number(m[1]);
+    if (!Number.isFinite(row) || row < 1) continue;
+    const f = m[2] ? REF_FIELD_ALIASES[m[2].toLowerCase()] : undefined;
+    out.push({ row, field: f });
+  }
+  return out;
+};
+
+/** Human label for a linked cell, e.g. "R1.L" (shorthand resolved to the host field). */
+export const linkedCellLabel = (raw: string | undefined | null, hostField: MeasureField): string => {
+  const refs = extractRReferences(raw);
+  if (!refs.length) return "";
+  return refs
+    .map((r) => `R${r.row}.${REF_FIELD_LABEL[r.field ?? hostField]}`)
+    .join(", ");
+};
+
+export type FlatMeasureRow = {
+  /** 1-based global R number across all items in display order. */
+  rNumber: number;
+  rowId: string;
+  row: MeasureRow;
+};
+
+/** Flatten measurements across items in display order (building then road). */
+export const flattenMeasureRows = (
+  items: Array<{ rowId: string; measurements?: MeasureRow[] }>,
+): FlatMeasureRow[] => {
+  const out: FlatMeasureRow[] = [];
+  (Array.isArray(items) ? items : []).forEach((it) => {
+    if (!it || typeof it !== "object") return;
+    (Array.isArray(it.measurements) ? it.measurements : []).forEach((row) => {
+      if (!row || typeof row !== "object") return;
+      out.push({ rNumber: out.length + 1, rowId: it.rowId, row });
+    });
+  });
+  return out;
+};
+
+export type ResolvedMeasureRow = MeasureRow & {
+  /** True when any cell formula is circular / invalid (#REF!). */
+  hasRefError?: boolean;
+};
+
+export type MeasureResolution = {
+  /** rowId → resolved rows (evaluated numerics, formulas preserved). */
+  byRowId: Record<string, ResolvedMeasureRow[]>;
+  /** measurement id → resolved row. */
+  byMeasureId: Map<string, ResolvedMeasureRow>;
+  /** R number → resolved row. */
+  byRNumber: Map<number, ResolvedMeasureRow>;
+  /** "R1.L" style cell key → error flag. */
+  cellErrors: Set<string>;
+  /** measurement id → true when any of its cells has #REF!. */
+  rowErrors: Set<string>;
+};
+
+const cellKeyOf = (rNumber: number, field: MeasureRefField): string => `R${rNumber}.${REF_FIELD_LABEL[field]}`;
+
+/**
+ * Resolve every R-reference formula across the whole workbook.
+ * Shorthand `=R1` in column L resolves to R1.L (same field); explicit
+ * `=R1.B` / `=R1.Qty` resolve to that field. Arithmetic is supported.
+ * Circular or out-of-range references resolve to 0 and are flagged #REF!.
+ * The returned rows keep the raw formula strings and carry evaluated
+ * numerics, so they can be persisted straight into workspace_state.
+ */
+export const resolveMeasureFormulas = (
+  items: Array<{ rowId: string; measurements?: MeasureRow[] }>,
+): MeasureResolution => {
+  const flat = flattenMeasureRows(items);
+  const byRNumberRaw = new Map<number, FlatMeasureRow>();
+  flat.forEach((f) => byRNumberRaw.set(f.rNumber, f));
+
+  const cache = new Map<string, number>();
+  const errors = new Set<string>();
+  const visiting = new Set<string>();
+
+  const resolveCell = (rNumber: number, field: MeasureRefField): number => {
+    const key = cellKeyOf(rNumber, field);
+    if (cache.has(key)) return cache.get(key) as number;
+    if (visiting.has(key)) {
+      errors.add(key);
+      return 0;
+    }
+    const target = byRNumberRaw.get(rNumber);
+    if (!target) {
+      errors.add(key);
+      cache.set(key, 0);
+      return 0;
+    }
+    const row = target.row;
+    if (field === "qty") {
+      visiting.add(key);
+      const no = resolveCell(rNumber, "no");
+      const l = resolveCell(rNumber, "length");
+      const b = resolveCell(rNumber, "breadth");
+      const h = resolveCell(rNumber, "height");
+      visiting.delete(key);
+      let v: number;
+      if (row.rebar) {
+        const dia = Number(row.dia) || 0;
+        const bars = Number(row.bars) || 0;
+        const len = Number(row.cutLength) || 0;
+        v = (bars * len * ((dia * dia) / 162)) / 1000;
+      } else if (l === 0 && b === 0 && h === 0) {
+        v = 0;
+      } else {
+        v = (no || 1) * (l || 1) * (b || 1) * (h || 1);
+      }
+      if (row.deduction) v = -v;
+      cache.set(key, v);
+      return v;
+    }
+    const formula = measureFieldFormula(row, field);
+    if (!formula) {
+      const v = Number(row[field]) || 0;
+      cache.set(key, v);
+      return v;
+    }
+    visiting.add(key);
+    REF_TOKEN_RE.lastIndex = 0;
+    const substituted = formula.replace(REF_TOKEN_RE, (_whole, numStr: string, fieldStr?: string) => {
+      const rn = Number(numStr);
+      const tf: MeasureRefField = fieldStr ? (REF_FIELD_ALIASES[String(fieldStr).toLowerCase()] ?? field) : field;
+      const val = resolveCell(rn, tf);
+      // Round to 10dp so tiny values never render in exponent form (the
+      // expression parser only accepts plain decimal notation).
+      return `(${String(Math.round(val * 1e10) / 1e10)})`;
+    });
+    const ev = evalExpression(substituted);
+    visiting.delete(key);
+    if (ev === null || !Number.isFinite(ev)) {
+      errors.add(key);
+      cache.set(key, 0);
+      return 0;
+    }
+    cache.set(key, ev);
+    return ev;
+  };
+
+  const byRowId: Record<string, ResolvedMeasureRow[]> = {};
+  const byMeasureId = new Map<string, ResolvedMeasureRow>();
+  const byRNumber = new Map<number, ResolvedMeasureRow>();
+  const rowErrors = new Set<string>();
+
+  flat.forEach((f) => {
+    const r = f.row;
+    const resolved: ResolvedMeasureRow = { ...r };
+    (["no", "length", "breadth", "height"] as MeasureField[]).forEach((field) => {
+      const formula = measureFieldFormula(r, field);
+      if (formula) {
+        const v = resolveCell(f.rNumber, field);
+        (resolved as Record<string, unknown>)[field] = v;
+        if (errors.has(cellKeyOf(f.rNumber, field))) resolved.hasRefError = true;
+      }
+    });
+    // Qty error propagates when any dimension cell errored.
+    if (!resolved.hasRefError) {
+      (["no", "length", "breadth", "height"] as MeasureField[]).forEach((field) => {
+        if (errors.has(cellKeyOf(f.rNumber, field))) resolved.hasRefError = true;
+      });
+    }
+    if (resolved.hasRefError) rowErrors.add(r.id);
+    if (!byRowId[f.rowId]) byRowId[f.rowId] = [];
+    byRowId[f.rowId].push(resolved);
+    byMeasureId.set(r.id, resolved);
+    byRNumber.set(f.rNumber, resolved);
+  });
+
+  return { byRowId, byMeasureId, byRNumber, cellErrors: errors, rowErrors };
+};
+
+/** Resolved rows for one item (falls back to the raw rows when unlinked). */
+export const resolvedRowsForItem = (
+  resolution: MeasureResolution | undefined | null,
+  rowId: string,
+  fallback: MeasureRow[] | undefined,
+): ResolvedMeasureRow[] => {
+  const rows = resolution?.byRowId?.[rowId];
+  if (Array.isArray(rows)) return rows;
+  return (Array.isArray(fallback) ? fallback : []) as ResolvedMeasureRow[];
+};
+
+/**
+ * Translate an R-reference formula into a live Excel formula body (without
+ * leading "=") for the Quantity_Estimate sheet. `cellOf` maps an R number +
+ * field to an Excel cell address (e.g. "F8"); returns null when the formula
+ * cannot be translated (missing target / circular), so callers fall back to
+ * the cached evaluated value.
+ */
+export const translateRFormulaToExcel = (
+  raw: string | undefined | null,
+  hostField: MeasureField,
+  cellOf: (rNumber: number, field: MeasureRefField) => string | null,
+): string | null => {
+  const s = String(raw ?? "").trim();
+  if (!s) return null;
+  let ok = true;
+  REF_TOKEN_RE.lastIndex = 0;
+  const body = s.replace(REF_TOKEN_RE, (_whole, numStr: string, fieldStr?: string) => {
+    const rn = Number(numStr);
+    const tf: MeasureRefField = fieldStr ? (REF_FIELD_ALIASES[String(fieldStr).toLowerCase()] ?? hostField) : hostField;
+    const addr = cellOf(rn, tf);
+    if (!addr) {
+      ok = false;
+      return "0";
+    }
+    return addr;
+  });
+  if (!ok) return null;
+  const cleaned = body.replace(/×/g, "*").replace(/\^/g, "**");
+  // Only digits, operators, parens, dots and cell refs (letters+digits) allowed.
+  if (!/^[0-9A-Za-z+*/().\s-]+$/.test(cleaned.replace(/=/, ""))) return null;
+  return cleaned.replace(/^=/, "").trim() || null;
 };
 
 /** Parse a pasted/typed cell value: plain number or arithmetic expression. */

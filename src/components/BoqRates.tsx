@@ -21,8 +21,6 @@ type Props = {
   items: IpcBoqItem[];
   precision: Precision;
   onOpenUpload: () => void;
-  /** Execution mode — drives pure-language headings. */
-  executionMode?: "user_committee" | "contract";
   /** Admin (engineer) — description field is editable; otherwise plain text. */
   isAdmin?: boolean;
   /** Engineer-edited AoC/BoQ descriptions (workspace_state.customDescriptions). */
@@ -62,7 +60,6 @@ export default function BoqRates({
   items,
   precision,
   onOpenUpload,
-  executionMode,
   isAdmin,
   customDescriptions,
   manualDescriptions,
@@ -82,8 +79,7 @@ export default function BoqRates({
   signatures,
   onPrintTechnicalSpecification,
 }: Props) {
-  /* Execution mode from the provider (Index.tsx wraps the workspace);
-     the `executionMode` prop is kept only for backward compatibility. */
+  /* Execution mode from the provider (Index.tsx wraps the workspace). */
   const { mode, isUserCommittee: isUC } = useExecutionMode();
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
@@ -223,7 +219,6 @@ export default function BoqRates({
           items={safeItems}
           specInputs={specInputs}
           masterSpecifications={masterSpecifications}
-          executionMode={mode}
           technicalSpecifications={technicalSpecifications}
           onChangeTechnicalSpecifications={onChangeTechnicalSpecifications}
           projectName={projectName}
@@ -288,7 +283,6 @@ export default function BoqRates({
                   <td>
                     <SmartSpecCell
                       item={it}
-                      mode={mode}
                       epoch={specEpoch}
                       isAdmin={adminEditable}
                       customDescriptions={customDescriptions}

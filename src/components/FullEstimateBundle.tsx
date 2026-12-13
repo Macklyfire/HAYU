@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Printer, X, Check } from "lucide-react";
 import {
-  type ExecutionMode,
   type ProjectDetail,
   type SummaryOfCost,
   normalizeProjectDetail,
