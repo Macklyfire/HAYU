@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   ArrowRight,
   ArrowUp,
@@ -273,6 +273,38 @@ function PmsDashboardShowcase({ className }: { className?: string }) {
   );
 }
 
+/* CMS image with graceful fallback — if the URL fails to load (deleted
+   Storage object, typo'd URL), render the fallback instead of a broken
+   image icon. `resetKey` re-arms the error state when the src changes. */
+function CmsImage({
+  src,
+  alt,
+  className,
+  fallback,
+  resetKey,
+}: {
+  src: string;
+  alt: string;
+  className?: string;
+  fallback?: ReactNode;
+  resetKey?: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    setFailed(false);
+  }, [resetKey, src]);
+  if (!src || failed) return <>{fallback ?? null}</>;
+  return (
+    <img
+      src={src}
+      alt={alt}
+      className={className}
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
 /* A4 BoQ / Rate Analysis sheet preview — pairs with the dashboard in the
    featured PMS showcase card. */
 function PmsBoqSheetPreview() {
@@ -499,6 +531,11 @@ export default function PersonalWebsite() {
     };
   }, [cvOpen]);
 
+  /* Keep the open FAQ index valid when CMS content changes length. */
+  useEffect(() => {
+    if (openFaq >= cms.faqs.length) setOpenFaq(cms.faqs.length ? 0 : -1);
+  }, [cms.faqs.length, openFaq]);
+
   const goToSection = (hash: string) => {
     setMenuOpen(false);
     scrollToSection(hash);
@@ -514,9 +551,14 @@ export default function PersonalWebsite() {
       form.message.trim(),
     ].join("\n");
     const mailto = `mailto:${profile.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    window.location.href = mailto;
+    /* Open in a hidden iframe so a missing mail handler doesn't navigate
+       away or lose the typed message; keep the form filled on failure. */
+    const iframe = document.createElement("iframe");
+    iframe.style.display = "none";
+    iframe.src = mailto;
+    document.body.appendChild(iframe);
+    window.setTimeout(() => iframe.remove(), 4000);
     toast.success(`Opening your email app — your message is addressed to ${profile.email}.`);
-    setForm({ name: "", email: "", subject: "", message: "" });
   };
 
   /* Download CV: uploaded PDF when set, otherwise the built-in CV page. */
@@ -557,7 +599,7 @@ export default function PersonalWebsite() {
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
           >
-            SUDIP HAYU
+            {profile.name.toUpperCase()}
           </a>
 
           <nav className="pf-nav" aria-label="Website sections">
@@ -787,13 +829,23 @@ export default function PersonalWebsite() {
         <section id="about" className="pf-section">
           <div className="pf-container pf-about-grid">
             <div className="pf-about-visual" data-reveal>
-              {profile.photoUrl && (
-                <img
-                  src={profile.photoUrl}
-                  alt={`${profile.name} — ${profile.designation}`}
-                  loading="lazy"
-                />
-              )}
+              <CmsImage
+                src={profile.photoUrl}
+                alt={`${profile.name} — ${profile.designation}`}
+                resetKey={profile.photoUrl}
+                fallback={
+                  <span className="pf-about-photo-fallback" aria-hidden>
+                    <span className="pf-about-photo-initials">
+                      {profile.name
+                        .split(/\s+/)
+                        .filter(Boolean)
+                        .slice(0, 2)
+                        .map((w) => w[0]?.toUpperCase() ?? "")
+                        .join("") || "SH"}
+                    </span>
+                  </span>
+                }
+              />
               <div className="pf-about-badge" aria-hidden>
                 <Award size={22} />
                 <span>
@@ -887,20 +939,30 @@ export default function PersonalWebsite() {
                     </span>
                     {isFeatured ? (
                       <div className="pf-work-visual pf-work-visual-pms">
-                        {project.imageUrl ? (
-                          <img src={project.imageUrl} alt={project.title} loading="lazy" />
-                        ) : (
-                          <>
-                            <PmsDashboardShowcase className="pf-pms-dash-frame pf-pms-dash-frame-featured" />
-                            <PmsBoqSheetPreview />
-                          </>
-                        )}
+                        <CmsImage
+                          src={project.imageUrl}
+                          alt={project.title}
+                          resetKey={project.imageUrl}
+                          fallback={
+                            <>
+                              <PmsDashboardShowcase className="pf-pms-dash-frame pf-pms-dash-frame-featured" />
+                              <PmsBoqSheetPreview />
+                            </>
+                          }
+                        />
                       </div>
                     ) : (
                       <div className="pf-work-visual pf-work-visual-photo">
-                        {project.imageUrl && (
-                          <img src={project.imageUrl} alt={project.title} loading="lazy" />
-                        )}
+                        <CmsImage
+                          src={project.imageUrl}
+                          alt={project.title}
+                          resetKey={project.imageUrl}
+                          fallback={
+                            <span className="pf-work-photo-fallback" aria-hidden>
+                              <FolderKanban size={34} />
+                            </span>
+                          }
+                        />
                         {project.badge && (
                           <span className="pf-work-badge">{project.badge}</span>
                         )}
@@ -1025,7 +1087,7 @@ export default function PersonalWebsite() {
                 const open = openFaq === i;
                 return (
                   <div
-                    key={faq.q}
+                    key={`${faq.q}-${i}`}
                     className={`pf-faq-item${open ? " open" : ""}`}
                     data-reveal
                     style={{ transitionDelay: `${i * 80}ms` }}
@@ -1196,7 +1258,7 @@ export default function PersonalWebsite() {
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
           >
-            SUDIP HAYU
+            {profile.name.toUpperCase()}
           </a>
           <p className="pf-footer-tagline">
             {profile.tagline} · {profile.location}
@@ -1232,7 +1294,7 @@ export default function PersonalWebsite() {
           className="pf-cv-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label="Curriculum Vitae — Sudip Hayu"
+          aria-label={`Curriculum Vitae — ${profile.name}`}
           onClick={() => setCvOpen(false)}
         >
           <div className="pf-cv-modal" onClick={(e) => e.stopPropagation()}>
@@ -1277,91 +1339,77 @@ export default function PersonalWebsite() {
 
               <section>
                 <h3>Professional Summary</h3>
-                <p>
-                  Sub-Engineer &amp; Software Developer with a strong Civil
-                  Engineering foundation — Diploma in Civil Engineering
-                  (completed) from Nepal Polytechnic Institute (NPI) and
-                  Bachelor&apos;s in Civil Engineering (BE Civil, 4th year
-                  running) at Purbanchal University — combined with 7+ years of
-                  hands-on experience working as a Sub-Engineer in local
-                  government (स्थानीय तह) in Nepal. Specializes in civil
-                  engineering design, surveying and quantity estimation for
-                  rural roads, buildings, culverts and retaining structures,
-                  municipal infrastructure planning, quantity &amp; cost
-                  estimation, rate analysis, running bills and site
-                  supervision — and in enterprise GovTech software
-                  development. That frontline local-government experience is
-                  why he architected and built the योजना व्यवस्थापन प्रणाली
-                  (Project Management System - PMS) to digitize and
-                  streamline municipal project workflows, now used in
-                  production by local governments across Nepal.
-                </p>
+                <p>{profile.bio}</p>
+                <p>{profile.aboutText1}</p>
               </section>
 
-              <section>
-                <h3>Core Expertise</h3>
-                <ul>
-                  <li>Local government (स्थानीय तह) infrastructure — planning, surveying, estimation &amp; site supervision</li>
-                  <li>Civil engineering design, surveying &amp; quantity estimation — rural roads, buildings, culverts &amp; retaining structures</li>
-                  <li>Municipal infrastructure &amp; cost estimation (roads, buildings, drainage, water supply)</li>
-                  <li>Enterprise GovTech &amp; web software development (React, TypeScript, Supabase)</li>
-                  <li>Rate analysis, Abstract of Cost, running bills &amp; completion reporting</li>
-                  <li>Role-based systems, realtime cloud sync &amp; print-ready government documents</li>
-                </ul>
-              </section>
+              {profile.stats.length > 0 && (
+                <section>
+                  <h3>Key Metrics</h3>
+                  <ul>
+                    {profile.stats.map((stat, i) => (
+                      <li key={`${stat.label}-${i}`}>
+                        <strong>
+                          {stat.value}
+                          {stat.suffix}
+                        </strong>{" "}
+                        — {stat.label}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
 
-              <section>
-                <h3>Education</h3>
-                <ul>
-                  <li>
-                    <strong>Bachelor&apos;s in Civil Engineering (BE Civil)</strong>{" "}
-                    — Purbanchal University · 4th Year Running: structural
-                    design, transportation, hydraulics and construction
-                    management.
-                  </li>
-                  <li>
-                    <strong>Diploma in Civil Engineering</strong> — Nepal
-                    Polytechnic Institute (NPI) · Completed: surveying,
-                    estimation, drawing and construction practice.
-                  </li>
-                </ul>
-              </section>
+              {cms.services.length > 0 && (
+                <section>
+                  <h3>Core Expertise</h3>
+                  <ul>
+                    {cms.services.map((service, i) => (
+                      <li key={`${service.num}-${i}`}>
+                        <strong>{service.title}</strong>
+                        {service.text ? ` — ${service.text}` : ""}
+                        {service.points.length > 0 && (
+                          <>
+                            {" "}
+                            ({service.points.join("; ")})
+                          </>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
 
-              <section>
-                <h3>Experience Highlights</h3>
-                <ul>
-                  <li>
-                    <strong>Sub-Engineer — Local Government (स्थानीय तह), Nepal · 7+ years</strong> —{" "}
-                    municipal infrastructure planning, surveying, quantity &amp;
-                    cost estimation, rate analysis, running bills and site
-                    supervision of local-government infrastructure works to
-                    DUDBC / DoR / DWSSM norms and district rate schedules.
-                  </li>
-                  <li>
-                    <strong>Software Architect &amp; Developer</strong> — designed
-                    and built the योजना व्यवस्थापन प्रणाली (Project Management
-                    System - PMS) to digitize and streamline municipal project
-                    workflows: a 9-tab estimating workspace with RBAC approvals,
-                    realtime sync, A4 print engine and Excel export.
-                  </li>
-                  <li>
-                    <strong>Civil Engineering Design, Surveying &amp; Quantity
-                    Estimation</strong> — design, surveying and quantity
-                    estimation for rural roads, buildings, culverts and
-                    retaining structures, with rate analysis and site
-                    supervision for municipal planning and execution.
-                  </li>
-                </ul>
-              </section>
+              {cms.timeline.length > 0 && (
+                <section>
+                  <h3>Education &amp; Experience</h3>
+                  <ul>
+                    {cms.timeline.map((item, i) => (
+                      <li key={`${item.title}-${i}`}>
+                        <strong>{item.title}</strong>
+                        {item.org ? ` — ${item.org}` : ""}
+                        {item.period ? ` · ${item.period}` : ""}
+                        {item.text ? ` — ${item.text}` : ""}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
 
-              <section>
-                <h3>Featured Work</h3>
-                <ul>
-                  <li>योजना व्यवस्थापन प्रणाली (PMS) — live at sudiphayu.com.np/pms</li>
-                  <li>DoR Equipment Rate Calculator — district-wise plant &amp; machinery rates</li>
-                  <li>Linked Excel estimate workbooks generated from the estimating workspace</li>
-                </ul>
-              </section>
+              {cms.projects.length > 0 && (
+                <section>
+                  <h3>Featured Work</h3>
+                  <ul>
+                    {cms.projects.map((project, i) => (
+                      <li key={`${project.id}-${i}`}>
+                        <strong>{project.title}</strong>
+                        {project.category ? ` — ${project.category}` : ""}
+                        {project.description ? ` — ${project.description}` : ""}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
             </div>
           </div>
         </div>

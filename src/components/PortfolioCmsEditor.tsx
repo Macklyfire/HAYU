@@ -278,6 +278,9 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
     toast.info("Editor reset to defaults — press Save to publish.");
   };
 
+  /* Unsaved-changes indicator: draft differs from the last synced/saved data. */
+  const isDirty = JSON.stringify(draft) !== lastSyncedRef.current;
+
   const p = draft.profile;
 
   return (
@@ -687,13 +690,18 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
       </div>
 
       <div className="pf-cms-foot">
-        <button type="button" className="pf-cms-reset-btn" onClick={handleResetDefaults} disabled={saving}>
-          <RotateCcw size={15} aria-hidden /> Restore defaults
-        </button>
-        <button type="button" className="pf-cms-save-btn" onClick={handleSave} disabled={saving}>
-          {saving ? <Loader2 size={16} className="pf-cms-spin" aria-hidden /> : <Save size={16} aria-hidden />}
-          {saving ? "Saving…" : "Save Website Content"}
-        </button>
+        <span className={`pf-cms-dirty${isDirty ? " dirty" : ""}`} role="status" aria-live="polite">
+          {isDirty ? "● Unsaved changes" : "✓ All changes saved"}
+        </span>
+        <div className="pf-cms-foot-actions">
+          <button type="button" className="pf-cms-reset-btn" onClick={handleResetDefaults} disabled={saving}>
+            <RotateCcw size={15} aria-hidden /> Restore defaults
+          </button>
+          <button type="button" className="pf-cms-save-btn" onClick={handleSave} disabled={saving || !isDirty}>
+            {saving ? <Loader2 size={16} className="pf-cms-spin" aria-hidden /> : <Save size={16} aria-hidden />}
+            {saving ? "Saving…" : "Save Website Content"}
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -714,10 +722,56 @@ export function PortfolioCmsDrawer({
   onClose: () => void;
   onSaved: (data: PortfolioCmsData) => void;
 }) {
+  const drawerRef = useRef<HTMLDivElement>(null);
+
+  /* Escape closes, body scroll locks, and focus is trapped inside the
+     drawer while it is open (accessibility for the modal dialog). */
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const root = drawerRef.current;
+      if (!root) return;
+      const focusable = Array.from(
+        root.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((el) => el.offsetParent !== null);
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    /* Move focus into the drawer on open. */
+    const t = window.setTimeout(() => {
+      drawerRef.current
+        ?.querySelector<HTMLElement>('button:not([disabled]), input:not([disabled]), textarea:not([disabled])')
+        ?.focus();
+    }, 50);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+      window.clearTimeout(t);
+    };
+  }, [open, onClose]);
+
   if (!open) return null;
   return (
     <div className="pf-cms-backdrop" role="dialog" aria-modal="true" aria-label="Website CMS editor" onClick={onClose}>
-      <div className="pf-cms-drawer" onClick={(e) => e.stopPropagation()}>
+      <div className="pf-cms-drawer" ref={drawerRef} onClick={(e) => e.stopPropagation()}>
         <PortfolioCmsEditor initialData={initialData} onSaved={onSaved} onClose={onClose} />
       </div>
     </div>
