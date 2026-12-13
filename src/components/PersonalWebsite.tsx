@@ -3,15 +3,22 @@ import {
   ArrowRight,
   ArrowUp,
   ArrowUpRight,
+  Bell,
   Building2,
   ChevronDown,
+  ClipboardList,
   Download,
   FileText,
+  FolderKanban,
+  LayoutDashboard,
   Mail,
   MapPin,
   Menu,
   Printer,
+  ReceiptText,
+  Search,
   Send,
+  Settings,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -116,6 +123,173 @@ const FAQS = [
     a: "With a Diploma in Civil Engineering (completed, Nepal Polytechnic Institute — NPI) and a Bachelor's in Civil Engineering (BE Civil, 4th year running, Purbanchal University), I offer civil engineering design, surveying and quantity estimation for rural roads, buildings, culverts and retaining structures — including rate analysis and site supervision. Share your ward or project details by email to discuss scope and timelines.",
   },
 ] as const;
+
+/* ------------------------------------------------------------------ */
+/* Golanjor Rural Municipality PMS — Executive Dashboard showcase.     */
+/* Renders the real screenshot at /pms-dashboard.png when Sudip drops  */
+/* it into public/; until then (or if it fails to load) it falls back  */
+/* to a high-fidelity miniature of the live dashboard UI.              */
+/* ------------------------------------------------------------------ */
+
+const PMS_DASHBOARD_IMG = "/pms-dashboard.png";
+const PMS_DASHBOARD_ALT = "Golanjor Rural Municipality PMS Executive Dashboard";
+
+const PMS_KPIS = [
+  { label: "Total Projects", value: "128", sub: "All wards · F/Y 2083/084" },
+  { label: "Total Budget", value: "रु. 42.6 Cr", sub: "Approved estimates" },
+  { label: "Running Bills", value: "36", sub: "In progress this F/Y" },
+] as const;
+
+const PMS_WARD_BARS = [
+  { ward: "वडा १", height: 62 },
+  { ward: "वडा २", height: 84 },
+  { ward: "वडा ३", height: 48 },
+  { ward: "वडा ४", height: 96 },
+  { ward: "वडा ५", height: 72 },
+  { ward: "वडा ६", height: 56 },
+  { ward: "वडा ७", height: 78 },
+] as const;
+
+const PMS_RECENT_PROJECTS = [
+  { name: "Administrative Building & Access Road", ward: "वडा नं. ४", status: "Approved by CAO" },
+  { name: "Road & Drainage Works", ward: "वडा नं. २", status: "Approved by CAO" },
+  { name: "Water Supply Scheme", ward: "वडा नं. ७", status: "Approved by CAO" },
+] as const;
+
+function PmsDashboardMockup() {
+  return (
+    <div className="pf-pms-dash" aria-hidden>
+      {/* Top dark-blue / slate header */}
+      <div className="pf-pms-dash-topbar">
+        <span className="pf-pms-dash-brand">
+          <span className="pf-pms-dash-brand-icon">
+            <Building2 size={15} />
+          </span>
+          <span className="pf-pms-dash-brand-text">
+            <strong>गोलन्जोर गाउँपालिका</strong>
+            <small>Golanjor Rural Municipality · PMS</small>
+          </span>
+        </span>
+        <span className="pf-pms-dash-topbar-actions">
+          <span className="pf-pms-dash-search">
+            <Search size={13} /> Search projects…
+          </span>
+          <span className="pf-pms-dash-bell">
+            <Bell size={15} />
+            <i />
+          </span>
+          <span className="pf-pms-dash-avatar">SH</span>
+        </span>
+      </div>
+
+      <div className="pf-pms-dash-body">
+        {/* Left sidebar menu */}
+        <div className="pf-pms-dash-side">
+          <span className="pf-pms-dash-nav active">
+            <LayoutDashboard size={14} /> Dashboard
+          </span>
+          <span className="pf-pms-dash-nav">
+            <FolderKanban size={14} /> Projects
+          </span>
+          <span className="pf-pms-dash-nav">
+            <ClipboardList size={14} /> Estimates
+          </span>
+          <span className="pf-pms-dash-nav">
+            <ReceiptText size={14} /> Running Bills
+          </span>
+          <span className="pf-pms-dash-nav">
+            <Settings size={14} /> Master Rates
+          </span>
+          <span className="pf-pms-dash-side-foot">
+            <i /> Cloud Synced
+          </span>
+        </div>
+
+        {/* Main dashboard */}
+        <div className="pf-pms-dash-main">
+          <div className="pf-pms-dash-title">
+            <strong>Executive Dashboard</strong>
+            <small>योजना व्यवस्थापन प्रणाली · F/Y 2083/084</small>
+          </div>
+
+          {/* KPI cards */}
+          <div className="pf-pms-dash-kpis">
+            {PMS_KPIS.map((kpi) => (
+              <div key={kpi.label} className="pf-pms-dash-kpi">
+                <small>{kpi.label}</small>
+                <b>{kpi.value}</b>
+                <span>{kpi.sub}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Projects by Ward bar chart */}
+          <div className="pf-pms-dash-chart-card">
+            <div className="pf-pms-dash-chart-head">
+              <strong>Projects by Ward (वडा नं. १ – ७)</strong>
+              <small>F/Y 2083/084</small>
+            </div>
+            <div className="pf-pms-dash-chart">
+              {PMS_WARD_BARS.map((bar) => (
+                <div key={bar.ward} className="pf-pms-dash-bar-col">
+                  <span className="pf-pms-dash-bar" style={{ height: `${bar.height}%` }} />
+                  <small>{bar.ward}</small>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Recent Projects table */}
+          <div className="pf-pms-dash-table-card">
+            <div className="pf-pms-dash-table-head">
+              <strong>Recent Projects</strong>
+              <small>Latest approvals</small>
+            </div>
+            <table className="pf-pms-dash-table">
+              <thead>
+                <tr>
+                  <th>Project</th>
+                  <th>Ward</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {PMS_RECENT_PROJECTS.map((project) => (
+                  <tr key={project.name}>
+                    <td>{project.name}</td>
+                    <td>{project.ward}</td>
+                    <td>
+                      <span className="pf-pms-dash-badge">{project.status}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PmsDashboardShowcase({ className }: { className?: string }) {
+  const [imgFailed, setImgFailed] = useState(false);
+  return (
+    <div className={className}>
+      {imgFailed ? (
+        <PmsDashboardMockup />
+      ) : (
+        <img
+          src={PMS_DASHBOARD_IMG}
+          alt={PMS_DASHBOARD_ALT}
+          className="pf-pms-dash-img"
+          loading="lazy"
+          onError={() => setImgFailed(true)}
+        />
+      )}
+    </div>
+  );
+}
 
 function scrollToSection(hash: string) {
   const el = document.querySelector(hash);
@@ -450,48 +624,7 @@ export default function PersonalWebsite() {
                   <span />
                   <em>Project Management System — Executive Dashboard</em>
                 </div>
-                <div className="pf-window-body">
-                  <div className="pf-window-side">
-                    <span className="pf-window-logo">
-                      <Building2 size={16} />
-                    </span>
-                    <span className="active" />
-                    <span />
-                    <span />
-                    <span />
-                  </div>
-                  <div className="pf-window-main">
-                    <div className="pf-window-title">
-                      <strong>Executive Dashboard</strong>
-                      <small>Ward-wise portfolio · F/Y 2083/084</small>
-                    </div>
-                    <div className="pf-window-cards">
-                      <div>
-                        <small>Active Projects</small>
-                        <b>Ward Portfolio</b>
-                      </div>
-                      <div>
-                        <small>Cloud Sync</small>
-                        <b>Realtime</b>
-                      </div>
-                      <div>
-                        <small>Print Engine</small>
-                        <b>A4 Ready</b>
-                      </div>
-                    </div>
-                    <div className="pf-window-rows">
-                      <span>
-                        <i /> Administrative Building &amp; Access Road
-                      </span>
-                      <span>
-                        <i /> Road &amp; Drainage Works
-                      </span>
-                      <span>
-                        <i /> Water Supply Scheme
-                      </span>
-                    </div>
-                  </div>
-                </div>
+                <PmsDashboardShowcase className="pf-pms-dash-frame" />
               </div>
             </div>
 
@@ -599,40 +732,8 @@ export default function PersonalWebsite() {
                 <span className="pf-work-arrow" aria-hidden>
                   <ArrowUpRight size={20} />
                 </span>
-                <div className="pf-work-visual pf-work-visual-pms" aria-hidden>
-                  <div className="pf-mini-window">
-                    <div className="pf-mini-bar">
-                      <span />
-                      <span />
-                      <span />
-                      <em>PMS Workspace</em>
-                    </div>
-                    <div className="pf-mini-body">
-                      <div className="pf-mini-row pf-mini-row-head">
-                        <span>Estimate</span>
-                        <span>Rate Analysis</span>
-                        <span>BoQ</span>
-                        <span>Running Bill</span>
-                      </div>
-                      <div className="pf-mini-row">
-                        <span>Road &amp; Drainage Works</span>
-                        <b>NRs. —</b>
-                      </div>
-                      <div className="pf-mini-row">
-                        <span>Administrative Building</span>
-                        <b>NRs. —</b>
-                      </div>
-                      <div className="pf-mini-row">
-                        <span>Water Supply Scheme</span>
-                        <b>NRs. —</b>
-                      </div>
-                      <div className="pf-mini-foot">
-                        <span>A4 Print</span>
-                        <span>Live Excel</span>
-                        <span>Cloud Sync</span>
-                      </div>
-                    </div>
-                  </div>
+                <div className="pf-work-visual pf-work-visual-pms">
+                  <PmsDashboardShowcase className="pf-pms-dash-frame pf-pms-dash-frame-featured" />
                 </div>
                 <div className="pf-work-body">
                   <p className="pf-work-tag">Flagship System · GovTech</p>
@@ -647,7 +748,7 @@ export default function PersonalWebsite() {
                     React · TypeScript · Supabase · Realtime sync
                   </p>
                   <span className="pf-work-link">
-                    Launch PMS <ArrowRight size={16} aria-hidden />
+                    Launch Live PMS <ArrowUpRight size={16} aria-hidden />
                   </span>
                 </div>
               </article>

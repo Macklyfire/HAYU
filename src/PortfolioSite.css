@@ -454,6 +454,390 @@
   flex-shrink: 0;
 }
 
+/* PMS Executive Dashboard showcase — real screenshot (/pms-dashboard.png)
+   with a high-fidelity live-UI miniature fallback. Scoped under .pf-site. */
+.pf-pms-dash-frame {
+  width: 100%;
+}
+
+.pf-pms-dash-img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pf-pms-dash {
+  --pms-navy: #16283f;
+  --pms-navy-2: #1e3a5f;
+  --pms-blue: #2563eb;
+  --pms-line: #e2e8f0;
+  --pms-ink: #1e293b;
+  --pms-muted: #64748b;
+  --pms-green: #15803d;
+  --pms-green-bg: #dcfce7;
+  background: #f1f5f9;
+  color: var(--pms-ink);
+  font-size: 0.8rem;
+  text-align: left;
+  overflow: hidden;
+}
+
+.pf-pms-dash-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0.9rem;
+  background: linear-gradient(90deg, var(--pms-navy), var(--pms-navy-2));
+  color: #fff;
+}
+
+.pf-pms-dash-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.pf-pms-dash-brand-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.pf-pms-dash-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  min-width: 0;
+}
+
+.pf-pms-dash-brand-text strong {
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pf-pms-dash-brand-text small {
+  font-size: 0.64rem;
+  font-weight: 600;
+  color: #b6c6dd;
+  white-space: nowrap;
+}
+
+.pf-pms-dash-topbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-shrink: 0;
+}
+
+.pf-pms-dash-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #b6c6dd;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  padding: 0.32rem 0.7rem;
+}
+
+.pf-pms-dash-bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.pf-pms-dash-bell i {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f59e0b;
+  border: 1.5px solid var(--pms-navy);
+}
+
+.pf-pms-dash-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--pms-blue);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.pf-pms-dash-body {
+  display: flex;
+  align-items: stretch;
+}
+
+.pf-pms-dash-side {
+  width: 168px;
+  flex-shrink: 0;
+  background: var(--pms-navy);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.8rem 0.6rem;
+}
+
+.pf-pms-dash-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #b6c6dd;
+  border-radius: 9px;
+  padding: 0.45rem 0.6rem;
+  white-space: nowrap;
+}
+
+.pf-pms-dash-nav.active {
+  background: var(--pms-blue);
+  color: #fff;
+}
+
+.pf-pms-dash-side-foot {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #7ee2a8;
+  padding: 0.45rem 0.6rem 0.1rem;
+}
+
+.pf-pms-dash-side-foot i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  flex-shrink: 0;
+}
+
+.pf-pms-dash-main {
+  flex: 1;
+  min-width: 0;
+  padding: 0.9rem 1rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.pf-pms-dash-title strong {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--pms-ink);
+}
+
+.pf-pms-dash-title small {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--pms-muted);
+}
+
+.pf-pms-dash-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem;
+}
+
+.pf-pms-dash-kpi {
+  background: #fff;
+  border: 1px solid var(--pms-line);
+  border-radius: 12px;
+  padding: 0.6rem 0.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.pf-pms-dash-kpi small {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--pms-muted);
+}
+
+.pf-pms-dash-kpi b {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--pms-ink);
+}
+
+.pf-pms-dash-kpi span {
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: var(--pms-muted);
+}
+
+.pf-pms-dash-chart-card,
+.pf-pms-dash-table-card {
+  background: #fff;
+  border: 1px solid var(--pms-line);
+  border-radius: 12px;
+  padding: 0.7rem 0.8rem 0.8rem;
+}
+
+.pf-pms-dash-chart-head,
+.pf-pms-dash-table-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.55rem;
+}
+
+.pf-pms-dash-chart-head strong,
+.pf-pms-dash-table-head strong {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--pms-ink);
+}
+
+.pf-pms-dash-chart-head small,
+.pf-pms-dash-table-head small {
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: var(--pms-muted);
+  white-space: nowrap;
+}
+
+.pf-pms-dash-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  height: 92px;
+  border-bottom: 1px solid var(--pms-line);
+  padding: 0 0.2rem;
+}
+
+.pf-pms-dash-bar-col {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.3rem;
+}
+
+.pf-pms-dash-bar {
+  width: 100%;
+  max-width: 34px;
+  border-radius: 6px 6px 0 0;
+  background: var(--pms-blue);
+}
+
+.pf-pms-dash-bar-col small {
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: var(--pms-muted);
+  white-space: nowrap;
+}
+
+.pf-pms-dash-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.74rem;
+}
+
+.pf-pms-dash-table th {
+  text-align: left;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--pms-muted);
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid var(--pms-line);
+}
+
+.pf-pms-dash-table td {
+  font-weight: 600;
+  color: var(--pms-ink);
+  padding: 0.45rem 0.5rem;
+  border-bottom: 1px solid #eef2f7;
+  vertical-align: middle;
+}
+
+.pf-pms-dash-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.pf-pms-dash-badge {
+  display: inline-block;
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: var(--pms-green);
+  background: var(--pms-green-bg);
+  border: 1px solid #bbf7d0;
+  border-radius: 999px;
+  padding: 0.18rem 0.55rem;
+  white-space: nowrap;
+}
+
+/* Featured showcase: the dashboard fills the visual area edge-to-edge */
+.pf-pms-dash-frame-featured {
+  width: 100%;
+  max-width: 860px;
+  background: var(--pf-surface);
+  border: 1px solid var(--pf-line);
+  border-radius: 16px;
+  box-shadow: 0 16px 36px rgba(14, 27, 24, 0.1);
+  overflow: hidden;
+  text-align: left;
+}
+
+.pf-work-visual-pms .pf-pms-dash-frame-featured .pf-pms-dash-img {
+  width: 100%;
+  height: auto;
+}
+
+@media (max-width: 640px) {
+  .pf-pms-dash-side {
+    display: none;
+  }
+
+  .pf-pms-dash-search {
+    display: none;
+  }
+
+  .pf-pms-dash-kpis {
+    grid-template-columns: 1fr;
+  }
+
+  .pf-pms-dash-table th:nth-child(2),
+  .pf-pms-dash-table td:nth-child(2) {
+    display: none;
+  }
+}
+
 /* 4-column metrics strip */
 .pf-stats-strip {
   display: grid;
@@ -1614,7 +1998,8 @@
 
 /* Work-card visuals gently zoom on hover */
 .pf-work-visual svg,
-.pf-mini-window {
+.pf-mini-window,
+.pf-pms-dash-frame-featured {
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -1622,7 +2007,8 @@
   transform: scale(1.045);
 }
 
-.pf-work-card:hover .pf-mini-window {
+.pf-work-card:hover .pf-mini-window,
+.pf-work-card:hover .pf-pms-dash-frame-featured {
   transform: scale(1.02);
 }
 
@@ -1699,12 +2085,14 @@
   }
 
   .pf-work-visual svg,
-  .pf-mini-window {
+  .pf-mini-window,
+  .pf-pms-dash-frame-featured {
     transition: none;
   }
 
   .pf-work-card:hover .pf-work-visual svg,
-  .pf-work-card:hover .pf-mini-window {
+  .pf-work-card:hover .pf-mini-window,
+  .pf-work-card:hover .pf-pms-dash-frame-featured {
     transform: none;
   }
 
