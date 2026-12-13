@@ -1058,6 +1058,13 @@ export type IpcBoqItem = {
    */
   sourceRowIds?: string[];
   /**
+   * Master Specification id (master_settings.specifications.spec_id)
+   * resolved for this line — additive/optional, derived at build time
+   * (never persisted, never a replacement for the norm code). Absent for
+   * legacy items without a specification match.
+   */
+  spec_id?: string;
+  /**
    * Individual Tab 2 measurement entries merged into this line (screen-only
    * AoC verification sub-rows). Derived at consolidation time — never
    * persisted to workspace_state and never printed.

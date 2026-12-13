@@ -15,6 +15,12 @@
 .master-spec-form-grid textarea{width:100%;padding:10px 12px;font-size:14px;border-radius:8px;background:var(--ec-input);border:1px solid var(--ec-border);color:var(--ec-text);resize:vertical}
 .master-spec-form-grid textarea:focus{border-color:var(--ec-cyan);box-shadow:0 0 0 3px rgba(34,211,238,.18);outline:none}
 .master-spec-delete-msg{margin:0;padding:0 20px 6px;color:var(--ec-body);font-size:13px;line-height:1.6}
+.master-specs-error{margin:0;padding:10px 14px;color:#b91c1c;background:rgba(239,68,68,.10);border:1px solid rgba(239,68,68,.35);border-radius:8px;font-size:12.5px;line-height:1.55}
+.master-spec-id-link{background:none;border:none;padding:0;font:inherit;font-weight:700;color:var(--ec-cyan);cursor:pointer;text-align:left}
+.master-spec-id-link:hover{text-decoration:underline}
+.master-spec-view{display:flex;flex-direction:column;gap:14px}
+.master-spec-view-row span{display:block;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--ec-muted);margin-bottom:4px}
+.master-spec-view-row p{margin:0;font-size:13px;line-height:1.65;color:var(--ec-text);white-space:pre-wrap;word-break:break-word}
 @media(max-width:700px){
   .master-specs-tools{flex-direction:column;align-items:stretch}
   .master-spec-desc{min-width:220px}

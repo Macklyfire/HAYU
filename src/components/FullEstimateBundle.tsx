@@ -150,7 +150,7 @@ export type BundleProps = {
   /** Rate Analysis section node (already mode-aware, print-clean). */
   rateAnalysisNode: ReactNode;
   /** BOQ lines for the Technical Specifications section. */
-  specItems: Array<{ rowId: string; desc: string; unit: string }>;
+  specItems: Array<{ rowId: string; desc: string; unit: string; spec_id?: string }>;
   /** Master Specifications library (master_settings.specifications) — when a
       spec resolves for an item, its measurement rule / quality standards /
       clause drive this section. Optional: absent → existing specs unchanged. */
@@ -532,7 +532,7 @@ function BundleSpecsSection(props: BundleProps) {
                measurement rule / quality standards / clause_ref drive the
                row (clause only — no duplicated [Norms: …] suffix). */
             const master = Array.isArray(props.masterSpecifications) && props.masterSpecifications.length
-              ? findMasterSpec(props.masterSpecifications, { itemName: it.desc, category: it.desc })
+              ? findMasterSpec(props.masterSpecifications, { itemName: it.desc, category: it.desc, linkedSpecId: it.spec_id })
               : null;
             const filled = master
               ? fillSpecTemplate(master, {

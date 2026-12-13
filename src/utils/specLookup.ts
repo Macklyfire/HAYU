@@ -33,6 +33,16 @@ export type FillSpecContext = {
   normTitle?: string;
   resources?: unknown[];
   equipment?: unknown[];
+  /** Explicit template values (win over detection from item/resources). */
+  mix_ratio?: string;
+  grade?: string;
+  aggregate_size?: string;
+  mixing_method?: string;
+  compaction_method?: string;
+  soil_class?: string;
+  execution_method?: string;
+  pipe_type?: string;
+  finish_type?: string;
 };
 
 export type FilledSpec = {
@@ -73,6 +83,11 @@ const KEYWORD_RULES: KeywordRule[] = [
     test: (h) =>
       /dry stone soling|dry soling|hand[- ]?pack(ed)? (dry )?stone soling|stone soling|boulder packing|hand pack cobble|cobble stone paving|सुक्खा ढुङ्गा सोलिङ|सोलिङ/.test(h)
   },
+  // Dry rubble masonry (no mortar) — tested before generic stone masonry.
+  {
+    specId: 'DOR-2600',
+    test: (h) => /dry rubble|dry stone masonry|dry masonry|सुक्खा ढुङ्गा गाह्रो/.test(h)
+  },
   // Reinforcement before formwork/concrete so rebar never matches shuttering.
   {
     specId: 'DOR-2014',
@@ -87,6 +102,11 @@ const KEYWORD_RULES: KeywordRule[] = [
     specId: 'DOR-1800',
     test: (h) => /formwork|shuttering|centering|centring|फर्मा|शटरिङ/.test(h)
   },
+  // Brick masonry before generic stone masonry (both contain "masonry").
+  {
+    specId: 'DUDBC-BRICK',
+    test: (h) => /brick masonry|brick work|brick wall|इँटा गाह्रो|इँटाको/.test(h)
+  },
   // Stone/rubble masonry (mortar) — explicitly NOT dry soling (handled above).
   {
     specId: 'DOR-2600',
@@ -97,6 +117,11 @@ const KEYWORD_RULES: KeywordRule[] = [
   {
     specId: 'DOR-3113-PLUM',
     test: (h) => /plum concrete|cyclopean|प्लम कंक्रिट/.test(h)
+  },
+  // Canal lining before generic concrete (lining concrete contains "concrete").
+  {
+    specId: 'DWRI-1900-LINING',
+    test: (h) => /canal lining|lining|नहर लाइनिङ/.test(h)
   },
   // Concrete / PCC / RCC (RCC reaches here only when no reinforcement term).
   {
@@ -137,7 +162,7 @@ const KEYWORD_RULES: KeywordRule[] = [
   },
   {
     specId: 'DOR-200',
-    test: (h) => /site clearance|clearance|dismantl|demolition|सफाइ|भत्काउने/.test(h)
+    test: (h) => /site clearance|clearance|dismantl|demolition|grubbing|सफाइ|भत्काउने/.test(h)
   },
   {
     specId: 'DOR-2800-BIO',
@@ -146,10 +171,6 @@ const KEYWORD_RULES: KeywordRule[] = [
   {
     specId: 'DOR-2900-TRAFFIC',
     test: (h) => /traffic sign|road furniture|sign board|ट्राफिक/.test(h)
-  },
-  {
-    specId: 'DUDBC-BRICK',
-    test: (h) => /brick masonry|brick work|brick wall|इँटा गाह्रो|इँटाको/.test(h)
   },
   {
     specId: 'DUDBC-PAINT',
@@ -164,10 +185,6 @@ const KEYWORD_RULES: KeywordRule[] = [
     test: (h) => /timber roof|wooden roof|truss|काठको छाना/.test(h)
   },
   {
-    specId: 'DWRI-1900-LINING',
-    test: (h) => /canal lining|lining|नहर लाइनिङ/.test(h)
-  },
-  {
     specId: 'DWRI-2000-GATES',
     test: (h) => /\bgates?\b|sluice|ms gate|गेट/.test(h)
   },
@@ -177,7 +194,7 @@ const KEYWORD_RULES: KeywordRule[] = [
   },
   {
     specId: 'DOR-900',
-    test: (h) => /earthwork|excavat|earth work|माटोको काम|खन्ने/.test(h)
+    test: (h) => /earthwork|excavat|earth work|embankment fill|borrow|माटोको काम|खन्ने/.test(h)
   }
 ];
 
@@ -324,38 +341,49 @@ export function fillSpecTemplate(
   const mixRatio = detectMixRatio(allHay);
   const grade = detectGrade(allHay);
 
+  const explicit = (v: string | undefined): string => String(v ?? '').trim();
   const values: Record<string, string> = {
-    mix_ratio: mixRatio || (isUC ? 'निर्दिष्ट मिक्स अनुपात' : 'specified mix ratio'),
-    grade: grade || (isUC ? 'निर्दिष्ट ग्रेड' : 'specified grade'),
-    aggregate_size: detectAggregateSize(allHay),
-    mixing_method: hasMixer
-      ? hasVibrator
-        ? isUC
-          ? 'मेसिनले मिसाएर मेसिनले भाइब्रेट गरी'
-          : 'machine mixed and machine vibrated'
+    mix_ratio:
+      explicit(context?.mix_ratio) ||
+      mixRatio ||
+      (isUC ? 'निर्दिष्ट मिक्स अनुपात' : 'specified mix ratio'),
+    grade:
+      explicit(context?.grade) || grade || (isUC ? 'निर्दिष्ट ग्रेड' : 'specified grade'),
+    aggregate_size: explicit(context?.aggregate_size) || detectAggregateSize(allHay),
+    mixing_method:
+      explicit(context?.mixing_method) ||
+      (hasMixer
+        ? hasVibrator
+          ? isUC
+            ? 'मेसिनले मिसाएर मेसिनले भाइब्रेट गरी'
+            : 'machine mixed and machine vibrated'
+          : isUC
+            ? 'मेसिनले मिसाएर'
+            : 'machine mixed'
         : isUC
-          ? 'मेसिनले मिसाएर'
-          : 'machine mixed'
-      : isUC
-        ? 'हातले मिसाएर'
-        : 'hand mixed',
-    compaction_method: hasVibrator
-      ? isUC
-        ? 'भाइब्रेटरले कम्प्याक्ट गरी'
-        : 'vibrator compacted'
-      : isUC
-        ? 'हातले ठोकेर कम्प्याक्ट गरी'
-        : 'hand rammed',
-    soil_class: detectSoilClass(allHay, isUC),
-    execution_method: hasExcavator
-      ? isUC
-        ? 'मेसिनद्वारा'
-        : 'mechanical'
-      : isUC
-        ? 'हातले'
-        : 'manual',
-    pipe_type: detectPipeType(allHay),
-    finish_type: detectFinishType(allHay, isUC)
+          ? 'हातले मिसाएर'
+          : 'hand mixed'),
+    compaction_method:
+      explicit(context?.compaction_method) ||
+      (hasVibrator
+        ? isUC
+          ? 'भाइब्रेटरले कम्प्याक्ट गरी'
+          : 'vibrator compacted'
+        : isUC
+          ? 'हातले ठोकेर कम्प्याक्ट गरी'
+          : 'hand rammed'),
+    soil_class: explicit(context?.soil_class) || detectSoilClass(allHay, isUC),
+    execution_method:
+      explicit(context?.execution_method) ||
+      (hasExcavator
+        ? isUC
+          ? 'मेसिनद्वारा'
+          : 'mechanical'
+        : isUC
+          ? 'हातले'
+          : 'manual'),
+    pipe_type: explicit(context?.pipe_type) || detectPipeType(allHay),
+    finish_type: explicit(context?.finish_type) || detectFinishType(allHay, isUC)
   };
 
   const fill = (template: string): string => {
@@ -366,9 +394,12 @@ export function fillSpecTemplate(
     return stripPlaceholders(out);
   };
 
-  const rawDescription = isUC
-    ? String(spec.boq_description_np ?? '').trim() || String(spec.boq_description_en ?? '')
-    : String(spec.boq_description_en ?? '');
+  /* Language by execution mode with cross-language fallback: a missing
+     preferred description uses whichever description exists (never an
+     empty body when the other language is populated). */
+  const descEn = String(spec.boq_description_en ?? spec.description_en ?? '').trim();
+  const descNp = String(spec.boq_description_np ?? spec.description_np ?? '').trim();
+  const rawDescription = isUC ? descNp || descEn : descEn || descNp;
   const description = fill(rawDescription);
 
   return {

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { Eye, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import {
   nextCustomSpecId,
   normalizeMasterSpecifications,
@@ -12,13 +12,16 @@ import "./MasterSpecificationsManager.css";
 /* ------------------------------------------------------------------ */
 /* Master Specifications library (Settings → Rates & Norms sub-tab)    */
 /*                                                                     */
-/* All roles can view/search. Only an active engineer_admin sees the   */
-/* Add / Edit / Delete controls (hidden entirely for other roles —     */
-/* Supabase RLS + the merge_master_settings RPC remain authoritative). */
+/* All roles can view/search/filter and open the read-only detail      */
+/* drawer. Only an active engineer_admin sees the Add / Edit / Delete  */
+/* controls (hidden entirely for other roles — Supabase RLS + the      */
+/* merge_master_settings RPC remain authoritative).                    */
+/*                                                                     */
 /* Saves write ONLY master_settings.specifications via                 */
-/* saveMasterSpecifications(); the full row is never sent. After a     */
-/* successful save the library is refetched through the existing       */
-/* master-settings loader (onRefetch) and normalized into shared state.*/
+/* saveMasterSpecifications() (RPC first, column-only fallback); the   */
+/* full row is never sent. After a successful save the library is      */
+/* refetched through the existing master-settings loader (onRefetch)   */
+/* and normalized into shared state.                                   */
 /* ------------------------------------------------------------------ */
 
 const AUTHORITIES: MasterSpecification["authority"][] = ["DOR", "DWRI", "DUDBC", "CUSTOM"];
@@ -35,6 +38,10 @@ type Props = {
   onRefetch?: () => Promise<void> | void;
   /** Push the freshly saved library into the existing shared state. */
   onSaved?: (specs: MasterSpecification[]) => void;
+  /** True while the shared master-settings loader is fetching. */
+  loading?: boolean;
+  /** Last master-settings load error (shown as a non-destructive banner). */
+  loadError?: string | null;
 };
 
 const toDraft = (spec: MasterSpecification): Draft => ({
@@ -44,13 +51,48 @@ const toDraft = (spec: MasterSpecification): Draft => ({
 
 const fromDraft = (draft: Draft): MasterSpecification => {
   const { mappedText, ...rest } = draft;
-  return {
+  const clean: MasterSpecification = {
     ...rest,
+    spec_id: String(rest.spec_id ?? "").trim(),
+    clause_ref: String(rest.clause_ref ?? "").trim(),
+    category: String(rest.category ?? "").trim(),
+    boq_description_en: String(rest.boq_description_en ?? "").trim(),
+    boq_description_np: String(rest.boq_description_np ?? "").trim(),
+    measurement_rule: String(rest.measurement_rule ?? "").trim(),
+    quality_standards: String(rest.quality_standards ?? "").trim(),
     mapped_norm_codes: mappedText
       .split(",")
       .map((c) => c.trim())
       .filter((c) => c !== ""),
   };
+  /* Keep the description_en/np aliases in sync with the canonical boq_*
+     fields so the saved JSONB never carries a stale alias (the seeded
+     library mixes both conventions; normalizeMasterSpecifications reads
+     boq_* first, then description_*). */
+  clean.description_en = clean.boq_description_en;
+  clean.description_np = clean.boq_description_np;
+  return clean;
+};
+
+/** Mandatory-field + duplicate-id validation for the add/edit drawer. */
+const validateDraft = (
+  clean: MasterSpecification,
+  isNew: boolean,
+  existing: MasterSpecification[],
+): string | null => {
+  if (!clean.spec_id) return "Specification ID is required.";
+  if (!clean.clause_ref) return "Clause Reference is required.";
+  if (!clean.category) return "Category is required.";
+  if (!clean.boq_description_en && !clean.boq_description_np)
+    return "At least one description (English or Nepali) is required.";
+  if (!clean.measurement_rule) return "Measurement Rule is required.";
+  if (!clean.quality_standards) return "Quality Standards are required.";
+  if (isNew) {
+    const wanted = clean.spec_id.trim().toUpperCase();
+    if (existing.some((s) => String(s.spec_id ?? "").trim().toUpperCase() === wanted))
+      return `Specification ID "${clean.spec_id}" already exists. Please choose a unique ID.`;
+  }
+  return null;
 };
 
 export default function MasterSpecificationsManager({
@@ -58,6 +100,8 @@ export default function MasterSpecificationsManager({
   isAdmin,
   onRefetch,
   onSaved,
+  loading = false,
+  loadError = null,
 }: Props) {
   const safeSpecs = useMemo(
     () => normalizeMasterSpecifications(specifications),
@@ -67,8 +111,10 @@ export default function MasterSpecificationsManager({
   const [authorityFilter, setAuthorityFilter] = useState<"ALL" | MasterSpecification["authority"]>("ALL");
   const [draft, setDraft] = useState<Draft | null>(null);
   const [isNew, setIsNew] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<MasterSpecification | null>(null);
+  const [viewing, setViewing] = useState<MasterSpecification | null>(null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -82,6 +128,7 @@ export default function MasterSpecificationsManager({
         s.category,
         ...(Array.isArray(s.mapped_norm_codes) ? s.mapped_norm_codes : []),
         s.boq_description_en,
+        s.boq_description_np,
       ]
         .join(" ")
         .toLowerCase();
@@ -111,6 +158,7 @@ export default function MasterSpecificationsManager({
   const openAdd = () => {
     if (!isAdmin) return;
     setIsNew(true);
+    setFormError(null);
     setDraft({
       spec_id: nextCustomSpecId(safeSpecs),
       authority: "CUSTOM",
@@ -128,20 +176,20 @@ export default function MasterSpecificationsManager({
   const openEdit = (spec: MasterSpecification) => {
     if (!isAdmin) return;
     setIsNew(false);
+    setFormError(null);
     setDraft(toDraft(spec));
   };
 
   const handleSave = async () => {
     if (!draft || !isAdmin) return;
-    const clean = fromDraft({
-      ...draft,
-      clause_ref: draft.clause_ref.trim(),
-      category: draft.category.trim(),
-      boq_description_en: draft.boq_description_en.trim(),
-      boq_description_np: draft.boq_description_np.trim(),
-      measurement_rule: draft.measurement_rule.trim(),
-      quality_standards: draft.quality_standards.trim(),
-    });
+    const clean = fromDraft(draft);
+    const error = validateDraft(clean, isNew, safeSpecs);
+    if (error) {
+      setFormError(error);
+      showError(error);
+      return;
+    }
+    setFormError(null);
     const next = isNew
       ? [...safeSpecs, clean]
       : safeSpecs.map((s) => (s.spec_id === clean.spec_id ? clean : s));
@@ -182,9 +230,16 @@ export default function MasterSpecificationsManager({
         )}
       </div>
 
+      {loadError && (
+        <p className="master-specs-error" role="alert">
+          Could not load Master Specifications from the cloud ({loadError}). Showing the
+          last loaded library — please reopen Settings to retry.
+        </p>
+      )}
+
       <div className="master-specs-tools">
         <div className="norms-filters" role="group" aria-label="Authority filter">
-          {(["ALL", ...AUTHORITIES] as const).map((a) => (
+          {((["ALL", "DOR", "DWRI", "DUDBC", "CUSTOM"] as const)).map((a) => (
             <button
               key={a}
               type="button"
@@ -209,7 +264,11 @@ export default function MasterSpecificationsManager({
         </span>
       </div>
 
-      {!safeSpecs.length ? (
+      {loading && !safeSpecs.length ? (
+        <p className="master-specs-empty" role="status">
+          Loading Master Specifications…
+        </p>
+      ) : !safeSpecs.length ? (
         <p className="master-specs-empty">
           No Master Specifications available. Add your first specification clause to build
           the technical reference library.
@@ -225,13 +284,22 @@ export default function MasterSpecificationsManager({
                 <th>Category</th>
                 <th>Mapped Norm Codes</th>
                 <th>Description</th>
-                {isAdmin && <th className="print:hidden">Action</th>}
+                <th className="print:hidden">Action</th>
               </tr>
             </thead>
             <tbody>
               {filtered.map((s) => (
                 <tr key={s.spec_id}>
-                  <td className="norm-code">{s.spec_id}</td>
+                  <td className="norm-code">
+                    <button
+                      type="button"
+                      className="master-spec-id-link"
+                      onClick={() => setViewing(s)}
+                      title={`View ${s.spec_id}`}
+                    >
+                      {s.spec_id}
+                    </button>
+                  </td>
                   <td>
                     <span className="master-spec-auth">{s.authority}</span>
                   </td>
@@ -255,39 +323,119 @@ export default function MasterSpecificationsManager({
                       {s.boq_description_en || "—"}
                     </span>
                   </td>
-                  {isAdmin && (
-                    <td className="print:hidden">
-                      <div className="norm-actions">
-                        <button
-                          type="button"
-                          className="btn btn-outline"
-                          onClick={() => openEdit(s)}
-                        >
-                          <Pencil size={13} /> Edit
-                        </button>
-                        <button
-                          type="button"
-                          className="icon-btn delete"
-                          title="Delete specification"
-                          aria-label={`Delete ${s.spec_id}`}
-                          onClick={() => setPendingDelete(s)}
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    </td>
-                  )}
+                  <td className="print:hidden">
+                    <div className="norm-actions">
+                      <button
+                        type="button"
+                        className="btn btn-outline"
+                        onClick={() => setViewing(s)}
+                      >
+                        <Eye size={13} /> View
+                      </button>
+                      {isAdmin && (
+                        <>
+                          <button
+                            type="button"
+                            className="btn btn-outline"
+                            onClick={() => openEdit(s)}
+                          >
+                            <Pencil size={13} /> Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="icon-btn delete"
+                            title="Delete specification"
+                            aria-label={`Delete ${s.spec_id}`}
+                            onClick={() => setPendingDelete(s)}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </td>
                 </tr>
               ))}
               {!filtered.length && (
                 <tr>
-                  <td colSpan={isAdmin ? 7 : 6} className="muted-cell">
+                  <td colSpan={7} className="muted-cell">
                     No specifications match this search.
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {viewing && (
+        <div
+          className="modal-backdrop norm-editor-backdrop norm-drawer-backdrop print:hidden"
+          onClick={() => setViewing(null)}
+        >
+          <div className="modal norm-editor-modal norm-drawer" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head norm-drawer-head">
+              <div>
+                <span className="section-eyebrow">MASTER SPECIFICATION</span>
+                <h3>{viewing.spec_id}</h3>
+                <p>
+                  {viewing.authority} · {viewing.clause_ref || "—"} · {viewing.category}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setViewing(null)}
+                aria-label="Close"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="norm-drawer-body master-spec-view">
+              <div className="master-spec-view-row">
+                <span>Mapped Norm Codes</span>
+                <p>
+                  {(Array.isArray(viewing.mapped_norm_codes) ? viewing.mapped_norm_codes : []).length
+                    ? (viewing.mapped_norm_codes ?? []).join(", ")
+                    : "—"}
+                </p>
+              </div>
+              <div className="master-spec-view-row">
+                <span>BOQ Description (English)</span>
+                <p>{viewing.boq_description_en || "—"}</p>
+              </div>
+              <div className="master-spec-view-row">
+                <span>BOQ Description (Nepali)</span>
+                <p>{viewing.boq_description_np || "—"}</p>
+              </div>
+              <div className="master-spec-view-row">
+                <span>Measurement Rule</span>
+                <p>{viewing.measurement_rule || "—"}</p>
+              </div>
+              <div className="master-spec-view-row">
+                <span>Quality Standards</span>
+                <p>{viewing.quality_standards || "—"}</p>
+              </div>
+            </div>
+            <div className="modal-actions norm-drawer-foot">
+              <button type="button" className="btn btn-outline" onClick={() => setViewing(null)}>
+                Close
+              </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => {
+                    const spec = viewing;
+                    setViewing(null);
+                    openEdit(spec);
+                  }}
+                >
+                  <Pencil size={13} /> Edit Specification
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       )}
 
@@ -313,10 +461,24 @@ export default function MasterSpecificationsManager({
               </button>
             </div>
             <div className="norm-drawer-body">
+              {formError && (
+                <p className="master-specs-error" role="alert">
+                  {formError}
+                </p>
+              )}
               <div className="norm-form-grid master-spec-form-grid">
                 <label className="field">
                   <span>Spec ID</span>
-                  <input value={draft.spec_id} readOnly aria-label="Spec ID" />
+                  {isNew ? (
+                    <input
+                      value={draft.spec_id}
+                      onChange={(e) => setField({ spec_id: e.target.value })}
+                      placeholder="e.g. CUSTOM-001"
+                      aria-label="Spec ID"
+                    />
+                  ) : (
+                    <input value={draft.spec_id} readOnly aria-label="Spec ID" />
+                  )}
                 </label>
                 <label className="field">
                   <span>Authority</span>
@@ -334,7 +496,7 @@ export default function MasterSpecificationsManager({
                   </select>
                 </label>
                 <label className="field">
-                  <span>Clause Reference</span>
+                  <span>Clause Reference *</span>
                   <input
                     value={draft.clause_ref}
                     onChange={(e) => setField({ clause_ref: e.target.value })}
@@ -342,7 +504,7 @@ export default function MasterSpecificationsManager({
                   />
                 </label>
                 <label className="field">
-                  <span>Category</span>
+                  <span>Category *</span>
                   <input
                     value={draft.category}
                     onChange={(e) => setField({ category: e.target.value })}
@@ -358,7 +520,7 @@ export default function MasterSpecificationsManager({
                   />
                 </label>
                 <label className="field norm-work-field">
-                  <span>BOQ Description (English)</span>
+                  <span>BOQ Description (English) *</span>
                   <textarea
                     rows={5}
                     value={draft.boq_description_en}
@@ -376,7 +538,7 @@ export default function MasterSpecificationsManager({
                   />
                 </label>
                 <label className="field norm-work-field">
-                  <span>Measurement Rule</span>
+                  <span>Measurement Rule *</span>
                   <textarea
                     rows={3}
                     value={draft.measurement_rule}
@@ -384,7 +546,7 @@ export default function MasterSpecificationsManager({
                   />
                 </label>
                 <label className="field norm-work-field">
-                  <span>Quality Standards</span>
+                  <span>Quality Standards *</span>
                   <textarea
                     rows={3}
                     value={draft.quality_standards}
