@@ -545,6 +545,30 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
        quantity lives in column I, so =R<n>.Qty still maps to I<row>. */
     return `${qeFieldLetter[field]}${excelRow}`;
   };
+  /* Pre-pass: assign every measurement row its Excel row BEFORE translating
+     any formula, so forward references (=R10 from an earlier row) also
+     become live Excel formulas. Mirrors the main loop's row accounting:
+     measurement items emit one Excel row per measurement row + a sub-total;
+     cross-section / plain items emit a single row (their measurement rows,
+     if any, still consume R numbers in the resolver's numbering). */
+  {
+    let simRow = QE_HDR + 1;
+    let simR = 0;
+    input.rows.forEach((row) => {
+      const meas = input.measurements[row.id] || [];
+      if (!hasMeasurements(meas)) {
+        simR += meas.length;
+        simRow += 1;
+        return;
+      }
+      meas.forEach(() => {
+        simR += 1;
+        qeExcelRowByRNumber.set(simR, simRow);
+        simRow += 1;
+      });
+      simRow += 1; // section sub-total row
+    });
+  }
   let qeRow = QE_HDR + 1;
   const qeSubtotalLabel = isUC ? "उप-जम्मा" : "Sub-Total";
   input.rows.forEach((row, idx) => {
@@ -581,11 +605,8 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
       const r = qeRow;
       const isRebar = !!m.rebar;
       /* Global R number for this measurement row (display order across all
-         items) — recorded before any cell translation so =R<n> references
-         from later rows resolve to this Excel row. */
+         items) — the pre-pass above already mapped it to this Excel row. */
       const resolvedM = qeResolution.byMeasureId.get(m.id) ?? m;
-      const rNumber = [...qeResolution.byRNumber.entries()].find(([, v]) => v.id === m.id)?.[0];
-      if (rNumber) qeExcelRowByRNumber.set(rNumber, r);
       // Mirror rowQty(): an all-blank No×L×B×H row contributes 0 (not 1);
       // otherwise blank/0 dimensions count as 1. Rebar: bars × cutLength ×
       // (dia²/162) / 1000, 0 when bars/cutLength are blank.
