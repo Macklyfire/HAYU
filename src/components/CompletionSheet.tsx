@@ -576,14 +576,14 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
                 {!voRows.length && (
                   <tr>
                     <td colSpan={14} className="muted-cell">
-                      Add BOQ items first — revised quantities default to the initial BoQ quantities.
+                      {isUserCommittee ? "पहिले BOQ आइटमहरू थप्नुहोस् — संशोधित परिमाण प्रारम्भिक BOQ परिमाणमा स्वतः आउँछ।" : "Add BOQ items first — revised quantities default to the initial BoQ quantities."}
                     </td>
                   </tr>
                 )}
               {/* Total in <tbody> (not <tfoot>) so it prints exactly ONCE
                   at the very bottom — a <tfoot> repeats on every page. */}
               <tr>
-                <td colSpan={12}>TOTAL VARIATION AMOUNT</td>
+                <td colSpan={12}>{isUserCommittee ? "कुल भेरिएसन रकम" : "TOTAL VARIATION AMOUNT"}</td>
                 <td className="num strong">{money(voTotalAmount)}</td>
                 <td></td>
               </tr>
@@ -813,14 +813,14 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
                 {!reportRows.length && (
                   <tr>
                     <td colSpan={18} className="muted-cell">
-                      Add BOQ items and running bills to generate the completion report.
+                      {isUserCommittee ? "कार्य सम्पन्न प्रतिवेदन तयार गर्न BOQ आइटमहरू र रनिङ बिलहरू थप्नुहोस्।" : "Add BOQ items and running bills to generate the completion report."}
                     </td>
                   </tr>
                 )}
               {/* Total in <tbody> (not <tfoot>) so it prints exactly ONCE
                   at the very bottom — a <tfoot> repeats on every page. */}
               <tr>
-                <td colSpan={5}>TOTAL</td>
+                <td colSpan={5}>{isUserCommittee ? "कुल जम्मा" : "TOTAL"}</td>
                 <td className="num strong">{money(reportTotals.agreementAmount)}</td>
                 <td colSpan={2}></td>
                 <td className="num strong">{money(reportTotals.variationAmount)}</td>
@@ -1043,14 +1043,14 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
               {!rows.length && (
                 <tr>
                   <td colSpan={10} className="muted-cell">
-                    Add BOQ items and running bills to generate the variation statement.
-                  </td>
+                      {isUserCommittee ? "भिन्नता विवरण तयार गर्न BOQ आइटमहरू र रनिङ बिलहरू थप्नुहोस्।" : "Add BOQ items and running bills to generate the variation statement."}
+                    </td>
                 </tr>
               )}
             {/* Total in <tbody> (not <tfoot>) so it prints exactly ONCE
                 at the very bottom — a <tfoot> repeats on every page. */}
             <tr>
-              <td colSpan={6}>TOTAL</td>
+              <td colSpan={6}>{isUserCommittee ? "कुल जम्मा" : "TOTAL"}</td>
               <td className="num strong">{money(totals.agreementTotal)}</td>
               <td className="num strong">{money(totals.executedTotal)}</td>
               <td className={`num strong ${totals.variationTotal > 0 ? "var-excess-text" : totals.variationTotal < 0 ? "var-saving-text" : ""}`}>

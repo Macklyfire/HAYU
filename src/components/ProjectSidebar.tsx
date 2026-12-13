@@ -16,7 +16,7 @@ import {
   normalizeProjectRecord,
   type ProjectRecord,
 } from "@/lib/projects";
-import { ROLE_META, isSuperAdminEmail, type RoleId, type SupabaseRole } from "@/lib/auth";
+import { ROLE_META, isSuperAdminEmail, roleBadgeLabelNe, type RoleId, type SupabaseRole } from "@/lib/auth";
 import { municipalityNameFor, type MunicipalityProfile } from "@/lib/municipality";
 import type { Language } from "@/lib/translations";
 
@@ -135,7 +135,7 @@ export default function ProjectSidebar({
     .map((w) => w[0]?.toUpperCase() ?? "")
     .join("") || "U";
 
-  const roleBadge = userRole ? ROLE_META[userRole]?.badge ?? "" : "";
+  const roleBadge = userRole ? (ne ? roleBadgeLabelNe(userRole) : ROLE_META[userRole]?.badge ?? "") : "";
 
   /* Super Admin (system creator): the creator email OR the stored
      'super_admin' role. Shown as a clean amber "Super Admin" badge under

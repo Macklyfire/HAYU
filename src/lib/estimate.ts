@@ -1040,6 +1040,10 @@ export const DEFAULT_FINAL_BILL: FinalBillSettings = {
   finalBillRemarks: "",
 };
 
+/**
+ * Contract-mode IPC defaults (Retention 5% / TDS 1.5%). UC bills must
+ * use `ipcDeductionsForMode("user_committee")` (0/0) — never these.
+ */
 export const DEFAULT_IPC_SETTINGS = { retentionPct: 5, tdsPct: 1.5, mobAdvanceRecovery: 0 };
 
 /** A BOQ line as seen by the IPC / Completion modules. */
@@ -1214,7 +1218,10 @@ export const buildIpcBillFromEstimate = (args: {
   label: string;
   estimateMeasurements: Record<string, MeasureRow[]>;
   makeId: () => string;
+  /** Execution mode — drives Retention/TDS defaults (UC 0/0, Contract 5/1.5). */
+  executionMode?: ExecutionMode;
 }): IpcBill => {
+  const ded = ipcDeductionsForMode(args.executionMode ?? "contract");
   const measurements: Record<string, MeasureRow[]> = {};
   const quantities: Record<string, number> = {};
   const measurementMode: Record<string, IpcMeasureMode> = {};
@@ -1235,8 +1242,8 @@ export const buildIpcBillFromEstimate = (args: {
     measurements,
     measurementMode,
     syncedRowIds,
-    retentionPct: DEFAULT_IPC_SETTINGS.retentionPct,
-    tdsPct: DEFAULT_IPC_SETTINGS.tdsPct,
+    retentionPct: ded.retentionPct,
+    tdsPct: ded.tdsPct,
     mobAdvanceRecovery: 0,
     note: "",
   };
@@ -1499,8 +1506,11 @@ export const computeIpcSummary = (args: {
   }
   const share = vatMode === "full" ? 1 : Math.min(1, Math.max(0, Number.isFinite(Number(a.vatableShare)) ? Number(a.vatableShare) : 1));
   const vat = currentGross * share * 0.13;
-  const retentionPct = Number.isFinite(Number(bill?.retentionPct)) ? Number(bill!.retentionPct) : DEFAULT_IPC_SETTINGS.retentionPct;
-  const tdsPct = Number.isFinite(Number(bill?.tdsPct)) ? Number(bill!.tdsPct) : DEFAULT_IPC_SETTINGS.tdsPct;
+  /* Missing deductions fall back to the mode's statutory defaults
+     (UC 0/0, Contract 5/1.5) — never to contract values in UC mode. */
+  const ded = ipcDeductionsForMode(a.executionMode ?? "contract");
+  const retentionPct = Number.isFinite(Number(bill?.retentionPct)) ? Number(bill!.retentionPct) : ded.retentionPct;
+  const tdsPct = Number.isFinite(Number(bill?.tdsPct)) ? Number(bill!.tdsPct) : ded.tdsPct;
   const mobAdvanceRecovery = Number.isFinite(Number(bill?.mobAdvanceRecovery)) ? Number(bill!.mobAdvanceRecovery) : 0;
   const retention = (currentGross * retentionPct) / 100;
   const tds = (currentGross * tdsPct) / 100;

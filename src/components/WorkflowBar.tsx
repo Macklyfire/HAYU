@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import {
   ROLE_META,
+  roleBadgeLabelNe,
   workflowAuditTrail,
   workflowBadgeClass,
   workflowStatusLabel,
@@ -178,7 +179,7 @@ export default function WorkflowBar({
                   <div className="workflow-history-body">
                     <b>{ev.action}</b>
                     <span className="workflow-history-who">
-                      {ev.name} · {ev.designation} · <span className="workflow-role-badge">{ROLE_META[ev.role]?.badge ?? ev.role}</span>
+                      {ev.name} · {ev.designation} · <span className="workflow-role-badge">{ne ? roleBadgeLabelNe(ev.role) : ROLE_META[ev.role]?.badge ?? ev.role}</span>
                     </span>
                     {ev.remarks ? <span className="workflow-history-remarks">“{ev.remarks}”</span> : null}
                   </div>
@@ -203,7 +204,7 @@ export default function WorkflowBar({
         {role && profile && (
           <span className="workflow-actor">
             {ne ? <>लगइन भएको: <b>{profile.name}</b> · {profile.designation} ·{" "}</> : <>Logged in as <b>{profile.name}</b> · {profile.designation} ·{" "}</>}
-            <span className="workflow-role-badge">{ROLE_META[role]?.badge ?? role}</span>
+            <span className="workflow-role-badge">{ne ? roleBadgeLabelNe(role) : ROLE_META[role]?.badge ?? role}</span>
           </span>
         )}
 

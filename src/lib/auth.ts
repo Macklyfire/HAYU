@@ -437,6 +437,36 @@ export const formatRoleLabel = (role: SupabaseRole | string | null | undefined):
   }
 };
 
+/** Nepali display labels for cloud roles (UI only — stored roles unchanged). */
+export const formatRoleLabelNe = (role: SupabaseRole | string | null | undefined): string => {
+  switch (role) {
+    case "super_admin":
+      return "सुपर प्रशासक";
+    case "engineer_admin":
+      return "इन्जिनियर (प्रशासक)";
+    case "cao":
+      return "प्र.प्र.अ. (CAO)";
+    case "sub_engineer":
+      return "सब-इन्जिनियर";
+    default:
+      return "सब-इन्जिनियर";
+  }
+};
+
+/** Nepali badge for an app role (UI only — ROLE_META badges stay English). */
+export const roleBadgeLabelNe = (role: RoleId | string | null | undefined): string => {
+  switch (role) {
+    case "engineer":
+      return "इन्जिनियर (प्रशासक)";
+    case "cao":
+      return "प्र.प्र.अ. (CAO)";
+    case "subeng":
+      return "सब-इन्जिनियर";
+    default:
+      return "";
+  }
+};
+
 /** Display label for a profile — the Super Admin email always wins. */
 export const profileRoleLabel = (
   p: Pick<UserProfile, "email" | "role"> | null | undefined,

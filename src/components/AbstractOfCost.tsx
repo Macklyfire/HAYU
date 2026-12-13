@@ -140,7 +140,7 @@ export default function AbstractOfCost({
               value={safeAoc.contingencyPct || 0}
               placeholder="—"
               onChange={(n) => onChange({ contingencyPct: n })}
-              aria-label="Physical contingency percent"
+              aria-label={isContract ? "Physical contingency percent" : "भौतिक कन्टिन्जेन्सी प्रतिशत"}
             />
             <span className="aoc-inline-print">{formatNum(safeAoc.contingencyPct, 2)}%</span>
             )
@@ -153,9 +153,9 @@ export default function AbstractOfCost({
             <input
               className="aoc-ps-note print:hidden"
               value={safeAoc.provisionalNote ?? ""}
-              placeholder="Insurance / Lab Test / Signboard…"
+              placeholder={isContract ? "Insurance / Lab Test / Signboard…" : "बीमा / प्रयोगशाला परीक्षण / साइनबोर्ड…"}
               onChange={(e) => onChange({ provisionalNote: e.target.value })}
-              aria-label="Provisional sum note"
+              aria-label={isContract ? "Provisional sum note" : "प्रोभिजनल रकम टिप्पणी"}
             />
             <span className="aoc-inline-print">{safeAoc.provisionalNote ? ` — ${safeAoc.provisionalNote}` : ""}</span>
           </span>
@@ -166,7 +166,7 @@ export default function AbstractOfCost({
               value={safeAoc.provisionalSum || 0}
               placeholder="—"
               onChange={(n) => onChange({ provisionalSum: n })}
-              aria-label="Provisional sum amount"
+              aria-label={isContract ? "Provisional sum amount" : "प्रोभिजनल रकम"}
             />
             <b className="aoc-inline-print">{money(safeAoc.provisionalSum)}</b>
           </span>
@@ -256,7 +256,7 @@ export default function AbstractOfCost({
                       value={safeAoc.contingencyPct || 0}
                       placeholder="—"
                       onChange={(n) => onChange({ contingencyPct: n })}
-                      aria-label="Contingency percent"
+                      aria-label={isContract ? "Contingency percent" : "कन्टिन्जेन्सी प्रतिशत"}
                     />
                     <span className="aoc-inline-print">{formatNum(summaryOfCost.contingencyPct, 2)}%</span>
                     )

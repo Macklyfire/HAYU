@@ -356,7 +356,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                 <div
                   className="ec-login-tabs mb-5 grid grid-cols-2 gap-1 p-1"
                   role="tablist"
-                  aria-label="Login or Sign Up"
+                  aria-label={L("लगइन वा दर्ता", "Login or Sign Up")}
                 >
                   <button
                     type="button"
