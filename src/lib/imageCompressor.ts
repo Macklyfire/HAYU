@@ -3,7 +3,7 @@
 /*                                                                     */
 /* Large camera photos (4–8 MB from mobile phones) are resized on an   */
 /* offscreen <canvas> and re-encoded as WebP (JPEG fallback) so every  */
-/* upload lands at roughly 80–140 KB instead of several megabytes.     */
+/* upload lands at roughly 80–180 KB instead of several megabytes.     */
 /* Compressed blobs are uploaded to the Supabase Storage bucket        */
 /* `project-media` and only the resulting public URL is stored in      */
 /* project / letterhead state — never huge Base64 strings in JSONB.    */
@@ -86,7 +86,7 @@ const canvasToBlob = (canvas: HTMLCanvasElement, type: string, quality: number):
  *   never upscaled, never distorted),
  * - encoded as `image/webp` at `quality` (falls back to JPEG),
  * - SVG files pass through untouched (vector — already tiny & crisp).
- * Typical result: a 4–8 MB phone photo becomes ~80–140 KB.
+ * Typical result: a 4–8 MB phone photo becomes ~80–180 KB.
  */
 export const compressImage = async (
   file: File,

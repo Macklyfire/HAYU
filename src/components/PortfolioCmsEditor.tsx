@@ -94,6 +94,31 @@ function Field({
   );
 }
 
+/* Error-safe CMS preview thumbnail: shows the uploaded photo, or the
+   empty placeholder tile when the URL is blank or fails to load — so a
+   stale/broken URL never renders a broken-image icon in the editor. */
+function CmsThumbPreview({
+  src,
+  alt = "",
+  wide = false,
+}: {
+  src: string;
+  alt?: string;
+  wide?: boolean;
+}) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [src]);
+  const cls = `pf-cms-thumb${wide ? " pf-cms-thumb-wide" : ""}`;
+  if (!src || failed) {
+    return (
+      <span className={`pf-cms-thumb-empty${wide ? " pf-cms-thumb-wide" : ""}`}>
+        <ImagePlus size={20} aria-hidden />
+      </span>
+    );
+  }
+  return <img src={src} alt={alt} className={cls} onError={() => setFailed(true)} />;
+}
+
 function RowActions({
   onUp,
   onDown,
@@ -309,86 +334,95 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
     }
   };
 
+  /* Auto-caption from a file name — only when the name reads like a
+     label ("retaining-wall-rebar.jpg" → "Retaining wall rebar").
+     Camera-style names (IMG_…, DSC…, VID…) stay blank: captions are
+     optional and a blank caption renders a clean full-bleed photo. */
+  const autoCaptionFromFileName = (fileName: string): string => {
+    const base = fileName.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim();
+    if (!base || /^(img|dsc|vid|pxl|mvimg|mmexport|whatsapp|signal|telegram)\b/i.test(base)) return "";
+    if (/^\d+$/.test(base.replace(/\s/g, ""))) return "";
+    return base.charAt(0).toUpperCase() + base.slice(1);
+  };
+
   /* Multi-photo upload for the Field Gallery: select 10+ phone photos at
-     once — each is compressed and uploaded in turn, then appended to the
-     gallery with an editable caption (derived from the file name). */
+     once — each is compressed and uploaded in turn and appended to the
+     gallery immediately (with an optional caption derived from the file
+     name), so a single unreadable file never loses the rest of the batch. */
   const onGalleryMultiUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
     e.currentTarget.value = "";
     if (files.length === 0) return;
     setUploading("gallery-multi");
     let uploadedCount = 0;
-    try {
-      const additions: PortfolioGalleryImage[] = [];
-      for (let i = 0; i < files.length; i += 1) {
-        const file = files[i];
-        setUploadStatus(
-          `Uploading photo ${i + 1} of ${files.length} — ${file.name}`,
-        );
+    let failedCount = 0;
+    for (let i = 0; i < files.length; i += 1) {
+      const file = files[i];
+      setUploadStatus(`Uploading photo ${i + 1} of ${files.length} — ${file.name}`);
+      try {
         const src = await uploadOnePhoto(file, "field-photo", `Photo ${i + 1} of ${files.length}`);
-        const caption =
-          file.name
-            .replace(/\.[^.]+$/, "")
-            .replace(/[-_]+/g, " ")
-            .trim() || `Field photo ${draft.gallery.length + additions.length + 1}`;
-        additions.push({
+        const caption = autoCaptionFromFileName(file.name);
+        const addition: PortfolioGalleryImage = {
           src,
-          caption: caption.charAt(0).toUpperCase() + caption.slice(1),
+          caption,
           alt: caption,
-        });
+        };
+        setDraft((d) => ({ ...d, gallery: [...d.gallery, addition] }));
         uploadedCount += 1;
+      } catch {
+        failedCount += 1;
       }
-      if (additions.length > 0) {
-        setDraft((d) => ({ ...d, gallery: [...d.gallery, ...additions] }));
-      }
+    }
+    setUploading(null);
+    setUploadStatus(null);
+    if (uploadedCount > 0) {
       toast.success(
-        `${uploadedCount} photo${uploadedCount === 1 ? "" : "s"} uploaded — edit captions, then press Save to publish.`,
+        `${uploadedCount} photo${uploadedCount === 1 ? "" : "s"} uploaded — captions are optional, press Save to publish.${failedCount > 0 ? ` ${failedCount} file${failedCount === 1 ? "" : "s"} could not be read and ${failedCount === 1 ? "was" : "were"} skipped.` : ""}`,
       );
-    } catch {
-      toast.error("Could not read one of the image files — photos uploaded so far were kept.");
-    } finally {
-      setUploading(null);
-      setUploadStatus(null);
+    } else {
+      toast.error("None of the selected files could be read as images.");
     }
   };
 
-  /* Multi-photo upload for a project's secondary thumbnails. */
+  /* Multi-photo upload for a project's secondary thumbnails — same
+     incremental, failure-tolerant behaviour as the gallery upload. */
   const onProjectThumbsMultiUpload = (projectId: string) => async (e: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
     e.currentTarget.value = "";
     if (files.length === 0) return;
     const key = `project-thumbs-multi-${projectId}`;
     setUploading(key);
-    try {
-      const additions: PortfolioGalleryImage[] = [];
-      for (let i = 0; i < files.length; i += 1) {
-        const file = files[i];
+    let uploadedCount = 0;
+    let failedCount = 0;
+    for (let i = 0; i < files.length; i += 1) {
+      const file = files[i];
+      try {
         const src = await uploadOnePhoto(file, "field-photo", `Photo ${i + 1} of ${files.length}`);
-        const caption =
-          file.name
-            .replace(/\.[^.]+$/, "")
-            .replace(/[-_]+/g, " ")
-            .trim() || "Field photo";
-        additions.push({
+        const caption = autoCaptionFromFileName(file.name);
+        const addition: PortfolioGalleryImage = {
           src,
-          caption: caption.charAt(0).toUpperCase() + caption.slice(1),
+          caption,
           alt: caption,
-        });
-      }
-      if (additions.length > 0) {
+        };
         setDraft((d) => ({
           ...d,
           projects: d.projects.map((p) =>
-            p.id === projectId ? { ...p, galleryImages: [...p.galleryImages, ...additions] } : p,
+            p.id === projectId ? { ...p, galleryImages: [...p.galleryImages, addition] } : p,
           ),
         }));
+        uploadedCount += 1;
+      } catch {
+        failedCount += 1;
       }
-      toast.success(`${additions.length} photo${additions.length === 1 ? "" : "s"} uploaded — press Save to publish.`);
-    } catch {
-      toast.error("Could not read one of the image files — photos uploaded so far were kept.");
-    } finally {
-      setUploading(null);
-      setUploadStatus(null);
+    }
+    setUploading(null);
+    setUploadStatus(null);
+    if (uploadedCount > 0) {
+      toast.success(
+        `${uploadedCount} photo${uploadedCount === 1 ? "" : "s"} uploaded — press Save to publish.${failedCount > 0 ? ` ${failedCount} file${failedCount === 1 ? "" : "s"} could not be read and ${failedCount === 1 ? "was" : "were"} skipped.` : ""}`,
+      );
+    } else {
+      toast.error("None of the selected files could be read as images.");
     }
   };
 
@@ -534,11 +568,7 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
             <div className="pf-cms-media-grid">
               <div className="pf-cms-media-card">
                 <span className="pf-cms-field-label">Profile photo (About section)</span>
-                {p.photoUrl ? (
-                  <img src={p.photoUrl} alt="Profile" className="pf-cms-thumb" />
-                ) : (
-                  <span className="pf-cms-thumb-empty"><ImagePlus size={20} aria-hidden /></span>
-                )}
+                <CmsThumbPreview src={p.photoUrl} alt="Profile" />
                 <div className="pf-cms-media-actions">
                   <label className="pf-cms-upload-btn">
                     {uploading === "photo" ? <Loader2 size={15} className="pf-cms-spin" aria-hidden /> : <Upload size={15} aria-hidden />}
@@ -697,11 +727,7 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
                   <span>Featured project (large card with PMS dashboard preview)</span>
                 </label>
                 <div className="pf-cms-media-card pf-cms-media-inline">
-                  {project.imageUrl ? (
-                    <img src={project.imageUrl} alt="" className="pf-cms-thumb pf-cms-thumb-wide" />
-                  ) : (
-                    <span className="pf-cms-thumb-empty pf-cms-thumb-wide"><ImagePlus size={20} aria-hidden /></span>
-                  )}
+                  <CmsThumbPreview src={project.imageUrl} wide />
                   <div className="pf-cms-media-actions">
                     <label className="pf-cms-upload-btn">
                       {uploading === `project-${project.id}` ? <Loader2 size={15} className="pf-cms-spin" aria-hidden /> : <Upload size={15} aria-hidden />}
@@ -735,7 +761,7 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
                         patchProject(project.id, {
                           galleryImages: [
                             ...project.galleryImages,
-                            { src: "", caption: "New field photo", alt: "" },
+                            { src: "", caption: "", alt: "" },
                           ],
                         })
                       }
@@ -746,11 +772,7 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
                 </div>
                 {project.galleryImages.map((thumb, ti) => (
                   <div key={ti} className="pf-cms-media-card pf-cms-media-inline">
-                    {thumb.src ? (
-                      <img src={thumb.src} alt="" className="pf-cms-thumb" />
-                    ) : (
-                      <span className="pf-cms-thumb-empty"><ImagePlus size={20} aria-hidden /></span>
-                    )}
+                    <CmsThumbPreview src={thumb.src} />
                     <div className="pf-cms-media-actions">
                       <label className="pf-cms-upload-btn">
                         {uploading === `project-thumb-${project.id}-${ti}` ? <Loader2 size={15} className="pf-cms-spin" aria-hidden /> : <Upload size={15} aria-hidden />}
@@ -781,8 +803,8 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
                     <Field label="Photo URL" hint="Upload above (auto-compressed to Supabase Storage) or paste a URL. Empty shows the engineering placeholder.">
                       <input value={thumb.src} onChange={(e) => patchProjectGalleryImage(project.id, ti, { src: e.target.value })} placeholder="https://… (Supabase Storage URL)" />
                     </Field>
-                    <Field label="Caption">
-                      <input value={thumb.caption} onChange={(e) => patchProjectGalleryImage(project.id, ti, { caption: e.target.value })} placeholder="e.g. Slab formwork & reinforcement fixing" />
+                    <Field label="Caption (optional)" hint="Leave blank for a clean photo with no caption bar.">
+                      <input value={thumb.caption} onChange={(e) => patchProjectGalleryImage(project.id, ti, { caption: e.target.value })} placeholder="Optional — e.g. Slab formwork & reinforcement fixing" />
                     </Field>
                     <Field label="Alt text">
                       <input value={thumb.alt} onChange={(e) => patchProjectGalleryImage(project.id, ti, { alt: e.target.value })} placeholder="Describe the photo for accessibility" />
@@ -814,7 +836,7 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
                   onClick={() =>
                     setDraft((d) => ({
                       ...d,
-                      gallery: [...d.gallery, { src: "", caption: "New field photo", alt: "" }],
+                      gallery: [...d.gallery, { src: "", caption: "", alt: "" }],
                     }))
                   }
                 >
@@ -826,8 +848,9 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
               Your real site photos, shown in the responsive gallery strip under Selected Work
               and in the full-size lightbox. Use <strong>Upload photos</strong> to select 10+
               phone photos at once — each is auto-compressed (≤1400px, ~120–180 KB) and uploaded
-              straight to Supabase Storage, then appended here with an editable caption. Empty
-              slots show a clean engineering placeholder on the site.
+              straight to Supabase Storage. Captions are completely optional: a readable label is
+              auto-filled from the file name, and you can clear it to leave the photo clean with
+              no caption bar. Empty slots show a clean engineering placeholder on the site.
             </p>
             {draft.gallery.map((photo, i) => (
               <div key={i} className="pf-cms-card">
@@ -842,11 +865,7 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
                   />
                 </div>
                 <div className="pf-cms-media-card pf-cms-media-inline">
-                  {photo.src ? (
-                    <img src={photo.src} alt="" className="pf-cms-thumb pf-cms-thumb-wide" />
-                  ) : (
-                    <span className="pf-cms-thumb-empty pf-cms-thumb-wide"><ImagePlus size={20} aria-hidden /></span>
-                  )}
+                  <CmsThumbPreview src={photo.src} wide />
                   <div className="pf-cms-media-actions">
                     <label className="pf-cms-upload-btn">
                       {uploading === `gallery-${i}` ? <Loader2 size={15} className="pf-cms-spin" aria-hidden /> : <Upload size={15} aria-hidden />}
@@ -862,8 +881,8 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
                   <Field label="Photo URL" hint="Upload above (auto-compressed to Supabase Storage) or paste a URL. Empty shows the engineering placeholder.">
                     <input value={photo.src} onChange={(e) => patchGalleryImage(i, { src: e.target.value })} placeholder="https://… (Supabase Storage URL)" />
                   </Field>
-                  <Field label="Caption (shown in the lightbox)">
-                    <input value={photo.caption} onChange={(e) => patchGalleryImage(i, { caption: e.target.value })} placeholder="e.g. RCC retaining wall reinforcement" />
+                  <Field label="Caption (optional)" hint="Leave blank for a clean full-bleed photo — no caption bar on the site.">
+                    <input value={photo.caption} onChange={(e) => patchGalleryImage(i, { caption: e.target.value })} placeholder="Optional — e.g. RCC retaining wall reinforcement" />
                   </Field>
                   <Field label="Alt text">
                     <input value={photo.alt} onChange={(e) => patchGalleryImage(i, { alt: e.target.value })} placeholder="Describe the photo for accessibility" />

@@ -3659,7 +3659,9 @@
   }
 }
 
-/* Graceful fallbacks when a CMS image URL fails to load. */
+/* Graceful fallbacks when a CMS image URL fails to load. The About
+   profile placeholder matches the field-photo tiles: subtle blueprint
+   grid + the initials monogram, until Sudip uploads his profile photo. */
 .pf-about-photo-fallback {
   display: flex;
   align-items: center;
@@ -3667,15 +3669,27 @@
   width: 100%;
   height: 100%;
   min-height: 320px;
-  background: #e8efec;
+  background-color: #eef3f0;
+  background-image:
+    linear-gradient(rgba(15, 118, 110, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 118, 110, 0.09) 1px, transparent 1px);
+  background-size: 26px 26px;
   border-radius: inherit;
 }
 
 .pf-about-photo-initials {
-  font-size: 4.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 118px;
+  height: 118px;
+  border-radius: 32px;
+  background: var(--pf-dark, #0e1b18);
+  font-size: 3rem;
   font-weight: 800;
   letter-spacing: 0.04em;
-  color: var(--pf-accent, #0f766e);
+  color: #fff;
+  box-shadow: 0 18px 36px rgba(14, 27, 24, 0.22);
 }
 
 .pf-work-photo-fallback {

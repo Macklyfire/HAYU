@@ -395,13 +395,17 @@ function FieldPhotoLightbox({
 
   if (!photo) return null;
   const showFallback = !photo.src || imgFailed;
+  /* Captions are optional — a blank caption hides the caption bar
+     completely so the photograph displays clean and full-bleed. */
+  const captionText = photo.caption.trim();
+  const hasCaption = captionText !== "";
 
   return (
     <div
       className="pf-lightbox-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label={`Field photo — ${photo.caption}`}
+      aria-label={hasCaption ? `Field photo — ${captionText}` : "Field photo"}
       onClick={onClose}
     >
       <div className="pf-lightbox" onClick={(e) => e.stopPropagation()}>
@@ -454,10 +458,12 @@ function FieldPhotoLightbox({
           )}
         </div>
 
-        <div className="pf-lightbox-caption">
-          <strong>{photo.caption}</strong>
-          <span>Sudip Hayu · Civil Engineering field photography</span>
-        </div>
+        {hasCaption && (
+          <div className="pf-lightbox-caption">
+            <strong>{captionText}</strong>
+            <span>Sudip Hayu · Civil Engineering field photography</span>
+          </div>
+        )}
 
         {photos.length > 1 && (
           <div className="pf-lightbox-thumbs" aria-label="All field photos">
@@ -467,7 +473,7 @@ function FieldPhotoLightbox({
                 type="button"
                 className={`pf-lightbox-thumb${i === index ? " active" : ""}`}
                 onClick={() => onNavigate(i)}
-                aria-label={`Show photo ${i + 1}: ${thumb.caption}`}
+                aria-label={thumb.caption.trim() ? `Show photo ${i + 1}: ${thumb.caption.trim()}` : `Show photo ${i + 1}`}
                 aria-current={i === index ? "true" : undefined}
               >
                 <CmsImage
@@ -1202,8 +1208,8 @@ export default function PersonalWebsite() {
                                 e.stopPropagation();
                                 openGalleryPhoto(thumb.src, thumb.caption, thumb.alt);
                               }}
-                              aria-label={`View field photo: ${thumb.caption}`}
-                              title={thumb.caption}
+                              aria-label={thumb.caption.trim() ? `View field photo: ${thumb.caption.trim()}` : "View field photo"}
+                              title={thumb.caption.trim() || undefined}
                             >
                               <CmsImage
                                 src={thumb.src}
@@ -1251,7 +1257,7 @@ export default function PersonalWebsite() {
                       setLightboxExtra(null);
                       setLightboxIndex(i);
                     }}
-                    aria-label={`View field photo: ${photo.caption}`}
+                    aria-label={photo.caption.trim() ? `View field photo: ${photo.caption.trim()}` : "View field photo"}
                   >
                     <CmsImage
                       src={photo.src}
@@ -1259,10 +1265,12 @@ export default function PersonalWebsite() {
                       resetKey={photo.src}
                       fallback={<FieldPhotoFallback label={photo.caption} icon={fieldPhotoIcon(photo.caption)} />}
                     />
-                    <span className="pf-field-tile-caption">
-                      <span>{photo.caption}</span>
-                      <Expand size={15} aria-hidden />
-                    </span>
+                    {photo.caption.trim() && (
+                      <span className="pf-field-tile-caption">
+                        <span>{photo.caption.trim()}</span>
+                        <Expand size={15} aria-hidden />
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>

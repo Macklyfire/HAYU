@@ -429,10 +429,14 @@ const normalizeGalleryImages = (
     const o = isRecord(g) ? g : {};
     const fb = fallback[i] ?? fallback[fallback.length - 1] ?? { src: "", caption: "", alt: "" };
     const src = str(o.src, fb.src);
+    /* Captions are optional: a saved blank caption stays blank (clean
+       full-bleed photo, no caption bar) — only a missing/non-string
+       caption falls back to the default slot's caption. */
+    const caption = typeof o.caption === "string" ? o.caption : fb.caption;
     return {
       src: isUnusableMediaUrl(src) ? "" : src,
-      caption: str(o.caption, fb.caption),
-      alt: str(o.alt, fb.alt) || str(o.caption, fb.alt),
+      caption,
+      alt: str(o.alt, fb.alt) || caption || fb.alt,
     };
   });
 };
