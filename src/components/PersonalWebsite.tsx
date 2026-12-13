@@ -1,6 +1,7 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowRight,
+  ArrowUp,
   ArrowUpRight,
   Building2,
   ChevronDown,
@@ -26,10 +27,21 @@ const NAV_LINKS = [
 ] as const;
 
 const STATS = [
-  { value: "7+", label: "Years in Local Government" },
-  { value: "100+", label: "Infrastructure Projects Estimated" },
-  { value: "751+", label: "Official Norms Digitized" },
-  { value: "24", label: "Master Specifications Integrated" },
+  { value: 7, suffix: "+", label: "Years in Local Government" },
+  { value: 100, suffix: "+", label: "Infrastructure Projects Estimated" },
+  { value: 751, suffix: "+", label: "Official Norms Digitized" },
+  { value: 24, suffix: "", label: "Master Specifications Integrated" },
+] as const;
+
+const MARQUEE_ITEMS = [
+  "Cost Estimation",
+  "Rate Analysis",
+  "Civil Engineering Design",
+  "Surveying & Quantity Estimation",
+  "GovTech Software",
+  "Running Bills",
+  "Site Supervision",
+  "DUDBC · DoR · DWSSM Norms",
 ] as const;
 
 const SERVICES = [
@@ -47,9 +59,9 @@ const SERVICES = [
   },
   {
     num: "03.",
-    title: "Geomatics & Topographic Survey",
-    text: "Ground surveying, topographic mapping and GIS-based planning that give every municipal project an accurate spatial foundation — from alignment surveys to ward-level asset mapping.",
-    points: ["Topographic & alignment surveys", "GIS mapping & spatial data", "Ward-level inventories"],
+    title: "Civil Engineering Design, Surveying & Quantity Estimation",
+    text: "Civil engineering design, surveying and quantity estimation for rural roads, buildings, culverts and retaining structures — with rate analysis and site supervision from first survey to final bill.",
+    points: ["Rural roads, buildings & culverts", "Retaining structures & drainage", "Rate analysis & site supervision"],
   },
   {
     num: "04.",
@@ -61,10 +73,16 @@ const SERVICES = [
 
 const TIMELINE = [
   {
-    period: "Education",
-    title: "Bachelor in Geomatics Engineering",
-    org: "Geomatics & surveying engineering",
-    text: "Academic foundation in spatial measurement and mapping — land surveying, photogrammetry, remote sensing and GIS — that underpins a career spanning field survey, municipal infrastructure and geospatial software.",
+    period: "Education · 4th Year Running",
+    title: "Bachelor's in Civil Engineering (BE Civil)",
+    org: "Civil engineering — 4th year running",
+    text: "Advanced civil engineering studies — structural design, transportation, hydraulics and construction management — building on a completed Diploma in Civil Engineering and 7+ years of practical local-government engineering experience.",
+  },
+  {
+    period: "Education · Completed",
+    title: "Diploma in Civil Engineering",
+    org: "Civil engineering — completed",
+    text: "Completed diploma providing the practical foundation in surveying, estimation, drawing and construction practice that underpins a career as a Sub-Engineer in local government (स्थानीय तह) — roads, buildings, culverts, retaining structures, drainage and water-supply works.",
   },
   {
     period: "7+ Years · Local Government (स्थानीय तह), Nepal",
@@ -94,8 +112,8 @@ const FAQS = [
     a: "Yes. Alongside field engineering, I design and build enterprise GovTech web systems with React, TypeScript and Supabase — secure multi-role access (Sub-Engineer · Engineer · CAO), realtime cloud synchronisation, non-destructive master-data merging, and print-perfect government documents with linked Excel workbooks.",
   },
   {
-    q: "What surveying and GIS work do you offer?",
-    a: "As a Bachelor in Geomatics Engineering, I offer topographic and alignment surveys, GIS mapping and ward-level spatial inventories — giving municipal projects an accurate foundation for planning, estimation and asset management. Share your ward or project area by email to discuss scope and timelines.",
+    q: "What civil engineering design and surveying work do you offer?",
+    a: "With a Diploma in Civil Engineering (completed) and a Bachelor's in Civil Engineering (BE Civil, 4th year running), I offer civil engineering design, surveying and quantity estimation for rural roads, buildings, culverts and retaining structures — including rate analysis and site supervision. Share your ward or project details by email to discuss scope and timelines.",
   },
 ] as const;
 
@@ -104,12 +122,46 @@ function scrollToSection(hash: string) {
   if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+/* Animated counter — counts up to `target` once `active` flips true. */
+function AnimatedNumber({ target, suffix, active }: { target: number; suffix: string; active: boolean }) {
+  const [display, setDisplay] = useState(0);
+
+  useEffect(() => {
+    if (!active) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setDisplay(target);
+      return;
+    }
+    let raf = 0;
+    const duration = 1400;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setDisplay(Math.round(target * eased));
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [active, target]);
+
+  return (
+    <>
+      {display}
+      {suffix}
+    </>
+  );
+}
+
 export default function PersonalWebsite() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<string>("");
   const [cvOpen, setCvOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState<number>(0);
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
+  const [scrolled, setScrolled] = useState(false);
+  const [statsActive, setStatsActive] = useState(false);
+  const siteRef = useRef<HTMLDivElement>(null);
 
   /* Highlight the nav link for the section currently in view. */
   useEffect(() => {
@@ -142,6 +194,52 @@ export default function PersonalWebsite() {
     delete document.body.dataset.billingPrint;
     return () => {
       document.title = prevTitle;
+    };
+  }, []);
+
+  /* Header shadow + back-to-top visibility once the page is scrolled. */
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  /* Scroll-reveal: fade/slide `[data-reveal]` elements in as they enter
+     the viewport (once). Also triggers the hero stat counters. */
+  useEffect(() => {
+    const root = siteRef.current;
+    if (!root) return;
+    const revealObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("pf-revealed");
+            revealObserver.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -8% 0px" }
+    );
+    root.querySelectorAll("[data-reveal]").forEach((el) => revealObserver.observe(el));
+
+    const statsEl = root.querySelector(".pf-stats-strip");
+    let statsObserver: IntersectionObserver | undefined;
+    if (statsEl) {
+      statsObserver = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            setStatsActive(true);
+            statsObserver?.disconnect();
+          }
+        },
+        { threshold: 0.35 }
+      );
+      statsObserver.observe(statsEl);
+    }
+    return () => {
+      revealObserver.disconnect();
+      statsObserver?.disconnect();
     };
   }, []);
 
@@ -181,9 +279,9 @@ export default function PersonalWebsite() {
   };
 
   return (
-    <div className="pf-site">
+    <div className="pf-site" ref={siteRef}>
       {/* ---------- Sticky minimalist header ---------- */}
-      <header className="pf-header">
+      <header className={`pf-header${scrolled ? " pf-header-scrolled" : ""}`}>
         <div className="pf-header-inner">
           <a
             href="#top"
@@ -285,23 +383,24 @@ export default function PersonalWebsite() {
         {/* ---------- Hero ---------- */}
         <section className="pf-hero">
           <div className="pf-container pf-hero-inner">
-            <p className="pf-overline">
+            <p className="pf-overline pf-hero-anim" style={{ animationDelay: "0ms" }}>
               <span className="pf-overline-dot" aria-hidden />
-              CIVIL INFRASTRUCTURE / GEOMATICS / GOVTECH
+              CIVIL ENGINEERING / LOCAL GOVERNMENT / GOVTECH
             </p>
-            <h1 className="pf-hero-title">
+            <h1 className="pf-hero-title pf-hero-anim" style={{ animationDelay: "90ms" }}>
               Practical engineering &amp; smart digital systems for local
               governments.
             </h1>
-            <p className="pf-hero-lead">
+            <p className="pf-hero-lead pf-hero-anim" style={{ animationDelay: "180ms" }}>
               I&apos;m <strong>Sudip Hayu</strong>, a Sub-Engineer with{" "}
               <strong>7+ years of hands-on experience in Local Government
-              (स्थानीय तह) in Nepal</strong>, a Bachelor in Geomatics
-              Engineering, and the creator of enterprise municipal software —
+              (स्थानीय तह) in Nepal</strong>, a Diploma in Civil Engineering
+              and a Bachelor&apos;s in Civil Engineering (BE Civil, 4th year
+              running), and the creator of enterprise municipal software —
               including the योजना व्यवस्थापन प्रणाली (Project Management
               System - PMS) used in production by municipal offices.
             </p>
-            <div className="pf-hero-cta">
+            <div className="pf-hero-cta pf-hero-anim" style={{ animationDelay: "270ms" }}>
               <button
                 type="button"
                 className="pf-btn pf-btn-dark"
@@ -322,7 +421,7 @@ export default function PersonalWebsite() {
             </div>
 
             {/* Hero visual — PMS workspace preview over a survey contour field */}
-            <div className="pf-hero-panel" aria-hidden>
+            <div className="pf-hero-panel pf-hero-anim" style={{ animationDelay: "360ms" }} aria-hidden>
               <svg
                 className="pf-hero-contours"
                 viewBox="0 0 1200 420"
@@ -400,31 +499,46 @@ export default function PersonalWebsite() {
               {STATS.map((stat) => (
                 <div key={stat.label} className="pf-stat">
                   <dt>{stat.label}</dt>
-                  <dd>{stat.value}</dd>
+                  <dd>
+                    <AnimatedNumber target={stat.value} suffix={stat.suffix} active={statsActive} />
+                  </dd>
                 </div>
               ))}
             </dl>
           </div>
         </section>
 
+        {/* ---------- Capability marquee ---------- */}
+        <div className="pf-marquee" aria-hidden>
+          <div className="pf-marquee-track">
+            {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, i) => (
+              <span key={i} className="pf-marquee-item">
+                {item} <span className="pf-marquee-dot" />
+              </span>
+            ))}
+          </div>
+        </div>
+
         {/* ---------- About ---------- */}
         <section id="about" className="pf-section">
           <div className="pf-container pf-about-grid">
-            <div>
+            <div data-reveal>
               <p className="pf-eyebrow">About</p>
               <h2 className="pf-section-title">
                 Engineering rigour, software craftsmanship.
               </h2>
             </div>
-            <div className="pf-about-copy">
+            <div className="pf-about-copy" data-reveal style={{ transitionDelay: "120ms" }}>
               <p>
                 Sudip Hayu is a Sub-Engineer &amp; Software Developer based in
                 Nepal, with 7+ years of hands-on experience working as a
-                Sub-Engineer in local government (स्थानीय तह). Trained as a
-                Geomatics Engineer (Bachelor in Geomatics Engineering), his
-                work spans the full life of a public project — municipal
-                infrastructure planning, surveying and GIS mapping, quantity
-                &amp; cost estimation against DUDBC / DoR / DWSSM norms, rate
+                Sub-Engineer in local government (स्थानीय तह). With a Diploma
+                in Civil Engineering (completed) and a Bachelor&apos;s in
+                Civil Engineering (BE Civil, 4th year running), his work
+                spans the full life of a public project — civil engineering
+                design, surveying and quantity estimation for rural roads,
+                buildings, culverts and retaining structures, quantity &amp;
+                cost estimation against DUDBC / DoR / DWSSM norms, rate
                 analysis, running bills, site supervision, and completion
                 reporting for local governments.
               </p>
@@ -442,7 +556,8 @@ export default function PersonalWebsite() {
               </p>
               <ul className="pf-about-points">
                 <li>7+ years as a Local Government Sub-Engineer (स्थानीय तह)</li>
-                <li>Surveying, estimation, rate analysis, running bills &amp; site supervision</li>
+                <li>Diploma in Civil Engineering · BE Civil (4th year running)</li>
+                <li>Civil design, surveying, estimation, rate analysis, running bills &amp; site supervision</li>
                 <li>Enterprise GovTech software — योजना व्यवस्थापन प्रणाली (PMS)</li>
               </ul>
             </div>
@@ -452,18 +567,21 @@ export default function PersonalWebsite() {
         {/* ---------- Selected Work ---------- */}
         <section id="work" className="pf-section pf-section-soft">
           <div className="pf-container">
-            <p className="pf-eyebrow">Selected Work</p>
-            <h2 className="pf-section-title">
-              Turning field experience into real outcomes
-            </h2>
-            <p className="pf-section-lead">
-              From the survey peg to the signed bill — and the software that
-              ties it all together.
-            </p>
+            <div data-reveal>
+              <p className="pf-eyebrow">Selected Work</p>
+              <h2 className="pf-section-title">
+                Turning field experience into real outcomes
+              </h2>
+              <p className="pf-section-lead">
+                From the survey peg to the signed bill — and the software that
+                ties it all together.
+              </p>
+            </div>
 
             <div className="pf-work-grid">
               {/* Featured: PMS */}
               <article
+                data-reveal
                 className="pf-work-card pf-work-card-featured"
                 onClick={() => navigateSpa("/pms")}
                 role="button"
@@ -533,7 +651,7 @@ export default function PersonalWebsite() {
               </article>
 
               {/* Roads, culverts & buildings */}
-              <article className="pf-work-card">
+              <article className="pf-work-card" data-reveal>
                 <span className="pf-work-arrow" aria-hidden>
                   <ArrowUpRight size={20} />
                 </span>
@@ -573,8 +691,8 @@ export default function PersonalWebsite() {
                 </div>
               </article>
 
-              {/* Geomatics & GIS */}
-              <article className="pf-work-card">
+              {/* Civil Engineering Design, Surveying & Quantity Estimation */}
+              <article className="pf-work-card" data-reveal style={{ transitionDelay: "120ms" }}>
                 <span className="pf-work-arrow" aria-hidden>
                   <ArrowUpRight size={20} />
                 </span>
@@ -604,15 +722,16 @@ export default function PersonalWebsite() {
                   </svg>
                 </div>
                 <div className="pf-work-body">
-                  <p className="pf-work-tag">Surveying &amp; Mapping</p>
-                  <h3>Geomatics, Topographic Survey &amp; GIS Mapping</h3>
+                  <p className="pf-work-tag">Design, Survey &amp; Estimation</p>
+                  <h3>Civil Engineering Design, Surveying &amp; Quantity Estimation</h3>
                   <p>
-                    Land surveying, alignment profiling, and spatial
-                    planning — topographic and alignment surveys, GIS
-                    mapping and ward-level inventories that give municipal
-                    projects an accurate foundation.
+                    Civil engineering design, surveying and quantity
+                    estimation for rural roads, buildings, culverts and
+                    retaining structures — with rate analysis and site
+                    supervision that give municipal projects an accurate,
+                    buildable foundation.
                   </p>
-                  <p className="pf-work-meta">Topographic survey · GIS · Spatial data</p>
+                  <p className="pf-work-meta">Rural roads · Buildings · Culverts · Retaining structures</p>
                 </div>
               </article>
             </div>
@@ -622,11 +741,18 @@ export default function PersonalWebsite() {
         {/* ---------- Services ---------- */}
         <section id="services" className="pf-section">
           <div className="pf-container">
-            <p className="pf-eyebrow">Services</p>
-            <h2 className="pf-section-title">What I can do for your municipality</h2>
+            <div data-reveal>
+              <p className="pf-eyebrow">Services</p>
+              <h2 className="pf-section-title">What I can do for your municipality</h2>
+            </div>
             <div className="pf-services-grid">
-              {SERVICES.map((service) => (
-                <article key={service.num} className="pf-service-card">
+              {SERVICES.map((service, i) => (
+                <article
+                  key={service.num}
+                  className="pf-service-card"
+                  data-reveal
+                  style={{ transitionDelay: `${i * 90}ms` }}
+                >
                   <p className="pf-service-num">{service.num}</p>
                   <h3>{service.title}</h3>
                   <p>{service.text}</p>
@@ -644,11 +770,18 @@ export default function PersonalWebsite() {
         {/* ---------- Experience ---------- */}
         <section id="experience" className="pf-section pf-section-soft">
           <div className="pf-container">
-            <p className="pf-eyebrow">Experience</p>
-            <h2 className="pf-section-title">Education &amp; experience</h2>
+            <div data-reveal>
+              <p className="pf-eyebrow">Experience</p>
+              <h2 className="pf-section-title">Education &amp; experience</h2>
+            </div>
             <ol className="pf-timeline">
-              {TIMELINE.map((item) => (
-                <li key={item.title} className="pf-timeline-item">
+              {TIMELINE.map((item, i) => (
+                <li
+                  key={item.title}
+                  className="pf-timeline-item"
+                  data-reveal
+                  style={{ transitionDelay: `${i * 100}ms` }}
+                >
                   <p className="pf-timeline-period">{item.period}</p>
                   <div className="pf-timeline-body">
                     <h3>{item.title}</h3>
@@ -706,10 +839,10 @@ export default function PersonalWebsite() {
                 <p className="pf-eyebrow pf-eyebrow-light">Contact</p>
                 <h2>Let&apos;s build together</h2>
                 <p>
-                  For local government infrastructure work, estimation
-                  support, surveying or GIS mapping, or custom GovTech
-                  software for your office — send a message or email
-                  directly.
+                  For local government infrastructure work, civil
+                  engineering design, surveying and quantity estimation, or
+                  custom GovTech software for your office — send a message
+                  or email directly.
                 </p>
                 <ul className="pf-contact-details">
                   <li>
@@ -872,8 +1005,9 @@ export default function PersonalWebsite() {
                 <h2>Sudip Hayu</h2>
                 <p>Sub-Engineer &amp; Software Developer · Nepal</p>
                 <p>
-                  7+ Years of Experience in Local Government Infrastructure &amp;
-                  GovTech Development, Nepal
+                  Civil Engineering (Diploma in Civil Engineering · Bachelor&apos;s
+                  in Civil Engineering, BE Civil — 4th Year Running) · 7+ Years
+                  in Local Government (स्थानीय तह) &amp; GovTech Development, Nepal
                 </p>
                 <p className="pf-cv-meta">
                   sudiphayu@gmail.com · sudiphayu.com.np · Nepal
@@ -883,17 +1017,22 @@ export default function PersonalWebsite() {
               <section>
                 <h3>Professional Summary</h3>
                 <p>
-                  Sub-Engineer &amp; Software Developer with 7+ years of hands-on
-                  experience working as a Sub-Engineer in local government
-                  (स्थानीय तह) in Nepal, and a Bachelor in Geomatics Engineering.
-                  Specializes in municipal infrastructure planning, surveying,
-                  quantity &amp; cost estimation, rate analysis, running bills and
-                  site supervision — and in enterprise GovTech software
-                  development. That frontline local-government experience is why
-                  he architected and built the योजना व्यवस्थापन प्रणाली (Project
-                  Management System - PMS) to digitize and streamline municipal
-                  project workflows, now used in production by local governments
-                  across Nepal.
+                  Sub-Engineer &amp; Software Developer with a strong Civil
+                  Engineering foundation — Diploma in Civil Engineering
+                  (completed) and Bachelor&apos;s in Civil Engineering (BE
+                  Civil, 4th year running) — combined with 7+ years of
+                  hands-on experience working as a Sub-Engineer in local
+                  government (स्थानीय तह) in Nepal. Specializes in civil
+                  engineering design, surveying and quantity estimation for
+                  rural roads, buildings, culverts and retaining structures,
+                  municipal infrastructure planning, quantity &amp; cost
+                  estimation, rate analysis, running bills and site
+                  supervision — and in enterprise GovTech software
+                  development. That frontline local-government experience is
+                  why he architected and built the योजना व्यवस्थापन प्रणाली
+                  (Project Management System - PMS) to digitize and
+                  streamline municipal project workflows, now used in
+                  production by local governments across Nepal.
                 </p>
               </section>
 
@@ -901,8 +1040,8 @@ export default function PersonalWebsite() {
                 <h3>Core Expertise</h3>
                 <ul>
                   <li>Local government (स्थानीय तह) infrastructure — planning, surveying, estimation &amp; site supervision</li>
+                  <li>Civil engineering design, surveying &amp; quantity estimation — rural roads, buildings, culverts &amp; retaining structures</li>
                   <li>Municipal infrastructure &amp; cost estimation (roads, buildings, drainage, water supply)</li>
-                  <li>Geomatics, topographic surveying &amp; GIS mapping</li>
                   <li>Enterprise GovTech &amp; web software development (React, TypeScript, Supabase)</li>
                   <li>Rate analysis, Abstract of Cost, running bills &amp; completion reporting</li>
                   <li>Role-based systems, realtime cloud sync &amp; print-ready government documents</li>
@@ -911,10 +1050,17 @@ export default function PersonalWebsite() {
 
               <section>
                 <h3>Education</h3>
-                <p>
-                  <strong>Bachelor in Geomatics Engineering</strong> — surveying,
-                  photogrammetry, remote sensing and GIS.
-                </p>
+                <ul>
+                  <li>
+                    <strong>Bachelor&apos;s in Civil Engineering (BE Civil)</strong>{" "}
+                    — 4th Year Running: structural design, transportation,
+                    hydraulics and construction management.
+                  </li>
+                  <li>
+                    <strong>Diploma in Civil Engineering</strong> — Completed:
+                    surveying, estimation, drawing and construction practice.
+                  </li>
+                </ul>
               </section>
 
               <section>
@@ -935,9 +1081,11 @@ export default function PersonalWebsite() {
                     realtime sync, A4 print engine and Excel export.
                   </li>
                   <li>
-                    <strong>Surveying &amp; GIS</strong> — topographic/alignment
-                    surveys and ward-level spatial inventories for municipal
-                    planning and asset management.
+                    <strong>Civil Engineering Design, Surveying &amp; Quantity
+                    Estimation</strong> — design, surveying and quantity
+                    estimation for rural roads, buildings, culverts and
+                    retaining structures, with rate analysis and site
+                    supervision for municipal planning and execution.
                   </li>
                 </ul>
               </section>
