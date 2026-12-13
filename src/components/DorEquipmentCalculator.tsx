@@ -32,6 +32,7 @@ import {
 import { formatNum, type Precision } from "@/lib/format";
 import type { Language } from "@/lib/translations";
 import { MASTER_LOCK_TOOLTIP } from "@/lib/auth";
+import DecimalInput from "@/components/DecimalInput";
 
 const INPUT_FIELDS: Array<{
   key: keyof DistrictEquipmentInputs;
@@ -126,11 +127,10 @@ export default function DorEquipmentCalculator({
   const [saved, setSaved] = useState(false);
   const [appliedSn, setAppliedSn] = useState<number | null>(null);
 
-  const setInput = (key: keyof DistrictEquipmentInputs, value: string) => {
+  const setInput = (key: keyof DistrictEquipmentInputs, value: number) => {
     /* Local what-if edits are allowed for every role; only SAVING the
        shared defaults (and applying to Master Rates) is Engineer/Admin-only. */
-    const n = Number(String(value).replace(/,/g, ""));
-    setInputs((prev) => ({ ...prev, [key]: Number.isFinite(n) ? n : 0 }));
+    setInputs((prev) => ({ ...prev, [key]: Number.isFinite(value) ? value : 0 }));
     setApplied(false);
     setSaved(false);
   };
@@ -500,13 +500,10 @@ export default function DorEquipmentCalculator({
                     <Icon size={14} /> {ne ? f.labelNe : f.labelEn}
                   </span>
                   <span className="mt-2 flex items-center gap-1">
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      value={inputs[f.key] === 0 ? "" : inputs[f.key]}
+                    <DecimalInput
+                      value={inputs[f.key] || 0}
                       placeholder="0"
-                      onFocus={(e) => e.currentTarget.select()}
-                      onChange={(e) => setInput(f.key, e.target.value)}
+                      onChange={(n) => setInput(f.key, n)}
                       className="w-full rounded-lg border border-[var(--ec-border,rgba(255,255,255,.08))] bg-[var(--ec-input,rgba(255,255,255,.05))] px-2.5 py-2 text-base font-bold tabular-nums text-[var(--ec-text,#F8FAFC)] outline-none focus:border-[var(--ec-cyan,#22D3EE)]"
                     />
                     <span className="shrink-0 text-xs font-semibold text-[var(--ec-muted,#94A3B8)]">{ne ? f.unit.replace("NRs", "रु.") : f.unit}</span>

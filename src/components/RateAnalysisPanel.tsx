@@ -15,6 +15,7 @@ import type { NormItem } from "@/lib/norms-types";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
 import SpecDrawer, { SpecButton, type SpecItemRef } from "@/components/SpecDrawer";
 import RateAnalysisNormSelector from "@/components/RateAnalysisNormSelector";
+import DecimalInput from "@/components/DecimalInput";
 
 type ResourceRow = { key: string; label: string; unit: string; qty: number; rate: number; amount: number; unmapped?: boolean };
 
@@ -465,17 +466,11 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                 <td className="num">
                   {onRateOverride && !isBundlePrint ? (
                     <span className="rate-inline-wrap gov-rate-edit-wrap">
-                      <input
-                        type="text"
-                        inputMode="decimal"
+                      <DecimalInput
                         data-field={`rate-override:${it.rowId}:${r.key}`}
-                        value={r.rate || ""}
+                        value={r.rate || 0}
                         placeholder="—"
-                        onFocus={(e) => e.currentTarget.select()}
-                        onChange={(e) => {
-                          const v = Number(String(e.target.value).replace(/,/g, ""));
-                          onRateOverride(it.rowId, r.key, Number.isFinite(v) ? v : 0);
-                        }}
+                        onChange={(n) => onRateOverride(it.rowId, r.key, n)}
                         aria-label={`${r.label} rate`}
                         title={masterRate !== undefined ? `${L("मुख्य दर", "Master rate")}: ${money(masterRate)}` : undefined}
                       />

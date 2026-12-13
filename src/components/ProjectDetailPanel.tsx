@@ -6,6 +6,7 @@ import { buildWardOptions, formatDisplayProjectCode, normalizeTotalWards, normal
 import type { Language } from "@/lib/translations";
 import { compressAndUploadImage, formatFileSize, dataUrlByteSize, PHOTO_MAX_DIMENSION } from "@/lib/imageCompressor";
 import { agreementPlaceholderFor, type MunicipalityProfile } from "@/lib/municipality";
+import DecimalInput from "@/components/DecimalInput";
 
 type Props = {
   detail: ProjectDetail;
@@ -145,14 +146,10 @@ export default function ProjectDetailPanel({
         <div className="gov-detail-grid">
           <label className="field">
             <span>{L("सरकार/पालिका अनुदान (रु.)", "Government / Municipality Grant (NRs.)")}</span>
-            <input
-              type="text" inputMode="decimal"
-              min="0"
-              step="any"
-              value={allocatedBudget || ""}
+            <DecimalInput
+              value={allocatedBudget || 0}
               placeholder="—"
-              onFocus={(e) => e.currentTarget.select()}
-              onChange={(e) => onBudgetChange(Number(String(e.target.value).replace(/,/g, "")) || 0)}
+              onChange={(n) => onBudgetChange(n)}
             />
             <small className="gov-field-hint">
               {L("कुल विनियोजित बजेट", "Total Allocated Budget")}: रु. {money(allocatedBudget)}
@@ -175,15 +172,10 @@ export default function ProjectDetailPanel({
           )}
           <label className="field">
             <span>{L("कन्टिन्जेन्सी %", "Contingency %")}</span>
-            <input
-              type="text" inputMode="decimal"
-              min="0"
-              max="20"
-              step="any"
-              value={contingencyPct || ""}
+            <DecimalInput
+              value={contingencyPct || 0}
               placeholder="—"
-              onFocus={(e) => e.currentTarget.select()}
-              onChange={(e) => onContingencyChange(clampContingencyPct(Number(String(e.target.value).replace(/,/g, "")) || 0))}
+              onChange={(n) => onContingencyChange(clampContingencyPct(n))}
             />
             <small className="gov-field-hint">
               {L("पूर्वनिर्धारित ४% — लागत अनुमान ट्याबसँग सिङ्क हुन्छ।", "Default 4% — synced with the Cost Estimate tab.")}
@@ -253,14 +245,10 @@ export default function ProjectDetailPanel({
               </label>
               <label className="field">
                 <span>{L("सम्झौता रकम (रु.)", "Agreement Amount (NRs.)")}</span>
-                <input
-                  type="text" inputMode="decimal"
-                  min="0"
-                  step="any"
-                  value={safeDetail.agreementAmount || ""}
+                <DecimalInput
+                  value={safeDetail.agreementAmount || 0}
                   placeholder="—"
-                  onFocus={(e) => e.currentTarget.select()}
-                  onChange={(e) => onChange({ agreementAmount: Number(String(e.target.value).replace(/,/g, "")) || 0 })}
+                  onChange={(n) => onChange({ agreementAmount: n })}
                 />
               </label>
               <label className="field">

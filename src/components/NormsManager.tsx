@@ -18,6 +18,7 @@ import {
   type NormSource,
 } from "@/lib/norms-types";
 import NormsImporter from "./NormsImporter";
+import DecimalInput from "@/components/DecimalInput";
 import "./NormsManager.css";
 
 type Norm = NormItem;
@@ -609,14 +610,10 @@ export default function NormsManager({ norms, rates, resourceLabel, resourceCate
                   </div>
                   <label>
                     <span>{L("प्रति १ एकाइ", "Per 1 unit")}</span>
-                    <input
-                      type="text" inputMode="decimal"
-                      min="0"
-                      step="any"
-                      value={value || ""}
+                    <DecimalInput
+                      value={value || 0}
                       placeholder="—"
-                      onFocus={(e) => e.currentTarget.select()}
-                      onChange={(e) => setDraft({ ...draft, resources: { ...draftResources, [key]: Number(e.target.value) || 0 } })}
+                      onChange={(n) => setDraft({ ...draft, resources: { ...draftResources, [key]: n } })}
                     />
                   </label>
                   <button

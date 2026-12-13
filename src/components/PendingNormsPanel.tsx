@@ -22,6 +22,7 @@ import {
   type PendingNormResource,
 } from "@/lib/norms-types";
 import type { MasterSpecification } from "@/types/masterSpecification";
+import DecimalInput from "@/components/DecimalInput";
 import "./PendingNormsPanel.css";
 
 /* ------------------------------------------------------------------ */
@@ -349,16 +350,10 @@ export default function PendingNormsPanel({
                   {editable && onChange ? (
                     <label className="pn-line-coeff">
                       <span>{L("प्रति एकाइ", "Per unit")}</span>
-                      <input
-                        type="text" inputMode="decimal"
-                        min="0"
-                        step="any"
-                        value={r.coefficient || ""}
+                      <DecimalInput
+                        value={r.coefficient || 0}
                         placeholder="—"
-                        onFocus={(e) => e.currentTarget.select()}
-                        onChange={(e) =>
-                          onChange(group, r.resourceCode, Number(e.target.value) || 0)
-                        }
+                        onChange={(n) => onChange(group, r.resourceCode, n)}
                         aria-label={`${r.nameEn} coefficient`}
                       />
                     </label>
@@ -500,16 +495,10 @@ export default function PendingNormsPanel({
                 </label>
                 <label className="field">
                   <span>{L("आधार परिमाण", "Base Quantity")}</span>
-                  <input
-                    type="text" inputMode="decimal"
-                    min="0"
-                    step="any"
-                    value={draft.base_quantity || ""}
+                  <DecimalInput
+                    value={draft.base_quantity || 0}
                     placeholder="1"
-                    onFocus={(e) => e.currentTarget.select()}
-                    onChange={(e) =>
-                      setDraft({ ...draft, base_quantity: Number(e.target.value) || 0 })
-                    }
+                    onChange={(n) => setDraft({ ...draft, base_quantity: n })}
                   />
                 </label>
                 <label className="field pn-form-wide">
@@ -577,16 +566,10 @@ export default function PendingNormsPanel({
                             </div>
                             <label className="pn-line-coeff">
                               <span>{L("प्रति एकाइ", "Per unit")}</span>
-                              <input
-                                type="text" inputMode="decimal"
-                                min="0"
-                                step="any"
-                                value={line.coefficient || ""}
+                              <DecimalInput
+                                value={line.coefficient || 0}
                                 placeholder="—"
-                                onFocus={(e) => e.currentTarget.select()}
-                                onChange={(e) =>
-                                  updateLine(group, line.resourceCode, Number(e.target.value) || 0)
-                                }
+                                onChange={(n) => updateLine(group, line.resourceCode, n)}
                                 aria-label={`${opt?.label ?? line.resourceCode} coefficient`}
                               />
                             </label>
@@ -829,16 +812,12 @@ export default function PendingNormsPanel({
                     </label>
                     <label className="field">
                       <span>{L("आधार परिमाण", "Base Quantity")}</span>
-                      <input
-                        type="text" inputMode="decimal"
-                        min="0"
-                        step="any"
-                        value={reviewDraft.base_quantity || ""}
-                        onFocus={(e) => e.currentTarget.select()}
-                        onChange={(e) =>
+                      <DecimalInput
+                        value={reviewDraft.base_quantity || 0}
+                        onChange={(n) =>
                           setReviewDraft({
                             ...reviewDraft,
-                            base_quantity: Number(e.target.value) || 0,
+                            base_quantity: n,
                           })
                         }
                       />

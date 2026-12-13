@@ -39,6 +39,7 @@ import type { LetterheadSettings } from "@/lib/letterhead";
 import type { MunicipalityProfile } from "@/lib/municipality";
 import { pickPrintLabel } from "@/lib/printLabels";
 import { PrintSignatureFooter } from "@/components/SignatureBlocks";
+import DecimalInput from "@/components/DecimalInput";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 
 export type EstimateItem = {
@@ -1014,11 +1015,11 @@ export default function EstimateSheet({
                                 </label>
                                 <label>
                                   <span>No. of Bars</span>
-                                  <input type="text" inputMode="decimal" data-field={`rebar-bars:${item.rowId}:${r.id}`} value={r.bars || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onUpdateRow(item.sheet, item.rowId, r.id, { bars: num(e.target.value) })} />
+                                  <DecimalInput data-field={`rebar-bars:${item.rowId}:${r.id}`} value={r.bars || 0} placeholder="—" onChange={(n) => onUpdateRow(item.sheet, item.rowId, r.id, { bars: n })} />
                                 </label>
                                 <label>
                                   <span>Cutting Length (m)</span>
-                                  <input type="text" inputMode="decimal" data-field={`rebar-cut:${item.rowId}:${r.id}`} value={r.cutLength || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onUpdateRow(item.sheet, item.rowId, r.id, { cutLength: num(e.target.value) })} />
+                                  <DecimalInput data-field={`rebar-cut:${item.rowId}:${r.id}`} value={r.cutLength || 0} placeholder="—" onChange={(n) => onUpdateRow(item.sheet, item.rowId, r.id, { cutLength: n })} />
                                 </label>
                                 <span className="rebar-weight">
                                   = {fmt(rebarWeight(r.dia || 0, r.bars || 0, r.cutLength || 0))} Tonne

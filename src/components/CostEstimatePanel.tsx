@@ -18,6 +18,7 @@ import type { MunicipalityProfile } from "@/lib/municipality";
 import { pickPrintLabel, printCurrency } from "@/lib/printLabels";
 import type { Language } from "@/lib/translations";
 import { withNormSpecBracket } from "@/data/norms";
+import DecimalInput from "@/components/DecimalInput";
 
 export type CostEstimateItem = {
   rowId: string;
@@ -309,15 +310,11 @@ export default function CostEstimatePanel({
           <div className="aoc-line">
             <span>
               {PL("कन्टिन्जेन्सी", "Contingencies")} (
-              <input
+              <DecimalInput
                 className="aoc-inline-input print:hidden"
-                type="text" inputMode="decimal"
-                min="0"
-                step="any"
-                value={safeAoc.contingencyPct || ""}
+                value={safeAoc.contingencyPct || 0}
                 placeholder="—"
-                onFocus={(e) => e.currentTarget.select()}
-                onChange={(e) => onChange({ contingencyPct: num(e.target.value) })}
+                onChange={(n) => onChange({ contingencyPct: n })}
                 aria-label={L("कन्टिन्जेन्सी प्रतिशत", "Contingency percent")}
               />
               <span className="aoc-inline-print">{formatNum(safeAoc.contingencyPct, 2)}%</span>)
@@ -421,16 +418,11 @@ export default function CostEstimatePanel({
                 {PL("कार्यान्वयन विधि", "Execution Mode")}: <b>{EXECUTION_MODE_LABELS.user_committee.ne}</b>
                 {" · "}
                 {PL("जनसहभागिता", "Public Contribution")} (
-                <input
+                <DecimalInput
                   className="aoc-inline-input print:hidden"
-                  type="text" inputMode="decimal"
-                  min="0"
-                  max="30"
-                  step="any"
-                  value={safeAoc.publicContributionPct || ""}
+                  value={safeAoc.publicContributionPct || 0}
                   placeholder="—"
-                  onFocus={(e) => e.currentTarget.select()}
-                  onChange={(e) => onChange({ publicContributionPct: clampPublicContributionPct(num(e.target.value)) })}
+                  onChange={(n) => onChange({ publicContributionPct: clampPublicContributionPct(n) })}
                   aria-label={L("जनसहभागिता प्रतिशत", "Public contribution percent")}
                 />
                 <span className="aoc-inline-print">{formatNum(safeAoc.publicContributionPct, 2)}%</span>)

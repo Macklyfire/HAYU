@@ -7,6 +7,7 @@ import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import type { MunicipalityProfile } from "@/lib/municipality";
 import { pickPrintLabel, printCurrency } from "@/lib/printLabels";
+import DecimalInput from "@/components/DecimalInput";
 
 type Props = {
   lines: Array<{ head: (typeof AOC_HEADS)[number]; amount: number; pct: number }>;
@@ -134,15 +135,11 @@ export default function AbstractOfCost({
         <div className="aoc-line">
           <span>
             {pickPrintLabel(executionMode, "भौतिक कन्टिन्जेन्सी", "Physical Contingency")} (
-            <input
+            <DecimalInput
               className="aoc-inline-input print:hidden"
-              type="text" inputMode="decimal"
-              min="0"
-              step="any"
-              value={safeAoc.contingencyPct || ""}
+              value={safeAoc.contingencyPct || 0}
               placeholder="—"
-              onFocus={(e) => e.currentTarget.select()}
-              onChange={(e) => onChange({ contingencyPct: num(e.target.value) })}
+              onChange={(n) => onChange({ contingencyPct: n })}
               aria-label="Physical contingency percent"
             />
             <span className="aoc-inline-print">{formatNum(safeAoc.contingencyPct, 2)}%</span>
@@ -164,15 +161,11 @@ export default function AbstractOfCost({
           </span>
           <span className="aoc-ps-amount">
             <span className="print:hidden">{cur} </span>
-            <input
+            <DecimalInput
               className="aoc-inline-input aoc-ps-input print:hidden"
-              type="text" inputMode="decimal"
-              min="0"
-              step="any"
-              value={safeAoc.provisionalSum || ""}
+              value={safeAoc.provisionalSum || 0}
               placeholder="—"
-              onFocus={(e) => e.currentTarget.select()}
-              onChange={(e) => onChange({ provisionalSum: num(e.target.value) })}
+              onChange={(n) => onChange({ provisionalSum: n })}
               aria-label="Provisional sum amount"
             />
             <b className="aoc-inline-print">{money(safeAoc.provisionalSum)}</b>
@@ -207,16 +200,11 @@ export default function AbstractOfCost({
             <div className="aoc-line">
               <span>
                 घटाउनुहोस्: जनसहभागिता व्यहोर्ने रकम (
-                <input
+                <DecimalInput
                   className="aoc-inline-input print:hidden"
-                  type="text" inputMode="decimal"
-                  min="0"
-                  max="30"
-                  step="any"
-                  value={safeAoc.publicContributionPct || ""}
+                  value={safeAoc.publicContributionPct || 0}
                   placeholder="—"
-                  onFocus={(e) => e.currentTarget.select()}
-                  onChange={(e) => onChange({ publicContributionPct: clampPublicContributionPct(num(e.target.value)) })}
+                  onChange={(n) => onChange({ publicContributionPct: clampPublicContributionPct(n) })}
                   aria-label="जनसहभागिता प्रतिशत"
                 />
                 <span className="aoc-inline-print">{formatNum(safeAoc.publicContributionPct, 2)}%</span>
@@ -263,16 +251,11 @@ export default function AbstractOfCost({
                 <tr>
                   <td>
                     {pickPrintLabel(executionMode, "कन्टिन्जेन्सी", "Contingencies")} (
-                    <input
+                    <DecimalInput
                       className="soc-inline-input print:hidden"
-                      type="text" inputMode="decimal"
-                      min="0"
-                      max="20"
-                      step="any"
-                      value={safeAoc.contingencyPct || ""}
+                      value={safeAoc.contingencyPct || 0}
                       placeholder="—"
-                      onFocus={(e) => e.currentTarget.select()}
-                      onChange={(e) => onChange({ contingencyPct: num(e.target.value) })}
+                      onChange={(n) => onChange({ contingencyPct: n })}
                       aria-label="Contingency percent"
                     />
                     <span className="aoc-inline-print">{formatNum(summaryOfCost.contingencyPct, 2)}%</span>

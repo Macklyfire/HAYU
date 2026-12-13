@@ -47,6 +47,7 @@ import type { CompletionSettings } from "@/lib/estimate";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import { contractPlaceholderFor, DEFAULT_MUNICIPALITY, type MunicipalityProfile } from "@/lib/municipality";
 import { buildWardOptions, normalizeTotalWards, normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/lib/projects";
+import DecimalInput from "@/components/DecimalInput";
 
 type Props = {
   items: IpcBoqItem[];
@@ -601,11 +602,11 @@ export default function RunningBill({
               <div className="ipc-header-fields official-ipc-header-adv">
                 <label className="field">
                   <span>Part A: Provisional Sum — This Bill (NRs.)</span>
-                  <input type="text" inputMode="decimal" min="0" step="any" value={bill.provisionalSumThisBill || ""} placeholder="—" disabled={headerLocked} onFocus={(e) => e.currentTarget.select()} onChange={(e) => onUpdateBill(activeIndex, { provisionalSumThisBill: num(e.target.value) })} />
+                  <DecimalInput value={bill.provisionalSumThisBill || 0} placeholder="—" disabled={headerLocked} onChange={(n) => onUpdateBill(activeIndex, { provisionalSumThisBill: n })} />
                 </label>
                 <label className="field">
                   <span>Material / Equipment Advance &amp; Other Deductions (NRs.)</span>
-                  <input type="text" inputMode="decimal" min="0" step="any" value={bill.otherDeductions || ""} placeholder="—" disabled={headerLocked} onFocus={(e) => e.currentTarget.select()} onChange={(e) => onUpdateBill(activeIndex, { otherDeductions: num(e.target.value) })} />
+                  <DecimalInput value={bill.otherDeductions || 0} placeholder="—" disabled={headerLocked} onChange={(n) => onUpdateBill(activeIndex, { otherDeductions: n })} />
                 </label>
                 <label className="field">
                   <span>Cheque No. (receipt)</span>
@@ -638,28 +639,23 @@ export default function RunningBill({
             <div className="ipc-deductions print:hidden">
               <label className="field">
                 <span>{isUserCommittee ? "धरौटी % — ०% (उपभोक्ता समिति)" : "Retention %"}</span>
-                <input type="text" inputMode="decimal" min="0" step="any" value={bill.retentionPct || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} disabled={isUserCommittee} title={isUserCommittee ? "उपभोक्ता समिति मोड — धरौटी रकम ०%" : undefined} onChange={(e) => onUpdateBill(activeIndex, { retentionPct: num(e.target.value) })} />
+                <DecimalInput value={bill.retentionPct || 0} placeholder="—" disabled={isUserCommittee} title={isUserCommittee ? "उपभोक्ता समिति मोड — धरौटी रकम ०%" : undefined} onChange={(n) => onUpdateBill(activeIndex, { retentionPct: n })} />
               </label>
               <label className="field">
                 <span>{isUserCommittee ? "अग्रिम आयकर (TDS) % — ०% (उपभोक्ता समिति)" : "TDS %"}</span>
-                <input type="text" inputMode="decimal" min="0" step="any" value={bill.tdsPct || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} disabled={isUserCommittee} title={isUserCommittee ? "उपभोक्ता समिति मोड — अग्रिम आयकर (TDS) ०%" : undefined} onChange={(e) => onUpdateBill(activeIndex, { tdsPct: num(e.target.value) })} />
+                <DecimalInput value={bill.tdsPct || 0} placeholder="—" disabled={isUserCommittee} title={isUserCommittee ? "उपभोक्ता समिति मोड — अग्रिम आयकर (TDS) ०%" : undefined} onChange={(n) => onUpdateBill(activeIndex, { tdsPct: n })} />
               </label>
               <label className="field">
                 <span>{isUserCommittee ? "पेश्की फर्छ्यौट (रु.)" : "Mob. Advance Recovery (NRs.)"}</span>
-                <input type="text" inputMode="decimal" min="0" step="any" value={bill.mobAdvanceRecovery || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onUpdateBill(activeIndex, { mobAdvanceRecovery: num(e.target.value) })} />
+                <DecimalInput value={bill.mobAdvanceRecovery || 0} placeholder="—" onChange={(n) => onUpdateBill(activeIndex, { mobAdvanceRecovery: n })} />
               </label>
               {isUserCommittee && (
                 <label className="field">
                   <span>जनसहभागिता प्रतिशत</span>
-                  <input
-                    type="text" inputMode="decimal"
-                    min="0"
-                    max="30"
-                    step="any"
-                    value={publicContributionPct || ""}
+                  <DecimalInput
+                    value={publicContributionPct || 0}
                     placeholder="—"
-                    onFocus={(e) => e.currentTarget.select()}
-                    onChange={(e) => onChangePublicContributionPct?.(Math.min(30, Math.max(0, num(e.target.value))))}
+                    onChange={(n) => onChangePublicContributionPct?.(Math.min(30, Math.max(0, n)))}
                   />
                 </label>
               )}
@@ -792,15 +788,11 @@ export default function RunningBill({
                           <td className="num">
                             {mode === "lump" && srcIds.length <= 1 ? (
                               <>
-                                <input
+                                <DecimalInput
                                   className="ipc-qty-input print:hidden"
-                                  type="text" inputMode="decimal"
-                                  min="0"
-                                  step="any"
-                                  value={thisQty || ""}
+                                  value={thisQty || 0}
                                   placeholder="—"
-                                  onFocus={(e) => e.currentTarget.select()}
-                                  onChange={(e) => onUpdateQty(activeIndex, c.item.rowId, num(e.target.value))}
+                                  onChange={(n) => onUpdateQty(activeIndex, c.item.rowId, n)}
                                   aria-label={`This bill quantity for ${c.item.desc}`}
                                 />
                                 <span className="ipc-qty-print">{fmt(thisQty)}</span>
@@ -885,14 +877,10 @@ export default function RunningBill({
                                             <span>
                                               Source {si + 1} — This Bill Qty ({c.item.unit})
                                             </span>
-                                            <input
-                                              type="text" inputMode="decimal"
-                                              min="0"
-                                              step="any"
-                                              value={ipcEffectiveQty(bill, id) || ""}
+                                            <DecimalInput
+                                              value={ipcEffectiveQty(bill, id) || 0}
                                               placeholder="—"
-                                              onFocus={(e) => e.currentTarget.select()}
-                                              onChange={(e) => onUpdateQty(activeIndex, id, num(e.target.value))}
+                                              onChange={(n) => onUpdateQty(activeIndex, id, n)}
                                             />
                                           </label>
                                         ))}
@@ -900,14 +888,10 @@ export default function RunningBill({
                                     ) : (
                                       <label className="field">
                                         <span>This Bill Qty ({c.item.unit}) — lump sum</span>
-                                        <input
-                                          type="text" inputMode="decimal"
-                                          min="0"
-                                          step="any"
-                                          value={thisQty || ""}
+                                        <DecimalInput
+                                          value={thisQty || 0}
                                           placeholder="—"
-                                          onFocus={(e) => e.currentTarget.select()}
-                                          onChange={(e) => onUpdateQty(activeIndex, c.item.rowId, num(e.target.value))}
+                                          onChange={(n) => onUpdateQty(activeIndex, c.item.rowId, n)}
                                         />
                                       </label>
                                     )}

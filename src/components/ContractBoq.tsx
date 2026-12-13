@@ -19,6 +19,7 @@ import { specForItemDesc } from "@/lib/specs";
 import { normSpecCitation, stripNormSpecBracket } from "@/data/norms";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import { agreementPlaceholderFor, type MunicipalityProfile } from "@/lib/municipality";
+import DecimalInput from "@/components/DecimalInput";
 
 type Props = {
   /** Departmental estimate items (qty/unit/desc auto-pulled from Estimate/AOC). */
@@ -294,14 +295,12 @@ export default function ContractBoq({
                     <td className="num muted-cell">{money(it.deptRate)}</td>
                     <td className="num">
                       {!isUserCommittee && (
-                        <input
+                        <DecimalInput
                           className="contractboq-rate-input print:hidden"
-                          type="text"
-                          inputMode="decimal"
-                          value={it.rate ? String(it.rate) : ""}
+                          value={it.rate || 0}
                           placeholder={money(it.deptRate)}
                           aria-label={`Contractor quoted rate for ${it.desc}`}
-                          onChange={(e) => setRate(it, num(e.target.value))}
+                          onChange={(n) => setRate(it, n)}
                         />
                       )}
                       <span className="contractboq-rate-print">{money(it.rate)}</span>

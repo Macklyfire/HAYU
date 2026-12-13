@@ -25,6 +25,7 @@ import SpecDrawer, { SpecButton, type SpecItemRef } from "@/components/SpecDrawe
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import { normalizeWardLocation } from "@/lib/projects";
+import DecimalInput from "@/components/DecimalInput";
 
 type Props = {
   items: IpcBoqItem[];
@@ -486,16 +487,12 @@ export default function CompletionSheet({
                     <td className="num">{fmt(r.initialQty)}</td>
                     <td className="num">{money(r.initialRate)}</td>
                     <td className="num">
-                      <input
+                      <DecimalInput
                         className="measure-input xl-cell vo-qty-input print:hidden"
-                        type="text" inputMode="decimal"
-                        min="0"
-                        step="any"
-                        value={r.revisedQty || ""}
+                        value={r.revisedQty || 0}
                         placeholder={fmt(r.initialQty)}
                         title="Revised quantity — blank = initial BoQ quantity"
-                        onFocus={(e) => e.currentTarget.select()}
-                        onChange={(e) => patchVariationQty(r.item, num(e.target.value))}
+                        onChange={(n) => patchVariationQty(r.item, n)}
                         aria-label={`Revised quantity for ${r.item.desc}`}
                       />
                       <span className="vo-qty-print">{fmt(r.revisedQty)}</span>
@@ -507,16 +504,12 @@ export default function CompletionSheet({
                     <td className="num">
                       {r.above25Qty > 0 ? (
                         <>
-                          <input
+                          <DecimalInput
                             className="measure-input xl-cell vo-rate-input print:hidden"
-                            type="text" inputMode="decimal"
-                            min="0"
-                            step="any"
-                            value={r.above25Rate || ""}
+                            value={r.above25Rate || 0}
                             placeholder="—"
                             title="New Analyzed Rate for the quantity above 125% of BoQ"
-                            onFocus={(e) => e.currentTarget.select()}
-                            onChange={(e) => patchVoAbove25Rate(r.item, num(e.target.value))}
+                            onChange={(n) => patchVoAbove25Rate(r.item, n)}
                             aria-label={`New analyzed rate for ${r.item.desc}`}
                           />
                           <span className="vo-rate-print">{money(r.above25Rate)}</span>
@@ -586,16 +579,12 @@ export default function CompletionSheet({
             <div className="vo-summary-line">
               <span>{pickPrintLabel(executionMode, "प्रोभिजनल रकम", "Provisional Sum")}</span>
               <span className="vo-ps-edit print:hidden">
-                <input
+                <DecimalInput
                   className="measure-input xl-cell vo-ps-input"
-                  type="text" inputMode="decimal"
-                  min="0"
-                  step="any"
-                  value={voProvisionalSum || ""}
+                  value={voProvisionalSum || 0}
                   placeholder="0"
                   title="Provisional Sum — defaults to the AOC Provisional Sum; edit to override for this VO"
-                  onFocus={(e) => e.currentTarget.select()}
-                  onChange={(e) => onChangeCompletion({ voProvisionalSum: num(e.target.value) })}
+                  onChange={(n) => onChangeCompletion({ voProvisionalSum: n })}
                   aria-label="Provisional Sum for Variation Order totals"
                 />
                 <span>NRs.</span>
@@ -689,15 +678,11 @@ export default function CompletionSheet({
               <div className="dlp-tracking-grid">
                 <label className="field">
                   <span>{pickPrintLabel(executionMode, "त्रुटि सच्याउने अवधि (पूर्वनिर्धारित ३६५ दिन)", "Defect Liability Period (default 365 days)")}</span>
-                  <input
-                    type="text" inputMode="decimal"
-                    min="0"
-                    step="1"
-                    value={dlpDays || ""}
+                  <DecimalInput
+                    value={dlpDays || 0}
                     placeholder="365"
                     title="DLP duration in days — default 365"
-                    onFocus={(e) => e.currentTarget.select()}
-                    onChange={(e) => onChangeCompletion({ dlpDays: num(e.target.value) })}
+                    onChange={(n) => onChangeCompletion({ dlpDays: n })}
                   />
                 </label>
                 <div className="dlp-end-field">
@@ -759,16 +744,12 @@ export default function CompletionSheet({
                     <td className="num">{money(r.agreementAmount)}</td>
                     <td className="num">{fmt(r.variationQty)}</td>
                     <td className="num">
-                      <input
+                      <DecimalInput
                         className="measure-input xl-cell vo-rate-input print:hidden"
-                        type="text" inputMode="decimal"
-                        min="0"
-                        step="any"
-                        value={r.variationRate || ""}
+                        value={r.variationRate || 0}
                         placeholder="—"
                         title="Approved variation rate — defaults to the initial contract rate"
-                        onFocus={(e) => e.currentTarget.select()}
-                        onChange={(e) => patchVariationRate(r.item, num(e.target.value))}
+                        onChange={(n) => patchVariationRate(r.item, n)}
                         aria-label={`Approved variation rate for ${r.item.desc}`}
                       />
                       <span className="vo-rate-print">{money(r.variationRate)}</span>
@@ -1201,19 +1182,19 @@ export default function CompletionSheet({
         <div className="final-bill-fields print:hidden">
           <label className="field">
             <span>Retention Release (NRs.)</span>
-            <input type="text" inputMode="decimal" min="0" step="any" value={safeFinalBill.retentionRelease || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onChangeFinalBill({ retentionRelease: num(e.target.value) })} />
+            <DecimalInput value={safeFinalBill.retentionRelease || 0} placeholder="—" onChange={(n) => onChangeFinalBill({ retentionRelease: n })} />
           </label>
           <label className="field">
             <span>Retention Held (NRs.)</span>
-            <input type="text" inputMode="decimal" min="0" step="any" value={safeFinalBill.retentionHeld || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onChangeFinalBill({ retentionHeld: num(e.target.value) })} />
+            <DecimalInput value={safeFinalBill.retentionHeld || 0} placeholder="—" onChange={(n) => onChangeFinalBill({ retentionHeld: n })} />
           </label>
           <label className="field">
             <span>Other Adjustments (NRs., +/−)</span>
-            <input type="text" inputMode="decimal" step="any" value={safeFinalBill.otherAdjustments || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onChangeFinalBill({ otherAdjustments: num(e.target.value) })} />
+            <DecimalInput value={safeFinalBill.otherAdjustments || 0} placeholder="—" onChange={(n) => onChangeFinalBill({ otherAdjustments: n })} />
           </label>
           <label className="field">
             <span>DLP (months)</span>
-            <input type="text" inputMode="decimal" min="0" step="any" value={safeFinalBill.dlpMonths || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onChangeFinalBill({ dlpMonths: num(e.target.value) })} />
+            <DecimalInput value={safeFinalBill.dlpMonths || 0} placeholder="—" onChange={(n) => onChangeFinalBill({ dlpMonths: n })} />
           </label>
           <label className="field">
             <span>Final Bill Date</span>
