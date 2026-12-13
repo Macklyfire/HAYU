@@ -16,6 +16,7 @@ import {
   computeProjectFinancials,
   extractWardNumber,
   formatDisplayProjectCode,
+  formatWardLabel,
   normalizeProjectRecord,
   normalizeTotalWards,
   normalizeWardLocation,
@@ -24,7 +25,7 @@ import {
   type GlobalData,
   type ProjectRecord,
 } from "@/lib/projects";
-import { WORKFLOW_STATUSES, workflowBadgeClass, type RoleId, type WorkflowStatus } from "@/lib/auth";
+import { WORKFLOW_STATUSES, workflowBadgeClass, workflowStatusLabel, type RoleId, type WorkflowStatus } from "@/lib/auth";
 import { EXECUTION_MODE_LABELS } from "@/lib/estimate";
 import type { Language } from "@/lib/translations";
 
@@ -216,10 +217,10 @@ export default function WardProjectList({
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
         <div>
           <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: ".14em", textTransform: "uppercase", color: "var(--ec-cyan)" }}>
-            {L("Executive Console · आयोजना सूची", "Executive Console · Project List")}
+            {L("Executive Console · योजना सूची", "Executive Console · Project List")}
           </div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white" style={{ margin: "4px 0 0", color: "var(--ec-text)" }}>
-            {L("वडा अनुसार आयोजना सूची", "Ward-wise Project List")}
+            {L("वडा अनुसार योजना सूची", "Ward-wise Project List")}
           </h1>
           <p className="text-sm font-normal text-slate-500 mt-0.5" style={{ margin: "4px 0 0", color: "var(--ec-muted)" }}>
             {L(
@@ -230,7 +231,7 @@ export default function WardProjectList({
         </div>
         {onAddProject && (
           <button type="button" onClick={onAddProject} className="btn btn-primary" style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
-            <Plus size={15} /> {L("नयाँ आयोजना थप्नुहोस्", "Add Project")}
+            <Plus size={15} /> {L("नयाँ योजना थप्नुहोस्", "Add New Project")}
           </button>
         )}
       </div>
@@ -279,7 +280,7 @@ export default function WardProjectList({
             <option value="all">{L("सबै अवस्था", "All Statuses")}</option>
             {WORKFLOW_STATUSES.map((st) => (
               <option key={st} value={st}>
-                {st}
+                {workflowStatusLabel(st, language)}
               </option>
             ))}
           </select>
@@ -326,7 +327,7 @@ export default function WardProjectList({
                 <span className="pl-ward-head-main">
                   {collapsed ? <ChevronRight size={17} /> : <ChevronDown size={17} />}
                   <MapPin size={16} style={{ color: "var(--ec-cyan)", flexShrink: 0 }} />
-                  <span className="pl-ward-name">{group.label}</span>
+                  <span className="pl-ward-name">{formatWardLabel(group.label, globalData.totalWards, language)}</span>
                 </span>
                 <span className="pl-ward-meta">
                   <span className="ec-num">
@@ -343,7 +344,7 @@ export default function WardProjectList({
                     <thead>
                       <tr>
                         <th>{L("कोड", "Code")}</th>
-                        <th>{L("आयोजनाको नाम", "Project Name")}</th>
+                        <th>{L("योजनाको नाम", "Project Name")}</th>
                         <th>{L("आ.व.", "F/Y")}</th>
                         <th>{L("विधि", "Mode")}</th>
                         <th style={{ textAlign: "right" }}>{L("बजेट (रु.)", "Budget")}</th>
@@ -397,7 +398,7 @@ export default function WardProjectList({
                               रु. {money(est)}
                             </td>
                             <td>
-                              <span className={workflowBadgeClass(ws)}>{ws}</span>
+                              <span className={workflowBadgeClass(ws)}>{workflowStatusLabel(ws, language)}</span>
                             </td>
                             <td className="pl-action-cell">
                               <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "nowrap" }}>
@@ -446,7 +447,7 @@ export default function WardProjectList({
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
               {emptyGroups.map((g) => (
                 <span key={g.key} className="ec-pill" style={{ color: "var(--ec-muted)" }}>
-                  {g.label} · 0 {L("आयोजना", "projects")}
+                  {formatWardLabel(g.label, globalData.totalWards, language)} · 0 {L("आयोजना", "projects")}
                 </span>
               ))}
             </div>
@@ -471,7 +472,7 @@ export default function WardProjectList({
           ) : (
             onAddProject && (
               <button type="button" onClick={onAddProject} className="btn btn-primary">
-                <Plus size={15} /> {L("नयाँ आयोजना थप्नुहोस्", "Add Project")}
+                <Plus size={15} /> {L("नयाँ योजना थप्नुहोस्", "Add New Project")}
               </button>
             )
           )}

@@ -165,7 +165,7 @@ export default function ProjectSidebar({
       )}
       <aside
         className={`project-sidebar print:hidden ${mobileOpen ? "open" : ""} ${collapsed ? "ec-collapsed" : ""}`}
-        aria-label={L("आयोजना सूची", "Project list")}
+        aria-label={L("योजना सूची", "Project list")}
       >
         {/* Municipality identity */}
         <div className="ec-muni">
@@ -194,7 +194,7 @@ export default function ProjectSidebar({
         <div className="ec-side-scroll">
           {/* Overview */}
           <div className="ec-side-section ec-side-hide">{L("अवलोकन", "Overview")}</div>
-          <button type="button" onClick={handleHome} className={`ec-side-item ${activeProjectId === null && portalView === "dashboard" ? "active" : ""}`} title={L("समग्र ड्यासबोर्ड", "Executive Dashboard")}>
+          <button type="button" onClick={handleHome} className={`ec-side-item ${activeProjectId === null && portalView === "dashboard" ? "active" : ""}`} title={L("कार्यकारी ड्यासबोर्ड", "Executive Dashboard")}>
             <Gauge size={18} strokeWidth={2.2} />
             <span className="ec-side-label">{L("कार्यकारी ड्यासबोर्ड", "Executive Dashboard")}</span>
           </button>
@@ -205,10 +205,10 @@ export default function ProjectSidebar({
             type="button"
             onClick={handleProjectList}
             className={`ec-side-item ${activeProjectId === null && portalView === "project-list" ? "active" : ""}`}
-            title={L("वडा अनुसार आयोजना सूची", "Ward-wise Project List")}
+            title={L("वडा अनुसार योजना सूची", "Ward-wise Project List")}
           >
             <FolderKanban size={18} strokeWidth={2.2} />
-            <span className="ec-side-label">{L("आयोजना सूची", "Project List")}</span>
+            <span className="ec-side-label">{L("योजना सूची", "Project List")}</span>
             <span className="ec-side-badge ec-side-hide">{safeProjects.length}</span>
           </button>
 
@@ -219,11 +219,11 @@ export default function ProjectSidebar({
             disabled={!activeProjectId}
             onClick={() => activeProjectId && handleSelect(activeProjectId)}
             className={`ec-side-item ${activeProjectId ? "active" : ""}`}
-            title={activeProjectId ? L("खुला आयोजनाको कार्यक्षेत्र", "Open project's workspace") : L("पहिले आयोजना छान्नुहोस्", "Select a project first")}
+            title={activeProjectId ? L("खुला योजनाको कार्यक्षेत्र", "Open project's workspace") : L("पहिले योजना छान्नुहोस्", "Select a project first")}
             style={!activeProjectId ? { opacity: 0.45, cursor: "not-allowed" } : undefined}
           >
             <Ruler size={18} strokeWidth={2.2} />
-            <span className="ec-side-label">{L("आयोजना कार्यक्षेत्र (९ ट्याब)", "Project Workspace (9 tabs)")}</span>
+            <span className="ec-side-label">{L("योजना कार्यक्षेत्र (९ ट्याब)", "Project Workspace (9 Tabs)")}</span>
           </button>
 
           {/* Master Data */}
@@ -316,10 +316,10 @@ export default function ProjectSidebar({
         {/* Branding card — system title + developer credit only (municipality name lives in the header above) */}
         <div
           className="ec-brand-card ec-side-hide mx-2 mb-2 p-2.5 rounded-lg bg-gradient-to-br from-emerald-50/80 to-slate-50 border border-emerald-200/70 dark:from-emerald-950/30 dark:to-slate-900 dark:border-emerald-800/50"
-          title="Project Management System — Proudly Developed by Sudip Hayu"
+          title={L("आयोजना व्यवस्थापन प्रणाली — Proudly Developed by Sudip Hayu", "Project Management System — Proudly Developed by Sudip Hayu")}
         >
-          <div className="ec-brand-title text-xs font-bold tracking-tight text-emerald-900 dark:text-emerald-300">Project Management System</div>
-          <div className="ec-brand-credit text-xs font-medium text-slate-600 dark:text-slate-400 mt-0.5">Proudly Developed by Sudip Hayu</div>
+          <div className="ec-brand-title text-xs font-bold tracking-tight text-emerald-900 dark:text-emerald-300">{L("आयोजना व्यवस्थापन प्रणाली", "Project Management System")}</div>
+          <div className="ec-brand-credit text-xs font-medium text-slate-600 dark:text-slate-400 mt-0.5">{L("Project Management System", "Proudly Developed by Sudip Hayu")}</div>
         </div>
       </aside>
     </>

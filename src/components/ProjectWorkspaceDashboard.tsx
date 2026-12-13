@@ -21,8 +21,8 @@ import {
   computeExecutiveSummary,
 } from "@/lib/estimate";
 import { formatNum, formatMoney, safeNumber, type Precision } from "@/lib/format";
-import { workflowBadgeClass, type WorkflowStatus } from "@/lib/auth";
-import { formatDisplayProjectCode, normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/lib/projects";
+import { workflowBadgeClass, workflowStatusLabel, type WorkflowStatus } from "@/lib/auth";
+import { formatDisplayProjectCode, formatWardLabel, normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/lib/projects";
 import type { Language } from "@/lib/translations";
 
 /**
@@ -143,7 +143,7 @@ export default function ProjectWorkspaceDashboard({
     {
       icon: BadgeCheck,
       label: L("अवस्था", "Status"),
-      value: workflowStatus,
+      value: workflowStatusLabel(workflowStatus, language),
       badge: true,
     },
   ];
@@ -152,12 +152,12 @@ export default function ProjectWorkspaceDashboard({
     <div className="suite-panel print-area" data-print-area="dashboard">
       <div className="panel-heading">
         <div>
-          <div className="section-eyebrow">{L("आयोजना कार्यक्षेत्र · ड्यासबोर्ड", "Project Workspace · Dashboard")}</div>
+          <div className="section-eyebrow">{L("योजना कार्यक्षेत्र · ड्यासबोर्ड", "Project Workspace · Dashboard")}</div>
           <h2>{projectName || L("शीर्षकविहीन आयोजना", "Untitled Project")}</h2>
           <p>
             {(() => {
               const normalized = normalizeWardLocation(wardLocation, totalWards ?? 7);
-              return normalized !== UNASSIGNED_WARD_VALUE ? `${normalized} · ` : "";
+              return normalized !== UNASSIGNED_WARD_VALUE ? `${formatWardLabel(wardLocation, totalWards ?? 7, language)} · ` : "";
             })()}
             {L(
               "यो आयोजनाको मात्र विवरण — अन्य आयोजनाको तथ्याङ्क यहाँ मिसिँदैन।",

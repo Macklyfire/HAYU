@@ -29,6 +29,7 @@ import {
   computeProjectFinancials,
   extractWardNumber,
   formatDisplayProjectCode,
+  formatWardLabel,
   normalizeProjectRecord,
   normalizeTotalWards,
   normalizeWardLocation,
@@ -40,7 +41,7 @@ import {
   type ProjectRecord,
   type State,
 } from "@/lib/projects";
-import { WORKFLOW_STATUSES, workflowBadgeClass, type RoleId, type WorkflowStatus } from "@/lib/auth";
+import { WORKFLOW_STATUSES, workflowBadgeClass, workflowStatusLabel, type RoleId, type WorkflowStatus } from "@/lib/auth";
 import { EXECUTION_MODE_LABELS } from "@/lib/estimate";
 import { buildSingleProjectFile, downloadJson, singleProjectFileName } from "@/lib/backup";
 import ProjectExcelImport, { downloadSampleTemplate } from "@/components/ProjectExcelImport";
@@ -321,7 +322,7 @@ export default function OverallDashboard({
       icon: Layers,
       color: CYAN,
       bg: "rgba(34,211,238,.12)",
-      label: L("कुल आयोजना", "Total Projects"),
+      label: L("कुल योजनाहरू", "Total Projects"),
       value: `${enriched.length}`,
       sub: `${draftCount} ${L("मस्यौदा", "Draft")} · ${enriched.length - draftCount} ${L("प्रगतिमा", "in progress")}`,
     },
@@ -448,7 +449,7 @@ export default function OverallDashboard({
         i + 1,
         formatDisplayProjectCode(p),
         p.projectName || "",
-        normalizeWardLocation(p.wardLocation, globalData.totalWards),
+        formatWardLabel(p.wardLocation, globalData.totalWards, language),
         p.fiscalYear || "",
         (EXECUTION_MODE_LABELS[p.workspaceState.executionMode] || EXECUTION_MODE_LABELS.contract).en,
         safeNumber(p.allocatedBudget),
@@ -491,7 +492,7 @@ export default function OverallDashboard({
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
           {onAddProject && (
             <button type="button" onClick={onAddProject} className="btn btn-primary" style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
-              <FolderOpen size={15} /> {L("नयाँ आयोजना थप्नुहोस्", "Add Project")}
+              <FolderOpen size={15} /> {L("नयाँ योजना थप्नुहोस्", "Add New Project")}
             </button>
           )}
           {onImportProjects && baseState && (
@@ -553,9 +554,9 @@ export default function OverallDashboard({
       {/* Row 2: Ward bars / Donut / Mode split */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))", gap: 14 }}>
         {/* Projects by Ward — same dataset as the Workflow Status card */}
-        <section className="ec-panel" aria-label={L("वडा अनुसार योजना", "Projects by Ward")}>
+        <section className="ec-panel" aria-label={L("वडा अनुसार योजनाहरू", "Projects by Ward")}>
           <h3 className="text-base font-bold text-slate-800 dark:text-slate-100" style={{ margin: 0, display: "flex", alignItems: "center", gap: 8, color: "var(--ec-text)" }}>
-            <MapPin size={16} style={{ color: "var(--ec-cyan)" }} /> {L("वडा अनुसार योजना", "Projects by Ward")}
+            <MapPin size={16} style={{ color: "var(--ec-cyan)" }} /> {L("वडा अनुसार योजनाहरू", "Projects by Ward")}
           </h3>
           <p className="text-xs font-medium text-slate-500" style={{ margin: "3px 0 10px", color: "var(--ec-muted)" }}>
             {L("वडा थिच्नुहोस् — सूची र साइडबार फिल्टर हुन्छ।", "Click a ward to filter the project list.")}
@@ -575,7 +576,7 @@ export default function OverallDashboard({
                   title={`${w.ward} — ${countLabel}`}
                 >
                   <span style={{ width: 150, fontSize: 12, fontWeight: 600, color: "var(--ec-text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                    {w.ward}
+                    {formatWardLabel(w.ward, globalData.totalWards, language)}
                   </span>
                   <span className="ec-ward-bar">
                     <span className="ec-ward-fill" style={{ display: "block", width: `${Math.round((w.count / maxWardCount) * 100)}%` }} />
@@ -628,7 +629,7 @@ export default function OverallDashboard({
                   return (
                     <li key={st} style={{ display: "flex", alignItems: "center", gap: 8 }}>
                       <span style={{ width: 10, height: 10, borderRadius: 3, background: WORKFLOW_COLORS[st], flexShrink: 0 }} />
-                      <span style={{ color: "var(--ec-body)" }}>{st}</span>
+                      <span style={{ color: "var(--ec-body)" }}>{workflowStatusLabel(st, language)}</span>
                       <b className="ec-num" style={{ color: "var(--ec-text)", marginLeft: "auto", paddingLeft: 10 }}>
                         {v}
                       </b>
@@ -699,8 +700,8 @@ export default function OverallDashboard({
             <input
               value={effSearch}
               onChange={(e) => effSetSearch(e.target.value)}
-              placeholder={L("आयोजना खोज्नुहोस्…", "Search projects…")}
-              aria-label={L("आयोजना खोज्नुहोस्", "Search projects")}
+              placeholder={L("योजना खोज्नुहोस्...", "Search projects...")}
+              aria-label={L("योजना खोज्नुहोस्...", "Search projects...")}
             />
             {effSearch && (
               <button type="button" onClick={() => effSetSearch("")} aria-label={L("खोज हटाउनुहोस्", "Clear search")} style={{ background: "none", border: 0, color: "var(--ec-muted)", cursor: "pointer", display: "inline-flex" }}>
@@ -723,7 +724,7 @@ export default function OverallDashboard({
               <option value="all">{L("सबै वडा", "All Wards")}</option>
               {wardOptions.map((w) => (
                 <option key={w} value={w}>
-                  {w}
+                  {formatWardLabel(w, globalData.totalWards, language)}
                 </option>
               ))}
             </select>
@@ -751,7 +752,7 @@ export default function OverallDashboard({
               <thead>
                 <tr>
                   <th>{L("कोड", "Code")}</th>
-                  <th>{L("आयोजनाको नाम", "Project Name")}</th>
+                  <th>{L("योजनाको नाम", "Project Name")}</th>
                   <th>{L("वडा", "Ward")}</th>
                   <th>{L("आ.व.", "F/Y")}</th>
                   <th style={{ textAlign: "right" }}>{L("बजेट (रु.)", "Budget")}</th>
@@ -775,7 +776,7 @@ export default function OverallDashboard({
                         </span>
                       </td>
                       <td className="text-sm font-normal text-slate-800 dark:text-slate-200" style={{ color: "var(--ec-body)", maxWidth: 170 }}>
-                        <span style={{ display: "block", overflowWrap: "anywhere" }}>{normalizeWardLocation(project.wardLocation, globalData.totalWards)}</span>
+                        <span style={{ display: "block", overflowWrap: "anywhere" }}>{formatWardLabel(project.wardLocation, globalData.totalWards, language)}</span>
                       </td>
                       <td className="ec-num">{project.fiscalYear || "—"}</td>
                       <td className="ec-num" style={{ textAlign: "right", fontWeight: 600, color: "var(--ec-text)" }}>
@@ -790,7 +791,7 @@ export default function OverallDashboard({
                         </span>
                       </td>
                       <td>
-                        <span className={workflowBadgeClass(workflowStatus)}>{workflowStatus}</span>
+                        <span className={workflowBadgeClass(workflowStatus)}>{workflowStatusLabel(workflowStatus, language)}</span>
                       </td>
                       <td>
                         <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "nowrap" }}>
@@ -870,7 +871,7 @@ export default function OverallDashboard({
             ) : (
               onAddProject && (
                 <button type="button" onClick={onAddProject} className="btn btn-primary">
-                  <FolderOpen size={15} /> {L("नयाँ आयोजना थप्नुहोस्", "Add Project")}
+                  <FolderOpen size={15} /> {L("नयाँ योजना थप्नुहोस्", "Add New Project")}
                 </button>
               )
             )}

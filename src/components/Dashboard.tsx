@@ -37,8 +37,9 @@ import {
   computeIpcSummary,
 } from "@/lib/estimate";
 import { formatNum, formatMoney, safeNumber, type Precision } from "@/lib/format";
-import { workflowBadgeClass, type WorkflowStatus } from "@/lib/auth";
-import { normalizeWardLocation } from "@/lib/projects";
+import { workflowBadgeClass, workflowStatusLabel, type WorkflowStatus } from "@/lib/auth";
+import { formatWardLabel } from "@/lib/projects";
+import type { Language } from "@/lib/translations";
 import { EstimateSignatureBlock, PrintSignatureFooter } from "@/components/SignatureBlocks";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import { pickPrintLabel, printCurrency } from "@/lib/printLabels";
@@ -74,6 +75,8 @@ type Props = {
   onShareProject?: (id: string) => void;
   /** Configured total wards — used to normalize each project's ward label. */
   totalWards?: number;
+  /** UI language — drives clean Nepali ward/status display labels. */
+  language?: Language;
   /** Staff directory + workflow trail for the print signature block/footer. */
   staffDirectory?: StaffDirectory;
   workflow?: WorkflowState;
@@ -110,6 +113,7 @@ export default function Dashboard({
   onRestoreClick,
   onShareProject,
   totalWards,
+  language = "ne",
   staffDirectory,
   workflow,
   signatures,
@@ -250,13 +254,13 @@ export default function Dashboard({
                 <ClipboardList size={14} />
               </span>
               <div>
-                <h3>Project List (परियोजना सूची)</h3>
+                <h3>{language === "ne" ? "योजना सूची" : "Project List"}</h3>
                 <p className="print:hidden">Click a project to open it. Execution Mode is set here on the Dashboard — use the dropdown on any row to change it before opening.</p>
               </div>
             </div>
             {onAddProject && (
               <button type="button" className="btn btn-primary print:hidden" onClick={onAddProject}>
-                + Add New Project (नयाँ परियोजना)
+                {language === "ne" ? "+ नयाँ योजना थप्नुहोस्" : "+ Add New Project"}
               </button>
             )}
           </div>
@@ -264,8 +268,8 @@ export default function Dashboard({
             <table className="report-table dash-project-table">
               <thead>
                 <tr>
-                  <th>{isUserCommittee ? "परियोजनाको नाम" : "Project Name"}</th>
-                  <th>{isUserCommittee ? "वडा नं." : "Ward No. (वडा नं.)"}</th>
+                  <th>{language === "ne" ? "योजनाको नाम" : "Project Name"}</th>
+                  <th>{language === "ne" ? "वडा नं." : "Ward No."}</th>
                   <th>{isUserCommittee ? "आ.व." : "F/Y"}</th>
                   <th>{isUserCommittee ? "कार्यान्वयन विधि" : "Execution Mode"}</th>
                   <th>{isUserCommittee ? "स्वीकृति अवस्था" : "Approval Status"}</th>
@@ -288,7 +292,7 @@ export default function Dashboard({
                       <span className="dash-project-name-print">{p.name || "Untitled Project"}</span>
                       {p.isActive && <span className="dash-project-current">Active</span>}
                     </td>
-                    <td>{normalizeWardLocation(p.location, totalWards ?? 7)}</td>
+                    <td>{formatWardLabel(p.location, totalWards ?? 7, language)}</td>
                     <td>{p.year || "—"}</td>
                     <td>
                       {onChangeProjectMode ? (
@@ -309,7 +313,7 @@ export default function Dashboard({
                     </td>
                     <td>
                       <span className={workflowBadgeClass(p.workflowStatus ?? "Draft (Sub-Engineer)")}>
-                        {p.workflowStatus ?? "Draft (Sub-Engineer)"}
+                        {workflowStatusLabel(p.workflowStatus ?? "Draft (Sub-Engineer)", language)}
                       </span>
                     </td>
                     {onShareProject && (

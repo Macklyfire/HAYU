@@ -713,6 +713,33 @@ export const MUNICIPAL_WARD_VALUE = "गाउँपालिका स्तर
 /** Bucket label for projects whose stored ward is empty or legacy free-text. */
 export const UNASSIGNED_WARD_VALUE = "Unassigned / वडा नतोकिएको";
 
+/** Pure Nepali display label for the Unassigned bucket (UI only — the stored
+ *  canonical value above is never rewritten). */
+export const UNASSIGNED_WARD_LABEL_NE = "वडा नतोकिएको";
+
+/**
+ * Language-aware ward display label (UI only — stored values, counting and
+ * filtering are untouched):
+ *  - `ne` → strictly `वडा नं. १` … `वडा नं. ७` (Devanagari digits, NO
+ *    `(Ward No. 1)` parenthetical) and `वडा नतोकिएको` for Unassigned.
+ *  - `en` → the canonical stored label (`वडा नं. १ (Ward No. 1)` /
+ *    `Unassigned / वडा नतोकिएको`), unchanged.
+ * Accepts any stored ward value (canonical, bare number, legacy free-text)
+ * and resolves it through `extractWardNumber`, so legacy strings display
+ * cleanly in Nepali mode without mutating the database value.
+ */
+export const formatWardLabel = (
+  value: unknown,
+  totalWards: number,
+  language: "ne" | "en" = "ne",
+): string => {
+  const normalized = normalizeWardLocation(value, totalWards);
+  if (language !== "ne") return normalized;
+  if (normalized === UNASSIGNED_WARD_VALUE) return UNASSIGNED_WARD_LABEL_NE;
+  const n = extractWardNumber(normalized, totalWards);
+  return n === null ? UNASSIGNED_WARD_LABEL_NE : `वडा नं. ${toDevanagari(n)}`;
+};
+
 /**
  * Generate the standardized ward dropdown options from the configured
  * total: वडा नं. १ (Ward No. 1) … वडा नं. {totalWards} (Ward No. {totalWards}).

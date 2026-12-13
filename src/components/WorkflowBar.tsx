@@ -15,10 +15,12 @@ import {
   ROLE_META,
   workflowAuditTrail,
   workflowBadgeClass,
+  workflowStatusLabel,
   type RoleId,
   type StaffDirectory,
   type WorkflowState,
 } from "@/lib/auth";
+import type { Language } from "@/lib/translations";
 
 type Props = {
   workflow: WorkflowState;
@@ -28,6 +30,8 @@ type Props = {
   directory: StaffDirectory;
   /** True when the project is locked for the current role. */
   locked: boolean;
+  /** UI language — drives clean Nepali workflow status display labels. */
+  language?: Language;
   onSubmitToEngineer: () => void;
   onVerifyForward: (remarks: string) => void;
   onReturnToSubEngineer: (remarks: string) => void;
@@ -57,6 +61,7 @@ export default function WorkflowBar({
   role,
   directory,
   locked,
+  language = "ne",
   onSubmitToEngineer,
   onVerifyForward,
   onReturnToSubEngineer,
@@ -105,7 +110,7 @@ export default function WorkflowBar({
           <span className="section-eyebrow">APPROVAL WORKFLOW · स्वीकृति प्रक्रिया</span>
           <h3>Sub-Engineer → Engineer → CAO</h3>
         </div>
-        <span className={workflowBadgeClass(status)}>{status}</span>
+        <span className={workflowBadgeClass(status)}>{workflowStatusLabel(status, language)}</span>
       </div>
 
       {/* Stepper */}
@@ -116,7 +121,7 @@ export default function WorkflowBar({
             className={`workflow-step ${i < current ? "done" : ""} ${i === current ? "current" : ""}`}
           >
             <span className="workflow-step-dot">{i + 1}</span>
-            <span className="workflow-step-label">{s.label}</span>
+            <span className="workflow-step-label">{workflowStatusLabel(s.status, language)}</span>
           </li>
         ))}
       </ol>
@@ -186,7 +191,7 @@ export default function WorkflowBar({
 
       {locked && (
         <p className="workflow-lock-note">
-          <Lock size={14} /> यो परियोजना हाल <b>{status}</b> अवस्थामा छ — सम्पादन लक गरिएको छ। (This project is locked at “{status}” for your role.)
+          <Lock size={14} /> यो परियोजना हाल <b>{workflowStatusLabel(status, language)}</b> अवस्थामा छ — सम्पादन लक गरिएको छ। (This project is locked at “{workflowStatusLabel(status, language)}” for your role.)
         </p>
       )}
 

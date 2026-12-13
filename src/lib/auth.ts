@@ -258,6 +258,36 @@ export const makeWorkflowEvent = (
   remarks: remarks?.trim() ? remarks.trim() : undefined,
 });
 
+/**
+ * Clean Nepali UI display labels for the workflow statuses. Display-only:
+ * the underlying database enum values (`WORKFLOW_STATUSES`) are never
+ * changed — every comparison, RBAC rule and Supabase query keeps using the
+ * English enum strings.
+ */
+export const WORKFLOW_STATUS_LABELS_NE: Record<WorkflowStatus, string> = {
+  "Draft (Sub-Engineer)": "मस्यौदा (सब-इन्जिनियर)",
+  "Submitted to Engineer": "इन्जिनियर समक्ष पेश",
+  "Checked by Engineer (Sent to CAO)": "प्र.प्र.अ. (CAO) समक्ष पेश",
+  "Approved by CAO": "प्र.प्र.अ. (CAO) बाट स्वीकृत",
+};
+
+/**
+ * Language-aware workflow status label for UI display. In Nepali mode the
+ * status maps to its clean Nepali label; in English mode the enum value is
+ * shown unchanged. Also accepts the spec's short `'Sent to CAO'` alias for
+ * the checked stage so legacy/display strings map cleanly without touching
+ * the stored enum.
+ */
+export const workflowStatusLabel = (
+  status: WorkflowStatus | "Sent to CAO" | string | null | undefined,
+  language: "ne" | "en" = "ne",
+): string => {
+  const raw = typeof status === "string" ? status : "";
+  if (language !== "ne") return raw;
+  if (raw === "Sent to CAO") return WORKFLOW_STATUS_LABELS_NE["Checked by Engineer (Sent to CAO)"];
+  return WORKFLOW_STATUS_LABELS_NE[raw as WorkflowStatus] ?? raw;
+};
+
 /** CSS modifier for the approval status badge. */
 export const workflowBadgeClass = (status: WorkflowStatus): string => {
   switch (status) {
