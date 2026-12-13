@@ -16,6 +16,7 @@ import {
 import { LanguageToggle } from "@/components/LanguageToggle";
 import SecurityCaptcha, { CAPTCHA_ERROR_MESSAGE, CAPTCHA_ERROR_MESSAGE_EN, CAPTCHA_EXPIRED_MESSAGE, CAPTCHA_EXPIRED_MESSAGE_EN, isCaptchaValid } from "@/components/SecurityCaptcha";
 import TurnstileCaptcha, { isTurnstileEnabled, TURNSTILE_ERROR_MESSAGE, TURNSTILE_ERROR_MESSAGE_EN } from "@/components/TurnstileCaptcha";
+import { navigateSpa } from "@/lib/spaNavigate";
 import type { Language } from "@/lib/translations";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import type { MunicipalityProfile } from "@/lib/municipality";
@@ -669,6 +670,18 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
             <p className="ec-login-foot mt-6 flex items-center justify-center gap-1.5 pt-4 text-center text-xs font-medium">
               <ShieldCheck size={14} className="ec-login-shield shrink-0" />
               {L("प्राविधिक तथा प्रशासनिक कर्मचारीहरूका लागि मात्र", "Authorized Technical & Administrative Staff Only")}
+            </p>
+
+            {/* Back to the personal website (subtle, below the portal card footer) */}
+            <p className="mt-3 text-center">
+              <button
+                type="button"
+                onClick={() => navigateSpa("/")}
+                className="ec-login-muted text-xs font-medium underline-offset-2 transition hover:underline"
+                title={L("व्यक्तिगत वेबसाइटमा फर्कनुहोस्", "Back to Website")}
+              >
+                ← sudiphayu.com.np
+              </button>
             </p>
           </div>
         </div>

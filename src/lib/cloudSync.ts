@@ -124,7 +124,9 @@ export const sendPasswordResetEmail = async (
   if (!supabase) return { ok: false, error: "Supabase not configured" };
   try {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: window.location.origin,
+      /* Recovery links must land in the PMS portal (/pms), not the
+         personal portfolio at the site root. */
+      redirectTo: new URL("/pms", window.location.origin).href,
     });
     if (!error) return { ok: true };
     const status = (error as { status?: number }).status;

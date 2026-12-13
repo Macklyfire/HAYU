@@ -5,5 +5,5 @@ import "@/DorEquipment.css";
 /** Standalone DoR equipment rate calculator page (/dor-equipment). */
 export default function DorEquipment() {
   const navigate = useNavigate();
-  return <DorEquipmentCalculator onBack={() => navigate("/")} />;
+  return <DorEquipmentCalculator onBack={() => navigate("/pms")} />;
 }

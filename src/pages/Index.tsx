@@ -48,6 +48,7 @@ import { compressAndUploadImage, formatFileSize, dataUrlByteSize, LOGO_MAX_DIMEN
 import OfficialLetterhead from "@/components/OfficialLetterhead";
 import PrintHeaderModeToggle, { readStoredPrintHeaderMode, storePrintHeaderMode, type PrintHeaderMode } from "@/components/PrintHeaderModeToggle";
 import GovernmentLoginPortal, { PortalLoadingScreen } from "@/components/GovernmentLoginPortal";
+import { navigateSpa } from "@/lib/spaNavigate";
 import SecurityCaptcha, { CAPTCHA_ERROR_MESSAGE, CAPTCHA_ERROR_MESSAGE_EN, CAPTCHA_EXPIRED_MESSAGE, CAPTCHA_EXPIRED_MESSAGE_EN, isCaptchaValid } from "@/components/SecurityCaptcha";
 import TurnstileCaptcha, { isTurnstileEnabled, TURNSTILE_ERROR_MESSAGE, TURNSTILE_ERROR_MESSAGE_EN } from "@/components/TurnstileCaptcha";
 import { buildFullBackup, buildSingleProjectFile, downloadJson, fullBackupFileName, singleProjectFileName, parseBackupText, applyBackup, type ParsedBackup, type RestoreMode } from "@/lib/backup";
@@ -692,7 +693,7 @@ const App = () => {
      setLoginOpen(false);setLoginId("");setLoginPassword("");setLoginBusy(false);
      showNotice(language==="ne"?`☁️ लगइन भयो — ${formatRoleLabelNe(profile.role)} मोड सक्रिय (${profile.fullName||authData.user.email})`:`☁️ Logged in — ${formatRoleLabel(profile.role)} mode active (${profile.fullName||authData.user.email})`);
    }catch{setLoginError(language==="ne"?"लगइन असफल भयो — नेटवर्क जाँच गर्नुहोस्।":"Login failed — check your connection.");setLoginBusy(false);setLoginCaptcha("");setLoginCaptchaFailed(n=>n+1);setLoginTurnstileToken("");setLoginCaptchaRefresh(n=>n+1);}};
- const logoutAdmin=async()=>{if(supabase){try{await supabase.auth.signOut();}catch{}}setCloudUserId(null);cloudUserIdRef.current=null;setCloudProfile(null);setCurrentRole(null);currentRoleRef.current=null;setIsRecoverySession(false);setLoginOpen(false);setLoginPassword("");setLoginError("");setResetMode("login");setResetMsg("");setResetError("");setAuthTab("login");setSignupError("");setSignupMsg("");setAuthLoading(false);/* Returning to the Login Portal: land on the Project List (never an open workspace) so the gate re-renders cleanly. */setPortfolio(p=>({...p,activeProjectId:null}));showNotice(language==="ne"?"लगआउट भयो":"Logged out");};
+ const logoutAdmin=async()=>{if(supabase){try{await supabase.auth.signOut();}catch{}}setCloudUserId(null);cloudUserIdRef.current=null;setCloudProfile(null);setCurrentRole(null);currentRoleRef.current=null;setIsRecoverySession(false);setLoginOpen(false);setLoginPassword("");setLoginError("");setResetMode("login");setResetMsg("");setResetError("");setAuthTab("login");setSignupError("");setSignupMsg("");setAuthLoading(false);/* Returning to the Login Portal: land on the Project List (never an open workspace) so the gate re-renders cleanly. */setPortfolio(p=>({...p,activeProjectId:null}));/* Stay inside the PMS portal after logout — the Login Portal renders at /pms (never bounce to the personal website at /). */if(!window.location.pathname.startsWith("/pms"))navigateSpa("/pms");showNotice(language==="ne"?"लगआउट भयो":"Logged out");};
  /* --- Sign Up (नयाँ दर्ता): public self-registration.
         Every new registrant is ALWAYS `sub_engineer` (Sub-Engineer / Operator) —
         the role dropdown was removed so nobody can self-assign engineer_admin
@@ -718,7 +719,7 @@ const App = () => {
    if(!supabase||!isSupabaseConfigured){setSignupError(language==="ne"?"Supabase कन्फिगर गरिएको छैन — .env मा VITE_SUPABASE_URL र VITE_SUPABASE_ANON_KEY राख्नुहोस्।":"Supabase is not configured.");setSignupCaptcha("");setSignupCaptchaFailed(n=>n+1);setSignupTurnstileToken("");setSignupCaptchaRefresh(n=>n+1);return;}
    setSignupBusy(true);setSignupError("");setSignupMsg("");
    try{
-     const {data:signUpData,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:fullName,designation,role:"sub_engineer"},emailRedirectTo:new URL("/",window.location.origin).href,...(isTurnstileEnabled?{captchaToken:signupTurnstileToken}:{})}});
+     const {data:signUpData,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:fullName,designation,role:"sub_engineer"},emailRedirectTo:new URL("/pms",window.location.origin).href,...(isTurnstileEnabled?{captchaToken:signupTurnstileToken}:{})}});
      if(error){setSignupError(language==="ne"?`दर्ता असफल: ${error.message}`:`Sign up failed: ${error.message}`);setSignupBusy(false);setSignupCaptcha("");setSignupCaptchaFailed(n=>n+1);setSignupTurnstileToken("");setSignupCaptchaRefresh(n=>n+1);return;}
      const newUser=signUpData.user;
      if(!newUser){setSignupError(language==="ne"?"दर्ता असफल भयो — कृपया पुनः प्रयास गर्नुहोस्।":"Sign up failed — please try again.");setSignupBusy(false);setSignupCaptcha("");setSignupCaptchaFailed(n=>n+1);setSignupTurnstileToken("");setSignupCaptchaRefresh(n=>n+1);return;}
