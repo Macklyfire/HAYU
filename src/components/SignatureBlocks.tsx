@@ -113,6 +113,12 @@ export function EstimateSignatureBlock({ directory, workflow, signatures, execut
     caoD.name,
     caoD.designation,
   );
+  /* If the CAO's name is identical to their designation (e.g. both are
+     "Chief Administrative Officer"), leave the name line blank for a
+     manual signature and show the designation once cleanly underneath. */
+  if (cao.name && cao.name === cao.designation) {
+    cao.name = "";
+  }
   const people: Record<string, SigPerson> = { prepared: sub, checked: eng, approved: cao };
   const cols = signatureColumnsFor("estimate", mode);
   const dateLabel = printDateLabel(mode);

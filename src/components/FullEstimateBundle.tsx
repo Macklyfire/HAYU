@@ -348,7 +348,7 @@ function BundleCoverPage(props: BundleProps) {
           <span className="bundle-cover-value">{isUC ? "रु." : "NRs."} {money(props.allocatedBudget)}</span>
         </div>
         <div className="bundle-cover-row">
-          <span className="bundle-cover-label">{isUC ? "प्रत्यक्ष लागत अनुमान" : "Direct Civil Cost"}</span>
+          <span className="bundle-cover-label">{isUC ? "प्रत्यक्ष लागत अनुमान" : "Direct Estimate Cost"}</span>
           <span className="bundle-cover-value">{isUC ? "रु." : "NRs."} {money(props.directCost)}</span>
         </div>
         {!isUC && (
