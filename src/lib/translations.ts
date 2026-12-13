@@ -335,8 +335,8 @@ export function translateTextTree(root:ParentNode,language:Language="ne"){
 }
 export function t(key:string,language:Language){return (translations[language]??translations.ne)[key]??key;}
 /** Interface language matching an execution mode: Contract (ठेक्का) → English, User Committee (उपभोक्ता समिति) → Nepali. */
-export function languageForExecutionMode(mode:"user_committee"|"contract"):Language{
-  return mode==="contract"?"en":"ne";
+export function languageForExecutionMode(mode:ExecutionMode):Language{
+  return EXECUTION_MODE_CONFIG[mode].language;
 }
 
 /**

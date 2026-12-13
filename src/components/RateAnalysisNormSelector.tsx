@@ -69,10 +69,9 @@ type PanelTab = "all" | "materials" | "manpower" | "equipment" | "approved";
  *
  * - Uses the existing Vite `supabase` client from `@/lib/supabase`
  *   (never `@supabase/auth-helpers-nextjs` / Next.js helpers).
- * - Bilingual UI driven by `executionMode`: pure Nepali labels when
- *   `executionMode === "user_committee"` (manual variants preferred),
- *   pure English labels when `executionMode === "contract"`
- *   (mechanical variants preferred).
+ * - Bilingual UI driven by `executionMode`: pure Nepali labels in
+ *   User Committee mode (manual variants preferred), pure English
+ *   labels in Contract mode (mechanical variants preferred).
  * - Four category panels: Materials, Manpower, Equipment, Approved Rates.
  *   The Equipment panel header carries the button that launches the
  *   DoR 48 Plant & Machinery Hourly Rate Calculator modal (official

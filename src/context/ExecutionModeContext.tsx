@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, ReactNode } from "react";
-import { EXECUTION_MODE_CONFIG, normalizeExecutionMode, type ExecutionMode, type ExecutionModeConfig } from "@/lib/constants";
+import { EXECUTION_MODE_CONFIG, type ExecutionMode, type ExecutionModeConfig } from "@/lib/constants";
 import type { WorkspaceState } from "@/lib/projects";
 
 interface ExecutionModeContextValue extends ExecutionModeConfig {

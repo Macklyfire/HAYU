@@ -17,7 +17,7 @@
  *                           cell itself, so editing it recalculates; a Tab 3
  *                           per-row override, when present, is embedded
  *                           statically instead), Sub-Total `=SUM(...)`,
- *                           Contractor Overhead `=ROUND(SubTotal * 0.15, 2)`
+ *                           Contractor Overhead `=ROUND(SubTotal * STATUTORY.OVERHEAD_PCT/100, 2)`
  *                           (contract) or `0` (user_committee), Final
  *                           Approved Unit Rate `=ROUND(SubTotal + Overhead,
  *                           2)` — coefficients are already per-unit-output,
@@ -78,7 +78,7 @@ import { letterheadLinesFromMunicipality, normalizeMunicipality, type Municipali
 import { generateSmartItemDescription, smartSpecItemKey, type SmartSpecInput } from "@/lib/smartSpec";
 import type { MasterSpecification } from "@/types/masterSpecification";
 import { formatDisplayProjectCode } from "@/lib/projects";
-import { executionModeConfig } from "@/lib/constants";
+import { executionModeConfig, STATUTORY } from "@/lib/constants";
 
 /* ------------------------------------------------------------------ */
 /* Input shapes (structural — mirrors Index.tsx state, no page import) */
@@ -381,7 +381,7 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
        Rate (D)   = District_Rates!D<row>            (master rate link)
        Amount (F) = C<row>*District_Rates!D<row>     (coefficient cell × rate)
        Sub-Total  = SUM(F<first>:F<last>)
-       Overhead   = ROUND(F<subtotal>*0.15,2)        (contract) / 0 (UC)
+       Overhead   = ROUND(F<subtotal>*STATUTORY.OVERHEAD_PCT/100,2)  (contract) / 0 (UC)
        Final Rate = ROUND(F<subtotal>+F<overhead>,2)
      A Tab 3 per-row override (when present) is embedded statically in the
      Rate cell instead of the District_Rates link, mirroring effectiveRate. */
@@ -458,7 +458,7 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     ]);
     raRow += 1;
     const overheadRow = raRow;
-    const overheadVal = overheadApplies ? r2(subtotalVal * 0.15) : 0;
+    const overheadVal = overheadApplies ? r2(subtotalVal * (STATUTORY.OVERHEAD_PCT / 100)) : 0;
     raRows.push([
       isUC ? "ठेकेदार ओभरहेड (०%)" : "Contractor Overhead (15%)",
       "",
@@ -691,7 +691,7 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     }, 0),
   );
   const directJS = r2(aocLines.reduce((s, l) => s + l.amount, 0));
-  const tpJS = input.fees.tp ? r2(labourCost * 0.03) : 0;
+  const tpJS = input.fees.tp ? r2(labourCost * (STATUTORY.TP_PCT / 100)) : 0;
   // Engine parity (Index.tsx): overhead is added ONCE at summary level —
   // unitCost() is overhead-free, so Direct here is overhead-free too.
   // Contingency = (Direct + T&P + Overhead) × pct; VAT base (contract) =
@@ -700,11 +700,11 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
   // per-item overhead breakdown for display only — its final rate is NOT
   // used as the AoC line rate (that would double-count overhead).
   const contPct = clampContingencyPct(input.aoc.contingencyPct);
-  const overheadJS = overheadApplies ? r2((directJS + tpJS) * 0.15) : 0;
+  const overheadJS = overheadApplies ? r2((directJS + tpJS) * (STATUTORY.OVERHEAD_PCT / 100)) : 0;
   const contJS = r2(((directJS + tpJS + overheadJS) * contPct) / 100);
   const psJS = num0(input.aoc.provisionalSum);
   const vatBaseJS = isUC ? r2(vatableMaterialCost + tpJS) : r2(directJS + tpJS + overheadJS + contJS + psJS);
-  const vatJS = input.fees.vat ? r2(vatBaseJS * 0.13) : 0;
+  const vatJS = input.fees.vat ? r2(vatBaseJS * (STATUTORY.VAT_PCT / 100)) : 0;
   const grandJS = r2(directJS + tpJS + overheadJS + contJS + psJS + vatJS);
   // UC funding split mirrors computeSummaryOfCost (Net Grant = Allocated −
   // Contingency; Public = Grand − Net Grant) when the caller supplies it.
@@ -832,7 +832,7 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
       raSheet,
       b.overheadRow - 1,
       5,
-      overheadApplies ? `ROUND(F${b.subtotalRow}*0.15,2)` : "0",
+      overheadApplies ? `ROUND(F${b.subtotalRow}*${STATUTORY.OVERHEAD_PCT / 100},2)` : "0",
       b.overhead,
       MONEY_FMT,
     );
@@ -886,12 +886,12 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
        Rate     = 'Rate_Analysis'!F<finalRow>
        Amount   = ROUND(D<row>*E<row>,2)
        Direct   = SUM(F<first>:F<last>)
-       T&P      = ROUND(SUMPRODUCT(labour rows)*0.03,2)  (live, see below)
+       T&P      = ROUND(SUMPRODUCT(labour rows)*STATUTORY.TP_PCT/100,2)  (live, see below)
        Conting. = ROUND((F<direct>+F<tp>)*<pct>/100,2)
        VAT Base = UC: SUMPRODUCT over District_Rates (Category=सामग्री,
                   Is_Vatable=TRUE) × Total Qty Used × Rate + T&P
                   Contract: Direct+T&P+Contingency+PS
-       VAT      = ROUND(F<vatBase>*0.13,2)
+       VAT      = ROUND(F<vatBase>*STATUTORY.VAT_PCT/100,2)
        Grand    = Direct+T&P+Contingency+PS+VAT
        Grant    = MAX(0,AllocatedBudget-F<contingency>)   (UC)
        Public   = MAX(0,F<grand>-F<grant>)                (UC)
@@ -956,7 +956,7 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
   // to a static 0 formula when the T&P fee toggle is off.
   const labourCatLabel = isUC ? "जनशक्ति" : "Manpower";
   const tpFormula = input.fees.tp && drLastData >= drFirstData
-    ? `ROUND(SUMPRODUCT((District_Rates!$G$${drFirstData}:$G$${drLastData}="${labourCatLabel}")*District_Rates!$I$${drFirstData}:$I$${drLastData}*District_Rates!$D$${drFirstData}:$D$${drLastData})*0.03,2)`
+    ? `ROUND(SUMPRODUCT((District_Rates!$G$${drFirstData}:$G$${drLastData}="${labourCatLabel}")*District_Rates!$I$${drFirstData}:$I$${drLastData}*District_Rates!$D$${drFirstData}:$D$${drLastData})*${STATUTORY.TP_PCT / 100},2)`
     : "0";
   aocFormulas.push({ row: aocTpRow, col: 5, formula: tpFormula, cached: tpJS, fmt: MONEY_FMT });
   aocRow += 1;
@@ -972,7 +972,7 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
   aocFormulas.push({
     row: aocOhRow,
     col: 5,
-    formula: overheadApplies ? `ROUND((F${aocDirectRow}+F${aocTpRow})*0.15,2)` : "0",
+    formula: overheadApplies ? `ROUND((F${aocDirectRow}+F${aocTpRow})*${STATUTORY.OVERHEAD_PCT / 100},2)` : "0",
     cached: overheadJS,
     fmt: MONEY_FMT,
   });
@@ -1034,7 +1034,7 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
   aocFormulas.push({
     row: aocVatRow,
     col: 5,
-    formula: input.fees.vat ? `ROUND(F${aocVatBaseRow}*0.13,2)` : "0",
+    formula: input.fees.vat ? `ROUND(F${aocVatBaseRow}*${STATUTORY.VAT_PCT / 100},2)` : "0",
     cached: vatJS,
     fmt: MONEY_FMT,
   });
@@ -1214,12 +1214,12 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
       const q = num(input.quotedRates[l.sourceRowIds[0]]);
       return s + l.qty * (q > 0 ? q : l.rate);
     }, 0));
-    const boqVatCached = input.fees.vat ? r2(quotedSubtotal * 0.13) : 0;
-    boqRows.push(["", "VAT (13%)", "", "", "", "", boqVatCached]);
+    const boqVatCached = input.fees.vat ? r2(quotedSubtotal * (STATUTORY.VAT_PCT / 100)) : 0;
+    boqRows.push(["", `VAT (${STATUTORY.VAT_PCT}%)`, "", "", "", "", boqVatCached]);
     boqFormulas.push({
       row: boqVatRow,
       col: 6,
-      formula: input.fees.vat ? `ROUND(G${boqSubtotalRow}*0.13,2)` : "0",
+      formula: input.fees.vat ? `ROUND(G${boqSubtotalRow}*${STATUTORY.VAT_PCT / 100},2)` : "0",
       cached: boqVatCached,
       fmt: MONEY_FMT,
     });
@@ -1234,7 +1234,7 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
       const q = num(input.quotedRates[l.sourceRowIds[0]]);
       return s + l.qty * (q > 0 ? q : l.rate);
     }, 0));
-    const boqVatCached = input.fees.vat ? r2(quotedSubtotal * 0.13) : 0;
+    const boqVatCached = input.fees.vat ? r2(quotedSubtotal * (STATUTORY.VAT_PCT / 100)) : 0;
     boqRows.push(["", "GRAND TOTAL", "", "", "", "", r2(quotedSubtotal + boqVatCached)]);
     boqFormulas.push({ row: boqGrandRow, col: 6, formula: `G${boqSubtotalRow}+G${boqVatRow}`, cached: r2(quotedSubtotal + boqVatCached), fmt: MONEY_FMT });
   }

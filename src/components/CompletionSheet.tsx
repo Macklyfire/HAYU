@@ -21,7 +21,7 @@ import PrintHeader from "@/components/PrintHeader";
 import { agreementPlaceholderFor, type MunicipalityProfile } from "@/lib/municipality";
 import { CompletionSignatureBlock, PrintSignatureFooter, WorkflowStamp } from "@/components/SignatureBlocks";
 import { pickPrintLabel, printCurrency } from "@/lib/printLabels";
-import { executionModeConfig } from "@/lib/constants";
+import { executionModeConfig, STATUTORY } from "@/lib/constants";
 import SpecDrawer, { SpecButton, type SpecItemRef } from "@/components/SpecDrawer";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import type { LetterheadSettings } from "@/lib/letterhead";
@@ -281,7 +281,7 @@ export default function CompletionSheet({
         setVoF(`B${rAfterVar}`, `SUM(M${firstVoRow}:M${lastVoRow})`, voSummary.variationContractAmount);
         setVoF(`B${rChange}`, `B${rAfterVar}-B${rInitial}`, voSummary.changeInAmount);
         setVoF(`B${rSubTotal}`, `B${rAfterVar}`, voSummary.subTotalCivilWorks);
-        setVoF(`B${rVat}`, `ROUND(B${rSubTotal}*0.13,2)`, voSummary.vat13);
+        setVoF(`B${rVat}`, `ROUND(B${rSubTotal}*${STATUTORY.VAT_PCT / 100},2)`, voSummary.vat13);
         setVoF(`B${rGrand}`, `B${rSubTotal}+B${rVat}+B${rGrand - 1}`, voSummary.grandTotalIncludingPsVat);
       }
     }
