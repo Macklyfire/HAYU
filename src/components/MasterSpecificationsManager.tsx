@@ -152,7 +152,7 @@ export default function MasterSpecificationsManager({
     const res = await saveMasterSpecifications(next);
     setSaving(false);
     if (!res.ok) {
-      showError(res.error || L("मुख्य स्पेसिफिकेसनहरू सुरक्षित गर्न असफल भयो।", "Failed to save Master Specifications."));
+      showError(L("मुख्य स्पेसिफिकेसनहरू सुरक्षित गर्न असफल भयो।", "Failed to save Master Specifications."));
       return false;
     }
     const normalized = normalizeMasterSpecifications(next);
