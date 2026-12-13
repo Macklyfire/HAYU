@@ -332,9 +332,6 @@ export default function PersonalWebsite() {
                   running bills &amp; site supervision
                 </li>
                 <li>
-                  <CheckCircle2 size={16} aria-hidden /> Geomatics, surveying &amp; GIS mapping
-                </li>
-                <li>
                   <CheckCircle2 size={16} aria-hidden /> Enterprise GovTech software — योजना
                   व्यवस्थापन प्रणाली (PMS)
                 </li>
