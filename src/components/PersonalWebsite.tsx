@@ -797,13 +797,20 @@ export default function PersonalWebsite() {
         {/* ---------- FAQ ---------- */}
         <section id="faq" className="pf-section">
           <div className="pf-container pf-faq-wrap">
-            <p className="pf-eyebrow">FAQ</p>
-            <h2 className="pf-section-title">Frequently asked questions</h2>
+            <div data-reveal>
+              <p className="pf-eyebrow">FAQ</p>
+              <h2 className="pf-section-title">Frequently asked questions</h2>
+            </div>
             <div className="pf-faq-list">
               {FAQS.map((faq, i) => {
                 const open = openFaq === i;
                 return (
-                  <div key={faq.q} className={`pf-faq-item${open ? " open" : ""}`}>
+                  <div
+                    key={faq.q}
+                    className={`pf-faq-item${open ? " open" : ""}`}
+                    data-reveal
+                    style={{ transitionDelay: `${i * 80}ms` }}
+                  >
                     <button
                       type="button"
                       className="pf-faq-question"
@@ -822,7 +829,9 @@ export default function PersonalWebsite() {
                       aria-labelledby={`pf-faq-button-${i}`}
                       hidden={!open}
                     >
-                      <p>{faq.a}</p>
+                      <div className="pf-faq-panel-inner">
+                        <p>{faq.a}</p>
+                      </div>
                     </div>
                   </div>
                 );
@@ -834,7 +843,7 @@ export default function PersonalWebsite() {
         {/* ---------- Contact / CTA ---------- */}
         <section id="contact" className="pf-section pf-contact-section">
           <div className="pf-container">
-            <div className="pf-cta-banner">
+            <div className="pf-cta-banner" data-reveal>
               <div className="pf-cta-copy">
                 <p className="pf-eyebrow pf-eyebrow-light">Contact</p>
                 <h2>Let&apos;s build together</h2>
@@ -925,6 +934,17 @@ export default function PersonalWebsite() {
           </div>
         </section>
       </main>
+
+      {/* ---------- Back to top ---------- */}
+      <button
+        type="button"
+        className={`pf-back-top${scrolled ? " visible" : ""}`}
+        onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+        aria-label="Back to top"
+        tabIndex={scrolled ? 0 : -1}
+      >
+        <ArrowUp size={19} />
+      </button>
 
       {/* ---------- Footer ---------- */}
       <footer className="pf-footer">

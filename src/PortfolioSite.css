@@ -1527,3 +1527,189 @@
     padding: 1.25rem;
   }
 }
+
+/* ---------------- Motion: entrance, reveal, marquee ---------------- */
+/* Appended last so these rules win the cascade over the base styles.  */
+
+@keyframes pf-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pf-hero-anim {
+  animation: pf-fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Scroll-reveal (JS adds .pf-revealed via IntersectionObserver) */
+.pf-site [data-reveal] {
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.pf-site [data-reveal].pf-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Header gains a soft shadow once the page scrolls */
+.pf-header-scrolled {
+  box-shadow: 0 10px 30px rgba(14, 27, 24, 0.08);
+}
+
+/* Capability marquee */
+.pf-marquee {
+  overflow: hidden;
+  border-block: 1px solid var(--pf-line);
+  background: var(--pf-bg);
+  padding: 1.05rem 0;
+}
+
+.pf-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: pf-marquee-scroll 30s linear infinite;
+}
+
+.pf-marquee:hover .pf-marquee-track {
+  animation-play-state: paused;
+}
+
+.pf-marquee-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.6rem;
+  padding-right: 1.6rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--pf-ink-soft);
+}
+
+.pf-marquee-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pf-accent);
+  flex-shrink: 0;
+}
+
+@keyframes pf-marquee-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Work-card visuals gently zoom on hover */
+.pf-work-visual svg,
+.pf-mini-window {
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pf-work-card:hover .pf-work-visual svg {
+  transform: scale(1.045);
+}
+
+.pf-work-card:hover .pf-mini-window {
+  transform: scale(1.02);
+}
+
+/* Smooth FAQ accordion (grid-rows trick; `hidden` still toggles) */
+.pf-faq-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  padding: 0;
+  transition: grid-template-rows 0.35s ease;
+}
+
+.pf-faq-panel:not([hidden]) {
+  grid-template-rows: 1fr;
+}
+
+.pf-faq-panel-inner {
+  overflow: hidden;
+  min-height: 0;
+  padding: 0 1.35rem;
+  transition: padding 0.35s ease;
+}
+
+.pf-faq-panel:not([hidden]) .pf-faq-panel-inner {
+  padding-bottom: 1.25rem;
+}
+
+/* Back-to-top floating button */
+.pf-back-top {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 70;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid var(--pf-dark);
+  background: var(--pf-dark);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 12px 28px rgba(14, 27, 24, 0.25);
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease, background 0.15s ease;
+}
+
+.pf-back-top.visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.pf-back-top:hover {
+  background: var(--pf-accent-dark);
+}
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .pf-hero-anim {
+    animation: none;
+  }
+
+  .pf-site [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .pf-marquee-track {
+    animation: none;
+  }
+
+  .pf-work-visual svg,
+  .pf-mini-window {
+    transition: none;
+  }
+
+  .pf-work-card:hover .pf-work-visual svg,
+  .pf-work-card:hover .pf-mini-window {
+    transform: none;
+  }
+
+  .pf-faq-panel,
+  .pf-faq-panel-inner {
+    transition: none;
+  }
+}
