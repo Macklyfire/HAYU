@@ -829,7 +829,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
           resourceLabel={resourceLabel ?? ((key: string) => key)}
           resourceCategory={resourceCategory}
           precision={precision}
-          executionMode={executionMode ?? (ne ? "user_committee" : "contract")}
+          executionMode={execMode}
           isAdmin={isAdmin}
           dorEquipmentInputs={dorEquipmentInputs}
           onSaveDorEquipmentInputs={onSaveDorEquipmentInputs}

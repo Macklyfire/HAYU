@@ -96,7 +96,6 @@ export const ALL_BILLING_SECTIONS: BillingSectionId[] = BILLING_SECTIONS.map((s)
 export type BillingBundleProps = {
   /** Selected documents, in bundle order (rendered sequentially). */
   sections: BillingSectionId[];
-  executionMode: ExecutionMode;
   precision: Precision;
   municipality: MunicipalityProfile;
   letterhead?: LetterheadSettings | null;
@@ -110,7 +109,6 @@ export type BillingBundleProps = {
   activeIndex: number;
   completion: CompletionSettings;
   finalBill: FinalBillSettings;
-  vatMode: "selective" | "full";
   vatableShare: number;
   /** User Committee ONLY: approved जनसहभागिता ratio (%). */
   publicContributionPct: number;
@@ -134,22 +132,19 @@ export type BillingBundleProps = {
 
 export function BillingSectionSelector({
   open,
-  executionMode,
   printHeaderMode,
   onPrintHeaderModeChange,
   onClose,
   onGenerate,
 }: {
   open: boolean;
-  executionMode: ExecutionMode;
   /** Print Header Mode — shared with the top-bar toggle (Index.tsx). */
   printHeaderMode?: PrintHeaderMode;
   onPrintHeaderModeChange?: (mode: PrintHeaderMode) => void;
   onClose: () => void;
   onGenerate: (sections: BillingSectionId[]) => void;
 }) {
-  /* Execution mode from the provider (Index.tsx wraps the workspace);
-     the `executionMode` prop is kept only for backward compatibility. */
+  /* Execution mode from the provider (Index.tsx wraps the workspace). */
   const { isUserCommittee: isUC, mode: execMode } = useExecutionMode();
   const [selected, setSelected] = useState<Record<BillingSectionId, boolean>>({
     ipc: true,
@@ -192,7 +187,6 @@ export function BillingSectionSelector({
           <PrintHeaderModeToggle
             value={printHeaderMode}
             onChange={onPrintHeaderModeChange}
-            executionMode={execMode}
             variant="modal"
           />
         )}

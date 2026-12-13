@@ -124,7 +124,6 @@ type SigPerson = { name: string; designation: string; date?: string };
 export type BundleProps = {
   /** Selected sections, in bundle order (rendered sequentially). */
   sections: BundleSectionId[];
-  executionMode: ExecutionMode;
   precision: Precision;
   municipality: MunicipalityProfile;
   letterhead?: LetterheadSettings | null;
@@ -192,22 +191,19 @@ export type BundleProps = {
 
 export function BundleSectionSelector({
   open,
-  executionMode,
   printHeaderMode,
   onPrintHeaderModeChange,
   onClose,
   onGenerate,
 }: {
   open: boolean;
-  executionMode: ExecutionMode;
   /** Print Header Mode — shared with the top-bar toggle (Index.tsx). */
   printHeaderMode?: PrintHeaderMode;
   onPrintHeaderModeChange?: (mode: PrintHeaderMode) => void;
   onClose: () => void;
   onGenerate: (sections: BundleSectionId[]) => void;
 }) {
-  /* Execution mode from the provider (Index.tsx wraps the workspace);
-     the `executionMode` prop is kept only for backward compatibility. */
+  /* Execution mode from the provider (Index.tsx wraps the workspace). */
   const { isUserCommittee: isUC, mode: execMode } = useExecutionMode();
   const [selected, setSelected] = useState<Record<BundleSectionId, boolean>>({
     cover: true,
@@ -256,7 +252,6 @@ export function BundleSectionSelector({
           <PrintHeaderModeToggle
             value={printHeaderMode}
             onChange={onPrintHeaderModeChange}
-            executionMode={execMode}
             variant="modal"
           />
         )}
@@ -312,7 +307,7 @@ export function BundleSectionSelector({
 /* ------------------------------------------------------------------ */
 
 function BundleCoverPage(props: BundleProps) {
-  /* Execution mode from the provider; `props.executionMode` kept for backward compatibility. */
+  /* Execution mode from the provider. */
   const { isUserCommittee: isUC, mode: execMode } = useExecutionMode();
   const m = props.municipality;
   const money = (n: number) => formatMoney(n, props.precision);
@@ -462,7 +457,7 @@ function BundleCoverPage(props: BundleProps) {
 /* ------------------------------------------------------------------ */
 
 function BundleDetailSection(props: BundleProps) {
-  /* Execution mode from the provider; `props.executionMode` kept for backward compatibility. */
+  /* Execution mode from the provider. */
   const { isUserCommittee: isUC } = useExecutionMode();
   const d = normalizeProjectDetail(props.detail);
   const money = (n: number) => formatMoney(n, props.precision);
@@ -555,7 +550,7 @@ function BundleDetailSection(props: BundleProps) {
 /* ------------------------------------------------------------------ */
 
 function BundleSpecsSection(props: BundleProps) {
-  /* Execution mode from the provider; `props.executionMode` kept for backward compatibility. */
+  /* Execution mode from the provider. */
   const { isUserCommittee: isUC, mode: execMode } = useExecutionMode();
   const items = Array.isArray(props.specItems) ? props.specItems : [];
   return (
@@ -698,7 +693,7 @@ function BundleMeasurementSection({
 /* ------------------------------------------------------------------ */
 
 export default function FullEstimateBundle(props: BundleProps) {
-  /* Execution mode from the provider; `props.executionMode` kept for backward compatibility. */
+  /* Execution mode from the provider. */
   const { isUserCommittee: isUC, mode: execMode } = useExecutionMode();
   const cleanProjectName = cleanPrintProjectName(props.projectName);
   const has = (id: BundleSectionId) => props.sections.includes(id);
