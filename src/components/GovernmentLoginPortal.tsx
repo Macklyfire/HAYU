@@ -287,7 +287,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
               {language === "ne" ? "आयोजना व्यवस्थापन प्रणाली" : "Project Management System"}
             </h1>
             <p className="ec-login-sub mt-1 text-sm font-semibold" data-no-translate>
-              {language === "ne" ? "Project Management System" : "आयोजना व्यवस्थापन प्रणाली"}
+              {language === "ne" ? "आयोजना व्यवस्थापन प्रणाली" : "Project Management System"}
             </p>
             <p className="ec-login-muted mt-2 text-xs font-medium">
               {developerCredit}

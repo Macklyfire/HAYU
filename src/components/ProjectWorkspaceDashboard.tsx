@@ -127,7 +127,7 @@ export default function ProjectWorkspaceDashboard({
   const identity = [
     {
       icon: Hash,
-      label: L("आयोजना कोड", "Project Code"),
+      label: L("योजना कोड", "Project Code"),
       value: formatDisplayProjectCode(projectCode) || "—",
     },
     {
@@ -153,14 +153,14 @@ export default function ProjectWorkspaceDashboard({
       <div className="panel-heading">
         <div>
           <div className="section-eyebrow">{L("योजना कार्यक्षेत्र · ड्यासबोर्ड", "Project Workspace · Dashboard")}</div>
-          <h2>{projectName || L("शीर्षकविहीन आयोजना", "Untitled Project")}</h2>
+          <h2>{projectName || L("शीर्षकविहीन योजना", "Untitled Project")}</h2>
           <p>
             {(() => {
               const normalized = normalizeWardLocation(wardLocation, totalWards ?? 7);
               return normalized !== UNASSIGNED_WARD_VALUE ? `${formatWardLabel(wardLocation, totalWards ?? 7, language)} · ` : "";
             })()}
             {L(
-              "यो आयोजनाको मात्र विवरण — अन्य आयोजनाको तथ्याङ्क यहाँ मिसिँदैन।",
+              "यो योजनाको मात्र विवरण — अन्य योजनाको तथ्याङ्क यहाँ मिसिँदैन।",
               "This project's details only — no other project's figures are mixed in.",
             )}
           </p>
@@ -259,7 +259,7 @@ export default function ProjectWorkspaceDashboard({
           </div>
           <div className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 tabular-nums ec-num" style={{ color: "var(--ec-text)" }}>NRs. {money(paid)}</div>
           <div className="mt-0.5 text-xs font-medium text-slate-500" style={{ color: "var(--ec-muted)" }}>
-            {safeBills.length} {L("रनिङ बिल", "running bill(s)")} · {L("कुल बिल (Gross)", "Gross billed")} NRs. {money(exec.totalBilledGross)}
+            {safeBills.length} {L("रनिङ बिल", "running bill(s)")} · {L("कुल बिल", "Gross billed")} NRs. {money(exec.totalBilledGross)}
           </div>
         </button>
 

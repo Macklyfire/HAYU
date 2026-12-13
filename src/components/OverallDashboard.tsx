@@ -333,7 +333,7 @@ export default function OverallDashboard({
       label: L("कुल विनियोजित बजेट", "Total Allocated Budget"),
       value: `रु. ${shortMoney(totals.budget)}`,
       full: `रु. ${money(totals.budget)}`,
-      sub: L("सबै आयोजनाको बजेट जम्मा", "Sum of allocated budgets"),
+      sub: L("सबै योजनाको बजेट जम्मा", "Sum of allocated budgets"),
     },
     {
       icon: Scale,
@@ -350,7 +350,7 @@ export default function OverallDashboard({
       bg: "rgba(16,185,129,.12)",
       label: L("CAO द्वारा स्वीकृत", "Approved by CAO"),
       value: `${approvedCount}`,
-      sub: `${approvedPct}% ${L("आयोजनाहरू", "of projects")}`,
+      sub: `${approvedPct}% ${L("योजनाहरू", "of projects")}`,
     },
     {
       icon: Clock3,
@@ -400,23 +400,23 @@ export default function OverallDashboard({
     if (!onDeleteProject) return;
     const confirmed = window.confirm(
       ne
-        ? "यो आयोजना स्थायी रूपमा मेटिनेछ। के तपाईं निश्चित हुनुहुन्छ?"
+        ? "यो योजना स्थायी रूपमा मेटिनेछ। के तपाईं निश्चित हुनुहुन्छ?"
         : "This project will be permanently deleted. Are you sure?",
     );
     if (!confirmed) return;
     const ok = await onDeleteProject(p.id);
-    if (ok) onNotify?.(ne ? `योजना हटाइयो: ${p.projectName} (Project deleted)` : `Project deleted: ${p.projectName}`);
+    if (ok) onNotify?.(ne ? `योजना हटाइयो: ${p.projectName}` : `Project deleted: ${p.projectName}`);
   };
 
   const handleDuplicate = (p: ProjectRecord) => {
     onDuplicateProject?.(p);
-    onNotify?.(`योजना प्रतिलिपि भयो: ${p.projectName} (Copy) (Project duplicated)`);
+    onNotify?.(ne ? `योजना प्रतिलिपि भयो: ${p.projectName}` : `Project duplicated: ${p.projectName}`);
   };
 
   /** Download one project's complete state as a shareable .json file. */
   const handleShareProject = (p: ProjectRecord) => {
     downloadJson(buildSingleProjectFile(p, globalData), singleProjectFileName(p));
-    onNotify?.(`साझा फाइल डाउनलोड भयो: ${p.projectName} (Project file downloaded)`);
+    onNotify?.(ne ? `साझा फाइल डाउनलोड भयो: ${p.projectName}` : `Project file downloaded: ${p.projectName}`);
   };
 
   /** Export the (filtered) portfolio summary as an .xlsx workbook. */
@@ -468,7 +468,7 @@ export default function OverallDashboard({
     ];
     XLSX.utils.book_append_sheet(wb, ws, "Project Portfolio");
     XLSX.writeFile(wb, `${municipalitySlug(normalizeMunicipality(globalData.municipality))}-project-portfolio.xlsx`);
-    onNotify?.(`पोर्टफोलियो एक्सेल डाउनलोड भयो (${enriched.length} योजनाहरू) (Portfolio exported)`);
+    onNotify?.(ne ? `पोर्टफोलियो एक्सेल डाउनलोड भयो (${enriched.length} योजनाहरू)` : `Portfolio exported (${enriched.length} projects)`);
   };
 
   return (
@@ -484,7 +484,7 @@ export default function OverallDashboard({
           </h1>
           <p className="text-sm font-normal text-slate-500 mt-0.5" style={{ margin: "4px 0 0", color: "var(--ec-muted)" }}>
             {L(
-              "सबै आयोजनाको वास्तविक तथ्याङ्क — आयोजना खोल्न तालिका वा साइडबारबाट छान्नुहोस्।",
+              "सबै योजनाको वास्तविक तथ्याङ्क — योजना खोल्न तालिका वा साइडबारबाट छान्नुहोस्।",
               "Live aggregates across every project — open a project from the table or the sidebar.",
             )}
           </p>
@@ -573,7 +573,7 @@ export default function OverallDashboard({
                   type="button"
                   className={`ec-ward-row ${active ? "active" : ""}`}
                   onClick={() => setWardFilter?.(active ? "all" : w.ward)}
-                  title={`${w.ward} — ${countLabel}`}
+                  title={`${formatWardLabel(w.ward, globalData.totalWards, language)} — ${countLabel}`}
                 >
                   <span style={{ width: 150, fontSize: 12, fontWeight: 600, color: "var(--ec-text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                     {formatWardLabel(w.ward, globalData.totalWards, language)}
@@ -620,7 +620,7 @@ export default function OverallDashboard({
                   {donut.total}
                 </text>
                 <text x="84" y="100" textAnchor="middle" style={{ fill: "var(--ec-muted)", fontSize: 12 }}>
-                  {L("आयोजनाहरू", "projects")}
+                  {L("योजनाहरू", "projects")}
                 </text>
               </svg>
               <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 7, fontSize: 12 }}>
@@ -640,7 +640,7 @@ export default function OverallDashboard({
             </div>
           ) : (
             <p style={{ padding: "28px 0", textAlign: "center", fontSize: 14, color: "var(--ec-muted)" }}>
-              {L("अहिलेसम्म कुनै आयोजना छैन।", "No projects yet.")}
+              {L("अहिलेसम्म कुनै योजना छैन।", "No projects yet.")}
             </p>
           )}
         </section>
@@ -687,10 +687,10 @@ export default function OverallDashboard({
       </div>
 
       {/* Row 3: Recent projects table */}
-      <section className="ec-panel" aria-label={L("हालका आयोजनाहरू", "Recent Projects")}>
+      <section className="ec-panel" aria-label={L("हालका योजनाहरू", "Recent Projects")}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, marginBottom: 12 }}>
           <h3 className="text-base font-bold text-slate-800 dark:text-slate-100" style={{ margin: 0, marginRight: "auto", color: "var(--ec-text)" }}>
-            {L("हालका आयोजनाहरू", "Recent Projects")}
+            {L("हालका योजनाहरू", "Recent Projects")}
             <span className="text-xs font-medium text-slate-500" style={{ color: "var(--ec-muted)", marginLeft: 8 }}>
               {enriched.length} / {safeProjects.length}
             </span>
@@ -766,13 +766,13 @@ export default function OverallDashboard({
                 {recent.map(({ project, fin, workflowStatus, mode }) => {
                   const est = safeNumber(fin.contractGrand) > 0 ? safeNumber(fin.contractGrand) : safeNumber(fin.estimateGrand);
                   return (
-                    <tr key={project.id} onClick={() => onOpenProject(project.id)} title={L("यो आयोजना खोल्नुहोस्", "Open this project")}>
+                    <tr key={project.id} onClick={() => onOpenProject(project.id)} title={L("यो योजना खोल्नुहोस्", "Open this project")}>
                       <td className="ec-num" style={{ fontFamily: "ui-monospace,monospace", fontSize: 12, color: "var(--ec-cyan)" }}>
                         {formatDisplayProjectCode(project) || "—"}
                       </td>
                       <td className="text-sm font-semibold text-slate-800 dark:text-slate-100" style={{ color: "var(--ec-text)", maxWidth: 280 }} title={project.projectName || undefined}>
                         <span style={{ display: "block", overflowWrap: "anywhere" }}>
-                          {project.projectName || L("शीर्षकविहीन आयोजना", "Untitled Project")}
+                          {project.projectName || L("शीर्षकविहीन योजना", "Untitled Project")}
                         </span>
                       </td>
                       <td className="text-sm font-normal text-slate-800 dark:text-slate-200" style={{ color: "var(--ec-body)", maxWidth: 170 }}>
@@ -835,7 +835,7 @@ export default function OverallDashboard({
                             <button
                               type="button"
                               className="icon-btn delete"
-                              title={L("आयोजना मेटाउनुहोस्", "Delete project")}
+                              title={L("योजना मेटाउनुहोस्", "Delete project")}
                               aria-label={`${L("मेटाउनुहोस्", "Delete")} ${project.projectName}`}
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -857,12 +857,12 @@ export default function OverallDashboard({
           <div className="ec-empty">
             <FolderOpen size={28} style={{ margin: "0 auto 8px", display: "block", color: "var(--ec-faint)" }} />
             <div style={{ fontWeight: 700, color: "var(--ec-text)", fontSize: 14 }}>
-              {safeProjects.length ? L("मिल्ने आयोजना भेटिएन", "No projects match these filters") : L("अहिलेसम्म कुनै आयोजना छैन", "No projects yet")}
+              {safeProjects.length ? L("मिल्ने योजना भेटिएन", "No projects match these filters") : L("अहिलेसम्म कुनै योजना छैन", "No projects yet")}
             </div>
             <p style={{ margin: "6px 0 12px", fontSize: 12.5 }}>
               {safeProjects.length
                 ? L("खोज वा फिल्टर परिवर्तन गरेर पुनः प्रयास गर्नुहोस्।", "Try a different search or clear the filters.")
-                : L("पहिलो आयोजना थप्नुहोस् — अनुमान कार्यक्षेत्र त्यहीँबाट खुल्छ।", "Add your first project — its estimation workspace opens from here.")}
+                : L("पहिलो योजना थप्नुहोस् — अनुमान कार्यक्षेत्र त्यहीँबाट खुल्छ।", "Add your first project — its estimation workspace opens from here.")}
             </p>
             {safeProjects.length ? (
               <button type="button" onClick={clearFilters} className="btn btn-outline">

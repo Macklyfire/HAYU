@@ -221,19 +221,19 @@ export default function Dashboard({
     <div className="suite-panel print-area" data-print-area="dashboard">
       <div className="panel-heading">
         <div>
-          <div className="section-eyebrow">DASHBOARD · परियोजना अवलोकन</div>
-          <h2>Project Dashboard (परियोजना ड्यासबोर्ड)</h2>
-          <p>Live overview of the whole contract — agreement, billing, deductions, progress and variation. Click any card to open its module.</p>
+          <div className="section-eyebrow">{language === "ne" ? "ड्यासबोर्ड · योजना अवलोकन" : "DASHBOARD · PROJECT OVERVIEW"}</div>
+          <h2>{language === "ne" ? "योजना ड्यासबोर्ड" : "Project Dashboard"}</h2>
+          <p>{language === "ne" ? "सम्झौता, बिलिङ, कट्टी, प्रगति र भेरिएसनसहित सम्पूर्ण ठेक्काको प्रत्यक्ष अवलोकन। कुनै पनि कार्ड थिच्नुहोस् — सम्बन्धित मोड्युल खुल्छ।" : "Live overview of the whole contract — agreement, billing, deductions, progress and variation. Click any card to open its module."}</p>
         </div>
         <div className="heading-actions print:hidden">
           {onBackupAll && (
-            <button type="button" className="btn btn-outline" onClick={onBackupAll} title="सबै योजना, दररेट र नर्म्सको ब्याकअप डाउनलोड गर्नुहोस् (Download backup of all projects, rates & norms)">
-              <DatabaseBackup size={15} /> ब्याकअप डाउनलोड (Backup All .json)
+            <button type="button" className="btn btn-outline" onClick={onBackupAll} title={language === "ne" ? "सबै योजना, दररेट र नर्म्सको ब्याकअप डाउनलोड गर्नुहोस्" : "Download backup of all projects, rates & norms"}>
+              <DatabaseBackup size={15} /> {language === "ne" ? "ब्याकअप डाउनलोड (.json)" : "Backup All (.json)"}
             </button>
           )}
           {onRestoreClick && (
-            <button type="button" className="btn btn-outline" onClick={onRestoreClick} title="ब्याकअप फाइल (.json) बाट पुनर्स्थापना गर्नुहोस् (Restore from a backup .json file)">
-              <DatabaseZap size={15} /> ब्याकअप रिस्टोर (Restore .json)
+            <button type="button" className="btn btn-outline" onClick={onRestoreClick} title={language === "ne" ? "ब्याकअप फाइल (.json) बाट पुनर्स्थापना गर्नुहोस्" : "Restore from a backup .json file"}>
+              <DatabaseZap size={15} /> {language === "ne" ? "ब्याकअप पुनर्स्थापना (.json)" : "Restore (.json)"}
             </button>
           )}
           <button className="btn btn-outline" onClick={() => onGoTab("estimate")}>
@@ -255,7 +255,7 @@ export default function Dashboard({
               </span>
               <div>
                 <h3>{language === "ne" ? "योजना सूची" : "Project List"}</h3>
-                <p className="print:hidden">Click a project to open it. Execution Mode is set here on the Dashboard — use the dropdown on any row to change it before opening.</p>
+                <p className="print:hidden">{language === "ne" ? "योजना खोल्न त्यसमा थिच्नुहोस्। कार्यान्वयन विधि यही ड्यासबोर्डबाट सेट हुन्छ — खोल्नुअघि कुनै पनि पङ्क्तिको ड्रपडाउनबाट परिवर्तन गर्नुहोस्।" : "Click a project to open it. Execution Mode is set here on the Dashboard — use the dropdown on any row to change it before opening."}</p>
               </div>
             </div>
             {onAddProject && (
@@ -285,12 +285,12 @@ export default function Dashboard({
                         className="dash-project-name print:hidden"
                         onClick={() => onSelectProject?.(p.id)}
                         disabled={p.isActive}
-                        title={p.isActive ? "Currently open" : "Open this project"}
+                        title={p.isActive ? (language === "ne" ? "हाल खुला छ" : "Currently open") : (language === "ne" ? "यो योजना खोल्नुहोस्" : "Open this project")}
                       >
-                        {p.name || "Untitled Project"}
+                        {p.name || (language === "ne" ? "शीर्षकविहीन योजना" : "Untitled Project")}
                       </button>
-                      <span className="dash-project-name-print">{p.name || "Untitled Project"}</span>
-                      {p.isActive && <span className="dash-project-current">Active</span>}
+                      <span className="dash-project-name-print">{p.name || (language === "ne" ? "शीर्षकविहीन योजना" : "Untitled Project")}</span>
+                      {p.isActive && <span className="dash-project-current">{language === "ne" ? "सक्रिय" : "Active"}</span>}
                     </td>
                     <td>{formatWardLabel(p.location, totalWards ?? 7, language)}</td>
                     <td>{p.year || "—"}</td>
@@ -299,8 +299,8 @@ export default function Dashboard({
                         <select
                           className={`exec-mode-select print:hidden ${p.executionMode === "user_committee" ? "exec-mode-uc" : "exec-mode-contract"}`}
                           value={p.executionMode}
-                          title="Execution Mode — set on the Dashboard (मोड: ड्यासबोर्डबाट परिवर्तन गर्नुहोस्)"
-                          aria-label={`Execution mode for ${p.name || "project"}`}
+                          title={language === "ne" ? "कार्यान्वयन विधि — ड्यासबोर्डबाट परिवर्तन गर्नुहोस्" : "Execution Mode — set on the Dashboard"}
+                          aria-label={language === "ne" ? `${p.name || "योजना"} को कार्यान्वयन विधि` : `Execution mode for ${p.name || "project"}`}
                           onChange={(e) => onChangeProjectMode(p.id, e.target.value as ExecutionMode)}
                         >
                           <option value="user_committee">{isUserCommittee ? EXECUTION_MODE_LABELS.user_committee.ne : EXECUTION_MODE_LABELS.user_committee.en}</option>
@@ -321,8 +321,8 @@ export default function Dashboard({
                         <button
                           type="button"
                           className="icon-btn"
-                          title="Share / Export File (.json) — यो योजनाको पूर्ण फाइल डाउनलोड गर्नुहोस्"
-                          aria-label={`Share / Export ${p.name || "project"} (.json)`}
+                          title={language === "ne" ? "साझा / निर्यात फाइल (.json) — यो योजनाको पूर्ण फाइल डाउनलोड गर्नुहोस्" : "Share / Export File (.json)"}
+                          aria-label={language === "ne" ? `साझा / निर्यात ${p.name || "योजना"} (.json)` : `Share / Export ${p.name || "project"} (.json)`}
                           onClick={() => onShareProject(p.id)}
                         >
                           <Share2 size={15} />

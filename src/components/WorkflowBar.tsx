@@ -82,21 +82,24 @@ export default function WorkflowBar({
   const canApprove = role === "cao" && status === "Checked by Engineer (Sent to CAO)";
   const canUnlock = role === "cao" && status === "Approved by CAO";
 
+  const ne = language === "ne";
+  const L = (neText: string, enText: string) => (ne ? neText : enText);
+
   const trail: Array<{ label: string; name?: string; designation?: string; date?: string }> = [
     {
-      label: "Prepared / Submitted by (Sub-Engineer)",
+      label: L("तयार / पेश गर्ने (सब-इन्जिनियर)", "Prepared / Submitted by (Sub-Engineer)"),
       name: safeWorkflow.submittedBy?.name,
       designation: safeWorkflow.submittedBy?.designation,
       date: safeWorkflow.submittedBy?.date,
     },
     {
-      label: "Checked / Reviewed by (Engineer)",
+      label: L("जाँच / समीक्षा गर्ने (इन्जिनियर)", "Checked / Reviewed by (Engineer)"),
       name: safeWorkflow.checkedBy?.name,
       designation: safeWorkflow.checkedBy?.designation,
       date: safeWorkflow.checkedBy?.date,
     },
     {
-      label: "Approved by (CAO)",
+      label: L("स्वीकृत गर्ने (प्र.प्र.अ.)", "Approved by (CAO)"),
       name: safeWorkflow.approvedBy?.name,
       designation: safeWorkflow.approvedBy?.designation,
       date: safeWorkflow.approvedBy?.date,
@@ -104,11 +107,11 @@ export default function WorkflowBar({
   ];
 
   return (
-    <section className="workflow-bar print:hidden" aria-label="Approval workflow">
+    <section className="workflow-bar print:hidden" aria-label={L("स्वीकृति प्रक्रिया", "Approval workflow")}>
       <div className="workflow-bar-head">
         <div className="workflow-bar-title">
-          <span className="section-eyebrow">APPROVAL WORKFLOW · स्वीकृति प्रक्रिया</span>
-          <h3>Sub-Engineer → Engineer → CAO</h3>
+          <span className="section-eyebrow">{L("स्वीकृति प्रक्रिया", "APPROVAL WORKFLOW")}</span>
+          <h3>{L("सब-इन्जिनियर → इन्जिनियर → प्र.प्र.अ.", "Sub-Engineer → Engineer → CAO")}</h3>
         </div>
         <span className={workflowBadgeClass(status)}>{workflowStatusLabel(status, language)}</span>
       </div>
@@ -142,7 +145,7 @@ export default function WorkflowBar({
                 ) : null}
               </span>
             ) : (
-              <span className="workflow-trail-pending">Pending…</span>
+              <span className="workflow-trail-pending">{L("बाँकी…", "Pending…")}</span>
             )}
           </div>
         ))}
@@ -150,7 +153,7 @@ export default function WorkflowBar({
 
       {safeWorkflow.reviewRemarks && (
         <p className="workflow-remarks">
-          <MessageSquareText size={14} /> <b>Engineer Remarks:</b> {safeWorkflow.reviewRemarks}
+          <MessageSquareText size={14} /> <b>{L("इन्जिनियरको टिप्पणी:", "Engineer Remarks:")}</b> {safeWorkflow.reviewRemarks}
         </p>
       )}
 
@@ -164,7 +167,7 @@ export default function WorkflowBar({
             aria-expanded={showHistory}
           >
             <History size={14} />
-            Audit History · कार्यवाही विवरण ({auditTrail.length} {auditTrail.length === 1 ? "action" : "actions"})
+            {L(`कार्यवाही विवरण (${auditTrail.length} ${auditTrail.length === 1 ? "कार्य" : "कार्यहरू"})`, `Audit History (${auditTrail.length} ${auditTrail.length === 1 ? "action" : "actions"})`)}
             <ChevronDown size={14} className={`workflow-history-chevron ${showHistory ? "open" : ""}`} />
           </button>
           {showHistory && (
@@ -191,7 +194,7 @@ export default function WorkflowBar({
 
       {locked && (
         <p className="workflow-lock-note">
-          <Lock size={14} /> यो परियोजना हाल <b>{workflowStatusLabel(status, language)}</b> अवस्थामा छ — सम्पादन लक गरिएको छ। (This project is locked at “{workflowStatusLabel(status, language)}” for your role.)
+          <Lock size={14} /> {ne ? <>यो योजना हाल <b>{workflowStatusLabel(status, language)}</b> अवस्थामा छ — सम्पादन लक गरिएको छ।</> : <>This project is locked at “<b>{workflowStatusLabel(status, language)}</b>” for your role.</>}
         </p>
       )}
 
@@ -199,25 +202,25 @@ export default function WorkflowBar({
       <div className="workflow-actions">
         {role && profile && (
           <span className="workflow-actor">
-            Logged in as <b>{profile.name}</b> · {profile.designation} ·{" "}
+            {ne ? <>लगइन भएको: <b>{profile.name}</b> · {profile.designation} ·{" "}</> : <>Logged in as <b>{profile.name}</b> · {profile.designation} ·{" "}</>}
             <span className="workflow-role-badge">{ROLE_META[role]?.badge ?? role}</span>
           </span>
         )}
 
         {showRemarks && (
           <label className="workflow-remarks-field">
-            <span>Review Remarks (रिभ्यु टिप्पणी)</span>
+            <span>{L("समीक्षा टिप्पणी", "Review Remarks")}</span>
             <input
               value={remarks}
               onChange={(e) => setRemarks(e.target.value)}
-              placeholder="e.g. Measurements verified — OK / Correction needed…"
+              placeholder={L("उदाहरण: नापी जाँच भयो — ठीक छ / सुधार आवश्यक…", "e.g. Measurements verified — OK / Correction needed…")}
             />
           </label>
         )}
 
         {canSubmit && (
           <button type="button" className="btn btn-primary workflow-btn" onClick={onSubmitToEngineer}>
-            <Send size={15} /> जाँचको लागि Engineer लाई पठाउनुहोस् (Submit to Engineer)
+            <Send size={15} /> {L("जाँचको लागि इन्जिनियरलाई पठाउनुहोस्", "Submit to Engineer")}
           </button>
         )}
 
@@ -231,7 +234,7 @@ export default function WorkflowBar({
                 setRemarks("");
               }}
             >
-              <BadgeCheck size={15} /> जाँच/रिभ्यु गरी CAO लाई पठाउनुहोस् (Verify &amp; Forward to CAO)
+              <BadgeCheck size={15} /> {L("जाँच/समीक्षा गरी प्र.प्र.अ.लाई पठाउनुहोस्", "Verify & Forward to CAO")}
             </button>
             <button
               type="button"
@@ -241,39 +244,39 @@ export default function WorkflowBar({
                 setRemarks("");
               }}
             >
-              <Undo2 size={15} /> फिर्ता पठाउनुहोस् (Return to Sub-Engineer)
+              <Undo2 size={15} /> {L("सब-इन्जिनियरलाई फिर्ता पठाउनुहोस्", "Return to Sub-Engineer")}
             </button>
           </>
         )}
 
         {canApprove && (
           <button type="button" className="btn workflow-btn workflow-btn-approve" onClick={onApprove}>
-            <BadgeCheck size={15} /> स्वीकृत गर्नुहोस् (Approve Estimate / Bill)
+            <BadgeCheck size={15} /> {L("अनुमान / बिल स्वीकृत गर्नुहोस्", "Approve Estimate / Bill")}
           </button>
         )}
 
         {canUnlock && (
           <button type="button" className="btn btn-outline workflow-btn" onClick={onUnlock}>
-            <LockOpen size={15} /> Unlock for Revision (पुनरावलोकनको लागि अनलक गर्नुहोस्)
+            <LockOpen size={15} /> {L("पुनरावलोकनको लागि अनलक गर्नुहोस्", "Unlock for Revision")}
           </button>
         )}
 
         {!role && (
           <span className="workflow-login-hint">
-            कार्य गर्न माथिको <b>Login / Switch Role</b> बटनबाट लगइन गर्नुहोस्। (Log in with the Login / Switch Role button above to act on this project.)
+            {ne ? <>कार्य गर्न माथिको <b>लगइन / भूमिका परिवर्तन</b> बटनबाट लगइन गर्नुहोस्।</> : <>Log in with the <b>Login / Switch Role</b> button above to act on this project.</>}
           </span>
         )}
         {role === "subeng" && status === "Checked by Engineer (Sent to CAO)" && (
-          <span className="workflow-login-hint">Engineer ले जाँच गरी CAO लाई पठाइसक्नुभएको छ — CAO को स्वीकृतिको प्रतीक्षा गर्नुहोस्। (Checked by Engineer and sent to CAO — awaiting CAO approval.)</span>
+          <span className="workflow-login-hint">{L("इन्जिनियरले जाँच गरी प्र.प्र.अ.लाई पठाइसक्नुभएको छ — प्र.प्र.अ.को स्वीकृतिको प्रतीक्षा गर्नुहोस्।", "Checked by Engineer and sent to CAO — awaiting CAO approval.")}</span>
         )}
         {role === "engineer" && status === "Draft (Sub-Engineer)" && (
-          <span className="workflow-login-hint">Sub-Engineer ले Engineer लाई पठाएपछि यहाँ जाँच/रिभ्यु गर्न सकिन्छ। (Available after the Sub-Engineer submits it to the Engineer.)</span>
+          <span className="workflow-login-hint">{L("सब-इन्जिनियरले इन्जिनियरलाई पठाएपछि यहाँ जाँच/समीक्षा गर्न सकिन्छ।", "Available after the Sub-Engineer submits it to the Engineer.")}</span>
         )}
         {role === "cao" && status === "Submitted to Engineer" && (
-          <span className="workflow-login-hint">Engineer को जाँच बाँकी छ — Engineer ले CAO लाई पठाएपछि स्वीकृत गर्न सकिन्छ। (Awaiting Engineer verification before CAO approval.)</span>
+          <span className="workflow-login-hint">{L("इन्जिनियरको जाँच बाँकी छ — इन्जिनियरले प्र.प्र.अ.लाई पठाएपछि स्वीकृत गर्न सकिन्छ।", "Awaiting Engineer verification before CAO approval.")}</span>
         )}
         {role === "cao" && status === "Draft (Sub-Engineer)" && (
-          <span className="workflow-login-hint">यो परियोजना अझै Draft अवस्थामा छ। (This project is still in Draft.)</span>
+          <span className="workflow-login-hint">{L("यो योजना अझै मस्यौदा अवस्थामा छ।", "This project is still in Draft.")}</span>
         )}
       </div>
     </section>

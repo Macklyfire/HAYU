@@ -198,14 +198,14 @@ export default function WardProjectList({
     if (!onDeleteProject || deletingId) return;
     const confirmed = window.confirm(
       ne
-        ? "यो आयोजना स्थायी रूपमा मेटिनेछ। के तपाईं निश्चित हुनुहुन्छ?"
+        ? "यो योजना स्थायी रूपमा मेटिनेछ। के तपाईं निश्चित हुनुहुन्छ?"
         : "This project will be permanently deleted. Are you sure?",
     );
     if (!confirmed) return;
     setDeletingId(p.id);
     try {
       const ok = await onDeleteProject(p.id);
-      if (ok) onNotify?.(ne ? `योजना हटाइयो: ${p.projectName} (Project deleted)` : `Project deleted: ${p.projectName}`);
+      if (ok) onNotify?.(ne ? `योजना हटाइयो: ${p.projectName}` : `Project deleted: ${p.projectName}`);
     } finally {
       setDeletingId(null);
     }
@@ -224,7 +224,7 @@ export default function WardProjectList({
           </h1>
           <p className="text-sm font-normal text-slate-500 mt-0.5" style={{ margin: "4px 0 0", color: "var(--ec-muted)" }}>
             {L(
-              "सबै आयोजनाहरू वडा अनुसार समूहबद्ध — आयोजना खोल्न पङ्क्ति वा Open बटन थिच्नुहोस्।",
+              "सबै योजनाहरू वडा अनुसार समूहबद्ध — योजना खोल्न पङ्क्ति वा खोल्नुहोस् बटन थिच्नुहोस्।",
               "All projects grouped ward-wise — click a row or the Open button to open a project.",
             )}
           </p>
@@ -244,8 +244,8 @@ export default function WardProjectList({
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={L("आयोजना कोड वा नाम खोज्नुहोस्…", "Search by Project Code or Name…")}
-              aria-label={L("आयोजना कोड वा नाम खोज्नुहोस्", "Search by Project Code or Name")}
+              placeholder={L("योजना कोड वा नाम खोज्नुहोस्…", "Search by Project Code or Name…")}
+              aria-label={L("योजना कोड वा नाम खोज्नुहोस्", "Search by Project Code or Name")}
             />
             {search && (
               <button type="button" onClick={() => setSearch("")} aria-label={L("खोज हटाउनुहोस्", "Clear search")} style={{ background: "none", border: 0, color: "var(--ec-muted)", cursor: "pointer", display: "inline-flex" }}>
@@ -304,7 +304,7 @@ export default function WardProjectList({
         </div>
         <div style={{ marginTop: 10, fontSize: 12.5, color: "var(--ec-muted)" }}>
           <b className="ec-num" style={{ color: "var(--ec-text)" }}>{filtered.length}</b> / {safeProjects.length}{" "}
-          {L("आयोजनाहरू", "projects")} · {L("कुल बजेट", "Total budget")}{" "}
+          {L("योजनाहरू", "projects")} · {L("कुल बजेट", "Total budget")}{" "}
           <b className="ec-num" style={{ color: "var(--ec-text)" }}>रु. {money(totalBudget)}</b> · {L("कुल अनुमान", "Total estimated")}{" "}
           <b className="ec-num" style={{ color: "var(--ec-text)" }}>रु. {money(totalEstimated)}</b>
         </div>
@@ -331,7 +331,7 @@ export default function WardProjectList({
                 </span>
                 <span className="pl-ward-meta">
                   <span className="ec-num">
-                    {group.projects.length} {L("आयोजना", "projects")}
+                    {group.projects.length} {L("योजना", "projects")}
                   </span>
                   <span className="ec-num" title={L("कुल विनियोजित बजेट", "Total allocated budget")}>
                     रु. {money(group.totalBudget)}
@@ -362,7 +362,7 @@ export default function WardProjectList({
                           <tr
                             key={p.id}
                             onClick={() => onOpenProject(p.id)}
-                            title={L("यो आयोजना खोल्नुहोस्", "Open this project")}
+                            title={L("यो योजना खोल्नुहोस्", "Open this project")}
                             tabIndex={0}
                             role="button"
                             aria-label={`${L("खोल्नुहोस्", "Open")}: ${p.projectName || formatDisplayProjectCode(p)}`}
@@ -382,7 +382,7 @@ export default function WardProjectList({
                                 title={p.projectName || undefined}
                                 style={{ display: "block", overflowWrap: "anywhere" }}
                               >
-                                {p.projectName || L("शीर्षकविहीन आयोजना", "Untitled Project")}
+                                {p.projectName || L("शीर्षकविहीन योजना", "Untitled Project")}
                               </span>
                             </td>
                             <td className="ec-num">{p.fiscalYear || "—"}</td>
@@ -417,7 +417,7 @@ export default function WardProjectList({
                                     type="button"
                                     className="icon-btn delete"
                                     disabled={deletingId === p.id}
-                                    title={L("आयोजना मेटाउनुहोस्", "Delete project")}
+                                    title={L("योजना मेटाउनुहोस्", "Delete project")}
                                     aria-label={`${L("मेटाउनुहोस्", "Delete")} ${p.projectName}`}
                                     onClick={(e) => {
                                       e.stopPropagation();
@@ -447,7 +447,7 @@ export default function WardProjectList({
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
               {emptyGroups.map((g) => (
                 <span key={g.key} className="ec-pill" style={{ color: "var(--ec-muted)" }}>
-                  {formatWardLabel(g.label, globalData.totalWards, language)} · 0 {L("आयोजना", "projects")}
+                  {formatWardLabel(g.label, globalData.totalWards, language)} · 0 {L("योजना", "projects")}
                 </span>
               ))}
             </div>
@@ -458,12 +458,12 @@ export default function WardProjectList({
         <div className="ec-empty">
           <FolderOpen size={28} style={{ margin: "0 auto 8px", display: "block", color: "var(--ec-faint)" }} />
           <div style={{ fontWeight: 700, color: "var(--ec-text)", fontSize: 14 }}>
-            {safeProjects.length ? L("मिल्ने आयोजना भेटिएन", "No projects match these filters") : L("अहिलेसम्म कुनै आयोजना छैन", "No projects yet")}
+            {safeProjects.length ? L("मिल्ने योजना भेटिएन", "No projects match these filters") : L("अहिलेसम्म कुनै योजना छैन", "No projects yet")}
           </div>
           <p style={{ margin: "6px 0 12px", fontSize: 12.5 }}>
             {safeProjects.length
               ? L("खोज वा फिल्टर परिवर्तन गरेर पुनः प्रयास गर्नुहोस्।", "Try a different search or clear the filters.")
-              : L("पहिलो आयोजना थप्नुहोस् — अनुमान कार्यक्षेत्र त्यहीँबाट खुल्छ।", "Add your first project — its estimation workspace opens from here.")}
+              : L("पहिलो योजना थप्नुहोस् — अनुमान कार्यक्षेत्र त्यहीँबाट खुल्छ।", "Add your first project — its estimation workspace opens from here.")}
           </p>
           {safeProjects.length ? (
             <button type="button" onClick={clearFilters} className="btn btn-outline">

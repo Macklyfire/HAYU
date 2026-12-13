@@ -200,7 +200,7 @@ export default function ProjectSidebar({
           </button>
 
           {/* Projects — single clean navigation tab to the dedicated Ward-wise Project List */}
-          <div className="ec-side-section ec-side-hide">{L("आयोजनाहरू", "Projects")}</div>
+          <div className="ec-side-section ec-side-hide">{L("योजनाहरू", "Projects")}</div>
           <button
             type="button"
             onClick={handleProjectList}
@@ -319,7 +319,7 @@ export default function ProjectSidebar({
           title={L("आयोजना व्यवस्थापन प्रणाली — Proudly Developed by Sudip Hayu", "Project Management System — Proudly Developed by Sudip Hayu")}
         >
           <div className="ec-brand-title text-xs font-bold tracking-tight text-emerald-900 dark:text-emerald-300">{L("आयोजना व्यवस्थापन प्रणाली", "Project Management System")}</div>
-          <div className="ec-brand-credit text-xs font-medium text-slate-600 dark:text-slate-400 mt-0.5">{L("Project Management System", "Proudly Developed by Sudip Hayu")}</div>
+          <div className="ec-brand-credit text-xs font-medium text-slate-600 dark:text-slate-400 mt-0.5">{L("Proudly Developed by Sudip Hayu", "Proudly Developed by Sudip Hayu")}</div>
         </div>
       </aside>
     </>
