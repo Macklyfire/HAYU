@@ -214,7 +214,7 @@ export const fetchUserProfileDetailed = async (userId: string): Promise<FetchPro
   try {
     const { data, error } = await supabase
       .from("user_profiles")
-      .select("id, email, role, full_name, designation, is_active")
+      .select("id, email, role, full_name, designation, is_active, signature_url")
       .eq("id", userId)
       .maybeSingle();
     if (error) return { profile: null, error: error.message || "Profile fetch failed" };
@@ -256,7 +256,7 @@ export const ensureUserProfile = async (
         },
         { onConflict: "id" },
       )
-      .select("id, email, role, full_name, designation, is_active")
+      .select("id, email, role, full_name, designation, is_active, signature_url")
       .maybeSingle();
 
     if (error || !data) return null;
@@ -272,7 +272,7 @@ export const fetchAllUserProfiles = async (): Promise<UserProfile[]> => {
   try {
     const { data, error } = await supabase
       .from("user_profiles")
-      .select("id, email, role, full_name, designation, is_active")
+      .select("id, email, role, full_name, designation, is_active, signature_url")
       .order("created_at", { ascending: true });
     if (error || !data) return [];
     return (data as Record<string, unknown>[]).map(rowToProfile);
@@ -284,7 +284,7 @@ export const fetchAllUserProfiles = async (): Promise<UserProfile[]> => {
 /** Update a staff profile (Engineer Admin only, enforced by RLS). */
 export const updateUserProfile = async (
   id: string,
-  patch: Partial<Pick<UserProfile, "role" | "fullName" | "designation" | "isActive">>,
+  patch: Partial<Pick<UserProfile, "role" | "fullName" | "designation" | "isActive" | "signatureUrl">>,
 ): Promise<boolean> => {
   if (!supabase) return false;
   const payload: Record<string, unknown> = {};
@@ -292,6 +292,7 @@ export const updateUserProfile = async (
   if (patch.fullName !== undefined) payload.full_name = patch.fullName;
   if (patch.designation !== undefined) payload.designation = patch.designation;
   if (patch.isActive !== undefined) payload.is_active = patch.isActive;
+  if (patch.signatureUrl !== undefined) payload.signature_url = patch.signatureUrl;
   try {
     const { error } = await supabase.from("user_profiles").update(payload).eq("id", id);
     return !error;

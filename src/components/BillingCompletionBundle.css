@@ -323,11 +323,11 @@
    @media print — A4 billing bundle pagination & isolation
    ===================================================================== */
 @media print {
-  /* 44mm bottom margin reserves a clean band for the signature area on
+  /* 54mm bottom margin reserves a clean band for the signature area on
      EVERY page (matches PrintSignatureFooter.css). */
   @page {
     size: A4 portrait;
-    margin: 12mm 12mm 44mm 12mm;
+    margin: 12mm 12mm 54mm 12mm;
   }
 
   /* Show ONLY the billing bundle. The bundle root lives INSIDE

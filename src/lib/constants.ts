@@ -23,6 +23,8 @@ export const STATUTORY = {
   PUBLIC_CONTRIBUTION_MIN: 0,
   /** Public contribution maximum per statute (30%) */
   PUBLIC_CONTRIBUTION_MAX: 30,
+  /** Default public contribution percentage (10%) — UC mode only. */
+  PUBLIC_CONTRIBUTION_DEFAULT_PCT: 10,
   /** Defect Liability Period in days (365) */
   DLP_DAYS: 365,
   /** Defect Liability Period in months (12) */

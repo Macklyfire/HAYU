@@ -48,7 +48,8 @@ import type { LetterheadSettings } from "@/lib/letterhead";
 import { contractPlaceholderFor, DEFAULT_MUNICIPALITY, letterheadLinesFromMunicipality, normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
 import { buildWardOptions, normalizeTotalWards, normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/lib/projects";
 import DecimalInput from "@/components/DecimalInput";
-import { STATUTORY, WARD_DEFAULTS, executionModeConfig } from "@/lib/constants";
+import { STATUTORY, WARD_DEFAULTS } from "@/lib/constants";
+import { useExecutionMode } from "@/context/ExecutionModeContext";
 
 type Props = {
   items: IpcBoqItem[];
@@ -162,13 +163,17 @@ export default function RunningBill({
   const safeBills = (Array.isArray(bills) ? bills : []).filter((b) => !!b && typeof b === "object");
   const safeActiveIndex = Math.min(Math.max(0, Number(activeIndex) || 0), Math.max(0, safeBills.length - 1));
   const bill = safeBills[safeActiveIndex];
-  const isUserCommittee = executionModeConfig(executionMode).isUserCommittee;
-  const cur = printCurrency(executionMode);
+  /* Execution mode from the provider (Index.tsx wraps the workspace);
+     the `executionMode` prop is kept only for backward compatibility. */
+  const { mode: execMode, isUserCommittee, currency: cur, vatMode: hookVatMode } = useExecutionMode();
+  const effectiveVatMode = hookVatMode;
+  /* Mode-pure printed label bound to the hook mode (Tender = English, UC = Nepali). */
+  const PL = (neText: string, enText: string) => pickPrintLabel(execMode, neText, enText);
   /* Pure-language headings by execution mode (no mixed bilingual labels). */
   const billTitle = isUserCommittee ? "उपभोक्ता समिति बिल" : "Thekka Bill";
   const measureTitle = isUserCommittee ? "रनिङ बिल नापी खाता" : "Running Bill — IPC Measurement Sheet";
   const calcs = computeIpcItems(safeItems, safeBills, safeActiveIndex);
-  const summary = computeIpcSummary({ items: calcs, bills: safeBills, billIndex: safeActiveIndex, vatMode, vatableShare, executionMode, publicContributionPct });
+  const summary = computeIpcSummary({ items: calcs, bills: safeBills, billIndex: safeActiveIndex, vatMode: effectiveVatMode, vatableShare, executionMode: execMode, publicContributionPct });
   /* Official contract-mode figures (16-col table + Summary of IPC). Computed
      unconditionally but only RENDERED when executionMode === 'contract' —
      the user_committee UI below is completely untouched. */
@@ -542,7 +547,7 @@ export default function RunningBill({
   return (
     <div className="suite-panel print-area" data-print-area="ipc">
       {staffDirectory && (
-        <PrintSignatureFooter kind="ipc" directory={staffDirectory} workflow={workflow} executionMode={executionMode} />
+        <PrintSignatureFooter kind="ipc" directory={staffDirectory} workflow={workflow} executionMode={execMode} />
       )}
       {printHeader && (
         <PrintHeader
@@ -551,7 +556,7 @@ export default function RunningBill({
           location={printHeader.location}
           totalWards={totalWards}
           fiscalYear={printHeader.fiscalYear}
-          executionMode={executionMode}
+          executionMode={execMode}
           completion={printHeader.completion}
           letterhead={printHeader.letterhead}
           municipality={printHeader.municipality}
@@ -620,8 +625,8 @@ export default function RunningBill({
           {!isUserCommittee && (
             <div className="ipc-header-card official-ipc-header">
               <div className="official-ipc-header-title">
-                <b>{pickPrintLabel(executionMode, "ठेक्का सम्बन्धी बिल", "Thekka Bill / IPC")}</b>
-                <span>{headerLocked ? pickPrintLabel(executionMode, "स्वीकृत — पढ्न मात्र", "Approved — read-only") : pickPrintLabel(executionMode, "मस्यौदा — सम्पादन योग्य", "Draft — editable")}</span>
+                <b>{PL("ठेक्का सम्बन्धी बिल", "Thekka Bill / IPC")}</b>
+                <span>{headerLocked ? PL("स्वीकृत — पढ्न मात्र", "Approved — read-only") : PL("मस्यौदा — सम्पादन योग्य", "Draft — editable")}</span>
               </div>
               <div className="ipc-header-fields">
                 <label className="field wide">
@@ -629,11 +634,11 @@ export default function RunningBill({
                   <input value={headerProjectName} disabled={headerLocked} placeholder="Project name" onChange={(e) => onUpdateBill(activeIndex, { projectName: e.target.value })} />
                 </label>
                 <label className="field">
-                  <span>{pickPrintLabel(executionMode, "वडा नं.", "Ward No.")}</span>
+                  <span>{PL("वडा नं.", "Ward No.")}</span>
                   <select
                     value={normalizeWardLocation(headerWardLocation, totalWards ?? WARD_DEFAULTS.DEFAULT)}
                     disabled={headerLocked}
-                    aria-label={pickPrintLabel(executionMode, "वडा नं.", "Ward No.")}
+                    aria-label={PL("वडा नं.", "Ward No.")}
                     onChange={(e) => onUpdateBill(activeIndex, { wardLocation: e.target.value })}
                   >
                     {buildWardOptions(normalizeTotalWards(totalWards ?? WARD_DEFAULTS.DEFAULT)).map((w) => (
@@ -790,16 +795,16 @@ export default function RunningBill({
                 <thead>
                   <tr>
                     <th className="print:hidden"></th>
-                    <th>{pickPrintLabel(executionMode, "क्र.सं.", "S.N.")}</th>
-                    <th>{pickPrintLabel(executionMode, "BOQ आइटम विवरण", "BOQ Item Description")}</th>
-                    <th>{pickPrintLabel(executionMode, "एकाइ", "Unit")}</th>
-                    <th className="num">{pickPrintLabel(executionMode, "अनुमानित परिमाण", "Estimated Qty")}</th>
-                    <th className="num">{pickPrintLabel(executionMode, "अघिल्लो प्रमाणित परिमाण", "Previous Certified Qty")}</th>
-                    <th className="num">{pickPrintLabel(executionMode, "यो बिलको परिमाण", "This Bill Qty")}</th>
-                    <th className="num">{pickPrintLabel(executionMode, "हालसम्मको परिमाण", "Up-to-Date Qty")}</th>
-                    <th className="num">{pickPrintLabel(executionMode, "बाँकी परिमाण", "Remaining Qty")}</th>
-                    <th className="num">{pickPrintLabel(executionMode, `दर (${cur})`, `Rate (${cur})`)}</th>
-                    <th className="num">{pickPrintLabel(executionMode, `हालसम्मको रकम (${cur})`, `Up-to-Date Amount (${cur})`)}</th>
+                    <th>{PL("क्र.सं.", "S.N.")}</th>
+                    <th>{PL("BOQ आइटम विवरण", "BOQ Item Description")}</th>
+                    <th>{PL("एकाइ", "Unit")}</th>
+                    <th className="num">{PL("अनुमानित परिमाण", "Estimated Qty")}</th>
+                    <th className="num">{PL("अघिल्लो प्रमाणित परिमाण", "Previous Certified Qty")}</th>
+                    <th className="num">{PL("यो बिलको परिमाण", "This Bill Qty")}</th>
+                    <th className="num">{PL("हालसम्मको परिमाण", "Up-to-Date Qty")}</th>
+                    <th className="num">{PL("बाँकी परिमाण", "Remaining Qty")}</th>
+                    <th className="num">{PL(`दर (${cur})`, `Rate (${cur})`)}</th>
+                    <th className="num">{PL(`हालसम्मको रकम (${cur})`, `Up-to-Date Amount (${cur})`)}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1086,7 +1091,7 @@ export default function RunningBill({
                 {/* Total in <tbody> (not <tfoot>) so it prints exactly ONCE
                     at the very bottom — a <tfoot> repeats on every page. */}
                 <tr>
-                  <td colSpan={10} className="num">{pickPrintLabel(executionMode, `हालसम्म सम्पन्न कार्यको कुल मूल्य (${cur})`, `Total Up-to-Date Work Done Value (${cur})`)}</td>
+                  <td colSpan={10} className="num">{PL(`हालसम्म सम्पन्न कार्यको कुल मूल्य (${cur})`, `Total Up-to-Date Work Done Value (${cur})`)}</td>
                   <td className="num strong">{money(summary.upToDateGross)}</td>
                 </tr>
                 </tbody>
@@ -1113,7 +1118,7 @@ export default function RunningBill({
                     <ReceiptText size={14} />
                   </span>
                   <div>
-                    <h3>{pickPrintLabel(executionMode, "ठेक्का सम्बन्धी बिल", "Thekka Bill")} — {bill.label}</h3>
+                    <h3>{PL("ठेक्का सम्बन्धी बिल", "Thekka Bill")} — {bill.label}</h3>
                     <p className="print:hidden">
                       Official 16-column IPC — Part A: Provisional Sum · Part B: Civil Works. This Bill Qty = Upto Date Qty − Previous Qty.
                     </p>
@@ -1125,30 +1130,30 @@ export default function RunningBill({
                 <table className="report-table official-ipc-table">
                   <thead>
                     <tr>
-                      <th rowSpan={2}>{pickPrintLabel(executionMode, "क्र.सं.", "SN")}</th>
-                      <th rowSpan={2}>{pickPrintLabel(executionMode, "कामको विवरण", "Description of Work")}</th>
-                      <th rowSpan={2}>{pickPrintLabel(executionMode, "एकाइ", "Unit")}</th>
-                      <th colSpan={3}>{pickPrintLabel(executionMode, "परिमाण सूची बमोजिम", "As per BoQ")}</th>
-                      <th colSpan={3}>{pickPrintLabel(executionMode, "भेरिएसन भएकोमा", "As per Variation")}</th>
-                      <th colSpan={2}>{pickPrintLabel(executionMode, "हालसम्म अद्यावधिक काम", "Upto Date Work Done")}</th>
-                      <th colSpan={2}>{pickPrintLabel(executionMode, "अघिल्लो बिलमा चढेको", "Previous Bill")}</th>
-                      <th colSpan={2}>{pickPrintLabel(executionMode, "हाल भएको काम", "This Bill (Current IPC)")}</th>
-                      <th rowSpan={2}>{pickPrintLabel(executionMode, "बाँकी परिमाण", "Remaining Qty")}</th>
-                      <th rowSpan={2}>{pickPrintLabel(executionMode, "कैफियत", "Remarks")}</th>
+                      <th rowSpan={2}>{PL("क्र.सं.", "SN")}</th>
+                      <th rowSpan={2}>{PL("कामको विवरण", "Description of Work")}</th>
+                      <th rowSpan={2}>{PL("एकाइ", "Unit")}</th>
+                      <th colSpan={3}>{PL("परिमाण सूची बमोजिम", "As per BoQ")}</th>
+                      <th colSpan={3}>{PL("भेरिएसन भएकोमा", "As per Variation")}</th>
+                      <th colSpan={2}>{PL("हालसम्म अद्यावधिक काम", "Upto Date Work Done")}</th>
+                      <th colSpan={2}>{PL("अघिल्लो बिलमा चढेको", "Previous Bill")}</th>
+                      <th colSpan={2}>{PL("हाल भएको काम", "This Bill (Current IPC)")}</th>
+                      <th rowSpan={2}>{PL("बाँकी परिमाण", "Remaining Qty")}</th>
+                      <th rowSpan={2}>{PL("कैफियत", "Remarks")}</th>
                     </tr>
                     <tr>
-                      <th className="num">{pickPrintLabel(executionMode, "परिमाण", "Qty")}</th>
-                      <th className="num">{pickPrintLabel(executionMode, "सम्झौता दर", "Contract Rate")}</th>
-                      <th className="num">{pickPrintLabel(executionMode, "रकम", "Amount")}</th>
-                      <th className="num">{pickPrintLabel(executionMode, "परिमाण", "Qty")}</th>
-                      <th className="num">{pickPrintLabel(executionMode, "स्वीकृत दर", "Approved Rate")}</th>
-                      <th className="num">{pickPrintLabel(executionMode, "रकम", "Amount")}</th>
-                      <th className="num">{pickPrintLabel(executionMode, "परिमाण", "Qty")}</th>
-                      <th className="num">{pickPrintLabel(executionMode, "रकम", "Amount")}</th>
-                      <th className="num">{pickPrintLabel(executionMode, "परिमाण", "Qty")}</th>
-                      <th className="num">{pickPrintLabel(executionMode, "रकम", "Amount")}</th>
-                      <th className="num">{pickPrintLabel(executionMode, "परिमाण", "Qty")}</th>
-                      <th className="num">{pickPrintLabel(executionMode, "रकम", "Amount")}</th>
+                      <th className="num">{PL("परिमाण", "Qty")}</th>
+                      <th className="num">{PL("सम्झौता दर", "Contract Rate")}</th>
+                      <th className="num">{PL("रकम", "Amount")}</th>
+                      <th className="num">{PL("परिमाण", "Qty")}</th>
+                      <th className="num">{PL("स्वीकृत दर", "Approved Rate")}</th>
+                      <th className="num">{PL("रकम", "Amount")}</th>
+                      <th className="num">{PL("परिमाण", "Qty")}</th>
+                      <th className="num">{PL("रकम", "Amount")}</th>
+                      <th className="num">{PL("परिमाण", "Qty")}</th>
+                      <th className="num">{PL("रकम", "Amount")}</th>
+                      <th className="num">{PL("परिमाण", "Qty")}</th>
+                      <th className="num">{PL("रकम", "Amount")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1277,38 +1282,38 @@ export default function RunningBill({
                   <p className="print:hidden">
                     {isUserCommittee
                       ? `नापी खाताबाट स्वतः गणना — हालको कुल रकम, VAT १३% (छनौट), धरौटी ०%, TDS ०% र जनसहभागिता कट्टी।`
-                      : `Auto-calculated live from the measurement sheet — Current Gross, VAT ${STATUTORY.VAT_PCT}% (${vatMode === "full" ? "Full Contract" : "Selective"}), Retention, TDS & Advance Recovery.`}
+                      : `Auto-calculated live from the measurement sheet — Current Gross, VAT ${STATUTORY.VAT_PCT}% (${effectiveVatMode === "full" ? "Full Contract" : "Selective"}), Retention, TDS & Advance Recovery.`}
                   </p>
                 </div>
               </div>
             </div>
             <div className="thekka-card">
               <div className="thekka-line">
-                <span>{pickPrintLabel(executionMode, "कुल कार्य सम्पन्न मूल्य (हालसम्म)", "Gross IPC Work Done (Up-to-Date)")}</span>
+                <span>{PL("कुल कार्य सम्पन्न मूल्य (हालसम्म)", "Gross IPC Work Done (Up-to-Date)")}</span>
                 <b>{cur} {money(summary.upToDateGross)}</b>
               </div>
               <div className="thekka-line">
-                <span>{pickPrintLabel(executionMode, "घटाउनुहोस्: अघिल्लो प्रमाणित रकम", "Less: Previous Certified Amount")}</span>
+                <span>{PL("घटाउनुहोस्: अघिल्लो प्रमाणित रकम", "Less: Previous Certified Amount")}</span>
                 <b>{cur} {money(summary.previousCertified)}</b>
               </div>
               <div className="thekka-line thekka-subtotal">
-                <span>{pickPrintLabel(executionMode, "हालको कुल बिल रकम (यो IPC)", "Current Gross Bill Amount (This IPC)")}</span>
+                <span>{PL("हालको कुल बिल रकम (यो IPC)", "Current Gross Bill Amount (This IPC)")}</span>
                 <b>{cur} {money(summary.currentGross)}</b>
               </div>
               <div className="thekka-line">
-                <span>{pickPrintLabel(executionMode, "थप्नुहोस्: VAT १३% (छनौट)", `Add: VAT ${STATUTORY.VAT_PCT}% (${vatMode === "full" ? "Full Contract VAT" : "Selective VAT"})`)}</span>
+                <span>{PL("थप्नुहोस्: VAT १३% (छनौट)", `Add: VAT ${STATUTORY.VAT_PCT}% (${effectiveVatMode === "full" ? "Full Contract VAT" : "Selective VAT"})`)}</span>
                 <b>{cur} {money(summary.vat)}</b>
               </div>
               <div className="thekka-line">
-                <span>{pickPrintLabel(executionMode, `घटाउनुहोस्: धरौटी रकम ${fmt(bill.retentionPct)}%`, `Less: Retention Money ${fmt(bill.retentionPct)}%`)}</span>
+                <span>{PL(`घटाउनुहोस्: धरौटी रकम ${fmt(bill.retentionPct)}%`, `Less: Retention Money ${fmt(bill.retentionPct)}%`)}</span>
                 <b>{cur} {money(summary.retention)}</b>
               </div>
               <div className="thekka-line">
-                <span>{pickPrintLabel(executionMode, `घटाउनुहोस्: अग्रिम आयकर (TDS) ${fmt(bill.tdsPct)}%`, `Less: Advance Tax (TDS) ${fmt(bill.tdsPct)}%`)}</span>
+                <span>{PL(`घटाउनुहोस्: अग्रिम आयकर (TDS) ${fmt(bill.tdsPct)}%`, `Less: Advance Tax (TDS) ${fmt(bill.tdsPct)}%`)}</span>
                 <b>{cur} {money(summary.tds)}</b>
               </div>
               <div className="thekka-line">
-                <span>{pickPrintLabel(executionMode, "घटाउनुहोस्: पेश्की फर्छ्यौट", "Less: Mobilization Advance Recovery")}</span>
+                <span>{PL("घटाउनुहोस्: पेश्की फर्छ्यौट", "Less: Mobilization Advance Recovery")}</span>
                 <b>{cur} {money(summary.mobAdvanceRecovery)}</b>
               </div>
               {isUserCommittee ? (
@@ -1415,9 +1420,9 @@ export default function RunningBill({
               </div>
             )}
           </div>
-          <WorkflowStamp workflow={workflow} executionMode={executionMode} />
+          <WorkflowStamp workflow={workflow} executionMode={execMode} />
           {staffDirectory && (
-            <IpcSignatureBlock directory={staffDirectory} workflow={workflow} executionMode={executionMode} />
+            <IpcSignatureBlock directory={staffDirectory} workflow={workflow} executionMode={execMode} />
           )}
           {/* Receipt acknowledgement (contract mode) — printed with the bill */}
           {!isUserCommittee && (

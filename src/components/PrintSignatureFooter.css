@@ -19,11 +19,11 @@
         CHECKED BY : + line + Name & Designation once | APPROVED BY : +
         line + Name & Designation once) inside a single fixed bottom
         footer (`position: fixed; bottom: 0; left: 0; right: 0;
-        height: 28mm; background: white`) so it renders cleanly at the
+        height: 38mm; background: white`) so it renders cleanly at the
         bottom of EVERY A4 page — never at the top, never overlapping
         content, never split.
-      - `@page { size: A4 portrait; margin: 12mm 12mm 44mm 12mm; }`
-        reserves a clean 44mm bottom band for the footer on every page.
+      - `@page { size: A4 portrait; margin: 12mm 12mm 54mm 12mm; }`
+        reserves a clean 54mm bottom band for the footer on every page.
    3. Blank-pad mode (`body[data-print-header-mode="blank_pad"]`): the
       digital letterhead is hidden and an empty 38mm top spacer is
       reserved on the first printed page only.
@@ -32,6 +32,40 @@
 /* ---------- Screen: footer is print-only ---------- */
 .print-signature-footer {
   display: none;
+}
+
+/* ---------- Auto E-Sign image (transparent PNG above the line) ----------
+   Fixed 36px slot (h-9) so the single horizontal signature row stays
+   perfectly aligned whether a column shows its e-signature or leaves the
+   space blank for wet ink. The image sits directly above the line
+   (-mb-2 pulls it onto the line like real pen ink). */
+.sig-image {
+  display: block;
+  height: 36px;
+  max-width: 100%;
+  object-fit: contain;
+  margin-left: auto;
+  margin-right: auto;
+  margin-bottom: -8px;
+  flex-shrink: 0;
+}
+/* In-flow (non-footer) blocks: reserve the same 36px slot even when blank
+   so every column's line stays on one horizontal level. */
+.print-signatures-suite .sig-col > .sig-image,
+.completion-sig-col > .sig-image,
+.bundle-signatures .sig-col > .sig-image {
+  min-height: 36px;
+}
+/* Empty slot (pending stage / manual mode / no signature / contractor):
+   same fixed 36px height so the row never shifts. */
+.sig-image-empty {
+  height: 36px;
+  min-height: 36px;
+}
+/* Manual Sign mode: never render e-signatures (belt & braces — the React
+   blocks already omit them; this also covers any cached DOM). */
+body[data-sign-mode="manual"] .sig-image {
+  display: none !important;
 }
 
 /* ---------- Screen: blank-pad spacer is print-only ---------- */
@@ -117,11 +151,11 @@
 @media print {
   @page {
     size: A4 portrait;
-    /* Bottom margin 44mm reserves the tallest footer band (completion
-       footer 42mm + clearance) on EVERY page, so no footer variant can
-       overlap content. Estimate/IPC footers (28mm) simply leave a
+    /* Bottom margin 54mm reserves the tallest footer band (completion
+       footer 52mm + clearance) on EVERY page, so no footer variant can
+       overlap content. Estimate/IPC footers (38mm) simply leave a
        little extra white space above them. */
-    margin: 12mm 12mm 44mm 12mm;
+    margin: 12mm 12mm 54mm 12mm;
   }
 
   /* ----- Official letterhead: banner image (full width) ----- */
@@ -364,8 +398,8 @@
 
   /* ----- Repeating signature footer (every A4 page) -----
      ONE single fixed bottom footer: position: fixed; bottom: 0;
-     left: 0; right: 0; height: 28mm; background: white. The @page
-     bottom margin (44mm) reserves the band, so the footer sits in the
+     left: 0; right: 0; height: 38mm; background: white. The @page
+     bottom margin (54mm) reserves the band, so the footer sits in the
      reserved margin area of EVERY page — never at the top, never
      overlapping content. */
   .print-signature-footer {
@@ -374,11 +408,13 @@
     left: 0 !important;
     right: 0 !important;
     bottom: 0 !important;
-    /* 28mm (was 24mm): the per-column signing area is now a fixed
-       min-h-[34px] above its border-t line, so label + 34px + name +
-       designation need the extra room — 24mm clipped the designation
-       line. The @page bottom margin below is raised to match. */
-    height: 28mm !important;
+    /* 38mm (was 28mm): the per-column signing area is a fixed
+       min-h-[34px] above its border-t line, and Auto E-Sign adds a
+       fixed 36px signature-image slot above that line (36px image −
+       8px overlap = 28px ≈ 7.4mm), so label + image slot + 34px +
+       name + designation need the extra room — 28mm clipped the
+       designation line. The @page bottom margin is raised to match. */
+    height: 38mm !important;
     z-index: 20 !important;
     background: #fff !important;
     /* NO full-width top border: the only horizontal rules in the footer
@@ -397,7 +433,7 @@
      below the signature columns, so it needs a taller band than the
      estimate/IPC footer — otherwise that block clips. */
   .print-signature-footer-completion {
-    height: 42mm !important;
+    height: 52mm !important;
   }
   .print-signature-footer .print-signatures-suite {
     display: grid !important;
@@ -435,7 +471,7 @@
   }
 
   /* Reserve footer space so table rows are never overlapped.
-     The @page bottom margin (44mm) already reserves the band on every
+     The @page bottom margin (54mm) already reserves the band on every
      page; this padding guarantees the last in-flow block clears the
      fixed footer on the final page as well. The bundle root is
      deliberately EXCLUDED here — its final section already ends inside
@@ -445,7 +481,7 @@
   .suite-panel,
   .report-section,
   #printable-estimate-report {
-    padding-bottom: 30mm !important;
+    padding-bottom: 40mm !important;
   }
   /* The bundle's final in-flow signature block must not create an
      orphan page: keep it with the preceding content. */
@@ -682,4 +718,147 @@
     padding: 6px 8px;
     font-size: 11px;
   }
+}
+
+/* =====================================================================
+   Sign Mode toggle — "Auto E-Sign" vs "Manual Sign" (Top Header / Print
+   Bar). Screen chrome only; never prints. Mirrors the Print Header Mode
+   segmented control so both toggles read as one print-bar cluster.
+   ===================================================================== */
+.sign-mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #f1f5f9;
+  padding: 2px;
+  flex-shrink: 0;
+}
+.sign-mode-prefix {
+  font-size: 11px;
+  font-weight: 700;
+  color: #475569;
+  padding: 0 4px 0 8px;
+  white-space: nowrap;
+}
+.sign-mode-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #475569;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 6px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.sign-mode-seg:hover {
+  color: #1e293b;
+}
+.sign-mode-seg.is-active {
+  background: #176b63;
+  color: #fff;
+  box-shadow: 0 1px 3px rgba(23, 107, 99, 0.35);
+}
+.sign-mode-seg:focus-visible {
+  outline: 2px solid #176b63;
+  outline-offset: 1px;
+}
+@media print {
+  .sign-mode-toggle,
+  .sign-mode-host {
+    display: none !important;
+  }
+}
+@media (max-width: 640px) {
+  .sign-mode-seg {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+  .sign-mode-prefix {
+    display: none;
+  }
+}
+
+/* =====================================================================
+   Signature upload UI (Users page + My Signature profile section)
+   ===================================================================== */
+.user-signature-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.user-signature-thumb {
+  height: 36px;
+  max-width: 120px;
+  object-fit: contain;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: #fff;
+  padding: 2px 6px;
+  flex-shrink: 0;
+}
+.user-signature-empty {
+  font-size: 11px;
+  color: #94a3b8;
+  font-style: italic;
+}
+.user-signature-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.my-signature-card {
+  border: 1px solid #dbe4e0;
+  border-radius: 12px;
+  background: #f8fafc;
+  padding: 14px;
+  margin: 0 0 14px;
+}
+.my-signature-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.my-signature-title {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #176b63;
+}
+.my-signature-hint {
+  font-size: 11.5px;
+  color: #73817c;
+}
+.my-signature-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.my-signature-preview {
+  height: 56px;
+  max-width: 220px;
+  object-fit: contain;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  padding: 4px 10px;
+}
+.my-signature-empty {
+  font-size: 12px;
+  color: #94a3b8;
+  font-style: italic;
 }

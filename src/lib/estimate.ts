@@ -190,7 +190,7 @@ export type AocSettings = {
   publicContributionPct: number;
 };
 
-export const DEFAULT_AOC: AocSettings = { contingencyPct: STATUTORY.CONTINGENCY_DEFAULT_PCT, provisionalSum: 0, provisionalNote: "", publicContributionPct: 10 };
+export const DEFAULT_AOC: AocSettings = { contingencyPct: STATUTORY.CONTINGENCY_DEFAULT_PCT, provisionalSum: 0, provisionalNote: "", publicContributionPct: STATUTORY.PUBLIC_CONTRIBUTION_DEFAULT_PCT };
 
 /* ------------------------------------------------------------------ */
 /* Project Detail (Tab 1 — योजना विवरण)                                */
@@ -370,7 +370,7 @@ export const EXECUTION_MODE_LABELS: Record<ExecutionMode, { en: string; ne: stri
 /** Clamp a public-contribution percentage to the statutory 0–30% band. */
 export const clampPublicContributionPct = (pct: number): number => {
   const v = Number(pct);
-  const n = Number.isFinite(v) ? v : 10;
+  const n = Number.isFinite(v) ? v : STATUTORY.PUBLIC_CONTRIBUTION_DEFAULT_PCT;
   return Math.min(STATUTORY.PUBLIC_CONTRIBUTION_MAX, Math.max(STATUTORY.PUBLIC_CONTRIBUTION_MIN, n));
 };
 
@@ -1519,7 +1519,7 @@ export const computeIpcSummary = (args: {
   const retention = (currentGross * retentionPct) / 100;
   const tds = (currentGross * tdsPct) / 100;
   const netPayable = currentGross + vat - retention - tds - mobAdvanceRecovery;
-  const publicContributionPct = clampPublicContributionPct(a.publicContributionPct ?? 10);
+  const publicContributionPct = clampPublicContributionPct(a.publicContributionPct ?? STATUTORY.PUBLIC_CONTRIBUTION_DEFAULT_PCT);
   const publicContribution = executionModeConfig(a.executionMode).showPublicContribution ? (netPayable * publicContributionPct) / 100 : 0;
   const netMunicipalityPayable = netPayable - publicContribution;
   return {
@@ -1843,7 +1843,7 @@ export const computeFinalBill = (args: {
     const vatableShare = Math.min(1, Math.max(0, Number.isFinite(Number(opts?.vatableShare)) ? Number(opts?.vatableShare) : 1));
     const vat = executionModeConfig(opts?.executionMode).vatMode === "selective" ? subtotal * vatableShare * (STATUTORY.VAT_PCT / 100) : subtotal * (STATUTORY.VAT_PCT / 100);
     const grandTotal = subtotal + vat;
-    const publicContributionPct = clampPublicContributionPct(opts?.publicContributionPct ?? 10);
+    const publicContributionPct = clampPublicContributionPct(opts?.publicContributionPct ?? STATUTORY.PUBLIC_CONTRIBUTION_DEFAULT_PCT);
     const publicContribution = executionModeConfig(opts?.executionMode).showPublicContribution ? (grandTotal * publicContributionPct) / 100 : 0;
     return {
       items,

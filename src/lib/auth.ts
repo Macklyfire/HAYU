@@ -29,6 +29,9 @@ export type RoleId = "subeng" | "engineer" | "cao";
 export type StaffProfile = {
   name: string;
   designation: string;
+  /** Transparent PNG signature URL (user_profiles.signature_url) — printed
+   *  above the signature line in Auto E-Sign mode. Undefined = no signature. */
+  signatureUrl?: string;
 };
 
 export type StaffDirectory = Record<RoleId, StaffProfile>;
@@ -188,6 +191,7 @@ export const normalizeStaffDirectory = (v: unknown): StaffDirectory => {
       const prof = p as Partial<StaffProfile>;
       if (typeof prof.name === "string" && prof.name.trim()) out[role].name = prof.name;
       if (typeof prof.designation === "string" && prof.designation.trim()) out[role].designation = prof.designation;
+      if (typeof prof.signatureUrl === "string" && prof.signatureUrl.trim()) out[role].signatureUrl = prof.signatureUrl.trim();
     }
   });
   return out;
@@ -365,12 +369,16 @@ export type UserProfile = {
   designation: string;
   /** Account active flag — inactive users are signed out at login. */
   isActive: boolean;
+  /** Transparent PNG signature URL (user_profiles.signature_url) — null when
+   *  the user has not uploaded one (print leaves the space blank). */
+  signatureUrl: string | null;
 };
 
 /** Build the StaffDirectory entries implied by a cloud profile. */
 export const staffProfileFromUserProfile = (p: UserProfile): StaffProfile => ({
   name: p.fullName || ROLE_META[SUPABASE_ROLE_TO_APP[p.role] ?? "subeng"]?.defaultProfile?.name || "",
   designation: p.designation || ROLE_META[SUPABASE_ROLE_TO_APP[p.role] ?? "subeng"]?.defaultProfile?.designation || "",
+  signatureUrl: p.signatureUrl || undefined,
 });
 
 /**
@@ -389,6 +397,7 @@ export const normalizeUserProfile = (v: unknown): UserProfile => {
   const fullName =
     typeof rawName === "string" && rawName.trim() ? rawName : email || "User";
   const rawDesignation = o.designation;
+  const rawSignature = o.signatureUrl ?? o.signature_url;
   return {
     id: typeof o.id === "string" ? o.id : String(o.id ?? ""),
     email,
@@ -398,6 +407,8 @@ export const normalizeUserProfile = (v: unknown): UserProfile => {
     fullName,
     designation: typeof rawDesignation === "string" ? rawDesignation : "",
     isActive: o.isActive === false || o.is_active === false ? false : true,
+    signatureUrl:
+      typeof rawSignature === "string" && rawSignature.trim() ? rawSignature.trim() : null,
   };
 };
 

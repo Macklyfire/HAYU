@@ -105,15 +105,15 @@
 }
 
 /* ---------- Official Cover Page (Page 1 of the bundle) ---------- */
-/* Strictly one A4 page: the cover is capped at 251mm (A4 297mm − 12mm
-   top margin − 44mm reserved signature-footer band − safety) with
+/* Strictly one A4 page: the cover is capped at 241mm (A4 297mm − 12mm
+   top margin − 54mm reserved signature-footer band − safety) with
    overflow hidden and a space-between flex column, so Letterhead +
    Title + Particulars + Financial Summary + footer ALWAYS fit on
    Page 1 — never a blank Page 2. The top letterhead is the shared
    OfficialLetterhead 3-column grid (PrintSignatureFooter.css). */
 .bundle-cover {
   text-align: center;
-  max-height: 251mm;
+  max-height: 241mm;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -332,12 +332,12 @@
    @media print — A4 bundle pagination & isolation
    ===================================================================== */
 @media print {
-  /* 44mm bottom margin reserves a clean band for the fixed signature
+  /* 54mm bottom margin reserves a clean band for the fixed signature
      footer on EVERY page (0 top overlap); 12mm elsewhere. Matches
      PrintSignatureFooter.css (tallest footer variant = completion). */
   @page {
     size: A4 portrait;
-    margin: 12mm 12mm 44mm 12mm;
+    margin: 12mm 12mm 54mm 12mm;
   }
 
   /* Show ONLY the bundle. The bundle root lives INSIDE .gov-workspace-main,
@@ -408,7 +408,7 @@
   #full-estimate-bundle-print .bundle-cover {
     break-after: page;
     page-break-after: always;
-    max-height: 251mm !important;
+    max-height: 241mm !important;
     overflow: hidden !important;
   }
   /* BoQ section: the "04 Bill of Quantities" head must never orphan on its

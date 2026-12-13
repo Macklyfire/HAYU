@@ -44,7 +44,6 @@ import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import { useMasterSettings } from "@/context/MasterSettingsContext";
 import { useExecutionMode } from "@/context/ExecutionModeContext";
 import { useEstimateSheetBridge } from "@/context/EstimateSheetBridgeContext";
-import { executionModeConfig } from "@/lib/constants";
 
 export type EstimateItem = {
   rowId: string;
@@ -163,16 +162,13 @@ export default function EstimateSheet({
   workflow,
   signatures,
 }: Props) {
-  /* Fallback: ExecutionModeContext (wired in Index.tsx) because this
-     component's usage sits on a giant single-line JSX block where the
-     prop cannot be passed. */
-  /* NOTE: named `execMode`, NOT `mode` — this component also has a
+  /* Execution mode from the provider (Index.tsx wraps the workspace);
+     the `executionMode` prop is kept only for backward compatibility.
+     NOTE: named `execMode`, NOT `mode` — this component also has a
      `const [mode, setMode]` state below (per-item measurement mode), and
      declaring both in the same scope is a SyntaxError:
      "Identifier 'mode' has already been declared". */
-  const contextMode = useExecutionMode().mode;
-  const execMode: "user_committee" | "contract" = executionMode ?? contextMode;
-  const isUC = executionModeConfig(execMode).isUserCommittee;
+  const { mode: execMode, isUserCommittee: isUC } = useExecutionMode();
   /* Sheet callbacks: props win; otherwise the typed EstimateSheetBridge
      context (provided by Index.tsx) replaces the legacy CustomEvent
      side-channel. The event dispatch remains only as a last resort for
@@ -1156,9 +1152,8 @@ export function PrintMeasurementSheet({
   executionMode?: "user_committee" | "contract";
 }) {
   const fmt = (n: number) => formatNum(n, precision);
-  const contextMode = useExecutionMode().mode;
-  const mode: "user_committee" | "contract" = executionMode ?? contextMode;
-  const isUC = executionModeConfig(mode).isUserCommittee;
+  /* Execution mode from the provider; the prop is kept for backward compatibility. */
+  const { mode, isUserCommittee: isUC } = useExecutionMode();
   const safeItems = (Array.isArray(items) ? items : []).filter((i) => !!i && typeof i === "object");
   /* EVERY norm item prints — not just items[0]. An item is included when
      it carries measurement rows (positive quantities, deductions and

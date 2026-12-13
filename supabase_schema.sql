@@ -144,6 +144,12 @@ alter table public.user_profiles add column if not exists is_active boolean not 
 update public.user_profiles set is_active = true where is_active is null;
 alter table public.user_profiles alter column is_active set not null;
 
+-- Digital signature image (transparent PNG stored in the `project-media`
+-- bucket at signatures/<user_id>.png, upserted so replacing a signature
+-- overwrites the old file). Nullable: users without one leave the signing
+-- space blank on print for a manual wet-ink signature.
+ALTER TABLE public.user_profiles ADD COLUMN IF NOT EXISTS signature_url text;
+
 comment on table public.user_profiles is
   'Staff profiles: role (super_admin | sub_engineer | engineer_admin | cao), full_name, designation.';
 

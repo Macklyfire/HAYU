@@ -49,6 +49,8 @@ import PortfolioCmsEditor from "@/components/PortfolioCmsEditor";
 import { fetchPortfolioCms, normalizePortfolioCms, type PortfolioCmsData } from "@/lib/portfolioCms";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
 import PrintHeaderModeToggle, { readStoredPrintHeaderMode, storePrintHeaderMode, type PrintHeaderMode } from "@/components/PrintHeaderModeToggle";
+import SignModeToggle, { readStoredSignMode, storeSignMode, type SignMode } from "@/components/SignModeToggle";
+import { uploadUserSignature, removeUserSignature, SIGNATURE_ACCEPT } from "@/lib/signature";
 import GovernmentLoginPortal, { PortalLoadingScreen } from "@/components/GovernmentLoginPortal";
 import { navigateSpa } from "@/lib/spaNavigate";
 import SecurityCaptcha, { CAPTCHA_ERROR_MESSAGE, CAPTCHA_ERROR_MESSAGE_EN, CAPTCHA_EXPIRED_MESSAGE, CAPTCHA_EXPIRED_MESSAGE_EN, isCaptchaValid } from "@/components/SecurityCaptcha";
@@ -384,6 +386,14 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
  const [printHeaderMode,setPrintHeaderMode]=useState<PrintHeaderMode>(()=>readStoredPrintHeaderMode());
  const setPrintHeaderModeBoth=(mode:PrintHeaderMode)=>{setPrintHeaderMode(mode);storePrintHeaderMode(mode);};
  useEffect(()=>{document.body.dataset.printHeaderMode=printHeaderMode;const restamp=()=>{document.body.dataset.printHeaderMode=printHeaderMode;};window.addEventListener("beforeprint",restamp);return ()=>window.removeEventListener("beforeprint",restamp);},[printHeaderMode]);
+ /* Sign Mode (auto | manual): pure print-job UI state — persisted only in
+    localStorage, never in workspace_state or master_settings. Stamped on
+    <body data-sign-mode> so SignatureBlocks render each completed stage's
+    transparent signature_url above its line (auto) or leave the space
+    blank for wet ink (manual). */
+ const [signMode,setSignMode]=useState<SignMode>(()=>readStoredSignMode());
+ const setSignModeBoth=(mode:SignMode)=>{setSignMode(mode);storeSignMode(mode);};
+ useEffect(()=>{document.body.dataset.signMode=signMode;const restamp=()=>{document.body.dataset.signMode=signMode;};window.addEventListener("beforeprint",restamp);return ()=>window.removeEventListener("beforeprint",restamp);},[signMode]);
  const [newProjectOpen,setNewProjectOpen]=useState(false);
  /* Mobile project-sidebar drawer (desktop sidebar is always visible). */
  const [sidebarMobileOpen,setSidebarMobileOpen]=useState(false);
@@ -605,6 +615,25 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
  const handleForgotPassword=async()=>{if(resetBusy)return;const email=loginId.trim();if(!email){setResetError(language==="ne"?"पहिले आफ्नो इमेल लेख्नुहोस्, त्यसपछि पासवर्ड बिर्सनुभयो बटन थिच्नुहोस्।":"Enter your email first, then tap Forgot Password.");return;}setResetBusy(true);setResetError("");setResetMsg("");const res=await sendPasswordResetEmail(email);setResetBusy(false);if(res.ok){setResetMsg(language==="ne"?`पासवर्ड रिसेट लिङ्क ${email} मा पठाइयो — इमेल खोल्नुहोस् र लिङ्कमा क्लिक गर्नुहोस्।`:`Password reset link sent to ${email} — open the email and click the link.`);}else if(res.rateLimited){setResetError(language==="ne"?"इमेल पठाउने सीमा (२ इमेल/घण्टा) पूरा भयो। कृपया १ घण्टा पर्खनुहोस् वा इन्जिनियर (प्रशासक) मार्फत तुरुन्तै पासवर्ड रिसेट गराउनुहोस्।":"Email limit (2/hour) reached. Please wait 1 hour or ask the Engineer (Admin) to reset your password instantly.");}else{setResetError(language==="ne"?"रिसेट इमेल पठाउन असफल भयो — कृपया पुनः प्रयास गर्नुहोस्।":`Failed to send reset email: ${res.error||"Unknown error"}`);}};
  const handleSetNewPassword=async()=>{if(resetBusy)return;if(newPassword.length<6){setResetError(language==="ne"?"पासवर्ड कम्तीमा ६ अक्षरको हुनुपर्छ।":"Password must be at least 6 characters.");return;}if(newPassword!==confirmPassword){setResetError(language==="ne"?"पासवर्ड र पुष्टि पासवर्ड मेल खाँदैन।":"Passwords do not match.");return;}setResetBusy(true);setResetError("");const res=await updatePassword(newPassword);setResetBusy(false);if(res.ok){setIsRecoverySession(false);setResetMode("login");setNewPassword("");setConfirmPassword("");setLoginOpen(false);/* The recovery link already created a valid session — hydrate the profile so the user lands signed-in instead of being bounced back to the login form. */if(supabase){try{const {data}=await supabase.auth.getSession();const u=data.session?.user||null;if(u){const profile=await fetchProfileSafe(u.id);if(profile&&profile.isActive!==false){setCloudUserId(u.id);cloudUserIdRef.current=u.id;applyCloudProfile(profile);authHydratedRef.current=true;setAuthLoading(false);void refreshCloudProfiles();}else if(!profile){const fallback=fallbackProfileFromUser(u);setCloudUserId(u.id);cloudUserIdRef.current=u.id;applyCloudProfile(fallback);authHydratedRef.current=true;setAuthLoading(false);void retryProfileInBackground(u.id);void refreshCloudProfiles();}}}catch{}}showNotice(language==="ne"?"पासवर्ड परिवर्तन भयो — तपाईं लगइन हुनुभयो।":"Password changed — you are now signed in.");}else{setResetError(language==="ne"?"पासवर्ड परिवर्तन असफल भयो — कृपया पुनः प्रयास गर्नुहोस्।":`Password change failed: ${res.error||"Unknown error"}`);}};
  const applyCloudProfile=(profile:UserProfile)=>{const safeProfile=normalizeUserProfile(profile);const appRole=supabaseRoleToAppRole(safeProfile.role);setCloudProfile(safeProfile);setCurrentRole(appRole);currentRoleRef.current=appRole;setStaffDirectory(prev=>normalizeStaffDirectory({...prev,[appRole]:staffProfileFromUserProfile(safeProfile)}));};
+ /* Merge every cloud profile's signature_url into the staff directory by
+    role slot, so an admin uploading a signature for ANY user (sub_engineer /
+    engineer_admin / cao) immediately lights up that role's Auto E-Sign image
+    on all print reports — not just self-uploads. Name/designation are left
+    untouched here (applyCloudProfile owns the signed-in user's slot); only
+    the signature URL is synced, and a removed signature clears the slot. */
+ useEffect(()=>{
+   if(!cloudProfiles.length)return;
+   setStaffDirectory(prev=>{
+     let changed=false;
+     const next={...prev};
+     for(const p of cloudProfiles){
+       const appRole=supabaseRoleToAppRole(p.role);
+       const url=p.signatureUrl||undefined;
+       if(next[appRole]?.signatureUrl!==url){next[appRole]={...next[appRole],signatureUrl:url};changed=true;}
+     }
+     return changed?normalizeStaffDirectory(next):prev;
+   });
+ },[cloudProfiles]);
  /* Fallback profile built from auth user_metadata when the DB profile fetch
     fails transiently (network delay / timeout). Role defaults to
     sub_engineer per spec; the real profile is retried in the background and
@@ -1075,6 +1104,52 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
      showNotice(language==="ne"?`प्रयोगकर्ता हटाइयो: ${profile.fullName||profile.email}`:`User deleted: ${profile.fullName||profile.email}`);
    }else showNotice(language==="ne"?"प्रयोगकर्ता हटाउन असफल":"Failed to delete user");
  };
+ /* --- Digital Signature upload/remove (Users page + My Signature) ---
+    Canvas-processed to a transparent ~5–12 KB PNG (max 300×100, white
+    background removed) and upserted to project-media/signatures/<id>.png
+    so replacing a signature overwrites the old file. Admins (super_admin /
+    engineer_admin) may manage ANY user's signature; every signed-in user
+    may manage their own. The DB guard trigger only blocks role/is_active
+    changes, so signature_url updates pass for self + admins alike. */
+ const [signatureBusyId,setSignatureBusyId]=useState<string|null>(null);
+ const [signatureSizes,setSignatureSizes]=useState<Record<string,number>>({});
+ const handleUploadSignature=async(profile:UserProfile,file:File)=>{
+   const isSelf=!!cloudProfile&&profile.id===cloudProfile.id;
+   if(!isSelf&&!isAdmin){showNotice(language==="ne"?"तपाईं अरूको हस्ताक्षर परिवर्तन गर्न सक्नुहुन्न।":"You cannot change another user's signature.");return;}
+   if(!file.type.startsWith("image/")){showNotice(language==="ne"?"कृपया तस्विर फाइल (PNG/JPG) छान्नुहोस्।":"Please choose an image file (PNG/JPG).");return;}
+   if(file.size>5*1024*1024){showNotice(language==="ne"?"हस्ताक्षर तस्विर धेरै ठूलो छ (अधिकतम 5 MB)।":"Signature image is too large — max 5 MB.");return;}
+   setSignatureBusyId(profile.id);
+   try{
+     const res=await uploadUserSignature(profile.id,file);
+     const ok=await updateUserProfile(profile.id,{signatureUrl:res.url});
+     if(!ok)throw new Error("profile update failed");
+     setSignatureSizes(s=>({...s,[profile.id]:res.sizeBytes}));
+     const profiles=await fetchAllUserProfiles();
+     if(profiles.length)setCloudProfiles(profiles);
+     if(isSelf&&cloudProfile){const updated={...cloudProfile,signatureUrl:res.url};applyCloudProfile(updated);}
+     showNotice(language==="ne"?`हस्ताक्षर सुरक्षित भयो: ${profile.fullName||profile.email} (${formatFileSize(res.sizeBytes)})`:`Signature saved: ${profile.fullName||profile.email} (${formatFileSize(res.sizeBytes)})`);
+   }catch{
+     showNotice(language==="ne"?"हस्ताक्षर अपलोड गर्न असफल — कृपया पुनः प्रयास गर्नुहोस्।":"Signature upload failed — please try again.");
+   }finally{setSignatureBusyId(null);}
+ };
+ const handleRemoveSignature=async(profile:UserProfile)=>{
+   const isSelf=!!cloudProfile&&profile.id===cloudProfile.id;
+   if(!isSelf&&!isAdmin){showNotice(language==="ne"?"तपाईं अरूको हस्ताक्षर हटाउन सक्नुहुन्न।":"You cannot remove another user's signature.");return;}
+   if(!confirm(language==="ne"?`"${profile.fullName||profile.email}" को हस्ताक्षर हटाउनुहोस्? प्रिन्टमा हस्ताक्षर गर्ने ठाउँ खाली रहनेछ।`:`Remove the signature of "${profile.fullName||profile.email}"? The signing space will stay blank on print.`))return;
+   setSignatureBusyId(profile.id);
+   try{
+     await removeUserSignature(profile.id);
+     const ok=await updateUserProfile(profile.id,{signatureUrl:null});
+     if(!ok)throw new Error("profile update failed");
+     setSignatureSizes(s=>{const next={...s};delete next[profile.id];return next;});
+     const profiles=await fetchAllUserProfiles();
+     if(profiles.length)setCloudProfiles(profiles);
+     if(isSelf&&cloudProfile){const updated={...cloudProfile,signatureUrl:null};applyCloudProfile(updated);}
+     showNotice(language==="ne"?`हस्ताक्षर हटाइयो: ${profile.fullName||profile.email}`:`Signature removed: ${profile.fullName||profile.email}`);
+   }catch{
+     showNotice(language==="ne"?"हस्ताक्षर हटाउन असफल — कृपया पुनः प्रयास गर्नुहोस्।":"Failed to remove signature — please try again.");
+   }finally{setSignatureBusyId(null);}
+ };
  /* --- Admin Instant Password Reset (Engineer Admin only, no email):
         opens the reset modal for a staff row; submitting calls
         supabase.rpc('admin_reset_user_password', { target_user_id, new_password })
@@ -1492,6 +1567,60 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
      (AoC, BoQ, Running Bill, Payment Certificate, Work Completion)
      immediately respect the choice. Hidden in print (print:hidden). */
   useEffect(()=>{if(!activeProject)return;const host=document.querySelector(".top-actions");if(!host)return;let wrap=document.getElementById("print-header-mode-host") as HTMLDivElement|null;if(!wrap){wrap=document.createElement("div");wrap.id="print-header-mode-host";wrap.className="print-header-mode-host print:hidden";const printBtn=Array.from(host.querySelectorAll("button")).find(b=>/Print report/.test(b.textContent||""));if(printBtn&&printBtn.parentElement===host)host.insertBefore(wrap,printBtn);else host.appendChild(wrap);}const root=(wrap as any).__root||((wrap as any).__root=createRoot(wrap));root.render(<MasterSettingsProvider globalData={globalData}><ExecutionModeProvider workspaceState={activeProject.workspaceState}><PrintHeaderModeToggle value={printHeaderMode} onChange={setPrintHeaderModeBoth} executionMode={executionMode} variant="compact"/></ExecutionModeProvider></MasterSettingsProvider>);},[activeProject?.id,executionMode,printHeaderMode]);
+  /* Top Header Sign Mode toggle: compact segmented
+     [Auto E-Sign] | [Manual Sign] injected immediately BEFORE the Print
+     Header Mode toggle (same host pattern) so every A4 print job
+     (Estimate, AoC, BoQ, Rate Analysis, Running Bill, Work Completion)
+     immediately respects the choice. Hidden in print (print:hidden). */
+  useEffect(()=>{if(!activeProject)return;const host=document.querySelector(".top-actions");if(!host)return;let wrap=document.getElementById("sign-mode-host") as HTMLDivElement|null;if(!wrap){wrap=document.createElement("div");wrap.id="sign-mode-host";wrap.className="sign-mode-host print:hidden";const headerHost=document.getElementById("print-header-mode-host");if(headerHost&&headerHost.parentElement===host)host.insertBefore(wrap,headerHost);else{const printBtn=Array.from(host.querySelectorAll("button")).find(b=>/Print report/.test(b.textContent||""));if(printBtn&&printBtn.parentElement===host)host.insertBefore(wrap,printBtn);else host.appendChild(wrap);}}const root=(wrap as any).__root||((wrap as any).__root=createRoot(wrap));root.render(<MasterSettingsProvider globalData={globalData}><ExecutionModeProvider workspaceState={activeProject.workspaceState}><SignModeToggle value={signMode} onChange={setSignModeBoth} executionMode={executionMode}/></ExecutionModeProvider></MasterSettingsProvider>);},[activeProject?.id,executionMode,signMode]);
+  /* Users modal: "Digital Signatures" section injected into the modal
+     (same host pattern as the top-bar hosts) — super_admin / engineer_admin
+     can preview, upload/change or remove ANY user's signature. The users
+     table itself is untouched. */
+  useEffect(()=>{
+    if(!usersOpen||!isAdmin)return;
+    const modal=document.querySelector(".users-modal");
+    if(!modal)return;
+    let host=document.getElementById("users-signature-host") as HTMLDivElement|null;
+    if(!host){host=document.createElement("div");host.id="users-signature-host";host.className="print:hidden";const actions=modal.querySelector(".modal-actions");if(actions)modal.insertBefore(host,actions);else modal.appendChild(host);}
+    const root=(host as any).__root||((host as any).__root=createRoot(host));
+    const ne=language==="ne";
+    root.render(<div className="my-signature-card" style={{margin:"14px 18px 0"}}>
+      <div className="my-signature-head"><span className="my-signature-title">{ne?"डिजिटल हस्ताक्षरहरू":"Digital Signatures"}</span><span className="my-signature-hint">{ne?"कुनै पनि प्रयोगकर्ताको हस्ताक्षर अपलोड / परिवर्तन / हटाउनुहोस् — सेतो पृष्ठभूमि स्वतः हटाइन्छ (~5–12 KB PNG)":"Upload, change or remove any user's signature — white background auto-removed (~5–12 KB PNG)"}</span></div>
+      <div>{cloudProfiles.map(p=>{const busy=signatureBusyId===p.id;return <div key={p.id} className="user-signature-cell" style={{padding:"6px 0",borderTop:"1px solid #e2e8f0"}}>
+        <span style={{minWidth:180}}><b>{p.fullName||p.email}</b><small style={{display:"block",color:"#64748b"}}>{p.email} · {formatRoleLabel(p.role)}</small></span>
+        {p.signatureUrl?<><img src={p.signatureUrl} alt="" className="user-signature-thumb"/>{signatureSizes[p.id]!==undefined&&<span className="media-size-badge">{formatFileSize(signatureSizes[p.id])}</span>}</>:<span className="user-signature-empty">{ne?"हस्ताक्षर छैन":"No signature"}</span>}
+        <span className="user-signature-actions">
+          <label className={`btn btn-outline ${busy?"disabled":""}`}>{busy?<Loader2 size={13} className="spin-once"/>:<Upload size={13}/>} {busy?(ne?"अपलोड हुँदैछ…":"Uploading…"):p.signatureUrl?(ne?"परिवर्तन गर्नुहोस्":"Change"):(ne?"अपलोड गर्नुहोस्":"Upload")}<input type="file" accept={SIGNATURE_ACCEPT} hidden disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.currentTarget.value="";if(f)void handleUploadSignature(p,f);}}/></label>
+          {p.signatureUrl&&<button type="button" className="btn btn-outline user-delete-btn" disabled={busy} onClick={()=>void handleRemoveSignature(p)}><Trash2 size={13}/> {ne?"हटाउनुहोस्":"Remove"}</button>}
+        </span>
+      </div>;})}{!cloudProfiles.length&&<p className="my-signature-empty">{ne?"प्रयोगकर्ताहरू लोड हुँदैछन्…":"Loading users…"}</p>}</div>
+    </div>);
+  },[usersOpen,isAdmin,cloudProfiles,signatureBusyId,signatureSizes,language]);
+  /* Settings: "My Signature" self-service card injected into the settings
+     modal — any signed-in user (sub_engineer / engineer_admin / cao) can
+     upload, preview or remove their own signature. */
+  useEffect(()=>{
+    if(!settingsOpen||!cloudProfile)return;
+    const modal=document.querySelector(".settings-modal");
+    if(!modal)return;
+    let host=document.getElementById("my-signature-host") as HTMLDivElement|null;
+    if(!host){host=document.createElement("div");host.id="my-signature-host";host.className="print:hidden";const actions=modal.querySelector(".modal-actions");if(actions)modal.insertBefore(host,actions);else modal.appendChild(host);}
+    const root=(host as any).__root||((host as any).__root=createRoot(host));
+    const ne=language==="ne";
+    const me=cloudProfile;
+    const busy=signatureBusyId===me.id;
+    root.render(<div className="my-signature-card" style={{margin:"14px 18px 0"}}>
+      <div className="my-signature-head"><span className="my-signature-title">{ne?"मेरो हस्ताक्षर":"My Signature"}</span><span className="my-signature-hint">{ne?"प्रिन्टमा अटो ई-साइन मोडमा तपाईंको हस्ताक्षर देखिन्छ — सेतो पृष्ठभूमि स्वतः हटाइन्छ (~5–12 KB)":"Shown on prints in Auto E-Sign mode — white background auto-removed (~5–12 KB)"}</span></div>
+      <div className="my-signature-body">
+        {me.signatureUrl?<><img src={me.signatureUrl} alt="" className="my-signature-preview"/>{signatureSizes[me.id]!==undefined&&<span className="media-size-badge">{formatFileSize(signatureSizes[me.id])}</span>}</>:<span className="my-signature-empty">{ne?"हस्ताक्षर अपलोड गरिएको छैन — प्रिन्टमा हस्ताक्षर गर्ने ठाउँ खाली रहनेछ।":"No signature uploaded — the signing space stays blank on print."}</span>}
+        <span className="user-signature-actions">
+          <label className={`btn btn-outline ${busy?"disabled":""}`}>{busy?<Loader2 size={14} className="spin-once"/>:<Upload size={14}/>} {busy?(ne?"अपलोड हुँदैछ…":"Uploading…"):me.signatureUrl?(ne?"हस्ताक्षर परिवर्तन गर्नुहोस्":"Change Signature"):(ne?"हस्ताक्षर अपलोड गर्नुहोस्":"Upload Signature")}<input type="file" accept={SIGNATURE_ACCEPT} hidden disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.currentTarget.value="";if(f)void handleUploadSignature(me,f);}}/></label>
+          {me.signatureUrl&&<button type="button" className="btn btn-outline user-delete-btn" disabled={busy} onClick={()=>void handleRemoveSignature(me)}><Trash2 size={14}/> {ne?"हटाउनुहोस्":"Remove"}</button>}
+        </span>
+      </div>
+    </div>);
+  },[settingsOpen,cloudProfile,signatureBusyId,signatureSizes,language]);
   /* Top Header "Export Linked Excel" button: injected next to the existing
      Export Excel button (same host pattern as the TechSpec print menu) so
      the giant single-line workspace JSX stays untouched. The injected

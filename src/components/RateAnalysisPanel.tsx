@@ -6,8 +6,8 @@ import type { Language } from "@/lib/translations";
 import { OFFICIAL_OVERHEAD_PCT, OFFICIAL_CORE_RATES } from "@/data/rates";
 import { OFFICIAL_CODE_BY_REF } from "@/data/norms";
 import { EstimateSignatureBlock, PrintSignatureFooter } from "@/components/SignatureBlocks";
-import { pickPrintLabel, printCurrency } from "@/lib/printLabels";
-import { executionModeConfig } from "@/lib/constants";
+import { pickPrintLabel } from "@/lib/printLabels";
+import { useExecutionMode } from "@/context/ExecutionModeContext";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import { municipalityNameFor, type MunicipalityProfile } from "@/lib/municipality";
@@ -162,10 +162,12 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
      (the bundle usage sits on a giant single-line JSX block). */
   const isBundlePrint = bundlePrint || isBundlePrintClass();
   const L = (neText: string, enText: string) => (ne ? neText : enText);
+  /* Execution mode from the provider (Index.tsx wraps the workspace);
+     the `executionMode` prop is kept only for backward compatibility. */
+  const { mode: execMode, isUserCommittee: isUC, currency: cur } = useExecutionMode();
   /* Mode-pure printed labels (Tender = English, UC = Nepali) — print output
-     follows executionMode, not the screen language toggle. */
-  const PL = (neText: string, enText: string) => pickPrintLabel(executionMode, neText, enText);
-  const cur = printCurrency(executionMode);
+     follows the execution mode, not the screen language toggle. */
+  const PL = (neText: string, enText: string) => pickPrintLabel(execMode, neText, enText);
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
 
@@ -353,7 +355,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
     <div className="suite-panel print-area" data-print-area="resources">
       <OfficialLetterhead letterhead={letterhead} municipality={municipality} />
       {staffDirectory && (
-        <PrintSignatureFooter kind="estimate" directory={staffDirectory} workflow={workflow} signatures={signatures} executionMode={executionMode} />
+        <PrintSignatureFooter kind="estimate" directory={staffDirectory} workflow={workflow} signatures={signatures} executionMode={execMode} />
       )}
       <div className="panel-heading">
         <div>
@@ -436,7 +438,6 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
           const direct = matTotal + labTotal + eqTotal;
           /* Execution-mode overhead: contract = 15% contractor overhead;
              user_committee = 0% (mirrors the workspace engine totals). */
-          const isUC = executionModeConfig(executionMode).isUserCommittee;
           const overheadPct = isUC ? 0 : OFFICIAL_OVERHEAD_PCT;
           const overheadAmt = (direct * overheadPct) / 100;
           const finalTotal = direct + overheadAmt;
@@ -762,7 +763,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                   const contractor =
                     typeof r.contractorRate === "number" && Number.isFinite(r.contractorRate)
                       ? r.contractorRate
-                      : executionModeConfig(executionMode).isUserCommittee
+                      : isUC
                         ? uc
                         : r.computedRate * (1 + OFFICIAL_OVERHEAD_PCT / 100);
                   return (
@@ -799,7 +800,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
           </div>
 
           <p className="gov-rate-summary-note">
-            {executionModeConfig(executionMode).isUserCommittee
+            {isUC
               ? L(
                   `टिप्पणी: प्रमाणित दरहरू${fiscalYear ? ` आ.व. ${fiscalYear}` : ""} स्वीकृत दररेट सारांश सूचीबाट लिइएका हुन्। अन्य नर्म्सका दरहरू स्रोत गुणांक × मुख्य दररेटबाट गणना गरिएका हुन् (उपभोक्ता समिति दरमा ०% ओभरहेड; VAT छनौट रूपमा VAT लाग्ने सामग्रीमा मात्र)।`,
                   `Note: Verified rates are taken from the${fiscalYear ? ` F/Y ${fiscalYear}` : ""} Approved Rate Summary Schedule. Other norms are computed from resource coefficients × Master Rates (User Committee rate at 0% overhead; VAT selective on VAT-applicable items only).`,
@@ -810,7 +811,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                 )}
           </p>
 
-          <EstimateSignatureBlock directory={staffDirectory} workflow={workflow} signatures={signatures} executionMode={executionMode} />
+          <EstimateSignatureBlock directory={staffDirectory} workflow={workflow} signatures={signatures} executionMode={execMode} />
         </div>
       </div>
       )}

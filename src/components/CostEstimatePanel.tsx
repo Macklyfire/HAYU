@@ -15,8 +15,8 @@ import OfficialLetterhead from "@/components/OfficialLetterhead";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import type { MunicipalityProfile } from "@/lib/municipality";
-import { pickPrintLabel, printCurrency } from "@/lib/printLabels";
-import { executionModeConfig } from "@/lib/constants";
+import { pickPrintLabel } from "@/lib/printLabels";
+import { useExecutionMode } from "@/context/ExecutionModeContext";
 import type { Language } from "@/lib/translations";
 import { withNormSpecBracket } from "@/data/norms";
 import DecimalInput from "@/components/DecimalInput";
@@ -120,8 +120,11 @@ export default function CostEstimatePanel({
 }: Props) {
   const ne = language === "ne";
   const L = (neText: string, enText: string) => (ne ? neText : enText);
+  /* Execution mode from the provider (Index.tsx wraps the workspace);
+     the `executionMode` prop is kept only for backward compatibility. */
+  const { mode: execMode, isContract, showPublicContribution, currency: cur } = useExecutionMode();
   /* Pure-language labels: contract = clean English, UC = clean Nepali (no mixed bilingual). */
-  const PL = (neText: string, enText: string) => (ne ? neText : enText);
+  const PL = (neText: string, enText: string) => pickPrintLabel(execMode, neText, enText);
   const money = (n: number) => formatMoney(n, precision);
   /* Auto-fill the Norm + Specification bracket reference at the end of every
      description: `${desc} [Norms ${normRefCode || splitNormRef(desc).ref} · Spec: ${dorCode}]`
@@ -137,7 +140,6 @@ export default function CostEstimatePanel({
   const safeTotals = totals && typeof totals === "object" ? totals : ({} as AocTotals);
   const safeAoc = aoc && typeof aoc === "object" ? aoc : ({} as AocSettings);
   const pctOf = (n: number) => (Number(safeTotals.grand) > 0 ? `${formatNum(((Number(n) || 0) / Number(safeTotals.grand)) * 100, 2)}%` : "—");
-  const isContract = !executionModeConfig(executionMode).isUserCommittee;
 
   /* Funding breakdown (with % column):
      Allocated Budget → Less: Contingencies → Net Rural Municipality Grant →
@@ -162,17 +164,16 @@ export default function CostEstimatePanel({
      for All Items" so every visible cell re-resolves its description. */
   const [specEpoch, setSpecEpoch] = useState(0);
   const handleRegenerateAllSpecs = () => {
-    const count = regenerateAllSmartSpecs(safeItems, executionMode, manualDescriptions, masterSpecifications, specInputs);
+    const count = regenerateAllSmartSpecs(safeItems, execMode, manualDescriptions, masterSpecifications, specInputs);
     if (count > 0) setSpecEpoch((n) => n + 1);
   };
   const colSpan = isContract ? 7 : 6;
 
-  const cur = printCurrency(executionMode);
   return (
     <div className="suite-panel print-area" data-print-area="aoc">
       <OfficialLetterhead letterhead={letterhead} municipality={municipality} />
       {staffDirectory && (
-        <PrintSignatureFooter kind="estimate" directory={staffDirectory} workflow={workflow} signatures={signatures} executionMode={executionMode} />
+        <PrintSignatureFooter kind="estimate" directory={staffDirectory} workflow={workflow} signatures={signatures} executionMode={execMode} />
       )}
       <div className="panel-heading">
         <div>
@@ -185,7 +186,7 @@ export default function CostEstimatePanel({
             )}
           </p>
         </div>
-        <WorkflowStamp workflow={workflow} executionMode={executionMode} />
+        <WorkflowStamp workflow={workflow} executionMode={execMode} />
       </div>
 
       {/* Itemized Cost Estimate Table */}
@@ -213,13 +214,13 @@ export default function CostEstimatePanel({
           <table className="report-table">
             <thead>
               <tr>
-                <th>{pickPrintLabel(executionMode, "क्र.सं.", "S.N.")}</th>
-                <th>{pickPrintLabel(executionMode, "विवरण", "Description")}</th>
-                <th>{pickPrintLabel(executionMode, "एकाइ", "Unit")}</th>
-                <th className="num">{pickPrintLabel(executionMode, "परिमाण", "Quantity")}</th>
-                <th className="num">{pickPrintLabel(executionMode, "दर (रु.)", "Rate (NRs.)")}</th>
-                {isContract && <th className="num">{pickPrintLabel(executionMode, "सम्झौता दर (रु.)", "Contract Quoted Rate (NRs.)")}</th>}
-                <th className="num">{pickPrintLabel(executionMode, "जम्मा (रु.)", "Total (NRs.)")}</th>
+                <th>{PL("क्र.सं.", "S.N.")}</th>
+                <th>{PL("विवरण", "Description")}</th>
+                <th>{PL("एकाइ", "Unit")}</th>
+                <th className="num">{PL("परिमाण", "Quantity")}</th>
+                <th className="num">{PL("दर (रु.)", "Rate (NRs.)")}</th>
+                {isContract && <th className="num">{PL("सम्झौता दर (रु.)", "Contract Quoted Rate (NRs.)")}</th>}
+                <th className="num">{PL("जम्मा (रु.)", "Total (NRs.)")}</th>
               </tr>
             </thead>
             <tbody>
@@ -244,7 +245,7 @@ export default function CostEstimatePanel({
                         )}
                         <SmartSpecCell
                           item={it}
-                          mode={executionMode}
+                          mode={execMode}
                           epoch={specEpoch}
                           isAdmin={adminEditable}
                           customDescriptions={customDescriptions}
@@ -295,7 +296,7 @@ export default function CostEstimatePanel({
             {/* Total in <tbody> (not <tfoot>) so it prints exactly ONCE
                 at the very bottom — a <tfoot> repeats on every page. */}
             <tr>
-              <td colSpan={isContract ? 6 : 5}>{pickPrintLabel(executionMode, "प्रत्यक्ष लागत जम्मा (उप-जम्मा)", "Total Direct Estimate Cost (Sub-Total)")}</td>
+              <td colSpan={isContract ? 6 : 5}>{PL("प्रत्यक्ष लागत जम्मा (उप-जम्मा)", "Total Direct Estimate Cost (Sub-Total)")}</td>
               <td className="num strong">{money(safeTotals.direct)}</td>
             </tr>
             </tbody>
@@ -418,7 +419,7 @@ export default function CostEstimatePanel({
             </div>
           )}
 
-          {executionModeConfig(executionMode).showPublicContribution && (
+          {showPublicContribution && (
             <div className="aoc-line aoc-mode-line">
               <span>
                 {PL("कार्यान्वयन विधि", "Execution Mode")}: <b>{EXECUTION_MODE_LABELS.user_committee.ne}</b>
@@ -450,7 +451,7 @@ export default function CostEstimatePanel({
       </div>
 
       {staffDirectory && (
-        <EstimateSignatureBlock directory={staffDirectory} workflow={workflow} signatures={signatures} executionMode={executionMode} />
+        <EstimateSignatureBlock directory={staffDirectory} workflow={workflow} signatures={signatures} executionMode={execMode} />
       )}
     </div>
   );

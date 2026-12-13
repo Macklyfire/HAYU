@@ -20,8 +20,9 @@ import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import PrintHeader from "@/components/PrintHeader";
 import { agreementPlaceholderFor, type MunicipalityProfile } from "@/lib/municipality";
 import { CompletionSignatureBlock, PrintSignatureFooter, WorkflowStamp } from "@/components/SignatureBlocks";
-import { pickPrintLabel, printCurrency } from "@/lib/printLabels";
-import { executionModeConfig, STATUTORY } from "@/lib/constants";
+import { pickPrintLabel } from "@/lib/printLabels";
+import { STATUTORY } from "@/lib/constants";
+import { useExecutionMode } from "@/context/ExecutionModeContext";
 import SpecDrawer, { SpecButton, type SpecItemRef } from "@/components/SpecDrawer";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import type { LetterheadSettings } from "@/lib/letterhead";
@@ -100,8 +101,13 @@ export default function CompletionSheet({
 }: Props) {
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
-  const isUserCommittee = executionModeConfig(executionMode).isUserCommittee;
-  const cur = printCurrency(executionMode);
+  /* Execution mode from the provider (Index.tsx wraps the workspace);
+     the `executionMode`/`vatMode` props are kept only for backward
+     compatibility — internal logic sources values from the hook. */
+  const { mode: execMode, isUserCommittee, currency: cur, vatMode: hookVatMode } = useExecutionMode();
+  const effectiveVatMode = hookVatMode;
+  /* Mode-pure printed label bound to the hook mode (Tender = English, UC = Nepali). */
+  const PL = (neText: string, enText: string) => pickPrintLabel(execMode, neText, enText);
   const safeItems = Array.isArray(items) ? items.filter((it) => !!it && typeof it === "object") : [];
   const safeBills = (Array.isArray(bills) ? bills : []).filter((b) => !!b && typeof b === "object");
   const safeCompletion = completion && typeof completion === "object" ? completion : ({} as CompletionSettings);
@@ -178,8 +184,8 @@ export default function CompletionSheet({
     ? ((reportTotals.actualAmount - reportTotals.agreementAmount) / reportTotals.agreementAmount) * 100 : 0;
   const pctVsRevisedEstimate = reportTotals.variationAmount !== 0
     ? ((reportTotals.actualAmount - reportTotals.variationAmount) / reportTotals.variationAmount) * 100 : 0;
-  const exec = computeExecutiveSummary({ items: safeItems, bills: safeBills, vatMode, vatableShare, executionMode, publicContributionPct });
-  const fb = computeFinalBill({ items: safeItems, bills: safeBills, vatMode, vatableShare, settings: safeFinalBill, executionMode, publicContributionPct });
+  const exec = computeExecutiveSummary({ items: safeItems, bills: safeBills, vatMode: effectiveVatMode, vatableShare, executionMode: execMode, publicContributionPct });
+  const fb = computeFinalBill({ items: safeItems, bills: safeBills, vatMode: effectiveVatMode, vatableShare, settings: safeFinalBill, executionMode: execMode, publicContributionPct });
   /* Two-stage sub-tabs inside Tab 8 (contract mode) — Rules 117 & 118:
      1. Work Acceptance Report (post-construction) · 2. Work Completion
      Certificate (post-DLP) · 3. Variation Order & Site Photos.
@@ -397,7 +403,7 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
           officeAddress={printHeader?.officeAddress}
           municipality={printHeader?.municipality}
           approvalDate={workflow?.approvedBy?.date}
-          executionMode={executionMode}
+          executionMode={execMode}
         />
       )}
       {printHeader && (
@@ -407,7 +413,7 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
           location={normalizeWardLocation(printHeader.location, totalWards ?? 7)}
           totalWards={totalWards}
           fiscalYear={printHeader.fiscalYear}
-          executionMode={executionMode}
+          executionMode={execMode}
           completion={completion}
           letterhead={printHeader.letterhead}
           municipality={printHeader.municipality}
@@ -539,20 +545,20 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
             <table className="report-table variation-order-table">
               <thead>
                 <tr>
-                  <th>{pickPrintLabel(executionMode, "क्र.सं.", "S.N.")}</th>
-                  <th>{pickPrintLabel(executionMode, "BOQ आइटम विवरण", "BOQ Item Description")}</th>
-                  <th>{pickPrintLabel(executionMode, "एकाइ", "Unit")}</th>
-                  <th className="num">{pickPrintLabel(executionMode, "प्रारम्भिक BOQ परिमाण", "Initial BoQ Qty")}</th>
-                  <th className="num">{pickPrintLabel(executionMode, `प्रारम्भिक सम्झौता दर (${cur})`, `Initial Contract Rate (${cur})`)}</th>
-                  <th className="num">{pickPrintLabel(executionMode, "संशोधित परिमाण", "Revised Qty")}</th>
-                  <th className="num">{pickPrintLabel(executionMode, "% वृद्धि", "% Increase")}</th>
-                  <th className="num">{pickPrintLabel(executionMode, "+२५% सम्मको परिमाण (प्रारम्भिक दरमा)", "Qty upto +25% @ Initial Rate")}</th>
-                  <th className="num">{pickPrintLabel(executionMode, `रकम (${cur})`, `Amount (${cur})`)}</th>
-                  <th className="num">{pickPrintLabel(executionMode, "मूल BOQ मा +२५% भन्दा बढी VO परिमाण", "VO Qty above 25% in original BoQ")}</th>
-                  <th className="num">{pickPrintLabel(executionMode, `नयाँ विश्लेषित दर (R_new) (${cur})`, `New Analyzed Rate (R_new) (${cur})`)}</th>
-                  <th className="num">{pickPrintLabel(executionMode, `रकम (${cur})`, `Amount (${cur})`)}</th>
-                  <th className="num">{pickPrintLabel(executionMode, `भेरिएसन पछिको सम्झौता रकम (${cur})`, `Contract Amount After Variation (${cur})`)}</th>
-                  <th>{pickPrintLabel(executionMode, "कैफियत", "Remarks")}</th>
+                  <th>{PL("क्र.सं.", "S.N.")}</th>
+                  <th>{PL("BOQ आइटम विवरण", "BOQ Item Description")}</th>
+                  <th>{PL("एकाइ", "Unit")}</th>
+                  <th className="num">{PL("प्रारम्भिक BOQ परिमाण", "Initial BoQ Qty")}</th>
+                  <th className="num">{PL(`प्रारम्भिक सम्झौता दर (${cur})`, `Initial Contract Rate (${cur})`)}</th>
+                  <th className="num">{PL("संशोधित परिमाण", "Revised Qty")}</th>
+                  <th className="num">{PL("% वृद्धि", "% Increase")}</th>
+                  <th className="num">{PL("+२५% सम्मको परिमाण (प्रारम्भिक दरमा)", "Qty upto +25% @ Initial Rate")}</th>
+                  <th className="num">{PL(`रकम (${cur})`, `Amount (${cur})`)}</th>
+                  <th className="num">{PL("मूल BOQ मा +२५% भन्दा बढी VO परिमाण", "VO Qty above 25% in original BoQ")}</th>
+                  <th className="num">{PL(`नयाँ विश्लेषित दर (R_new) (${cur})`, `New Analyzed Rate (R_new) (${cur})`)}</th>
+                  <th className="num">{PL(`रकम (${cur})`, `Amount (${cur})`)}</th>
+                  <th className="num">{PL(`भेरिएसन पछिको सम्झौता रकम (${cur})`, `Contract Amount After Variation (${cur})`)}</th>
+                  <th>{PL("कैफियत", "Remarks")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -637,19 +643,19 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
           {/* VO totals block: change vs contract + VAT/PS grand total */}
           <div className="vo-summary-card">
             <div className="vo-summary-line">
-              <span>{pickPrintLabel(executionMode, "प्रारम्भिक सम्झौता रकम", "Initial Contract Amount")}</span>
+              <span>{PL("प्रारम्भिक सम्झौता रकम", "Initial Contract Amount")}</span>
               <b>{cur} {money(voSummary.initialContractAmount)}</b>
             </div>
             <div className="vo-summary-line">
-              <span>{pickPrintLabel(executionMode, "भेरिएसन पछिको सम्झौता रकम", "Contract Amount After Variation")}</span>
+              <span>{PL("भेरिएसन पछिको सम्झौता रकम", "Contract Amount After Variation")}</span>
               <b>{cur} {money(voSummary.variationContractAmount)}</b>
             </div>
             <div className={`vo-summary-line ${voSummary.changeInAmount > 0 ? "var-excess-text" : voSummary.changeInAmount < 0 ? "var-saving-text" : ""}`}>
-              <span>{pickPrintLabel(executionMode, "रकममा परिवर्तन", "Change in Amount")}</span>
+              <span>{PL("रकममा परिवर्तन", "Change in Amount")}</span>
               <b>{cur} {signedMoney(voSummary.changeInAmount)}</b>
             </div>
             <div className={`vo-summary-line ${voSummary.pctChangeAgainstContract > 0 ? "var-excess-text" : voSummary.pctChangeAgainstContract < 0 ? "var-saving-text" : ""}`}>
-              <span>{pickPrintLabel(executionMode, "सम्झौता रकमको % परिवर्तन", "% of Change Against Contract Amount")}</span>
+              <span>{PL("सम्झौता रकमको % परिवर्तन", "% of Change Against Contract Amount")}</span>
               <b>{signed(voSummary.pctChangeAgainstContract)}%</b>
             </div>
             <div className="vo-summary-line vo-summary-subtotal">

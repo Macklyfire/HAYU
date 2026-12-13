@@ -1,5 +1,6 @@
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import { ROLE_META } from "@/lib/auth";
+import { isAutoSignMode } from "@/lib/signature";
 import { DEFAULT_MUNICIPALITY, normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
 import type { ExecutionMode } from "@/lib/estimate";
 import { normalizeExecutionMode } from "@/lib/constants";
@@ -11,7 +12,7 @@ import {
   type SignatureKind,
 } from "@/lib/printLabels";
 
-type SigPerson = { name: string; designation: string; date?: string };
+type SigPerson = { name: string; designation: string; date?: string; signatureUrl?: string };
 
 type Props = {
   /** Staff directory (real names & designations from Settings). */
@@ -47,10 +48,12 @@ type Props = {
   variant?: "default" | "bundle";
 };
 
-const person = (p?: SigPerson, fallbackName = "", fallbackDesig = ""): SigPerson => ({
+const person = (p?: SigPerson, fallbackName = "", fallbackDesig = "", fallbackSig?: string): SigPerson => ({
   name: (typeof p?.name === "string" ? p.name.trim() : "") || fallbackName,
   designation: (typeof p?.designation === "string" ? p.designation.trim() : "") || fallbackDesig,
   date: (typeof p?.date === "string" ? p.date.trim() : "") || "",
+  signatureUrl:
+    (typeof p?.signatureUrl === "string" ? p.signatureUrl.trim() : "") || fallbackSig || undefined,
 });
 
 const dirPerson = (directory: StaffDirectory | undefined, role: "subeng" | "engineer" | "cao"): SigPerson => {
@@ -60,8 +63,38 @@ const dirPerson = (directory: StaffDirectory | undefined, role: "subeng" | "engi
     name: (typeof entry?.name === "string" ? entry.name : "") || meta?.defaultProfile?.name || "",
     designation: (typeof entry?.designation === "string" ? entry.designation : "") || meta?.defaultProfile?.designation || "",
     date: "",
+    signatureUrl: (typeof entry?.signatureUrl === "string" ? entry.signatureUrl.trim() : "") || undefined,
   };
 };
+
+/**
+ * Auto E-Sign image for a completed stage: rendered only when the global
+ * Sign Mode is Auto E-Sign AND the stage has actually been signed (a
+ * recorded workflow event with a name/date) AND the signatory has an
+ * uploaded signature. Manual Sign mode, Pending… stages and users without
+ * a signature leave the space above the line blank for wet ink.
+ */
+const autoSigSrc = (p: SigPerson, signed: boolean): string | undefined =>
+  signed && isAutoSignMode() && p.signatureUrl ? p.signatureUrl : undefined;
+
+/**
+ * Transparent signature image centered directly above the signature line.
+ * ALWAYS renders the fixed 36px slot (empty when no e-signature applies)
+ * so every column's line stays on the exact same horizontal level —
+ * signed, pending, manual-mode and contractor columns alike.
+ */
+const SigImage = ({ src }: { src?: string }) =>
+  src ? (
+    <img
+      src={src}
+      alt=""
+      aria-hidden="true"
+      className="sig-image h-9 object-contain mx-auto -mb-2"
+      draggable={false}
+    />
+  ) : (
+    <span className="sig-image sig-image-empty" aria-hidden="true" />
+  );
 
 /** Resolve the effective execution mode (prop → contract). Callers pass
  *  the mode inline or via ExecutionModeContext. */
@@ -101,16 +134,19 @@ export function EstimateSignatureBlock({ directory, workflow, signatures, execut
     workflow?.submittedBy ?? signatures?.prepared,
     subD.name,
     subD.designation,
+    subD.signatureUrl,
   );
   const eng = person(
     workflow?.checkedBy ?? signatures?.checked,
     engD.name,
     engD.designation,
+    engD.signatureUrl,
   );
   const cao = person(
     workflow?.approvedBy ?? signatures?.approved,
     caoD.name,
     caoD.designation,
+    caoD.signatureUrl,
   );
   /* If the CAO's name is identical to their designation (e.g. both are
      "Chief Administrative Officer"), leave the name line blank for a
@@ -119,6 +155,13 @@ export function EstimateSignatureBlock({ directory, workflow, signatures, execut
     cao.name = "";
   }
   const people: Record<string, SigPerson> = { prepared: sub, checked: eng, approved: cao };
+  /* A stage counts as signed when its workflow event was recorded (or a
+     legacy signature name/date exists) — Pending… stages stay blank. */
+  const signedBy: Record<string, boolean> = {
+    prepared: !!workflow?.submittedBy || !!sub.date,
+    checked: !!workflow?.checkedBy || !!eng.date,
+    approved: !!workflow?.approvedBy || !!cao.date,
+  };
   const cols = signatureColumnsFor("estimate", mode);
   const dateLabel = printDateLabel(mode);
   /* Bundle variant: bare .sig-col children for the .bundle-signatures
@@ -133,6 +176,7 @@ export function EstimateSignatureBlock({ directory, workflow, signatures, execut
           const desig = cleanDesignation(p.designation, designationHint);
           return (
             <div className="sig-col" key={key}>
+              <SigImage src={autoSigSrc(p, signedBy[key])} />
               <div className="sig-line min-h-[34px] border-t border-slate-800" />
               <b className="sig-name-print">{p.name}</b>
               {desig ? <small>{desig}</small> : null}
@@ -151,6 +195,7 @@ export function EstimateSignatureBlock({ directory, workflow, signatures, execut
         return (
           <div className="sig-col" key={key}>
             <span>{label} :</span>
+            <SigImage src={autoSigSrc(p, signedBy[key])} />
             <div className="sig-line min-h-[34px] border-t border-slate-800" />
             <b className="sig-name-print">{p.name}</b>
             {desig ? <small>{desig}</small> : null}
@@ -176,10 +221,15 @@ export function IpcSignatureBlock({ directory, workflow, executionMode }: Props)
   const subD = dirPerson(directory, "subeng");
   const engD = dirPerson(directory, "engineer");
   const caoD = dirPerson(directory, "cao");
-  const sub = person(workflow?.submittedBy, subD.name, subD.designation);
-  const eng = person(workflow?.checkedBy, engD.name, engD.designation);
-  const cao = person(workflow?.approvedBy, caoD.name, caoD.designation);
+  const sub = person(workflow?.submittedBy, subD.name, subD.designation, subD.signatureUrl);
+  const eng = person(workflow?.checkedBy, engD.name, engD.designation, engD.signatureUrl);
+  const cao = person(workflow?.approvedBy, caoD.name, caoD.designation, caoD.signatureUrl);
   const people: Record<string, SigPerson> = { checked: sub, reviewed: eng, approved: cao };
+  const signedBy: Record<string, boolean> = {
+    checked: !!workflow?.submittedBy,
+    reviewed: !!workflow?.checkedBy,
+    approved: !!workflow?.approvedBy,
+  };
   const cols = signatureColumnsFor("ipc", mode);
   const dateLabel = printDateLabel(mode);
   return (
@@ -189,6 +239,7 @@ export function IpcSignatureBlock({ directory, workflow, executionMode }: Props)
           return (
             <div className="sig-col" key={key}>
               <span>{label} :</span>
+              <SigImage />
               <div className="sig-line min-h-[34px] border-t border-slate-800" />
               <small>{designationHint}</small>
             </div>
@@ -199,6 +250,7 @@ export function IpcSignatureBlock({ directory, workflow, executionMode }: Props)
         return (
           <div className="sig-col" key={key}>
             <span>{label} :</span>
+            <SigImage src={autoSigSrc(p, signedBy[key])} />
             <div className="sig-line min-h-[34px] border-t border-slate-800" />
             <b className="sig-name-print">{p.name}</b>
             {desig ? <small>{desig}</small> : null}
@@ -228,10 +280,15 @@ export function BillingSignatureBlock({ directory, workflow, executionMode }: Pr
   const subD = dirPerson(directory, "subeng");
   const engD = dirPerson(directory, "engineer");
   const caoD = dirPerson(directory, "cao");
-  const checked = person(workflow?.submittedBy, subD.name, subD.designation);
-  const reviewed = person(workflow?.checkedBy, engD.name, engD.designation);
-  const approved = person(workflow?.approvedBy, caoD.name, caoD.designation);
+  const checked = person(workflow?.submittedBy, subD.name, subD.designation, subD.signatureUrl);
+  const reviewed = person(workflow?.checkedBy, engD.name, engD.designation, engD.signatureUrl);
+  const approved = person(workflow?.approvedBy, caoD.name, caoD.designation, caoD.signatureUrl);
   const people: Record<string, SigPerson> = { checked, reviewed, approved };
+  const signedBy: Record<string, boolean> = {
+    checked: !!workflow?.submittedBy,
+    reviewed: !!workflow?.checkedBy,
+    approved: !!workflow?.approvedBy,
+  };
   const cols: Array<{ key: string; label: string; hint: string }> = uc
     ? [
         { key: "prepared", label: "तयार गर्ने", hint: "उपभोक्ता समिति" },
@@ -251,10 +308,12 @@ export function BillingSignatureBlock({ directory, workflow, executionMode }: Pr
       {cols.map(({ key, label, hint }) => {
         if (key === "prepared") {
           /* Blank for manual signature — Contractor / User Committee signs
-             by hand above the line; only the role hint prints below it. */
+             by hand above the line; only the role hint prints below it.
+             The empty slot keeps its line level with the other columns. */
           return (
             <div className="sig-col" key={key}>
               <span>{label} :</span>
+              <SigImage />
               <div className="sig-line min-h-[34px] border-t border-slate-800" />
               <small>{hint}</small>
             </div>
@@ -265,6 +324,7 @@ export function BillingSignatureBlock({ directory, workflow, executionMode }: Pr
         return (
           <div className="sig-col" key={key}>
             <span>{label} :</span>
+            <SigImage src={autoSigSrc(p, signedBy[key])} />
             <div className="sig-line min-h-[34px] border-t border-slate-800" />
             <b className="sig-name-print">{p.name}</b>
             {desig ? <small>{desig}</small> : null}
@@ -303,18 +363,26 @@ export function CompletionSignatureBlock({ directory, workflow, signatures, offi
     workflow?.submittedBy ?? signatures?.prepared,
     subD.name,
     subD.designation,
+    subD.signatureUrl,
   );
   const eng = person(
     workflow?.checkedBy ?? signatures?.checked,
     engD.name,
     engD.designation,
+    engD.signatureUrl,
   );
   const cao = person(
     workflow?.approvedBy ?? signatures?.approved,
     caoD.name,
     caoD.designation,
+    caoD.signatureUrl,
   );
   const people: Record<string, SigPerson> = { checked: sub, reviewed: eng, approved: cao };
+  const signedBy: Record<string, boolean> = {
+    checked: !!workflow?.submittedBy || !!sub.date,
+    reviewed: !!workflow?.checkedBy || !!eng.date,
+    approved: !!workflow?.approvedBy || !!cao.date,
+  };
   const cols = signatureColumnsFor("completion", mode).map((c) =>
     c.key === "checked" && firstLabel ? { ...c, label: firstLabel } : c,
   );
@@ -330,6 +398,7 @@ export function CompletionSignatureBlock({ directory, workflow, signatures, offi
           return (
             <div className="completion-sig-col" key={key}>
               <span className="completion-sig-label">{label} :</span>
+              <SigImage src={autoSigSrc(p, signedBy[key])} />
               <div className="completion-sig-line min-h-[34px] border-t border-slate-800" />
               <b className="completion-sig-name">{p.name}</b>
               {desig ? <small className="completion-sig-desig">{desig}</small> : null}

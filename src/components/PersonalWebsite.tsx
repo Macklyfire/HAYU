@@ -539,6 +539,39 @@ function scrollToSection(hash: string) {
   if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+/* Brand lockup — engineering monogram tile + name/role stack.
+   The tile shows the initials of the CMS profile name (e.g. "SH" for
+   Sudip Hayu) so the identity stays correct if the name is edited in
+   the Website CMS. Used in both the sticky header and the footer. */
+function BrandLockup({
+  name,
+  role,
+  variant,
+}: {
+  name: string;
+  role: string;
+  variant: "header" | "footer";
+}) {
+  const initials =
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase() ?? "")
+      .join("") || "SH";
+  return (
+    <>
+      <span className={`pf-brand-mark pf-brand-mark-${variant}`} aria-hidden>
+        {initials}
+      </span>
+      <span className="pf-brand-text">
+        <span className="pf-brand-name">{name}</span>
+        <span className="pf-brand-role">{role}</span>
+      </span>
+    </>
+  );
+}
+
 /* Animated counter — counts up to `target` once `active` flips true. */
 function AnimatedNumber({ target, suffix, active }: { target: number; suffix: string; active: boolean }) {
   const [display, setDisplay] = useState(0);
@@ -845,13 +878,14 @@ export default function PersonalWebsite() {
           <a
             href="#top"
             className="pf-brand"
+            aria-label={`${profile.name} — ${profile.designation}`}
             onClick={(e) => {
               e.preventDefault();
               setMenuOpen(false);
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
           >
-            {profile.name.toUpperCase()}
+            <BrandLockup name={profile.name} role={profile.tagline} variant="header" />
           </a>
 
           <nav className="pf-nav" aria-label="Website sections">
@@ -950,7 +984,16 @@ export default function PersonalWebsite() {
                   {profile.overline}
                 </p>
                 <h1 className="pf-hero-title pf-hero-anim" style={{ animationDelay: "90ms" }}>
-                  {profile.designation}
+                  {profile.designation.includes("&") ? (
+                    <>
+                      {profile.designation.split("&")[0].trim()}{" "}
+                      <span className="pf-hero-title-accent">
+                        &amp; {profile.designation.split("&").slice(1).join("&").trim()}
+                      </span>
+                    </>
+                  ) : (
+                    profile.designation
+                  )}
                 </h1>
                 <p className="pf-hero-lead pf-hero-anim" style={{ animationDelay: "180ms" }}>
                   {profile.bio}
@@ -1620,12 +1663,13 @@ export default function PersonalWebsite() {
           <a
             href="#top"
             className="pf-brand pf-brand-footer"
+            aria-label={`${profile.name} — ${profile.designation}`}
             onClick={(e) => {
               e.preventDefault();
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
           >
-            {profile.name.toUpperCase()}
+            <BrandLockup name={profile.name} role={profile.tagline} variant="footer" />
           </a>
           <p className="pf-footer-tagline">
             {profile.tagline} · {profile.location}
