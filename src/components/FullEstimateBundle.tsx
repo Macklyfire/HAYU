@@ -321,6 +321,14 @@ function BundleCoverPage(props: BundleProps) {
      Contract mode shows the combined `Overhead (15%) & Contingency`
      line; UC mode has 0% overhead, so the contingency (when present)
      is shown on its own line instead. */
+  /* contingencyPct: callers may pass it explicitly; otherwise recover it
+     from the engine-computed contingency amount (exact inverse of
+     computeAocTotals' base × pct / 100) so the engine reproduces the
+     passed contingency to the paisa. */
+  const contingencyBase = props.directCost + props.tp + props.overhead;
+  const contingencyPct =
+    props.contingencyPct ??
+    (contingencyBase > 0 ? (props.contingency / contingencyBase) * 100 : DEFAULT_AOC.contingencyPct);
   const aocTotals = computeAocTotals({
     direct: props.directCost,
     tp: props.tp,
@@ -329,7 +337,7 @@ function BundleCoverPage(props: BundleProps) {
     vat: props.vat,
     aoc: {
       ...DEFAULT_AOC,
-      contingencyPct: props.contingencyPct ?? DEFAULT_AOC.contingencyPct,
+      contingencyPct,
       provisionalSum: props.provisionalSum,
     },
     executionMode: props.executionMode,
