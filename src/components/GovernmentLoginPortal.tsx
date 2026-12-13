@@ -283,11 +283,11 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                 <Building2 size={32} aria-hidden />
               </span>
             )}
-            <h1 className="ec-login-title text-xl font-extrabold leading-snug sm:text-2xl">
-              {L("आयोजना व्यवस्थापन प्रणाली", "Project Management System")}
+            <h1 className="ec-login-title text-xl font-extrabold leading-snug sm:text-2xl" data-no-translate>
+              {language === "ne" ? "आयोजना व्यवस्थापन प्रणाली" : "Project Management System"}
             </h1>
-            <p className="ec-login-sub mt-1 text-sm font-semibold">
-              {L("Project Management System", "आयोजना व्यवस्थापन प्रणाली")}
+            <p className="ec-login-sub mt-1 text-sm font-semibold" data-no-translate>
+              {language === "ne" ? "Project Management System" : "आयोजना व्यवस्थापन प्रणाली"}
             </p>
             <p className="ec-login-muted mt-2 text-xs font-medium">
               {developerCredit}
