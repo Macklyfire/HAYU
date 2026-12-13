@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import Index from "./pages/Index";
 import Portfolio from "./pages/Portfolio";
 import DorEquipment from "./pages/DorEquipment";
+import NotFound from "./pages/NotFound";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { isPmsPath } from "@/lib/spaNavigate";
 
@@ -43,9 +44,9 @@ function EntryRouter() {
       {/* Personal portfolio at the root */}
       <Route path="/" element={<Portfolio />} />
 
-      {/* Any other path: portfolio for unknown top-level paths, PMS for
-          unknown /pms/* sub-paths (handled above). */}
-      <Route path="*" element={inPms ? <Index /> : <Portfolio />} />
+      {/* Unknown /pms/* sub-paths still open the PMS portal; any other
+          unknown path shows the friendly 404 page. */}
+      <Route path="*" element={inPms ? <Index /> : <NotFound />} />
     </Routes>
   );
 }

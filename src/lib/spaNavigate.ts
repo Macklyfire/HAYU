@@ -17,6 +17,9 @@ export function navigateSpa(path: string): void {
   }
   window.history.pushState({}, "", target);
   window.dispatchEvent(new PopStateEvent("popstate"));
+  /* Land at the top of the newly shown view (portfolio hero / PMS login
+     portal) instead of carrying over the previous page's scroll offset. */
+  window.scrollTo({ top: 0, behavior: "auto" });
 }
 
 /** True when the current path belongs to the PMS portal (`/pms` or `/pms/*`). */

@@ -90,6 +90,25 @@ function scrollToSection(hash: string) {
 
 export default function Portfolio() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState<string>("");
+
+  /* Highlight the nav link for the section currently in view. */
+  useEffect(() => {
+    const ids = NAV_LINKS.map((l) => l.href.slice(1));
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) setActiveSection(`#${entry.target.id}`);
+        }
+      },
+      { rootMargin: "-40% 0px -55% 0px", threshold: 0 }
+    );
+    ids.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+    return () => observer.disconnect();
+  }, []);
 
   /* The portfolio is a light, print-free page — make sure no PMS dark
      theme class or print marker leaks into it, and restore the PMS
@@ -140,6 +159,8 @@ export default function Portfolio() {
               <a
                 key={link.href}
                 href={link.href}
+                className={activeSection === link.href ? "active" : undefined}
+                aria-current={activeSection === link.href ? "true" : undefined}
                 onClick={(e) => {
                   e.preventDefault();
                   goToSection(link.href);
@@ -177,6 +198,8 @@ export default function Portfolio() {
               <a
                 key={link.href}
                 href={link.href}
+                className={activeSection === link.href ? "active" : undefined}
+                aria-current={activeSection === link.href ? "true" : undefined}
                 onClick={(e) => {
                   e.preventDefault();
                   goToSection(link.href);
