@@ -4,6 +4,7 @@ import OfficialLetterhead from "@/components/OfficialLetterhead";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import { DEFAULT_MUNICIPALITY, normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
 import { normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/lib/projects";
+import { WARD_DEFAULTS } from "@/lib/constants";
 import { pickPrintLabel } from "@/lib/printLabels";
 import { useExecutionMode } from "@/context/ExecutionModeContext";
 
@@ -37,7 +38,7 @@ export default function PrintHeader({ officeName, projectName, location, totalWa
   const muni = normalizeMunicipality(municipality ?? undefined);
   const resolvedOfficeName = (typeof officeName === "string" ? officeName.trim() : "") || muni.nameEn || DEFAULT_MUNICIPALITY.nameEn;
   const hasContract = completion && (completion.contractorName || completion.agreementNo || completion.agreementDate || completion.workOrderNo);
-  const normalizedWard = normalizeWardLocation(location, totalWards ?? 7);
+  const normalizedWard = normalizeWardLocation(location, totalWards ?? WARD_DEFAULTS.DEFAULT);
   /* Strict print language: Tender = Pure English, UC = Pure Nepali
      (the bilingual letterhead above is the sole exception).
      Execution mode from the provider (Index.tsx wraps the workspace). */

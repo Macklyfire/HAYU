@@ -539,8 +539,11 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
   const qeCellOf = (rNumber: number, field: MeasureRefField): string | null => {
     const excelRow = qeExcelRowByRNumber.get(rNumber);
     if (!excelRow) return null;
-    const target = qeResolution.byRNumber.get(rNumber);
-    if (target?.hasRefError) return null;
+    /* Cell-level check (not row-level): =R1.B stays a live formula even if
+       R1.L is broken. Qty errors already propagate from dimension errors
+       in the resolver, so checking the exact cell key is sufficient. */
+    const cellLabel: Record<MeasureRefField, string> = { no: "No", length: "L", breadth: "B", height: "H", qty: "Qty" };
+    if (qeResolution.cellErrors.has(`R${rNumber}.${cellLabel[field]}`)) return null;
     /* A Qty reference to a rebar row has no No×L×B×H cells in E–H; its
        quantity lives in column I, so =R<n>.Qty still maps to I<row>. */
     return `${qeFieldLetter[field]}${excelRow}`;
@@ -615,7 +618,7 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
         ? `IF(OR(ISBLANK(E${r}),ISBLANK(F${r})),0,ROUND(E${r}*F${r}*(G${r}^2/162)/1000,3))`
         : allBlank
           ? "0"
-          : `ROUND(IF(ISBLANK(E${r}),1,E${r})*IF(ISBLANK(F${r}),1,F${r})*IF(ISBLANK(G${r}),1,G${r})*IF(ISBLANK(H${r}),1,H${r}),3)`;
+          : `ROUND(IF(OR(ISBLANK(E${r}),E${r}=0),1,E${r})*IF(OR(ISBLANK(F${r}),F${r}=0),1,F${r})*IF(OR(ISBLANK(G${r}),G${r}=0),1,G${r})*IF(OR(ISBLANK(H${r}),H${r}=0),1,H${r}),3)`;
       const signed = m.deduction ? `-${qtyFormula}` : qtyFormula;
       // Cached JS mirror of the signed formula (rowQty semantics).
       const cachedQty = isRebar
@@ -943,7 +946,7 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     fmtCell(qeSheet, `I${r}`, QTY_FMT);
   }
   // Quantity (I): every measurement row + section sub-total is a live
-  // formula (product of No×L×B×H with blank-as-1, or SUM of the section).
+  // formula (product of No×L×B×H with blank/0-as-1, or SUM of the section).
   qeFormulas.forEach(({ row, formula, cached }) => {
     setFormulaCell(qeSheet, row - 1, 8, formula, cached, QTY_FMT);
   });

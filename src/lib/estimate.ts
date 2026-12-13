@@ -783,6 +783,11 @@ export const resolveMeasureFormulas = (
         v = (no || 1) * (l || 1) * (b || 1) * (h || 1);
       }
       if (row.deduction) v = -v;
+      // Propagate dimension errors to the Qty cell so a host referencing
+      // =R<n>.Qty is flagged #REF! when any dimension of R<n> is broken.
+      (["no", "length", "breadth", "height"] as MeasureRefField[]).forEach((f) => {
+        if (errors.has(cellKeyOf(rNumber, f))) errors.add(key);
+      });
       cache.set(key, v);
       return v;
     }
@@ -793,8 +798,10 @@ export const resolveMeasureFormulas = (
       return v;
     }
     visiting.add(key);
-    REF_TOKEN_RE.lastIndex = 0;
-    const substituted = formula.replace(REF_TOKEN_RE, (_whole, numStr: string, fieldStr?: string) => {
+    /* Fresh regex per cell: resolveCell recurses inside the replacer, and a
+       shared global regex's lastIndex would be clobbered by nested calls,
+       silently skipping tokens in multi-reference formulas (=R1.L+R2.L). */
+    const substituted = formula.replace(new RegExp(REF_TOKEN_RE.source, "gi"), (_whole, numStr: string, fieldStr?: string) => {
       const rn = Number(numStr);
       const tf: MeasureRefField = fieldStr ? (REF_FIELD_ALIASES[String(fieldStr).toLowerCase()] ?? field) : field;
       const val = resolveCell(rn, tf);
@@ -802,6 +809,12 @@ export const resolveMeasureFormulas = (
       // expression parser only accepts plain decimal notation).
       const rounded = Math.round(val * 1e10) / 1e10;
       return `(${rounded < 0 ? `0${String(rounded)}` : String(rounded)})`;
+    });
+    // A referenced cell that is itself broken (missing / circular) makes
+    // this cell #REF! too — errors propagate through the dependency chain.
+    extractRReferences(formula).forEach((ref) => {
+      const tf: MeasureRefField = ref.field ?? field;
+      if (errors.has(cellKeyOf(ref.row, tf))) errors.add(key);
     });
     const ev = evalExpression(substituted);
     visiting.delete(key);
@@ -888,9 +901,9 @@ export const translateRFormulaToExcel = (
     return addr;
   });
   if (!ok) return null;
-  const cleaned = body.replace(/×/g, "*").replace(/\^/g, "^");
-  // Only digits, operators, parens, dots and cell refs (letters+digits) allowed.
-  if (!/^[0-9A-Za-z+*/().\s-]+$/.test(cleaned.replace(/=/, ""))) return null;
+  const cleaned = body.replace(/×/g, "*");
+  // Only digits, operators, parens, dots, ^ and cell refs (letters+digits) allowed.
+  if (!/^[0-9A-Za-z+*/().\s^-]+$/.test(cleaned.replace(/=/, ""))) return null;
   return cleaned.replace(/^=/, "").trim() || null;
 };
 

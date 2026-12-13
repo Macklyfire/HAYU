@@ -23,6 +23,7 @@ import { useExecutionMode } from "@/context/ExecutionModeContext";
 import { formatNum, formatMoney, safeNumber, type Precision } from "@/lib/format";
 import { workflowBadgeClass, workflowStatusLabel, type WorkflowStatus } from "@/lib/auth";
 import { formatDisplayProjectCode, formatWardLabel, normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/lib/projects";
+import { WARD_DEFAULTS } from "@/lib/constants";
 import type { Language } from "@/lib/translations";
 
 /**
@@ -154,8 +155,8 @@ export default function ProjectWorkspaceDashboard({
           <h2>{projectName || L("शीर्षकविहीन योजना", "Untitled Project")}</h2>
           <p>
             {(() => {
-              const normalized = normalizeWardLocation(wardLocation, totalWards ?? 7);
-              return normalized !== UNASSIGNED_WARD_VALUE ? `${formatWardLabel(wardLocation, totalWards ?? 7, language)} · ` : "";
+              const normalized = normalizeWardLocation(wardLocation, totalWards ?? WARD_DEFAULTS.DEFAULT);
+              return normalized !== UNASSIGNED_WARD_VALUE ? `${formatWardLabel(wardLocation, totalWards ?? WARD_DEFAULTS.DEFAULT, language)} · ` : "";
             })()}
             {L(
               "यो योजनाको मात्र विवरण — अन्य योजनाको तथ्याङ्क यहाँ मिसिँदैन।",

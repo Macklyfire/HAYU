@@ -21,7 +21,7 @@ import PrintHeader from "@/components/PrintHeader";
 import { agreementPlaceholderFor, type MunicipalityProfile } from "@/lib/municipality";
 import { CompletionSignatureBlock, PrintSignatureFooter, WorkflowStamp } from "@/components/SignatureBlocks";
 import { pickPrintLabel } from "@/lib/printLabels";
-import { STATUTORY } from "@/lib/constants";
+import { STATUTORY, WARD_DEFAULTS } from "@/lib/constants";
 import { useExecutionMode } from "@/context/ExecutionModeContext";
 import SpecDrawer, { SpecButton, type SpecItemRef } from "@/components/SpecDrawer";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
@@ -403,7 +403,7 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
         <PrintHeader
           officeName={printHeader.officeName}
           projectName={printHeader.projectName}
-          location={normalizeWardLocation(printHeader.location, totalWards ?? 7)}
+          location={normalizeWardLocation(printHeader.location, totalWards ?? WARD_DEFAULTS.DEFAULT)}
           totalWards={totalWards}
           fiscalYear={printHeader.fiscalYear}
           completion={completion}

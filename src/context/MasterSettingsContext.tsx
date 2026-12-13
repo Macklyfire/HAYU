@@ -6,6 +6,7 @@ import type { LetterheadSettings } from "@/lib/letterhead";
 import type { MunicipalityProfile } from "@/lib/municipality";
 import type { DistrictRatesPayload } from "@/lib/projects";
 import type { DistrictEquipmentInputs } from "@/data/dorEquipment";
+import { WARD_DEFAULTS } from "@/lib/constants";
 
 interface MasterSettingsContextValue {
   /** Flat master rates map (resourceKey → NRs.) */
