@@ -61,11 +61,11 @@
    inner bar is static, solid white, no backdrop-blur — so scrolling
    content can never bleed through or collide between bars. No JS
    measurement / CSS-var offsets are needed anymore. */
-.sticky-header-stack{position:sticky;top:0;z-index:40;background:#ffffff !important;border-bottom:1px solid #e2e8f0 !important;box-shadow:0 2px 4px rgba(15,23,42,0.08) !important}
+.sticky-header-stack{position:sticky;top:0;z-index:40;background:#ffffff !important;box-shadow:0 2px 4px rgba(15,23,42,0.08) !important}
 .sticky-top-shell,.sticky-subheader,.gov-ribbon{position:static;background:#ffffff !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
 .sticky-top-shell{border-bottom:0;box-shadow:none}
 .sticky-top-shell .topbar{border-bottom:0;box-shadow:none;background:#ffffff;backdrop-filter:none;-webkit-backdrop-filter:none}
-.sticky-subheader{border-bottom:1px solid #e2e8f0;box-shadow:none;padding-left:20px;padding-right:20px}
+.sticky-subheader{box-shadow:none;padding-left:20px;padding-right:20px}
 @media(max-width:760px){.sticky-subheader{padding-left:16px;padding-right:16px}}
 /* The 9-tab bar lives INSIDE the stack, directly beneath the Sticky
    Project Context Bar (.gov-ribbon) — static in flow (no second sticky
@@ -74,7 +74,8 @@
    .sticky-header-stack itself (top:0, z-40), so the tabs stay pinned
    while scrolling deep inside long forms/tables. Single-line compact
    row: nowrap, horizontal scroll on narrow widths. */
-.sticky-subheader .tabs{position:static!important;top:auto!important;z-index:30!important;background:rgba(255,255,255,.95)!important;backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important;box-shadow:0 1px 2px rgba(15,23,42,.06)!important;border-bottom:1px solid #e2e8f0!important;border-radius:0!important;margin:0!important;padding:6px 8px!important;gap:6px!important;flex-wrap:nowrap!important;white-space:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;width:100%!important}
+.sticky-subheader .tabs{position:static!important;top:auto!important;z-index:30!important;background:rgba(255,255,255,.95)!important;backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important;box-shadow:0 1px 2px rgba(15,23,42,.06)!important;border-bottom:1px solid #e2e8f0!important;border-radius:0!important;margin:0 -20px!important;padding:6px 8px!important;gap:6px!important;flex-wrap:nowrap!important;white-space:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;width:auto!important}
+@media(max-width:760px){.sticky-subheader .tabs{margin:0 -16px!important}}
 .sticky-subheader .tabs .gov-tab-label{white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:normal!important}
 /* Scrollable workspace content stays strictly underneath the sticky stack. */
 .gov-workspace-main .content-area,.gov-workspace-main .page-wrap{position:relative;z-index:0}
@@ -324,10 +325,11 @@
 .gov-workspace .language-toggle{border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#475569;font-size:12px;font-weight:700}
 .gov-workspace .language-toggle:hover{border-color:#94a3b8;background:#f8fafc;color:#1e3a5f}
 .gov-workspace .language-toggle[data-language="ne"] span[data-lang="ne"],.gov-workspace .language-toggle[data-language="en"] span[data-lang="en"]{color:#1e3a5f;font-weight:800}
-.gov-workspace .sticky-header-stack{background:#ffffff !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;border-bottom:1px solid #e2e8f0 !important;box-shadow:0 2px 4px rgba(15,23,42,0.08) !important}
+.gov-workspace .sticky-header-stack{background:#ffffff !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;box-shadow:0 2px 4px rgba(15,23,42,0.08) !important}
 .gov-workspace .sticky-top-shell{background:#ffffff !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;box-shadow:none;border-bottom:0}
-.gov-workspace .sticky-subheader{background:#ffffff !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;border-bottom:1px solid #e2e8f0;box-shadow:none}
-.gov-workspace .tabs{position:static!important;top:auto!important;z-index:30!important;background:rgba(255,255,255,.95)!important;backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important;box-shadow:0 1px 2px rgba(15,23,42,.06)!important;border-bottom:1px solid #e2e8f0!important;border-radius:0!important;margin:0!important;padding:6px 8px!important;gap:6px!important;flex-wrap:nowrap!important;white-space:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;width:100%!important}
+.gov-workspace .sticky-subheader{background:#ffffff !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;box-shadow:none}
+.gov-workspace .tabs{position:static!important;top:auto!important;z-index:30!important;background:rgba(255,255,255,.95)!important;backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important;box-shadow:0 1px 2px rgba(15,23,42,.06)!important;border-bottom:1px solid #e2e8f0!important;border-radius:0!important;margin:0 -20px!important;padding:6px 8px!important;gap:6px!important;flex-wrap:nowrap!important;white-space:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;width:auto!important}
+@media(max-width:760px){.gov-workspace .tabs{margin:0 -16px!important}}
 
 /* ---------- Print: landing prints as a clean A4 list ---------- */
 @media print{

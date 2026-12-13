@@ -260,11 +260,16 @@ body.modal-open .gov-workspace-main .exec-mode-header{position:relative;z-index:
   background:rgba(255,255,255,.95)!important;
   backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important;
   border:0!important;border-bottom:1px solid #e2e8f0!important;border-radius:0!important;
+  /* Full-bleed: cancel the .sticky-subheader 20px side padding so the
+     bar's background + bottom border span the full sticky-stack width,
+     edge-to-edge like the ribbon above it. */
+  margin:0 -20px!important;
   padding:6px 8px!important;gap:6px!important;box-shadow:0 1px 2px rgba(15,23,42,.06)!important;
   display:flex!important;align-items:center!important;flex-wrap:nowrap!important;
   white-space:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;
-  width:100%!important;scrollbar-width:thin;
+  width:auto!important;scrollbar-width:thin;
 }
+@media(max-width:760px){.tabs,.gov-steps{margin:0 -16px!important}}
 html[data-ec-theme="dark"] .tabs,html[data-ec-theme="dark"] .gov-steps{background:var(--ec-bg-2)!important;border-bottom-color:var(--ec-border)!important}
 .tab,.gov-tab{
   border-radius:12px!important;border:1px solid var(--ec-border)!important;
@@ -331,8 +336,8 @@ html[data-ec-theme="light"] .btn-primary{color:#FFFFFF!important}
 .brand-title-input:focus,.brand-sub-input:focus{background:var(--ec-input)!important;border-color:var(--ec-cyan)!important;box-shadow:0 0 0 3px rgba(34,211,238,.18)!important}
 .gov-ribbon{position:static!important;background:#ffffff!important;border-color:#e2e8f0!important;color:var(--ec-text)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html[data-ec-theme="dark"] .gov-ribbon{background:var(--ec-bg-2)!important;border-color:var(--ec-border)!important}
-.sticky-header-stack{position:sticky!important;top:0!important;z-index:40!important;background:#ffffff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-bottom:1px solid #e2e8f0!important;box-shadow:0 2px 4px rgba(15,23,42,0.08)!important}
-html[data-ec-theme="dark"] .sticky-header-stack{background:var(--ec-bg-2)!important;border-bottom-color:var(--ec-border)!important}
+.sticky-header-stack{position:sticky!important;top:0!important;z-index:40!important;background:#ffffff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:0 2px 4px rgba(15,23,42,0.08)!important}
+html[data-ec-theme="dark"] .sticky-header-stack{background:var(--ec-bg-2)!important}
 .workflow-bar{background:var(--ec-panel)!important;border-color:var(--ec-border)!important;color:var(--ec-body)!important;border-radius:12px}
 .workflow-bar-title-inline{color:var(--ec-emerald)!important}
 .workflow-sig{background:var(--ec-panel)!important;border-color:var(--ec-border)!important;color:var(--ec-body)!important}
@@ -742,7 +747,7 @@ html,body{overflow-x:hidden}
 }
 @media(max-width:767.98px){
   .project-sidebar{width:min(300px,88vw)!important;flex-basis:auto!important}
-  .tabs,.gov-steps{overflow-x:auto;flex-wrap:nowrap!important;width:100%!important;white-space:nowrap!important}
+  .tabs,.gov-steps{overflow-x:auto;flex-wrap:nowrap!important;width:auto!important;white-space:nowrap!important}
   .tab,.gov-tab{flex:0 0 auto;white-space:nowrap!important}
   .ec-filter select{max-width:130px}
   .page-wrap{padding-left:16px;padding-right:16px}
