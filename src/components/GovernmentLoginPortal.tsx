@@ -680,7 +680,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                 className="ec-login-muted text-xs font-medium underline-offset-2 transition hover:underline"
                 title={L("व्यक्तिगत वेबसाइटमा फर्कनुहोस्", "Back to Website")}
               >
-                ← sudiphayu.com.np
+                ← Back to Website
               </button>
             </p>
           </div>

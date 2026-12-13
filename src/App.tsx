@@ -4,7 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import Index from "./pages/Index";
-import Portfolio from "./pages/Portfolio";
+import PersonalWebsite from "./components/PersonalWebsite";
 import DorEquipment from "./pages/DorEquipment";
 import NotFound from "./pages/NotFound";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -41,8 +41,8 @@ function EntryRouter() {
       {/* Standalone DoR equipment calculator (unchanged) */}
       <Route path="/dor-equipment" element={<DorEquipment />} />
 
-      {/* Personal portfolio at the root */}
-      <Route path="/" element={<Portfolio />} />
+      {/* Personal portfolio website at the root */}
+      <Route path="/" element={<PersonalWebsite />} />
 
       {/* Unknown /pms/* sub-paths still open the PMS portal; any other
           unknown path shows the friendly 404 page. */}
