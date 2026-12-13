@@ -393,7 +393,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
           className={`gov-subtab ${subTab === "analysis" ? "active" : ""}`}
           onClick={() => setSubTab("analysis")}
         >
-          <FileSpreadsheet size={15} /> {L("विस्तृत दर विश्लेषण (Detailed Rate Analysis)", "Detailed Rate Analysis")}
+          <FileSpreadsheet size={15} /> {L("विस्तृत दर विश्लेषण", "Detailed Rate Analysis")}
         </button>
         <button
           type="button"
@@ -411,7 +411,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
           className={`gov-subtab ${subTab === "summary" ? "active" : ""}`}
           onClick={() => setSubTab("summary")}
         >
-          <ListOrdered size={15} /> {L("दररेट सारांश तालिका (Summary Rate Table)", "Summary Rate Table")}
+          <ListOrdered size={15} /> {L("दररेट सारांश तालिका", "Summary Rate Table")}
         </button>
       </div>
 
@@ -458,7 +458,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                 (r.unmapped === true || (r.rate === 0 && masterRate === undefined));
               return (
               <tr key={r.key} className={overridden ? "gov-rate-row-overridden" : ""}>
-                <td>{r.label}{overridden && <span className="gov-rate-override-badge" title={L("यो परियोजनाका लागि मात्र परिवर्तन गरिएको दर", "Rate overridden for this project only")}>{L("परियोजना दर", "Project rate")}</span>}{unmapped && <span className="no-rate-mapped" title={L("यो स्रोतका लागि कुनै दर म्याप गरिएको छैन — मास्टर दररेटमा थप्नुहोस्।", "No rate is mapped for this resource — add it in Master Rates.")}>{L("दर म्याप छैन", "No rate mapped")}</span>}</td>
+                <td>{r.label}{overridden && <span className="gov-rate-override-badge" title={L("यो योजनाका लागि मात्र परिवर्तन गरिएको दर", "Rate overridden for this project only")}>{L("योजना दर", "Project rate")}</span>}{unmapped && <span className="no-rate-mapped" title={L("यो स्रोतका लागि कुनै दर म्याप गरिएको छैन — मास्टर दररेटमा थप्नुहोस्।", "No rate is mapped for this resource — add it in Master Rates.")}>{L("दर म्याप छैन", "No rate mapped")}</span>}</td>
                 <td>{r.unit}</td>
                 <td className="num">{fmt(perUnit(r))}</td>
                 <td className="num">{fmt(r.qty)}</td>
@@ -637,7 +637,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
               <p className="gov-rate-workname print:hidden">{name}</p>
               {hasOverrides && onClearRateOverrides && (
                 <div className="gov-rate-override-actions print:hidden">
-                  <span>{L("यो आइटमका दरहरू यो परियोजनाका लागि मात्र परिवर्तन गरिएका छन्।", "Rates for this item were overridden for this project only.")}</span>
+                  <span>{L("यो आइटमका दरहरू यो योजनाका लागि मात्र परिवर्तन गरिएका छन्।", "Rates for this item were overridden for this project only.")}</span>
                   <button type="button" className="btn btn-outline" onClick={() => onClearRateOverrides(it.rowId)}>
                     {L("मुख्य दरमा फर्काउनुहोस्", "Reset to Master Rates")}
                   </button>
@@ -723,7 +723,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
             </label>
             <div className="gov-rate-summary-filters" role="group" aria-label={L("वर्ग फिल्टर", "Category filter")}>
               {([
-                ["all", L("सबै (All)", "All")],
+                ["all", L("सबै", "All")],
                 ["road", L("सडक / DOR", "Road / DOR")],
                 ["building", L("भवन / DUDBC", "Building / DUDBC")],
                 ["water", L("खानेपानी / DWSSM र DWRI", "Water Supply / DWSSM & DWRI")],

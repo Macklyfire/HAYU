@@ -59,7 +59,7 @@ export const BUNDLE_SECTIONS: Array<{
     en: "Official Cover Page",
     ne: "आवरण पृष्ठ",
     hintEn: "Government of Nepal A4 cover with project & financial summary",
-    hintNe: "परियोजना र वित्तीय सारांशसहितको आधिकारिक आवरण पृष्ठ",
+    hintNe: "योजना र वित्तीय सारांशसहितको आधिकारिक आवरण पृष्ठ",
   },
   {
     id: "detail",

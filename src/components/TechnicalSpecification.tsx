@@ -360,7 +360,7 @@ export default function TechnicalSpecification({
         </div>
         <div className="techspec-toolbar-actions">
           <button type="button" className="btn btn-outline" onClick={handleReset} title={isUC ? "BOQ बाट पुनः तयार गर्नुहोस्" : "Regenerate from the current BoQ"}>
-            <RefreshCw size={14} /> {isUC ? "पुनः तयार गर्नुहोस् / Reset" : "Reset / Regenerate from BoQ"}
+            <RefreshCw size={14} /> {isUC ? "पुनः तयार गर्नुहोस्" : "Reset / Regenerate from BoQ"}
           </button>
           <button type="button" className="btn btn-primary" onClick={handlePrint}>
             <Printer size={14} /> {isUC ? "प्राविधिक स्पेसिफिकेसन प्रिन्ट गर्नुहोस्" : "Print Technical Specification"}
@@ -379,11 +379,11 @@ export default function TechnicalSpecification({
         <h2 className="techspec-title">{docTitle}</h2>
         <div className="techspec-particulars">
           <div>
-            <span>{isUC ? "परियोजनाको नाम" : "Project Name"}</span>
+            <span>{isUC ? "योजनाको नाम" : "Project Name"}</span>
             <b>{effProjectName || "—"}</b>
           </div>
           <div>
-            <span>{isUC ? "परियोजना कोड" : "Project Code"}</span>
+            <span>{isUC ? "योजना कोड" : "Project Code"}</span>
             <b>{effProjectCode || "—"}</b>
           </div>
           <div>

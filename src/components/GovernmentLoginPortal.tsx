@@ -454,7 +454,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                     </label>
                     <p className="ec-login-muted text-xs leading-relaxed">
                       {L(
-                        "नयाँ दर्ता स्वतः Sub-Engineer / Operator (sub_engineer) का रूपमा हुन्छ। Engineer (Admin) ले पछि भूमिका परिवर्तन गर्न सक्नुहुन्छ।",
+                        "नयाँ दर्ता स्वतः सब-इन्जिनियर / अपरेटर (sub_engineer) का रूपमा हुन्छ। इन्जिनियर (प्रशासक) ले पछि भूमिका परिवर्तन गर्न सक्नुहुन्छ।",
                         "New accounts always start as Sub-Engineer / Operator — the Engineer Admin can change roles later.",
                       )}
                     </p>
@@ -589,7 +589,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                     {resetMode === "forgot" && (
                       <p className="ec-login-muted text-sm leading-relaxed">
                         {L(
-                          "इमेल लेखेर Send Reset Link थिच्नुहोस् — Supabase बाट reset link आउँछ।",
+                          "इमेल लेखेर रिसेट लिङ्क पठाउनुहोस् बटन थिच्नुहोस् — Supabase बाट रिसेट लिङ्क आउँछ।",
                           "Enter your email and tap Send Reset Link — Supabase will email you a reset link.",
                         )}
                       </p>
@@ -642,7 +642,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                       <div className="flex flex-col gap-2.5">
                         <button type="submit" className={primaryBtn} disabled={resetBusy}>
                           {resetBusy ? <Loader2 size={17} className="animate-spin" /> : <Mail size={17} />}
-                          {resetBusy ? L("पठाउँदैछ…", "Sending…") : L("Reset Link पठाउनुहोस्", "Send Reset Link")}
+                          {resetBusy ? L("पठाउँदैछ…", "Sending…") : L("रिसेट लिङ्क पठाउनुहोस्", "Send Reset Link")}
                         </button>
                         <button
                           type="button"

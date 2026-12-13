@@ -217,7 +217,7 @@ export default function AbstractOfCost({
                   placeholder="—"
                   onFocus={(e) => e.currentTarget.select()}
                   onChange={(e) => onChange({ publicContributionPct: clampPublicContributionPct(num(e.target.value)) })}
-                  aria-label="Public contribution percent (जनसहभागिता प्रतिशत)"
+                  aria-label="जनसहभागिता प्रतिशत"
                 />
                 <span className="aoc-inline-print">{formatNum(safeAoc.publicContributionPct, 2)}%</span>
                 )
@@ -282,7 +282,7 @@ export default function AbstractOfCost({
                   <td className="num">—</td>
                 </tr>
                 <tr className="soc-total">
-                  <td>{pickPrintLabel(executionMode, "कुल परियोजना लागत सारांश", "Total Project Abstract of Cost")}</td>
+                  <td>{pickPrintLabel(executionMode, "कुल योजना लागत सारांश", "Total Project Abstract of Cost")}</td>
                   <td className="num">{money(summaryOfCost.totalProjectCost)}</td>
                   <td className="num">100.00%</td>
                 </tr>

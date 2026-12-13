@@ -279,7 +279,7 @@ export default function RateAnalysisNormSelector({
                 <td>
                   <span className="norm-work" title={name}>{name}</span>
                   {pendingNormIds?.includes(norm.id) && (
-                    <span className="pn-local-badge" title={L("यो नर्म्स Engineer (Admin) प्रमाणीकरण बाँकी छ — तपाईंको आयोजनामा मात्र प्रयोग हुन्छ।", "This norm is awaiting Engineer (Admin) verification — usable in your project only.")}>
+                    <span className="pn-local-badge" title={L("यो नर्म्स इन्जिनियर (प्रशासक) प्रमाणीकरण बाँकी छ — तपाईंको योजनामा मात्र प्रयोग हुन्छ।", "This norm is awaiting Engineer (Admin) verification — usable in your project only.")}>
                       <Clock size={11} /> {L("प्रशासक स्वीकृति बाँकी", "Pending Admin Approval")}
                     </span>
                   )}
@@ -370,7 +370,7 @@ export default function RateAnalysisNormSelector({
                 <p className="rns-lock-note" title={MASTER_LOCK_TOOLTIP}>
                   <Lock size={12} />{" "}
                   {L(
-                    "यो परियोजना मस्यौदा अवस्थामा छैन — नर्म्स छनोट पढ्न मात्र हो।",
+                    "यो योजना मस्यौदा अवस्थामा छैन — नर्म्स छनोट पढ्न मात्र हो।",
                     "This project is not in Draft — norm selection is read-only.",
                   )}
                 </p>
@@ -458,7 +458,7 @@ export default function RateAnalysisNormSelector({
                     <p className="rns-lock-note" title={MASTER_LOCK_TOOLTIP}>
                       <Lock size={12} />{" "}
                       {L(
-                        "जिल्ला दरहरू Engineer (Admin) ले मात्र सुरक्षित गर्न सक्छन्।",
+                        "जिल्ला दरहरू इन्जिनियर (प्रशासक) ले मात्र सुरक्षित गर्न सक्छन्।",
                         "Only the Engineer (Admin) can save district rates.",
                       )}
                     </p>

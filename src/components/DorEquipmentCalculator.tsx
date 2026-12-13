@@ -480,7 +480,7 @@ export default function DorEquipmentCalculator({
           {!canEdit && onSaveInputs && (
             <p className="mb-3 flex items-center gap-1.5 rounded-lg bg-[rgba(245,158,11,.1)] px-3 py-2 text-xs font-semibold text-[var(--ec-amber,#F59E0B)]">
               <Lock size={13} /> {L(
-                "तपाईं यो परियोजनाका लागि दरहरू परिवर्तन गरेर गणना गर्न सक्नुहुन्छ, तर साझा पूर्वनिर्धारित दरहरू Engineer (Admin) ले मात्र सुरक्षित गर्न सक्छन्।",
+                "तपाईं यो योजनाका लागि दरहरू परिवर्तन गरेर गणना गर्न सक्नुहुन्छ, तर साझा पूर्वनिर्धारित दरहरू इन्जिनियर (प्रशासक) ले मात्र सुरक्षित गर्न सक्छन्।",
                 "You can adjust rates locally for this project, but only the Engineer (Admin) can save the shared defaults.",
               )}
             </p>

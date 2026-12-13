@@ -434,7 +434,7 @@ export default function PendingNormsPanel({
               <h3>{L("मेरा प्रस्तावित नर्म्स", "My Proposed Norms")}</h3>
               <p>
                 {L(
-                  "नयाँ नर्म्स प्रस्ताव गर्नुहोस् — Engineer (Admin) ले प्रमाणीकरण गरेपछि मात्र सबैका लागि लाइभ हुन्छ। स्वीकृत नभएसम्म तपाईं आफ्नो प्रस्तावित नर्म्स आफ्नो आयोजनामा प्रयोग गर्न सक्नुहुन्छ।",
+                  "नयाँ नर्म्स प्रस्ताव गर्नुहोस् — इन्जिनियर (प्रशासक) ले प्रमाणीकरण गरेपछि मात्र सबैका लागि लाइभ हुन्छ। स्वीकृत नभएसम्म तपाईं आफ्नो प्रस्तावित नर्म्स आफ्नो योजनामा प्रयोग गर्न सक्नुहुन्छ।",
                   "Propose a new norm — it goes live for everyone only after Engineer (Admin) verification. Until then you can use your own proposed norm in your project.",
                 )}
               </p>
@@ -679,11 +679,11 @@ export default function PendingNormsPanel({
                       className="btn btn-outline"
                       onClick={() => onUseLocally(norm)}
                       title={L(
-                        "यो प्रस्तावित नर्म्स हालको आयोजनामा प्रयोग गर्नुहोस्",
+                        "यो प्रस्तावित नर्म्स हालको योजनामा प्रयोग गर्नुहोस्",
                         "Use this proposed norm in the active project",
                       )}
                     >
-                      <Eye size={14} /> {L("आयोजनामा प्रयोग गर्नुहोस्", "Use in Project")}
+                      <Eye size={14} /> {L("योजनामा प्रयोग गर्नुहोस्", "Use in Project")}
                     </button>
                   )}
                 </div>
@@ -724,7 +724,7 @@ export default function PendingNormsPanel({
               </h3>
               <p>
                 {L(
-                  "Sub-Engineer ले प्रस्ताव गरेका नर्म्स जाँच गर्नुहोस्, गुणांक सम्पादन गर्नुहोस्, र स्वीकृत गर्नुहोस् — स्वीकृत नर्म्स तुरुन्तै सबैका लागि लाइभ हुन्छन्।",
+                  "सब-इन्जिनियरले प्रस्ताव गरेका नर्म्स जाँच गर्नुहोस्, गुणांक सम्पादन गर्नुहोस्, र स्वीकृत गर्नुहोस् — स्वीकृत नर्म्स तुरुन्तै सबैका लागि लाइभ हुन्छन्।",
                   "Inspect norms proposed by Sub-Engineers, edit coefficients if needed, and approve — approved norms go live for everyone immediately.",
                 )}
               </p>
@@ -880,7 +880,7 @@ export default function PendingNormsPanel({
                       value={rejectRemark}
                       onChange={(e) => setRejectRemark(e.target.value)}
                       placeholder={L(
-                        "अस्वीकृत गर्दा Sub-Engineer ले देख्ने कारण…",
+                        "अस्वीकृत गर्दा सब-इन्जिनियरले देख्ने कारण…",
                         "Reason the Sub-Engineer will see if rejected…",
                       )}
                     />
