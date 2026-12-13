@@ -111,7 +111,7 @@ export default function BoqRates({
      for All Items" so every visible cell re-resolves its description. */
   const [specEpoch, setSpecEpoch] = useState(0);
   const handleRegenerateAllSpecs = () => {
-    const count = regenerateAllSmartSpecs(safeItems, mode, manualDescriptions, masterSpecifications);
+    const count = regenerateAllSmartSpecs(safeItems, mode, manualDescriptions, masterSpecifications, specInputs);
     if (count > 0) setSpecEpoch((n) => n + 1);
   };
 

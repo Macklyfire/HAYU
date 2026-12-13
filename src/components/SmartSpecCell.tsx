@@ -181,8 +181,9 @@ export const regenerateAllSmartSpecs = (
   mode: ExecutionMode,
   manualDescriptions?: Record<string, boolean>,
   masterSpecifications?: import("@/types/masterSpecification").MasterSpecification[],
+  specInputs?: Record<string, SmartSpecInput>,
 ): number => {
-  const inputs = readSmartSpecInputs();
+  const inputs = specInputs && Object.keys(specInputs).length ? specInputs : readSmartSpecInputs();
   const specs =
     masterSpecifications && masterSpecifications.length
       ? masterSpecifications

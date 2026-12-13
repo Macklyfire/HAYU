@@ -19,6 +19,7 @@ import { pickPrintLabel, printCurrency } from "@/lib/printLabels";
 import type { Language } from "@/lib/translations";
 import { withNormSpecBracket } from "@/data/norms";
 import DecimalInput from "@/components/DecimalInput";
+import type { SmartSpecInput } from "@/lib/smartSpec";
 
 export type CostEstimateItem = {
   rowId: string;
@@ -73,6 +74,10 @@ type Props = {
   manualDescriptions?: Record<string, boolean>;
   /** Persist one edited description (itemKey → text; manual = engineer edit). */
   onDescriptionChange?: (key: string, text: string, manual?: boolean) => void;
+  /** Rate Analysis inputs per rowId — feeds the smart-spec generator. */
+  specInputs?: Record<string, SmartSpecInput>;
+  /** Shared Master Specifications library (attached to generated specs). */
+  masterSpecifications?: import("@/types/masterSpecification").MasterSpecification[];
 };
 
 const num = (v: string): number => {
@@ -109,6 +114,8 @@ export default function CostEstimatePanel({
   customDescriptions,
   manualDescriptions,
   onDescriptionChange,
+  specInputs,
+  masterSpecifications,
 }: Props) {
   const ne = language === "ne";
   const L = (neText: string, enText: string) => (ne ? neText : enText);
@@ -154,7 +161,7 @@ export default function CostEstimatePanel({
      for All Items" so every visible cell re-resolves its description. */
   const [specEpoch, setSpecEpoch] = useState(0);
   const handleRegenerateAllSpecs = () => {
-    const count = regenerateAllSmartSpecs(safeItems, executionMode, manualDescriptions);
+    const count = regenerateAllSmartSpecs(safeItems, executionMode, manualDescriptions, masterSpecifications, specInputs);
     if (count > 0) setSpecEpoch((n) => n + 1);
   };
   const colSpan = isContract ? 7 : 6;
@@ -241,6 +248,7 @@ export default function CostEstimatePanel({
                           isAdmin={adminEditable}
                           customDescriptions={customDescriptions}
                           manualDescriptions={manualDescriptions}
+                          specInputs={specInputs}
                           onDescriptionChange={onDescriptionChange}
                         />
                         {expandable && (
