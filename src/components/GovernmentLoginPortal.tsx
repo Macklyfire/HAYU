@@ -14,8 +14,8 @@ import {
   UserRound,
 } from "lucide-react";
 import { LanguageToggle } from "@/components/LanguageToggle";
-import SecurityCaptcha, { CAPTCHA_ERROR_MESSAGE, CAPTCHA_EXPIRED_MESSAGE, isCaptchaValid } from "@/components/SecurityCaptcha";
-import TurnstileCaptcha, { isTurnstileEnabled, TURNSTILE_ERROR_MESSAGE } from "@/components/TurnstileCaptcha";
+import SecurityCaptcha, { CAPTCHA_ERROR_MESSAGE, CAPTCHA_ERROR_MESSAGE_EN, CAPTCHA_EXPIRED_MESSAGE, CAPTCHA_EXPIRED_MESSAGE_EN, isCaptchaValid } from "@/components/SecurityCaptcha";
+import TurnstileCaptcha, { isTurnstileEnabled, TURNSTILE_ERROR_MESSAGE, TURNSTILE_ERROR_MESSAGE_EN } from "@/components/TurnstileCaptcha";
 import type { Language } from "@/lib/translations";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import type { MunicipalityProfile } from "@/lib/municipality";
@@ -210,7 +210,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
   const handleSubmitLogin = () => {
     if (loginCaptchaLocked) return;
     if (!isCaptchaValid(loginCaptcha, loginCaptchaCode)) {
-      setLoginCaptchaError(CAPTCHA_ERROR_MESSAGE);
+      setLoginCaptchaError(language === "ne" ? CAPTCHA_ERROR_MESSAGE : CAPTCHA_ERROR_MESSAGE_EN);
       setLoginCaptcha("");
       setLoginCaptchaFailed((n) => n + 1);
       setLoginTurnstileToken("");
@@ -219,7 +219,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
     }
     setLoginCaptchaError("");
     if (isTurnstileEnabled && !loginTurnstileToken) {
-      setLoginCaptchaError(TURNSTILE_ERROR_MESSAGE);
+      setLoginCaptchaError(language === "ne" ? TURNSTILE_ERROR_MESSAGE : TURNSTILE_ERROR_MESSAGE_EN);
       setLoginCaptcha("");
       setLoginCaptchaFailed((n) => n + 1);
       setLoginTurnstileToken("");
@@ -232,7 +232,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
   const handleSubmitSignup = () => {
     if (signupCaptchaLocked) return;
     if (!isCaptchaValid(signupCaptcha, signupCaptchaCode)) {
-      setSignupCaptchaError(CAPTCHA_ERROR_MESSAGE);
+      setSignupCaptchaError(language === "ne" ? CAPTCHA_ERROR_MESSAGE : CAPTCHA_ERROR_MESSAGE_EN);
       setSignupCaptcha("");
       setSignupCaptchaFailed((n) => n + 1);
       setSignupTurnstileToken("");
@@ -241,7 +241,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
     }
     setSignupCaptchaError("");
     if (isTurnstileEnabled && !signupTurnstileToken) {
-      setSignupCaptchaError(TURNSTILE_ERROR_MESSAGE);
+      setSignupCaptchaError(language === "ne" ? TURNSTILE_ERROR_MESSAGE : TURNSTILE_ERROR_MESSAGE_EN);
       setSignupCaptcha("");
       setSignupCaptchaFailed((n) => n + 1);
       setSignupTurnstileToken("");
@@ -468,10 +468,11 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                       onCodeChange={setSignupCaptchaCode}
                       refreshSignal={signupCaptchaRefresh}
                       failedSignal={signupCaptchaFailed}
-                      onExpired={() => setSignupCaptchaError(CAPTCHA_EXPIRED_MESSAGE)}
+                      onExpired={() => setSignupCaptchaError(language === "ne" ? CAPTCHA_EXPIRED_MESSAGE : CAPTCHA_EXPIRED_MESSAGE_EN)}
                       onLockedChange={setSignupCaptchaLocked}
                       disabled={signupBusy}
                       invalid={!!signupCaptchaError}
+                      language={language}
                     />
                     <TurnstileCaptcha
                       onTokenChange={setSignupTurnstileToken}
@@ -567,10 +568,11 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                           onCodeChange={setLoginCaptchaCode}
                           refreshSignal={loginCaptchaRefresh}
                           failedSignal={loginCaptchaFailed}
-                          onExpired={() => setLoginCaptchaError(CAPTCHA_EXPIRED_MESSAGE)}
+                          onExpired={() => setLoginCaptchaError(language === "ne" ? CAPTCHA_EXPIRED_MESSAGE : CAPTCHA_EXPIRED_MESSAGE_EN)}
                           onLockedChange={setLoginCaptchaLocked}
                           disabled={loginBusy}
                           invalid={!!loginCaptchaError}
+                          language={language}
                         />
                         <TurnstileCaptcha
                           onTokenChange={setLoginTurnstileToken}

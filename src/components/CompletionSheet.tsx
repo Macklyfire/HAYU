@@ -213,6 +213,7 @@ export default function CompletionSheet({
   /** Export Variation Order + Work Completion Report sheets (.xlsx). */
   const exportVoCompletionExcel = () => {
     const wb = XLSX.utils.book_new();
+    const xl = (neText: string, enText: string) => (isUserCommittee ? neText : enText);
     const voHeader1 = ["S.N.", "BOQ Item Description", "Unit", "Initial BoQ Qty (Q_boq)", "Initial Contract Rate (R_contract) (NRs.)", "Revised Qty (Q_rev)", "% Qty Change", "Qty upto +25% (NRs. @ R_contract)", "Amount (NRs.)", "VO Qty above 25% in original BoQ", "New Analyzed Rate (R_new) (NRs.)", "Amount (NRs.)", "Contract Amount After Variation (NRs.)", "Remarks"];
     const voData = voRows.map((r) => [
       r.sn, r.item.desc, r.item.unit, r.initialQty, r.initialRate, r.revisedQty,
@@ -222,10 +223,10 @@ export default function CompletionSheet({
       r.variationAmount, r.remarks,
     ]);
     const voSheet = XLSX.utils.aoa_to_sheet([
-      ["Variation Order (अनुसूची ७.१) — PPMO +25% Rule"],
-      ["Variation Order No.", safeCompletion.variationOrderNo ?? ""],
-      ["Variation Order Date (BS)", safeCompletion.variationOrderDate ?? ""],
-      ["Project", printHeader?.projectName ?? ""],
+      [xl("भेरिएसन आदेश (अनुसूची ७.१) — PPMO +२५% नियम", "Variation Order (Schedule 7.1) — PPMO +25% Rule")],
+      [xl("भेरिएसन आदेश नं.", "Variation Order No."), safeCompletion.variationOrderNo ?? ""],
+      [xl("भेरिएसन आदेश मिति (वि.सं.)", "Variation Order Date (BS)"), safeCompletion.variationOrderDate ?? ""],
+      [xl("योजना", "Project"), printHeader?.projectName ?? ""],
       [],
       voHeader1,
       ...voData,
@@ -241,7 +242,7 @@ export default function CompletionSheet({
     ]);
     voSheet["!cols"] = [{ wch: 6 }, { wch: 52 }, { wch: 10 }, { wch: 16 }, { wch: 20 }, { wch: 14 }, { wch: 12 }, { wch: 18 }, { wch: 16 }, { wch: 20 }, { wch: 20 }, { wch: 16 }, { wch: 22 }, { wch: 24 }];
     XLSX.utils.book_append_sheet(wb, voSheet, "Variation Order");
-    const repHeader1 = ["SN", "Description of Work", "Unit", "As per Agreement (सम्झौता बमोजिम) — Qty", "Rate (NRs.)", "Amount (NRs.)", "As per Variation (भेरिएसन बमोजिम) — Qty", "Rate (NRs.)", "Amount (NRs.)", "Actual Work Done (खुद भएको काम) — Qty", "Rate (NRs.)", "Amount (NRs.)", "Difference (Initial vs Actual) — Qty", "Amount (NRs.)", "Difference (Variation vs Actual) — Qty", "Amount (NRs.)"];
+    const repHeader1 = [xl("क्र.सं.", "SN"), xl("कार्य विवरण", "Description of Work"), xl("एकाइ", "Unit"), xl("सम्झौता बमोजिम — परिमाण", "As per Agreement — Qty"), xl("दर (रु.)", "Rate (NRs.)"), xl("रकम (रु.)", "Amount (NRs.)"), xl("भेरिएसन बमोजिम — परिमाण", "As per Variation — Qty"), xl("दर (रु.)", "Rate (NRs.)"), xl("रकम (रु.)", "Amount (NRs.)"), xl("खुद भएको काम — परिमाण", "Actual Work Done — Qty"), xl("दर (रु.)", "Rate (NRs.)"), xl("रकम (रु.)", "Amount (NRs.)"), xl("फरक (प्रारम्भिक विरुद्ध वास्तविक) — परिमाण", "Difference (Initial vs Actual) — Qty"), xl("रकम (रु.)", "Amount (NRs.)"), xl("फरक (भेरिएसन विरुद्ध वास्तविक) — परिमाण", "Difference (Variation vs Actual) — Qty"), xl("रकम (रु.)", "Amount (NRs.)")];
     const repData = reportRows.map((r) => [
       r.sn, r.item.desc, r.item.unit,
       r.agreementQty, r.agreementRate, r.agreementAmount,
@@ -251,19 +252,19 @@ export default function CompletionSheet({
       r.diffVariationQty, r.diffVariationAmount,
     ]);
     const repSheet = XLSX.utils.aoa_to_sheet([
-      ["Work Acceptance Report (कार्य स्वीकार प्रतिवेदन) — Stage 1: Post Construction (Rule 117)"],
-      ["Report Date (प्रतिवेदन मिति) (BS)", safeCompletion.reportDate ?? ""],
-      ["Initial Estimated Cost (NRs.)", reportTotals.agreementAmount],
-      ["Actual Expenditure (NRs.)", reportTotals.actualAmount],
-      ["% Variation vs Initial Estimate", `${fmt(pctVsInitialEstimate)}%`],
-      ["% Variation vs Revised Estimate", `${fmt(pctVsRevisedEstimate)}%`],
-      ["Work Order Date (BS)", reportWorkOrderDate],
-      ["Scheduled Completion Date (BS)", reportScheduledDate],
-      ["Time Extension/VO Date (BS)", reportTimeExtDate],
-      ["Actual Construction Completion Date (BS)", reportActualDate],
-      ["Defect Liability Period (त्रुटि सच्याउने अवधि) (days)", dlpDays],
-      ["DLP End Date (DLP सकिने मिति) (BS)", dlpEndDate],
-      ["Justification for Variation / Savings (घटी / बढीको पुस्ट्याइँ)", safeCompletion.justificationVariation ?? ""],
+      [xl("कार्य स्वीकार प्रतिवेदन — चरण १: निर्माण पछि (नियम ११७)", "Work Acceptance Report — Stage 1: Post Construction (Rule 117)")],
+      [xl("प्रतिवेदन मिति (वि.सं.)", "Report Date (BS)"), safeCompletion.reportDate ?? ""],
+      [xl("प्रारम्भिक अनुमानित लागत (रु.)", "Initial Estimated Cost (NRs.)"), reportTotals.agreementAmount],
+      [xl("वास्तविक खर्च (रु.)", "Actual Expenditure (NRs.)"), reportTotals.actualAmount],
+      [xl("% फरक (प्रारम्भिक अनुमान विरुद्ध)", "% Variation vs Initial Estimate"), `${fmt(pctVsInitialEstimate)}%`],
+      [xl("% फरक (संशोधित अनुमान विरुद्ध)", "% Variation vs Revised Estimate"), `${fmt(pctVsRevisedEstimate)}%`],
+      [xl("कार्य आदेश मिति (वि.सं.)", "Work Order Date (BS)"), reportWorkOrderDate],
+      [xl("सम्पन्न गर्नुपर्ने मिति (वि.सं.)", "Scheduled Completion Date (BS)"), reportScheduledDate],
+      [xl("म्याद थप/भेरिएसन मिति (वि.सं.)", "Time Extension/VO Date (BS)"), reportTimeExtDate],
+      [xl("काम सम्पन्न भएको मिति (वि.सं.)", "Actual Construction Completion Date (BS)"), reportActualDate],
+      [xl("त्रुटि सच्याउने अवधि (दिन)", "Defect Liability Period (days)"), dlpDays],
+      [xl("DLP सकिने मिति (वि.सं.)", "DLP End Date (BS)"), dlpEndDate],
+      [xl("घटी / बढीको पुस्ट्याइँ", "Justification for Variation / Savings"), safeCompletion.justificationVariation ?? ""],
       [],
       repHeader1,
       ...repData,
@@ -273,8 +274,8 @@ export default function CompletionSheet({
     XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
     /* Stage 2 sheet — Work Completion Certificate (post-DLP, Rule 118). */
     const certSheet = XLSX.utils.aoa_to_sheet([
-      ["Work Completion Certificate (कार्य सम्पन्न प्रमाणपत्र) — Stage 2: Post DLP (Rule 118)"],
-      ["Project", printHeader?.projectName ?? ""],
+      [xl("कार्य सम्पन्न प्रमाणपत्र — चरण २: DLP पछि (नियम ११८)", "Work Completion Certificate — Stage 2: Post DLP (Rule 118)")],
+      [xl("योजना", "Project"), printHeader?.projectName ?? ""],
       ["Contractor / Firm", safeCompletion.contractorName ?? ""],
       ["Agreement No.", safeCompletion.agreementNo ?? ""],
       ["Construction Completion Date (BS)", reportActualDate],
@@ -659,23 +660,23 @@ export default function CompletionSheet({
             </div>
             <div className="completion-fields completion-report-dates">
               <label className="field">
-                <span>Report Date (प्रतिवेदन मिति)</span>
+                <span>{pickPrintLabel(executionMode, "प्रतिवेदन मिति", "Report Date")}</span>
                 <input value={safeCompletion.reportDate ?? ""} onChange={(e) => onChangeCompletion({ reportDate: e.target.value })} placeholder="DD/MM/YYYY" />
               </label>
               <label className="field">
-                <span>Work Order Date (कार्य आदेश मिति)</span>
+                <span>{pickPrintLabel(executionMode, "कार्य आदेश मिति", "Work Order Date")}</span>
                 <input value={reportWorkOrderDate} onChange={(e) => onChangeCompletion({ workOrderDate: e.target.value })} placeholder="DD/MM/YYYY" />
               </label>
               <label className="field">
-                <span>Scheduled Completion Date (सम्पन्न गर्नुपर्ने मिति)</span>
+                <span>{pickPrintLabel(executionMode, "सम्पन्न गर्नुपर्ने मिति", "Scheduled Completion Date")}</span>
                 <input value={reportScheduledDate} onChange={(e) => onChangeCompletion({ scheduledCompletionDate: e.target.value })} placeholder="DD/MM/YYYY" />
               </label>
               <label className="field">
-                <span>Time Extension / VO Date (म्याद थप/भेरिएसन मिति)</span>
+                <span>{pickPrintLabel(executionMode, "म्याद थप/भेरिएसन मिति", "Time Extension / VO Date")}</span>
                 <input value={reportTimeExtDate} onChange={(e) => onChangeCompletion({ timeExtensionVoDate: e.target.value })} placeholder="DD/MM/YYYY" />
               </label>
               <label className="field">
-                <span>Actual Construction Completion Date (काम सम्पन्न भएको मिति)</span>
+                <span>{pickPrintLabel(executionMode, "काम सम्पन्न भएको मिति", "Actual Construction Completion Date")}</span>
                 <input value={reportActualDate} onChange={(e) => onChangeCompletion({ actualCompletionDate: e.target.value })} placeholder="DD/MM/YYYY" />
               </label>
             </div>
@@ -683,11 +684,11 @@ export default function CompletionSheet({
             <div className="dlp-tracking-box">
               <div className="dlp-tracking-title">
                 <ShieldCheck size={15} />
-                <span>Defect Liability Period Tracking (त्रुटि सच्याउने अवधि)</span>
+                <span>{pickPrintLabel(executionMode, "त्रुटि सच्याउने अवधि ट्र्याकिङ", "Defect Liability Period Tracking")}</span>
               </div>
               <div className="dlp-tracking-grid">
                 <label className="field">
-                  <span>Defect Liability Period (त्रुटि सच्याउने अवधि - default 365 days)</span>
+                  <span>{pickPrintLabel(executionMode, "त्रुटि सच्याउने अवधि (पूर्वनिर्धारित ३६५ दिन)", "Defect Liability Period (default 365 days)")}</span>
                   <input
                     type="text" inputMode="decimal"
                     min="0"
@@ -700,18 +701,18 @@ export default function CompletionSheet({
                   />
                 </label>
                 <div className="dlp-end-field">
-                  <span>DLP End Date (DLP सकिने मिति)</span>
+                  <span>{pickPrintLabel(executionMode, "DLP सकिने मिति", "DLP End Date")}</span>
                   <b>{dlpEndDate || "—"}</b>
-                  <small className="print:hidden">Auto-calculated from Actual Construction Completion Date + DLP days</small>
+                  <small className="print:hidden">{pickPrintLabel(executionMode, "काम सम्पन्न भएको मिति + DLP दिनबाट स्वतः गणना", "Auto-calculated from Actual Construction Completion Date + DLP days")}</small>
                 </div>
               </div>
             </div>
             <label className="field completion-report-justification">
-              <span>Justification for Variation / Savings (घटी / बढीको पुस्ट्याइँ)</span>
+              <span>{pickPrintLabel(executionMode, "घटी / बढीको पुस्ट्याइँ", "Justification for Variation / Savings")}</span>
               <textarea
                 value={safeCompletion.justificationVariation ?? ""}
                 onChange={(e) => onChangeCompletion({ justificationVariation: e.target.value })}
-                placeholder="घटी / बढीको कारण र पुस्ट्याइँ यहाँ लेख्नुहोस्… (Reason and justification for excess / saving…)"
+                placeholder={pickPrintLabel(executionMode, "घटी / बढीको कारण र पुस्ट्याइँ यहाँ लेख्नुहोस्…", "Reason and justification for excess / saving…")}
                 rows={3}
               />
             </label>
@@ -1246,9 +1247,9 @@ export default function CompletionSheet({
           <div className="gov-photo-grid gov-photo-grid-print">
             {(
               [
-                ["pre", "काम सुरु हुनु अघि (Pre-Project)"],
-                ["mid", "काम चलिरहेको (Mid-Project)"],
-                ["final", "सम्पन्न पछि (Final)"],
+                ["pre", isUserCommittee ? "काम सुरु हुनु अघि" : "Pre-Project"],
+                ["mid", isUserCommittee ? "काम चलिरहेको" : "Mid-Project"],
+                ["final", isUserCommittee ? "सम्पन्न पछि" : "Final"],
               ] as const
             ).map(([key, label]) =>
               photos[key] ? (

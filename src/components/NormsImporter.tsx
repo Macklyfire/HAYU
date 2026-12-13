@@ -205,13 +205,13 @@ export default function NormsImporter({ isAdmin = false, language = "ne" }: Prop
         rows = rowsFromMatrix(matrix as unknown[][]);
       }
       if (!rows.length) {
-        setMessage("कुनै नर्म्स भेटिएन — Description स्तम्भ भएको टेम्पलेट प्रयोग गर्नुहोस्। (No norms found — use the template with a Description column.)");
+        setMessage(L("कुनै नर्म्स भेटिएन — Description स्तम्भ भएको टेम्पलेट प्रयोग गर्नुहोस्।", "No norms found — use the template with a Description column."));
         return;
       }
       window.dispatchEvent(new CustomEvent(IMPORT_NORMS_EVENT, { detail: { rows } }));
-      setMessage(`${rows.length} नर्म्स पठाइयो — लागू हुँदैछ… (${rows.length} norms sent — applying…)`);
+      setMessage(L(`${rows.length} नर्म्स पठाइयो — लागू हुँदैछ…`, `${rows.length} norms sent — applying…`));
     } catch {
-      setMessage("फाइल पढ्न सकिएन — मान्य .xlsx / .json फाइल छान्नुहोस्। (Could not read the file — choose a valid .xlsx / .json file.)");
+      setMessage(L("फाइल पढ्न सकिएन — मान्य .xlsx / .json फाइल छान्नुहोस्।", "Could not read the file — choose a valid .xlsx / .json file."));
     } finally {
       setBusy(false);
     }
@@ -221,10 +221,12 @@ export default function NormsImporter({ isAdmin = false, language = "ne" }: Prop
     <div className="norms-importer print:hidden">
       <div className="norms-importer-head">
         <div>
-          <h4>नर्म्स आयात / अद्यावधिक (Import / Update Norms)</h4>
+          <h4>{L("नर्म्स आयात / अद्यावधिक", "Import / Update Norms")}</h4>
           <p>
-            .xlsx वा .json फाइल अपलोड गर्नुहोस् — Description मिल्ने नर्म्स अद्यावधिक हुन्छन्, नयाँहरू थपिन्छन्।
-            (Upload .xlsx/.json — matching descriptions update, new ones are added. Blank cells keep existing values.)
+            {L(
+              ".xlsx वा .json फाइल अपलोड गर्नुहोस् — Description मिल्ने नर्म्स अद्यावधिक हुन्छन्, नयाँहरू थपिन्छन्। खाली सेलहरूमा पुरानो मान कायम रहन्छ।",
+              "Upload .xlsx/.json — matching descriptions update, new ones are added. Blank cells keep existing values.",
+            )}
           </p>
         </div>
         {!isAdmin && (
@@ -235,10 +237,10 @@ export default function NormsImporter({ isAdmin = false, language = "ne" }: Prop
       </div>
       <div className="norms-importer-actions">
         <button type="button" className="btn btn-outline" onClick={downloadTemplate}>
-          <Download size={15} /> टेम्पलेट डाउनलोड (Template .xlsx)
+          <Download size={15} /> {L("टेम्पलेट डाउनलोड (.xlsx)", "Download Template (.xlsx)")}
         </button>
         <label className={`btn btn-primary norms-import-btn ${!isAdmin || busy ? "disabled" : ""}`} title={!isAdmin ? MASTER_LOCK_TOOLTIP : undefined}>
-          <Upload size={15} /> {busy ? "पढ्दैछ… (Reading…)" : "नर्म्स फाइल छान्नुहोस् (Choose .xlsx / .json)"}
+          <Upload size={15} /> {busy ? L("पढ्दैछ…", "Reading…") : L("नर्म्स फाइल छान्नुहोस् (.xlsx / .json)", "Choose Norms File (.xlsx / .json)")}
           <input
             ref={fileRef}
             type="file"
@@ -254,8 +256,8 @@ export default function NormsImporter({ isAdmin = false, language = "ne" }: Prop
         </label>
       </div>
       <p className="form-hint">
-        <FileSpreadsheet size={13} /> स्तम्भहरू (Columns): Description · Unit · Sheet (1/2) · NRM ID · Code · Nepali Name ·
-        UC Rate · Contractor Rate · Resources JSON — उदा. {"{ \"cement_tonne\": 0.35, \"skilled_md\": 1.2 }"}
+        <FileSpreadsheet size={13} /> {L("स्तम्भहरू", "Columns")}: Description · Unit · Sheet (1/2) · NRM ID · Code · Nepali Name ·
+        UC Rate · Contractor Rate · Resources JSON — {L("उदा.", "e.g.")} {"{ \"cement_tonne\": 0.35, \"skilled_md\": 1.2 }"}
       </p>
       {message && <p className="norms-importer-msg" role="status">{message}</p>}
       {!isAdmin && <p className="form-hint">{MASTER_LOCK_TOOLTIP}</p>}

@@ -477,7 +477,7 @@ export default function OverallDashboard({
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
         <div>
           <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: ".14em", textTransform: "uppercase", color: "var(--ec-cyan)" }}>
-            {L("Executive Console · समग्र ड्यासबोर्ड", "Executive Console · Overall Dashboard")}
+            {L("कार्यकारी कन्सोल · समग्र ड्यासबोर्ड", "Executive Console · Overall Dashboard")}
           </div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white" style={{ margin: "4px 0 0", color: "var(--ec-text)" }}>
             {L("समग्र अवलोकन", "Overall Overview")}

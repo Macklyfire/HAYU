@@ -514,7 +514,7 @@ function BillingPaymentSection(props: BillingBundleProps, ctx: Ctx) {
           {line(L("घटाउनुहोस्: पेश्की फर्छ्यौट", "Less: Mobilization Advance Recovery"), summary.mobAdvanceRecovery)}
           {line(L("कुल लागत (सामग्री VAT सहित)", "Total Cost (incl. Material VAT)"), summary.netPayable, "billing-summary-subtotal")}
           {line(
-            `${L("घटाउनुहोस्: जनसहभागिता कट्टी रकम", "Less: Public Contribution (जनसहभागिता कट्टी)")} ${fmt(clampPublicContributionPct(props.publicContributionPct))}%`,
+            `${L("घटाउनुहोस्: जनसहभागिता कट्टी रकम", "Less: Public Contribution")} ${fmt(clampPublicContributionPct(props.publicContributionPct))}%`,
             summary.publicContribution,
           )}
           <div className="billing-summary-net">
@@ -586,9 +586,9 @@ function BillingCompletionSection(props: BillingBundleProps, ctx: Ctx) {
   });
   const comp = props.completion && typeof props.completion === "object" ? props.completion : ({} as CompletionSettings);
   const photos = [
-    { src: props.photos?.pre, label: L("काम सुरु हुनु अघि (Pre-Project)", "Pre-Project") },
-    { src: props.photos?.mid, label: L("काम चलिरहेको (Mid-Project)", "Mid-Project") },
-    { src: props.photos?.final, label: L("सम्पन्न पछि (Final)", "Final") },
+    { src: props.photos?.pre, label: L("काम सुरु हुनु अघि", "Pre-Project") },
+    { src: props.photos?.mid, label: L("काम चलिरहेको", "Mid-Project") },
+    { src: props.photos?.final, label: L("सम्पन्न पछि", "Final") },
   ].filter((p) => !!p.src);
   const line = (label: string, value: number, cls = "") => (
     <div className={`billing-summary-line ${cls}`}>
@@ -700,7 +700,7 @@ function BillingCompletionSection(props: BillingBundleProps, ctx: Ctx) {
         {line(L("रनिङ बिलहरूबाट भुक्तानी गरिएको खुद रकम", "Net Paid through Running Bills"), fb.netPaidRunning, "billing-summary-subtotal")}
         {isUC &&
           line(
-            `${L("घटाउनुहोस्: कुल जनसहभागिता कट्टी रकम", "Less: Total Public Contribution (जनसहभागिता कट्टी)")} ${fmt(clampPublicContributionPct(props.publicContributionPct))}%`,
+            `${L("घटाउनुहोस्: कुल जनसहभागिता कट्टी रकम", "Less: Total Public Contribution")} ${fmt(clampPublicContributionPct(props.publicContributionPct))}%`,
             fb.totalPublicContribution,
           )}
         {isUC &&

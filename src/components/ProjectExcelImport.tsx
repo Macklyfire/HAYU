@@ -205,14 +205,14 @@ export default function ProjectExcelImport({
 
   const handleImportFile = async (file: File) => {
     if (file.size > 10 * 1024 * 1024) {
-      onNotify("फाइल धेरै ठूलो छ (अधिकतम 10 MB) — File too large (max 10 MB)");
+      onNotify(L("फाइल धेरै ठूलो छ (अधिकतम 10 MB)", "File too large (max 10 MB)"));
       return;
     }
     try {
       const bytes = await file.arrayBuffer();
       const book = XLSX.read(bytes, { type: "array" });
       if (!book.SheetNames.length) {
-        onNotify("No readable worksheets found — पढ्न सकिने सिट भेटिएन");
+        onNotify(L("पढ्न सकिने सिट भेटिएन", "No readable worksheets found"));
         return;
       }
       // Try every sheet; use the first one that yields project rows.
@@ -227,7 +227,7 @@ export default function ProjectExcelImport({
         if (parsed.length) break;
       }
       if (!parsed.length) {
-        onNotify("Project columns not found — कृपया Sample Template प्रयोग गर्नुहोस्");
+        onNotify(L("कृपया Sample Template प्रयोग गर्नुहोस् — योजना स्तम्भहरू भेटिएनन्", "Project columns not found — please use the Sample Template"));
         return;
       }
       /* Seed the taken-code pool with the sheet's clean codes so generated
@@ -240,20 +240,20 @@ export default function ProjectExcelImport({
       setImportFileName(file.name);
       setImportOpen(true);
     } catch {
-      onNotify("Unable to read this file — फाइल पढ्न सकिएन");
+      onNotify(L("फाइल पढ्न सकिएन", "Unable to read this file"));
     }
   };
 
   const confirmImport = () => {
     const selected = importRows.filter((r) => r.selected && r.projectName.trim());
     if (!selected.length) {
-      onNotify("कम्तीमा एउटा योजना छान्नुहोस् (Select at least one project)");
+      onNotify(L("कम्तीमा एउटा योजना छान्नुहोस्", "Select at least one project"));
       return;
     }
     onImportProjects(selected.map(makeRecord));
     setImportOpen(false);
     setImportRows([]);
-    onNotify(`${selected.length} योजना आयात भयो (${selected.length} projects imported)`);
+    onNotify(L(`${selected.length} योजना आयात भयो`, `${selected.length} projects imported`));
   };
 
   return (

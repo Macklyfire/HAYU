@@ -217,7 +217,7 @@ export default function WardProjectList({
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
         <div>
           <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: ".14em", textTransform: "uppercase", color: "var(--ec-cyan)" }}>
-            {L("Executive Console · योजना सूची", "Executive Console · Project List")}
+            {L("कार्यकारी कन्सोल · योजना सूची", "Executive Console · Project List")}
           </div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white" style={{ margin: "4px 0 0", color: "var(--ec-text)" }}>
             {L("वडा अनुसार योजना सूची", "Ward-wise Project List")}

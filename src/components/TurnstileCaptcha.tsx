@@ -24,7 +24,10 @@ export const TURNSTILE_SITE_KEY =
 export const isTurnstileEnabled = TURNSTILE_SITE_KEY.length > 0;
 
 export const TURNSTILE_ERROR_MESSAGE =
-  "कृपया पहिले सुरक्षा जाँच (Captcha) पूरा गर्नुहोस्। (Please complete the security check first.)";
+  "कृपया पहिले सुरक्षा जाँच पूरा गर्नुहोस्।";
+
+export const TURNSTILE_ERROR_MESSAGE_EN =
+  "Please complete the security check first.";
 
 type TurnstileApi = {
   render: (

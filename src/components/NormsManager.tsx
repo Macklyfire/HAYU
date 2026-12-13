@@ -370,7 +370,7 @@ export default function NormsManager({ norms, rates, resourceLabel, resourceCate
           </div>
 
           <div className="norms-scroll">
-            <NormsImporter isAdmin={isAdmin} />
+            <NormsImporter isAdmin={isAdmin} language={ne ? "ne" : "en"} />
 
       {sectionGroups.map((group) => {
         const sectionOpen = isSectionOpen(group.key);

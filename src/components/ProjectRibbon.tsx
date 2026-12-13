@@ -127,8 +127,8 @@ export default function ProjectRibbon({
               placeholder="—"
               aria-label={L("विनियोजित बजेट (रु.)", "Allocated Budget (NRs.)")}
             />
-            <button type="button" className="icon-btn" title={L("सुरक्षित गर्नुहोस् (Enter)", "Save (Enter)")} onClick={commitEdit}><Check size={13} /></button>
-            <button type="button" className="icon-btn" title={L("रद्द गर्नुहोस् (Esc)", "Cancel (Esc)")} onClick={() => setEditing(false)}><X size={13} /></button>
+            <button type="button" className="icon-btn" title={L("सुरक्षित गर्नुहोस्", "Save (Enter)")} onClick={commitEdit}><Check size={13} /></button>
+            <button type="button" className="icon-btn" title={L("रद्द गर्नुहोस्", "Cancel (Esc)")} onClick={() => setEditing(false)}><X size={13} /></button>
           </span>
         ) : (
           <b>
@@ -156,7 +156,7 @@ export default function ProjectRibbon({
         </span>
       ) : overBudget ? (
         <span className="gov-ribbon-status gov-ribbon-status-over">
-          {L(`बजेटभन्दा बढी NRs. ${money(overBy)}`, `Over by NRs. ${money(overBy)}`)}
+          {L(`बजेटभन्दा बढी रु. ${money(overBy)}`, `Over by NRs. ${money(overBy)}`)}
         </span>
       ) : (
         <span className="gov-ribbon-status gov-ribbon-status-ok">
@@ -165,7 +165,7 @@ export default function ProjectRibbon({
       )}
       {isUC && (
         <span className="gov-ribbon-stat">
-          {L("जनसहभागिता (UCP)", "Public Participation (UCP)")} <b>{safeUcp.toFixed(2)}%</b>
+          {L("जनसहभागिता", "Public Participation (UCP)")} <b>{safeUcp.toFixed(2)}%</b>
         </span>
       )}
       <span className="gov-ribbon-spacer" />

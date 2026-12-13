@@ -23,13 +23,22 @@ import { Lock, RefreshCw } from "lucide-react";
 /* ------------------------------------------------------------------ */
 
 export const CAPTCHA_ERROR_MESSAGE =
-  "सुरक्षा कोड (Captcha) मिलेन! कृपया पुनः प्रयास गर्नुहोस्। (Invalid Captcha code! Please try again.)";
+  "सुरक्षा कोड मिलेन! कृपया पुनः प्रयास गर्नुहोस्।";
+
+export const CAPTCHA_ERROR_MESSAGE_EN =
+  "Invalid security code! Please try again.";
 
 export const CAPTCHA_EXPIRED_MESSAGE =
-  "सुरक्षा कोडको समय सकियो! कृपया नयाँ कोड टाइप गर्नुहोस्। (Security code expired! Please enter the new code.)";
+  "सुरक्षा कोडको समय सकियो! कृपया नयाँ कोड टाइप गर्नुहोस्।";
+
+export const CAPTCHA_EXPIRED_MESSAGE_EN =
+  "Security code expired! Please enter the new code.";
 
 export const CAPTCHA_LOCKOUT_MESSAGE = (seconds: number): string =>
-  `धेरै पटक गलत प्रयास! कृपया ${seconds} सेकेन्ड पर्खनुहोस्। (Too many failed attempts! Please wait ${seconds} seconds.)`;
+  `धेरै पटक गलत प्रयास! कृपया ${seconds} सेकेन्ड पर्खनुहोस्।`;
+
+export const CAPTCHA_LOCKOUT_MESSAGE_EN = (seconds: number): string =>
+  `Too many failed attempts! Please wait ${seconds} seconds.`;
 
 /** A code stays valid for 5 minutes, then auto-regenerates. */
 export const CAPTCHA_TTL_MS = 5 * 60 * 1000;
@@ -186,6 +195,8 @@ export type SecurityCaptchaProps = {
   id?: string;
   /** When true, the input gets a red invalid border + aria-invalid. */
   invalid?: boolean;
+  /** UI language for labels/placeholders (defaults to Nepali). */
+  language?: "ne" | "en";
 };
 
 export default function SecurityCaptcha({
@@ -199,7 +210,10 @@ export default function SecurityCaptcha({
   disabled,
   id,
   invalid,
+  language = "ne",
 }: SecurityCaptchaProps) {
+  const ne = language === "ne";
+  const L = (neText: string, enText: string) => (ne ? neText : enText);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [code, setCode] = useState<string>(() => generateCaptchaCode());
@@ -325,7 +339,7 @@ export default function SecurityCaptcha({
   return (
     <div className="flex flex-col gap-2">
       <span className="block text-sm font-bold text-[var(--ec-text)]" id={`${inputId}-label`}>
-        सुरक्षा कोड (Security Captcha) <span className="text-red-600">*</span>
+        {L("सुरक्षा कोड", "Security Code")} <span className="text-red-600">*</span>
       </span>
       <div className="flex items-center gap-2">
         <canvas
@@ -335,7 +349,7 @@ export default function SecurityCaptcha({
           style={{ width: "150px", height: "42px" }}
           className="shrink-0 rounded-md border border-[var(--ec-border)] bg-[#f1f5f9]"
           role="img"
-          aria-label="Security captcha code image — type the characters shown in the box"
+          aria-label={L("सुरक्षा कोडको तस्विर — बक्समा देखिएका अक्षरहरू टाइप गर्नुहोस्", "Security captcha code image — type the characters shown in the box")}
         />
         <button
           type="button"
@@ -344,12 +358,12 @@ export default function SecurityCaptcha({
             inputRef.current?.focus();
           }}
           disabled={inputDisabled}
-          title="Refresh Captcha — नयाँ कोड बनाउनुहोस् (Generate a new code)"
-          aria-label="Refresh Captcha"
+          title={L("नयाँ कोड बनाउनुहोस्", "Generate a new code")}
+          aria-label={L("नयाँ कोड बनाउनुहोस्", "Refresh Captcha")}
           className="inline-flex h-[42px] shrink-0 items-center gap-1.5 rounded-md border border-[var(--ec-border)] bg-[var(--ec-panel)] px-3 text-xs font-bold text-[var(--ec-cyan)] transition hover:bg-[var(--ec-panel-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ec-cyan)]/40 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <RefreshCw size={15} aria-hidden />
-          Refresh Captcha
+          {L("नयाँ कोड", "Refresh Captcha")}
         </button>
       </div>
       <input
@@ -367,7 +381,7 @@ export default function SecurityCaptcha({
           }
           onChange(e.target.value);
         }}
-        placeholder="माथिको कोड टाइप गर्नुहोस् / Enter Captcha"
+        placeholder={L("माथिको कोड टाइप गर्नुहोस्", "Enter Captcha")}
         autoComplete="off"
         autoCorrect="off"
         autoCapitalize="off"
@@ -387,7 +401,7 @@ export default function SecurityCaptcha({
           role="alert"
         >
           <Lock size={15} className="mt-0.5 shrink-0" aria-hidden />
-          <span>{CAPTCHA_LOCKOUT_MESSAGE(lockSecondsLeft)}</span>
+          <span>{ne ? CAPTCHA_LOCKOUT_MESSAGE(lockSecondsLeft) : CAPTCHA_LOCKOUT_MESSAGE_EN(lockSecondsLeft)}</span>
         </p>
       )}
     </div>

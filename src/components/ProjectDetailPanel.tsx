@@ -186,7 +186,7 @@ export default function ProjectDetailPanel({
               onChange={(e) => onContingencyChange(clampContingencyPct(Number(String(e.target.value).replace(/,/g, "")) || 0))}
             />
             <small className="gov-field-hint">
-              {L("पूर्वनिर्धारित ४% — Tab 4 (लागत अनुमान) सँग सिङ्क हुन्छ।", "Default 4% — synced with Tab 4 (Cost Estimate).")}
+              {L("पूर्वनिर्धारित ४% — लागत अनुमान ट्याबसँग सिङ्क हुन्छ।", "Default 4% — synced with the Cost Estimate tab.")}
             </small>
           </label>
           <label className="field">
@@ -325,7 +325,7 @@ export default function ProjectDetailPanel({
             />
           </label>
           <label className="field wide">
-            <span>{L("कार्य विवरण (Project Scope)", "Project Scope")}</span>
+            <span>{L("कार्य विवरण", "Project Scope")}</span>
             <textarea
               rows={3}
               value={safeDetail.scope}
@@ -362,7 +362,7 @@ export default function ProjectDetailPanel({
                       className="media-size-badge gov-photo-size"
                       title={
                         String(src ?? "").startsWith("data:")
-                          ? L("यसै डिभाइसमा सुरक्षित (compressed)", "Stored on this device (compressed)")
+                          ? L("यसै डिभाइसमा सुरक्षित (सङ्कुचित)", "Stored on this device (compressed)")
                           : L("Supabase Storage मा सुरक्षित", "Stored in Supabase Storage")
                       }
                     >
@@ -397,7 +397,7 @@ export default function ProjectDetailPanel({
                   >
                     <Camera size={22} />
                     <span>{L("फोटो अपलोड गर्नुहोस्", "Upload photo")}</span>
-                    <small>{L(`स्वतः compress हुन्छ (max ${PHOTO_MAX_DIMENSION}px)`, `Auto-compressed (max ${PHOTO_MAX_DIMENSION}px)`)}</small>
+                    <small>{L(`स्वतः सङ्कुचित हुन्छ (अधिकतम ${PHOTO_MAX_DIMENSION}px)`, `Auto-compressed (max ${PHOTO_MAX_DIMENSION}px)`)}</small>
                   </button>
                 )}
                 <input

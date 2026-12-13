@@ -262,7 +262,7 @@ export default function EstimateSheet({
       return prev ? { ...prev } : { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${ch}`, chainage: ch, cutArea: 0, fillArea: 0 };
     });
     applyCrossSection(item, { ...cs, rows });
-    setPasteMsg(`Generated ${rows.length} chainages (${formatChainage(start)} → ${formatChainage(end)} @ ${step} m) — ${rows.length} स्टेशन बनाइयो`);
+    setPasteMsg(isUC ? `${rows.length} स्टेशन बनाइयो (${formatChainage(start)} → ${formatChainage(end)} @ ${step} मि.)` : `Generated ${rows.length} chainages (${formatChainage(start)} → ${formatChainage(end)} @ ${step} m)`);
     window.setTimeout(() => setPasteMsg(""), 3200);
   };
 
@@ -282,7 +282,7 @@ export default function EstimateSheet({
         }),
       );
     }
-    setPasteMsg(`Pasted ${parsed.length} chainage rows from Excel — Excel बाट ${parsed.length} स्टेशन टाँसियो`);
+    setPasteMsg(isUC ? `Excel बाट ${parsed.length} स्टेशन टाँसियो` : `Pasted ${parsed.length} chainage rows from Excel`);
     window.setTimeout(() => setPasteMsg(""), 3200);
   };
 
@@ -463,7 +463,7 @@ export default function EstimateSheet({
         }),
       );
     }
-    setPasteMsg(`Pasted ${parsed.length} row${parsed.length > 1 ? "s" : ""} from Excel into “${String(item.normDesc ?? "").slice(0, 48)}…” — Excel बाट ${parsed.length} लाइन टाँसियो`);
+    setPasteMsg(isUC ? `Excel बाट ${parsed.length} लाइन टाँसियो` : `Pasted ${parsed.length} row${parsed.length > 1 ? "s" : ""} from Excel into “${String(item.normDesc ?? "").slice(0, 48)}…”`);
     window.setTimeout(() => setPasteMsg(""), 3200);
   };
 

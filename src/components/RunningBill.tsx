@@ -184,30 +184,31 @@ export default function RunningBill({
       every figure matches the on-screen Tab 7 table and summary block. */
   const exportOfficialExcel = () => {
     const wb = XLSX.utils.book_new();
+    const xl = (neText: string, enText: string) => (isUserCommittee ? neText : enText);
     const muni = printHeader?.municipality ?? DEFAULT_MUNICIPALITY;
     const letterheadRows: (string | number)[][] = [
       [muni.nameEn || DEFAULT_MUNICIPALITY.nameEn],
       ["Office of the Municipal Executive"],
       [muni.address || DEFAULT_MUNICIPALITY.address],
       [`${muni.province || DEFAULT_MUNICIPALITY.province}, Nepal`],
-      ["ठेक्का सम्बन्धी बिल (Thekka Bill / Interim Payment Certificate)"],
+      [xl("ठेक्का सम्बन्धी बिल (अन्तरिम भुक्तानी प्रमाणपत्र)", "Thekka Bill / Interim Payment Certificate")],
       [],
     ];
     const meta: (string | number)[][] = [
-      ["Project Name", headerProjectName],
-      ["Ward No. (वडा नं.)", headerWardLocation],
-      ["Contractor Name", headerContractorName],
-      ["Contract ID", bill?.contractId || completion?.agreementNo || printHeader?.completion?.agreementNo || ""],
-      ["Bill No. / Sequence", billSequenceValue],
-      ["Work Order Date (BS)", bill?.workOrderDate || completion?.workOrderNo || printHeader?.completion?.workOrderNo || ""],
-      ["Scheduled Completion Date (BS)", bill?.scheduledCompletionDate || ""],
-      ["Time Extension / Variation Date (BS)", bill?.timeExtensionDate || completion?.variationOrderDate || printHeader?.completion?.variationOrderDate || ""],
-      ["Actual Completion Date (BS)", bill?.actualCompletionDate || completion?.completionDate || printHeader?.completion?.completionDate || ""],
-      ["Completion of Work % Upto This IPC", `${fmt(officialSummary.completionPct)}%`],
+      [xl("योजनाको नाम", "Project Name"), headerProjectName],
+      [xl("वडा नं.", "Ward No."), headerWardLocation],
+      [xl("निर्माण व्यवसायीको नाम", "Contractor Name"), headerContractorName],
+      [xl("सम्झौता नं.", "Contract ID"), bill?.contractId || completion?.agreementNo || printHeader?.completion?.agreementNo || ""],
+      [xl("बिल नं. / क्रम", "Bill No. / Sequence"), billSequenceValue],
+      [xl("कार्य आदेश मिति (वि.सं.)", "Work Order Date (BS)"), bill?.workOrderDate || completion?.workOrderNo || printHeader?.completion?.workOrderNo || ""],
+      [xl("सम्पन्न गर्नुपर्ने मिति (वि.सं.)", "Scheduled Completion Date (BS)"), bill?.scheduledCompletionDate || ""],
+      [xl("म्याद थप / भेरिएसन मिति (वि.सं.)", "Time Extension / Variation Date (BS)"), bill?.timeExtensionDate || completion?.variationOrderDate || printHeader?.completion?.variationOrderDate || ""],
+      [xl("काम सम्पन्न भएको मिति (वि.सं.)", "Actual Completion Date (BS)"), bill?.actualCompletionDate || completion?.completionDate || printHeader?.completion?.completionDate || ""],
+      [xl("यो IPC सम्म सम्पन्न कार्य %", "Completion of Work % Upto This IPC"), `${fmt(officialSummary.completionPct)}%`],
       [],
     ];
-    const header1 = ["SN (क्र.सं.)", "Description of Work (कामको विवरण)", "Unit (एकाइ)", "As per BoQ (परिमाण सूची बमोजिम)", "", "", "As per Variation (भेरिएसन भएकोमा)", "", "", "Upto Date Work Done (हालसम्म अद्यावधिक काम)", "", "Previous Bill (अघिल्लो बिलमा चढेको)", "", "This Bill (Current IPC) (हाल भएको काम)", "", "Remaining Qty", "Remarks"];
-    const header2 = ["", "", "", "Qty", "Contract Rate", "Amount", "Qty", "Approved Rate", "Amount", "Qty", "Amount", "Qty", "Amount", "Qty", "Amount", "", ""];
+    const header1 = [xl("क्र.सं.", "SN"), xl("कामको विवरण", "Description of Work"), xl("एकाइ", "Unit"), xl("परिमाण सूची बमोजिम", "As per BoQ"), "", "", xl("भेरिएसन भएकोमा", "As per Variation"), "", "", xl("हालसम्म अद्यावधिक काम", "Upto Date Work Done"), "", xl("अघिल्लो बिलमा चढेको", "Previous Bill"), "", xl("हाल भएको काम (यो IPC)", "This Bill (Current IPC)"), "", xl("बाँकी परिमाण", "Remaining Qty"), xl("कैफियत", "Remarks")];
+    const header2 = ["", "", "", xl("परिमाण", "Qty"), xl("सम्झौता दर", "Contract Rate"), xl("रकम", "Amount"), xl("परिमाण", "Qty"), xl("स्वीकृत दर", "Approved Rate"), xl("रकम", "Amount"), xl("परिमाण", "Qty"), xl("रकम", "Amount"), xl("परिमाण", "Qty"), xl("रकम", "Amount"), xl("परिमाण", "Qty"), xl("रकम", "Amount"), "", ""];
     const partARow: (string | number)[][] = [
       ["", "Part A: Provisional Sum", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""],
       ["", "Provisional Sum (This Bill)", "LS", "", "", "", "", "", "", "", "", "", "", "", officialSummary.partA, "", ""],
@@ -373,7 +374,9 @@ export default function RunningBill({
       if (
         ipcCount > 0 &&
         !confirm(
-          `Replace all ${ipcCount} IPC measurement row(s) for this item with the Estimate Sheet rows? Your edited IPC rows will be discarded. (IPC नापीहरू मेटिएर इस्टिमेटका नापीहरू आउनेछन् — निश्चित हुनुहुन्छ?)`,
+          isUserCommittee
+            ? `यो आइटमका सबै ${ipcCount} IPC नापी पङ्क्तिहरू इस्टिमेटका नापीहरूले प्रतिस्थापन गर्ने? तपाईंले सम्पादन गरेका IPC नापीहरू हट्नेछन्।`
+            : `Replace all ${ipcCount} IPC measurement row(s) for this item with the Estimate Sheet rows? Your edited IPC rows will be discarded.`,
         )
       )
         return;
