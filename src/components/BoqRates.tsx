@@ -15,6 +15,7 @@ import { formatDisplayProjectCode } from "@/lib/projects";
 import { PrintSignatureFooter } from "@/components/SignatureBlocks";
 import { pickPrintLabel } from "@/lib/printLabels";
 import { useExecutionMode } from "@/context/ExecutionModeContext";
+import { executionModeConfig } from "@/lib/constants";
 import { consumeOpenTechspec, setTechspecOpenClass, setPrintTabClass } from "@/lib/printCoordination";
 
 type Props = {
@@ -87,7 +88,7 @@ export default function BoqRates({
      prop cannot be passed. */
   const contextMode = useExecutionMode().mode;
   const mode: "user_committee" | "contract" = executionMode ?? contextMode;
-  const isUC = mode === "user_committee";
+  const isUC = executionModeConfig(mode).isUserCommittee;
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
   /* Tab 5 consolidation: identical norm + unit + rate lines merge into one

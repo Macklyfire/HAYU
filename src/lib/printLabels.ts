@@ -15,12 +15,12 @@
 /* ------------------------------------------------------------------ */
 
 import type { ExecutionMode } from "@/lib/estimate";
+import { executionModeConfig, isUserCommitteeMode } from "@/lib/constants";
 
 export type PrintMode = ExecutionMode;
 
 /** True when the project executes through a User Committee (pure Nepali prints). */
-export const isUserCommitteeMode = (mode: ExecutionMode | undefined | null): boolean =>
-  mode === "user_committee";
+export { isUserCommitteeMode };
 
 /** Resolve the effective print mode (defaults to contract/Tender). */
 export const printModeOf = (mode: ExecutionMode | undefined | null): PrintMode =>
@@ -38,7 +38,7 @@ export const pickPrintLabel = (
 
 /** Currency prefix for printed amounts: रु. (UC) / NRs. (Tender). */
 export const printCurrency = (mode: ExecutionMode | undefined | null): string =>
-  isUserCommitteeMode(mode) ? "रु." : "NRs.";
+  executionModeConfig(mode).currency;
 
 /* ------------------------------------------------------------------ */
 /* Signature labels (printed at the bottom of EVERY A4 page)           */

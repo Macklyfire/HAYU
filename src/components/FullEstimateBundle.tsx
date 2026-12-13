@@ -8,7 +8,7 @@ import {
   computeAocTotals,
   DEFAULT_AOC,
 } from "@/lib/estimate";
-import { STATUTORY } from "@/lib/constants";
+import { STATUTORY, executionModeConfig } from "@/lib/constants";
 import { formatMoney, formatNum, type Precision } from "@/lib/format";
 import { formatDisplayProjectCode } from "@/lib/projects";
 import { type LetterheadSettings } from "@/lib/letterhead";
@@ -205,7 +205,7 @@ export function BundleSectionSelector({
   onClose: () => void;
   onGenerate: (sections: BundleSectionId[]) => void;
 }) {
-  const isUC = executionMode === "user_committee";
+  const isUC = executionModeConfig(executionMode).isUserCommittee;
   const [selected, setSelected] = useState<Record<BundleSectionId, boolean>>({
     cover: true,
     detail: true,
@@ -309,7 +309,7 @@ export function BundleSectionSelector({
 /* ------------------------------------------------------------------ */
 
 function BundleCoverPage(props: BundleProps) {
-  const isUC = props.executionMode === "user_committee";
+  const isUC = executionModeConfig(props.executionMode).isUserCommittee;
   const m = props.municipality;
   const money = (n: number) => formatMoney(n, props.precision);
   const pct = (n: number) => `${formatNum(n, 2)}%`;
@@ -458,7 +458,7 @@ function BundleCoverPage(props: BundleProps) {
 /* ------------------------------------------------------------------ */
 
 function BundleDetailSection(props: BundleProps) {
-  const isUC = props.executionMode === "user_committee";
+  const isUC = executionModeConfig(props.executionMode).isUserCommittee;
   const d = normalizeProjectDetail(props.detail);
   const money = (n: number) => formatMoney(n, props.precision);
   const soc = props.summaryOfCost;
@@ -550,7 +550,7 @@ function BundleDetailSection(props: BundleProps) {
 /* ------------------------------------------------------------------ */
 
 function BundleSpecsSection(props: BundleProps) {
-  const isUC = props.executionMode === "user_committee";
+  const isUC = executionModeConfig(props.executionMode).isUserCommittee;
   const items = Array.isArray(props.specItems) ? props.specItems : [];
   return (
     <section className="bundle-section" aria-label={isUC ? "प्राविधिक स्पेसिफिकेसन" : "Technical Specifications"}>
@@ -692,7 +692,7 @@ function BundleMeasurementSection({
 /* ------------------------------------------------------------------ */
 
 export default function FullEstimateBundle(props: BundleProps) {
-  const isUC = props.executionMode === "user_committee";
+  const isUC = executionModeConfig(props.executionMode).isUserCommittee;
   const cleanProjectName = cleanPrintProjectName(props.projectName);
   const has = (id: BundleSectionId) => props.sections.includes(id);
   const sectionNo: Record<BundleSectionId, string> = {

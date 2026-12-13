@@ -48,7 +48,7 @@ import type { LetterheadSettings } from "@/lib/letterhead";
 import { contractPlaceholderFor, DEFAULT_MUNICIPALITY, letterheadLinesFromMunicipality, normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
 import { buildWardOptions, normalizeTotalWards, normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/lib/projects";
 import DecimalInput from "@/components/DecimalInput";
-import { STATUTORY, WARD_DEFAULTS } from "@/lib/constants";
+import { STATUTORY, WARD_DEFAULTS, executionModeConfig } from "@/lib/constants";
 
 type Props = {
   items: IpcBoqItem[];
@@ -162,7 +162,7 @@ export default function RunningBill({
   const safeBills = (Array.isArray(bills) ? bills : []).filter((b) => !!b && typeof b === "object");
   const safeActiveIndex = Math.min(Math.max(0, Number(activeIndex) || 0), Math.max(0, safeBills.length - 1));
   const bill = safeBills[safeActiveIndex];
-  const isUserCommittee = executionMode === "user_committee";
+  const isUserCommittee = executionModeConfig(executionMode).isUserCommittee;
   const cur = printCurrency(executionMode);
   /* Pure-language headings by execution mode (no mixed bilingual labels). */
   const billTitle = isUserCommittee ? "उपभोक्ता समिति बिल" : "Thekka Bill";

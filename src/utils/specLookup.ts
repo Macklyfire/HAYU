@@ -18,6 +18,7 @@
 
 import type { MasterSpecification } from '@/types/masterSpecification';
 import type { ExecutionMode } from '@/lib/estimate';
+import { SPEC_ID, type SpecId } from '@/lib/constants';
 
 export type SpecLookupContext = {
   normCode?: string;
@@ -78,7 +79,7 @@ const resourceText = (list: unknown[] | undefined): string =>
 /* over formwork, RCC falls through to concrete).                     */
 /* ------------------------------------------------------------------ */
 
-type KeywordRule = { specId: string; test: (hay: string) => boolean };
+type KeywordRule = { specId: SpecId; test: (hay: string) => boolean };
 
 /* ------------------------------------------------------------------ */
 /* Strict authority/name precedence (runs BEFORE every keyword rule).  */
@@ -117,62 +118,62 @@ const isSqmFlooringItem = (hay: string, unit?: string): boolean => {
 const KEYWORD_RULES: KeywordRule[] = [
   // Dry Stone Soling MUST be tested before any generic stone term.
   {
-    specId: 'DOR-3111',
+    specId: SPEC_ID.DOR_3111,
     test: (h) =>
       /dry stone soling|dry soling|hand[- ]?pack(ed)? (dry )?stone soling|stone soling|boulder packing|hand pack cobble|cobble stone paving|सुक्खा ढुङ्गा सोलिङ|सोलिङ/.test(h)
   },
   // Dry rubble masonry (no mortar) — tested before generic stone masonry.
   {
-    specId: 'DOR-2600',
+    specId: SPEC_ID.DOR_2600,
     test: (h) => /dry rubble|dry stone masonry|dry masonry|सुक्खा ढुङ्गा गाह्रो/.test(h)
   },
   // Reinforcement before formwork/concrete so rebar never matches shuttering.
   {
-    specId: 'DOR-2014',
+    specId: SPEC_ID.DOR_2014,
     test: (h) =>
       /reinforcement|rebar|hysd|tmt|fe\s?500|bar bending|binding wire|रिबार|डण्डी/.test(h)
   },
   {
-    specId: 'DOR-2400',
+    specId: SPEC_ID.DOR_2400,
     test: (h) => /gabion|ग्याबियन/.test(h)
   },
   {
-    specId: 'DOR-1800',
+    specId: SPEC_ID.DOR_1800,
     test: (h) => /formwork|shuttering|centering|centring|फर्मा|शटरिङ/.test(h)
   },
   // Brick masonry before generic stone masonry (both contain "masonry").
   {
-    specId: 'DUDBC-BRICK',
+    specId: SPEC_ID.DUDBC_BRICK,
     test: (h) => /brick masonry|brick work|brick wall|इँटा गाह्रो|इँटाको/.test(h)
   },
   // Stone/rubble masonry (mortar) — explicitly NOT dry soling (handled above).
   {
-    specId: 'DOR-2600',
+    specId: SPEC_ID.DOR_2600,
     test: (h) =>
       /stone masonry|rubble masonry|\brrm\b|coursed rubble|random rubble|ढुङ्गा गाह्रो|गाह्रो/.test(h)
   },
   // Plum/cyclopean concrete before generic concrete (contains "concrete").
   {
-    specId: 'DOR-3113-PLUM',
+    specId: SPEC_ID.DOR_3113_PLUM,
     test: (h) => /plum concrete|cyclopean|प्लम कंक्रिट/.test(h)
   },
   // Canal lining before generic concrete (lining concrete contains "concrete").
   {
-    specId: 'DWRI-1900-LINING',
+    specId: SPEC_ID.DWRI_1900_LINING,
     test: (h) => /canal lining|lining|नहर लाइनिङ/.test(h)
   },
   // Concrete / PCC / RCC (RCC reaches here only when no reinforcement term).
   {
-    specId: 'DOR-2000',
+    specId: SPEC_ID.DOR_2000,
     test: (h) => /concrete|\bpcc\b|\brcc\b|कंक्रिट|ढलान/.test(h)
   },
   // Hume pipe culverts before generic pipe (both contain "pipe").
   {
-    specId: 'DOR-700-PIPE',
+    specId: SPEC_ID.DOR_700_PIPE,
     test: (h) => /hume pipe|np2|np3|np4|ह्युम पाइप/.test(h)
   },
   {
-    specId: 'DWRI-2100',
+    specId: SPEC_ID.DWRI_2100,
     test: (h) => /\bpipe\b|culvert|hdpe|cpvc|upvc|gi pipe|rcc np|पाइप/.test(h)
   },
   /* --- Expanded library (24 seeded specs). These carry no mapped norm
@@ -183,61 +184,61 @@ const KEYWORD_RULES: KeywordRule[] = [
      concrete and hume pipe rules live earlier, beside their generic
      counterparts.) --- */
   {
-    specId: 'DOR-1200-GSB',
+    specId: SPEC_ID.DOR_1200_GSB,
     test: (h) => /\bgsb\b|granular sub[- ]?base|ग्र्यानुलर सब[- ]?बेस/.test(h)
   },
   {
-    specId: 'DOR-1200-WBM',
+    specId: SPEC_ID.DOR_1200_WBM,
     test: (h) => /\bwbm\b|water bound macadam|वाटर बाउन्ड म्याकाडम/.test(h)
   },
   {
-    specId: 'DOR-1300',
+    specId: SPEC_ID.DOR_1300,
     // Explicit bituminous terms (or exact "DOR 13." prefix) ONLY — a bare
     // "dbc"/"13" substring (e.g. DUDBC 13.01, DUDBC 8.06) must never match.
     test: (h) =>
       /bituminous|prime coat|tack coat|premix|asphalt|surface dressing|otta seal|pot-hole|pot hole|\bdor\s*13\.|बिटुमिन/.test(h)
   },
   {
-    specId: 'DOR-1000',
+    specId: SPEC_ID.DOR_1000,
     test: (h) => /embankment|subgrade|sub[- ]?grade|बाँध|सबग्रेड/.test(h)
   },
   {
-    specId: 'DOR-200',
+    specId: SPEC_ID.DOR_200,
     test: (h) => /site clearance|clearance|dismantl|demolition|grubbing|सफाइ|भत्काउने/.test(h)
   },
   {
-    specId: 'DOR-2800-BIO',
+    specId: SPEC_ID.DOR_2800_BIO,
     test: (h) => /bio[- ]?engineering|bioengineering|जैविक/.test(h)
   },
   {
-    specId: 'DOR-2900-TRAFFIC',
+    specId: SPEC_ID.DOR_2900_TRAFFIC,
     test: (h) => /traffic sign|road furniture|sign board|ट्राफिक/.test(h)
   },
   {
-    specId: 'DUDBC-PAINT',
+    specId: SPEC_ID.DUDBC_PAINT,
     test: (h) => /\bpaint|painting|रङ|पेन्ट/.test(h)
   },
   {
-    specId: 'DUDBC-PLASTER',
+    specId: SPEC_ID.DUDBC_PLASTER,
     test: (h) => /plaster|प्लास्टर/.test(h)
   },
   {
-    specId: 'DUDBC-ROOF-WOOD',
+    specId: SPEC_ID.DUDBC_ROOF_WOOD,
     // Timber/wooden roof trusses only — steel trusses/grills/gates are
     // claimed earlier by the strict DWRI-2000-GATES precedence rule.
     test: (h) => /timber roof|wooden roof|काठको छाना/.test(h)
   },
   {
-    specId: 'DWRI-2000-GATES',
+    specId: SPEC_ID.DWRI_2000_GATES,
     test: (h) => /grill|truss|\bgates?\b|structural steel|sluice|ms gate|गेट/.test(h)
   },
   {
-    specId: 'DUDBC-11',
+    specId: SPEC_ID.DUDBC_11,
     test: (h) =>
       /plaster|flooring|tile|tiles|porcelain|granite|marble|प्लास्टर|फ्लोरिङ|टायल/.test(h)
   },
   {
-    specId: 'DOR-900',
+    specId: SPEC_ID.DOR_900,
     test: (h) => /earthwork|excavat|earth work|embankment fill|borrow|माटोको काम|खन्ने/.test(h)
   }
 ];
@@ -300,10 +301,10 @@ export function findMasterSpec(
        tile/porcelain/granite/marble/flooring / DUDBC 8.06 → DUDBC-11
        Sqm PCC/screed flooring (DUDBC 8.01) → DUDBC-11
      DOR-1300 (Bituminous) is reachable only via its explicit terms. */
-  const strictSpecId = isGrillSteelItem(hay)
-    ? 'DWRI-2000-GATES'
+  const strictSpecId: SpecId | null = isGrillSteelItem(hay)
+    ? SPEC_ID.DWRI_2000_GATES
     : isTileFlooringItem(hay) || isSqmFlooringItem(hay, ctx.unit)
-      ? 'DUDBC-11'
+      ? SPEC_ID.DUDBC_11
       : null;
   if (strictSpecId) {
     const hit = list.find((s) => normKey(s.spec_id) === normKey(strictSpecId));

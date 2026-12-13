@@ -39,13 +39,18 @@ export const EXECUTION_MODE_CONFIG = {
     retentionPct: 0,
     tdsPct: 0,
     language: "ne" as const,
+    /** Printed currency prefix (रु. in UC mode). */
+    currency: "रु.",
+    /** True when this mode is the User Committee mode. */
+    isUserCommittee: true as const,
+    /** Public contribution (जनसहभागिता) is deducted only in UC mode. */
+    showPublicContribution: true,
+    showContractorFields: false,
     signatureLabels: {
       prepared: "तयार गर्ने :",
       checked: "जाँच गर्ने :",
       approved: "स्वीकृत गर्ने :",
     },
-    showPublicContribution: true,
-    showContractorFields: false,
   },
   contract: {
     label: { en: "Contract / Tender", ne: "ठेक्का" },
@@ -55,15 +60,28 @@ export const EXECUTION_MODE_CONFIG = {
     retentionPct: STATUTORY.RETENTION_PCT,
     tdsPct: STATUTORY.TDS_PCT,
     language: "en" as const,
+    /** Printed currency prefix (NRs. in Contract mode). */
+    currency: "NRs.",
+    /** True when this mode is the User Committee mode. */
+    isUserCommittee: false as const,
+    /** Public contribution (जनसहभागिता) is deducted only in UC mode. */
+    showPublicContribution: false,
+    showContractorFields: true,
     signatureLabels: {
       prepared: "PREPARED BY :",
       checked: "CHECKED BY :",
       approved: "APPROVED BY :",
     },
-    showPublicContribution: false,
-    showContractorFields: true,
   },
 } as const;
+
+/** Resolve the config for a mode (defaults to contract when unknown/null). */
+export const executionModeConfig = (mode: ExecutionMode | undefined | null): ExecutionModeConfig =>
+  EXECUTION_MODE_CONFIG[mode === "user_committee" ? "user_committee" : "contract"];
+
+/** True when the mode is User Committee — single source for the UC check. */
+export const isUserCommitteeMode = (mode: ExecutionMode | undefined | null): boolean =>
+  executionModeConfig(mode).isUserCommittee;
 
 export type ExecutionMode = keyof typeof EXECUTION_MODE_CONFIG;
 export type ExecutionModeConfig = typeof EXECUTION_MODE_CONFIG[ExecutionMode];
@@ -99,6 +117,23 @@ export const SPEC_ID = {
   DUDBC_1: "DUDBC-1",
   DOR_700: "DOR-700",
   DOR_900: "DOR-900",
+  /* --- Seeded library ids referenced by specLookup.ts keyword rules --- */
+  DOR_1800: "DOR-1800",
+  DUDBC_BRICK: "DUDBC-BRICK",
+  DOR_3113_PLUM: "DOR-3113-PLUM",
+  DWRI_1900_LINING: "DWRI-1900-LINING",
+  DOR_2000: "DOR-2000",
+  DOR_700_PIPE: "DOR-700-PIPE",
+  DWRI_2100: "DWRI-2100",
+  DOR_1200_GSB: "DOR-1200-GSB",
+  DOR_1200_WBM: "DOR-1200-WBM",
+  DOR_1000: "DOR-1000",
+  DOR_200: "DOR-200",
+  DOR_2800_BIO: "DOR-2800-BIO",
+  DOR_2900_TRAFFIC: "DOR-2900-TRAFFIC",
+  DUDBC_PAINT: "DUDBC-PAINT",
+  DUDBC_PLASTER: "DUDBC-PLASTER",
+  DUDBC_ROOF_WOOD: "DUDBC-ROOF-WOOD",
 } as const;
 
 export type SpecId = typeof SPEC_ID[keyof typeof SPEC_ID];

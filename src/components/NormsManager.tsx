@@ -20,6 +20,7 @@ import {
 import NormsImporter from "./NormsImporter";
 import DecimalInput from "@/components/DecimalInput";
 import { useExecutionMode } from "@/context/ExecutionModeContext";
+import { executionModeConfig } from "@/lib/constants";
 import "./NormsManager.css";
 
 type Norm = NormItem;
@@ -60,7 +61,7 @@ export default function NormsManager({ norms, rates, resourceLabel, resourceCate
      never Next.js helpers. */
   const contextMode = useExecutionMode().mode;
   const mode: ExecutionMode = executionMode ?? contextMode;
-  const ne = mode === "user_committee";
+  const ne = executionModeConfig(mode).isUserCommittee;
   const L = (neText: string, enText: string) => (ne ? neText : enText);
   const categoryOf = (key: string) =>
     resourceCategory ? resourceCategory(key) : key.endsWith("_md") ? "labour" : key.endsWith("_hr") ? "equipment" : "material";

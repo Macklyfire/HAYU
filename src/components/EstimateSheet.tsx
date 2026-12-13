@@ -43,6 +43,8 @@ import DecimalInput from "@/components/DecimalInput";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import { useMasterSettings } from "@/context/MasterSettingsContext";
 import { useExecutionMode } from "@/context/ExecutionModeContext";
+import { useEstimateSheetBridge } from "@/context/EstimateSheetBridgeContext";
+import { executionModeConfig } from "@/lib/constants";
 
 export type EstimateItem = {
   rowId: string;
@@ -82,6 +84,10 @@ type Props = {
   /** Road cross-section handlers (optional — event bridge used when absent). */
   onCrossSectionChange?: (sheet: 1 | 2, rowId: string, data: CrossSectionData) => void;
   onCrossSectionPaste?: (sheet: 1 | 2, rowId: string, rows: PastedCrossSectionRow[]) => void;
+  /** Smart-picker "Create Custom Item" — creates a custom norm + BOQ row (event bridge used when absent). */
+  onCreateCustomItem?: (sheet: 1 | 2, query: string) => void;
+  /** "View Rate Analysis" link — jumps to Tab 3 and focuses the item (event bridge used when absent). */
+  onViewRateAnalysis?: (rowId: string) => void;
   /** Official print letterhead (आधिकारिक लेटरप्याड) — shown at the top of the A4 printout. */
   letterhead?: LetterheadSettings | null;
   /** Palika profile — drives the dynamic 3-column letterhead (banner fallback). */
@@ -149,6 +155,8 @@ export default function EstimateSheet({
   onGoBoq,
   onCrossSectionChange,
   onCrossSectionPaste,
+  onCreateCustomItem,
+  onViewRateAnalysis,
   letterhead,
   municipality,
   staffDirectory,
@@ -164,7 +172,17 @@ export default function EstimateSheet({
      "Identifier 'mode' has already been declared". */
   const contextMode = useExecutionMode().mode;
   const execMode: "user_committee" | "contract" = executionMode ?? contextMode;
-  const isUC = execMode === "user_committee";
+  const isUC = executionModeConfig(execMode).isUserCommittee;
+  /* Sheet callbacks: props win; otherwise the typed EstimateSheetBridge
+     context (provided by Index.tsx) replaces the legacy CustomEvent
+     side-channel. The event dispatch remains only as a last resort for
+     mounts outside the provider. */
+  const bridge = useEstimateSheetBridge();
+  const effOnPasteRows = onPasteRows ?? bridge?.onPasteRows;
+  const effOnCrossSectionChange = onCrossSectionChange ?? bridge?.onCrossSectionChange;
+  const effOnCrossSectionPaste = onCrossSectionPaste ?? bridge?.onCrossSectionPaste;
+  const effOnCreateCustomItem = onCreateCustomItem ?? bridge?.onCreateCustomItem;
+  const effOnViewRateAnalysis = onViewRateAnalysis ?? bridge?.onViewRateAnalysis;
   /* Signatures come from props (passed inline by Index.tsx). */
   const stamp = ((): { directory?: StaffDirectory; workflow?: WorkflowState; signatures?: Props["signatures"] } => {
     if (staffDirectory) return { directory: staffDirectory, workflow, signatures };
@@ -354,14 +372,18 @@ export default function EstimateSheet({
     setPickHighlight((p) => ({ ...p, [instance]: 0 }));
   };
 
-  /** Custom (non-standard) item: Index.tsx creates the norm + BOQ row via the event bridge. */
+  /** Custom (non-standard) item: Index.tsx creates the norm + BOQ row (prop callback, or event bridge when absent). */
   const pickCustomItem = (instance: string, sheet: 1 | 2) => {
     const query = (pickQuery[instance] || "").trim();
-    window.dispatchEvent(
-      new CustomEvent("estimate-create-custom-item", {
-        detail: { sheet, query },
-      }),
-    );
+    if (onCreateCustomItem) {
+      onCreateCustomItem(sheet, query);
+    } else {
+      window.dispatchEvent(
+        new CustomEvent("estimate-create-custom-item", {
+          detail: { sheet, query },
+        }),
+      );
+    }
     setPickQuery((p) => ({ ...p, [instance]: "" }));
     setPickOpen((p) => ({ ...p, [instance]: false }));
     setPickHighlight((p) => ({ ...p, [instance]: 0 }));
@@ -369,9 +391,13 @@ export default function EstimateSheet({
 
   /** Jump straight to this item's Rate Analysis breakdown in Tab 3. */
   const viewRateAnalysis = (rowId: string) => {
-    window.dispatchEvent(
-      new CustomEvent("estimate-view-rate-analysis", { detail: { rowId } }),
-    );
+    if (onViewRateAnalysis) {
+      onViewRateAnalysis(rowId);
+    } else {
+      window.dispatchEvent(
+        new CustomEvent("estimate-view-rate-analysis", { detail: { rowId } }),
+      );
+    }
   };
 
   const cellKey = (rowId: string, mId: string, col: GridCol) => `${rowId}:${mId}:${col}`;
@@ -1132,7 +1158,7 @@ export function PrintMeasurementSheet({
   const fmt = (n: number) => formatNum(n, precision);
   const contextMode = useExecutionMode().mode;
   const mode: "user_committee" | "contract" = executionMode ?? contextMode;
-  const isUC = mode === "user_committee";
+  const isUC = executionModeConfig(mode).isUserCommittee;
   const safeItems = (Array.isArray(items) ? items : []).filter((i) => !!i && typeof i === "object");
   /* EVERY norm item prints — not just items[0]. An item is included when
      it carries measurement rows (positive quantities, deductions and

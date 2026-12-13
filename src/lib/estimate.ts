@@ -9,7 +9,7 @@
  *   Weight (Tonne) = (No × Length × (Dia² / 162)) / 1000
  */
 
-import { STATUTORY, EXECUTION_MODE_CONFIG } from "@/lib/constants";
+import { STATUTORY, EXECUTION_MODE_CONFIG, executionModeConfig } from "@/lib/constants";
 
 export type MeasureRow = {
   id: string;
@@ -812,7 +812,7 @@ export const computeAocTotals = (args: {
   const vatBase = Number.isFinite(Number(a.vatBase)) ? Number(a.vatBase) : 0;
   const grand = direct + tp + overhead + contingency + provisionalSum + vat;
   const publicContributionPct = clampPublicContributionPct(aoc.publicContributionPct);
-  const publicContribution = a.executionMode === "user_committee" ? (grand * publicContributionPct) / 100 : 0;
+  const publicContribution = executionModeConfig(a.executionMode).showPublicContribution ? (grand * publicContributionPct) / 100 : 0;
   const netPayable = grand - publicContribution;
   return { direct, tp, overhead, contingency, provisionalSum, vatBase, vat, grand, publicContribution, netPayable };
 };
@@ -1492,7 +1492,7 @@ export const computeIpcSummary = (args: {
   const bills = Array.isArray(a.bills) ? a.bills : [];
   const billIndex = Number(a.billIndex) || 0;
   // Execution mode (chosen on the Dashboard) is authoritative for VAT: User Committee -> Selective, Contract -> Full.
-  const vatMode = a.executionMode ? (a.executionMode === "user_committee" ? "selective" : "full") : a.vatMode;
+  const vatMode = a.executionMode ? executionModeConfig(a.executionMode).vatMode : a.vatMode;
   const bill = bills[billIndex];
   const num = (v: unknown): number => {
     const n = Number(v);
@@ -1520,7 +1520,7 @@ export const computeIpcSummary = (args: {
   const tds = (currentGross * tdsPct) / 100;
   const netPayable = currentGross + vat - retention - tds - mobAdvanceRecovery;
   const publicContributionPct = clampPublicContributionPct(a.publicContributionPct ?? 10);
-  const publicContribution = a.executionMode === "user_committee" ? (netPayable * publicContributionPct) / 100 : 0;
+  const publicContribution = executionModeConfig(a.executionMode).showPublicContribution ? (netPayable * publicContributionPct) / 100 : 0;
   const netMunicipalityPayable = netPayable - publicContribution;
   return {
     agreementTotal,
@@ -1841,10 +1841,10 @@ export const computeFinalBill = (args: {
     // VAT follows the Dashboard-chosen execution mode: Contract -> Full 13% on subtotal;
     // User Committee -> Selective 13% on the vatable share only (mirrors computeIpcSummary).
     const vatableShare = Math.min(1, Math.max(0, Number.isFinite(Number(opts?.vatableShare)) ? Number(opts?.vatableShare) : 1));
-    const vat = opts?.executionMode === "user_committee" ? subtotal * vatableShare * (STATUTORY.VAT_PCT / 100) : subtotal * (STATUTORY.VAT_PCT / 100);
+    const vat = executionModeConfig(opts?.executionMode).vatMode === "selective" ? subtotal * vatableShare * (STATUTORY.VAT_PCT / 100) : subtotal * (STATUTORY.VAT_PCT / 100);
     const grandTotal = subtotal + vat;
     const publicContributionPct = clampPublicContributionPct(opts?.publicContributionPct ?? 10);
-    const publicContribution = opts?.executionMode === "user_committee" ? (grandTotal * publicContributionPct) / 100 : 0;
+    const publicContribution = executionModeConfig(opts?.executionMode).showPublicContribution ? (grandTotal * publicContributionPct) / 100 : 0;
     return {
       items,
       subtotal,
