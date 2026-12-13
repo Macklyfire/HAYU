@@ -37,6 +37,7 @@ import {
   uploadPortfolioPdf,
   type PortfolioCmsData,
   type PortfolioFaq,
+  type PortfolioGalleryImage,
   type PortfolioProject,
   type PortfolioService,
   type PortfolioStat,
@@ -47,11 +48,12 @@ import { compressAndUploadImage } from "@/lib/imageCompressor";
    the editor is styled both in the `/` drawer and the PMS Settings tab. */
 import "@/PortfolioSite.css";
 
-type EditorTab = "profile" | "projects" | "services" | "timeline" | "faqs";
+type EditorTab = "profile" | "projects" | "gallery" | "services" | "timeline" | "faqs";
 
 const TABS: { id: EditorTab; label: string }[] = [
   { id: "profile", label: "Profile & Hero" },
   { id: "projects", label: "Selected Work" },
+  { id: "gallery", label: "Field Gallery" },
   { id: "services", label: "Services" },
   { id: "timeline", label: "Education & Experience" },
   { id: "faqs", label: "FAQs" },
@@ -168,6 +170,29 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
       projects: d.projects.map((p) => (p.id === id ? { ...p, ...patch } : p)),
     }));
 
+  const patchProjectGalleryImage = (
+    projectId: string,
+    index: number,
+    patch: Partial<PortfolioGalleryImage>,
+  ) =>
+    setDraft((d) => ({
+      ...d,
+      projects: d.projects.map((p) =>
+        p.id === projectId
+          ? {
+              ...p,
+              galleryImages: p.galleryImages.map((g, i) => (i === index ? { ...g, ...patch } : g)),
+            }
+          : p,
+      ),
+    }));
+
+  const patchGalleryImage = (index: number, patch: Partial<PortfolioGalleryImage>) =>
+    setDraft((d) => ({
+      ...d,
+      gallery: d.gallery.map((g, i) => (i === index ? { ...g, ...patch } : g)),
+    }));
+
   const patchService = (index: number, patch: Partial<PortfolioService>) =>
     setDraft((d) => ({
       ...d,
@@ -221,6 +246,51 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
       });
       patchProject(projectId, { imageUrl: res.src });
       toast.success(res.uploaded ? "Project screenshot uploaded." : "Screenshot saved locally (offline fallback).");
+    } catch {
+      toast.error("Could not read that image file.");
+    } finally {
+      setUploading(null);
+    }
+  };
+
+  /* Upload a replacement for one secondary project thumbnail. */
+  const onProjectThumbUpload =
+    (projectId: string, index: number) => async (e: ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      e.currentTarget.value = "";
+      if (!file) return;
+      const key = `project-thumb-${projectId}-${index}`;
+      setUploading(key);
+      try {
+        const res = await compressAndUploadImage(file, {
+          maxWidth: 1200,
+          folder: "portfolio/projects",
+          baseName: "field-photo",
+        });
+        patchProjectGalleryImage(projectId, index, { src: res.src });
+        toast.success(res.uploaded ? "Field photo uploaded." : "Field photo saved locally (offline fallback).");
+      } catch {
+        toast.error("Could not read that image file.");
+      } finally {
+        setUploading(null);
+      }
+    };
+
+  /* Upload a replacement for one Field Gallery strip photo. */
+  const onGalleryImageUpload = (index: number) => async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.currentTarget.value = "";
+    if (!file) return;
+    const key = `gallery-${index}`;
+    setUploading(key);
+    try {
+      const res = await compressAndUploadImage(file, {
+        maxWidth: 1400,
+        folder: "portfolio/gallery",
+        baseName: "field-photo",
+      });
+      patchGalleryImage(index, { src: res.src });
+      toast.success(res.uploaded ? "Gallery photo uploaded." : "Gallery photo saved locally (offline fallback).");
     } catch {
       toast.error("Could not read that image file.");
     } finally {
@@ -464,6 +534,7 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
                         imageUrl: "",
                         badge: "",
                         featured: false,
+                        galleryImages: [],
                       },
                     ],
                   }))
@@ -541,9 +612,144 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
                     <input value={project.imageUrl} onChange={(e) => patchProject(project.id, { imageUrl: e.target.value })} placeholder="https://… (leave empty for the built-in PMS preview on the featured card)" />
                   </Field>
                 </div>
+
+                {/* Secondary field-photo thumbnails under the primary image */}
+                <div className="pf-cms-subhead">
+                  <h4>Gallery thumbnails (secondary field photos)</h4>
+                  <button
+                    type="button"
+                    className="pf-cms-add-btn"
+                    onClick={() =>
+                      patchProject(project.id, {
+                        galleryImages: [
+                          ...project.galleryImages,
+                          { src: "", caption: "New field photo", alt: "" },
+                        ],
+                      })
+                    }
+                  >
+                    <Plus size={14} aria-hidden /> Add thumbnail
+                  </button>
+                </div>
+                {project.galleryImages.map((thumb, ti) => (
+                  <div key={ti} className="pf-cms-media-card pf-cms-media-inline">
+                    {thumb.src ? (
+                      <img src={thumb.src} alt="" className="pf-cms-thumb" />
+                    ) : (
+                      <span className="pf-cms-thumb-empty"><ImagePlus size={20} aria-hidden /></span>
+                    )}
+                    <div className="pf-cms-media-actions">
+                      <label className="pf-cms-upload-btn">
+                        {uploading === `project-thumb-${project.id}-${ti}` ? <Loader2 size={15} className="pf-cms-spin" aria-hidden /> : <Upload size={15} aria-hidden />}
+                        {uploading === `project-thumb-${project.id}-${ti}` ? "Uploading…" : "Upload photo"}
+                        <input type="file" accept="image/*" hidden onChange={onProjectThumbUpload(project.id, ti)} disabled={uploading === `project-thumb-${project.id}-${ti}`} />
+                      </label>
+                      {thumb.src && (
+                        <button type="button" className="pf-cms-icon-btn pf-cms-icon-danger" onClick={() => patchProjectGalleryImage(project.id, ti, { src: "" })} aria-label="Remove photo" title="Remove photo">
+                          <Trash2 size={15} />
+                        </button>
+                      )}
+                      <RowActions
+                        onUp={() =>
+                          patchProject(project.id, { galleryImages: move(project.galleryImages, ti, -1) })
+                        }
+                        onDown={() =>
+                          patchProject(project.id, { galleryImages: move(project.galleryImages, ti, 1) })
+                        }
+                        onDelete={() =>
+                          patchProject(project.id, {
+                            galleryImages: project.galleryImages.filter((_, j) => j !== ti),
+                          })
+                        }
+                        disableUp={ti === 0}
+                        disableDown={ti === project.galleryImages.length - 1}
+                      />
+                    </div>
+                    <Field label="Photo URL" hint="Default: a local /projects/… file. Upload above or paste a URL to override.">
+                      <input value={thumb.src} onChange={(e) => patchProjectGalleryImage(project.id, ti, { src: e.target.value })} placeholder="/projects/…" />
+                    </Field>
+                    <Field label="Caption">
+                      <input value={thumb.caption} onChange={(e) => patchProjectGalleryImage(project.id, ti, { caption: e.target.value })} placeholder="e.g. Slab formwork & reinforcement fixing" />
+                    </Field>
+                    <Field label="Alt text">
+                      <input value={thumb.alt} onChange={(e) => patchProjectGalleryImage(project.id, ti, { alt: e.target.value })} placeholder="Describe the photo for accessibility" />
+                    </Field>
+                  </div>
+                ))}
+                {project.galleryImages.length === 0 && (
+                  <p className="pf-cms-empty">No secondary thumbnails — add one above to show more field photos on this card.</p>
+                )}
               </div>
             ))}
             {draft.projects.length === 0 && <p className="pf-cms-empty">No projects yet — add your first one above.</p>}
+          </div>
+        )}
+
+        {tab === "gallery" && (
+          <div className="pf-cms-section">
+            <div className="pf-cms-subhead">
+              <h4>Field Engineering &amp; Site Supervision Gallery</h4>
+              <button
+                type="button"
+                className="pf-cms-add-btn"
+                onClick={() =>
+                  setDraft((d) => ({
+                    ...d,
+                    gallery: [...d.gallery, { src: "", caption: "New field photo", alt: "" }],
+                  }))
+                }
+              >
+                <Plus size={14} aria-hidden /> Add photo
+              </button>
+            </div>
+            <p className="pf-cms-field-hint">
+              The 10 real site photos shown in the gallery strip under Selected Work. Defaults
+              point at local <code>/projects/…</code> files — upload a replacement or paste a URL
+              to override any photo. Clicking a photo on the site opens the full-size lightbox.
+            </p>
+            {draft.gallery.map((photo, i) => (
+              <div key={i} className="pf-cms-card">
+                <div className="pf-cms-card-head">
+                  <strong>{photo.caption || `Photo ${i + 1}`}</strong>
+                  <RowActions
+                    onUp={() => setDraft((d) => ({ ...d, gallery: move(d.gallery, i, -1) }))}
+                    onDown={() => setDraft((d) => ({ ...d, gallery: move(d.gallery, i, 1) }))}
+                    onDelete={() => setDraft((d) => ({ ...d, gallery: d.gallery.filter((_, j) => j !== i) }))}
+                    disableUp={i === 0}
+                    disableDown={i === draft.gallery.length - 1}
+                  />
+                </div>
+                <div className="pf-cms-media-card pf-cms-media-inline">
+                  {photo.src ? (
+                    <img src={photo.src} alt="" className="pf-cms-thumb pf-cms-thumb-wide" />
+                  ) : (
+                    <span className="pf-cms-thumb-empty pf-cms-thumb-wide"><ImagePlus size={20} aria-hidden /></span>
+                  )}
+                  <div className="pf-cms-media-actions">
+                    <label className="pf-cms-upload-btn">
+                      {uploading === `gallery-${i}` ? <Loader2 size={15} className="pf-cms-spin" aria-hidden /> : <Upload size={15} aria-hidden />}
+                      {uploading === `gallery-${i}` ? "Uploading…" : "Upload photo"}
+                      <input type="file" accept="image/*" hidden onChange={onGalleryImageUpload(i)} disabled={uploading === `gallery-${i}`} />
+                    </label>
+                    {photo.src && (
+                      <button type="button" className="pf-cms-icon-btn pf-cms-icon-danger" onClick={() => patchGalleryImage(i, { src: "" })} aria-label="Remove photo" title="Remove photo">
+                        <Trash2 size={15} />
+                      </button>
+                    )}
+                  </div>
+                  <Field label="Photo URL" hint="Default: a local /projects/… file. Upload above or paste a URL to override.">
+                    <input value={photo.src} onChange={(e) => patchGalleryImage(i, { src: e.target.value })} placeholder="/projects/…" />
+                  </Field>
+                  <Field label="Caption (shown in the lightbox)">
+                    <input value={photo.caption} onChange={(e) => patchGalleryImage(i, { caption: e.target.value })} placeholder="e.g. RCC retaining wall reinforcement" />
+                  </Field>
+                  <Field label="Alt text">
+                    <input value={photo.alt} onChange={(e) => patchGalleryImage(i, { alt: e.target.value })} placeholder="Describe the photo for accessibility" />
+                  </Field>
+                </div>
+              </div>
+            ))}
+            {draft.gallery.length === 0 && <p className="pf-cms-empty">No gallery photos yet — add your first one above.</p>}
           </div>
         )}
 

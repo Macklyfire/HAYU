@@ -1307,6 +1307,19 @@
   height: 100%;
 }
 
+/* The expand affordance icon must keep its own size (the rule above
+   stretches every SVG inside a work visual to fill the container). */
+.pf-work-visual .pf-work-photo-expand svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Same guard for the fallback camera icon inside a work visual. */
+.pf-work-visual .pf-field-photo-fallback svg {
+  width: 26px;
+  height: 26px;
+}
+
 .pf-work-visual-pms {
   background: var(--pf-soft);
   display: flex;
@@ -3108,6 +3121,476 @@
 
   .pf-cms-spin {
     animation: none;
+  }
+}
+
+/* ---------------- Field photography: cards, gallery & lightbox ---------------- */
+/* Real site photos live under /projects/ (CMS-overridable). The fallback
+   tile keeps the layout intact while a local file hasn't been copied in. */
+
+.pf-field-photo-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  width: 100%;
+  height: 100%;
+  min-height: 180px;
+  padding: 1rem;
+  text-align: center;
+  background: #e8efec;
+  color: var(--pf-accent-dark, #0b5a54);
+}
+
+.pf-field-photo-fallback-label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--pf-ink-soft, #33413c);
+  max-width: 22rem;
+}
+
+.pf-field-photo-fallback-path {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pf-muted, #5c6b65);
+}
+
+.pf-field-photo-fallback-sm {
+  min-height: 0;
+  padding: 0.4rem;
+  gap: 0.25rem;
+}
+
+.pf-field-photo-fallback-sm .pf-field-photo-fallback-label {
+  font-size: 0.62rem;
+  line-height: 1.3;
+}
+
+.pf-field-photo-fallback-sm .pf-field-photo-fallback-path {
+  display: none;
+}
+
+.pf-field-photo-fallback-lg {
+  min-height: 320px;
+  border-radius: 16px;
+}
+
+/* Clickable primary photo on project cards */
+.pf-work-photo-btn {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  cursor: zoom-in;
+}
+
+.pf-work-photo-btn:focus-visible {
+  outline: 3px solid var(--pf-accent);
+  outline-offset: -3px;
+}
+
+.pf-work-photo-expand {
+  position: absolute;
+  top: 0.85rem;
+  right: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(14, 27, 24, 0.55);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #fff;
+  opacity: 0;
+  transform: scale(0.85);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  pointer-events: none;
+}
+
+.pf-work-card:hover .pf-work-photo-expand,
+.pf-work-photo-btn:focus-visible .pf-work-photo-expand {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Secondary gallery thumbnails under each project card */
+.pf-work-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.1rem;
+}
+
+.pf-work-thumb {
+  position: relative;
+  width: 104px;
+  height: 72px;
+  padding: 0;
+  border: 1px solid var(--pf-line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--pf-soft);
+  cursor: zoom-in;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.pf-work-thumb:hover {
+  transform: translateY(-2px);
+  border-color: var(--pf-accent);
+  box-shadow: 0 10px 22px rgba(14, 27, 24, 0.14);
+}
+
+.pf-work-thumb:focus-visible {
+  outline: 3px solid var(--pf-accent);
+  outline-offset: 2px;
+}
+
+.pf-work-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Field Engineering & Site Supervision Gallery strip */
+.pf-field-gallery {
+  margin-top: 3rem;
+}
+
+.pf-field-gallery-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin-bottom: 1.5rem;
+}
+
+.pf-field-gallery-title {
+  font-size: clamp(1.35rem, 2.6vw, 1.8rem);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--pf-ink);
+  margin: 0;
+  max-width: 34rem;
+}
+
+.pf-field-gallery-note {
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--pf-muted);
+  margin: 0;
+  max-width: 26rem;
+}
+
+.pf-field-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 1rem;
+}
+
+.pf-field-tile {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 1px solid var(--pf-line);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--pf-surface);
+  font-family: inherit;
+  cursor: zoom-in;
+  text-align: left;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.pf-field-tile:hover {
+  transform: translateY(-3px);
+  border-color: var(--pf-accent);
+  box-shadow: 0 16px 32px rgba(14, 27, 24, 0.14);
+}
+
+.pf-field-tile:focus-visible {
+  outline: 3px solid var(--pf-accent);
+  outline-offset: 3px;
+}
+
+.pf-field-tile img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pf-field-tile:hover img {
+  transform: scale(1.06);
+}
+
+.pf-field-tile .pf-field-photo-fallback {
+  aspect-ratio: 4 / 3;
+  min-height: 0;
+}
+
+.pf-field-tile-caption {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.7rem 0.85rem 0.8rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--pf-ink-soft);
+}
+
+.pf-field-tile-caption svg {
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+  color: var(--pf-accent-dark);
+}
+
+/* Lightbox */
+.pf-lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  background: rgba(10, 20, 17, 0.82);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  overflow-y: auto;
+}
+
+.pf-lightbox {
+  width: 100%;
+  max-width: 62rem;
+  margin: auto;
+  background: var(--pf-surface, #fff);
+  border-radius: 20px;
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  animation: pf-lightbox-in 0.22s ease;
+}
+
+@keyframes pf-lightbox-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.pf-lightbox-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.8rem 1.1rem;
+  border-bottom: 1px solid var(--pf-line);
+}
+
+.pf-lightbox-count {
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--pf-accent-dark);
+  white-space: nowrap;
+}
+
+.pf-lightbox-context {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--pf-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pf-lightbox-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid var(--pf-line);
+  background: var(--pf-surface);
+  color: var(--pf-ink);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.pf-lightbox-close:hover {
+  background: var(--pf-dark);
+  color: #fff;
+}
+
+.pf-lightbox-stage {
+  position: relative;
+  background: #0e1b18;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 280px;
+}
+
+.pf-lightbox-img {
+  display: block;
+  width: 100%;
+  max-height: 68vh;
+  object-fit: contain;
+}
+
+.pf-lightbox-stage .pf-field-photo-fallback {
+  min-height: 340px;
+}
+
+.pf-lightbox-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: rgba(14, 27, 24, 0.55);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.pf-lightbox-nav:hover {
+  background: var(--pf-accent);
+}
+
+.pf-lightbox-nav-prev {
+  left: 0.9rem;
+}
+
+.pf-lightbox-nav-next {
+  right: 0.9rem;
+}
+
+.pf-lightbox-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 1rem 1.25rem 1.1rem;
+}
+
+.pf-lightbox-caption strong {
+  font-size: 1.02rem;
+  font-weight: 800;
+  line-height: 1.45;
+  color: var(--pf-ink);
+}
+
+.pf-lightbox-caption span {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--pf-muted);
+}
+
+.pf-lightbox-thumbs {
+  display: flex;
+  gap: 0.55rem;
+  padding: 0 1.25rem 1.15rem;
+  overflow-x: auto;
+}
+
+.pf-lightbox-thumb {
+  flex: 0 0 auto;
+  width: 84px;
+  height: 60px;
+  padding: 0;
+  border: 2px solid var(--pf-line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--pf-soft);
+  cursor: pointer;
+  opacity: 0.75;
+  transition: opacity 0.15s ease, border-color 0.15s ease;
+}
+
+.pf-lightbox-thumb:hover {
+  opacity: 1;
+}
+
+.pf-lightbox-thumb.active {
+  border-color: var(--pf-accent);
+  opacity: 1;
+}
+
+.pf-lightbox-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 1024px) {
+  .pf-field-gallery-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .pf-field-gallery-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .pf-lightbox-backdrop {
+    padding: 0.75rem;
+  }
+
+  .pf-lightbox-nav {
+    width: 40px;
+    height: 40px;
+  }
+
+  .pf-lightbox-stage .pf-field-photo-fallback {
+    min-height: 240px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-lightbox {
+    animation: none;
+  }
+
+  .pf-field-tile img,
+  .pf-work-thumb,
+  .pf-field-tile {
+    transition: none;
+  }
+
+  .pf-field-tile:hover img {
+    transform: none;
   }
 }
 

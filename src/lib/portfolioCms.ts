@@ -35,6 +35,12 @@ export const PORTFOLIO_CMS_ROW_ID = "global_config";
 
 export type PortfolioStat = { value: number; suffix: string; label: string };
 
+export type PortfolioGalleryImage = {
+  src: string;
+  caption: string;
+  alt: string;
+};
+
 export type PortfolioProject = {
   id: string;
   title: string;
@@ -47,6 +53,8 @@ export type PortfolioProject = {
   imageUrl: string;
   badge: string;
   featured: boolean;
+  /** Secondary field photos shown as thumbnails under the primary image. */
+  galleryImages: PortfolioGalleryImage[];
 };
 
 export type PortfolioService = {
@@ -84,9 +92,97 @@ export type PortfolioProfile = {
 export type PortfolioCmsData = {
   profile: PortfolioProfile;
   projects: PortfolioProject[];
+  /** The 10 real site photos in the Field Engineering gallery strip. */
+  gallery: PortfolioGalleryImage[];
   services: PortfolioService[];
   timeline: PortfolioTimelineItem[];
   faqs: PortfolioFaq[];
+};
+
+/* ------------------------------------------------------------------ */
+/* Real field photography — Sudip Hayu's own civil engineering site    */
+/* photos, stored locally under `public/projects/`. These are the      */
+/* defaults; the Super Admin can override any of them from the         */
+/* Website CMS (upload to Storage or paste a URL).                     */
+/* ------------------------------------------------------------------ */
+
+export const FIELD_PHOTO = {
+  buildingComplete: "/projects/building-complete.jpg",
+  buildingStructure: "/projects/building-structure.jpg",
+  buildingSlabFormwork: "/projects/building-slab-formwork.jpg",
+  buildingFoundation: "/projects/building-foundation.jpg",
+  riverFoundationRebar: "/projects/river-foundation-rebar.jpg",
+  retainingWallRebar: "/projects/retaining-wall-rebar.jpg",
+  reservoirTank: "/projects/reservoir-tank.jpg",
+  totalStationSurvey: "/projects/total-station-survey.jpg",
+  stoneSolingRoad: "/projects/stone-soling-road.jpg",
+  roadExcavationJcb: "/projects/road-excavation-jcb.jpg",
+} as const;
+
+/** The 10 real site photos, in gallery order. */
+export const FIELD_PHOTOS: PortfolioGalleryImage[] = [
+  {
+    src: FIELD_PHOTO.buildingComplete,
+    caption: "Completed multi-storey RCC public building — handover-ready superstructure",
+    alt: "Completed multi-storey RCC public and institutional building",
+  },
+  {
+    src: FIELD_PHOTO.buildingStructure,
+    caption: "RCC frame rising storey by storey — columns, beams and slab casting under site supervision",
+    alt: "RCC building frame under construction with formwork and scaffolding",
+  },
+  {
+    src: FIELD_PHOTO.buildingSlabFormwork,
+    caption: "Slab formwork and reinforcement fixing — BBS checked before every pour",
+    alt: "Slab formwork and steel reinforcement being fixed on site",
+  },
+  {
+    src: FIELD_PHOTO.buildingFoundation,
+    caption: "Foundation excavation and footing reinforcement — from the first peg to superstructure",
+    alt: "Building foundation excavation with footing reinforcement",
+  },
+  {
+    src: FIELD_PHOTO.riverFoundationRebar,
+    caption: "River-side foundation reinforcement — dense rebar cage tied and checked for quality",
+    alt: "Steel reinforcement cage for a river foundation structure",
+  },
+  {
+    src: FIELD_PHOTO.retainingWallRebar,
+    caption: "RCC retaining wall reinforcement — structural steel fixed to drawing before concreting",
+    alt: "RCC retaining wall reinforcement steelwork on site",
+  },
+  {
+    src: FIELD_PHOTO.reservoirTank,
+    caption: "Water reservoir tank structure — shuttering, reinforcement and curing supervision",
+    alt: "Water reservoir tank under construction",
+  },
+  {
+    src: FIELD_PHOTO.totalStationSurvey,
+    caption: "Topographic survey with total station — setting out alignment and levels",
+    alt: "Topographic survey being carried out with a total station",
+  },
+  {
+    src: FIELD_PHOTO.stoneSolingRoad,
+    caption: "Stone soling road upgrading — hand-packed soling over prepared subgrade",
+    alt: "Stone soling being laid on a rural road under upgrading",
+  },
+  {
+    src: FIELD_PHOTO.roadExcavationJcb,
+    caption: "Road earthwork excavation — formation cutting and widening with JCB support",
+    alt: "JCB excavator carrying out road earthwork excavation",
+  },
+];
+
+/** Legacy external stock-photo URLs must never render again — any
+    previously saved CMS payload still pointing at a stock CDN is
+    upgraded to the matching real /projects/ field photo instead. */
+const isLegacyStockUrl = (url: string): boolean =>
+  /images\.unsplash\.com/i.test(url);
+
+/** Map a persisted project id onto its current default slot. */
+const PROJECT_ID_ALIASES: Record<string, string> = {
+  "municipal-works": "retaining-hydraulic",
+  "public-building": "building-infrastructure",
 };
 
 /* ------------------------------------------------------------------ */
@@ -107,8 +203,7 @@ export const DEFAULT_PORTFOLIO_CMS: PortfolioCmsData = {
     email: "sudiphayu@gmail.com",
     location: "Nepal",
     website: "sudiphayu.com.np",
-    photoUrl:
-      "https://images.unsplash.com/photo-1581094794329-c8112a89af12?auto=format&fit=crop&w=1000&q=80",
+    photoUrl: "",
     cvUrl: "",
     stats: [
       { value: 7, suffix: "+", label: "Years in Local Government" },
@@ -130,36 +225,90 @@ export const DEFAULT_PORTFOLIO_CMS: PortfolioCmsData = {
       imageUrl: "",
       badge: "",
       featured: true,
+      galleryImages: [],
     },
     {
-      id: "municipal-works",
-      title: "Municipal Road, Culvert & Retaining Structure Works",
-      category: "Estimation & Supervision",
+      id: "building-infrastructure",
+      title: "Multi-Story RCC Public & Institutional Building Construction",
+      category: "Building Infrastructure",
       description:
-        "7+ years of survey, design, quantity estimation, and site supervision across local government wards — rural roads, culverts, retaining structures, drainage and water-supply works to DUDBC / DoR norms.",
-      meta: "DUDBC · DoR · District rate schedules",
+        "Foundation-to-superstructure execution of a multi-storey RCC public building — footing and column reinforcement, slab formwork, BBS checking and day-to-day site supervision from the first excavation to handover.",
+      meta: "RCC frame · BBS · Slab formwork · Site supervision",
       link: "",
       linkLabel: "",
-      imageUrl:
-        "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=1200&q=80",
-      badge: "7+ Years Field Supervision & Estimation",
+      imageUrl: FIELD_PHOTO.buildingComplete,
+      badge: "Foundation → Superstructure · BBS & Supervision",
       featured: false,
+      galleryImages: [
+        {
+          src: FIELD_PHOTO.buildingFoundation,
+          caption: "Foundation excavation & footing reinforcement",
+          alt: "Building foundation excavation with footing reinforcement",
+        },
+        {
+          src: FIELD_PHOTO.buildingStructure,
+          caption: "RCC frame rising storey by storey",
+          alt: "RCC building frame under construction",
+        },
+        {
+          src: FIELD_PHOTO.buildingSlabFormwork,
+          caption: "Slab formwork & reinforcement fixing",
+          alt: "Slab formwork and steel reinforcement fixing",
+        },
+      ],
     },
     {
-      id: "public-building",
-      title: "Public Building & Community Infrastructure Design",
-      category: "Design, Survey & Estimation",
+      id: "retaining-hydraulic",
+      title: "RCC Retaining Walls, River Foundation & Water Reservoir Tank",
+      category: "Retaining & Hydraulic Structures",
       description:
-        "Civil engineering design, surveying and quantity estimation for public buildings and community infrastructure — with rate analysis, bar bending schedules and site supervision that give municipal projects an accurate, buildable foundation.",
-      meta: "Buildings · BBS · Rate analysis · Site supervision",
+        "Structural reinforcement and quality control for RCC retaining walls, a river-side foundation and a water reservoir tank — rebar cages tied to drawing, cover and spacing checked before every pour.",
+      meta: "Retaining walls · River foundation · Reservoir tank · QC",
       link: "",
       linkLabel: "",
-      imageUrl:
-        "https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1200&q=80",
-      badge: "Quantity, Rate Analysis & BBS",
+      imageUrl: FIELD_PHOTO.retainingWallRebar,
+      badge: "Structural Reinforcement & Quality Control",
       featured: false,
+      galleryImages: [
+        {
+          src: FIELD_PHOTO.riverFoundationRebar,
+          caption: "River foundation reinforcement cage",
+          alt: "Steel reinforcement cage for a river foundation",
+        },
+        {
+          src: FIELD_PHOTO.reservoirTank,
+          caption: "Water reservoir tank structure",
+          alt: "Water reservoir tank under construction",
+        },
+      ],
+    },
+    {
+      id: "rural-roads-survey",
+      title: "Topographic Survey, Earthwork & Stone Soling Road Upgrading",
+      category: "Rural Roads & Surveying",
+      description:
+        "Topographic survey with total station, earthwork formation cutting and stone soling upgrading of rural roads — alignment, levels and quantities set out and supervised on the ground.",
+      meta: "Total station survey · Earthwork · Stone soling",
+      link: "",
+      linkLabel: "",
+      imageUrl: FIELD_PHOTO.totalStationSurvey,
+      badge: "Survey · Earthwork · Stone Soling",
+      featured: false,
+      galleryImages: [
+        {
+          src: FIELD_PHOTO.roadExcavationJcb,
+          caption: "Road earthwork excavation with JCB",
+          alt: "JCB excavator carrying out road earthwork excavation",
+        },
+        {
+          src: FIELD_PHOTO.stoneSolingRoad,
+          caption: "Stone soling road upgrading",
+          alt: "Stone soling being laid on a rural road",
+        },
+      ],
     },
   ],
+  gallery: FIELD_PHOTOS.map((photo) => ({ ...photo })),
   services: [
     {
       num: "01.",
@@ -262,6 +411,26 @@ const strList = (v: unknown, fallback: string[]): string[] => {
 const newId = (prefix: string): string =>
   `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
+/** Coerce a persisted gallery list, falling back per-slot to the defaults. */
+const normalizeGalleryImages = (
+  raw: unknown,
+  fallback: PortfolioGalleryImage[],
+): PortfolioGalleryImage[] => {
+  if (!Array.isArray(raw) || raw.length === 0) {
+    return fallback.map((g) => ({ ...g }));
+  }
+  return raw.map((g, i) => {
+    const o = isRecord(g) ? g : {};
+    const fb = fallback[i] ?? fallback[fallback.length - 1] ?? { src: "", caption: "", alt: "" };
+    const src = str(o.src, fb.src);
+    return {
+      src: isLegacyStockUrl(src) ? fb.src : src,
+      caption: str(o.caption, fb.caption),
+      alt: str(o.alt, fb.alt) || str(o.caption, fb.alt),
+    };
+  });
+};
+
 export const normalizePortfolioCms = (raw: unknown): PortfolioCmsData => {
   const d = DEFAULT_PORTFOLIO_CMS;
   const root = isRecord(raw) ? raw : {};
@@ -292,7 +461,10 @@ export const normalizePortfolioCms = (raw: unknown): PortfolioCmsData => {
     email: str(profileRaw.email, d.profile.email) || d.profile.email,
     location: str(profileRaw.location, d.profile.location),
     website: str(profileRaw.website, d.profile.website),
-    photoUrl: str(profileRaw.photoUrl, d.profile.photoUrl),
+    photoUrl: (() => {
+      const url = str(profileRaw.photoUrl, d.profile.photoUrl);
+      return isLegacyStockUrl(url) ? d.profile.photoUrl : url;
+    })(),
     cvUrl: str(profileRaw.cvUrl, d.profile.cvUrl),
     stats,
   };
@@ -302,21 +474,32 @@ export const normalizePortfolioCms = (raw: unknown): PortfolioCmsData => {
     projectsRaw.length > 0
       ? projectsRaw.map((p, i) => {
           const o = isRecord(p) ? p : {};
-          const fb = d.projects[i] ?? d.projects[d.projects.length - 1];
+          const rawId = str(o.id, "");
+          /* Legacy ids (municipal-works / public-building) map onto the
+             new real-photo project slots so saved CMS content upgrades
+             to the field photography instead of keeping stock photos. */
+          const fb =
+            d.projects.find((p) => p.id === (PROJECT_ID_ALIASES[rawId] ?? rawId)) ??
+            d.projects[i] ??
+            d.projects[d.projects.length - 1];
+          const imageUrl = str(o.imageUrl, fb.imageUrl);
           return {
-            id: str(o.id, "") || fb.id || newId("project"),
+            id: rawId || fb.id || newId("project"),
             title: str(o.title, fb.title),
             category: str(o.category, fb.category),
             description: str(o.description, fb.description),
             meta: str(o.meta, fb.meta),
             link: str(o.link, fb.link),
             linkLabel: str(o.linkLabel, fb.linkLabel),
-            imageUrl: str(o.imageUrl, fb.imageUrl),
+            imageUrl: isLegacyStockUrl(imageUrl) ? fb.imageUrl : imageUrl,
             badge: str(o.badge, fb.badge),
             featured: o.featured === true || fb.featured === true ? o.featured === true : false,
+            galleryImages: normalizeGalleryImages(o.galleryImages, fb.galleryImages),
           };
         })
-      : d.projects.map((p) => ({ ...p }));
+      : d.projects.map((p) => ({ ...p, galleryImages: p.galleryImages.map((g) => ({ ...g })) }));
+
+  const gallery = normalizeGalleryImages(root.gallery, d.gallery);
 
   const servicesRaw = Array.isArray(root.services) ? root.services : [];
   const services: PortfolioService[] =
@@ -358,7 +541,7 @@ export const normalizePortfolioCms = (raw: unknown): PortfolioCmsData => {
         })
       : d.faqs.map((f) => ({ ...f }));
 
-  return { profile, projects, services, timeline, faqs };
+  return { profile, projects, gallery, services, timeline, faqs };
 };
 
 /* ------------------------------------------------------------------ */

@@ -10,10 +10,14 @@ import {
   Briefcase,
   Building2,
   Calculator,
+  Camera,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ClipboardList,
   Code2,
   Download,
+  Expand,
   FileText,
   FolderKanban,
   GraduationCap,
@@ -41,6 +45,7 @@ import {
   normalizePortfolioCms,
   useSuperAdminSession,
   type PortfolioCmsData,
+  type PortfolioGalleryImage,
   type PortfolioProject,
 } from "@/lib/portfolioCms";
 import {
@@ -305,6 +310,158 @@ function CmsImage({
   );
 }
 
+/* Designed placeholder shown while a real site photo file hasn't been
+   copied into `public/projects/` yet (or a CMS upload fails to load).
+   Keeps the layout intact and tells visitors exactly what belongs here. */
+function FieldPhotoFallback({ label, className }: { label: string; className?: string }) {
+  return (
+    <span className={`pf-field-photo-fallback${className ? ` ${className}` : ""}`} aria-hidden>
+      <Camera size={26} />
+      <span className="pf-field-photo-fallback-label">{label}</span>
+      <span className="pf-field-photo-fallback-path">Site photo · /projects/</span>
+    </span>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Field photo lightbox — full-size viewer for the gallery strip and   */
+/* the project-card thumbnails, with prev/next navigation, keyboard    */
+/* support (Esc / ← / →) and a graceful fallback tile when a local     */
+/* photo file hasn't been copied in yet.                               */
+/* ------------------------------------------------------------------ */
+
+type LightboxPhoto = PortfolioGalleryImage & { context: string };
+
+function FieldPhotoLightbox({
+  photos,
+  index,
+  onClose,
+  onNavigate,
+}: {
+  photos: LightboxPhoto[];
+  index: number;
+  onClose: () => void;
+  onNavigate: (index: number) => void;
+}) {
+  const photo = photos[index];
+  const [imgFailed, setImgFailed] = useState(false);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [photo?.src]);
+
+  useEffect(() => {
+    closeRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowRight") onNavigate((index + 1) % photos.length);
+      if (e.key === "ArrowLeft") onNavigate((index - 1 + photos.length) % photos.length);
+    };
+    document.addEventListener("keydown", onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [index, photos.length, onClose, onNavigate]);
+
+  if (!photo) return null;
+  const showFallback = !photo.src || imgFailed;
+
+  return (
+    <div
+      className="pf-lightbox-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Field photo — ${photo.caption}`}
+      onClick={onClose}
+    >
+      <div className="pf-lightbox" onClick={(e) => e.stopPropagation()}>
+        <div className="pf-lightbox-toolbar">
+          <span className="pf-lightbox-count">
+            {index + 1} / {photos.length}
+          </span>
+          <span className="pf-lightbox-context">{photo.context}</span>
+          <button
+            type="button"
+            ref={closeRef}
+            className="pf-lightbox-close"
+            onClick={onClose}
+            aria-label="Close photo viewer"
+          >
+            <X size={19} />
+          </button>
+        </div>
+
+        <div className="pf-lightbox-stage">
+          {showFallback ? (
+            <FieldPhotoFallback label={photo.caption} className="pf-field-photo-fallback-lg" />
+          ) : (
+            <img
+              src={photo.src}
+              alt={photo.alt || photo.caption}
+              className="pf-lightbox-img"
+              onError={() => setImgFailed(true)}
+            />
+          )}
+          {photos.length > 1 && (
+            <>
+              <button
+                type="button"
+                className="pf-lightbox-nav pf-lightbox-nav-prev"
+                onClick={() => onNavigate((index - 1 + photos.length) % photos.length)}
+                aria-label="Previous photo"
+              >
+                <ChevronLeft size={22} />
+              </button>
+              <button
+                type="button"
+                className="pf-lightbox-nav pf-lightbox-nav-next"
+                onClick={() => onNavigate((index + 1) % photos.length)}
+                aria-label="Next photo"
+              >
+                <ChevronRight size={22} />
+              </button>
+            </>
+          )}
+        </div>
+
+        <div className="pf-lightbox-caption">
+          <strong>{photo.caption}</strong>
+          <span>Sudip Hayu · Civil Engineering field photography</span>
+        </div>
+
+        {photos.length > 1 && (
+          <div className="pf-lightbox-thumbs" aria-label="All field photos">
+            {photos.map((thumb, i) => (
+              <button
+                key={`${thumb.src}-${i}`}
+                type="button"
+                className={`pf-lightbox-thumb${i === index ? " active" : ""}`}
+                onClick={() => onNavigate(i)}
+                aria-label={`Show photo ${i + 1}: ${thumb.caption}`}
+                aria-current={i === index ? "true" : undefined}
+              >
+                <CmsImage
+                  src={thumb.src}
+                  alt=""
+                  resetKey={thumb.src}
+                  fallback={<FieldPhotoFallback label={thumb.caption} className="pf-field-photo-fallback-sm" />}
+                />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /* A4 BoQ / Rate Analysis sheet preview — pairs with the dashboard in the
    featured PMS showcase card. */
 function PmsBoqSheetPreview() {
@@ -387,6 +544,7 @@ export default function PersonalWebsite() {
   const [scrolled, setScrolled] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [statsActive, setStatsActive] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const siteRef = useRef<HTMLDivElement>(null);
 
   /* ---- Website CMS (master_settings.portfolio_cms) ---- */
@@ -578,6 +736,18 @@ export default function PersonalWebsite() {
     } else {
       window.open(link, "_blank", "noopener,noreferrer");
     }
+  };
+
+  /* Field gallery: the 10 real site photos (CMS-overridable). Clicking
+     any tile — here or on a project card — opens the lightbox. */
+  const galleryPhotos: LightboxPhoto[] = cms.gallery.map((photo) => ({
+    ...photo,
+    context: "Field Engineering & Site Supervision",
+  }));
+
+  const openGalleryPhoto = (src: string) => {
+    const idx = galleryPhotos.findIndex((p) => p.src === src);
+    setLightboxIndex(idx >= 0 ? idx : 0);
   };
 
   return (
@@ -953,16 +1123,26 @@ export default function PersonalWebsite() {
                       </div>
                     ) : (
                       <div className="pf-work-visual pf-work-visual-photo">
-                        <CmsImage
-                          src={project.imageUrl}
-                          alt={project.title}
-                          resetKey={project.imageUrl}
-                          fallback={
-                            <span className="pf-work-photo-fallback" aria-hidden>
-                              <FolderKanban size={34} />
-                            </span>
-                          }
-                        />
+                        <button
+                          type="button"
+                          className="pf-work-photo-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openGalleryPhoto(project.imageUrl);
+                          }}
+                          aria-label={`View field photo: ${project.title}`}
+                          title="View full-size field photo"
+                        >
+                          <CmsImage
+                            src={project.imageUrl}
+                            alt={project.title}
+                            resetKey={project.imageUrl}
+                            fallback={<FieldPhotoFallback label={project.title} />}
+                          />
+                          <span className="pf-work-photo-expand" aria-hidden>
+                            <Expand size={16} />
+                          </span>
+                        </button>
                         {project.badge && (
                           <span className="pf-work-badge">{project.badge}</span>
                         )}
@@ -973,6 +1153,30 @@ export default function PersonalWebsite() {
                       <h3>{project.title}</h3>
                       <p>{project.description}</p>
                       {project.meta && <p className="pf-work-meta">{project.meta}</p>}
+                      {project.galleryImages.length > 0 && (
+                        <div className="pf-work-thumbs" aria-label={`More field photos — ${project.title}`}>
+                          {project.galleryImages.map((thumb) => (
+                            <button
+                              key={thumb.src}
+                              type="button"
+                              className="pf-work-thumb"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openGalleryPhoto(thumb.src);
+                              }}
+                              aria-label={`View field photo: ${thumb.caption}`}
+                              title={thumb.caption}
+                            >
+                              <CmsImage
+                                src={thumb.src}
+                                alt={thumb.alt || thumb.caption}
+                                resetKey={thumb.src}
+                                fallback={<FieldPhotoFallback label={thumb.caption} className="pf-field-photo-fallback-sm" />}
+                              />
+                            </button>
+                          ))}
+                        </div>
+                      )}
                       {project.linkLabel && (
                         <span className="pf-work-link">
                           {project.linkLabel} <ArrowUpRight size={16} aria-hidden />
@@ -982,6 +1186,44 @@ export default function PersonalWebsite() {
                   </article>
                 );
               })}
+            </div>
+
+            {/* ---------- Field Engineering & Site Supervision Gallery ---------- */}
+            <div className="pf-field-gallery" data-reveal>
+              <div className="pf-field-gallery-head">
+                <div>
+                  <p className="pf-eyebrow">Field Engineering &amp; Site Supervision Gallery</p>
+                  <h3 className="pf-field-gallery-title">
+                    Real sites. Real supervision. Click any photo to inspect it full-size.
+                  </h3>
+                </div>
+                <p className="pf-field-gallery-note">
+                  Sudip Hayu&apos;s own civil engineering field photography — foundation to
+                  superstructure, reinforcement &amp; quality control, survey and road works.
+                </p>
+              </div>
+              <div className="pf-field-gallery-grid">
+                {galleryPhotos.map((photo, i) => (
+                  <button
+                    key={`${photo.src}-${i}`}
+                    type="button"
+                    className="pf-field-tile"
+                    onClick={() => setLightboxIndex(i)}
+                    aria-label={`View field photo: ${photo.caption}`}
+                  >
+                    <CmsImage
+                      src={photo.src}
+                      alt={photo.alt || photo.caption}
+                      resetKey={photo.src}
+                      fallback={<FieldPhotoFallback label={photo.caption} />}
+                    />
+                    <span className="pf-field-tile-caption">
+                      <span>{photo.caption}</span>
+                      <Expand size={15} aria-hidden />
+                    </span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </section>
@@ -1125,12 +1367,12 @@ export default function PersonalWebsite() {
         <section id="contact" className="pf-section pf-contact-section">
           <div className="pf-container">
             <div className="pf-cta-banner" data-reveal>
-              <img
-                className="pf-cta-bg"
-                src="https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=1600&q=80"
+              <CmsImage
+                src={cms.gallery[0]?.src ?? ""}
                 alt=""
-                aria-hidden
-                loading="lazy"
+                className="pf-cta-bg"
+                resetKey={cms.gallery[0]?.src ?? ""}
+                fallback={null}
               />
               <div className="pf-cta-copy">
                 <p className="pf-eyebrow pf-eyebrow-light">Contact</p>
@@ -1222,6 +1464,16 @@ export default function PersonalWebsite() {
           </div>
         </section>
       </main>
+
+      {/* ---------- Field photo lightbox ---------- */}
+      {lightboxIndex !== null && galleryPhotos.length > 0 && (
+        <FieldPhotoLightbox
+          photos={galleryPhotos}
+          index={Math.min(lightboxIndex, galleryPhotos.length - 1)}
+          onClose={() => setLightboxIndex(null)}
+          onNavigate={setLightboxIndex}
+        />
+      )}
 
       {/* ---------- Back to top ---------- */}
       <button
