@@ -786,8 +786,11 @@ export default function PersonalWebsite() {
       /* CMS-uploaded primary not in the gallery list — open it first. */
       setLightboxExtra({
         src,
-        caption: caption || "Field photo",
-        alt: alt || caption || "Field photo",
+        /* Captions are optional — a blank caption stays blank so the
+           lightbox shows the clean full-bleed photo with no caption bar
+           and no fallback text. */
+        caption: caption?.trim() ?? "",
+        alt: alt?.trim() || caption?.trim() || "",
         context: "Field Engineering & Site Supervision",
       });
       setLightboxIndex(0);

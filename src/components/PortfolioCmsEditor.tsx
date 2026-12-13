@@ -346,9 +346,10 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
   };
 
   /* Multi-photo upload for the Field Gallery: select 10+ phone photos at
-     once — each is compressed and uploaded in turn and appended to the
-     gallery immediately (with an optional caption derived from the file
-     name), so a single unreadable file never loses the rest of the batch. */
+     once — each is compressed and uploaded in turn and placed into the
+     first empty gallery slot (appended only once every slot is filled),
+     so a single unreadable file never loses the rest of the batch.
+     Captions stay blank unless the file name reads like a label. */
   const onGalleryMultiUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
     e.currentTarget.value = "";
@@ -362,12 +363,16 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
       try {
         const src = await uploadOnePhoto(file, "field-photo", `Photo ${i + 1} of ${files.length}`);
         const caption = autoCaptionFromFileName(file.name);
-        const addition: PortfolioGalleryImage = {
-          src,
-          caption,
-          alt: caption,
-        };
-        setDraft((d) => ({ ...d, gallery: [...d.gallery, addition] }));
+        setDraft((d) => {
+          const gallery = [...d.gallery];
+          const emptyIndex = gallery.findIndex((g) => !g.src.trim());
+          if (emptyIndex >= 0) {
+            gallery[emptyIndex] = { ...gallery[emptyIndex], src, caption, alt: caption };
+          } else {
+            gallery.push({ src, caption, alt: caption });
+          }
+          return { ...d, gallery };
+        });
         uploadedCount += 1;
       } catch {
         failedCount += 1;
@@ -399,16 +404,19 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
       try {
         const src = await uploadOnePhoto(file, "field-photo", `Photo ${i + 1} of ${files.length}`);
         const caption = autoCaptionFromFileName(file.name);
-        const addition: PortfolioGalleryImage = {
-          src,
-          caption,
-          alt: caption,
-        };
         setDraft((d) => ({
           ...d,
-          projects: d.projects.map((p) =>
-            p.id === projectId ? { ...p, galleryImages: [...p.galleryImages, addition] } : p,
-          ),
+          projects: d.projects.map((p) => {
+            if (p.id !== projectId) return p;
+            const galleryImages = [...p.galleryImages];
+            const emptyIndex = galleryImages.findIndex((g) => !g.src.trim());
+            if (emptyIndex >= 0) {
+              galleryImages[emptyIndex] = { ...galleryImages[emptyIndex], src, caption, alt: caption };
+            } else {
+              galleryImages.push({ src, caption, alt: caption });
+            }
+            return { ...p, galleryImages };
+          }),
         }));
         uploadedCount += 1;
       } catch {
