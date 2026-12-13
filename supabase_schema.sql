@@ -219,9 +219,17 @@ create table if not exists public.master_settings (
   rates         jsonb not null default '{}'::jsonb,
   norms         jsonb not null default '{}'::jsonb,
   vat_overrides jsonb not null default '{}'::jsonb,
+  specifications jsonb not null default '[]'::jsonb,
+  pending_norms  jsonb not null default '[]'::jsonb,
   updated_by    uuid references auth.users (id) on delete set null,
   updated_at    timestamptz not null default now()
 );
+
+-- Idempotent column adds for databases created before specifications /
+-- pending_norms existed (create-table-if-not-exists is a no-op there).
+alter table public.master_settings
+  add column if not exists specifications jsonb not null default '[]'::jsonb,
+  add column if not exists pending_norms  jsonb not null default '[]'::jsonb;
 
 comment on table public.master_settings is
   'Shared master data: rates, norms (incl. custom rates/norms), vat_overrides. Single row id=''global_config''.';
@@ -626,6 +634,106 @@ revoke execute on function public.reject_pending_norm(text, text) from public, a
 grant execute on function public.propose_pending_norm(jsonb) to authenticated;
 grant execute on function public.approve_pending_norm(jsonb) to authenticated;
 grant execute on function public.reject_pending_norm(text, text) to authenticated;
+
+-- ---------------------------------------------------------------------
+-- merge_master_settings — atomic single-key merge for master_settings
+-- Called by src/lib/cloudSync.ts (pushMasterSettingsPatch,
+-- saveMasterSpecifications, pushDorEquipmentInputs, spec-link patches).
+-- SECURITY DEFINER with an explicit active-engineer_admin check inside
+-- (RLS is bypassed by the definer, so the check MUST live here).
+-- Object keys shallow-merge (||) into the live column so a section save
+-- can never drop keys written by another flow; array keys replace, but
+-- an empty array never erases a non-empty library. letterhead /
+-- municipality are nested inside the norms JSONB (no such columns);
+-- pending_norms is mirrored into both the column and norms.pending_norms.
+-- ---------------------------------------------------------------------
+create or replace function public.merge_master_settings(p_key text, p_value jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public, auth
+as $$
+declare
+  v_updated jsonb;
+  v_json_type text;
+  v_nested text;
+begin
+  if p_key is null or p_key not in ('specifications', 'pending_norms', 'rates', 'norms', 'vat_overrides', 'letterhead', 'municipality') then
+    raise exception 'Invalid master settings key';
+  end if;
+  if p_value is null or p_value = 'null'::jsonb then
+    raise exception 'Settings payload cannot be NULL';
+  end if;
+  if auth.uid() is null or not exists (
+    select 1 from public.user_profiles
+    where id = auth.uid() and role in ('engineer_admin', 'super_admin') and is_active = true
+  ) then
+    raise exception 'Unauthorized: Active engineer_admin required' using errcode = '42501';
+  end if;
+
+  v_json_type := jsonb_typeof(p_value);
+  if p_key in ('specifications', 'pending_norms') then
+    if v_json_type <> 'array' then
+      raise exception '% must be a JSON array', p_key;
+    end if;
+  elsif v_json_type <> 'object' then
+    raise exception '% must be a JSON object', p_key;
+  end if;
+
+  if p_key in ('letterhead', 'municipality') then
+    v_nested := p_key;
+    execute format(
+      'UPDATE public.master_settings AS ms SET norms = CASE WHEN jsonb_typeof($1) = ''object'' THEN COALESCE(ms.norms, ''{}''::jsonb) || jsonb_build_object(%1$L, $1) ELSE ms.norms END WHERE ms.id = ''global_config'' RETURNING to_jsonb(ms)',
+      v_nested
+    ) into v_updated using p_value;
+  elsif p_key = 'pending_norms' then
+    execute 'UPDATE public.master_settings AS ms SET norms = jsonb_set(COALESCE(ms.norms, ''{}''::jsonb), ARRAY[''pending_norms''], CASE WHEN $1 = ''[]''::jsonb AND COALESCE(ms.norms -> ''pending_norms'', ''[]''::jsonb) <> ''[]''::jsonb THEN ms.norms -> ''pending_norms'' ELSE $1 END, true), pending_norms = CASE WHEN $1 = ''[]''::jsonb AND COALESCE(ms.norms -> ''pending_norms'', ''[]''::jsonb) <> ''[]''::jsonb THEN ms.pending_norms ELSE $1 END WHERE ms.id = ''global_config'' RETURNING to_jsonb(ms)' into v_updated using p_value;
+  else
+    execute format(
+      'UPDATE public.master_settings AS ms SET %1$I = CASE WHEN jsonb_typeof($1) = ''object'' THEN COALESCE(ms.%1$I, ''{}''::jsonb) || $1 WHEN jsonb_typeof($1) = ''array'' THEN CASE WHEN $1 = ''[]''::jsonb AND COALESCE(ms.%1$I, ''[]''::jsonb) <> ''[]''::jsonb THEN ms.%1$I ELSE $1 END END WHERE ms.id = ''global_config'' RETURNING to_jsonb(ms)',
+      p_key
+    ) into v_updated using p_value;
+  end if;
+
+  if v_updated is null then
+    raise exception 'Global master configuration not found';
+  end if;
+  return v_updated;
+end;
+$$;
+
+revoke execute on function public.merge_master_settings(text, jsonb) from public, anon;
+grant execute on function public.merge_master_settings(text, jsonb) to authenticated;
+
+-- ---------------------------------------------------------------------
+-- audit_log — optional trail for master_settings merges (created in
+-- the live DB; the RPC above does not depend on it). RLS on, readable
+-- by engineer admins only; service_role has full access.
+-- ---------------------------------------------------------------------
+create table if not exists public.audit_log (
+  id bigserial primary key,
+  table_name text not null,
+  record_id text not null,
+  action text not null,
+  changed_fields text[],
+  old_values jsonb,
+  new_values jsonb,
+  created_at timestamptz default now()
+);
+
+grant select, insert, update, delete on table public.audit_log to service_role;
+grant select on table public.audit_log to authenticated;
+
+alter table public.audit_log enable row level security;
+
+drop policy if exists "engineer admin can read audit log" on public.audit_log;
+create policy "engineer admin can read audit log"
+  on public.audit_log for select
+  to authenticated
+  using (public.is_engineer_admin());
+
+create index if not exists idx_audit_log_table_record on public.audit_log (table_name, record_id);
+create index if not exists idx_audit_log_created on public.audit_log (created_at desc);
 
 -- ---------------------------------------------------------------------
 -- 6. Realtime — broadcast project & master-data changes to all clients
