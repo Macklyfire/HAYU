@@ -1106,7 +1106,8 @@ export type AocTotals = {
  *   can never be double-counted at summary level:
  *     Contingencies = (Contingency % / 100) × Total Civil Works Cost
  *     Sub-Total (Exclusive of VAT) = Civil + Contingencies + PS
- *     VAT = 13% × Sub-Total (computed upstream, passed in as vatBase/vat)
+ *     VAT = 13% × Sub-Total (the engine derives the base itself from the
+ *     Sub-Total; the caller's vatBase is ignored in contract mode)
  *     Grand = Civil + Contingencies + PS + VAT
  * - User Committee mode (unchanged): T&P = 3% of labour and Overhead = 0%
  *   are added at summary level; contingency is on (Direct + T&P + Overhead);
@@ -1149,7 +1150,12 @@ export const computeAocTotals = (args: {
   const publicContribution = executionModeConfig(a.executionMode).showPublicContribution ? (grand * publicContributionPct) / 100 : 0;
   const netPayable = grand - publicContribution;
   const subTotal = direct + contingency + provisionalSum;
-  return { direct, tp, overhead, contingency, provisionalSum, subTotal, vatBase, vat, grand, publicContribution, netPayable };
+  /* Contract VAT base is the Sub-Total (Exclusive of VAT) — Civil +
+     Contingencies + PS — regardless of what the caller passed in, so
+     every surface (UI, print, Excel) agrees. UC keeps the caller's
+     selective base (vatable materials + T&P). */
+  const effectiveVatBase = isContract ? subTotal : vatBase;
+  return { direct, tp, overhead, contingency, provisionalSum, subTotal, vatBase: effectiveVatBase, vat, grand, publicContribution, netPayable };
 };
 
 /* ------------------------------------------------------------------ */

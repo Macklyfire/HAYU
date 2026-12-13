@@ -86,12 +86,12 @@ type Props = {
   onToggleRebar: (sheet: 1 | 2, rowId: string, mId: string, on: boolean) => void;
   onPasteRows?: (sheet: 1 | 2, rowId: string, rows: PastedMeasureRow[]) => void;
   onGoBoq: (sheet: 1 | 2) => void;
-  /** Road cross-section handlers (optional — event bridge used when absent). */
+  /** Road cross-section handlers (optional — typed bridge used when absent). */
   onCrossSectionChange?: (sheet: 1 | 2, rowId: string, data: CrossSectionData) => void;
   onCrossSectionPaste?: (sheet: 1 | 2, rowId: string, rows: PastedCrossSectionRow[]) => void;
-  /** Smart-picker "Create Custom Item" — creates a custom norm + BOQ row (event bridge used when absent). */
+  /** Smart-picker "Create Custom Item" — creates a custom norm + BOQ row (typed bridge used when absent). */
   onCreateCustomItem?: (sheet: 1 | 2, query: string) => void;
-  /** "View Rate Analysis" link — jumps to Tab 3 and focuses the item (event bridge used when absent). */
+  /** "View Rate Analysis" link — jumps to Tab 3 and focuses the item (typed bridge used when absent). */
   onViewRateAnalysis?: (rowId: string) => void;
   /** "View Rate Analysis" navigation callback — Index.tsx controls setTab (wins over onViewRateAnalysis / bridge). */
   onNavigateToRateAnalysis?: (rowId: string) => void;
@@ -181,8 +181,7 @@ export default function EstimateSheet({
   void signatureLabels;
   /* Sheet callbacks: props win; otherwise the typed EstimateSheetBridge
      context (provided by Index.tsx) replaces the legacy CustomEvent
-     side-channel. The event dispatch remains only as a last resort for
-     mounts outside the provider. */
+     side-channel. */
   const bridge = useEstimateSheetBridge();
   const effOnPasteRows = onPasteRows ?? bridge?.onPasteRows;
   const effOnCrossSectionChange = onCrossSectionChange ?? bridge?.onCrossSectionChange;
@@ -220,17 +219,9 @@ export default function EstimateSheet({
     return item.crossSection && Array.isArray(item.crossSection.rows) && item.crossSection.rows.length ? "cross" : "standard";
   };
 
-  /** Apply a cross-section change (prop callback, or event bridge to Index.tsx). */
+  /** Apply a cross-section change (prop callback, or typed bridge to Index.tsx). */
   const applyCrossSection = (item: EstimateItem, data: CrossSectionData) => {
-    if (effOnCrossSectionChange) {
-      effOnCrossSectionChange(item.sheet, item.rowId, data);
-    } else {
-      window.dispatchEvent(
-        new CustomEvent("estimate-cross-section-change", {
-          detail: { sheet: item.sheet, rowId: item.rowId, data },
-        }),
-      );
-    }
+    effOnCrossSectionChange?.(item.sheet, item.rowId, data);
   };
 
   /** Cross-section with a guaranteed rows array (legacy data may lack one). */
@@ -287,15 +278,7 @@ export default function EstimateSheet({
     const parsed = parsePastedCrossSections(text);
     if (!parsed.length) return;
     e.preventDefault();
-    if (effOnCrossSectionPaste) {
-      effOnCrossSectionPaste(item.sheet, item.rowId, parsed);
-    } else {
-      window.dispatchEvent(
-        new CustomEvent("estimate-cross-section-paste", {
-          detail: { sheet: item.sheet, rowId: item.rowId, rows: parsed },
-        }),
-      );
-    }
+    effOnCrossSectionPaste?.(item.sheet, item.rowId, parsed);
     setPasteMsg(isUC ? `Excel बाट ${parsed.length} स्टेशन टाँसियो` : `Pasted ${parsed.length} chainage rows from Excel`);
     window.setTimeout(() => setPasteMsg(""), 3200);
   };
@@ -400,18 +383,10 @@ export default function EstimateSheet({
     setPickHighlight((p) => ({ ...p, [instance]: 0 }));
   };
 
-  /** Custom (non-standard) item: Index.tsx creates the norm + BOQ row (prop callback, or event bridge when absent). */
+  /** Custom (non-standard) item: Index.tsx creates the norm + BOQ row (prop callback, or typed bridge when absent). */
   const pickCustomItem = (instance: string, sheet: 1 | 2) => {
     const query = (pickQuery[instance] || "").trim();
-    if (effOnCreateCustomItem) {
-      effOnCreateCustomItem(sheet, query);
-    } else {
-      window.dispatchEvent(
-        new CustomEvent("estimate-create-custom-item", {
-          detail: { sheet, query },
-        }),
-      );
-    }
+    effOnCreateCustomItem?.(sheet, query);
     setPickQuery((p) => ({ ...p, [instance]: "" }));
     setPickOpen((p) => ({ ...p, [instance]: false }));
     setPickHighlight((p) => ({ ...p, [instance]: 0 }));
@@ -492,17 +467,7 @@ export default function EstimateSheet({
     const parsed = parsePastedMeasurements(text);
     if (!parsed.length) return;
     e.preventDefault();
-    if (effOnPasteRows) {
-      effOnPasteRows(item.sheet, item.rowId, parsed);
-    } else {
-      // Fallback bridge: Index.tsx listens for this event and applies the rows
-      // (the <EstimateSheet> usage lives on a giant single-line JSX block).
-      window.dispatchEvent(
-        new CustomEvent("estimate-sheet-paste", {
-          detail: { sheet: item.sheet, rowId: item.rowId, rows: parsed },
-        }),
-      );
-    }
+    effOnPasteRows?.(item.sheet, item.rowId, parsed);
     setPasteMsg(isUC ? `Excel बाट ${parsed.length} लाइन टाँसियो` : `Pasted ${parsed.length} row${parsed.length > 1 ? "s" : ""} from Excel into “${String(item.normDesc ?? "").slice(0, 48)}…”`);
     window.setTimeout(() => setPasteMsg(""), 3200);
   };

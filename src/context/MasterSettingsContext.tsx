@@ -47,7 +47,7 @@ export const MasterSettingsProvider = ({ children, globalData }: MasterSettingsP
     pendingNorms: globalData.pendingNorms ?? [],
     letterhead: globalData.letterhead,
     municipality: globalData.municipality,
-    totalWards: globalData.municipality?.totalWards ?? globalData.totalWards ?? 7,
+    totalWards: globalData.municipality?.totalWards ?? globalData.totalWards ?? WARD_DEFAULTS.DEFAULT,
     districtRates: globalData.districtRates ?? null,
     dorEquipmentInputs: globalData.dorEquipmentInputs,
   }), [globalData]);

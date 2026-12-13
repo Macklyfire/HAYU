@@ -9,8 +9,7 @@ import type { CrossSectionData, PastedMeasureRow, PastedCrossSectionRow } from "
  * Index.tsx provides them through this context instead of the previous
  * window CustomEvent side-channel. EstimateSheet still accepts the same
  * callbacks as props (props win when present); the context is the
- * fallback, and the legacy CustomEvent dispatch remains only as a last
- * resort for mounts outside the provider.
+ * fallback.
  */
 export interface EstimateSheetBridge {
   onPasteRows?: (sheet: 1 | 2, rowId: string, rows: PastedMeasureRow[]) => void;

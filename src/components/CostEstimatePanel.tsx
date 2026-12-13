@@ -303,7 +303,7 @@ export default function CostEstimatePanel({
           <h3 className="gov-summary-title">{PL("लागत सारांश", "Summary of Cost")}</h3>
 
           <div className="aoc-line aoc-total-line">
-            <span>{PL("कुल प्रत्यक्ष लागत अनुमान", isContract ? "Direct Civil Cost" : "Total Direct Estimate Cost (Sub-Total)")}</span>
+            <span>{PL("कुल प्रत्यक्ष लागत अनुमान", isContract ? "Total Civil Works Cost (Inclusive of 15% Overhead)" : "Total Direct Estimate Cost (Sub-Total)")}</span>
             <b>{cur} {money(safeTotals.direct)}</b>
             <span className="gov-summary-pct">{pctOf(safeTotals.direct)}</span>
           </div>
@@ -322,15 +322,19 @@ export default function CostEstimatePanel({
             <b>{cur} {money(safeTotals.contingency)}</b>
             <span className="gov-summary-pct">{pctOf(safeTotals.contingency)}</span>
           </div>
-          <div className="aoc-line">
-            <span>
-              {PL("निर्माण व्यवसायी ओभरहेड तथा नाफा", "Contractor Overhead & Profit")} (
-              {isContract ? "15%" : PL("०%", "0%")})
-            </span>
-            <b>{cur} {money(safeTotals.overhead)}</b>
-            <span className="gov-summary-pct">{pctOf(safeTotals.overhead)}</span>
-          </div>
-          {Number(safeTotals.tp) > 0 && (
+          {/* Contract mode: 15% overhead + 3% T&P are already embedded in
+              each item's Final Unit Rate — never shown or added again. */}
+          {!isContract && (
+            <div className="aoc-line">
+              <span>
+                {PL("निर्माण व्यवसायी ओभरहेड तथा नाफा", "Contractor Overhead & Profit")} (
+                {PL("०%", "0%")})
+              </span>
+              <b>{cur} {money(safeTotals.overhead)}</b>
+              <span className="gov-summary-pct">{pctOf(safeTotals.overhead)}</span>
+            </div>
+          )}
+          {!isContract && Number(safeTotals.tp) > 0 && (
             <div className="aoc-line">
               <span>{PL("औजार तथा प्लान्ट (T&P)", "Tools & Plants (T&P)")} — 3%</span>
               <b>{cur} {money(safeTotals.tp)}</b>
@@ -342,6 +346,13 @@ export default function CostEstimatePanel({
             <b>{cur} {money(safeTotals.provisionalSum)}</b>
             <span className="gov-summary-pct">{pctOf(safeTotals.provisionalSum)}</span>
           </div>
+          {isContract && (
+            <div className="aoc-line aoc-total-line">
+              <span>{PL("उप-जम्मा (VAT बाहेक)", "Sub-Total (Exclusive of VAT)")}</span>
+              <b>{cur} {money(safeTotals.subTotal)}</b>
+              <span className="gov-summary-pct">{pctOf(safeTotals.subTotal)}</span>
+            </div>
+          )}
           <div className="aoc-line">
             <span>
               {PL("मूल्य अभिवृद्धि कर (VAT)", "VAT")} — 13%{" "}
@@ -353,7 +364,7 @@ export default function CostEstimatePanel({
             <span className="gov-summary-pct">{pctOf(safeTotals.vat)}</span>
           </div>
           <div className="aoc-grand">
-            <span>{PL("कुल लागत अनुमान (किन्ने सामानमा मात्र १३% VAT सहित)", isContract ? "Total Estimated / Contract Cost" : "Total Project Abstract of Cost")}</span>
+            <span>{PL("कुल लागत अनुमान (किन्ने सामानमा मात्र १३% VAT सहित)", isContract ? "Total Estimated Cost (Inclusive of VAT)" : "Total Project Abstract of Cost")}</span>
             <b>{cur} {money(safeTotals.grand)}</b>
             <span className="gov-summary-pct">100.00%</span>
           </div>

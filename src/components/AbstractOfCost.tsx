@@ -118,19 +118,24 @@ export default function AbstractOfCost({
 
       <div className="aoc-summary">
         <div className="aoc-line aoc-total-line">
-          <span>{isContract ? "Direct Civil Cost" : "कुल प्रत्यक्ष लागत"}</span>
+          <span>{isContract ? "Total Civil Works Cost (Inclusive of 15% Overhead)" : "कुल प्रत्यक्ष लागत"}</span>
           <b>{cur} {money(safeTotals.direct)}</b>
         </div>
-        <div className="aoc-line">
-          <span>{isContract ? "Tools & Plants (T&P — 3% on Labour)" : "औजार तथा प्लान्ट (T&P — ज्यालाको ३%)"}</span>
-          <b>{cur} {money(safeTotals.tp)}</b>
-        </div>
-        <div className="aoc-line">
-          <span>
-            {isContract ? "Contractor Overhead & Profit (15%)" : "निर्माण व्यवसायी ओभरहेड तथा नाफा (०%)"}
-          </span>
-          <b>{cur} {money(safeTotals.overhead)}</b>
-        </div>
+        {/* Contract mode: T&P (3%) and Contractor Overhead (15%) are already
+            embedded in each item's Final Unit Rate — never shown or added
+            again here. UC mode keeps its summary-level T&P line. */}
+        {!isContract && (
+          <>
+            <div className="aoc-line">
+              <span>औजार तथा प्लान्ट (T&P — ज्यालाको ३%)</span>
+              <b>{cur} {money(safeTotals.tp)}</b>
+            </div>
+            <div className="aoc-line">
+              <span>निर्माण व्यवसायी ओभरहेड तथा नाफा (०%)</span>
+              <b>{cur} {money(safeTotals.overhead)}</b>
+            </div>
+          </>
+        )}
         <div className="aoc-line">
           <span>
             {PL("भौतिक कन्टिन्जेन्सी", "Physical Contingency")} (
@@ -170,16 +175,22 @@ export default function AbstractOfCost({
             <b className="aoc-inline-print">{money(safeAoc.provisionalSum)}</b>
           </span>
         </div>
+        {isContract && (
+          <div className="aoc-line aoc-total-line">
+            <span>Sub-Total (Exclusive of VAT)</span>
+            <b>{cur} {money(safeTotals.subTotal)}</b>
+          </div>
+        )}
         <div className="aoc-line">
           <span>
             {isContract
-              ? `Value Added Tax (VAT — 13%${effectiveVatMode === "full" ? ", Full Contract" : ", Selective"})`
+              ? `VAT (13%)${effectiveVatMode === "full" ? "" : " — Selective"}`
               : "मूल्य अभिवृद्धि कर (VAT — १३%, छनौट)"}
           </span>
           <b>{cur} {money(safeTotals.vat)}</b>
         </div>
         <div className="aoc-grand">
-          <span>{isContract ? "TOTAL ESTIMATED / CONTRACT COST (NRs.)" : "कुल लागत अनुमान (किन्ने सामानमा मात्र १३% VAT सहित)"}</span>
+          <span>{isContract ? "Total Estimated Cost (Inclusive of VAT)" : "कुल लागत अनुमान (किन्ने सामानमा मात्र १३% VAT सहित)"}</span>
           <b>{cur} {money(safeTotals.grand)}</b>
         </div>
         {showPublicContribution && (
@@ -243,7 +254,7 @@ export default function AbstractOfCost({
               </thead>
               <tbody>
                 <tr>
-                  <td>{PL("कुल प्रत्यक्ष लागत अनुमान (उप-जम्मा)", "Total Direct Estimate Cost (Sub-Total)")}</td>
+                  <td>{isContract ? "Total Civil Works Cost (Inclusive of 15% Overhead)" : PL("कुल प्रत्यक्ष लागत अनुमान (उप-जम्मा)", "Total Direct Estimate Cost (Sub-Total)")}</td>
                   <td className="num">{money(summaryOfCost.directSubtotal)}</td>
                   <td className="num">—</td>
                 </tr>
@@ -263,8 +274,27 @@ export default function AbstractOfCost({
                   <td className="num">{money(summaryOfCost.contingencyAmount)}</td>
                   <td className="num">—</td>
                 </tr>
+                {isContract && (
+                  <>
+                    <tr>
+                      <td>Provisional Sum</td>
+                      <td className="num">{money(safeTotals.provisionalSum)}</td>
+                      <td className="num">—</td>
+                    </tr>
+                    <tr className="soc-total">
+                      <td>Sub-Total (Exclusive of VAT)</td>
+                      <td className="num">{money(safeTotals.subTotal)}</td>
+                      <td className="num">—</td>
+                    </tr>
+                    <tr>
+                      <td>VAT (13%)</td>
+                      <td className="num">{money(safeTotals.vat)}</td>
+                      <td className="num">—</td>
+                    </tr>
+                  </>
+                )}
                 <tr className="soc-total">
-                  <td>{PL("कुल योजना लागत सारांश", "Total Project Abstract of Cost")}</td>
+                  <td>{isContract ? "Total Estimated Cost (Inclusive of VAT)" : PL("कुल योजना लागत सारांश", "Total Project Abstract of Cost")}</td>
                   <td className="num">{money(summaryOfCost.totalProjectCost)}</td>
                   <td className="num">100.00%</td>
                 </tr>

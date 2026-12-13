@@ -316,14 +316,18 @@ function BundleCoverPage(props: BundleProps) {
   /* Financial Summary breakdown — single source of truth: computeAocTotals
      (lib/estimate). AUDIT-010: the cover previously re-added
      overhead + contingency locally; it now reads the engine's totals.
-     Contract mode shows the combined `Overhead (15%) & Contingency`
-     line; UC mode has 0% overhead, so the contingency (when present)
+     Contract mode: the 15% overhead + 3% T&P are already embedded in
+     props.directCost (Total Civil Works Cost), so the cover shows
+     Civil → Contingency → PS → Sub-Total → VAT and never adds overhead
+     again. UC mode has 0% overhead, so the contingency (when present)
      is shown on its own line instead. */
   /* contingencyPct: callers may pass it explicitly; otherwise recover it
      from the engine-computed contingency amount (exact inverse of
      computeAocTotals' base × pct / 100) so the engine reproduces the
-     passed contingency to the paisa. */
-  const contingencyBase = props.directCost + props.tp + props.overhead;
+     passed contingency to the paisa. The base differs by mode: contract
+     contingency is on the Civil Works Cost alone; UC is on
+     Direct + T&P + Overhead. */
+  const contingencyBase = isUC ? props.directCost + props.tp + props.overhead : props.directCost;
   const contingencyPct =
     props.contingencyPct ??
     (contingencyBase > 0 ? (props.contingency / contingencyBase) * 100 : DEFAULT_AOC.contingencyPct);
@@ -340,7 +344,6 @@ function BundleCoverPage(props: BundleProps) {
     },
     executionMode: execMode,
   });
-  const overheadContingencyAmount = aocTotals.overhead + aocTotals.contingency;
   const vatLabel = isUC
     ? `भ्याट (१३% — भ्याट लाग्ने सामग्रीमा मात्र)`
     : `Value Added Tax (VAT — ${STATUTORY.VAT_PCT}%)`;
@@ -398,14 +401,24 @@ function BundleCoverPage(props: BundleProps) {
           <span className="bundle-cover-value">{isUC ? "रु." : "NRs."} {money(props.allocatedBudget)}</span>
         </div>
         <div className="bundle-cover-row">
-          <span className="bundle-cover-label">{isUC ? "प्रत्यक्ष लागत अनुमान" : "Direct Estimate Cost"}</span>
+          <span className="bundle-cover-label">{isUC ? "प्रत्यक्ष लागत अनुमान" : "Total Civil Works Cost (Inclusive of 15% Overhead)"}</span>
           <span className="bundle-cover-value">{isUC ? "रु." : "NRs."} {money(props.directCost)}</span>
         </div>
         {!isUC && (
-          <div className="bundle-cover-row">
-            <span className="bundle-cover-label">Overhead ({STATUTORY.OVERHEAD_PCT}%) &amp; Contingency</span>
-            <span className="bundle-cover-value">NRs. {money(overheadContingencyAmount)}</span>
-          </div>
+          <>
+            <div className="bundle-cover-row">
+              <span className="bundle-cover-label">Contingencies ({pct(contingencyPct)})</span>
+              <span className="bundle-cover-value">NRs. {money(aocTotals.contingency)}</span>
+            </div>
+            <div className="bundle-cover-row">
+              <span className="bundle-cover-label">Provisional Sum</span>
+              <span className="bundle-cover-value">NRs. {money(aocTotals.provisionalSum)}</span>
+            </div>
+            <div className="bundle-cover-row">
+              <span className="bundle-cover-label">Sub-Total (Exclusive of VAT)</span>
+              <span className="bundle-cover-value">NRs. {money(aocTotals.subTotal)}</span>
+            </div>
+          </>
         )}
         {isUC && props.contingency > 0 && (
           <div className="bundle-cover-row">
@@ -418,7 +431,7 @@ function BundleCoverPage(props: BundleProps) {
           <span className="bundle-cover-value">{isUC ? "रु." : "NRs."} {money(props.vat)}</span>
         </div>
         <div className="bundle-cover-row bundle-cover-total">
-          <span className="bundle-cover-label">{isUC ? "कुल लागत अनुमान" : "Total Estimated Cost"}</span>
+          <span className="bundle-cover-label">{isUC ? "कुल लागत अनुमान" : "Total Estimated Cost (Inclusive of VAT)"}</span>
           <span className="bundle-cover-value">{isUC ? "रु." : "NRs."} {money(props.totalCost)}</span>
         </div>
         {isUC && (
