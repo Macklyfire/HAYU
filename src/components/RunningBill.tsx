@@ -45,7 +45,7 @@ import SpecDrawer, { SpecButton, type SpecItemRef } from "@/components/SpecDrawe
 import { ROLE_META, type StaffDirectory, type WorkflowState } from "@/lib/auth";
 import type { CompletionSettings } from "@/lib/estimate";
 import type { LetterheadSettings } from "@/lib/letterhead";
-import { contractPlaceholderFor, DEFAULT_MUNICIPALITY, letterheadLinesFromMunicipality, type MunicipalityProfile } from "@/lib/municipality";
+import { contractPlaceholderFor, DEFAULT_MUNICIPALITY, letterheadLinesFromMunicipality, normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
 import { buildWardOptions, normalizeTotalWards, normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/lib/projects";
 import DecimalInput from "@/components/DecimalInput";
 
@@ -186,7 +186,7 @@ export default function RunningBill({
   const exportOfficialExcel = () => {
     const wb = XLSX.utils.book_new();
     const xl = (neText: string, enText: string) => (isUserCommittee ? neText : enText);
-    const muni = printHeader?.municipality ?? DEFAULT_MUNICIPALITY;
+    const muni = normalizeMunicipality(printHeader?.municipality ?? DEFAULT_MUNICIPALITY);
     const muniLines = letterheadLinesFromMunicipality(muni);
     const letterheadRows: (string | number)[][] = [
       [muniLines.line1],

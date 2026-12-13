@@ -19,7 +19,7 @@ import TurnstileCaptcha, { isTurnstileEnabled, TURNSTILE_ERROR_MESSAGE, TURNSTIL
 import { navigateSpa } from "@/lib/spaNavigate";
 import type { Language } from "@/lib/translations";
 import type { LetterheadSettings } from "@/lib/letterhead";
-import { municipalityNameFor, type MunicipalityProfile } from "@/lib/municipality";
+import { municipalityNameFor, normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
 import { useState, type Dispatch, type SetStateAction } from "react";
 
 /* ------------------------------------------------------------------ */
@@ -194,7 +194,8 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
 
   const lh = letterhead;
   const emblemSrc = (typeof lh?.leftLogo === "string" ? lh.leftLogo : "") || (typeof lh?.rightLogo === "string" ? lh.rightLogo : "");
-  const developerCredit = (municipality?.developerCredit || "").trim() || "Proudly Developed by Sudip Hayu";
+  const muniProfile = normalizeMunicipality(municipality ?? undefined);
+  const developerCredit = (muniProfile.developerCredit || "").trim() || "Proudly Developed by Sudip Hayu";
   /* Municipality identity from master_settings.municipality (Settings),
      falling back cleanly to the demo profile when not customized. */
   const municipalityDisplayName = municipalityNameFor(municipality, language);
@@ -532,7 +533,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                           autoFocus
                           value={loginId}
                           onChange={(e) => setLoginId(e.target.value)}
-                          placeholder={municipality?.email ? `you@${municipality.email.split("@")[1] || "example.gov.np"}` : "you@example.gov.np"}
+                          placeholder={muniProfile.email ? `you@${muniProfile.email.split("@")[1] || "example.gov.np"}` : "you@example.gov.np"}
                           autoComplete="username"
                           inputMode="email"
                           className={inputCls}

@@ -1,6 +1,6 @@
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import { ROLE_META } from "@/lib/auth";
-import { DEFAULT_MUNICIPALITY } from "@/lib/municipality";
+import { DEFAULT_MUNICIPALITY, normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
 import type { ExecutionMode } from "@/lib/estimate";
 import {
   isUserCommitteeMode,
@@ -22,6 +22,9 @@ type Props = {
   /** Office particulars for the Completion official stamp block. */
   officeName?: string;
   officeAddress?: string;
+  /** Palika profile — fallback office identity when officeName/officeAddress
+   *  are blank (normalized internally, so a raw stored profile is safe). */
+  municipality?: MunicipalityProfile | null;
   /** Approval date shown in the Completion office block (CAO approval date). */
   approvalDate?: string;
   /** Optional override for the first column label (e.g. "Checked by"). */
@@ -291,7 +294,10 @@ export function BillingSignatureBlock({ directory, workflow, executionMode }: Pr
  * editable signature fields, then the Staff Directory.
  * Renders on screen (preview) and in print.
  */
-export function CompletionSignatureBlock({ directory, workflow, signatures, officeName, officeAddress, approvalDate, firstLabel, executionMode }: Props) {
+export function CompletionSignatureBlock({ directory, workflow, signatures, officeName, officeAddress, municipality, approvalDate, firstLabel, executionMode }: Props) {
+  const muni = normalizeMunicipality(municipality ?? undefined);
+  const resolvedOfficeName = (typeof officeName === "string" ? officeName.trim() : "") || muni.nameEn || DEFAULT_MUNICIPALITY.nameEn;
+  const resolvedOfficeAddress = (typeof officeAddress === "string" ? officeAddress.trim() : "") || muni.address || "";
   const mode = resolveMode(executionMode);
   const uc = isUserCommitteeMode(mode);
   const subD = dirPerson(directory, "subeng");
@@ -338,8 +344,8 @@ export function CompletionSignatureBlock({ directory, workflow, signatures, offi
       </div>
       <div className="completion-office-block">
         <div className="completion-office-details">
-          <b className="completion-office-name">{String(officeName || DEFAULT_MUNICIPALITY.nameEn).toUpperCase()}</b>
-          {officeAddress ? <div className="completion-office-address">{officeAddress}</div> : null}
+          <b className="completion-office-name">{String(resolvedOfficeName).toUpperCase()}</b>
+          {resolvedOfficeAddress ? <div className="completion-office-address">{resolvedOfficeAddress}</div> : null}
           {approval ? (
             <div className="completion-office-approval">
               {uc ? "स्वीकृति मिति" : "Approval Date"}: <b>{approval}</b>
@@ -359,15 +365,18 @@ export function CompletionSignatureBlock({ directory, workflow, signatures, offi
  * @deprecated Kept for backward compatibility — CompletionSheet now uses
  * CompletionSignatureBlock (3-column staff block + office stamp).
  */
-export function CompletionOfficeBlock({ officeName, officeAddress, approvalDate, executionMode }: Props) {
+export function CompletionOfficeBlock({ officeName, officeAddress, municipality, approvalDate, executionMode }: Props) {
   const mode = resolveMode(executionMode);
   const uc = isUserCommitteeMode(mode);
   const stamp = officeStampLabel(mode);
+  const muni = normalizeMunicipality(municipality ?? undefined);
+  const resolvedOfficeName = (typeof officeName === "string" ? officeName.trim() : "") || muni.nameEn || DEFAULT_MUNICIPALITY.nameEn;
+  const resolvedOfficeAddress = (typeof officeAddress === "string" ? officeAddress.trim() : "") || muni.address || "";
   return (
     <div className="print-office-block">
       <div className="print-office-details">
-        <b className="print-office-name">{String(officeName || DEFAULT_MUNICIPALITY.nameEn).toUpperCase()}</b>
-        {officeAddress ? <div className="print-office-address">{officeAddress}</div> : null}
+        <b className="print-office-name">{String(resolvedOfficeName).toUpperCase()}</b>
+        {resolvedOfficeAddress ? <div className="print-office-address">{resolvedOfficeAddress}</div> : null}
         {approvalDate ? (
           <div className="print-office-approval">
             {uc ? "स्वीकृति मिति" : "Approval Date"}: <b>{approvalDate}</b>

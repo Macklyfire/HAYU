@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, Plus, Printer, RefreshCw, Trash2, X } from "lucide-react";
 import type { ExecutionMode } from "@/lib/estimate";
 import type { LetterheadSettings } from "@/lib/letterhead";
-import type { MunicipalityProfile } from "@/lib/municipality";
+import { normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import {
   buildTechnicalSpecification,
@@ -160,9 +160,10 @@ export default function TechnicalSpecification({
   const effWard = wardLocation || stampedProject?.wardLocation || "";
   const effFiscalYear = fiscalYear || stampedProject?.fiscalYear || "";
   const effMunicipalityName = municipality
-    ? isUC
-      ? municipality.nameNp || municipality.nameEn
-      : municipality.nameEn || municipality.nameNp
+    ? (() => {
+        const p = normalizeMunicipality(municipality);
+        return isUC ? p.nameNp || p.nameEn : p.nameEn || p.nameNp;
+      })()
     : isUC
       ? stampedProject?.municipalityNameNp || stampedProject?.municipalityNameEn || ""
       : stampedProject?.municipalityNameEn || stampedProject?.municipalityNameNp || "";

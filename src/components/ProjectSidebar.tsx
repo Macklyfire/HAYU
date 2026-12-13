@@ -17,7 +17,7 @@ import {
   type ProjectRecord,
 } from "@/lib/projects";
 import { ROLE_META, isSuperAdminEmail, roleBadgeLabelNe, type RoleId, type SupabaseRole } from "@/lib/auth";
-import { municipalityNameFor, type MunicipalityProfile } from "@/lib/municipality";
+import { municipalityNameFor, normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
 import type { Language } from "@/lib/translations";
 
 /**
@@ -90,6 +90,7 @@ export default function ProjectSidebar({
 }) {
   const ne = language === "ne";
   const L = (neText: string, enText: string) => (ne ? neText : enText);
+  const muniProfile = normalizeMunicipality(municipality ?? undefined);
 
   const safeProjects = useMemo(
     () => (Array.isArray(projects) ? projects : []).map((p) => normalizeProjectRecord(p)),
@@ -177,7 +178,7 @@ export default function ProjectSidebar({
               {municipalityName || municipalityNameFor(municipality, language)}
             </span>
             <span className="ec-muni-sub text-xs font-medium text-slate-500 mt-0.5" style={{ display: "block" }}>
-              Executive Console{fiscalYearLabel ? ` · F/Y ${fiscalYearLabel}` : municipality?.fiscalYear ? ` · F/Y ${municipality.fiscalYear}` : ""}
+              Executive Console{fiscalYearLabel ? ` · F/Y ${fiscalYearLabel}` : muniProfile.fiscalYear ? ` · F/Y ${muniProfile.fiscalYear}` : ""}
             </span>
           </span>
           <button

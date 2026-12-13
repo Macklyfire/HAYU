@@ -2,7 +2,7 @@ import type { CompletionSettings } from "@/lib/estimate";
 import { EXECUTION_MODE_LABELS, type ExecutionMode } from "@/lib/estimate";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
 import type { LetterheadSettings } from "@/lib/letterhead";
-import { DEFAULT_MUNICIPALITY, type MunicipalityProfile } from "@/lib/municipality";
+import { DEFAULT_MUNICIPALITY, normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
 import { normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/lib/projects";
 import { isUserCommitteeMode, pickPrintLabel } from "@/lib/printLabels";
 
@@ -35,6 +35,8 @@ type Props = {
  * details. Screen-hidden (print-only) so it never clutters the workspace.
  */
 export default function PrintHeader({ officeName, projectName, location, totalWards, fiscalYear, executionMode, completion, extraLine, letterhead, municipality }: Props) {
+  const muni = normalizeMunicipality(municipality ?? undefined);
+  const resolvedOfficeName = (typeof officeName === "string" ? officeName.trim() : "") || muni.nameEn || DEFAULT_MUNICIPALITY.nameEn;
   const hasContract = completion && (completion.contractorName || completion.agreementNo || completion.agreementDate || completion.workOrderNo);
   const normalizedWard = normalizeWardLocation(location, totalWards ?? 7);
   /* Strict print language: Tender = Pure English, UC = Pure Nepali
@@ -44,7 +46,7 @@ export default function PrintHeader({ officeName, projectName, location, totalWa
   return (
     <div className="print-header">
       <OfficialLetterhead letterhead={letterhead} municipality={municipality} />
-      <div className="print-header-office">{String(officeName || municipality?.nameEn || DEFAULT_MUNICIPALITY.nameEn).toUpperCase()}</div>
+      <div className="print-header-office">{String(resolvedOfficeName).toUpperCase()}</div>
       <div className="print-header-title">
         <span>{pickPrintLabel(executionMode, "योजना", "Project")}: {projectName || "—"}</span>
         {normalizedWard !== UNASSIGNED_WARD_VALUE ? <span> · {pickPrintLabel(executionMode, "वडा", "Ward")}: {normalizedWard}</span> : null}

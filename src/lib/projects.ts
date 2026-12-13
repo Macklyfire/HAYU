@@ -1304,8 +1304,8 @@ export const normalizeWorkspaceState = (v: unknown): WorkspaceState => {
   const p = asObj(o.project);
   const bills = normalizeIpcBills(o.ipcBills);
   /* Legacy seed identity strings (older builds) render as the demo
-     profile; customized municipality/title values pass through. */
-  const demoStrings = demoProjectStrings(p.municipality, p.title);
+     profile; customized municipality/title/office values pass through. */
+  const demoStrings = demoProjectStrings(p.municipality, p.title, p.officeName, p.officeAddress);
   return {
     project: {
       name: asStr(p.name),
@@ -1314,8 +1314,8 @@ export const normalizeWorkspaceState = (v: unknown): WorkspaceState => {
       prepared: asStr(p.prepared),
       title: demoStrings.title,
       municipality: demoStrings.municipality,
-      officeName: asStr(p.officeName),
-      officeAddress: asStr(p.officeAddress),
+      officeName: demoStrings.officeName,
+      officeAddress: demoStrings.officeAddress,
       reportDate: asStr(p.reportDate),
     },
     signatures: normalizeSignatures(o.signatures),

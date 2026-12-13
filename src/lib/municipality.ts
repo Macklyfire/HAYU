@@ -177,21 +177,23 @@ export const normalizeMunicipality = (v: unknown): MunicipalityProfile => {
 export const hasMunicipalityBlock = (v: unknown): boolean =>
   !!v && typeof v === "object" && !Array.isArray(v) && Object.keys(v as Record<string, unknown>).length > 0;
 
-/** Palika name in the active UI language (falls back to the other). */
+/** Palika name in the active UI language (falls back to the other).
+ *  The profile is normalized first so a raw stored legacy profile can
+ *  never resurrect the old identity on any surface. */
 export const municipalityNameFor = (m: MunicipalityProfile | null | undefined, language: "ne" | "en"): string => {
-  const p = m ?? DEFAULT_MUNICIPALITY;
+  const p = normalizeMunicipality(m ?? undefined);
   return (language === "ne" ? p.nameNp || p.nameEn : p.nameEn || p.nameNp) || DEFAULT_MUNICIPALITY.nameEn;
 };
 
 /** App/system title in the active UI language. */
 export const appTitleFor = (m: MunicipalityProfile | null | undefined, language: "ne" | "en"): string => {
-  const p = m ?? DEFAULT_MUNICIPALITY;
+  const p = normalizeMunicipality(m ?? undefined);
   return (language === "ne" ? p.appTitleNp || p.appTitleEn : p.appTitleEn || p.appTitleNp) || DEFAULT_MUNICIPALITY.appTitleEn;
 };
 
 /** Browser tab title: "{पालिका नाम} | {appTitleNp}". */
 export const documentTitleFor = (m: MunicipalityProfile | null | undefined): string => {
-  const p = m ?? DEFAULT_MUNICIPALITY;
+  const p = normalizeMunicipality(m ?? undefined);
   const name = p.nameNp || p.nameEn || DEFAULT_MUNICIPALITY.nameNp;
   const title = p.appTitleNp || p.appTitleEn || DEFAULT_MUNICIPALITY.appTitleNp;
   return `${name} | ${title}`;
@@ -199,7 +201,7 @@ export const documentTitleFor = (m: MunicipalityProfile | null | undefined): str
 
 /** District rates heading, e.g. "जिल्ला दररेट — आ.व. ०८३/८४". */
 export const districtRatesLabel = (m: MunicipalityProfile | null | undefined): string => {
-  const p = m ?? DEFAULT_MUNICIPALITY;
+  const p = normalizeMunicipality(m ?? undefined);
   const fy = (p.fiscalYear || "").trim();
   return fy ? `जिल्ला दररेट — आ.व. ${fy}` : "जिल्ला दररेट";
 };
@@ -242,7 +244,7 @@ const dedupeParts = (parts: string[]): string[] => {
 export const letterheadLinesFromMunicipality = (
   m: MunicipalityProfile | null | undefined,
 ): { line1: string; line2: string; line3: string; line4: string } => {
-  const p = m ?? DEFAULT_MUNICIPALITY;
+  const p = normalizeMunicipality(m ?? undefined);
   const officeNp =
     p.type === "rural_municipality"
       ? "गाउँकार्यपालिकाको कार्यालय"
@@ -311,7 +313,7 @@ export const letterheadPartsFromMunicipality = (
   m: MunicipalityProfile | null | undefined,
   letterhead?: { leftLogo?: string; rightLogo?: string } | null,
 ): LetterheadParts => {
-  const p = m ?? DEFAULT_MUNICIPALITY;
+  const p = normalizeMunicipality(m ?? undefined);
   const officeNp =
     p.type === "rural_municipality"
       ? "गाउँकार्यपालिकाको कार्यालय"
@@ -362,7 +364,7 @@ export const letterheadPartsFromMunicipality = (
  * "2083/084". Falls back to the demo default when the profile has none.
  */
 export const fiscalYearLongFor = (m: MunicipalityProfile | null | undefined): string => {
-  const p = m ?? DEFAULT_MUNICIPALITY;
+  const p = normalizeMunicipality(m ?? undefined);
   const fy = (p.fiscalYear || "").trim() || DEFAULT_MUNICIPALITY.fiscalYear;
   return /^\d{3}\/\d{2}$/.test(fy) ? `20${fy}` : fy;
 };
@@ -370,7 +372,7 @@ export const fiscalYearLongFor = (m: MunicipalityProfile | null | undefined): st
 /** Upper-case initials of the municipality name (e.g. "Demo Rural
  *  Municipality" → "DRM"); falls back to "RM" for the demo profile. */
 const municipalityInitials = (m: MunicipalityProfile | null | undefined): string => {
-  const p = m ?? DEFAULT_MUNICIPALITY;
+  const p = normalizeMunicipality(m ?? undefined);
   const words = (p.nameEn || "").trim().split(/\s+/).filter(Boolean);
   const initials = words.map((w) => w[0]?.toUpperCase() ?? "").join("");
   return initials || "RM";
@@ -390,30 +392,40 @@ export const agreementPlaceholderFor = (m: MunicipalityProfile | null | undefine
  * when a district is set. Screen-only hint — never printed.
  */
 export const contractPlaceholderFor = (m: MunicipalityProfile | null | undefined): string => {
-  const p = m ?? DEFAULT_MUNICIPALITY;
+  const p = normalizeMunicipality(m ?? undefined);
   const districtCode = (p.district || "").replace(/[^a-zA-Z]/g, "").slice(0, 3).toUpperCase();
   const prefix = municipalityInitials(m);
   return districtCode ? `${prefix}/${districtCode}/WORKS/NCB/…` : `${prefix}/WORKS/NCB/…`;
 };
 
 /**
- * Normalize a per-project `project.municipality` / `project.title` string:
- * the exact legacy seed values become the demo equivalents, everything
- * else (including blank) passes through unchanged. Used by the workspace
- * normalizer so stored projects never resurrect the old identity.
+ * Normalize a per-project `project.municipality` / `project.title` /
+ * `project.officeName` / `project.officeAddress` string: the exact legacy
+ * seed values become the demo equivalents, everything else (including
+ * blank) passes through unchanged. Used by the workspace normalizer so
+ * stored projects never resurrect the old identity.
  */
 export const demoProjectStrings = (
   municipality: unknown,
   title: unknown,
-): { municipality: string; title: string } => {
+  officeName?: unknown,
+  officeAddress?: unknown,
+): { municipality: string; title: string; officeName: string; officeAddress: string } => {
   const m = str(municipality).trim();
   const t = str(title).trim();
+  const on = str(officeName).trim();
+  const oa = str(officeAddress).trim();
   return {
     municipality: m === LEGACY_MUNICIPALITY_NAME_EN ? DEFAULT_MUNICIPALITY.nameEn : m,
     title:
       t === LEGACY_WORKBOOK_TITLE || t === LEGACY_WORKBOOK_TITLE_SHORT
         ? `${DEFAULT_MUNICIPALITY.nameEn} Cost Estimate & Rate Analysis System`
         : t,
+    officeName:
+      on === LEGACY_MUNICIPALITY_NAME_EN || on === LEGACY_MUNICIPALITY_NAME_NP
+        ? DEFAULT_MUNICIPALITY.nameEn
+        : on,
+    officeAddress: oa === LEGACY_ADDRESS ? DEFAULT_MUNICIPALITY.address : oa,
   };
 };
 
@@ -444,7 +456,7 @@ export const demoLetterheadLines = (lh: {
 
 /** Short filesystem-safe slug of the palika name (for export filenames). */
 export const municipalitySlug = (m: MunicipalityProfile | null | undefined): string => {
-  const p = m ?? DEFAULT_MUNICIPALITY;
+  const p = normalizeMunicipality(m ?? undefined);
   const raw = (p.nameEn || p.nameNp || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   return raw || "municipality";
 };

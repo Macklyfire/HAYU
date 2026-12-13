@@ -395,6 +395,7 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
           signatures={signatures}
           officeName={printHeader?.officeName}
           officeAddress={printHeader?.officeAddress}
+          municipality={printHeader?.municipality}
           approvalDate={workflow?.approvedBy?.date}
           executionMode={executionMode}
         />
@@ -890,6 +891,7 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
               signatures={signatures}
               officeName={printHeader?.officeName}
               officeAddress={printHeader?.officeAddress}
+              municipality={printHeader?.municipality}
               approvalDate={workflow?.approvedBy?.date}
               executionMode={executionMode}
             />
@@ -1009,6 +1011,7 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
               signatures={signatures}
               officeName={printHeader?.officeName}
               officeAddress={printHeader?.officeAddress}
+              municipality={printHeader?.municipality}
               approvalDate={workflow?.approvedBy?.date}
               executionMode={executionMode}
             />
@@ -1342,6 +1345,7 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
           signatures={signatures}
           officeName={printHeader?.officeName}
           officeAddress={printHeader?.officeAddress}
+          municipality={printHeader?.municipality}
           approvalDate={workflow?.approvedBy?.date}
           executionMode={executionMode}
         />

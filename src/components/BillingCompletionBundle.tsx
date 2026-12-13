@@ -748,6 +748,7 @@ function BillingCompletionSection(props: BillingBundleProps, ctx: Ctx) {
           signatures={props.signatures}
           officeName={props.officeName}
           officeAddress={props.officeAddress}
+          municipality={props.municipality}
           approvalDate={props.workflow?.approvedBy?.date}
           executionMode={props.executionMode}
         />

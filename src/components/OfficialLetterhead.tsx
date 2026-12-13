@@ -1,6 +1,7 @@
 import { isLetterheadActive, normalizeLetterhead, type LetterheadSettings } from "@/lib/letterhead";
 import {
   letterheadPartsFromMunicipality,
+  normalizeMunicipality,
   type MunicipalityProfile,
 } from "@/lib/municipality";
 
@@ -48,7 +49,7 @@ const municipalityFromBody = (): MunicipalityProfile | null => {
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as MunicipalityProfile;
-    return parsed && typeof parsed === "object" ? parsed : null;
+    return parsed && typeof parsed === "object" ? normalizeMunicipality(parsed) : null;
   } catch {
     return null;
   }
@@ -82,7 +83,7 @@ const bilingualAddressLine = (locationNp: string, locationEn: string): string =>
 export default function OfficialLetterhead({ letterhead, municipality, variant = "print" }: Props) {
   if (!isLetterheadActive(letterhead)) return null;
   const lh = normalizeLetterhead(letterhead);
-  const muni = municipality ?? municipalityFromBody();
+  const muni = municipality ? normalizeMunicipality(municipality) : municipalityFromBody();
   const cls = variant === "preview" ? "official-letterhead official-letterhead-preview" : "official-letterhead";
 
   /* 1) Custom full-width banner image (scanned/designed letterhead). */

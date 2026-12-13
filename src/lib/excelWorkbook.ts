@@ -74,7 +74,7 @@ import {
   hasMeasurements,
 } from "@/lib/estimate";
 import { normalizeLetterhead, type LetterheadSettings } from "@/lib/letterhead";
-import { letterheadLinesFromMunicipality, type MunicipalityProfile } from "@/lib/municipality";
+import { letterheadLinesFromMunicipality, normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
 import { generateSmartItemDescription, smartSpecItemKey, type SmartSpecInput } from "@/lib/smartSpec";
 import type { MasterSpecification } from "@/types/masterSpecification";
 import { formatDisplayProjectCode } from "@/lib/projects";
@@ -281,7 +281,7 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
 
   /* ---- Letterhead lines (official, mode-pure) ---- */
   const lh = normalizeLetterhead(input.letterhead ?? undefined);
-  const muniLines = letterheadLinesFromMunicipality(input.municipality ?? undefined);
+  const muniLines = letterheadLinesFromMunicipality(normalizeMunicipality(input.municipality ?? undefined));
   const lhLines = lh.enabled
     ? [lh.line1, lh.line2, lh.line3, lh.line4].map((s) => s.trim()).filter(Boolean)
     : [];
