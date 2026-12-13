@@ -545,6 +545,9 @@ export default function PersonalWebsite() {
   const [scrollProgress, setScrollProgress] = useState(0);
   const [statsActive, setStatsActive] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  /* A clicked photo that isn't in the gallery list (e.g. a CMS-uploaded
+     project primary) — prepended to the lightbox so it opens exactly. */
+  const [lightboxExtra, setLightboxExtra] = useState<LightboxPhoto | null>(null);
   const siteRef = useRef<HTMLDivElement>(null);
 
   /* ---- Website CMS (master_settings.portfolio_cms) ---- */
@@ -745,9 +748,21 @@ export default function PersonalWebsite() {
     context: "Field Engineering & Site Supervision",
   }));
 
-  const openGalleryPhoto = (src: string) => {
+  const openGalleryPhoto = (src: string, caption?: string, alt?: string) => {
     const idx = galleryPhotos.findIndex((p) => p.src === src);
-    setLightboxIndex(idx >= 0 ? idx : 0);
+    if (idx >= 0) {
+      setLightboxExtra(null);
+      setLightboxIndex(idx);
+    } else {
+      /* CMS-uploaded primary not in the gallery list — open it first. */
+      setLightboxExtra({
+        src,
+        caption: caption || "Field photo",
+        alt: alt || caption || "Field photo",
+        context: "Field Engineering & Site Supervision",
+      });
+      setLightboxIndex(0);
+    }
   };
 
   return (
@@ -1128,7 +1143,7 @@ export default function PersonalWebsite() {
                           className="pf-work-photo-btn"
                           onClick={(e) => {
                             e.stopPropagation();
-                            openGalleryPhoto(project.imageUrl);
+                            openGalleryPhoto(project.imageUrl, project.title, project.title);
                           }}
                           aria-label={`View field photo: ${project.title}`}
                           title="View full-size field photo"
@@ -1162,7 +1177,7 @@ export default function PersonalWebsite() {
                               className="pf-work-thumb"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                openGalleryPhoto(thumb.src);
+                                openGalleryPhoto(thumb.src, thumb.caption, thumb.alt);
                               }}
                               aria-label={`View field photo: ${thumb.caption}`}
                               title={thumb.caption}
@@ -1208,7 +1223,10 @@ export default function PersonalWebsite() {
                     key={`${photo.src}-${i}`}
                     type="button"
                     className="pf-field-tile"
-                    onClick={() => setLightboxIndex(i)}
+                    onClick={() => {
+                      setLightboxExtra(null);
+                      setLightboxIndex(i);
+                    }}
                     aria-label={`View field photo: ${photo.caption}`}
                   >
                     <CmsImage
@@ -1466,11 +1484,14 @@ export default function PersonalWebsite() {
       </main>
 
       {/* ---------- Field photo lightbox ---------- */}
-      {lightboxIndex !== null && galleryPhotos.length > 0 && (
+      {lightboxIndex !== null && (galleryPhotos.length > 0 || lightboxExtra) && (
         <FieldPhotoLightbox
-          photos={galleryPhotos}
-          index={Math.min(lightboxIndex, galleryPhotos.length - 1)}
-          onClose={() => setLightboxIndex(null)}
+          photos={lightboxExtra ? [lightboxExtra, ...galleryPhotos] : galleryPhotos}
+          index={Math.min(lightboxIndex, (lightboxExtra ? galleryPhotos.length : galleryPhotos.length - 1))}
+          onClose={() => {
+            setLightboxIndex(null);
+            setLightboxExtra(null);
+          }}
           onNavigate={setLightboxIndex}
         />
       )}
