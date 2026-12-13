@@ -63,17 +63,17 @@ const TIMELINE = [
   },
   {
     icon: HardHat,
-    period: "Municipal Engineering · Nepal",
-    title: "Municipal Engineer — Infrastructure & Estimation",
-    org: "Local government infrastructure delivery",
-    text: "Planning, estimation and supervision of roads, buildings, drainage and water-supply schemes; detailed estimates, rate analysis, running bills and completion reporting to official formats.",
+    period: "7+ Years · Local Government (स्थानीय तह), Nepal",
+    title: "Sub-Engineer — Local Government Infrastructure",
+    org: "Municipal infrastructure planning, estimation & site supervision",
+    text: "7+ years of hands-on experience as a Sub-Engineer in local government (स्थानीय तह) in Nepal — municipal infrastructure planning, surveying, quantity & cost estimation, rate analysis, running bills and site supervision of roads, buildings, drainage and water-supply works, prepared to DUDBC / DoR / DWSSM norms and district rate schedules.",
   },
   {
     icon: FolderKanban,
-    period: "Software Architecture",
+    period: "GovTech Software Development",
     title: "Designer & Developer — योजना व्यवस्थापन प्रणाली (PMS)",
     org: "Enterprise GovTech systems",
-    text: "Architected and built the Project Management System used in production by municipal offices: 9-tab estimating workspace, RBAC workflow approvals, debounced realtime cloud sync, A4 print engine and SheetJS Excel export.",
+    text: "That frontline local-government engineering experience is exactly why he architected and built the योजना व्यवस्थापन प्रणाली (Project Management System - PMS) — to digitize and streamline municipal project workflows: 9-tab estimating workspace, RBAC workflow approvals, debounced realtime cloud sync, A4 print engine and SheetJS Excel export, used in production by municipal offices.",
   },
 ] as const;
 
@@ -141,7 +141,7 @@ export default function PersonalWebsite() {
      title/theme when leaving. */
   useEffect(() => {
     const prevTitle = document.title;
-    document.title = "Sudip Hayu | Municipal Engineer & Software Developer";
+    document.title = "Sudip Hayu | Sub-Engineer & Software Developer";
     document.documentElement.classList.remove("dark");
     document.documentElement.dataset.ecTheme = "light";
     delete document.body.dataset.printTab;
@@ -288,13 +288,20 @@ export default function PersonalWebsite() {
               </p>
               <h1>
                 Sudip Hayu
-                <span>Municipal Engineer &amp; Enterprise Software Developer</span>
+                <span>Sub-Engineer &amp; Software Developer</span>
+                <span className="pf-hero-subtitle">
+                  7+ Years of Experience in Local Government Infrastructure &amp;
+                  GovTech Development, Nepal
+                </span>
               </h1>
               <p className="pf-hero-lead">
-                I build the infrastructure — and the software that manages it. From
-                geomatics surveys and GIS mapping to district-rate cost estimates,
-                government billing documents and secure realtime web systems used
-                every day by municipal offices across Nepal.
+                I build the infrastructure — and the software that manages it. With
+                7+ years of hands-on experience as a Sub-Engineer in local
+                government (स्थानीय तह) in Nepal — municipal infrastructure
+                planning, surveying, quantity &amp; cost estimation, rate
+                analysis, running bills and site supervision — I architected and
+                built the योजना व्यवस्थापन प्रणाली (Project Management System -
+                PMS) to digitize and streamline municipal project workflows.
               </p>
               <div className="pf-hero-cta">
                 <button
@@ -317,14 +324,19 @@ export default function PersonalWebsite() {
               </div>
               <ul className="pf-hero-points">
                 <li>
-                  <CheckCircle2 size={16} aria-hidden /> Civil &amp; municipal infrastructure
-                  engineering
+                  <CheckCircle2 size={16} aria-hidden /> 7+ years as a Local Government
+                  Sub-Engineer (स्थानीय तह)
+                </li>
+                <li>
+                  <CheckCircle2 size={16} aria-hidden /> Surveying, estimation, rate analysis,
+                  running bills &amp; site supervision
                 </li>
                 <li>
                   <CheckCircle2 size={16} aria-hidden /> Geomatics, surveying &amp; GIS mapping
                 </li>
                 <li>
-                  <CheckCircle2 size={16} aria-hidden /> Enterprise government software systems
+                  <CheckCircle2 size={16} aria-hidden /> Enterprise GovTech software — योजना
+                  व्यवस्थापन प्रणाली (PMS)
                 </li>
               </ul>
             </div>
@@ -394,23 +406,32 @@ export default function PersonalWebsite() {
             </div>
             <div className="pf-about-copy">
               <p>
-                Sudip Hayu is a Municipal Engineer and Enterprise Software
-                Developer based in Nepal, working at the intersection of public
-                infrastructure, geomatics and modern web technology. Trained as a
-                Geomatics Engineer, his work spans the full life of a public
-                project — survey and GIS mapping, detailed cost estimation
-                against DUDBC / DoR / DWSSM norms, tender documentation, running
-                bills, and completion reporting for local governments.
+                Sudip Hayu is a Sub-Engineer &amp; Software Developer based in
+                Nepal, with 7+ years of hands-on experience working as a
+                Sub-Engineer in local government (स्थानीय तह). Trained as a
+                Geomatics Engineer (Bachelor in Geomatics Engineering), his work
+                spans the full life of a public project — municipal infrastructure
+                planning, surveying and GIS mapping, quantity &amp; cost
+                estimation against DUDBC / DoR / DWSSM norms, rate analysis,
+                running bills, site supervision, and completion reporting for
+                local governments.
               </p>
               <p>
-                Alongside field engineering, he designs and builds the digital
-                tools his office relies on: secure multi-role systems with
-                realtime cloud synchronisation, non-destructive master-data
-                merging, and print-perfect government documents. The Project
-                Management System on this site is one of those systems — built,
+                That real-world local government engineering experience is exactly
+                why he architected and built the योजना व्यवस्थापन प्रणाली
+                (Project Management System - PMS): to digitize and streamline
+                municipal project workflows. Alongside field engineering, he
+                designs and builds the digital tools his office relies on —
+                secure multi-role systems with realtime cloud synchronisation,
+                non-destructive master-data merging, and print-perfect government
+                documents. The PMS on this site is one of those systems — built,
                 maintained and used in production.
               </p>
               <div className="pf-stats">
+                <div>
+                  <b>7+</b>
+                  <span>Years as a Local Government Sub-Engineer (स्थानीय तह)</span>
+                </div>
                 <div>
                   <b>9</b>
                   <span>Workspace tabs — estimate to completion</span>
@@ -418,10 +439,6 @@ export default function PersonalWebsite() {
                 <div>
                   <b>3</b>
                   <span>Roles — Sub-Engineer · Engineer · CAO</span>
-                </div>
-                <div>
-                  <b>100%</b>
-                  <span>Cloud-synced master rates &amp; norms</span>
                 </div>
               </div>
             </div>
@@ -514,10 +531,11 @@ export default function PersonalWebsite() {
               <p className="pf-section-eyebrow">Contact</p>
               <h2>Let’s build something durable.</h2>
               <p>
-                For municipal engineering work, estimation support, surveying or
-                GIS mapping, or custom software for your office — send a message
-                below or email directly. For the live Project Management System,
-                use the PMS portal.
+                For local government infrastructure work, estimation support,
+                surveying or GIS mapping, or custom GovTech software for your
+                office — send a message below or email directly. For the live
+                योजना व्यवस्थापन प्रणाली (Project Management System - PMS), use
+                the PMS portal.
               </p>
               <ul className="pf-contact-details">
                 <li>
@@ -602,7 +620,7 @@ export default function PersonalWebsite() {
               <small>sudiphayu.com.np</small>
             </span>
           </div>
-          <p>Municipal Engineer &amp; Enterprise Software Developer · Nepal</p>
+          <p>Sub-Engineer &amp; Software Developer · Nepal</p>
           <p className="pf-footer-links">
             {NAV_LINKS.map((link) => (
               <a
@@ -662,7 +680,11 @@ export default function PersonalWebsite() {
             <div className="pf-cv-sheet">
               <header className="pf-cv-head">
                 <h2>Sudip Hayu</h2>
-                <p>Municipal Engineer &amp; Enterprise Software Developer · Nepal</p>
+                <p>Sub-Engineer &amp; Software Developer · Nepal</p>
+                <p>
+                  7+ Years of Experience in Local Government Infrastructure &amp;
+                  GovTech Development, Nepal
+                </p>
                 <p className="pf-cv-meta">
                   sudiphayu@gmail.com · sudiphayu.com.np · Nepal
                 </p>
@@ -671,18 +693,24 @@ export default function PersonalWebsite() {
               <section>
                 <h3>Professional Summary</h3>
                 <p>
-                  Municipal Engineer and Enterprise Software Developer with a
-                  Bachelor in Geomatics Engineering. Experienced in municipal
-                  infrastructure planning, surveying and GIS mapping, detailed
-                  cost estimation to DUDBC / DoR / DWSSM norms, and the design of
-                  secure, realtime government web systems used in production by
-                  local governments across Nepal.
+                  Sub-Engineer &amp; Software Developer with 7+ years of hands-on
+                  experience working as a Sub-Engineer in local government
+                  (स्थानीय तह) in Nepal, and a Bachelor in Geomatics Engineering.
+                  Specializes in municipal infrastructure planning, surveying,
+                  quantity &amp; cost estimation, rate analysis, running bills and
+                  site supervision — and in enterprise GovTech software
+                  development. That frontline local-government experience is why
+                  he architected and built the योजना व्यवस्थापन प्रणाली (Project
+                  Management System - PMS) to digitize and streamline municipal
+                  project workflows, now used in production by local governments
+                  across Nepal.
                 </p>
               </section>
 
               <section>
                 <h3>Core Expertise</h3>
                 <ul>
+                  <li>Local government (स्थानीय तह) infrastructure — planning, surveying, estimation &amp; site supervision</li>
                   <li>Municipal infrastructure &amp; cost estimation (roads, buildings, drainage, water supply)</li>
                   <li>Geomatics, topographic surveying &amp; GIS mapping</li>
                   <li>Enterprise GovTech &amp; web software development (React, TypeScript, Supabase)</li>
@@ -703,15 +731,18 @@ export default function PersonalWebsite() {
                 <h3>Experience Highlights</h3>
                 <ul>
                   <li>
-                    <strong>Municipal Engineer (Nepal)</strong> — planning,
-                    estimation and supervision of local-government infrastructure
-                    works to official norms and district rate schedules.
+                    <strong>Sub-Engineer — Local Government (स्थानीय तह), Nepal · 7+ years</strong> —
+                    municipal infrastructure planning, surveying, quantity &amp;
+                    cost estimation, rate analysis, running bills and site
+                    supervision of local-government infrastructure works to
+                    DUDBC / DoR / DWSSM norms and district rate schedules.
                   </li>
                   <li>
                     <strong>Software Architect &amp; Developer</strong> — designed
-                    and built the योजना व्यवस्थापन प्रणाली (PMS): a 9-tab
-                    estimating workspace with RBAC approvals, realtime sync, A4
-                    print engine and Excel export.
+                    and built the योजना व्यवस्थापन प्रणाली (Project Management
+                    System - PMS) to digitize and streamline municipal project
+                    workflows: a 9-tab estimating workspace with RBAC approvals,
+                    realtime sync, A4 print engine and Excel export.
                   </li>
                   <li>
                     <strong>Surveying &amp; GIS</strong> — topographic/alignment

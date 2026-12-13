@@ -241,6 +241,13 @@
   letter-spacing: 0;
 }
 
+.pf-hero-copy h1 .pf-hero-subtitle {
+  font-size: clamp(0.95rem, 1.8vw, 1.1rem);
+  font-weight: 600;
+  color: var(--pf-ink-soft);
+  margin-top: 0.35rem;
+}
+
 .pf-hero-lead {
   font-size: 1.08rem;
   line-height: 1.65;
