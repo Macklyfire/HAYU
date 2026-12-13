@@ -93,6 +93,8 @@ type Props = {
   onCreateCustomItem?: (sheet: 1 | 2, query: string) => void;
   /** "View Rate Analysis" link — jumps to Tab 3 and focuses the item (event bridge used when absent). */
   onViewRateAnalysis?: (rowId: string) => void;
+  /** "View Rate Analysis" navigation callback — Index.tsx controls setTab (wins over onViewRateAnalysis / bridge). */
+  onNavigateToRateAnalysis?: (rowId: string) => void;
   /** Official print letterhead (आधिकारिक लेटरप्याड) — shown at the top of the A4 printout. */
   letterhead?: LetterheadSettings | null;
   /** Palika profile — drives the dynamic 3-column letterhead (banner fallback). */
@@ -161,6 +163,7 @@ export default function EstimateSheet({
   onCrossSectionPaste,
   onCreateCustomItem,
   onViewRateAnalysis,
+  onNavigateToRateAnalysis,
   letterhead,
   municipality,
   staffDirectory,
@@ -168,11 +171,14 @@ export default function EstimateSheet({
   signatures,
 }: Props) {
   /* Execution mode from the provider (Index.tsx wraps the workspace).
-     NOTE: named `execMode`, NOT `mode` — this component also has a
+     NOTE: aliased to `execMode`, NOT `mode` — this component also has a
      `const [mode, setMode]` state below (per-item measurement mode), and
      declaring both in the same scope is a SyntaxError:
      "Identifier 'mode' has already been declared". */
-  const { mode: execMode, isUserCommittee: isUC } = useExecutionMode();
+  const { mode: execMode, language, signatureLabels } = useExecutionMode();
+  const isUC = execMode === "user_committee";
+  void language;
+  void signatureLabels;
   /* Sheet callbacks: props win; otherwise the typed EstimateSheetBridge
      context (provided by Index.tsx) replaces the legacy CustomEvent
      side-channel. The event dispatch remains only as a last resort for
@@ -324,16 +330,17 @@ export default function EstimateSheet({
      Every norm (132 standard + custom Admin norms) enriched with its
      reference, work name, AOC category and LIVE unit rate computed from
      its Rate Analysis resources × current Master Rates. */
-  const masterSettings = useMasterSettings();
+  const { rates, norms: masterNorms, specifications } = useMasterSettings();
+  void specifications;
   const pickerNorms = useMemo(() => {
     /* Live unit rates (normId → NRs.) computed from each norm's Rate
        Analysis × current Master Rates (MasterSettingsContext). */
     const liveRates: Record<string, number> = {};
     const liveCodes: Record<string, string> = {};
-    (masterSettings.norms || []).forEach((n) => {
+    (masterNorms || []).forEach((n) => {
       const resources = (n as { resources?: Record<string, number> }).resources || {};
       liveRates[n.id] = Object.entries(resources).reduce(
-        (sum, [k, v]) => sum + (Number(v) || 0) * (Number(masterSettings.rates?.[k]) || 0),
+        (sum, [k, v]) => sum + (Number(v) || 0) * (Number(rates?.[k]) || 0),
         0,
       );
       const codes = [n.nrmId, n.dorCode].filter(Boolean).join(" · ");
@@ -364,7 +371,7 @@ export default function EstimateSheet({
       };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [norms, masterSettings.norms, masterSettings.rates]);
+  }, [norms, masterNorms, rates]);
 
   /** Ranked real-time filter: NRM/DOR code > ref > name prefix > name contains > category. */
   const pickerResults = (query: string) => {
@@ -412,12 +419,10 @@ export default function EstimateSheet({
 
   /** Jump straight to this item's Rate Analysis breakdown in Tab 3. */
   const viewRateAnalysis = (rowId: string) => {
-    if (effOnViewRateAnalysis) {
+    if (onNavigateToRateAnalysis) {
+      onNavigateToRateAnalysis(rowId);
+    } else if (effOnViewRateAnalysis) {
       effOnViewRateAnalysis(rowId);
-    } else {
-      window.dispatchEvent(
-        new CustomEvent("estimate-view-rate-analysis", { detail: { rowId } }),
-      );
     }
   };
 
@@ -802,6 +807,7 @@ export default function EstimateSheet({
             <span><Keyboard size={13} /> Enter ↓ · Tab → · Shift+Tab ← · ↑ ↓ कुञ्जीहरूले सेलहरूबीच सार्नुहोस्</span>
             <span><ClipboardPaste size={13} /> Ctrl+V ले Excel बाट टाँस्नुहोस् (विवरण | संख्या | L | B | H)</span>
             <span>अभिव्यक्तिहरू: <code>=2*4.5+0.6</code> → <b>9.6</b> · सूत्र हेर्न सेलमा होभर गर्नुहोस्</span>
+            <span>पङ्क्ति लिङ्क: <code>=R1</code> (उही स्तम्भ) · <code>=R1.L-0.30</code> · <code>=R1.Qty</code> — स्रोत पङ्क्ति सम्पादन गर्दा आश्रित पङ्क्तिहरू पुनः गणना हुन्छन्</span>
             <span><Route size={13} /> सडक आइटमहरू: चेनेज अनुसार माटोको कामको लागि <b>सडक क्रस-सेक्सन</b> मा बदल्नुहोस् (औसत अन्त्य क्षेत्रफल)</span>
           </>
         ) : (
@@ -830,7 +836,7 @@ export default function EstimateSheet({
       {safeItems.map((item, idx) => {
         const isOpen = open[item.rowId] ?? true;
         const safeMeasurements = Array.isArray(item.measurements) ? item.measurements : [];
-        const total = measuredTotal(safeMeasurements);
+        const total = measuredTotal(safeMeasurements.map((r) => resolvedRowFor(r)));
         const linked = hasMeasurements(safeMeasurements);
         const rebarItem = isRebarNorm(item.normDesc);
         const isRoad = item.sheet === 2;
@@ -1232,8 +1238,22 @@ export function PrintMeasurementSheet({
   precision: Precision;
 }) {
   const fmt = (n: number) => formatNum(n, precision);
+  /* A4 print shows clean evaluated numerics only — resolve R-reference
+     formulas globally (same numbering as the grid / Excel export) so a
+     linked cell prints its value (e.g. 10.50), never the raw =R1 text. */
+  const printResolution = useMemo(
+    () =>
+      resolveMeasureFormulas(
+        (Array.isArray(items) ? items : []).map((it) => ({ rowId: it.rowId, measurements: it.measurements })),
+      ),
+    [items],
+  );
+  const printRowFor = (r: MeasureRow): ResolvedMeasureRow => printResolution.byMeasureId.get(r.id) ?? r;
   /* Execution mode from the provider. */
-  const { mode, isUserCommittee: isUC } = useExecutionMode();
+  const { mode, language, signatureLabels } = useExecutionMode();
+  const isUC = mode === "user_committee";
+  void language;
+  void signatureLabels;
   const safeItems = (Array.isArray(items) ? items : []).filter((i) => !!i && typeof i === "object");
   /* EVERY norm item prints — not just items[0]. An item is included when
      it carries measurement rows (positive quantities, deductions and
@@ -1338,7 +1358,9 @@ export function PrintMeasurementSheet({
                     <td className="num strong">{fmt(item.quantity)} {item.unit}</td>
                   </tr>
                 )}
-                {(Array.isArray(item.measurements) ? item.measurements : []).map((r) => (
+                {(Array.isArray(item.measurements) ? item.measurements : []).map((rawR) => {
+                  const r = printRowFor(rawR);
+                  return (
                   <tr key={r.id} className={r.deduction ? "measure-row-deduction" : undefined}>
                     <td>
                       {r.description || "—"}
@@ -1352,14 +1374,15 @@ export function PrintMeasurementSheet({
                     <td className="num">{r.deduction ? "−" : ""}{fmt(rowQtyAbs(r))}{r.rebar ? " T" : ""}</td>
                     <td>{r.remarks || "—"}</td>
                   </tr>
-                ))}
+                  );
+                })}
                 {/* Total in <tbody> (not <tfoot>) so it prints once. */}
                 <tr>
                   <td colSpan={6}>{pickPrintLabel(mode, "कुल नापिएको परिमाण", "Total Measured Qty")}</td>
                   <td className="num strong">
                     {(Array.isArray(item.measurements) ? item.measurements : []).length === 0
                       ? `${fmt(item.quantity)} ${item.unit}`
-                      : `${fmt(measuredTotal(Array.isArray(item.measurements) ? item.measurements : []))} ${item.unit}`}
+                      : `${fmt(measuredTotal((Array.isArray(item.measurements) ? item.measurements : []).map((r) => printRowFor(r))))} ${item.unit}`}
                   </td>
                 </tr>
               </tbody>

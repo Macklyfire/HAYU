@@ -72,6 +72,11 @@ import {
   crossSectionLinkedQty,
   hasCrossSection,
   hasMeasurements,
+  measureFieldFormula,
+  translateRFormulaToExcel,
+  resolveMeasureFormulas,
+  type MeasureField,
+  type MeasureRefField,
 } from "@/lib/estimate";
 import { normalizeLetterhead, type LetterheadSettings } from "@/lib/letterhead";
 import { letterheadLinesFromMunicipality, normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
@@ -518,6 +523,28 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
   const qeTotalQtyByRowId = new Map<string, number>(); // rowId -> cached JS total
   type QeFormula = { row: number; formula: string; cached: number };
   const qeFormulas: QeFormula[] = [];
+  /* R-reference linking: R1, R2, … are assigned positionally across every
+     measurement row in display order (building then road) — the same
+     numbering as the Quantity Estimate grid. Each linked No/L/B/H cell is
+     written as a TRUE live Excel formula (e.g. =F8, =F8-0.3) pointing at
+     the target row's cell in this sheet; the cached value is the app's
+     evaluated numeric so the file reads correctly before recalculation. */
+  const qeResolution = resolveMeasureFormulas(
+    input.rows.map((row) => ({ rowId: row.id, measurements: input.measurements[row.id] || [] })),
+  );
+  const qeCellFormulas: Array<{ row: number; col: number; formula: string; cached: number }> = [];
+  const qeExcelRowByRNumber = new Map<number, number>(); // R number -> Excel row
+  const qeFieldCol: Record<MeasureRefField, number> = { no: 4, length: 5, breadth: 6, height: 7, qty: 8 };
+  const qeFieldLetter: Record<MeasureRefField, string> = { no: "E", length: "F", breadth: "G", height: "H", qty: "I" };
+  const qeCellOf = (rNumber: number, field: MeasureRefField): string | null => {
+    const excelRow = qeExcelRowByRNumber.get(rNumber);
+    if (!excelRow) return null;
+    const target = qeResolution.byRNumber.get(rNumber);
+    if (target?.hasRefError) return null;
+    /* A Qty reference to a rebar row has no No×L×B×H cells in E–H; its
+       quantity lives in column I, so =R<n>.Qty still maps to I<row>. */
+    return `${qeFieldLetter[field]}${excelRow}`;
+  };
   let qeRow = QE_HDR + 1;
   const qeSubtotalLabel = isUC ? "उप-जम्मा" : "Sub-Total";
   input.rows.forEach((row, idx) => {
@@ -553,10 +580,16 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
     meas.forEach((m, mi) => {
       const r = qeRow;
       const isRebar = !!m.rebar;
+      /* Global R number for this measurement row (display order across all
+         items) — recorded before any cell translation so =R<n> references
+         from later rows resolve to this Excel row. */
+      const resolvedM = qeResolution.byMeasureId.get(m.id) ?? m;
+      const rNumber = [...qeResolution.byRNumber.entries()].find(([, v]) => v.id === m.id)?.[0];
+      if (rNumber) qeExcelRowByRNumber.set(rNumber, r);
       // Mirror rowQty(): an all-blank No×L×B×H row contributes 0 (not 1);
       // otherwise blank/0 dimensions count as 1. Rebar: bars × cutLength ×
       // (dia²/162) / 1000, 0 when bars/cutLength are blank.
-      const allBlank = !isRebar && num(m.no) === 0 && num(m.length) === 0 && num(m.breadth) === 0 && num(m.height) === 0;
+      const allBlank = !isRebar && num(resolvedM.no) === 0 && num(resolvedM.length) === 0 && num(resolvedM.breadth) === 0 && num(resolvedM.height) === 0;
       const qtyFormula = isRebar
         ? `IF(OR(ISBLANK(E${r}),ISBLANK(F${r})),0,ROUND(E${r}*F${r}*(G${r}^2/162)/1000,3))`
         : allBlank
@@ -568,19 +601,37 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
         ? (num(m.bars) * num(m.cutLength) * ((num(m.dia) || 12) ** 2 / 162)) / 1000
         : allBlank
           ? 0
-          : (num(m.no) || 1) * (num(m.length) || 1) * (num(m.breadth) || 1) * (num(m.height) || 1);
+          : (num(resolvedM.no) || 1) * (num(resolvedM.length) || 1) * (num(resolvedM.breadth) || 1) * (num(resolvedM.height) || 1);
       const signedCached = m.deduction ? -cachedQty : cachedQty;
       sectionTotal += signedCached;
       qeFormulas.push({ row: r, formula: signed, cached: signedCached });
+      /* Linked dimension cells (=R1, =R1.L-0.30, …) become live Excel
+         formulas in E/F/G/H pointing at the referenced row's cell. The
+         cached value is the app-evaluated numeric (resolvedM). Rebar rows
+         keep their static helper values (BBS untouched). */
+      if (!isRebar) {
+        (["no", "length", "breadth", "height"] as MeasureField[]).forEach((field) => {
+          const rawFormula = measureFieldFormula(m, field);
+          if (!rawFormula) return;
+          const excelFormula = translateRFormulaToExcel(rawFormula, field, qeCellOf);
+          if (!excelFormula) return;
+          qeCellFormulas.push({
+            row: r,
+            col: qeFieldCol[field],
+            formula: excelFormula,
+            cached: num0(Number(resolvedM[field]) || 0),
+          });
+        });
+      }
       qeRows.push([
         mi === 0 ? idx + 1 : "",
         desc,
         unit,
         `${m.description || ""}${isRebar ? ` (Ø${num(m.dia) || 12}mm × ${num(m.bars)} bars × ${num(m.cutLength)} m)` : ""}`,
-        isRebar ? num(m.bars) : num(m.no) === 0 ? "" : num(m.no),
-        isRebar ? num(m.cutLength) : num(m.length) === 0 ? "" : num(m.length),
-        isRebar ? num(m.dia) || 12 : num(m.breadth) === 0 ? "" : num(m.breadth),
-        isRebar ? "" : num(m.height) === 0 ? "" : num(m.height),
+        isRebar ? num(m.bars) : num(resolvedM.no) === 0 ? "" : num(resolvedM.no),
+        isRebar ? num(m.cutLength) : num(resolvedM.length) === 0 ? "" : num(resolvedM.length),
+        isRebar ? num(m.dia) || 12 : num(resolvedM.breadth) === 0 ? "" : num(resolvedM.breadth),
+        isRebar ? "" : num(resolvedM.height) === 0 ? "" : num(resolvedM.height),
         signedCached,
         m.remarks || "",
       ]);
@@ -874,6 +925,12 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
   // formula (product of No×L×B×H with blank-as-1, or SUM of the section).
   qeFormulas.forEach(({ row, formula, cached }) => {
     setFormulaCell(qeSheet, row - 1, 8, formula, cached, QTY_FMT);
+  });
+  // Linked dimension cells (E/F/G/H): true live Excel formulas translated
+  // from =R<n> references (e.g. =F8, =F8-0.3), cached with the evaluated
+  // numeric so the sheet reads correctly before Excel recalculates.
+  qeCellFormulas.forEach(({ row, col, formula, cached }) => {
+    setFormulaCell(qeSheet, row - 1, col, formula, cached, QTY_FMT);
   });
   setupPrint(qeSheet, { orientation: "landscape", repeatRows: `${QE_HDR}:${QE_HDR}` });
   XLSX.utils.book_append_sheet(wb, qeSheet, "Quantity_Estimate");

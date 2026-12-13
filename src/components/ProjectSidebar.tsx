@@ -100,7 +100,8 @@ export default function ProjectSidebar({
 
   /* Pending-norm badge: prop wins; otherwise count pending norms from
      MasterSettingsContext (wired in Index.tsx). */
-  const contextPending = useMasterSettings().pendingNorms.filter((n) => n.status === "pending").length;
+  const { pendingNorms } = useMasterSettings();
+  const contextPending = pendingNorms.filter((n) => n.status === "pending").length;
   const effectivePendingCount = pendingNormsCount > 0 ? pendingNormsCount : contextPending;
 
   const handleSelect = (id: string) => {

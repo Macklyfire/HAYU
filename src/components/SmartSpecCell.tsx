@@ -205,7 +205,7 @@ export default function SmartSpecCell({
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   /* Master Specifications from context (wired in Index.tsx) — replaces the
      old <body> dataset stamp. */
-  const contextSpecs = useMasterSettings().specifications;
+  const { specifications: contextSpecs } = useMasterSettings();
 
   const resolveInput = (): SmartSpecInput | undefined => {
     const base = specInputs ? smartSpecInputForItem(item, specInputs) : undefined;

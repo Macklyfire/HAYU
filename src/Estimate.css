@@ -133,6 +133,15 @@
 .xl-grid thead th{position:sticky;top:0;z-index:2;background:#f1f5f9;color:#334155;font-size:11px;font-weight:700;letter-spacing:.02em;padding:8px 10px;border:1px solid #cbd5e1}
 .xl-grid .xl-sn{width:44px;text-align:center}
 .xl-sn-cell{text-align:center;font-size:11px;color:#64748b;font-variant-numeric:tabular-nums;background:#f8fafc;padding:6px 4px!important}
+.xl-r-tag{display:block;margin-top:2px;font-size:9px;font-weight:700;letter-spacing:.04em;color:#1d4ed8;background:#dbeafe;border:1px solid #bfdbfe;border-radius:4px;padding:1px 4px;line-height:1.4}
+.xl-cell-wrap{display:flex;align-items:center;gap:4px;min-width:0}
+.xl-cell-wrap .xl-cell{flex:1;min-width:0}
+.xl-link-badge{display:inline-flex;align-items:center;gap:2px;font-size:9px;font-weight:700;color:#176b63;background:#e8f3ee;border:1px solid #bfe0d2;border-radius:999px;padding:1px 6px;white-space:nowrap;flex:none}
+.xl-cell-linked .xl-cell{color:#0f766e;font-weight:600}
+.xl-cell-ref-error .xl-cell{color:#b91c1c!important}
+.xl-cell-ref-error .xl-link-badge{color:#b91c1c;background:#fef2f2;border-color:#fecaca}
+.xl-ref-error{color:#b91c1c;font-weight:700}
+.row-ref-error td{background:#fef2f2!important}
 .xl-cell{border:0!important;border-radius:0!important;height:34px!important;padding:0 8px!important;background:transparent!important;box-shadow:none!important}
 .xl-cell:focus{outline:none!important;box-shadow:inset 0 0 0 2px #2563eb!important;background:#eff6ff!important}
 .xl-grid tbody tr:hover td{background:#f8fafc}
@@ -186,6 +195,8 @@
   body.print-tab-estimate .xl-wrap{max-height:none!important;overflow:visible!important}
   body.print-tab-estimate .xl-grid thead th{position:static!important;background:#fff!important;color:#000!important}
   body.print-tab-estimate .measure-input,body.print-tab-estimate .xl-cell{border:0!important;background:transparent!important;box-shadow:none!important;color:#000!important;height:auto!important}
+  body.print-tab-estimate .xl-cell-linked .xl-cell,body.print-tab-estimate .xl-cell-ref-error .xl-cell{color:#000!important;font-weight:400!important}
+  body.print-tab-estimate .row-ref-error td{background:#fff!important}
   body.print-tab-estimate .cs-computed,body.print-tab-estimate .cs-auto-cell{background:#fff!important;color:#000!important}
   .aoc-section{break-inside:avoid!important;page-break-inside:avoid!important}
   .aoc-table thead{display:table-header-group!important}
@@ -200,6 +211,6 @@
   .aoc-line b,.aoc-line span{color:#000!important}
   .aoc-words b,.aoc-words span{color:#000!important}
   .aoc-head-ne{color:#000!important}
-  .linked-badge,.qty-linked-badge{display:none!important}
+  .linked-badge,.qty-linked-badge,.xl-link-badge,.xl-r-tag{display:none!important}
   .measure-input{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;height:auto!important}
 }

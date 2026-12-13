@@ -658,7 +658,7 @@ export const REF_FIELD_LABEL: Record<MeasureRefField, string> = {
   qty: "Qty",
 };
 
-const REF_TOKEN_RE = /R(\d+)(?:\.(No|L|B|H|Qty|Length|Breadth|Height|Quantity|N|Q))?/gi;
+const REF_TOKEN_RE = /(?<![A-Za-z0-9_])R(\d+)(?:\.(No|L|B|H|Qty|Length|Breadth|Height|Quantity|N|Q))?(?![A-Za-z0-9_])/gi;
 
 export const hasRReference = (raw: string | undefined | null): boolean => {
   const s = String(raw ?? "");
@@ -800,7 +800,8 @@ export const resolveMeasureFormulas = (
       const val = resolveCell(rn, tf);
       // Round to 10dp so tiny values never render in exponent form (the
       // expression parser only accepts plain decimal notation).
-      return `(${String(Math.round(val * 1e10) / 1e10)})`;
+      const rounded = Math.round(val * 1e10) / 1e10;
+      return `(${rounded < 0 ? `0${String(rounded)}` : String(rounded)})`;
     });
     const ev = evalExpression(substituted);
     visiting.delete(key);
@@ -820,7 +821,11 @@ export const resolveMeasureFormulas = (
 
   flat.forEach((f) => {
     const r = f.row;
-    const resolved: ResolvedMeasureRow = { ...r };
+    /* hasRefError is a transient UI flag — never persist it into
+       workspace_state (it is recomputed on every resolution). */
+    const cleanRow = { ...(r as ResolvedMeasureRow) };
+    delete cleanRow.hasRefError;
+    const resolved: ResolvedMeasureRow = cleanRow;
     (["no", "length", "breadth", "height"] as MeasureField[]).forEach((field) => {
       const formula = measureFieldFormula(r, field);
       if (formula) {
@@ -883,7 +888,7 @@ export const translateRFormulaToExcel = (
     return addr;
   });
   if (!ok) return null;
-  const cleaned = body.replace(/×/g, "*").replace(/\^/g, "**");
+  const cleaned = body.replace(/×/g, "*").replace(/\^/g, "^");
   // Only digits, operators, parens, dots and cell refs (letters+digits) allowed.
   if (!/^[0-9A-Za-z+*/().\s-]+$/.test(cleaned.replace(/=/, ""))) return null;
   return cleaned.replace(/^=/, "").trim() || null;
