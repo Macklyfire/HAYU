@@ -1493,6 +1493,13 @@
   margin: 0;
 }
 
+/* Justified project description (excludes the short tag and meta lines). */
+.pf-work-body p:not(.pf-work-tag):not(.pf-work-meta) {
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+}
+
 .pf-work-meta {
   font-size: 0.84rem !important;
   font-weight: 700;
