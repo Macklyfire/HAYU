@@ -242,6 +242,49 @@ export default function CompletionSheet({
       ["Grand Total Including PS & VAT (NRs.)", voSummary.grandTotalIncludingPsVat],
     ]);
     voSheet["!cols"] = [{ wch: 6 }, { wch: 52 }, { wch: 10 }, { wch: 16 }, { wch: 20 }, { wch: 14 }, { wch: 12 }, { wch: 18 }, { wch: 16 }, { wch: 20 }, { wch: 20 }, { wch: 16 }, { wch: 22 }, { wch: 24 }];
+    /* Live formulas (F-004): % change, +25% split and totals derive from the
+       sheet's own cells, mirroring computeVariationOrderRows/Summary.
+       Layout (1-based): title 1, meta 2–4, blank 5, header 6, data 7…,
+       blank, then 8-row totals block (label col A, value col B). */
+    {
+      const firstVoRow = 7;
+      const lastVoRow = firstVoRow + voData.length - 1;
+      const sumStart = lastVoRow + 2; // blank row after the data block
+      const rInitial = sumStart;
+      const rAfterVar = sumStart + 1;
+      const rChange = sumStart + 2;
+      const rSubTotal = sumStart + 4;
+      const rVat = sumStart + 5;
+      const rGrand = sumStart + 7;
+      const setVoF = (addr: string, formula: string, cached: number) => {
+        const cell = voSheet[addr];
+        if (cell) {
+          cell.f = formula;
+          cell.v = cached;
+        }
+      };
+      voData.forEach((_, i) => {
+        const r = firstVoRow + i;
+        const row = voRows[i];
+        if (!row) return;
+        if (row.initialQty !== 0) setVoF(`G${r}`, `IF(D${r}=0,"",ROUND((F${r}-D${r})/D${r}*100,2))`, Number(row.increasePct.toFixed(2)));
+        setVoF(`H${r}`, `MIN(F${r},D${r}*1.25)`, row.upto125Qty);
+        setVoF(`I${r}`, `ROUND(H${r}*E${r},2)`, row.upto125Amount);
+        if (row.above25Qty > 0) {
+          setVoF(`J${r}`, `MAX(0,F${r}-D${r}*1.25)`, row.above25Qty);
+          setVoF(`L${r}`, `ROUND(J${r}*K${r},2)`, row.above25Amount);
+        }
+        setVoF(`M${r}`, `ROUND(SUM(I${r},L${r}),2)`, row.variationAmount);
+      });
+      if (voData.length > 0) {
+        setVoF(`B${rInitial}`, `SUMPRODUCT(D${firstVoRow}:D${lastVoRow},E${firstVoRow}:E${lastVoRow})`, voSummary.initialContractAmount);
+        setVoF(`B${rAfterVar}`, `SUM(M${firstVoRow}:M${lastVoRow})`, voSummary.variationContractAmount);
+        setVoF(`B${rChange}`, `B${rAfterVar}-B${rInitial}`, voSummary.changeInAmount);
+        setVoF(`B${rSubTotal}`, `B${rAfterVar}`, voSummary.subTotalCivilWorks);
+        setVoF(`B${rVat}`, `ROUND(B${rSubTotal}*0.13,2)`, voSummary.vat13);
+        setVoF(`B${rGrand}`, `B${rSubTotal}+B${rVat}+B${rGrand - 1}`, voSummary.grandTotalIncludingPsVat);
+      }
+    }
     XLSX.utils.book_append_sheet(wb, voSheet, "Variation Order");
     const repHeader1 = [xl("क्र.सं.", "SN"), xl("कार्य विवरण", "Description of Work"), xl("एकाइ", "Unit"), xl("सम्झौता बमोजिम — परिमाण", "As per Agreement — Qty"), xl("दर (रु.)", "Rate (NRs.)"), xl("रकम (रु.)", "Amount (NRs.)"), xl("भेरिएसन बमोजिम — परिमाण", "As per Variation — Qty"), xl("दर (रु.)", "Rate (NRs.)"), xl("रकम (रु.)", "Amount (NRs.)"), xl("खुद भएको काम — परिमाण", "Actual Work Done — Qty"), xl("दर (रु.)", "Rate (NRs.)"), xl("रकम (रु.)", "Amount (NRs.)"), xl("फरक (प्रारम्भिक विरुद्ध वास्तविक) — परिमाण", "Difference (Initial vs Actual) — Qty"), xl("रकम (रु.)", "Amount (NRs.)"), xl("फरक (भेरिएसन विरुद्ध वास्तविक) — परिमाण", "Difference (Variation vs Actual) — Qty"), xl("रकम (रु.)", "Amount (NRs.)")];
     const repData = reportRows.map((r) => [

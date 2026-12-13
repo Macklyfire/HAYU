@@ -365,6 +365,30 @@ export default function RunningBill({
     ];
     const sumSheet = XLSX.utils.aoa_to_sheet(sumRows);
     sumSheet["!cols"] = [{ wch: 58 }, { wch: 24 }];
+    /* Live links (F-004): the summary sheet mirrors the bill sheet's own
+       deduction-block cells so both sheets always agree. Layout (1-based):
+       title 1, Part A 2, Part B 3, VAT 4, Grand 5, blank 6, TDS 7,
+       VAT-deduction 8, Retention 9, Mob/Other 10, Net 11, blank 12,
+       Contingency 13, Completion % 14, Amount in words 15. */
+    {
+      const setSumF = (addr: string, formula: string, cached: number) => {
+        const cell = sumSheet[addr];
+        if (cell) {
+          cell.f = formula;
+          cell.v = cached;
+        }
+      };
+      setSumF("B2", `'Thekka Bill'!${nCol}${dPartA}`, officialSummary.partA);
+      setSumF("B3", `'Thekka Bill'!${nCol}${dPartB}`, officialSummary.partB);
+      setSumF("B4", `'Thekka Bill'!${nCol}${dVat}`, officialSummary.vat);
+      setSumF("B5", `'Thekka Bill'!${nCol}${dGrand}`, officialSummary.grandTotal);
+      setSumF("B7", `'Thekka Bill'!${nCol}${dTds}`, officialSummary.tds);
+      setSumF("B8", `'Thekka Bill'!${nCol}${dVatDed}`, officialSummary.vatDeduction);
+      setSumF("B9", `'Thekka Bill'!${nCol}${dRet}`, officialSummary.retention);
+      setSumF("B10", `'Thekka Bill'!${nCol}${dMob}+'Thekka Bill'!${nCol}${dOther}`, officialSummary.mobAdvance + officialSummary.otherDeductions);
+      setSumF("B11", `'Thekka Bill'!${nCol}${dNet}`, officialSummary.netPayable);
+      setSumF("B13", `ROUND(B3*0.03,2)`, officialSummary.contingency3);
+    }
     XLSX.utils.book_append_sheet(wb, sumSheet, "Summary of IPC");
     const safeLabel = (bill?.label || "IPC").replace(/[^\w-]+/g, "-");
     XLSX.writeFile(wb, `Thekka-Bill-${safeLabel}.xlsx`);
