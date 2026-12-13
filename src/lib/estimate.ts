@@ -1944,6 +1944,12 @@ export const computeOfficialIpcRows = (args: {
     }, 0);
     const vQtyRaw = Number(comp.variationQuantities?.[rowId]);
     const variationQty = srcIds.length > 1 ? vQtySum : Number.isFinite(vQtyRaw) ? vQtyRaw : 0;
+    /* Track whether a variation was explicitly entered (including 0).
+       For multi-source: any source with a finite value counts.
+       For single source: vQtyRaw being finite counts. */
+    const anyVariationEntered = srcIds.length > 1
+      ? srcIds.some((id) => Number.isFinite(Number(comp.variationQuantities?.[id])))
+      : Number.isFinite(vQtyRaw);
     const vRateRaw = Number(comp.variationRates?.[rowId]);
     const variationRate = Number.isFinite(vRateRaw) && vRateRaw > 0 ? vRateRaw : c.item.rate;
     return {
@@ -1961,8 +1967,9 @@ export const computeOfficialIpcRows = (args: {
       previousAmount: c.previousAmount,
       thisQty: c.currentQty,
       thisAmount: c.currentAmount,
-      /* Remaining Qty = (Variation Qty || BoQ Qty) − Upto Date Qty (official IPC). */
-      remainingQty: (variationQty || c.agreementQty) - c.upToDateQty,
+      /* Remaining Qty = (Variation Qty if explicitly entered, else BoQ Qty) − Upto Date Qty.
+         Uses explicit check (not ||) so variationQty === 0 is respected. */
+      remainingQty: (anyVariationEntered ? variationQty : c.agreementQty) - c.upToDateQty,
       /* Consolidated lines: remarks stay keyed by source ids — first entered wins. */
       remarks: srcIds.map((id) => bill?.remarks?.[id] ?? "").find((v) => v !== "") ?? "",
     };

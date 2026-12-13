@@ -4,6 +4,7 @@ import { type IpcBoqItem, consolidateBoqItems } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import SmartSpecCell, { regenerateAllSmartSpecs } from "@/components/SmartSpecCell";
 import type { SmartSpecInput } from "@/lib/smartSpec";
+import type { MasterSpecification } from "@/types/masterSpecification";
 import TechnicalSpecification, { TECHSPEC_FLUSH_EVENT } from "@/components/TechnicalSpecification";
 import type { TechnicalSpecifications } from "@/lib/techSpec";
 import type { LetterheadSettings } from "@/lib/letterhead";
@@ -28,6 +29,9 @@ type Props = {
   manualDescriptions?: Record<string, boolean>;
   /** Rate Analysis inputs per source rowId (synthesizer source). */
   specInputs?: Record<string, SmartSpecInput>;
+  /** Shared Master Specifications library — resolves master-spec text for
+      BoQ descriptions and the Technical Specification sub-view. */
+  masterSpecifications?: MasterSpecification[];
   /** Persist one edited description (itemKey → text; manual = engineer edit). */
   onDescriptionChange?: (key: string, text: string, manual?: boolean) => void;
   /** Persisted Technical Specification overrides (workspace_state.technicalSpecifications). */
@@ -61,6 +65,7 @@ export default function BoqRates({
   customDescriptions,
   manualDescriptions,
   specInputs,
+  masterSpecifications,
   onDescriptionChange,
   technicalSpecifications,
   onChangeTechnicalSpecifications,
@@ -111,7 +116,7 @@ export default function BoqRates({
      for All Items" so every visible cell re-resolves its description. */
   const [specEpoch, setSpecEpoch] = useState(0);
   const handleRegenerateAllSpecs = () => {
-    const count = regenerateAllSmartSpecs(safeItems, mode, manualDescriptions);
+    const count = regenerateAllSmartSpecs(safeItems, mode, manualDescriptions, masterSpecifications);
     if (count > 0) setSpecEpoch((n) => n + 1);
   };
 
@@ -229,6 +234,7 @@ export default function BoqRates({
         <TechnicalSpecification
           items={safeItems}
           specInputs={specInputs}
+          masterSpecifications={masterSpecifications}
           executionMode={mode}
           technicalSpecifications={technicalSpecifications}
           onChangeTechnicalSpecifications={onChangeTechnicalSpecifications}
