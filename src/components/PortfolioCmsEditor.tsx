@@ -13,7 +13,7 @@
 /* to the existing `project-media` Storage bucket under `portfolio/`.  */
 /* ------------------------------------------------------------------ */
 
-import { useState, type ChangeEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import {
   ChevronDown,
   ChevronUp,
@@ -131,6 +131,25 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState<string | null>(null);
 
+  /* Sync the draft when the host loads CMS data asynchronously (PMS
+     Settings fetches lazily on first tab open). Only adopt the new
+     initialData while the draft still matches what was last synced —
+     once the Super Admin has typed anything, never clobber their edits. */
+  const draftRef = useRef(draft);
+  useEffect(() => {
+    draftRef.current = draft;
+  }, [draft]);
+  const lastSyncedRef = useRef<string>(JSON.stringify(normalizePortfolioCms(initialData)));
+  useEffect(() => {
+    const next = normalizePortfolioCms(initialData);
+    const serialized = JSON.stringify(next);
+    if (serialized === lastSyncedRef.current) return;
+    /* Pristine = the draft still equals the previously synced data. */
+    const pristine = JSON.stringify(draftRef.current) === lastSyncedRef.current;
+    lastSyncedRef.current = serialized;
+    if (pristine) setDraft(clone(next));
+  }, [initialData]);
+
   const patchProfile = (patch: Partial<PortfolioCmsData["profile"]>) =>
     setDraft((d) => ({ ...d, profile: { ...d.profile, ...patch } }));
 
@@ -241,6 +260,7 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
       const result = await savePortfolioCms(draft);
       if (result.ok && result.data) {
         setDraft(clone(result.data));
+        lastSyncedRef.current = JSON.stringify(result.data);
         onSaved?.(result.data);
         toast.success("Website content saved — the live site is updated.");
       } else {
@@ -254,6 +274,7 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
   const handleResetDefaults = () => {
     if (!window.confirm("Reset the editor to the built-in default content? Your unsaved edits will be lost (nothing is saved until you press Save).")) return;
     setDraft(clone(DEFAULT_PORTFOLIO_CMS));
+    lastSyncedRef.current = JSON.stringify(DEFAULT_PORTFOLIO_CMS);
     toast.info("Editor reset to defaults — press Save to publish.");
   };
 

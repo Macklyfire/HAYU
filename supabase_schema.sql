@@ -400,8 +400,8 @@ create policy "staff can read master settings"
 
 -- Public visitors on `/` read portfolio_cms (the public portfolio
 -- website content) — SELECT only; UPDATE stays restricted below
--- (engineer_admin via RLS, and portfolio_cms writes additionally
--- require Super Admin inside the merge RPC).
+-- (engineer_admin via RLS, portfolio_cms writes additionally require
+-- Super Admin inside the merge RPC AND in the guard trigger below).
 grant select on table public.master_settings to anon;
 drop policy if exists "Public read master_settings" on public.master_settings;
 create policy "Public read master_settings"
@@ -422,6 +422,32 @@ create policy "engineer admin can insert master settings"
   on public.master_settings for insert
   to authenticated
   with check (public.is_engineer_admin());
+
+-- portfolio_cms (public portfolio website content) is Super Admin ONLY.
+-- The merge RPC enforces this, but the engineer_admin UPDATE policy above
+-- would otherwise let an engineer_admin change portfolio_cms via a direct
+-- UPDATE — this BEFORE UPDATE trigger closes that bypass at the column
+-- level. It only fires when the portfolio_cms value actually changes, so
+-- ordinary PMS master-data writes (rates / norms / specs / …) are unaffected.
+create or replace function public.guard_portfolio_cms_write()
+returns trigger
+language plpgsql
+security definer
+set search_path to 'pg_catalog', 'public', 'auth'
+as $function$
+begin
+  if new.portfolio_cms is distinct from old.portfolio_cms
+     and not public.is_super_admin() then
+    raise exception 'Unauthorized: Super Admin required to edit website content' using errcode = '42501';
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists master_settings_guard_portfolio_cms on public.master_settings;
+create trigger master_settings_guard_portfolio_cms
+  before update on public.master_settings
+  for each row execute function public.guard_portfolio_cms_write();
 
 -- ---------------------------------------------------------------------
 -- Custom Norm Proposal & Admin Verification (pending_norms)
