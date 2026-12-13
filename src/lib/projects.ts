@@ -171,6 +171,10 @@ export type State = {
    *  overrides — general clauses, item-wise fields and custom clauses.
    *  Optional for legacy saves. */
   technicalSpecifications?: TechnicalSpecifications;
+  /** Pending custom-norm proposals (shared; mirrored from GlobalData). Optional for legacy saves. */
+  pendingNorms?: PendingNorm[];
+  /** Master Specifications library (shared; mirrored from GlobalData). Optional for legacy saves. */
+  specifications?: MasterSpecification[];
   projects: Array<{ id: string; name: string; location: string; year: string; executionMode: ExecutionMode }>;
 };
 

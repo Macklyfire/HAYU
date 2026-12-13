@@ -1145,8 +1145,8 @@ export function PrintMeasurementSheet({
   /* Group by sheet (Building → Road), preserving first-seen order within
      each group so every measurement section prints exactly once. */
   const grouped: Array<{ sheet: 1 | 2; label: string; items: EstimateItem[] }> = [
-    { sheet: 1, label: pickPrintLabel(mode, "भवन कार्यहरू", "Building Works"), items: printItems.filter((i) => i.sheet === 1) },
-    { sheet: 2, label: pickPrintLabel(mode, "सडक तथा संरक्षण कार्यहरू", "Road & Protection Works"), items: printItems.filter((i) => i.sheet !== 1) },
+    { sheet: 1 as const, label: pickPrintLabel(mode, "भवन कार्यहरू", "Building Works"), items: printItems.filter((i) => i.sheet === 1) },
+    { sheet: 2 as const, label: pickPrintLabel(mode, "सडक तथा संरक्षण कार्यहरू", "Road & Protection Works"), items: printItems.filter((i) => i.sheet !== 1) },
   ].filter((g) => g.items.length > 0);
   let runningNo = 0;
   return (

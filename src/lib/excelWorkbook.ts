@@ -1333,7 +1333,8 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
 
   // Force Excel to recalculate every formula on open (cached `v` values
   // display immediately; fullCalcOnLoad then verifies/recomputes live).
-  wb.Workbook = { CalcPr: { fullCalcOnLoad: true } };
+  // SheetJS `WBProps` types omit CalcPr, so assign via a structural cast.
+  (wb as { Workbook?: unknown }).Workbook = { CalcPr: { fullCalcOnLoad: true } };
 
   return wb;
 };
@@ -1345,7 +1346,7 @@ export const downloadEstimateWorkbook = (input: WorkbookInput): string => {
   const fileName = `${code}_Estimate_Workbook.xlsx`;
   // Belt-and-braces: ensure the calc flag is present even if the builder
   // changes, so Excel always recalculates on load.
-  wb.Workbook = { CalcPr: { fullCalcOnLoad: true } };
+  (wb as { Workbook?: unknown }).Workbook = { CalcPr: { fullCalcOnLoad: true } };
   XLSX.writeFile(wb, fileName);
   return fileName;
 };
