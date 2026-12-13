@@ -13,6 +13,7 @@ import { smartSpecItemKey, type SmartSpecInput } from "@/lib/smartSpec";
 import type { MasterSpecification } from "@/types/masterSpecification";
 import { formatDisplayProjectCode } from "@/lib/projects";
 import { readSmartSpecInputs } from "@/components/SmartSpecCell";
+import { setPrintTabClass } from "@/lib/printCoordination";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
 import { EstimateSignatureBlock, PrintSignatureFooter } from "@/components/SignatureBlocks";
 
@@ -329,13 +330,13 @@ export default function TechnicalSpecification({
         onPrint();
         return;
       }
-      document.body.dataset.printTab = "techspec";
+      setPrintTabClass("techspec");
       try {
         window.print();
       } catch {
         /* print dialog unavailable */
       } finally {
-        delete document.body.dataset.printTab;
+        setPrintTabClass(null);
       }
     }, 0);
   };

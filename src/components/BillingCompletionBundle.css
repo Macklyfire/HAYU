@@ -3,7 +3,7 @@
    ---------------------------------------------------------------------
    Screen: the bundle root is hidden (the normal single-tab workspace
    stays fully visible). When the engineer confirms the document
-   selector, Index.tsx stamps `body[data-billing-print="1"]`, renders
+   selector, Index.tsx stamps the `billing-print` body class, renders
    the selected documents sequentially inside
    #billing-completion-bundle-print and calls window.print().
    @media print then shows ONLY the billing bundle (every other app
@@ -334,29 +334,29 @@
      .gov-workspace-main, so we must NEVER hide that ancestor (or
      .app-shell) — instead hide every sibling surface around it and
      neutralize the single-tab print system. */
-  body[data-billing-print="1"] .gov-workspace-main > *:not(#billing-completion-bundle-print),
-  body[data-billing-print="1"] .gov-workspace-with-sidebar > *:not(.gov-workspace-main),
-  body[data-billing-print="1"] .project-sidebar,
-  body[data-billing-print="1"] .project-sidebar-scrim,
-  body[data-billing-print="1"] .modal-backdrop,
-  body[data-billing-print="1"] .toast-notice,
-  body[data-billing-print="1"] .print-running-head,
-  body[data-billing-print="1"] .print-running-foot,
-  body[data-billing-print="1"] #suite-modules-host,
-  body[data-billing-print="1"] #exec-mode-host,
-  body[data-billing-print="1"] #rate-selector-host,
-  body[data-billing-print="1"] #techspec-print-host,
-  body[data-billing-print="1"] .sheet-print-letterhead,
-  body[data-billing-print="1"] #printable-estimate-report,
-  body[data-billing-print="1"] #full-estimate-bundle-print {
+  body.billing-print .gov-workspace-main > *:not(#billing-completion-bundle-print),
+  body.billing-print .gov-workspace-with-sidebar > *:not(.gov-workspace-main),
+  body.billing-print .project-sidebar,
+  body.billing-print .project-sidebar-scrim,
+  body.billing-print .modal-backdrop,
+  body.billing-print .toast-notice,
+  body.billing-print .print-running-head,
+  body.billing-print .print-running-foot,
+  body.billing-print #suite-modules-host,
+  body.billing-print #exec-mode-host,
+  body.billing-print #rate-selector-host,
+  body.billing-print #techspec-print-host,
+  body.billing-print .sheet-print-letterhead,
+  body.billing-print #printable-estimate-report,
+  body.billing-print #full-estimate-bundle-print {
     display: none !important;
   }
   /* Ancestors stay visible but become plain, full-height-free flow boxes */
-  body[data-billing-print="1"] html,
-  body[data-billing-print="1"] body,
-  body[data-billing-print="1"] .app-shell,
-  body[data-billing-print="1"] .gov-workspace-with-sidebar,
-  body[data-billing-print="1"] .gov-workspace-main {
+  body.billing-print html,
+  body.billing-print body,
+  body.billing-print .app-shell,
+  body.billing-print .gov-workspace-with-sidebar,
+  body.billing-print .gov-workspace-main {
     height: auto !important;
     max-height: none !important;
     min-height: 0 !important;
@@ -364,16 +364,16 @@
     display: block !important;
     background: #fff !important;
   }
-  /* Neutralize the single-tab print system (body[data-print-tab]) so a
+  /* Neutralize the single-tab print system (body.print-tab-*) so a
      stale marker can never resurrect a hidden panel or duplicate the
      billing bundle. */
-  body[data-billing-print="1"] .print-area,
-  body[data-billing-print="1"] .sheet-panel,
-  body[data-billing-print="1"] .rates-panel,
-  body[data-billing-print="1"] .estimate-panel {
+  body.billing-print .print-area,
+  body.billing-print .sheet-panel,
+  body.billing-print .rates-panel,
+  body.billing-print .estimate-panel {
     display: block !important;
   }
-  body[data-billing-print="1"] .report-screen-hidden {
+  body.billing-print .report-screen-hidden {
     display: block !important;
   }
 

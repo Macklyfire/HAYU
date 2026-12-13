@@ -16,6 +16,7 @@ import OfficialLetterhead from "@/components/OfficialLetterhead";
 import SpecDrawer, { SpecButton, type SpecItemRef } from "@/components/SpecDrawer";
 import RateAnalysisNormSelector from "@/components/RateAnalysisNormSelector";
 import DecimalInput from "@/components/DecimalInput";
+import { setPrintTabClass, consumeFocusRateRow, clearFocusRateRow, requestFocusRateRow, isBundlePrintClass } from "@/lib/printCoordination";
 
 type ResourceRow = { key: string; label: string; unit: string; qty: number; rate: number; amount: number; unmapped?: boolean };
 
@@ -156,11 +157,9 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
   const [selectorRowId, setSelectorRowId] = useState<string | null>(null);
   const ne = language === "ne";
   /* Bundle mode: explicit prop wins; otherwise fall back to the
-     body[data-bundle-print="1"] stamp set by Index.tsx before printing
+     `bundle-print` body class stamped by Index.tsx before printing
      (the bundle usage sits on a giant single-line JSX block). */
-  const isBundlePrint =
-    bundlePrint ||
-    (typeof document !== "undefined" && document.body?.dataset?.bundlePrint === "1");
+  const isBundlePrint = bundlePrint || isBundlePrintClass();
   const L = (neText: string, enText: string) => (ne ? neText : enText);
   /* Mode-pure printed labels (Tender = English, UC = Nepali) — print output
      follows executionMode, not the screen language toggle. */
@@ -228,19 +227,19 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
 
   const printFull = () => {
     setPrintItemId(null);
-    document.body.dataset.printTab = "resources";
+    setPrintTabClass("resources");
     window.setTimeout(() => window.print(), 60);
   };
 
   const printSingle = (rowId: string) => {
     setPrintItemId(rowId);
-    document.body.dataset.printTab = "resources";
+    setPrintTabClass("resources");
     window.setTimeout(() => window.print(), 60);
   };
 
   const printSummary = () => {
     setPrintItemId(null);
-    document.body.dataset.printTab = "resources";
+    setPrintTabClass("resources");
     window.setTimeout(() => window.print(), 60);
   };
 
@@ -265,10 +264,11 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
     return () => window.removeEventListener("afterprint", reset);
   }, []);
 
-  /* Jump-to-item: EstimateSheet's "View Rate Analysis" link stamps the target
-     rowId on <body> and switches to this tab — scroll to it and highlight. */
+  /* Jump-to-item: EstimateSheet's "View Rate Analysis" link requests focus
+     on the target rowId via the coordination store and switches to this
+     tab — scroll to it and highlight. */
   useEffect(() => {
-    const targetId = document.body.dataset.focusRateRow;
+    const targetId = consumeFocusRateRow();
     if (!targetId) return;
     setSubTab("analysis");
     const timer = window.setTimeout(() => {
@@ -278,7 +278,6 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
         el.classList.add("gov-rate-item-focus");
         window.setTimeout(() => el.classList.remove("gov-rate-item-focus"), 2600);
       }
-      delete document.body.dataset.focusRateRow;
     }, 80);
     return () => window.clearTimeout(timer);
   }, []);
@@ -372,7 +371,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
               type="button"
               className="btn btn-primary"
               onClick={() => {
-                delete document.body.dataset.focusRateRow;
+                clearFocusRateRow();
                 onOpenDorCalculator();
               }}
             >
@@ -513,7 +512,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                     type="button"
                     className="btn btn-outline print:hidden"
                     onClick={() => {
-                      document.body.dataset.focusRateRow = it.rowId;
+                      requestFocusRateRow(it.rowId);
                       /* When the full norms library is passed inline, this
                          panel's own selector opens; otherwise Index.tsx's
                          injected selector opens via the event. Never both. */
@@ -532,9 +531,9 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                       type="button"
                       className="btn btn-outline print:hidden"
                       onClick={() => {
-                        document.body.dataset.focusRateRow = it.rowId;
-                        onOpenDorCalculator();
-                      }}
+                          requestFocusRateRow(it.rowId);
+                          onOpenDorCalculator();
+                        }}
                       title={L("यो आइटमका लागि DoR मेसिनरी दर गणना गर्नुहोस्", "Calculate DoR machinery rate for this item")}
                     >
                       <Calculator size={14} /> {L("DoR क्याल्कुलेटर", "DoR Calculator")}

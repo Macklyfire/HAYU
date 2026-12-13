@@ -15,6 +15,7 @@ import { formatDisplayProjectCode } from "@/lib/projects";
 import { PrintSignatureFooter } from "@/components/SignatureBlocks";
 import { pickPrintLabel } from "@/lib/printLabels";
 import { useExecutionMode } from "@/context/ExecutionModeContext";
+import { consumeOpenTechspec, setTechspecOpenClass, setPrintTabClass } from "@/lib/printCoordination";
 
 type Props = {
   items: IpcBoqItem[];
@@ -120,25 +121,20 @@ export default function BoqRates({
      switcher next to the existing actions. */
   const [subView, setSubView] = useState<"boq" | "techspec">("boq");
 
-  /* Header "View / Edit in BoQ" menu stamps body[data-open-techspec="1"]
-     (Index.tsx) before switching to this tab — open the spec sub-view. */
+  /* Header "View / Edit in BoQ" menu requests the spec sub-view via the
+     print-coordination store (Index.tsx) before switching to this tab. */
   useEffect(() => {
-    if (typeof document !== "undefined" && document.body.dataset.openTechspec === "1") {
-      delete document.body.dataset.openTechspec;
-      setSubView("techspec");
-    }
+    if (consumeOpenTechspec()) setSubView("techspec");
   }, []);
 
-  /* Stamp body[data-techspec-open] while the spec sub-view is open so the
-     print CSS can hide the shared sheet letterhead when Ctrl+P (which
-     stamps data-print-tab="boq") prints the spec panel — the in-panel
+  /* Stamp the `techspec-open` body class while the spec sub-view is open so
+     the print CSS can hide the shared sheet letterhead when Ctrl+P (which
+     stamps the print-tab-boq class) prints the spec panel — the in-panel
      OfficialLetterhead is then the single letterhead source. */
   useEffect(() => {
-    if (typeof document === "undefined") return;
-    if (subView === "techspec") document.body.dataset.techspecOpen = "1";
-    else delete document.body.dataset.techspecOpen;
+    setTechspecOpenClass(subView === "techspec");
     return () => {
-      delete document.body.dataset.techspecOpen;
+      setTechspecOpenClass(false);
     };
   }, [subView]);
 
@@ -155,13 +151,13 @@ export default function BoqRates({
       /* flush unavailable — print current state */
     }
     window.setTimeout(() => {
-      document.body.dataset.printTab = "techspec";
+      setPrintTabClass("techspec");
       try {
         window.print();
       } catch {
         /* print dialog unavailable */
       } finally {
-        delete document.body.dataset.printTab;
+        setPrintTabClass(null);
       }
     }, 0);
   };

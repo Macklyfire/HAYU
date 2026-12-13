@@ -52,6 +52,7 @@ import {
   type PortfolioProject,
 } from "@/lib/portfolioCms";
 import { compressAndUploadPortfolioImage } from "@/lib/imageCompressor";
+import { clearPrintClasses } from "@/lib/printCoordination";
 import {
   PortfolioCmsDrawer,
   PortfolioCmsFab,
@@ -690,9 +691,7 @@ export default function PersonalWebsite() {
     document.title = "Sudip Hayu | Sub-Engineer & Software Developer";
     document.documentElement.classList.remove("dark");
     document.documentElement.dataset.ecTheme = "light";
-    delete document.body.dataset.printTab;
-    delete document.body.dataset.bundlePrint;
-    delete document.body.dataset.billingPrint;
+    clearPrintClasses();
     return () => {
       document.title = prevTitle;
     };

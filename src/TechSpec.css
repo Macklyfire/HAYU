@@ -296,40 +296,40 @@
    ===================================================================== */
 @media print {
   /* Only the Technical Specification prints when its tab is stamped */
-  body[data-print-tab="techspec"] .print-area:not([data-print-area="techspec"]) {
+  body.print-tab-techspec .print-area:not([data-print-area="techspec"]) {
     display: none !important;
   }
-  body[data-print-tab="techspec"] .print-area[data-print-area="techspec"] {
+  body.print-tab-techspec .print-area[data-print-area="techspec"] {
     display: block !important;
   }
-  body[data-print-tab="techspec"] #printable-estimate-report {
+  body.print-tab-techspec #printable-estimate-report {
     display: none !important;
   }
-  body[data-print-tab="techspec"] #suite-modules-host {
+  body.print-tab-techspec #suite-modules-host {
     display: block !important;
   }
-  body[data-print-tab="techspec"] .techspec-print-host-screen {
+  body.print-tab-techspec .techspec-print-host-screen {
     display: block !important;
   }
   /* The always-mounted host copy is the single print source. When the
      BoQ sub-view copy is also mounted (inside #suite-modules-host), hide
      it to avoid duplicates. */
-  body[data-print-tab="techspec"] #techspec-print-host {
+  body.print-tab-techspec #techspec-print-host {
     display: block !important;
   }
-  body[data-print-tab="techspec"] #suite-modules-host .techspec-panel[data-print-area="techspec"] {
+  body.print-tab-techspec #suite-modules-host .techspec-panel[data-print-area="techspec"] {
     display: none !important;
   }
   /* The in-panel OfficialLetterhead is the single letterhead source for
      this document — hide the shared wrapper above .content-area so the
      letterhead never prints twice. */
-  body[data-print-tab="techspec"] .sheet-print-letterhead {
+  body.print-tab-techspec .sheet-print-letterhead {
     display: none !important;
   }
   /* Injected hosts (execution-mode banner + header print menu) must never
      leak into the printed specification. */
-  body[data-print-tab="techspec"] #exec-mode-host,
-  body[data-print-tab="techspec"] #techspec-print-menu-host {
+  body.print-tab-techspec #exec-mode-host,
+  body.print-tab-techspec #techspec-print-menu-host {
     display: none !important;
   }
 
@@ -339,16 +339,16 @@
     background: #fff !important;
   }
   /* Ctrl+P / browser Print while the spec sub-view is open in Tab 5 stamps
-     data-print-tab="boq" — the spec panel inside the BoQ panel must still
+     the print-tab-boq class — the spec panel inside the BoQ panel must still
      print (the BOQ table itself is unmounted in this sub-view). */
-  body[data-print-tab="boq"] .techspec-panel[data-print-area="techspec"] {
+  body.print-tab-boq .techspec-panel[data-print-area="techspec"] {
     display: block !important;
   }
   /* In that same case the shared sheet letterhead would also print
      (Suite.css shows it for boq) — hide it so the in-panel
      OfficialLetterhead remains the single letterhead source. Normal BOQ
      table printing (sub-view closed) is unaffected. */
-  body[data-print-tab="boq"][data-techspec-open="1"] .sheet-print-letterhead {
+  body.print-tab-boq.techspec-open .sheet-print-letterhead {
     display: none !important;
   }
 

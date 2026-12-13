@@ -203,10 +203,10 @@
   .official-letterhead-preview{display:none!important}
   /* Building/Road sheet print: letterhead wrapper sits above the content area */
   .sheet-print-letterhead{display:none!important}
-  body[data-print-tab="building"] .sheet-print-letterhead,body[data-print-tab="road"] .sheet-print-letterhead{display:block!important}
+  body.print-tab-building .sheet-print-letterhead,body.print-tab-road .sheet-print-letterhead{display:block!important}
   /* BOQ / Dashboard / Rate Analysis tabs have no in-panel letterhead — the
      shared wrapper above the content area supplies it in print only. */
-  body[data-print-tab="boq"] .sheet-print-letterhead,body[data-print-tab="dashboard"] .sheet-print-letterhead,body[data-print-tab="resources"] .sheet-print-letterhead{display:block!important}
+  body.print-tab-boq .sheet-print-letterhead,body.print-tab-dashboard .sheet-print-letterhead,body.print-tab-resources .sheet-print-letterhead{display:block!important}
 }
 
 /* Completion signature block — screen preview (3-column office staff + office stamp).
@@ -276,21 +276,21 @@
 /* Print: only the active module prints, A4 clean */
 @media print{
   .print-area{display:none!important}
-  body[data-print-tab="estimate"] .print-area[data-print-area="estimate"]{display:flex!important}
-  body[data-print-tab="boq"] .print-area[data-print-area="boq"],
-  body[data-print-tab="resources"] .print-area[data-print-area="resources"],
-  body[data-print-tab="aoc"] .print-area[data-print-area="aoc"],
-  body[data-print-tab="ipc"] .print-area[data-print-area="ipc"],
-  body[data-print-tab="completion"] .print-area[data-print-area="completion"]{display:block!important}
-  body[data-print-tab="dashboard"] .print-area[data-print-area="dashboard"]{display:block!important}
-  body[data-print-tab="contractboq"] .print-area[data-print-area="contractboq"]{display:block!important}
-  body[data-print-tab="detail"] .print-area[data-print-area="detail"]{display:block!important}
+  body.print-tab-estimate .print-area[data-print-area="estimate"]{display:flex!important}
+  body.print-tab-boq .print-area[data-print-area="boq"],
+  body.print-tab-resources .print-area[data-print-area="resources"],
+  body.print-tab-aoc .print-area[data-print-area="aoc"],
+  body.print-tab-ipc .print-area[data-print-area="ipc"],
+  body.print-tab-completion .print-area[data-print-area="completion"]{display:block!important}
+  body.print-tab-dashboard .print-area[data-print-area="dashboard"]{display:block!important}
+  body.print-tab-contractboq .print-area[data-print-area="contractboq"]{display:block!important}
+  body.print-tab-detail .print-area[data-print-area="detail"]{display:block!important}
   .contractboq-rate-print{display:none}
   .contractboq-rate-input{display:inline-block}
-  body[data-print-tab="contractboq"] .contractboq-rate-input{display:none!important}
-  body[data-print-tab="contractboq"] .contractboq-rate-print{display:inline!important}
-  body[data-print-tab="contractboq"] .contractboq-detail-print{display:inline!important}
-  body[data-print-tab="contractboq"] .contractboq-reset,body[data-print-tab="contractboq"] .contractboq-fallback{display:none!important}
+  body.print-tab-contractboq .contractboq-rate-input{display:none!important}
+  body.print-tab-contractboq .contractboq-rate-print{display:inline!important}
+  body.print-tab-contractboq .contractboq-detail-print{display:inline!important}
+  body.print-tab-contractboq .contractboq-reset,body.print-tab-contractboq .contractboq-fallback{display:none!important}
   .ipc-qty-input{display:none!important}
   .ipc-qty-print{display:inline!important}
   .ipc-sub-row{display:none!important}

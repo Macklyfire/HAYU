@@ -3,7 +3,7 @@
    ---------------------------------------------------------------------
    Screen: the bundle root is hidden (the normal single-tab workspace
    stays fully visible). When the engineer confirms the section
-   selector, Index.tsx stamps `body[data-bundle-print="1"]`, renders
+   selector, Index.tsx stamps the `bundle-print` body class, renders
    the selected sections sequentially inside #full-estimate-bundle-print
    and calls window.print(). @media print then shows ONLY the bundle
    (every other app surface is hidden) and restores the normal view on
@@ -343,28 +343,28 @@
   /* Show ONLY the bundle. The bundle root lives INSIDE .gov-workspace-main,
      so we must NEVER hide that ancestor (or .app-shell) — instead hide every
      sibling surface around it and neutralize the single-tab print system. */
-  body[data-bundle-print="1"] .gov-workspace-main > *:not(#full-estimate-bundle-print),
-  body[data-bundle-print="1"] .gov-workspace-with-sidebar > *:not(.gov-workspace-main),
-  body[data-bundle-print="1"] .project-sidebar,
-  body[data-bundle-print="1"] .project-sidebar-scrim,
-  body[data-bundle-print="1"] .modal-backdrop,
-  body[data-bundle-print="1"] .toast-notice,
-  body[data-bundle-print="1"] .print-running-head,
-  body[data-bundle-print="1"] .print-running-foot,
-  body[data-bundle-print="1"] #suite-modules-host,
-  body[data-bundle-print="1"] #exec-mode-host,
-  body[data-bundle-print="1"] #rate-selector-host,
-  body[data-bundle-print="1"] #techspec-print-host,
-  body[data-bundle-print="1"] .sheet-print-letterhead,
-  body[data-bundle-print="1"] #printable-estimate-report {
+  body.bundle-print .gov-workspace-main > *:not(#full-estimate-bundle-print),
+  body.bundle-print .gov-workspace-with-sidebar > *:not(.gov-workspace-main),
+  body.bundle-print .project-sidebar,
+  body.bundle-print .project-sidebar-scrim,
+  body.bundle-print .modal-backdrop,
+  body.bundle-print .toast-notice,
+  body.bundle-print .print-running-head,
+  body.bundle-print .print-running-foot,
+  body.bundle-print #suite-modules-host,
+  body.bundle-print #exec-mode-host,
+  body.bundle-print #rate-selector-host,
+  body.bundle-print #techspec-print-host,
+  body.bundle-print .sheet-print-letterhead,
+  body.bundle-print #printable-estimate-report {
     display: none !important;
   }
   /* Ancestors stay visible but become plain, full-height-free flow boxes */
-  body[data-bundle-print="1"] html,
-  body[data-bundle-print="1"] body,
-  body[data-bundle-print="1"] .app-shell,
-  body[data-bundle-print="1"] .gov-workspace-with-sidebar,
-  body[data-bundle-print="1"] .gov-workspace-main {
+  body.bundle-print html,
+  body.bundle-print body,
+  body.bundle-print .app-shell,
+  body.bundle-print .gov-workspace-with-sidebar,
+  body.bundle-print .gov-workspace-main {
     height: auto !important;
     max-height: none !important;
     min-height: 0 !important;
@@ -372,15 +372,15 @@
     display: block !important;
     background: #fff !important;
   }
-  /* Neutralize the single-tab print system (body[data-print-tab]) so a stale
+  /* Neutralize the single-tab print system (body.print-tab-*) so a stale
      marker can never resurrect a hidden panel or duplicate the bundle. */
-  body[data-bundle-print="1"] .print-area,
-  body[data-bundle-print="1"] .sheet-panel,
-  body[data-bundle-print="1"] .rates-panel,
-  body[data-bundle-print="1"] .estimate-panel {
+  body.bundle-print .print-area,
+  body.bundle-print .sheet-panel,
+  body.bundle-print .rates-panel,
+  body.bundle-print .estimate-panel {
     display: block !important;
   }
-  body[data-bundle-print="1"] .report-screen-hidden {
+  body.bundle-print .report-screen-hidden {
     display: block !important;
   }
 
@@ -660,7 +660,7 @@
     display: none !important;
   }
   /* BoqRates root is .print-area (hidden by the single-tab system unless
-     data-print-tab="boq") — force it visible inside the bundle. */
+     print-tab-boq) — force it visible inside the bundle. */
   #full-estimate-bundle-print .print-area {
     display: block !important;
   }

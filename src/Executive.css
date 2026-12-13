@@ -368,12 +368,12 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
     For every other module (IPC, Completion, Contract BOQ, Dashboard, BOQ,
     Resources) it stays hidden so its signature block can never leak into
     those documents and no blank trailing pages are produced. */
- body[data-print-tab="summary"] #printable-estimate-report{display:block!important;visibility:visible!important;position:static!important;width:100%!important;margin:0!important;padding:0!important;background:#fff!important;color:#000!important}
- body[data-print-tab="summary"] .report-screen-hidden{display:block!important}
- body:not([data-print-tab="summary"]) #printable-estimate-report{display:none!important}
+ body.print-tab-summary #printable-estimate-report{display:block!important;visibility:visible!important;position:static!important;width:100%!important;margin:0!important;padding:0!important;background:#fff!important;color:#000!important}
+ body.print-tab-summary .report-screen-hidden{display:block!important}
+ body:not(.print-tab-summary) #printable-estimate-report{display:none!important}
  .sheet-panel,.rates-panel,.norms-manager{display:none!important}
- body[data-print-tab="building"] .sheet-panel,body[data-print-tab="road"] .sheet-panel{display:block!important}
- body[data-print-tab="rates"] .rates-panel{display:block!important}
+ body.print-tab-building .sheet-panel,body.print-tab-road .sheet-panel{display:block!important}
+ body.print-tab-rates .rates-panel{display:block!important}
  .topbar,.hero,.tabs,.app-footer,.modal-backdrop,.toast-notice,.metric-row{display:none!important}
  #printable-estimate-report .report-table th,#printable-estimate-report .report-table td{border:1px solid #cbd5e1!important;color:#000!important}
  #printable-estimate-report .report-project{border:1px solid #cbd5e1!important}
@@ -388,8 +388,8 @@ body,.app-shell{background:#f6f8fb;color:#192b3a}
  /* Suite modules (detail/estimate/resources/aoc/ipc/completion/…) are mounted
     via a separate React root inside .content-area. When printing the summary
     report, hide any suite module so it cannot add a blank trailing page. */
- body[data-print-tab="summary"] #suite-modules-host{display:none!important}
- body[data-print-tab="summary"] #exec-mode-host{display:none!important}
+ body.print-tab-summary #suite-modules-host{display:none!important}
+ body.print-tab-summary #exec-mode-host{display:none!important}
  .app-shell::after,.page-wrap::after,.content-area::after{display:none!important}
  #printable-estimate-report .report-section,#printable-estimate-report .grand-card{break-inside:avoid!important;page-break-inside:avoid!important}
  #printable-estimate-report .report-table thead{display:table-header-group!important}
