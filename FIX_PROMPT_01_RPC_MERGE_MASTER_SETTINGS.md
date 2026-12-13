@@ -20,6 +20,10 @@ Add the `merge_master_settings` RPC function to the Supabase database. This is C
 -- Called by: src/lib/cloudSync.ts → pushMasterSettingsPatch(), saveMasterSpecifications(), etc.
 -- ============================================================
 
+-- First drop the existing function if it exists
+DROP FUNCTION IF EXISTS public.merge_master_settings(text, jsonb);
+
+-- Create the new function
 CREATE OR REPLACE FUNCTION public.merge_master_settings(
   p_key text,
   p_value jsonb
@@ -88,8 +92,8 @@ BEGIN
     updated_at            = now();
 
   -- Log for audit trail
-  INSERT INTO public.audit_log (table_name, record_id, action, changed_fields, new_values, created_at)
-  VALUES ('master_settings', 'global_config', 'merge', ARRAY[p_key], jsonb_build_object(p_key, p_value), now());
+  INSERT INTO public.audit_log (table_name, record_id, action, changed_fields, old_values, new_values, created_at)
+  VALUES ('master_settings', 'global_config', 'merge', ARRAY[p_key], jsonb_build_object(p_key, p_value), jsonb_build_object(p_key, p_value), now());
 EXCEPTION
   WHEN OTHERS THEN
     -- Re-raise with context
@@ -123,7 +127,7 @@ CREATE INDEX IF NOT EXISTS idx_audit_log_created ON public.audit_log (created_at
 
 ## Verification Steps (Run After Applying)
 
-1. **In Supabase SQL Editor**, run the SQL above
+1. **In Supabase SQL Editor**, run the SQL above (including the `DROP FUNCTION` line)
 2. **In Dyad console**, test the RPC:
    ```javascript
    // Test in browser console or temp component
@@ -135,7 +139,7 @@ CREATE INDEX IF NOT EXISTS idx_audit_log_created ON public.audit_log (created_at
    ```
 3. **Verify** `cloudSync.ts` calls succeed without fallback:
    - Search for `merge_master_settings` in `cloudSync.ts` — should hit RPC path, not fallback
-4. **Check** `master_settings` row — other keys (norms, specifications, etc.) remain intact
+4. **Check** `master_settings` row — other sections (norms, specifications, etc.) remain intact
 
 ---
 
@@ -144,9 +148,8 @@ CREATE INDEX IF NOT EXISTS idx_audit_log_created ON public.audit_log (created_at
 | Before | After |
 |--------|-------|
 | RPC missing → direct upsert overwrites ALL keys | RPC merges ONLY the provided key |
-| Saving District Rates could wipe Engineering Norms | Each section independent |
 | No audit trail for master_settings changes | Optional `audit_log` entry |
-| Race condition on concurrent edits | `FOR UPDATE` row lock |
+| No way to recreate function if it existed | `DROP FUNCTION IF EXISTS` ensures clean recreation |
 
 ---
 
