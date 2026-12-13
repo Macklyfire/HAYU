@@ -19,7 +19,7 @@ import TurnstileCaptcha, { isTurnstileEnabled, TURNSTILE_ERROR_MESSAGE, TURNSTIL
 import { navigateSpa } from "@/lib/spaNavigate";
 import type { Language } from "@/lib/translations";
 import type { LetterheadSettings } from "@/lib/letterhead";
-import { DEFAULT_MUNICIPALITY, municipalityNameFor, type MunicipalityProfile } from "@/lib/municipality";
+import { municipalityNameFor, type MunicipalityProfile } from "@/lib/municipality";
 import { useState, type Dispatch, type SetStateAction } from "react";
 
 /* ------------------------------------------------------------------ */

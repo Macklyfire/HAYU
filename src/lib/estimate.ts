@@ -843,7 +843,7 @@ export type IpcBill = {
   /* ---- Official Thekka Bill (ठेक्का सम्बन्धी बिल) header metadata ----
      All optional/additive: legacy bills without them keep working and the
      UI falls back to project/completion particulars. Contract mode only. */
-  /** Contract ID, e.g. "GRM/SIN/WORKS/NCB/2083/084/12". */
+  /** Contract ID, e.g. "DRM/WORKS/NCB/2083/084/12". */
   contractId?: string;
   /** Bill sequence label: "1st Running Bill" | "2nd Running Bill" | "Final Bill" … */
   billSequence?: string;

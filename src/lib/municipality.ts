@@ -88,6 +88,33 @@ export const DEFAULT_MUNICIPALITY: MunicipalityProfile = {
 
 const str = (v: unknown): string => (typeof v === "string" ? v : v == null ? "" : String(v));
 
+/**
+ * Legacy demo-seed identity values. Rows saved by older builds carry the
+ * previous hardcoded municipality in `master_settings.municipality` /
+ * `master_settings.letterhead` and in per-project `project.municipality` /
+ * `project.title`. Those exact seed values are treated as "not customized"
+ * and fall back to the neutral demo profile below, so every surface
+ * (Sidebar, Top Header, Login, A4 Letterhead, Cover, Excel) renders the
+ * demo identity until an admin saves a real profile in Settings. Any
+ * other (genuinely customized) value is preserved verbatim.
+ */
+const LEGACY_MUNICIPALITY_NAME_EN = "Golanjor Rural Municipality";
+const LEGACY_MUNICIPALITY_NAME_NP = "गोलन्जोर गाउँपालिका";
+const LEGACY_DISTRICT = "Sindhuli";
+const LEGACY_ADDRESS = "Gwaltar, Sindhuli";
+const LEGACY_LETTERHEAD_LINE1 = "गोलन्जोर गाउँपालिका / Golanjor Rural Municipality";
+const LEGACY_LETTERHEAD_LINE2 = "गाउँ कार्यपालिकाको कार्यालय / Office of the Rural Municipal Executive";
+const LEGACY_LETTERHEAD_LINE3 = "ग्वालटार, सिन्धुली, बागमती प्रदेश, नेपाल";
+const LEGACY_WORKBOOK_TITLE = "Golanjor Rural Municipality Cost Estimate & Rate Analysis System";
+const LEGACY_WORKBOOK_TITLE_SHORT = "Golanjor Cost Estimate & Rate Analysis System";
+
+/** True when a stored value is exactly the legacy seed (not a customization). */
+const isLegacySeed = (v: unknown, legacy: string): boolean => str(v).trim() === legacy;
+
+/** Demo-profile value for a legacy-seeded field; customized values pass through. */
+const demoIfLegacy = (v: unknown, legacy: string, demo: string): string =>
+  isLegacySeed(v, legacy) ? demo : str(v).trim();
+
 const MUNICIPALITY_TYPE_VALUES: MunicipalityType[] = [
   "rural_municipality",
   "municipality",
@@ -114,12 +141,14 @@ export const normalizeMunicipality = (v: unknown): MunicipalityProfile => {
     : d.totalWards;
   const typeRaw = str(o.type) as MunicipalityType;
   return {
-    nameNp: pick("nameNp"),
-    nameEn: pick("nameEn"),
+    /* Legacy seed values (saved by older builds) fall back to the demo
+       profile; genuinely customized names/district/address are kept. */
+    nameNp: demoIfLegacy(o.nameNp, LEGACY_MUNICIPALITY_NAME_NP, d.nameNp) || d.nameNp,
+    nameEn: demoIfLegacy(o.nameEn, LEGACY_MUNICIPALITY_NAME_EN, d.nameEn) || d.nameEn,
     type: MUNICIPALITY_TYPE_VALUES.includes(typeRaw) ? typeRaw : d.type,
-    district: pick("district"),
+    district: demoIfLegacy(o.district, LEGACY_DISTRICT, d.district),
     province: pick("province"),
-    address: pick("address"),
+    address: demoIfLegacy(o.address, LEGACY_ADDRESS, d.address),
     phone: str(o.phone),
     email: str(o.email),
     website: str(o.website),
@@ -366,6 +395,52 @@ export const contractPlaceholderFor = (m: MunicipalityProfile | null | undefined
   const prefix = municipalityInitials(m);
   return districtCode ? `${prefix}/${districtCode}/WORKS/NCB/…` : `${prefix}/WORKS/NCB/…`;
 };
+
+/**
+ * Normalize a per-project `project.municipality` / `project.title` string:
+ * the exact legacy seed values become the demo equivalents, everything
+ * else (including blank) passes through unchanged. Used by the workspace
+ * normalizer so stored projects never resurrect the old identity.
+ */
+export const demoProjectStrings = (
+  municipality: unknown,
+  title: unknown,
+): { municipality: string; title: string } => {
+  const m = str(municipality).trim();
+  const t = str(title).trim();
+  return {
+    municipality: m === LEGACY_MUNICIPALITY_NAME_EN ? DEFAULT_MUNICIPALITY.nameEn : m,
+    title:
+      t === LEGACY_WORKBOOK_TITLE || t === LEGACY_WORKBOOK_TITLE_SHORT
+        ? `${DEFAULT_MUNICIPALITY.nameEn} Cost Estimate & Rate Analysis System`
+        : t,
+  };
+};
+
+/**
+ * Normalize stored letterhead identity lines: the exact legacy seed lines
+ * become the demo lines (matching `DEFAULT_LETTERHEAD`); customized lines,
+ * logos, banner and the enabled flag are preserved verbatim. Used by
+ * `normalizeLetterhead` so a stored Golanjor letterhead renders as Demo.
+ */
+export const demoLetterheadLines = (lh: {
+  line1: string;
+  line2: string;
+  line3: string;
+}): { line1: string; line2: string; line3: string } => ({
+  line1:
+    lh.line1.trim() === LEGACY_LETTERHEAD_LINE1 || lh.line1.trim() === LEGACY_MUNICIPALITY_NAME_NP
+      ? "नमूना गाउँपालिका / Demo Rural Municipality"
+      : lh.line1,
+  line2:
+    lh.line2.trim() === LEGACY_LETTERHEAD_LINE2 || lh.line2.trim() === "गाउँ कार्यपालिकाको कार्यालय"
+      ? "गाउँकार्यपालिकाको कार्यालय / Office of the Rural Municipal Executive"
+      : lh.line2,
+  line3:
+    lh.line3.trim() === LEGACY_LETTERHEAD_LINE3 || lh.line3.trim() === LEGACY_ADDRESS
+      ? "बागमती प्रदेश, नेपाल"
+      : lh.line3,
+});
 
 /** Short filesystem-safe slug of the palika name (for export filenames). */
 export const municipalitySlug = (m: MunicipalityProfile | null | undefined): string => {

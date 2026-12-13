@@ -32,6 +32,7 @@ import {
   type LetterheadSettings,
 } from "@/lib/letterhead";
 import {
+  demoProjectStrings,
   letterheadLinesFromMunicipality,
   normalizeMunicipality,
   type MunicipalityProfile,
@@ -1302,14 +1303,17 @@ export const normalizeWorkspaceState = (v: unknown): WorkspaceState => {
   const o = asObj(v);
   const p = asObj(o.project);
   const bills = normalizeIpcBills(o.ipcBills);
+  /* Legacy seed identity strings (older builds) render as the demo
+     profile; customized municipality/title values pass through. */
+  const demoStrings = demoProjectStrings(p.municipality, p.title);
   return {
     project: {
       name: asStr(p.name),
       location: asStr(p.location),
       year: asStr(p.year),
       prepared: asStr(p.prepared),
-      title: asStr(p.title),
-      municipality: asStr(p.municipality),
+      title: demoStrings.title,
+      municipality: demoStrings.municipality,
       officeName: asStr(p.officeName),
       officeAddress: asStr(p.officeAddress),
       reportDate: asStr(p.reportDate),

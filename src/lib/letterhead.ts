@@ -1,3 +1,5 @@
+import { demoLetterheadLines } from "@/lib/municipality";
+
 /* ------------------------------------------------------------------ */
 /* Official Print Letterhead (आधिकारिक लेटरप्याड)                       */
 /*                                                                     */
@@ -52,17 +54,24 @@ export const DEFAULT_LETTERHEAD: LetterheadSettings = {
 
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
 
-/** Coerce any persisted/cloud payload into a safe LetterheadSettings. */
+/** Coerce any persisted/cloud payload into a safe LetterheadSettings.
+ *  Legacy seed identity lines (saved by older builds) are mapped to the
+ *  demo lines; customized lines, logos, banner and enabled are preserved. */
 export const normalizeLetterhead = (v: unknown): LetterheadSettings => {
   const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
+  const lines = demoLetterheadLines({
+    line1: str(o.line1),
+    line2: str(o.line2),
+    line3: str(o.line3),
+  });
   return {
     enabled: o.enabled === false ? false : true,
     bannerImage: str(o.bannerImage),
     leftLogo: str(o.leftLogo),
     rightLogo: str(o.rightLogo),
-    line1: str(o.line1),
-    line2: str(o.line2),
-    line3: str(o.line3),
+    line1: lines.line1,
+    line2: lines.line2,
+    line3: lines.line3,
     line4: str(o.line4),
   };
 };
