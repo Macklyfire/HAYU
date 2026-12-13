@@ -24,6 +24,9 @@ export const LOGO_MAX_DIMENSION = 400;
 export const DEFAULT_IMAGE_QUALITY = 0.72;
 /** Hard size ceiling for compressed uploads (~100 KB). */
 export const MAX_IMAGE_BYTES = 100 * 1024;
+/** Portfolio CMS target: longest side capped at 1400px, ~120–180 KB JPEG/WebP. */
+export const PORTFOLIO_IMAGE_MAX_WIDTH = 1400;
+export const PORTFOLIO_IMAGE_MAX_BYTES = 180 * 1024;
 
 /** Human-readable file size, e.g. "112 KB", "1.4 MB". */
 export const formatFileSize = (bytes: number): string => {
@@ -88,7 +91,8 @@ const canvasToBlob = (canvas: HTMLCanvasElement, type: string, quality: number):
 export const compressImage = async (
   file: File,
   maxWidth = PHOTO_MAX_DIMENSION,
-  quality = DEFAULT_IMAGE_QUALITY
+  quality = DEFAULT_IMAGE_QUALITY,
+  maxBytes = MAX_IMAGE_BYTES
 ): Promise<Blob> => {
   const isSvg = /svg/i.test(file.type) || /\.svg$/i.test(file.name);
   if (isSvg) return file.slice(0, file.size, "image/svg+xml");
@@ -116,18 +120,18 @@ export const compressImage = async (
     }
   };
   let blob = await encode(preferred, quality);
-  /* Size ceiling (~100 KB): step quality down, then shrink the canvas,
-     until the blob fits. A dimension cap alone does not guarantee the
-     byte size for noisy photos. */
+  /* Size ceiling: step quality down, then shrink the canvas, until the
+     blob fits. A dimension cap alone does not guarantee the byte size
+     for noisy photos. */
   let q = quality;
   let guard = 0;
-  while (blob.size > MAX_IMAGE_BYTES && q > 0.3 && guard < 6) {
+  while (blob.size > maxBytes && q > 0.3 && guard < 6) {
     q = Math.max(0.3, q - 0.12);
     blob = await encode(preferred, q);
     guard += 1;
   }
   guard = 0;
-  while (blob.size > MAX_IMAGE_BYTES && canvas.width > 200 && guard < 6) {
+  while (blob.size > maxBytes && canvas.width > 200 && guard < 6) {
     canvas.width = Math.max(1, Math.round(canvas.width * 0.8));
     canvas.height = Math.max(1, Math.round(canvas.height * 0.8));
     const ctx2 = canvas.getContext("2d");
@@ -210,10 +214,33 @@ export type CompressedUploadResult = {
  */
 export const compressAndUploadImage = async (
   file: File,
-  opts: { maxWidth?: number; quality?: number; folder: string; baseName: string }
+  opts: { maxWidth?: number; quality?: number; maxBytes?: number; folder: string; baseName: string }
 ): Promise<CompressedUploadResult> => {
-  const blob = await compressImage(file, opts.maxWidth, opts.quality);
+  const blob = await compressImage(file, opts.maxWidth, opts.quality, opts.maxBytes);
   const publicUrl = await uploadToProjectMedia(blob, opts.folder, opts.baseName);
+  if (publicUrl) return { src: publicUrl, uploaded: true, sizeBytes: blob.size };
+  const dataUrl = await blobToDataUrl(blob);
+  return { src: dataUrl, uploaded: false, sizeBytes: blob.size };
+};
+
+/**
+ * Portfolio CMS pipeline: compress a high-res phone/camera photo on a
+ * Canvas (longest side ≤ 1400px, JPEG/WebP ~120–180 KB) and upload it
+ * straight to the `project-media` bucket under `portfolio/`. The
+ * returned `src` is the Storage public URL (or a compressed data URL
+ * when offline) — ready to save into `master_settings.portfolio_cms`.
+ */
+export const compressAndUploadPortfolioImage = async (
+  file: File,
+  baseName: string
+): Promise<CompressedUploadResult> => {
+  const blob = await compressImage(
+    file,
+    PORTFOLIO_IMAGE_MAX_WIDTH,
+    DEFAULT_IMAGE_QUALITY,
+    PORTFOLIO_IMAGE_MAX_BYTES
+  );
+  const publicUrl = await uploadToProjectMedia(blob, "portfolio", baseName);
   if (publicUrl) return { src: publicUrl, uploaded: true, sizeBytes: blob.size };
   const dataUrl = await blobToDataUrl(blob);
   return { src: dataUrl, uploaded: false, sizeBytes: blob.size };

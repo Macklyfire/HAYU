@@ -101,25 +101,29 @@ export type PortfolioCmsData = {
 
 /* ------------------------------------------------------------------ */
 /* Real field photography — Sudip Hayu's own civil engineering site    */
-/* photos, stored locally under `public/projects/`. These are the      */
-/* defaults; the Super Admin can override any of them from the         */
-/* Website CMS (upload to Storage or paste a URL).                     */
+/* photos. There are NO local files and NO stock-photo URLs: every     */
+/* photo is uploaded from the browser via the Super Admin Website CMS  */
+/* (auto-compressed, then stored in Supabase Storage `project-media`   */
+/* under `portfolio/`). Until a real photo is uploaded, `src` stays    */
+/* empty and the site renders a clean engineering placeholder tile     */
+/* (grid lines + Lucide icon) instead of a broken image. The captions  */
+/* below describe exactly what belongs in each slot.                   */
 /* ------------------------------------------------------------------ */
 
 export const FIELD_PHOTO = {
-  buildingComplete: "/projects/building-complete.jpg",
-  buildingStructure: "/projects/building-structure.jpg",
-  buildingSlabFormwork: "/projects/building-slab-formwork.jpg",
-  buildingFoundation: "/projects/building-foundation.jpg",
-  riverFoundationRebar: "/projects/river-foundation-rebar.jpg",
-  retainingWallRebar: "/projects/retaining-wall-rebar.jpg",
-  reservoirTank: "/projects/reservoir-tank.jpg",
-  totalStationSurvey: "/projects/total-station-survey.jpg",
-  stoneSolingRoad: "/projects/stone-soling-road.jpg",
-  roadExcavationJcb: "/projects/road-excavation-jcb.jpg",
+  buildingComplete: "",
+  buildingStructure: "",
+  buildingSlabFormwork: "",
+  buildingFoundation: "",
+  riverFoundationRebar: "",
+  retainingWallRebar: "",
+  reservoirTank: "",
+  totalStationSurvey: "",
+  stoneSolingRoad: "",
+  roadExcavationJcb: "",
 } as const;
 
-/** The 10 real site photos, in gallery order. */
+/** The 10 field-photo slots, in gallery order (empty src until uploaded). */
 export const FIELD_PHOTOS: PortfolioGalleryImage[] = [
   {
     src: FIELD_PHOTO.buildingComplete,
@@ -173,11 +177,13 @@ export const FIELD_PHOTOS: PortfolioGalleryImage[] = [
   },
 ];
 
-/** Legacy external stock-photo URLs must never render again — any
-    previously saved CMS payload still pointing at a stock CDN is
-    upgraded to the matching real /projects/ field photo instead. */
-const isLegacyStockUrl = (url: string): boolean =>
-  /images\.unsplash\.com/i.test(url);
+/** Legacy stock-photo URLs and broken local file paths must never render
+    again — any previously saved CMS payload still pointing at a stock CDN
+    or a local file path is upgraded to an empty src, which renders the
+    designed engineering placeholder until Sudip uploads a real photo
+    from the browser (Website CMS → Supabase Storage). */
+const isUnusableMediaUrl = (url: string): boolean =>
+  /images\.unsplash\.com/i.test(url) || url.trim().startsWith("/projects/");
 
 /** Map a persisted project id onto its current default slot. */
 const PROJECT_ID_ALIASES: Record<string, string> = {
@@ -424,7 +430,7 @@ const normalizeGalleryImages = (
     const fb = fallback[i] ?? fallback[fallback.length - 1] ?? { src: "", caption: "", alt: "" };
     const src = str(o.src, fb.src);
     return {
-      src: isLegacyStockUrl(src) ? fb.src : src,
+      src: isUnusableMediaUrl(src) ? "" : src,
       caption: str(o.caption, fb.caption),
       alt: str(o.alt, fb.alt) || str(o.caption, fb.alt),
     };
@@ -463,7 +469,7 @@ export const normalizePortfolioCms = (raw: unknown): PortfolioCmsData => {
     website: str(profileRaw.website, d.profile.website),
     photoUrl: (() => {
       const url = str(profileRaw.photoUrl, d.profile.photoUrl);
-      return isLegacyStockUrl(url) ? d.profile.photoUrl : url;
+      return isUnusableMediaUrl(url) ? "" : url;
     })(),
     cvUrl: str(profileRaw.cvUrl, d.profile.cvUrl),
     stats,
@@ -491,7 +497,7 @@ export const normalizePortfolioCms = (raw: unknown): PortfolioCmsData => {
             meta: str(o.meta, fb.meta),
             link: str(o.link, fb.link),
             linkLabel: str(o.linkLabel, fb.linkLabel),
-            imageUrl: isLegacyStockUrl(imageUrl) ? fb.imageUrl : imageUrl,
+            imageUrl: isUnusableMediaUrl(imageUrl) ? "" : imageUrl,
             badge: str(o.badge, fb.badge),
             featured: o.featured === true || fb.featured === true ? o.featured === true : false,
             galleryImages: normalizeGalleryImages(o.galleryImages, fb.galleryImages),
@@ -620,7 +626,7 @@ export const savePortfolioCms = async (
 /* ------------------------------------------------------------------ */
 
 /**
- * Upload the CV PDF to `project-media/portfolio/` and return its public
+ * Upload the CV PDF to `project-media/portfolio/cv/` and return its public
  * URL. Falls back to a data URL for small PDFs when Storage is
  * unavailable (offline), mirroring the image pipeline.
  */
@@ -634,7 +640,7 @@ export const uploadPortfolioPdf = async (file: File): Promise<string> => {
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "")
       .slice(0, 50) || "cv";
-  const path = `portfolio/${safe}-${stamp}.pdf`;
+  const path = `portfolio/cv/${safe}-${stamp}.pdf`;
   const { error } = await supabase.storage
     .from(PROJECT_MEDIA_BUCKET)
     .upload(path, file, {

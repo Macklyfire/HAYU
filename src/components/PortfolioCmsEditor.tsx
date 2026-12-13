@@ -43,7 +43,10 @@ import {
   type PortfolioStat,
   type PortfolioTimelineItem,
 } from "@/lib/portfolioCms";
-import { compressAndUploadImage } from "@/lib/imageCompressor";
+import {
+  compressAndUploadPortfolioImage,
+  formatFileSize,
+} from "@/lib/imageCompressor";
 /* CMS styles live in PortfolioSite.css (`.pf-cms*` rules) — import here so
    the editor is styled both in the `/` drawer and the PMS Settings tab. */
 import "@/PortfolioSite.css";
@@ -132,6 +135,8 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
   const [tab, setTab] = useState<EditorTab>("profile");
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState<string | null>(null);
+  /* Per-upload progress line, e.g. "Compressing… 3 of 12 photos · 148 KB". */
+  const [uploadStatus, setUploadStatus] = useState<string | null>(null);
 
   /* Sync the draft when the host loads CMS data asynchronously (PMS
      Settings fetches lazily on first tab open). Only adopt the new
@@ -213,23 +218,38 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
 
   /* ---------------- uploads ---------------- */
 
+  /* Every photo goes through the same browser pipeline: Canvas resize
+     (max 1400px) + JPEG/WebP compression (~120–180 KB) → direct upload to
+     the `project-media` bucket under `portfolio/`. The returned public
+     URL is patched into the draft instantly (spinner + preview), then
+     persisted on Save via the merge RPC. */
+  const uploadOnePhoto = async (
+    file: File,
+    baseName: string,
+    statusLabel: string,
+  ): Promise<string> => {
+    setUploadStatus(`${statusLabel} — compressing & uploading…`);
+    const res = await compressAndUploadPortfolioImage(file, baseName);
+    setUploadStatus(
+      `${statusLabel} — compressed to ${formatFileSize(res.sizeBytes)}${res.uploaded ? " · uploaded to Supabase Storage" : " · saved locally (offline)"}`,
+    );
+    return res.src;
+  };
+
   const onPhotoUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.currentTarget.value = "";
     if (!file) return;
     setUploading("photo");
     try {
-      const res = await compressAndUploadImage(file, {
-        maxWidth: 900,
-        folder: "portfolio",
-        baseName: "profile-photo",
-      });
-      patchProfile({ photoUrl: res.src });
-      toast.success(res.uploaded ? "Profile photo uploaded to Supabase Storage." : "Profile photo saved locally (offline fallback).");
+      const src = await uploadOnePhoto(file, "profile-photo", "Profile photo");
+      patchProfile({ photoUrl: src });
+      toast.success("Profile photo uploaded — press Save to publish.");
     } catch {
       toast.error("Could not read that image file.");
     } finally {
       setUploading(null);
+      setUploadStatus(null);
     }
   };
 
@@ -239,17 +259,14 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
     if (!file) return;
     setUploading(`project-${projectId}`);
     try {
-      const res = await compressAndUploadImage(file, {
-        maxWidth: 1400,
-        folder: "portfolio/projects",
-        baseName: "screenshot",
-      });
-      patchProject(projectId, { imageUrl: res.src });
-      toast.success(res.uploaded ? "Project screenshot uploaded." : "Screenshot saved locally (offline fallback).");
+      const src = await uploadOnePhoto(file, "project-cover", "Cover photo");
+      patchProject(projectId, { imageUrl: src });
+      toast.success("Cover photo uploaded — press Save to publish.");
     } catch {
       toast.error("Could not read that image file.");
     } finally {
       setUploading(null);
+      setUploadStatus(null);
     }
   };
 
@@ -262,17 +279,14 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
       const key = `project-thumb-${projectId}-${index}`;
       setUploading(key);
       try {
-        const res = await compressAndUploadImage(file, {
-          maxWidth: 1200,
-          folder: "portfolio/projects",
-          baseName: "field-photo",
-        });
-        patchProjectGalleryImage(projectId, index, { src: res.src });
-        toast.success(res.uploaded ? "Field photo uploaded." : "Field photo saved locally (offline fallback).");
+        const src = await uploadOnePhoto(file, "field-photo", "Field photo");
+        patchProjectGalleryImage(projectId, index, { src });
+        toast.success("Field photo uploaded — press Save to publish.");
       } catch {
         toast.error("Could not read that image file.");
       } finally {
         setUploading(null);
+        setUploadStatus(null);
       }
     };
 
@@ -284,17 +298,97 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
     const key = `gallery-${index}`;
     setUploading(key);
     try {
-      const res = await compressAndUploadImage(file, {
-        maxWidth: 1400,
-        folder: "portfolio/gallery",
-        baseName: "field-photo",
-      });
-      patchGalleryImage(index, { src: res.src });
-      toast.success(res.uploaded ? "Gallery photo uploaded." : "Gallery photo saved locally (offline fallback).");
+      const src = await uploadOnePhoto(file, "field-photo", "Gallery photo");
+      patchGalleryImage(index, { src });
+      toast.success("Gallery photo uploaded — press Save to publish.");
     } catch {
       toast.error("Could not read that image file.");
     } finally {
       setUploading(null);
+      setUploadStatus(null);
+    }
+  };
+
+  /* Multi-photo upload for the Field Gallery: select 10+ phone photos at
+     once — each is compressed and uploaded in turn, then appended to the
+     gallery with an editable caption (derived from the file name). */
+  const onGalleryMultiUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.currentTarget.value = "";
+    if (files.length === 0) return;
+    setUploading("gallery-multi");
+    let uploadedCount = 0;
+    try {
+      const additions: PortfolioGalleryImage[] = [];
+      for (let i = 0; i < files.length; i += 1) {
+        const file = files[i];
+        setUploadStatus(
+          `Uploading photo ${i + 1} of ${files.length} — ${file.name}`,
+        );
+        const src = await uploadOnePhoto(file, "field-photo", `Photo ${i + 1} of ${files.length}`);
+        const caption =
+          file.name
+            .replace(/\.[^.]+$/, "")
+            .replace(/[-_]+/g, " ")
+            .trim() || `Field photo ${draft.gallery.length + additions.length + 1}`;
+        additions.push({
+          src,
+          caption: caption.charAt(0).toUpperCase() + caption.slice(1),
+          alt: caption,
+        });
+        uploadedCount += 1;
+      }
+      if (additions.length > 0) {
+        setDraft((d) => ({ ...d, gallery: [...d.gallery, ...additions] }));
+      }
+      toast.success(
+        `${uploadedCount} photo${uploadedCount === 1 ? "" : "s"} uploaded — edit captions, then press Save to publish.`,
+      );
+    } catch {
+      toast.error("Could not read one of the image files — photos uploaded so far were kept.");
+    } finally {
+      setUploading(null);
+      setUploadStatus(null);
+    }
+  };
+
+  /* Multi-photo upload for a project's secondary thumbnails. */
+  const onProjectThumbsMultiUpload = (projectId: string) => async (e: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.currentTarget.value = "";
+    if (files.length === 0) return;
+    const key = `project-thumbs-multi-${projectId}`;
+    setUploading(key);
+    try {
+      const additions: PortfolioGalleryImage[] = [];
+      for (let i = 0; i < files.length; i += 1) {
+        const file = files[i];
+        const src = await uploadOnePhoto(file, "field-photo", `Photo ${i + 1} of ${files.length}`);
+        const caption =
+          file.name
+            .replace(/\.[^.]+$/, "")
+            .replace(/[-_]+/g, " ")
+            .trim() || "Field photo";
+        additions.push({
+          src,
+          caption: caption.charAt(0).toUpperCase() + caption.slice(1),
+          alt: caption,
+        });
+      }
+      if (additions.length > 0) {
+        setDraft((d) => ({
+          ...d,
+          projects: d.projects.map((p) =>
+            p.id === projectId ? { ...p, galleryImages: [...p.galleryImages, ...additions] } : p,
+          ),
+        }));
+      }
+      toast.success(`${additions.length} photo${additions.length === 1 ? "" : "s"} uploaded — press Save to publish.`);
+    } catch {
+      toast.error("Could not read one of the image files — photos uploaded so far were kept.");
+    } finally {
+      setUploading(null);
+      setUploadStatus(null);
     }
   };
 
@@ -311,14 +405,16 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
       return;
     }
     setUploading("cv");
+    setUploadStatus(`CV PDF — uploading ${formatFileSize(file.size)}…`);
     try {
       const url = await uploadPortfolioPdf(file);
       patchProfile({ cvUrl: url });
-      toast.success("CV PDF uploaded — the Download CV button now serves it.");
+      toast.success("CV PDF uploaded — press Save, then the Download CV button serves it.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "CV upload failed.");
     } finally {
       setUploading(null);
+      setUploadStatus(null);
     }
   };
 
@@ -387,6 +483,16 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
         ))}
       </div>
 
+      {uploadStatus && (
+        <div className="pf-cms-upload-progress" role="status" aria-live="polite">
+          <span>{uploadStatus}</span>
+          <span className="pf-cms-upload-progress-bar" aria-hidden>
+            <i style={{ width: uploading ? "70%" : "100%" }} />
+          </span>
+          <small>Photos are auto-compressed to ≤1400px (~120–180 KB) and uploaded to Supabase Storage.</small>
+        </div>
+      )}
+
       <div className="pf-cms-body">
         {tab === "profile" && (
           <div className="pf-cms-section">
@@ -445,8 +551,8 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
                     </button>
                   )}
                 </div>
-                <Field label="…or image URL">
-                  <input value={p.photoUrl} onChange={(e) => patchProfile({ photoUrl: e.target.value })} placeholder="https://…" />
+                <Field label="…or image URL" hint="Upload above for best results — photos are auto-compressed before upload.">
+                  <input value={p.photoUrl} onChange={(e) => patchProfile({ photoUrl: e.target.value })} placeholder="https://… (Supabase Storage URL)" />
                 </Field>
               </div>
 
@@ -468,7 +574,7 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
                     </button>
                   )}
                 </div>
-                <Field label="…or PDF URL" hint="Leave empty to use the built-in printable CV page.">
+                <Field label="…or PDF URL" hint="Upload above (stored under portfolio/cv/) or paste a URL. Leave empty to use the built-in printable CV page.">
                   <input value={p.cvUrl} onChange={(e) => patchProfile({ cvUrl: e.target.value })} placeholder="https://…/cv.pdf" />
                 </Field>
               </div>
@@ -599,37 +705,44 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
                   <div className="pf-cms-media-actions">
                     <label className="pf-cms-upload-btn">
                       {uploading === `project-${project.id}` ? <Loader2 size={15} className="pf-cms-spin" aria-hidden /> : <Upload size={15} aria-hidden />}
-                      {uploading === `project-${project.id}` ? "Uploading…" : "Upload screenshot"}
+                      {uploading === `project-${project.id}` ? "Uploading…" : "Upload cover photo"}
                       <input type="file" accept="image/*" hidden onChange={onProjectImageUpload(project.id)} disabled={uploading === `project-${project.id}`} />
                     </label>
                     {project.imageUrl && (
-                      <button type="button" className="pf-cms-icon-btn pf-cms-icon-danger" onClick={() => patchProject(project.id, { imageUrl: "" })} aria-label="Remove screenshot" title="Remove screenshot">
+                      <button type="button" className="pf-cms-icon-btn pf-cms-icon-danger" onClick={() => patchProject(project.id, { imageUrl: "" })} aria-label="Remove cover photo" title="Remove cover photo">
                         <Trash2 size={15} />
                       </button>
                     )}
                   </div>
-                  <Field label="…or image URL">
-                    <input value={project.imageUrl} onChange={(e) => patchProject(project.id, { imageUrl: e.target.value })} placeholder="https://… (leave empty for the built-in PMS preview on the featured card)" />
+                  <Field label="…or image URL" hint="Upload above for best results. Leave empty to show the engineering placeholder (or the PMS preview on the featured card).">
+                    <input value={project.imageUrl} onChange={(e) => patchProject(project.id, { imageUrl: e.target.value })} placeholder="https://… (Supabase Storage URL)" />
                   </Field>
                 </div>
 
                 {/* Secondary field-photo thumbnails under the primary image */}
                 <div className="pf-cms-subhead">
                   <h4>Gallery thumbnails (secondary field photos)</h4>
-                  <button
-                    type="button"
-                    className="pf-cms-add-btn"
-                    onClick={() =>
-                      patchProject(project.id, {
-                        galleryImages: [
-                          ...project.galleryImages,
-                          { src: "", caption: "New field photo", alt: "" },
-                        ],
-                      })
-                    }
-                  >
-                    <Plus size={14} aria-hidden /> Add thumbnail
-                  </button>
+                  <span style={{ display: "inline-flex", gap: "0.4rem", flexWrap: "wrap" }}>
+                    <label className="pf-cms-add-btn" style={{ cursor: uploading === `project-thumbs-multi-${project.id}` ? "wait" : "pointer" }}>
+                      {uploading === `project-thumbs-multi-${project.id}` ? <Loader2 size={14} className="pf-cms-spin" aria-hidden /> : <Upload size={14} aria-hidden />}
+                      {uploading === `project-thumbs-multi-${project.id}` ? "Uploading…" : "Upload photos"}
+                      <input type="file" accept="image/*" multiple hidden onChange={onProjectThumbsMultiUpload(project.id)} disabled={uploading === `project-thumbs-multi-${project.id}`} />
+                    </label>
+                    <button
+                      type="button"
+                      className="pf-cms-add-btn"
+                      onClick={() =>
+                        patchProject(project.id, {
+                          galleryImages: [
+                            ...project.galleryImages,
+                            { src: "", caption: "New field photo", alt: "" },
+                          ],
+                        })
+                      }
+                    >
+                      <Plus size={14} aria-hidden /> Add thumbnail
+                    </button>
+                  </span>
                 </div>
                 {project.galleryImages.map((thumb, ti) => (
                   <div key={ti} className="pf-cms-media-card pf-cms-media-inline">
@@ -665,8 +778,8 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
                         disableDown={ti === project.galleryImages.length - 1}
                       />
                     </div>
-                    <Field label="Photo URL" hint="Default: a local /projects/… file. Upload above or paste a URL to override.">
-                      <input value={thumb.src} onChange={(e) => patchProjectGalleryImage(project.id, ti, { src: e.target.value })} placeholder="/projects/…" />
+                    <Field label="Photo URL" hint="Upload above (auto-compressed to Supabase Storage) or paste a URL. Empty shows the engineering placeholder.">
+                      <input value={thumb.src} onChange={(e) => patchProjectGalleryImage(project.id, ti, { src: e.target.value })} placeholder="https://… (Supabase Storage URL)" />
                     </Field>
                     <Field label="Caption">
                       <input value={thumb.caption} onChange={(e) => patchProjectGalleryImage(project.id, ti, { caption: e.target.value })} placeholder="e.g. Slab formwork & reinforcement fixing" />
@@ -689,23 +802,32 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
           <div className="pf-cms-section">
             <div className="pf-cms-subhead">
               <h4>Field Engineering &amp; Site Supervision Gallery</h4>
-              <button
-                type="button"
-                className="pf-cms-add-btn"
-                onClick={() =>
-                  setDraft((d) => ({
-                    ...d,
-                    gallery: [...d.gallery, { src: "", caption: "New field photo", alt: "" }],
-                  }))
-                }
-              >
-                <Plus size={14} aria-hidden /> Add photo
-              </button>
+              <span style={{ display: "inline-flex", gap: "0.4rem", flexWrap: "wrap" }}>
+                <label className="pf-cms-add-btn" style={{ cursor: uploading === "gallery-multi" ? "wait" : "pointer" }}>
+                  {uploading === "gallery-multi" ? <Loader2 size={14} className="pf-cms-spin" aria-hidden /> : <Upload size={14} aria-hidden />}
+                  {uploading === "gallery-multi" ? "Uploading…" : "Upload photos"}
+                  <input type="file" accept="image/*" multiple hidden onChange={onGalleryMultiUpload} disabled={uploading === "gallery-multi"} />
+                </label>
+                <button
+                  type="button"
+                  className="pf-cms-add-btn"
+                  onClick={() =>
+                    setDraft((d) => ({
+                      ...d,
+                      gallery: [...d.gallery, { src: "", caption: "New field photo", alt: "" }],
+                    }))
+                  }
+                >
+                  <Plus size={14} aria-hidden /> Add photo
+                </button>
+              </span>
             </div>
             <p className="pf-cms-field-hint">
-              The 10 real site photos shown in the gallery strip under Selected Work. Defaults
-              point at local <code>/projects/…</code> files — upload a replacement or paste a URL
-              to override any photo. Clicking a photo on the site opens the full-size lightbox.
+              Your real site photos, shown in the responsive gallery strip under Selected Work
+              and in the full-size lightbox. Use <strong>Upload photos</strong> to select 10+
+              phone photos at once — each is auto-compressed (≤1400px, ~120–180 KB) and uploaded
+              straight to Supabase Storage, then appended here with an editable caption. Empty
+              slots show a clean engineering placeholder on the site.
             </p>
             {draft.gallery.map((photo, i) => (
               <div key={i} className="pf-cms-card">
@@ -737,8 +859,8 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
                       </button>
                     )}
                   </div>
-                  <Field label="Photo URL" hint="Default: a local /projects/… file. Upload above or paste a URL to override.">
-                    <input value={photo.src} onChange={(e) => patchGalleryImage(i, { src: e.target.value })} placeholder="/projects/…" />
+                  <Field label="Photo URL" hint="Upload above (auto-compressed to Supabase Storage) or paste a URL. Empty shows the engineering placeholder.">
+                    <input value={photo.src} onChange={(e) => patchGalleryImage(i, { src: e.target.value })} placeholder="https://… (Supabase Storage URL)" />
                   </Field>
                   <Field label="Caption (shown in the lightbox)">
                     <input value={photo.caption} onChange={(e) => patchGalleryImage(i, { caption: e.target.value })} placeholder="e.g. RCC retaining wall reinforcement" />

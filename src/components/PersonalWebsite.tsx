@@ -10,7 +10,6 @@ import {
   Briefcase,
   Building2,
   Calculator,
-  Camera,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -310,24 +309,48 @@ function CmsImage({
   );
 }
 
-/* Designed placeholder shown while a real site photo file hasn't been
-   copied into `public/projects/` yet (or a CMS upload fails to load).
-   Keeps the layout intact and tells visitors exactly what belongs here. */
-function FieldPhotoFallback({ label, className }: { label: string; className?: string }) {
+/* Designed engineering placeholder shown while a real site photo hasn't
+   been uploaded yet (or a CMS upload fails to load). Clean, high-contrast
+   architectural card: subtle blueprint grid lines, a Lucide engineering
+   icon and the caption of the photo that belongs here — never a broken
+   <img> tag. `icon` lets each slot show its own trade (building, survey,
+   road, water…). */
+function FieldPhotoFallback({
+  label,
+  className,
+  icon: Icon = HardHat,
+}: {
+  label: string;
+  className?: string;
+  icon?: LucideIcon;
+}) {
   return (
     <span className={`pf-field-photo-fallback${className ? ` ${className}` : ""}`} aria-hidden>
-      <Camera size={26} />
+      <span className="pf-field-photo-fallback-icon">
+        <Icon size={26} />
+      </span>
       <span className="pf-field-photo-fallback-label">{label}</span>
-      <span className="pf-field-photo-fallback-path">Site photo · /projects/</span>
+      <span className="pf-field-photo-fallback-path">Field photo · awaiting upload</span>
     </span>
   );
+}
+
+/* Pick a fitting engineering icon for a photo slot from its caption. */
+function fieldPhotoIcon(caption: string): LucideIcon {
+  const c = caption.toLowerCase();
+  if (/survey|total station|topographic/.test(c)) return Landmark;
+  if (/road|soling|earthwork|excavat|jcb/.test(c)) return Layers;
+  if (/reservoir|water|river|hydraulic/.test(c)) return Layers;
+  if (/retaining|foundation|rebar|reinforcement/.test(c)) return HardHat;
+  if (/building|slab|formwork|structure|frame/.test(c)) return Building2;
+  return HardHat;
 }
 
 /* ------------------------------------------------------------------ */
 /* Field photo lightbox — full-size viewer for the gallery strip and   */
 /* the project-card thumbnails, with prev/next navigation, keyboard    */
-/* support (Esc / ← / →) and a graceful fallback tile when a local     */
-/* photo file hasn't been copied in yet.                               */
+/* support (Esc / ← / →) and a graceful engineering placeholder tile   */
+/* when a photo hasn't been uploaded yet.                              */
 /* ------------------------------------------------------------------ */
 
 type LightboxPhoto = PortfolioGalleryImage & { context: string };
@@ -400,7 +423,7 @@ function FieldPhotoLightbox({
 
         <div className="pf-lightbox-stage">
           {showFallback ? (
-            <FieldPhotoFallback label={photo.caption} className="pf-field-photo-fallback-lg" />
+            <FieldPhotoFallback label={photo.caption} className="pf-field-photo-fallback-lg" icon={fieldPhotoIcon(photo.caption)} />
           ) : (
             <img
               src={photo.src}
@@ -451,7 +474,7 @@ function FieldPhotoLightbox({
                   src={thumb.src}
                   alt=""
                   resetKey={thumb.src}
-                  fallback={<FieldPhotoFallback label={thumb.caption} className="pf-field-photo-fallback-sm" />}
+                  fallback={<FieldPhotoFallback label={thumb.caption} className="pf-field-photo-fallback-sm" icon={fieldPhotoIcon(thumb.caption)} />}
                 />
               </button>
             ))}
@@ -741,8 +764,8 @@ export default function PersonalWebsite() {
     }
   };
 
-  /* Field gallery: the 10 real site photos (CMS-overridable). Clicking
-     any tile — here or on a project card — opens the lightbox. */
+  /* Field gallery: Sudip's uploaded site photos (CMS-managed, unlimited).
+     Clicking any tile — here or on a project card — opens the lightbox. */
   const galleryPhotos: LightboxPhoto[] = cms.gallery.map((photo) => ({
     ...photo,
     context: "Field Engineering & Site Supervision",
@@ -1152,7 +1175,7 @@ export default function PersonalWebsite() {
                             src={project.imageUrl}
                             alt={project.title}
                             resetKey={project.imageUrl}
-                            fallback={<FieldPhotoFallback label={project.title} />}
+                            fallback={<FieldPhotoFallback label={project.title} icon={fieldPhotoIcon(project.title)} />}
                           />
                           <span className="pf-work-photo-expand" aria-hidden>
                             <Expand size={16} />
@@ -1186,7 +1209,7 @@ export default function PersonalWebsite() {
                                 src={thumb.src}
                                 alt={thumb.alt || thumb.caption}
                                 resetKey={thumb.src}
-                                fallback={<FieldPhotoFallback label={thumb.caption} className="pf-field-photo-fallback-sm" />}
+                                fallback={<FieldPhotoFallback label={thumb.caption} className="pf-field-photo-fallback-sm" icon={fieldPhotoIcon(thumb.caption)} />}
                               />
                             </button>
                           ))}
@@ -1215,6 +1238,7 @@ export default function PersonalWebsite() {
                 <p className="pf-field-gallery-note">
                   Sudip Hayu&apos;s own civil engineering field photography — foundation to
                   superstructure, reinforcement &amp; quality control, survey and road works.
+                  {isSuperAdmin && " Upload or replace any photo from the Website CMS."}
                 </p>
               </div>
               <div className="pf-field-gallery-grid">
@@ -1233,7 +1257,7 @@ export default function PersonalWebsite() {
                       src={photo.src}
                       alt={photo.alt || photo.caption}
                       resetKey={photo.src}
-                      fallback={<FieldPhotoFallback label={photo.caption} />}
+                      fallback={<FieldPhotoFallback label={photo.caption} icon={fieldPhotoIcon(photo.caption)} />}
                     />
                     <span className="pf-field-tile-caption">
                       <span>{photo.caption}</span>

@@ -1314,8 +1314,8 @@
   height: 16px;
 }
 
-/* Same guard for the fallback camera icon inside a work visual. */
-.pf-work-visual .pf-field-photo-fallback svg {
+/* Same guard for the fallback engineering icon inside a work visual. */
+.pf-work-visual .pf-field-photo-fallback-icon svg {
   width: 26px;
   height: 26px;
 }
@@ -2960,6 +2960,39 @@
   font-weight: 700;
 }
 
+.pf-cms-upload-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--cms-line);
+  border-radius: 12px;
+  background: #eef6f3;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--cms-accent-dark);
+}
+
+.pf-cms-upload-progress-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: #d7e6e0;
+  overflow: hidden;
+}
+
+.pf-cms-upload-progress-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--cms-accent);
+  transition: width 0.25s ease;
+}
+
+.pf-cms-upload-progress small {
+  font-weight: 600;
+  color: var(--cms-muted);
+}
+
 .pf-cms-media-actions {
   display: flex;
   align-items: center;
@@ -3125,10 +3158,14 @@
 }
 
 /* ---------------- Field photography: cards, gallery & lightbox ---------------- */
-/* Real site photos live under /projects/ (CMS-overridable). The fallback
-   tile keeps the layout intact while a local file hasn't been copied in. */
+/* Real site photos are uploaded from the browser via the Super Admin
+   Website CMS into Supabase Storage (`project-media/portfolio/`). Until a
+   photo is uploaded, the fallback tile below renders a clean, high-contrast
+   architectural placeholder: subtle blueprint grid lines, a Lucide
+   engineering icon and the caption — never a broken <img>. */
 
 .pf-field-photo-fallback {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -3139,8 +3176,25 @@
   min-height: 180px;
   padding: 1rem;
   text-align: center;
-  background: #e8efec;
+  overflow: hidden;
   color: var(--pf-accent-dark, #0b5a54);
+  background-color: #eef3f0;
+  background-image:
+    linear-gradient(rgba(15, 118, 110, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 118, 110, 0.09) 1px, transparent 1px);
+  background-size: 26px 26px;
+}
+
+.pf-field-photo-fallback-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--pf-dark, #0e1b18);
+  color: #fff;
+  box-shadow: 0 10px 22px rgba(14, 27, 24, 0.18);
 }
 
 .pf-field-photo-fallback-label {
@@ -3163,6 +3217,17 @@
   min-height: 0;
   padding: 0.4rem;
   gap: 0.25rem;
+}
+
+.pf-field-photo-fallback-sm .pf-field-photo-fallback-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+
+.pf-field-photo-fallback-sm .pf-field-photo-fallback-icon svg {
+  width: 15px;
+  height: 15px;
 }
 
 .pf-field-photo-fallback-sm .pf-field-photo-fallback-label {
