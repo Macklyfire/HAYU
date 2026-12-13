@@ -1728,8 +1728,11 @@ const NORM_SPEC_BRACKET_RE = /\s*\[(?:Norms|नर्म्स)(?:\s*[:·][^\]]*
 /**
  * Stable identity key for a consolidated AoC/BoQ line, used to persist
  * engineer-edited descriptions in `workspace_state.customDescriptions`.
- * Mirrors the consolidation grouping (normalized description + unit +
- * rate at paise precision) so Tab 4 and Tab 5 always agree on the key.
+ * Keyed by normalized description + unit ONLY (no rate): the rate changes
+ * whenever master rates or the Contract-mode overhead/T&P embedding change,
+ * and a rate-bearing key would orphan every saved custom description.
+ * Consolidation still groups lines by rate, so identical desc+unit lines at
+ * different rates simply share one description — which is correct.
  * The trailing `[Norms … · Spec: …]` bracket is stripped first, so items
  * key identically with or without the auto-filled suffix.
  */
@@ -1740,6 +1743,5 @@ export const smartSpecItemKey = (item: {
 }): string => {
   const desc = norm(String(item?.desc ?? "").replace(NORM_SPEC_BRACKET_RE, ""));
   const unit = norm(item?.unit ?? "");
-  const rate = Math.round((Number(item?.rate) || 0) * 100);
-  return `${desc}|${unit}|${rate}`;
+  return `${desc}|${unit}`;
 };

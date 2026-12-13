@@ -20,7 +20,6 @@ import {
 import NormsImporter from "./NormsImporter";
 import DecimalInput from "@/components/DecimalInput";
 import { useExecutionMode } from "@/context/ExecutionModeContext";
-import { executionModeConfig } from "@/lib/constants";
 import "./NormsManager.css";
 
 type Norm = NormItem;
@@ -54,14 +53,12 @@ const splitDescription = (desc: string) => {
 
 export default function NormsManager({ norms, rates, resourceLabel, resourceCategory, precision = DEFAULT_PRECISION, isAdmin = false, executionMode, onSave, onDuplicate, onReset }: Props) {
   /* Bilingual UI by executionMode: pure Nepali when user_committee,
-     pure English when contract. Falls back to ExecutionModeContext
-     (wired in Index.tsx) when the prop is not passed inline (the usage
-     sits on a giant single-line JSX block).
+     pure English when contract. Execution mode comes from the provider
+     (Index.tsx wraps the workspace); the `executionMode` prop is kept
+     only for backward compatibility.
      Uses the existing Vite `supabase` client from @/lib/supabase —
      never Next.js helpers. */
-  const contextMode = useExecutionMode().mode;
-  const mode: ExecutionMode = executionMode ?? contextMode;
-  const ne = executionModeConfig(mode).isUserCommittee;
+  const { mode, isUserCommittee: ne } = useExecutionMode();
   const L = (neText: string, enText: string) => (ne ? neText : enText);
   const categoryOf = (key: string) =>
     resourceCategory ? resourceCategory(key) : key.endsWith("_md") ? "labour" : key.endsWith("_hr") ? "equipment" : "material";

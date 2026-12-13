@@ -15,7 +15,6 @@ import { formatDisplayProjectCode } from "@/lib/projects";
 import { PrintSignatureFooter } from "@/components/SignatureBlocks";
 import { pickPrintLabel } from "@/lib/printLabels";
 import { useExecutionMode } from "@/context/ExecutionModeContext";
-import { executionModeConfig } from "@/lib/constants";
 import { consumeOpenTechspec, setTechspecOpenClass, setPrintTabClass } from "@/lib/printCoordination";
 
 type Props = {
@@ -83,12 +82,9 @@ export default function BoqRates({
   signatures,
   onPrintTechnicalSpecification,
 }: Props) {
-  /* Fallback: ExecutionModeContext (wired in Index.tsx) because this
-     component's usage sits on a giant single-line JSX block where the
-     prop cannot be passed. */
-  const contextMode = useExecutionMode().mode;
-  const mode: "user_committee" | "contract" = executionMode ?? contextMode;
-  const isUC = executionModeConfig(mode).isUserCommittee;
+  /* Execution mode from the provider (Index.tsx wraps the workspace);
+     the `executionMode` prop is kept only for backward compatibility. */
+  const { mode, isUserCommittee: isUC } = useExecutionMode();
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
   /* Tab 5 consolidation: identical norm + unit + rate lines merge into one

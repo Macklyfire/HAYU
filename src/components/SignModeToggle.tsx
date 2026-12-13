@@ -1,5 +1,5 @@
 import { FileSignature, PenLine } from "lucide-react";
-import { executionModeConfig } from "@/lib/constants";
+import { useExecutionMode } from "@/context/ExecutionModeContext";
 
 /* =====================================================================
    Sign Mode — "Auto E-Sign" vs "Manual Sign"
@@ -52,7 +52,9 @@ type Props = {
  * Header / Print Bar. Always `print:hidden` — the control never prints.
  */
 export default function SignModeToggle({ value, onChange, executionMode, id }: Props) {
-  const isUC = executionModeConfig(executionMode).isUserCommittee;
+  /* Execution mode from the provider (Index.tsx wraps the workspace);
+     the `executionMode` prop is kept only for backward compatibility. */
+  const { isUserCommittee: isUC } = useExecutionMode();
   const autoLabel = isUC ? "अटो ई-साइन" : "Auto E-Sign";
   const manualLabel = isUC ? "म्यानुअल सही" : "Manual Sign";
   const autoTitle = isUC

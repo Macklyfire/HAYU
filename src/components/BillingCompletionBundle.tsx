@@ -20,8 +20,8 @@ import { formatDisplayProjectCode } from "@/lib/projects";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import type { MunicipalityProfile } from "@/lib/municipality";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
-import { pickPrintLabel, printCurrency } from "@/lib/printLabels";
-import { executionModeConfig } from "@/lib/constants";
+import { pickPrintLabel } from "@/lib/printLabels";
+import { useExecutionMode } from "@/context/ExecutionModeContext";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
 import PrintHeaderModeToggle, { type PrintHeaderMode } from "@/components/PrintHeaderModeToggle";
 import { BillingSignatureBlock, CompletionSignatureBlock } from "@/components/SignatureBlocks";
@@ -148,7 +148,9 @@ export function BillingSectionSelector({
   onClose: () => void;
   onGenerate: (sections: BillingSectionId[]) => void;
 }) {
-  const isUC = executionModeConfig(executionMode).isUserCommittee;
+  /* Execution mode from the provider (Index.tsx wraps the workspace);
+     the `executionMode` prop is kept only for backward compatibility. */
+  const { isUserCommittee: isUC, mode: execMode } = useExecutionMode();
   const [selected, setSelected] = useState<Record<BillingSectionId, boolean>>({
     ipc: true,
     payment: true,
@@ -190,7 +192,7 @@ export function BillingSectionSelector({
           <PrintHeaderModeToggle
             value={printHeaderMode}
             onChange={onPrintHeaderModeChange}
-            executionMode={executionMode}
+            executionMode={execMode}
             variant="modal"
           />
         )}
@@ -247,6 +249,10 @@ export function BillingSectionSelector({
 
 type Ctx = {
   isUC: boolean;
+  /** Hook execution mode — propagated to the plain section helpers below. */
+  mode: ExecutionMode;
+  /** Hook VAT mode — propagated to the plain section helpers below. */
+  vatMode: "selective" | "full";
   cur: string;
   money: (n: number) => string;
   fmt: (n: number) => string;
@@ -255,18 +261,28 @@ type Ctx = {
   L: (ne: string, en: string) => string;
 };
 
-const makeCtx = (props: BillingBundleProps): Ctx => {
-  const isUC = executionModeConfig(props.executionMode).isUserCommittee;
+/* `mode`/`vatMode`/`isUC`/`cur` come from useExecutionMode() in the bundle
+   root (the provider wraps the workspace in Index.tsx); the
+   `executionMode`/`vatMode` props are kept only for backward compatibility. */
+const makeCtx = (
+  props: BillingBundleProps,
+  mode: ExecutionMode,
+  vatMode: "selective" | "full",
+  isUC: boolean,
+  cur: string,
+): Ctx => {
   const money = (n: number) => formatMoney(n, props.precision);
   const fmt = (n: number) => formatNum(n, props.precision);
   return {
     isUC,
-    cur: printCurrency(props.executionMode),
+    mode,
+    vatMode,
+    cur,
     money,
     fmt,
     signed: (n: number) => `${n > 0 ? "+" : ""}${fmt(n)}`,
     signedMoney: (n: number) => `${n > 0 ? "+" : ""}${money(n)}`,
-    L: (ne: string, en: string) => pickPrintLabel(props.executionMode, ne, en),
+    L: (ne: string, en: string) => pickPrintLabel(mode, ne, en),
   };
 };
 
@@ -347,7 +363,7 @@ function BillingDocHead({
 /* ------------------------------------------------------------------ */
 
 function BillingIpcSection(props: BillingBundleProps, ctx: Ctx) {
-  const { money, fmt, L, cur } = ctx;
+  const { money, fmt, L, cur, mode: execMode, vatMode: effectiveVatMode } = ctx;
   const items = Array.isArray(props.items) ? props.items.filter((it) => !!it && typeof it === "object") : [];
   const bills = Array.isArray(props.bills) ? props.bills : [];
   const activeIndex = Math.min(Math.max(0, Number(props.activeIndex) || 0), Math.max(0, bills.length - 1));
@@ -357,9 +373,9 @@ function BillingIpcSection(props: BillingBundleProps, ctx: Ctx) {
     items: calcs,
     bills,
     billIndex: activeIndex,
-    vatMode: props.vatMode,
+    vatMode: effectiveVatMode,
     vatableShare: props.vatableShare,
-    executionMode: props.executionMode,
+    executionMode: execMode,
     publicContributionPct: props.publicContributionPct,
   });
   const totalPrevAmt = calcs.reduce((s, c) => s + c.previousAmount, 0);
@@ -445,7 +461,7 @@ function BillingIpcSection(props: BillingBundleProps, ctx: Ctx) {
         </div>
       </div>
       {props.staffDirectory && (
-        <BillingSignatureBlock directory={props.staffDirectory} workflow={props.workflow} executionMode={props.executionMode} />
+        <BillingSignatureBlock directory={props.staffDirectory} workflow={props.workflow} executionMode={execMode} />
       )}
     </section>
   );
@@ -456,7 +472,7 @@ function BillingIpcSection(props: BillingBundleProps, ctx: Ctx) {
 /* ------------------------------------------------------------------ */
 
 function BillingPaymentSection(props: BillingBundleProps, ctx: Ctx) {
-  const { money, fmt, L, cur, isUC } = ctx;
+  const { money, fmt, L, cur, isUC, mode: execMode, vatMode: effectiveVatMode } = ctx;
   const items = Array.isArray(props.items) ? props.items.filter((it) => !!it && typeof it === "object") : [];
   const bills = Array.isArray(props.bills) ? props.bills : [];
   const activeIndex = Math.min(Math.max(0, Number(props.activeIndex) || 0), Math.max(0, bills.length - 1));
@@ -466,9 +482,9 @@ function BillingPaymentSection(props: BillingBundleProps, ctx: Ctx) {
     items: calcs,
     bills,
     billIndex: activeIndex,
-    vatMode: props.vatMode,
+    vatMode: effectiveVatMode,
     vatableShare: props.vatableShare,
-    executionMode: props.executionMode,
+    executionMode: execMode,
     publicContributionPct: props.publicContributionPct,
   });
   /* Official contract-mode figures (Part A PS + Part B Civil Works with
@@ -560,7 +576,7 @@ function BillingPaymentSection(props: BillingBundleProps, ctx: Ctx) {
         </div>
       )}
       {props.staffDirectory && (
-        <BillingSignatureBlock directory={props.staffDirectory} workflow={props.workflow} executionMode={props.executionMode} />
+        <BillingSignatureBlock directory={props.staffDirectory} workflow={props.workflow} executionMode={execMode} />
       )}
     </section>
   );
@@ -571,7 +587,7 @@ function BillingPaymentSection(props: BillingBundleProps, ctx: Ctx) {
 /* ------------------------------------------------------------------ */
 
 function BillingCompletionSection(props: BillingBundleProps, ctx: Ctx) {
-  const { money, fmt, signed, signedMoney, L, cur, isUC } = ctx;
+  const { money, fmt, signed, signedMoney, L, cur, isUC, mode: execMode, vatMode: effectiveVatMode } = ctx;
   const items = Array.isArray(props.items) ? props.items.filter((it) => !!it && typeof it === "object") : [];
   const bills = Array.isArray(props.bills) ? props.bills : [];
   const rows = computeCompletionItems(items, bills);
@@ -579,10 +595,10 @@ function BillingCompletionSection(props: BillingBundleProps, ctx: Ctx) {
   const fb = computeFinalBill({
     items,
     bills,
-    vatMode: props.vatMode,
+    vatMode: effectiveVatMode,
     vatableShare: props.vatableShare,
     settings: props.finalBill,
-    executionMode: props.executionMode,
+    executionMode: execMode,
     publicContributionPct: props.publicContributionPct,
   });
   const comp = props.completion && typeof props.completion === "object" ? props.completion : ({} as CompletionSettings);
@@ -751,7 +767,7 @@ function BillingCompletionSection(props: BillingBundleProps, ctx: Ctx) {
           officeAddress={props.officeAddress}
           municipality={props.municipality}
           approvalDate={props.workflow?.approvedBy?.date}
-          executionMode={props.executionMode}
+          executionMode={execMode}
         />
       )}
     </section>
@@ -763,7 +779,12 @@ function BillingCompletionSection(props: BillingBundleProps, ctx: Ctx) {
 /* ------------------------------------------------------------------ */
 
 export default function BillingCompletionBundle(props: BillingBundleProps) {
-  const ctx = makeCtx(props);
+  /* Execution mode from the provider (Index.tsx wraps the workspace);
+     the `executionMode`/`vatMode` props are kept only for backward
+     compatibility — hook values flow into the plain section helpers
+     via ctx. */
+  const { mode: execMode, vatMode: hookVatMode, isUserCommittee: isUC, currency: cur } = useExecutionMode();
+  const ctx = makeCtx(props, execMode, hookVatMode, isUC, cur);
   const has = (id: BillingSectionId) => props.sections.includes(id);
   return (
     <div id="billing-completion-bundle-print">

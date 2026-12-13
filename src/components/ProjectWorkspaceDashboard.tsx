@@ -20,7 +20,7 @@ import {
   computeCompletionTotals,
   computeExecutiveSummary,
 } from "@/lib/estimate";
-import { executionModeConfig } from "@/lib/constants";
+import { useExecutionMode } from "@/context/ExecutionModeContext";
 import { formatNum, formatMoney, safeNumber, type Precision } from "@/lib/format";
 import { workflowBadgeClass, workflowStatusLabel, type WorkflowStatus } from "@/lib/auth";
 import { formatDisplayProjectCode, formatWardLabel, normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/lib/projects";
@@ -98,14 +98,18 @@ export default function ProjectWorkspaceDashboard({
   const safeAgreement = safeNumber(agreementGrandTotal);
   const safeDirect = safeNumber(directSubtotal);
   const safeVatableShare = Math.min(1, Math.max(0, safeNumber(vatableShare) || 1));
-  const isUserCommittee = executionModeConfig(executionMode).isUserCommittee;
+  /* Execution mode from the provider (Index.tsx wraps the workspace);
+     the `executionMode`/`vatMode` props are kept only for backward
+     compatibility — internal logic sources values from the hook. */
+  const { mode: execMode, isUserCommittee, vatMode: hookVatMode } = useExecutionMode();
+  const effectiveVatMode = hookVatMode;
 
   const exec = computeExecutiveSummary({
     items: safeItems,
     bills: safeBills,
-    vatMode,
+    vatMode: effectiveVatMode,
     vatableShare: safeVatableShare,
-    executionMode,
+    executionMode: execMode,
     publicContributionPct: isUserCommittee ? publicContributionPct : undefined,
   });
   const completionRows = computeCompletionItems(safeItems, safeBills);

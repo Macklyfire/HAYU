@@ -344,7 +344,7 @@ function BundleCoverPage(props: BundleProps) {
       contingencyPct,
       provisionalSum: props.provisionalSum,
     },
-    executionMode: props.executionMode,
+    executionMode: execMode,
   });
   const overheadContingencyAmount = aocTotals.overhead + aocTotals.contingency;
   const vatLabel = isUC
@@ -462,7 +462,8 @@ function BundleCoverPage(props: BundleProps) {
 /* ------------------------------------------------------------------ */
 
 function BundleDetailSection(props: BundleProps) {
-  const isUC = executionModeConfig(props.executionMode).isUserCommittee;
+  /* Execution mode from the provider; `props.executionMode` kept for backward compatibility. */
+  const { isUserCommittee: isUC } = useExecutionMode();
   const d = normalizeProjectDetail(props.detail);
   const money = (n: number) => formatMoney(n, props.precision);
   const soc = props.summaryOfCost;
@@ -554,7 +555,8 @@ function BundleDetailSection(props: BundleProps) {
 /* ------------------------------------------------------------------ */
 
 function BundleSpecsSection(props: BundleProps) {
-  const isUC = executionModeConfig(props.executionMode).isUserCommittee;
+  /* Execution mode from the provider; `props.executionMode` kept for backward compatibility. */
+  const { isUserCommittee: isUC, mode: execMode } = useExecutionMode();
   const items = Array.isArray(props.specItems) ? props.specItems : [];
   return (
     <section className="bundle-section" aria-label={isUC ? "प्राविधिक स्पेसिफिकेसन" : "Technical Specifications"}>
@@ -585,7 +587,7 @@ function BundleSpecsSection(props: BundleProps) {
                Specifications can never contradict each other. The master
                spec template text is NEVER substituted here. */
             const boqDesc = stripNormSpecBracket(
-              resolveBoqDisplayDescription(it, props.executionMode, {
+              resolveBoqDisplayDescription(it, execMode, {
                 specInputs: props.specInputs,
                 customDescriptions: props.customDescriptions,
                 manualDescriptions: props.manualDescriptions,
@@ -609,7 +611,7 @@ function BundleSpecsSection(props: BundleProps) {
               : null;
             const filled = master
               ? fillSpecTemplate(master, {
-                  executionMode: props.executionMode,
+                  executionMode: execMode,
                   itemName: it.desc,
                   category: it.desc,
                   unit: it.unit,
@@ -696,7 +698,8 @@ function BundleMeasurementSection({
 /* ------------------------------------------------------------------ */
 
 export default function FullEstimateBundle(props: BundleProps) {
-  const isUC = executionModeConfig(props.executionMode).isUserCommittee;
+  /* Execution mode from the provider; `props.executionMode` kept for backward compatibility. */
+  const { isUserCommittee: isUC, mode: execMode } = useExecutionMode();
   const cleanProjectName = cleanPrintProjectName(props.projectName);
   const has = (id: BundleSectionId) => props.sections.includes(id);
   const sectionNo: Record<BundleSectionId, string> = {
@@ -741,7 +744,7 @@ export default function FullEstimateBundle(props: BundleProps) {
           directory={props.staffDirectory}
           workflow={props.workflow}
           signatures={props.signatures}
-          executionMode={props.executionMode}
+          executionMode={execMode}
         />
       )}
       {has("cover") && <BundleCoverPage {...props} />}

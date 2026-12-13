@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, Plus, Printer, RefreshCw, Trash2, X } from "lucide-react";
 import type { ExecutionMode } from "@/lib/estimate";
-import { executionModeConfig } from "@/lib/constants";
+import { useExecutionMode } from "@/context/ExecutionModeContext";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import { normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
@@ -115,7 +115,9 @@ export default function TechnicalSpecification({
   onPrint,
   onClose,
 }: Props) {
-  const isUC = executionModeConfig(executionMode).isUserCommittee;
+  /* Execution mode from the provider (Index.tsx wraps the workspace);
+     the `executionMode` prop is kept only for backward compatibility. */
+  const { isUserCommittee: isUC, mode: execMode } = useExecutionMode();
   const [newClauseTitle, setNewClauseTitle] = useState("");
   const [newClauseBody, setNewClauseBody] = useState("");
 
@@ -140,9 +142,9 @@ export default function TechnicalSpecification({
 
   const safeMasterSpecs = masterSpecifications && masterSpecifications.length ? masterSpecifications : [];
   const doc = useMemo(
-    () => buildTechnicalSpecification(safeItems, safeInputs, executionMode, (it) => smartSpecItemKey(it), safeMasterSpecs),
+    () => buildTechnicalSpecification(safeItems, safeInputs, execMode, (it) => smartSpecItemKey(it), safeMasterSpecs),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [JSON.stringify(safeItems), JSON.stringify(safeInputs), executionMode, JSON.stringify(safeMasterSpecs)],
+    [JSON.stringify(safeItems), JSON.stringify(safeInputs), execMode, JSON.stringify(safeMasterSpecs)],
   );
 
   const propOverrides: TechnicalSpecifications = technicalSpecifications ?? {};
@@ -306,7 +308,7 @@ export default function TechnicalSpecification({
     <div ref={panelRef} className="suite-panel print-area techspec-panel" data-print-area="techspec">
       <OfficialLetterhead letterhead={letterhead} municipality={municipality} />
       {effDirectory && (
-        <PrintSignatureFooter kind="estimate" directory={effDirectory} workflow={effWorkflow} signatures={effSignatures} executionMode={executionMode} />
+        <PrintSignatureFooter kind="estimate" directory={effDirectory} workflow={effWorkflow} signatures={effSignatures} executionMode={execMode} />
       )}
 
       {/* Screen toolbar (never printed) */}
@@ -507,7 +509,7 @@ export default function TechnicalSpecification({
 
       {/* Signature block */}
       {effDirectory && (
-        <EstimateSignatureBlock directory={effDirectory} workflow={effWorkflow} signatures={effSignatures} executionMode={executionMode} />
+        <EstimateSignatureBlock directory={effDirectory} workflow={effWorkflow} signatures={effSignatures} executionMode={execMode} />
       )}
     </div>
   );

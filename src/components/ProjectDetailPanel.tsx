@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Camera, Trash2, ImagePlus, RefreshCw } from "lucide-react";
 import { clampContingencyPct, normalizeProjectDetail, type ProjectDetail, type SummaryOfCost, type ExecutionMode } from "@/lib/estimate";
-import { executionModeConfig } from "@/lib/constants";
+import { useExecutionMode } from "@/context/ExecutionModeContext";
 import { formatMoney, formatNum, type Precision } from "@/lib/format";
 import { buildWardOptions, formatDisplayProjectCode, normalizeTotalWards, normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/lib/projects";
 import type { Language } from "@/lib/translations";
@@ -74,7 +74,9 @@ export default function ProjectDetailPanel({
 }: Props) {
   const ne = language === "ne";
   const L = (neText: string, enText: string) => (ne ? neText : enText);
-  const isContract = !executionModeConfig(executionMode ?? (ne ? "user_committee" : "contract")).isUserCommittee;
+  /* Execution mode from the provider (Index.tsx wraps the workspace);
+     the `executionMode` prop is kept only for backward compatibility. */
+  const { isContract } = useExecutionMode();
   const money = (n: number) => formatMoney(n, precision);
   const safeDetail = normalizeProjectDetail(detail);
   const wardOptions = buildWardOptions(normalizeTotalWards(totalWards));

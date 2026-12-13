@@ -772,6 +772,8 @@ export type AocTotals = {
   overhead: number;
   contingency: number;
   provisionalSum: number;
+  /** Sub-Total (Exclusive of VAT) = Civil + Contingency + PS (NRs.). */
+  subTotal: number;
   vatBase: number;
   vat: number;
   grand: number;
@@ -832,7 +834,8 @@ export const computeAocTotals = (args: {
   const publicContributionPct = clampPublicContributionPct(aoc.publicContributionPct);
   const publicContribution = executionModeConfig(a.executionMode).showPublicContribution ? (grand * publicContributionPct) / 100 : 0;
   const netPayable = grand - publicContribution;
-  return { direct, tp, overhead, contingency, provisionalSum, vatBase, vat, grand, publicContribution, netPayable };
+  const subTotal = direct + contingency + provisionalSum;
+  return { direct, tp, overhead, contingency, provisionalSum, subTotal, vatBase, vat, grand, publicContribution, netPayable };
 };
 
 /* ------------------------------------------------------------------ */
@@ -1924,15 +1927,13 @@ export type OfficialIpcSummary = {
   grandTotal: number;
   /** TDS @ 1.5% on Civil Work Sub-Total B (NRs.). */
   tds: number;
-  /** VAT Deduction @ 30% of VAT Amount (FCGO withholding) (NRs.). */
-  vatDeduction: number;
   /** Retention Money @ 5% of Civil Work Sub-Total B (NRs.). */
   retention: number;
   /** Mobilization Advance Deduction (NRs., editable on the bill). */
   mobAdvance: number;
   /** Material / Equipment Advance & Other Deductions (NRs., editable). */
   otherDeductions: number;
-  /** Total Deductions = Retention + TDS + VAT Deduction + Mobilization Advance + Other (NRs.). */
+  /** Total Deductions = Retention + TDS + Mobilization Advance + Other (NRs.). */
   totalDeductions: number;
   /** Net Payable = Grand Total − Total Deductions (NRs.). */
   netPayable: number;
@@ -2013,9 +2014,9 @@ export const computeOfficialIpcRows = (args: {
 /**
  * Official Summary of IPC (Nepal Govt tax/deduction box), calculated from
  * the This Bill amounts of the official rows:
- *   VAT = 13% × B · TDS = 1.5% × B · VAT Deduction = 30% × VAT · Retention = 5% × B ·
+ *   VAT = 13% × B · TDS = 1.5% × B · Retention = 5% × B ·
  *   Contingency (separate line) = 3% × B ·
- *   Total Deductions = Retention + TDS + VAT Deduction + Mobilization Advance + Other ·
+ *   Total Deductions = Retention + TDS + Mobilization Advance + Other ·
  *   Net Payable = (A + B + VAT) − Total Deductions
  * Retention/TDS percentages default to the statutory 5% / 1.5% and honour
  * the bill's editable retentionPct/tdsPct when set.
@@ -2042,7 +2043,6 @@ export const computeOfficialIpcSummary = (args: {
   const retentionPct = Number.isFinite(Number(bill?.retentionPct)) ? Number(bill!.retentionPct) : 0;
   const tdsPct = Number.isFinite(Number(bill?.tdsPct)) ? Number(bill!.tdsPct) : 0;
   const tds = (partB * tdsPct) / 100;
-  const vatDeduction = vat * 0.3;
   const retention = (partB * retentionPct) / 100;
   /* Mobilization Advance Deduction: the explicit Tab 7 field wins when set;
      otherwise fall back to the legacy mobAdvanceRecovery field (same NRs. value). */
@@ -2050,7 +2050,7 @@ export const computeOfficialIpcSummary = (args: {
     ? num(bill.mobilizationAdvanceDeduction)
     : num(bill?.mobAdvanceRecovery);
   const otherDeductions = num(bill?.otherDeductions);
-  const totalDeductions = retention + tds + vatDeduction + mobAdvance + otherDeductions;
+  const totalDeductions = retention + tds + mobAdvance + otherDeductions;
   const netPayable = grandTotal - totalDeductions;
   const agreementTotal = rows.reduce((s, r) => s + num(r?.boqAmount), 0);
   const uptoGross = rows.reduce((s, r) => s + num(r?.uptoAmount), 0);
@@ -2061,7 +2061,6 @@ export const computeOfficialIpcSummary = (args: {
     civilWithVat,
     grandTotal,
     tds,
-    vatDeduction,
     retention,
     mobAdvance,
     otherDeductions,

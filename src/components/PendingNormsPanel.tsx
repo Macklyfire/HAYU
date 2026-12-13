@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { formatNum, type Precision } from "@/lib/format";
 import type { ExecutionMode } from "@/lib/estimate";
-import { executionModeConfig } from "@/lib/constants";
+import { useExecutionMode } from "@/context/ExecutionModeContext";
 import { resolveResourceRate } from "@/lib/projects";
 import {
   pendingNormResources,
@@ -105,7 +105,9 @@ export default function PendingNormsPanel({
   onReject,
   onUseLocally,
 }: Props) {
-  const ne = executionModeConfig(executionMode).isUserCommittee;
+  /* Execution mode from the provider (Index.tsx wraps the workspace);
+     the `executionMode` prop is kept only for backward compatibility. */
+  const { isUserCommittee: ne } = useExecutionMode();
   const L = (neText: string, enText: string) => (ne ? neText : enText);
   const fmt = (n: number) => formatNum(n, precision);
 

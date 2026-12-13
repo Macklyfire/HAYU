@@ -1304,6 +1304,12 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
  const setRateOverride=(rowId:string,key:string,value:number)=>update(s=>{const next={...(s.rateOverrides||{})};const rowMap={...(next[rowId]||{})};if(Number.isFinite(value))rowMap[key]=value;else delete rowMap[key];if(Object.keys(rowMap).length)next[rowId]=rowMap;else delete next[rowId];return {...s,rateOverrides:next};});
  const clearRateOverrides=(rowId:string)=>update(s=>{const next={...(s.rateOverrides||{})};delete next[rowId];return {...s,rateOverrides:next};});
  function unitCost(norm:Norm,rowId?:string):number{return Object.entries(norm.resources).reduce((sum,[k,v])=>{const c=v*effectiveRate(rowId,k);return sum+(Number.isFinite(c)?c:0);},0);}
+ /* Contract-mode Final Unit Rate: the 3% T&P (on the item's labour cost)
+    and the 15% Contractor Overhead & Profit are EMBEDDED in every item's
+    rate — Final = (Direct + T&P) × 1.15 — so the AoC/BoQ/IPC never add
+    them again at summary level. User Committee mode: Final = Direct
+    (0% overhead; T&P stays a summary-level line there). */
+ function finalUnitCost(norm:Norm,rowId?:string):number{const direct=unitCost(norm,rowId);if(normalizeExecutionMode(data.executionMode)==="user_committee")return direct;const labourCost=Object.entries(norm.resources).reduce((sum,[k,v])=>{if(rateCategoryOf(k)!=="labour")return sum;const c=v*effectiveRate(rowId,k);return sum+(Number.isFinite(c)?c:0);},0);const tpAmt=data.fees.tp?labourCost*(STATUTORY.TP_PCT/100):0;return (direct+tpAmt)*(1+STATUTORY.OVERHEAD_PCT/100);}
  /* Live unit rates + official NRM/DOR codes for the EstimateSheet smart
     picker are now provided via MasterSettingsContext (norms + rates) —
     no <body> dataset stamps (normRates / normCodes) are written anymore. */
@@ -1342,7 +1348,7 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
  const syncCrossQty=(s:State,sheet:1|2,rowId:string,crossSections:Record<string,CrossSectionData>):State=>{const cs=crossSections[rowId];if(!hasCrossSection(cs))return s;const total=crossSectionLinkedQty(cs);const patch=(list:Row[])=>list.map(r=>r.id===rowId?{...r,quantity:total}:r);return {...s,rows:sheet===1?{...s.rows,building:patch(s.rows.building)}:{...s.rows,road:patch(s.rows.road)}};};
  const estimateCrossSectionChange=(sheet:1|2,rowId:string,cs:CrossSectionData)=>update(s=>{const crossSections={...s.crossSections,[rowId]:cs};return syncCrossQty({...s,crossSections},sheet,rowId,crossSections);});
  const estimateCrossSectionPaste=(sheet:1|2,rowId:string,pasted:PastedCrossSectionRow[])=>update(s=>{const existing=s.crossSections[rowId]||{rows:[],linkTo:"cut" as const};const newRows=pasted.map(p=>({id:uid(),chainage:p.chainage,cutArea:p.cutArea,fillArea:p.fillArea}));const crossSections={...s.crossSections,[rowId]:{...existing,rows:[...(Array.isArray(existing.rows)?existing.rows:[]),...newRows]}};return syncCrossQty({...s,crossSections},sheet,rowId,crossSections);});
- const estimateItems:EstimateItem[]=[...data.rows.building.map(r=>({rowId:r.id,sheet:1 as const,normId:r.normId,normDesc:normById(r.normId)?.desc||"",unit:normById(r.normId)?.unit||"",quantity:r.quantity,measurements:data.measurements[r.id]||[],crossSection:data.crossSections[r.id],deptRate:normById(r.normId)?unitCost(normById(r.normId)!):0})),...data.rows.road.map(r=>({rowId:r.id,sheet:2 as const,normId:r.normId,normDesc:normById(r.normId)?.desc||"",unit:normById(r.normId)?.unit||"",quantity:r.quantity,measurements:data.measurements[r.id]||[],crossSection:data.crossSections[r.id],deptRate:normById(r.normId)?unitCost(normById(r.normId)!):0}))];
+ const estimateItems:EstimateItem[]=[...data.rows.building.map(r=>({rowId:r.id,sheet:1 as const,normId:r.normId,normDesc:normById(r.normId)?.desc||"",unit:normById(r.normId)?.unit||"",quantity:r.quantity,measurements:data.measurements[r.id]||[],crossSection:data.crossSections[r.id],deptRate:normById(r.normId)?finalUnitCost(normById(r.normId)!):0})),...data.rows.road.map(r=>({rowId:r.id,sheet:2 as const,normId:r.normId,normDesc:normById(r.normId)?.desc||"",unit:normById(r.normId)?.unit||"",quantity:r.quantity,measurements:data.measurements[r.id]||[],crossSection:data.crossSections[r.id],deptRate:normById(r.normId)?finalUnitCost(normById(r.normId)!):0}))];
  /* Typed EstimateSheet bridge (AUDIT-005): the <EstimateSheet> usage sits on a
     giant single-line JSX block, so the five sheet callbacks are registered into
     the EstimateSheetBridgeContext value (provided by AppWithProviders) instead
@@ -1355,8 +1361,8 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
  const executionMode:ExecutionMode=normalizeExecutionMode(data.executionMode);
  const effectiveVatMode:VatMode=executionModeConfig(executionMode).vatMode;
  const publicContributionPct=clampPublicContributionPct(data.aoc.publicContributionPct);
- const safe=(n:number)=>Number.isFinite(n)?n:0; const subTotal=safe(flat.reduce((sum,r)=>sum+r.quantity*unitCost(r.norm!,r.id),0)); const labour=safe(Object.entries(totals).filter(([k])=>rateCategoryOf(k)==="labour").reduce((sum,[k,v])=>sum+v*(data.rates[k]||0),0)); const tp=data.fees.tp?labour*(STATUTORY.TP_PCT/100):0; const overhead=(subTotal+tp)*(executionModeConfig(executionMode).overheadPct/100); const localCost=safe(Object.entries(totals).filter(([k])=>!isVatableOf(k)).reduce((sum,[k,v])=>sum+v*(data.rates[k]||0),0)); const vatableCost=safe(subTotal-localCost); const vatBase=effectiveVatMode==="full"?subTotal+tp+overhead:vatableCost+tp+overhead*(subTotal>0?vatableCost/subTotal:0); const vat=data.fees.vat?safe(vatBase*(STATUTORY.VAT_PCT/100)):0; const grand=safe(subTotal+tp+overhead+vat);
-  const aocLines=groupAoc(flat.map(r=>({desc:r.norm!.desc,sheet:r.sheet,amount:r.quantity*unitCost(r.norm!,r.id)})),subTotal);
+ const safe=(n:number)=>Number.isFinite(n)?n:0; const isContractMode=executionMode!=="user_committee"; const directSubTotal=safe(flat.reduce((sum,r)=>sum+r.quantity*unitCost(r.norm!,r.id),0)); const subTotal=safe(flat.reduce((sum,r)=>sum+r.quantity*finalUnitCost(r.norm!,r.id),0)); const labour=safe(Object.entries(totals).filter(([k])=>rateCategoryOf(k)==="labour").reduce((sum,[k,v])=>sum+v*(data.rates[k]||0),0)); const tp=isContractMode?0:(data.fees.tp?labour*(STATUTORY.TP_PCT/100):0); const overhead=0; const localCost=safe(Object.entries(totals).filter(([k])=>!isVatableOf(k)).reduce((sum,[k,v])=>sum+v*(data.rates[k]||0),0)); const vatableCost=safe(directSubTotal-localCost); const vatableShare=directSubTotal>0?vatableCost/directSubTotal:1; const vatBase=effectiveVatMode==="full"?subTotal:vatableCost+tp; const vat=data.fees.vat?safe(vatBase*(STATUTORY.VAT_PCT/100)):0; const grand=safe(subTotal+tp+overhead+vat);
+  const aocLines=groupAoc(flat.map(r=>({desc:r.norm!.desc,sheet:r.sheet,amount:r.quantity*finalUnitCost(r.norm!,r.id)})),subTotal);
    const aocTotals=computeAocTotals({direct:subTotal,tp,overhead,vatBase,vat,aoc:data.aoc,executionMode});
   /* --- Summary of Cost (Grant vs Public Participation) — live in ribbon + Tab 4 --- */
   const summaryOfCost=computeSummaryOfCost({direct:subTotal,contingencyAmount:aocTotals.contingency,contingencyPct:data.aoc.contingencyPct,totalProjectCost:aocTotals.grand,allocatedBudget:activeProject?.allocatedBudget||0,executionMode});
@@ -1369,7 +1375,7 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
      (dorCode/nrmId pulled from OFFICIAL_CODE_BY_REF when missing on the norm).
      Idempotent — re-renders/reloads never stack duplicate brackets. Only the
      description text changes; qty × rate calculations are untouched. */
-  const deptItems:IpcBoqItem[]=flat.map(r=>{const rate=unitCost(r.norm!,r.id);const desc=withNormSpecBracket(r.norm!.desc,{desc:r.norm!.desc,normRefCode:(r.norm as NormItem).normRefCode,dorCode:r.norm!.dorCode,nrmId:r.norm!.nrmId});return {rowId:r.id,desc,unit:r.norm!.unit,qty:r.quantity,rate,breakdownSources:buildBreakdownSources({rowId:r.id,desc:r.norm!.desc,unit:r.norm!.unit,qty:r.quantity,rate,measurements:data.measurements[r.id],crossSection:data.crossSections[r.id]})};});
+  const deptItems:IpcBoqItem[]=flat.map(r=>{const rate=finalUnitCost(r.norm!,r.id);const desc=withNormSpecBracket(r.norm!.desc,{desc:r.norm!.desc,normRefCode:(r.norm as NormItem).normRefCode,dorCode:r.norm!.dorCode,nrmId:r.norm!.nrmId});return {rowId:r.id,desc,unit:r.norm!.unit,qty:r.quantity,rate,breakdownSources:buildBreakdownSources({rowId:r.id,desc:r.norm!.desc,unit:r.norm!.unit,qty:r.quantity,rate,measurements:data.measurements[r.id],crossSection:data.crossSections[r.id]})};});
   /* Consolidated BOQ (Tabs 4/5/6/7): identical norm + unit + rate lines merge
      into one accumulated row (deductions net in). Tab 2 rows/measurements and
      saved quotedRates/IPC quantities stay keyed by the original row ids —
@@ -1397,10 +1403,9 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
       SmartSpecCell ("smart-spec-descriptions" events) are still persisted
       by the listener below. */
   useEffect(()=>{const h=(e:Event)=>{const detail=(e as CustomEvent<{entries?:Record<string,string>;manual?:boolean}>).detail;const entries=detail?.entries;if(!entries||typeof entries!=="object")return;const manual=detail?.manual===true;update(s=>{const next={...(s.customDescriptions||{})};const nextManual={...(s.manualDescriptions||{})};Object.entries(entries).forEach(([k,v])=>{if(String(v).trim()===""){delete next[k];delete nextManual[k];}else{next[k]=String(v);if(manual)nextManual[k]=true;else delete nextManual[k];}});return {...s,customDescriptions:next,manualDescriptions:nextManual};});};window.addEventListener("smart-spec-descriptions",h);return ()=>window.removeEventListener("smart-spec-descriptions",h);},[]);
-  const contractCalc=computeContractBoq(consolidatedDeptItems,data.quotedRates,{executionMode,publicContributionPct,vatableShare:subTotal>0?vatableCost/subTotal:1});
+  const contractCalc=computeContractBoq(consolidatedDeptItems,data.quotedRates,{executionMode,publicContributionPct,vatableShare});
   const contractItems:IpcBoqItem[]=contractCalc.items;
   const ipcItems:IpcBoqItem[]=contractItems;
-  const vatableShare=subTotal>0?vatableCost/subTotal:1;
   const activeIpcIndex=data.ipcBills.length?Math.min(Math.max(0,data.activeIpcIndex||0),data.ipcBills.length-1):0;
   const ipcCalcs=computeIpcItems(ipcItems,data.ipcBills,activeIpcIndex);
   const ipcSummary=computeIpcSummary({items:ipcCalcs,bills:data.ipcBills,billIndex:activeIpcIndex,vatMode:effectiveVatMode,vatableShare,executionMode,publicContributionPct});
@@ -1408,6 +1413,10 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
   const completionTotals=computeCompletionTotals(completionRows);
   const executiveSummary=computeExecutiveSummary({items:ipcItems,bills:data.ipcBills,vatMode:effectiveVatMode,vatableShare,executionMode,publicContributionPct});
   const resourceRows=(cat:RateCategory)=>Object.entries(totals).filter(([k])=>rateCategoryOf(k)===cat).map(([k,v])=>{const resolved=resolveResourceRate(k,data.rates,data.districtRates as unknown);const rate=resolved??0;return {key:k,label:rateLabel(k,language),unit:rateUnit(k),qty:v,rate,amount:v*rate,unmapped:resolved===undefined};});
+  /* Tab 3 item resources: per-unit coefficients × row-effective rates.
+     The panel derives Direct / T&P / Overhead / Final from these amounts,
+     so they must use the same effectiveRate() resolution as unitCost. */
+  const itemResources=flat.map(r=>({rowId:r.id,desc:r.norm!.desc,unit:r.norm!.unit,qty:r.quantity,rate:finalUnitCost(r.norm!,r.id),nrmId:r.norm!.nrmId,dorCode:r.norm!.dorCode,resources:Object.entries(r.norm!.resources).map(([k,v])=>{const perUnit=v;const qty=v*r.quantity;const rate=effectiveRate(r.id,k);return {key:k,label:rateLabel(k,language),unit:rateUnit(k),qty,rate,amount:qty*rate,perUnit};})}));
   /* Tab 3 per-item resources use the row-effective rate (override ?? master)
      via effectiveRate() in the RateAnalysisPanel itemResources mapping. */
   const addIpcBill=()=>update(s=>{const n=s.ipcBills.length+1;const label=n===1?"IPC-1":`IPC-${n}`;const bill=buildIpcBillFromEstimate({id:uid(),label,estimateMeasurements:s.measurements,makeId:uid,executionMode:s.executionMode});return {...s,ipcBills:[...s.ipcBills,bill],activeIpcIndex:s.ipcBills.length};});
