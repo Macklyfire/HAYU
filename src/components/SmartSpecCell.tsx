@@ -17,30 +17,20 @@ import { useMasterSettings } from "@/context/MasterSettingsContext";
  * `workspace_state.customDescriptions` (keyed by smartSpecItemKey) so AoC and
  * BoQ stay synchronized across reloads.
  *
- * Wiring follows the codebase's established bridge pattern (the usages sit on
- * a giant single-line JSX block in Index.tsx): Index stamps
- * `body[data-custom-descriptions]` + `body[data-smart-spec-inputs]` and
- * listens for "smart-spec-descriptions" events. Explicit props, when passed,
- * always win over the dataset fallback.
+ * Data flow: spec inputs / descriptions / master specs arrive via props
+ * (Index.tsx passes them inline) and MasterSettingsContext. Edits made
+ * without an `onDescriptionChange` callback are broadcast via the
+ * "smart-spec-descriptions" window event, which Index.tsx listens for.
  */
 
 export const SMART_SPEC_EVENT = "smart-spec-descriptions";
 
 /** Synchronous in-memory mirror so bulk regeneration is visible immediately
- *  (the persisted dataset is re-stamped by Index after the state update). */
+ *  (Index.tsx persists the same entries to workspace state on the event). */
 const memory: Record<string, string> = {};
 
 /** In-memory mirror of manually-edited item keys (see manualDescriptions). */
 const manualMemory: Record<string, boolean> = {};
-
-/* Dataset bridges removed: spec inputs / descriptions / master specs now
-   come from props + MasterSettingsContext (wired in Index.tsx). These
-   helpers return empty fallbacks for the non-React callers that still
-   reference them; the React component below uses the context directly. */
-const readDatasetMap = <T,>(name: string): Record<string, T> => {
-  void name;
-  return {};
-};
 
 /** Persist edited descriptions: memory mirror + window event for Index.tsx.
  *  `manual` marks the keys as engineer-edited (preserved by Regenerate);
@@ -66,22 +56,6 @@ export const persistSmartDescriptions = (
   }
 };
 
-/** Spec inputs stamped by Index (rowId → SmartSpecInput). */
-export const readSmartSpecInputs = (): Record<string, SmartSpecInput> =>
-  readDatasetMap<SmartSpecInput>("smartSpecInputs");
-
-/** Engineer-edited descriptions stamped by Index (itemKey → text). */
-export const readCustomDescriptions = (): Record<string, string> =>
-  readDatasetMap<string>("customDescriptions");
-
-/** Manually-edited item keys stamped by Index (itemKey → true). */
-export const readManualDescriptions = (): Record<string, boolean> =>
-  readDatasetMap<boolean>("manualDescriptions");
-
-/** Master Specifications library — now from MasterSettingsContext (React)
- *  or explicit props; the <body> dataset stamp is no longer written. */
-export const readMasterSpecifications = (): import("@/types/masterSpecification").MasterSpecification[] => [];
-
 /** True when the item's description was manually edited by the engineer —
  *  "Regenerate Spec" must preserve it instead of overwriting. */
 export const isManualDescription = (
@@ -89,8 +63,7 @@ export const isManualDescription = (
   manualDescriptions?: Record<string, boolean>,
 ): boolean => {
   if (manualMemory[key]) return true;
-  if (manualDescriptions && manualDescriptions[key]) return true;
-  return !!readManualDescriptions()[key];
+  return !!(manualDescriptions && manualDescriptions[key]);
 };
 
 type ItemLike = {
@@ -146,32 +119,26 @@ export const resolveBoqDisplayDescription = (
   if (isManualDescription(key, opts?.manualDescriptions)) {
     if (propCustom !== undefined && propCustom !== "") return propCustom;
     if (memory[key]) return memory[key];
-    const stamped = readCustomDescriptions()[key];
-    if (stamped) return stamped;
   }
-  const base = opts?.specInputs
-    ? smartSpecInputForItem(item, opts.specInputs)
-    : smartSpecInputForItem(item, readSmartSpecInputs());
+  const base = opts?.specInputs ? smartSpecInputForItem(item, opts.specInputs) : undefined;
   if (base) {
     const specs =
       opts?.masterSpecifications && opts.masterSpecifications.length
         ? opts.masterSpecifications
         : Array.isArray(base.masterSpecifications) && base.masterSpecifications.length
           ? base.masterSpecifications
-          : readMasterSpecifications();
+          : [];
     const input = specs.length ? { ...base, masterSpecifications: specs } : base;
     return bracketOf(generateSmartItemDescription(input, mode));
   }
   if (propCustom !== undefined && propCustom !== "") return propCustom;
   if (memory[key]) return memory[key];
-  const stamped = readCustomDescriptions()[key];
-  if (stamped) return stamped;
   return bracketOf(String(item.desc ?? ""));
 };
 
 /**
  * Bulk-regenerate specs for every item: computes fresh descriptions from the
- * stamped Rate Analysis inputs, persists them, and returns how many items
+ * Rate Analysis inputs passed in, persists them, and returns how many items
  * were regenerated. Manually-edited descriptions are preserved (skipped);
  * previously auto-generated ones are refreshed. Callers bump a local epoch
  * so visible cells re-resolve.
@@ -183,11 +150,8 @@ export const regenerateAllSmartSpecs = (
   masterSpecifications?: import("@/types/masterSpecification").MasterSpecification[],
   specInputs?: Record<string, SmartSpecInput>,
 ): number => {
-  const inputs = specInputs && Object.keys(specInputs).length ? specInputs : readSmartSpecInputs();
-  const specs =
-    masterSpecifications && masterSpecifications.length
-      ? masterSpecifications
-      : readMasterSpecifications();
+  const inputs = specInputs ?? {};
+  const specs = masterSpecifications && masterSpecifications.length ? masterSpecifications : [];
   const entries: Record<string, string> = {};
   (Array.isArray(items) ? items : []).forEach((it) => {
     const input = smartSpecInputForItem(it, inputs);
@@ -213,11 +177,10 @@ type Props = {
   epoch?: number;
   /**
    * Admin (engineer) gate: true → description is an editable <input>;
-   * false/undefined → plain text (read-only). Falls back to
-   * body[data-is-admin] stamped by Index.tsx when omitted.
+   * false/undefined → plain text (read-only).
    */
   isAdmin?: boolean;
-  /** Optional direct props — win over the body-dataset bridge when passed. */
+  /** Optional direct props — when passed, they are the source of truth. */
   customDescriptions?: Record<string, string>;
   /** Item keys manually edited by the engineer (preserved by Regenerate). */
   manualDescriptions?: Record<string, boolean>;
@@ -246,9 +209,7 @@ export default function SmartSpecCell({
   const contextSpecs = useMasterSettings().specifications;
 
   const resolveInput = (): SmartSpecInput | undefined => {
-    const base = specInputs
-      ? smartSpecInputForItem(item, specInputs)
-      : smartSpecInputForItem(item, readSmartSpecInputs());
+    const base = specInputs ? smartSpecInputForItem(item, specInputs) : undefined;
     if (!base) return base;
     /* Attach the shared Master Specifications library (existing state —
        never fetched here) so the generator can resolve a master spec. */
@@ -277,15 +238,11 @@ export default function SmartSpecCell({
     if (isManualDescription(itemKey, manualDescriptions)) {
       if (propCustom !== undefined && propCustom !== "") return propCustom;
       if (memory[itemKey]) return memory[itemKey];
-      const stamped = readCustomDescriptions()[itemKey];
-      if (stamped) return stamped;
     }
     const input = resolveInput();
     if (input) return generateSmartItemDescription(input, mode);
     if (propCustom !== undefined && propCustom !== "") return propCustom;
     if (memory[itemKey]) return memory[itemKey];
-    const stamped = readCustomDescriptions()[itemKey];
-    if (stamped) return stamped;
     return String(item.desc ?? "");
   };
 
@@ -295,8 +252,7 @@ export default function SmartSpecCell({
   const displayText = (raw: string): string => {
     const isCustom =
       (propCustom !== undefined && propCustom !== "" && raw === propCustom) ||
-      (!!memory[itemKey] && raw === memory[itemKey]) ||
-      raw === readCustomDescriptions()[itemKey];
+      (!!memory[itemKey] && raw === memory[itemKey]);
     if (isCustom) return raw;
     /* Auto-generated text: keep the generator's exact clause bracket;
        raw norm text gains the canonical bracket. */

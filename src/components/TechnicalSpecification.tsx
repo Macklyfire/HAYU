@@ -12,7 +12,6 @@ import {
 import { smartSpecItemKey, type SmartSpecInput } from "@/lib/smartSpec";
 import type { MasterSpecification } from "@/types/masterSpecification";
 import { formatDisplayProjectCode } from "@/lib/projects";
-import { readSmartSpecInputs } from "@/components/SmartSpecCell";
 import { setPrintTabClass } from "@/lib/printCoordination";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
 import { EstimateSignatureBlock, PrintSignatureFooter } from "@/components/SignatureBlocks";
@@ -26,29 +25,6 @@ export const TECHSPEC_EVENT = "techspec-specifications";
  *  before printing from the header menu). */
 export const TECHSPEC_FLUSH_EVENT = "techspec-flush";
 
-/* Dataset bridges removed: project particulars, signatures, master specs
-   and overrides now come from props + MasterSettingsContext (wired in
-   Index.tsx). This helper returns undefined for the legacy fallbacks. */
-const readDatasetJson = <T,>(name: string): T | undefined => {
-  void name;
-  return undefined;
-};
-
-type TechSpecProjectStamp = {
-  projectName?: string;
-  projectCode?: string;
-  wardLocation?: string;
-  fiscalYear?: string;
-  municipalityNameNp?: string;
-  municipalityNameEn?: string;
-};
-
-type TechSpecSigStamp = {
-  directory?: StaffDirectory;
-  workflow?: WorkflowState;
-  signatures?: Props["signatures"];
-};
-
 type SigPerson = { name: string; designation: string; date: string };
 
 type Props = {
@@ -58,7 +34,7 @@ type Props = {
   specInputs?: Record<string, SmartSpecInput>;
   /** Master Specifications library (master_settings.specifications) — when a
       spec resolves for an item, its description/measurement/quality/clause
-      drive the report fields. Falls back to body[data-master-specifications]. */
+      drive the report fields. */
   masterSpecifications?: MasterSpecification[];
   executionMode: ExecutionMode;
   /** Persisted overrides (workspace_state.technicalSpecifications). */
@@ -75,7 +51,7 @@ type Props = {
   staffDirectory?: StaffDirectory;
   workflow?: WorkflowState;
   signatures?: { prepared: SigPerson; checked: SigPerson; approved: SigPerson };
-  /** Print only the specification document (sets data-print-tab=techspec). */
+  /** Print only the specification document (stamps the print-tab-techspec class). */
   onPrint?: () => void;
   /** Close the sub-view and return to the BoQ table. */
   onClose?: () => void;
@@ -143,48 +119,32 @@ export default function TechnicalSpecification({
   const [newClauseBody, setNewClauseBody] = useState("");
 
   const safeItems = Array.isArray(items) ? items.filter((it) => !!it && typeof it === "object") : [];
-  /* Dataset bridge fallback (Index stamps body[data-smart-spec-inputs] +
-     body[data-techspec-project] + body[data-techspec-signatures]) so the
-     always-mounted print host and the BoQ sub-view both resolve inputs
-     even when explicit props are not passed. */
-  const stampedInputs = readSmartSpecInputs();
+  /* All inputs arrive via props (Index.tsx passes them to both the BoQ
+     sub-view and the always-mounted print host). */
   const safeInputs =
-    specInputs && typeof specInputs === "object" && Object.keys(specInputs).length
-      ? specInputs
-      : stampedInputs;
-  const stampedProject = readDatasetJson<TechSpecProjectStamp>("techspecProject");
-  const stampedSigs = readDatasetJson<TechSpecSigStamp>("techspecSignatures");
-  const effProjectName = projectName || stampedProject?.projectName || "";
-  const effProjectCode = formatDisplayProjectCode(projectCode || stampedProject?.projectCode || "");
-  const effWard = wardLocation || stampedProject?.wardLocation || "";
-  const effFiscalYear = fiscalYear || stampedProject?.fiscalYear || "";
+    specInputs && typeof specInputs === "object" && Object.keys(specInputs).length ? specInputs : {};
+  const effProjectName = projectName || "";
+  const effProjectCode = formatDisplayProjectCode(projectCode || "");
+  const effWard = wardLocation || "";
+  const effFiscalYear = fiscalYear || "";
   const effMunicipalityName = municipality
     ? (() => {
         const p = normalizeMunicipality(municipality);
         return isUC ? p.nameNp || p.nameEn : p.nameEn || p.nameNp;
       })()
-    : isUC
-      ? stampedProject?.municipalityNameNp || stampedProject?.municipalityNameEn || ""
-      : stampedProject?.municipalityNameEn || stampedProject?.municipalityNameNp || "";
-  const effDirectory = staffDirectory ?? stampedSigs?.directory;
-  const effWorkflow = workflow ?? stampedSigs?.workflow;
-  const effSignatures = signatures ?? stampedSigs?.signatures;
+    : "";
+  const effDirectory = staffDirectory;
+  const effWorkflow = workflow;
+  const effSignatures = signatures;
 
-  const stampedSpecs = readDatasetJson<MasterSpecification[]>("masterSpecifications");
-  const safeMasterSpecs =
-    masterSpecifications && masterSpecifications.length
-      ? masterSpecifications
-      : Array.isArray(stampedSpecs)
-        ? stampedSpecs
-        : [];
+  const safeMasterSpecs = masterSpecifications && masterSpecifications.length ? masterSpecifications : [];
   const doc = useMemo(
     () => buildTechnicalSpecification(safeItems, safeInputs, executionMode, (it) => smartSpecItemKey(it), safeMasterSpecs),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [JSON.stringify(safeItems), JSON.stringify(safeInputs), executionMode, JSON.stringify(safeMasterSpecs)],
   );
 
-  const stampedOverrides = readDatasetJson<TechnicalSpecifications>("technicalSpecifications");
-  const propOverrides: TechnicalSpecifications = technicalSpecifications ?? stampedOverrides ?? {};
+  const propOverrides: TechnicalSpecifications = technicalSpecifications ?? {};
 
   /* Local mirror for instant editing: every keystroke updates local state
      immediately (no re-render lag from the parent), then persists to

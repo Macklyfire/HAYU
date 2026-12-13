@@ -33,7 +33,7 @@ type Props = {
    * Execution mode — drives STRICT print language:
    *  contract (Tender) = Pure English signature labels;
    *  user_committee = Pure Nepali signature labels.
-   * Falls back to the <body data-execution-mode> stamp, then contract.
+   * Falls back to contract when omitted.
    */
   executionMode?: ExecutionMode;
   /**
@@ -62,9 +62,8 @@ const dirPerson = (directory: StaffDirectory | undefined, role: "subeng" | "engi
   };
 };
 
-/** Resolve the effective execution mode (prop → contract). The <body>
- *  dataset stamp is no longer written; callers pass the mode inline or
- *  via ExecutionModeContext. */
+/** Resolve the effective execution mode (prop → contract). Callers pass
+ *  the mode inline or via ExecutionModeContext. */
 const resolveMode = (mode?: ExecutionMode): ExecutionMode => {
   if (mode === "user_committee" || mode === "contract") return mode;
   return "contract";

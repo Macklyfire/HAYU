@@ -164,7 +164,7 @@ export type BundleProps = {
   }>;
   /** Rate Analysis inputs per source rowId — lets Section 07 resolve the
       EXACT Section 04 BoQ description (SmartSpecCell mirror). Optional:
-      absent → body-stamped inputs are used. */
+      absent → raw norm descriptions are used. */
   specInputs?: Record<string, SmartSpecInput>;
   /** Engineer-edited BoQ descriptions (workspace_state.customDescriptions). */
   customDescriptions?: Record<string, string>;

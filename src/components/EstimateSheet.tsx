@@ -165,8 +165,7 @@ export default function EstimateSheet({
   const contextMode = useExecutionMode().mode;
   const execMode: "user_committee" | "contract" = executionMode ?? contextMode;
   const isUC = execMode === "user_committee";
-  /* Signatures come from props (passed inline by Index.tsx); the old
-     <body> dataset stamp (data-techspec-signatures) is no longer written. */
+  /* Signatures come from props (passed inline by Index.tsx). */
   const stamp = ((): { directory?: StaffDirectory; workflow?: WorkflowState; signatures?: Props["signatures"] } => {
     if (staffDirectory) return { directory: staffDirectory, workflow, signatures };
     return {};
