@@ -3,23 +3,31 @@ import {
   ArrowRight,
   ArrowUp,
   ArrowUpRight,
+  Award,
   Bell,
   Building2,
+  Calculator,
   ChevronDown,
   ClipboardList,
+  Code2,
   Download,
   FileText,
   FolderKanban,
+  GraduationCap,
+  HardHat,
   LayoutDashboard,
+  Lock,
   Mail,
   MapPin,
   Menu,
   Printer,
   ReceiptText,
+  RotateCw,
   Search,
   Send,
   Settings,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { navigateSpa } from "@/lib/spaNavigate";
@@ -51,32 +59,42 @@ const MARQUEE_ITEMS = [
   "DUDBC · DoR · DWSSM Norms",
 ] as const;
 
-const SERVICES = [
+const SERVICES: {
+  num: string;
+  icon: LucideIcon;
+  title: string;
+  text: string;
+  points: string[];
+}[] = [
   {
     num: "01.",
+    icon: Calculator,
     title: "Cost Estimation & Rate Analysis",
     text: "Detailed estimates, rate analysis and Abstract of Cost for roads, buildings, drainage and water-supply works — prepared to DUDBC, DoR and DWSSM norms and district rate schedules.",
     points: ["Detailed estimates & BoQ", "Rate analysis & AoC", "District rate schedules"],
   },
   {
     num: "02.",
+    icon: Code2,
     title: "GovTech & Web Applications",
     text: "Production government web systems with React, TypeScript and Supabase — role-based access, realtime cloud sync, print-ready official documents and linked Excel workbooks.",
     points: ["Multi-role systems & approvals", "Realtime cloud sync", "A4 print & Excel export"],
   },
   {
     num: "03.",
+    icon: HardHat,
     title: "Civil Engineering Design, Surveying & Quantity Estimation",
     text: "Civil engineering design, surveying and quantity estimation for rural roads, buildings, culverts and retaining structures — with rate analysis and site supervision from first survey to final bill.",
     points: ["Rural roads, buildings & culverts", "Retaining structures & drainage", "Rate analysis & site supervision"],
   },
   {
     num: "04.",
+    icon: ClipboardList,
     title: "Site Supervision & Billing",
     text: "Site supervision, measurement, running bills and completion reporting for contract and user-committee execution modes — from first estimate to final bill.",
     points: ["Running & final bills", "Measurement sheets", "Completion reporting"],
   },
-] as const;
+];
 
 const TIMELINE = [
   {
@@ -135,9 +153,15 @@ const PMS_DASHBOARD_IMG = "/pms-dashboard.png";
 const PMS_DASHBOARD_ALT = "Golanjor Rural Municipality PMS Executive Dashboard";
 
 const PMS_KPIS = [
-  { label: "Total Projects", value: "128", sub: "All wards · F/Y 2083/084" },
-  { label: "Total Budget", value: "रु. 42.6 Cr", sub: "Approved estimates" },
-  { label: "Running Bills", value: "36", sub: "In progress this F/Y" },
+  { label: "Total Projects", value: "128", sub: "All wards · F/Y 2083/084", tone: "blue" },
+  { label: "Total Budget", value: "रु. 42.6 Cr", sub: "Approved estimates", tone: "emerald" },
+  { label: "Running Bills", value: "36", sub: "In progress this F/Y", tone: "amber" },
+] as const;
+
+const PMS_BOQ_ROWS = [
+  { item: "Earthwork excavation", unit: "cum", qty: "1,240", amount: "रु. 6,84,200" },
+  { item: "RCC culvert — 1.5 m span", unit: "nos", qty: "04", amount: "रु. 18,42,000" },
+  { item: "Retaining wall (stone masonry)", unit: "cum", qty: "386", amount: "रु. 11,27,540" },
 ] as const;
 
 const PMS_WARD_BARS = [
@@ -215,7 +239,7 @@ function PmsDashboardMockup() {
           {/* KPI cards */}
           <div className="pf-pms-dash-kpis">
             {PMS_KPIS.map((kpi) => (
-              <div key={kpi.label} className="pf-pms-dash-kpi">
+              <div key={kpi.label} className={`pf-pms-dash-kpi pf-pms-dash-kpi-${kpi.tone}`}>
                 <small>{kpi.label}</small>
                 <b>{kpi.value}</b>
                 <span>{kpi.sub}</span>
@@ -287,6 +311,43 @@ function PmsDashboardShowcase({ className }: { className?: string }) {
           onError={() => setImgFailed(true)}
         />
       )}
+    </div>
+  );
+}
+
+/* A4 BoQ / Rate Analysis sheet preview — pairs with the dashboard in the
+   featured PMS showcase card. */
+function PmsBoqSheetPreview() {
+  return (
+    <div className="pf-boq-sheet" aria-hidden>
+      <div className="pf-boq-sheet-head">
+        <strong>Bill of Quantities</strong>
+        <span>Rate Analysis · A4</span>
+      </div>
+      <table className="pf-boq-table">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Unit</th>
+            <th>Qty</th>
+            <th>Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {PMS_BOQ_ROWS.map((row) => (
+            <tr key={row.item}>
+              <td>{row.item}</td>
+              <td>{row.unit}</td>
+              <td>{row.qty}</td>
+              <td>{row.amount}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="pf-boq-sheet-foot">
+        <span>Abstract of Cost</span>
+        <b>रु. 36,53,740</b>
+      </div>
     </div>
   );
 }
@@ -554,77 +615,72 @@ export default function PersonalWebsite() {
       </header>
 
       <main id="top">
-        {/* ---------- Hero ---------- */}
+        {/* ---------- Hero (split) ---------- */}
         <section className="pf-hero">
-          <div className="pf-container pf-hero-inner">
-            <p className="pf-overline pf-hero-anim" style={{ animationDelay: "0ms" }}>
-              <span className="pf-overline-dot" aria-hidden />
-              CIVIL ENGINEERING / LOCAL GOVERNMENT / GOVTECH
-            </p>
-            <h1 className="pf-hero-title pf-hero-anim" style={{ animationDelay: "90ms" }}>
-              Practical engineering &amp; smart digital systems for local
-              governments.
-            </h1>
-            <p className="pf-hero-lead pf-hero-anim" style={{ animationDelay: "180ms" }}>
-              I&apos;m <strong>Sudip Hayu</strong>, a Sub-Engineer with{" "}
-              <strong>7+ years of hands-on experience in Local Government
-              (स्थानीय तह) in Nepal</strong>, a Diploma in Civil Engineering
-              from Nepal Polytechnic Institute (NPI) and a Bachelor&apos;s in
-              Civil Engineering (BE Civil, 4th year running) at Purbanchal
-              University, and the creator of enterprise municipal software —
-              including the योजना व्यवस्थापन प्रणाली (Project Management
-              System - PMS) used in production by municipal offices.
-            </p>
-            <div className="pf-hero-cta pf-hero-anim" style={{ animationDelay: "270ms" }}>
-              <button
-                type="button"
-                className="pf-btn pf-btn-dark"
-                onClick={() => setCvOpen(true)}
-              >
-                <Download size={17} aria-hidden /> Download CV
-              </button>
-              <a
-                href="#work"
-                className="pf-btn pf-btn-outline"
-                onClick={(e) => {
-                  e.preventDefault();
-                  goToSection("#work");
-                }}
-              >
-                Explore Selected Work <ArrowRight size={17} aria-hidden />
-              </a>
-            </div>
-
-            {/* Hero visual — PMS workspace preview over a survey contour field */}
-            <div className="pf-hero-panel pf-hero-anim" style={{ animationDelay: "360ms" }} aria-hidden>
-              <svg
-                className="pf-hero-contours"
-                viewBox="0 0 1200 420"
-                preserveAspectRatio="xMidYMid slice"
-                focusable="false"
-              >
-                <g fill="none" stroke="#0f766e" strokeOpacity="0.16" strokeWidth="1.5">
-                  <path d="M-40 320 C 200 240, 340 380, 560 300 S 980 180, 1260 260" />
-                  <path d="M-40 260 C 220 180, 360 320, 580 240 S 1000 120, 1260 200" />
-                  <path d="M-40 200 C 240 120, 380 260, 600 180 S 1020 60, 1260 140" />
-                  <path d="M-40 140 C 260 60, 400 200, 620 120 S 1040 0, 1260 80" />
-                  <path d="M-40 380 C 200 300, 340 440, 560 360 S 980 240, 1260 320" />
-                </g>
-                <g fill="#0f766e" fillOpacity="0.35">
-                  <circle cx="180" cy="150" r="4" />
-                  <circle cx="420" cy="300" r="4" />
-                  <circle cx="760" cy="120" r="4" />
-                  <circle cx="1020" cy="280" r="4" />
-                </g>
-              </svg>
-              <div className="pf-window">
-                <div className="pf-window-bar">
-                  <span />
-                  <span />
-                  <span />
-                  <em>Project Management System — Executive Dashboard</em>
+          <div className="pf-container">
+            <div className="pf-hero-split">
+              {/* Left — display typography + summary + CTAs */}
+              <div className="pf-hero-copy">
+                <p className="pf-overline pf-hero-anim" style={{ animationDelay: "0ms" }}>
+                  <span className="pf-overline-dot" aria-hidden />
+                  CIVIL ENGINEERING / LOCAL GOVERNMENT / GOVTECH
+                </p>
+                <h1 className="pf-hero-title pf-hero-anim" style={{ animationDelay: "90ms" }}>
+                  Sub-Engineer &amp; GovTech Developer
+                </h1>
+                <p className="pf-hero-lead pf-hero-anim" style={{ animationDelay: "180ms" }}>
+                  I&apos;m <strong>Sudip Hayu</strong> —{" "}
+                  <strong>7+ years in Local Government (स्थानीय तह) in Nepal</strong>,
+                  Diploma in Civil Engineering (Nepal Polytechnic Institute) and
+                  Bachelor&apos;s in Civil Engineering (Purbanchal University, 4th
+                  Year Running). I build the municipal infrastructure — and the
+                  enterprise software, the योजना व्यवस्थापन प्रणाली (PMS), that
+                  plans, estimates and bills it.
+                </p>
+                <div className="pf-hero-cta pf-hero-anim" style={{ animationDelay: "270ms" }}>
+                  <button
+                    type="button"
+                    className="pf-btn pf-btn-dark"
+                    onClick={() => setCvOpen(true)}
+                  >
+                    <Download size={17} aria-hidden /> Download CV
+                  </button>
+                  <button
+                    type="button"
+                    className="pf-btn pf-btn-outline"
+                    onClick={() => navigateSpa("/pms")}
+                  >
+                    Launch PMS <ArrowRight size={17} aria-hidden />
+                  </button>
                 </div>
-                <PmsDashboardShowcase className="pf-pms-dash-frame" />
+              </div>
+
+              {/* Right — macOS-style browser frame with the live PMS dashboard */}
+              <div className="pf-hero-visual pf-hero-anim" style={{ animationDelay: "360ms" }}>
+                <button
+                  type="button"
+                  className="pf-browser"
+                  onClick={() => navigateSpa("/pms")}
+                  aria-label="Open the Golanjor Rural Municipality PMS Executive Dashboard"
+                >
+                  <span className="pf-browser-bar">
+                    <span className="pf-browser-dots" aria-hidden>
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                    <span className="pf-browser-nav" aria-hidden>
+                      <RotateCw size={13} />
+                    </span>
+                    <span className="pf-browser-url">
+                      <Lock size={12} aria-hidden /> golanjor-pms.sudiphayu.com.np
+                    </span>
+                  </span>
+                  <PmsDashboardShowcase className="pf-pms-dash-frame" />
+                </button>
+                <p className="pf-hero-visual-caption">
+                  Live preview — Golanjor Rural Municipality PMS Executive Dashboard
+                </p>
               </div>
             </div>
 
@@ -656,13 +712,25 @@ export default function PersonalWebsite() {
         {/* ---------- About ---------- */}
         <section id="about" className="pf-section">
           <div className="pf-container pf-about-grid">
-            <div data-reveal>
+            <div className="pf-about-visual" data-reveal>
+              <img
+                src="https://images.unsplash.com/photo-1581094794329-c8112a89af12?auto=format&fit=crop&w=1000&q=80"
+                alt="Civil engineer reviewing plans at a construction site in Nepal"
+                loading="lazy"
+              />
+              <div className="pf-about-badge" aria-hidden>
+                <Award size={22} />
+                <span>
+                  <strong>7+ Years</strong>
+                  <small>Local Gov Experience</small>
+                </span>
+              </div>
+            </div>
+            <div className="pf-about-copy" data-reveal style={{ transitionDelay: "120ms" }}>
               <p className="pf-eyebrow">About</p>
               <h2 className="pf-section-title">
                 Engineering rigour, software craftsmanship.
               </h2>
-            </div>
-            <div className="pf-about-copy" data-reveal style={{ transitionDelay: "120ms" }}>
               <p>
                 Sudip Hayu is a Sub-Engineer &amp; Software Developer based in
                 Nepal, with 7+ years of hands-on experience working as a
@@ -689,10 +757,34 @@ export default function PersonalWebsite() {
                 is one of those systems — built, maintained and used in
                 production.
               </p>
+              <div className="pf-about-cards">
+                <div className="pf-about-card">
+                  <span className="pf-about-card-icon" aria-hidden>
+                    <GraduationCap size={18} />
+                  </span>
+                  <div>
+                    <strong>Education</strong>
+                    <p>
+                      Diploma in Civil Engineering — Nepal Polytechnic Institute
+                      (NPI) · BE Civil — Purbanchal University (4th year running)
+                    </p>
+                  </div>
+                </div>
+                <div className="pf-about-card">
+                  <span className="pf-about-card-icon" aria-hidden>
+                    <Building2 size={18} />
+                  </span>
+                  <div>
+                    <strong>Experience</strong>
+                    <p>
+                      7+ years as a Local Government Sub-Engineer (स्थानीय तह) —
+                      civil design, surveying, estimation, rate analysis,
+                      running bills &amp; site supervision
+                    </p>
+                  </div>
+                </div>
+              </div>
               <ul className="pf-about-points">
-                <li>7+ years as a Local Government Sub-Engineer (स्थानीय तह)</li>
-                <li>Diploma in Civil Engineering — Nepal Polytechnic Institute (NPI) · BE Civil — Purbanchal University (4th year running)</li>
-                <li>Civil design, surveying, estimation, rate analysis, running bills &amp; site supervision</li>
                 <li>Enterprise GovTech software — योजना व्यवस्थापन प्रणाली (PMS)</li>
               </ul>
             </div>
@@ -734,6 +826,7 @@ export default function PersonalWebsite() {
                 </span>
                 <div className="pf-work-visual pf-work-visual-pms">
                   <PmsDashboardShowcase className="pf-pms-dash-frame pf-pms-dash-frame-featured" />
+                  <PmsBoqSheetPreview />
                 </div>
                 <div className="pf-work-body">
                   <p className="pf-work-tag">Flagship System · GovTech</p>
@@ -748,93 +841,61 @@ export default function PersonalWebsite() {
                     React · TypeScript · Supabase · Realtime sync
                   </p>
                   <span className="pf-work-link">
-                    Launch Live PMS <ArrowUpRight size={16} aria-hidden />
+                    Launch Live System <ArrowUpRight size={16} aria-hidden />
                   </span>
                 </div>
               </article>
 
-              {/* Roads, culverts & buildings */}
+              {/* Municipal Road, Culvert & Retaining Structure Works */}
               <article className="pf-work-card" data-reveal>
                 <span className="pf-work-arrow" aria-hidden>
                   <ArrowUpRight size={20} />
                 </span>
-                <div className="pf-work-visual" aria-hidden>
-                  <svg viewBox="0 0 560 260" preserveAspectRatio="xMidYMid slice" focusable="false">
-                    <rect width="560" height="260" fill="#eef2ef" />
-                    <path d="M0 190 C 140 150, 260 210, 400 160 S 520 130, 560 140" fill="none" stroke="#0e1b18" strokeWidth="5" strokeLinecap="round" />
-                    <path d="M0 205 C 140 165, 260 225, 400 175 S 520 145, 560 155" fill="none" stroke="#0f766e" strokeWidth="2.5" strokeDasharray="10 8" />
-                    <g stroke="#0e1b18" strokeWidth="3" fill="none">
-                      <path d="M250 205 v34 M310 205 v34" />
-                      <path d="M238 239 h84" />
-                    </g>
-                    <path d="M238 239 q42 18 84 0" fill="none" stroke="#0f766e" strokeWidth="3" />
-                    <g fill="#0e1b18">
-                      <circle cx="120" cy="168" r="5" />
-                      <circle cx="280" cy="188" r="5" />
-                      <circle cx="460" cy="148" r="5" />
-                    </g>
-                    <g stroke="#0f766e" strokeOpacity="0.5" strokeWidth="1.5" fill="none">
-                      <path d="M0 90 C 160 50, 320 110, 560 60" />
-                      <path d="M0 60 C 180 20, 340 80, 560 30" />
-                    </g>
-                    <rect x="392" y="52" width="86" height="52" rx="8" fill="#ffffff" stroke="#d8ded9" />
-                    <path d="M402 92 l14-18 12 12 10-14 12 20" fill="none" stroke="#0f766e" strokeWidth="2.5" />
-                  </svg>
+                <div className="pf-work-visual pf-work-visual-photo">
+                  <img
+                    src="https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=1200&q=80"
+                    alt="Mountain road and civil infrastructure construction"
+                    loading="lazy"
+                  />
+                  <span className="pf-work-badge">7+ Years Field Supervision &amp; Estimation</span>
                 </div>
                 <div className="pf-work-body">
                   <p className="pf-work-tag">Estimation &amp; Supervision</p>
-                  <h3>Rural Road, Culvert &amp; Building Estimation Works</h3>
+                  <h3>Municipal Road, Culvert &amp; Retaining Structure Works</h3>
                   <p>
                     7+ years of survey, design, quantity estimation, and site
-                    supervision across local government wards — roads,
-                    culverts, buildings, drainage and water-supply works to
-                    DUDBC / DoR norms.
+                    supervision across local government wards — rural roads,
+                    culverts, retaining structures, drainage and water-supply
+                    works to DUDBC / DoR norms.
                   </p>
                   <p className="pf-work-meta">DUDBC · DoR · District rate schedules</p>
                 </div>
               </article>
 
-              {/* Civil Engineering Design, Surveying & Quantity Estimation */}
+              {/* Public Building & Community Infrastructure Design */}
               <article className="pf-work-card" data-reveal style={{ transitionDelay: "120ms" }}>
                 <span className="pf-work-arrow" aria-hidden>
                   <ArrowUpRight size={20} />
                 </span>
-                <div className="pf-work-visual" aria-hidden>
-                  <svg viewBox="0 0 560 260" preserveAspectRatio="xMidYMid slice" focusable="false">
-                    <rect width="560" height="260" fill="#eef2ef" />
-                    <g fill="none" stroke="#0f766e" strokeWidth="1.8">
-                      <path d="M60 210 C 140 120, 220 190, 300 110 S 440 60, 510 90" strokeOpacity="0.55" />
-                      <path d="M40 240 C 140 150, 240 220, 330 140 S 460 90, 530 120" strokeOpacity="0.4" />
-                      <path d="M80 180 C 160 90, 240 160, 320 80 S 450 30, 500 60" strokeOpacity="0.7" />
-                      <path d="M100 150 C 180 60, 260 130, 340 50" strokeOpacity="0.85" />
-                    </g>
-                    <g stroke="#0e1b18" strokeOpacity="0.25">
-                      <path d="M0 65 H560 M0 130 H560 M0 195 H560" />
-                      <path d="M140 0 V260 M280 0 V260 M420 0 V260" />
-                    </g>
-                    <g fill="#0e1b18">
-                      <circle cx="180" cy="150" r="5" />
-                      <circle cx="340" cy="80" r="5" />
-                      <circle cx="300" cy="170" r="5" />
-                    </g>
-                    <path d="M180 150 L340 80 L300 170 Z" fill="none" stroke="#0e1b18" strokeWidth="2" strokeDasharray="6 5" />
-                    <g>
-                      <path d="M452 118 c-14 0-24 10-24 22 0 16 24 34 24 34 s24-18 24-34 c0-12-10-22-24-22z" fill="#0f766e" />
-                      <circle cx="452" cy="140" r="8" fill="#ffffff" />
-                    </g>
-                  </svg>
+                <div className="pf-work-visual pf-work-visual-photo">
+                  <img
+                    src="https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1200&q=80"
+                    alt="Architectural and structural engineering design of a public building"
+                    loading="lazy"
+                  />
+                  <span className="pf-work-badge">Quantity, Rate Analysis &amp; BBS</span>
                 </div>
                 <div className="pf-work-body">
                   <p className="pf-work-tag">Design, Survey &amp; Estimation</p>
-                  <h3>Civil Engineering Design, Surveying &amp; Quantity Estimation</h3>
+                  <h3>Public Building &amp; Community Infrastructure Design</h3>
                   <p>
                     Civil engineering design, surveying and quantity
-                    estimation for rural roads, buildings, culverts and
-                    retaining structures — with rate analysis and site
-                    supervision that give municipal projects an accurate,
-                    buildable foundation.
+                    estimation for public buildings and community
+                    infrastructure — with rate analysis, bar bending schedules
+                    and site supervision that give municipal projects an
+                    accurate, buildable foundation.
                   </p>
-                  <p className="pf-work-meta">Rural roads · Buildings · Culverts · Retaining structures</p>
+                  <p className="pf-work-meta">Buildings · BBS · Rate analysis · Site supervision</p>
                 </div>
               </article>
             </div>
@@ -856,7 +917,12 @@ export default function PersonalWebsite() {
                   data-reveal
                   style={{ transitionDelay: `${i * 90}ms` }}
                 >
-                  <p className="pf-service-num">{service.num}</p>
+                  <div className="pf-service-head">
+                    <span className="pf-service-icon" aria-hidden>
+                      <service.icon size={22} />
+                    </span>
+                    <p className="pf-service-num">{service.num}</p>
+                  </div>
                   <h3>{service.title}</h3>
                   <p>{service.text}</p>
                   <ul className="pf-service-points">
