@@ -659,15 +659,15 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
               <b>{signed(voSummary.pctChangeAgainstContract)}%</b>
             </div>
             <div className="vo-summary-line vo-summary-subtotal">
-              <span>{pickPrintLabel(executionMode, "सिभिल कार्य उपजम्मा", "Sub-Total Civil Works")}</span>
+              <span>{PL("सिभिल कार्य उपजम्मा", "Sub-Total Civil Works")}</span>
               <b>{cur} {money(voSummary.subTotalCivilWorks)}</b>
             </div>
             <div className="vo-summary-line">
-              <span>{pickPrintLabel(executionMode, "१३% VAT", "13% VAT")}</span>
+              <span>{PL("१३% VAT", "13% VAT")}</span>
               <b>{cur} {money(voSummary.vat13)}</b>
             </div>
             <div className="vo-summary-line">
-              <span>{pickPrintLabel(executionMode, "प्रोभिजनल रकम", "Provisional Sum")}</span>
+              <span>{PL("प्रोभिजनल रकम", "Provisional Sum")}</span>
               <span className="vo-ps-edit print:hidden">
                 <DecimalInput
                   className="measure-input xl-cell vo-ps-input"
@@ -682,11 +682,11 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
               <b className="vo-ps-print">{cur} {money(voSummary.provisionalSum)}</b>
             </div>
             <div className="vo-summary-grand">
-              <span>{pickPrintLabel(executionMode, "प्रोभिजनल रकम र VAT सहित कुल जम्मा", "Grand Total Including PS & VAT")}</span>
+              <span>{PL("प्रोभिजनल रकम र VAT सहित कुल जम्मा", "Grand Total Including PS & VAT")}</span>
               <b>{cur} {money(voSummary.grandTotalIncludingPsVat)}</b>
             </div>
             <div className="vo-summary-words">
-              <span>{pickPrintLabel(executionMode, "शब्दमा रकम", "Amount in words")}</span>
+              <span>{PL("शब्दमा रकम", "Amount in words")}</span>
               <b>{amountWords(voSummary.grandTotalIncludingPsVat)}</b>
             </div>
           </div>
@@ -721,37 +721,37 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
           <div className="completion-report-summary">
             <div className="completion-report-summary-grid">
               <div className="completion-report-stat">
-                <span>{pickPrintLabel(executionMode, "प्रारम्भिक अनुमानित लागत", "Initial Estimated Cost")}</span>
+                <span>{PL("प्रारम्भिक अनुमानित लागत", "Initial Estimated Cost")}</span>
                 <b>{cur} {money(reportTotals.agreementAmount)}</b>
               </div>
               <div className="completion-report-stat">
-                <span>{pickPrintLabel(executionMode, "वास्तविक खर्च", "Actual Expenditure")}</span>
+                <span>{PL("वास्तविक खर्च", "Actual Expenditure")}</span>
                 <b>{cur} {money(reportTotals.actualAmount)}</b>
               </div>
               <div className={`completion-report-stat ${pctVsInitialEstimate > 0 ? "var-excess-text" : pctVsInitialEstimate < 0 ? "var-saving-text" : ""}`}>
-                <span>{pickPrintLabel(executionMode, "% फरक (प्रारम्भिक अनुमान विरुद्ध)", "% Variation vs Initial Estimate")}</span>
+                <span>{PL("% फरक (प्रारम्भिक अनुमान विरुद्ध)", "% Variation vs Initial Estimate")}</span>
                 <b>{signed(pctVsInitialEstimate)}%</b>
               </div>
               <div className={`completion-report-stat ${pctVsRevisedEstimate > 0 ? "var-excess-text" : pctVsRevisedEstimate < 0 ? "var-saving-text" : ""}`}>
-                <span>{pickPrintLabel(executionMode, "% फरक (संशोधित अनुमान विरुद्ध)", "% Variation vs Revised Estimate")}</span>
+                <span>{PL("% फरक (संशोधित अनुमान विरुद्ध)", "% Variation vs Revised Estimate")}</span>
                 <b>{signed(pctVsRevisedEstimate)}%</b>
               </div>
             </div>
             <div className="completion-fields completion-report-dates">
               <label className="field">
-                <span>{pickPrintLabel(executionMode, "प्रतिवेदन मिति", "Report Date")}</span>
+                <span>{PL("प्रतिवेदन मिति", "Report Date")}</span>
                 <input value={safeCompletion.reportDate ?? ""} onChange={(e) => onChangeCompletion({ reportDate: e.target.value })} placeholder="DD/MM/YYYY" />
               </label>
               <label className="field">
-                <span>{pickPrintLabel(executionMode, "कार्य आदेश मिति", "Work Order Date")}</span>
+                <span>{PL("कार्य आदेश मिति", "Work Order Date")}</span>
                 <input value={reportWorkOrderDate} onChange={(e) => onChangeCompletion({ workOrderDate: e.target.value })} placeholder="DD/MM/YYYY" />
               </label>
               <label className="field">
-                <span>{pickPrintLabel(executionMode, "सम्पन्न गर्नुपर्ने मिति", "Scheduled Completion Date")}</span>
+                <span>{PL("सम्पन्न गर्नुपर्ने मिति", "Scheduled Completion Date")}</span>
                 <input value={reportScheduledDate} onChange={(e) => onChangeCompletion({ scheduledCompletionDate: e.target.value })} placeholder="DD/MM/YYYY" />
               </label>
               <label className="field">
-                <span>{pickPrintLabel(executionMode, "म्याद थप/भेरिएसन मिति", "Time Extension / VO Date")}</span>
+                <span>{PL("म्याद थप/भेरिएसन मिति", "Time Extension / VO Date")}</span>
                 <input value={reportTimeExtDate} onChange={(e) => onChangeCompletion({ timeExtensionVoDate: e.target.value })} placeholder="DD/MM/YYYY" />
               </label>
               <label className="field">
