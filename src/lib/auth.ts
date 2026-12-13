@@ -3,9 +3,9 @@
 /*                                                                     */
 /* Authentication is Supabase-only: users sign in with                 */
 /* `supabase.auth.signInWithPassword`, and their role                  */
-/* (`sub_engineer` | `engineer_admin` | `cao`) is read strictly from   */
-/* the `public.user_profiles` table. There are NO hardcoded or         */
-/* environment-variable fallback credentials.                          */
+/* (`super_admin` | `engineer_admin` | `sub_engineer` | `cao`) is read */
+/* strictly from the `public.user_profiles` table. There are NO        */
+/* hardcoded or environment-variable fallback credentials.             */
 /*                                                                     */
 /* Three roles (Sub-Engineer -> Engineer -> CAO):                      */
 /*  - Sub-Engineer / Operator: prepares estimates, checks IPCs,        */
@@ -217,7 +217,8 @@ export const MASTER_LOCK_TOOLTIP = "मुख्य सेटिङ तथा �
 /**
  * Engineer (System Admin) unlocks Master Rates & Norms editing.
  * Sub-Engineer, CAO and logged-out users are strictly Read-Only here;
- * CAO is the final approving authority only.
+ * CAO is the final approving authority only. The Super Admin maps to
+ * the internal "engineer" app role, so it is included automatically.
  */
 export const canEditMasterRates = (role: RoleId | null): boolean => role === "engineer";
 
@@ -275,16 +276,32 @@ export const workflowBadgeClass = (status: WorkflowStatus): string => {
 /* Supabase role mapping                                               */
 /*                                                                     */
 /* Cloud roles stored in `user_profiles.role` (and auth metadata):     */
-/*  - sub_engineer   → subeng    (create/edit, Submit to Engineer)     */
+/*  - super_admin    → engineer  (system creator — full admin powers,  */
+/*                                displayed as "Super Admin")          */
 /*  - engineer_admin → engineer  (Master Rates & Norms + Verify)       */
+/*  - sub_engineer   → subeng    (create/edit, Submit to Engineer)     */
 /*  - cao            → cao       (final Approve Estimate / Bill)       */
+/*                                                                     */
+/* `super_admin` is reserved exclusively for the system creator        */
+/* (sudiphayu@gmail.com). It maps to the internal "engineer" app role  */
+/* so workflow actions, signature blocks and cloud sync keep working, */
+/* while `isSuperAdmin` (email OR role) drives the Super Admin label, */
+/* badge and the exclusive right to assign/revoke `engineer_admin`.   */
 /* ------------------------------------------------------------------ */
 
-export type SupabaseRole = "sub_engineer" | "engineer_admin" | "cao";
+export type SupabaseRole = "super_admin" | "engineer_admin" | "sub_engineer" | "cao";
+
+/** The one and only Super Admin account (system creator). */
+export const SUPER_ADMIN_EMAIL = "sudiphayu@gmail.com";
+
+/** True when the given email belongs to the Super Admin account. */
+export const isSuperAdminEmail = (email: string | null | undefined): boolean =>
+  !!email && email.toLowerCase() === SUPER_ADMIN_EMAIL;
 
 export const SUPABASE_ROLE_TO_APP: Record<SupabaseRole, RoleId> = {
-  sub_engineer: "subeng",
+  super_admin: "engineer",
   engineer_admin: "engineer",
+  sub_engineer: "subeng",
   cao: "cao",
 };
 
@@ -296,6 +313,7 @@ export const APP_ROLE_TO_SUPABASE: Record<RoleId, SupabaseRole> = {
 
 /** Normalize any persisted Supabase role value into a safe SupabaseRole. */
 export const normalizeSupabaseRole = (v: unknown): SupabaseRole => {
+  if (v === "super_admin") return "super_admin";
   if (v === "engineer_admin" || v === "engineer" || v === "admin") return "engineer_admin";
   if (v === "cao") return "cao";
   return "sub_engineer";
@@ -341,9 +359,55 @@ export const normalizeUserProfile = (v: unknown): UserProfile => {
   return {
     id: typeof o.id === "string" ? o.id : String(o.id ?? ""),
     email,
-    role: normalizeSupabaseRole(o.role),
+    // The Super Admin email is ALWAYS super_admin, whatever the stored
+    // role says — the system creator can never fall back to Sub-Engineer.
+    role: isSuperAdminEmail(email) ? "super_admin" : normalizeSupabaseRole(o.role),
     fullName,
     designation: typeof rawDesignation === "string" ? rawDesignation : "",
     isActive: o.isActive === false || o.is_active === false ? false : true,
   };
 };
+
+/* ------------------------------------------------------------------ */
+/* Super Admin / Admin recognition                                     */
+/*                                                                     */
+/* isSuperAdmin = the creator email (sudiphayu@gmail.com) OR the       */
+/* stored role is 'super_admin'. isAdmin = Super Admin OR              */
+/* 'engineer_admin'. Only the Super Admin may assign/revoke the        */
+/* 'engineer_admin' role (enforced in the Users panel + DB guard).     */
+/* ------------------------------------------------------------------ */
+
+/** True when the profile is the Super Admin (creator email or role). */
+export const isSuperAdminProfile = (
+  p: Pick<UserProfile, "email" | "role"> | null | undefined,
+): boolean => !!p && (isSuperAdminEmail(p.email) || p.role === "super_admin");
+
+/** True when the profile has admin powers (Super Admin or Engineer Admin). */
+export const isAdminProfile = (
+  p: Pick<UserProfile, "email" | "role"> | null | undefined,
+): boolean =>
+  !!p && (isSuperAdminProfile(p) || p.role === "engineer_admin");
+
+/**
+ * Clean display label for any cloud role — 'super_admin' → 'Super Admin'
+ * (never falls back to 'Sub-Engineer').
+ */
+export const formatRoleLabel = (role: SupabaseRole | string | null | undefined): string => {
+  switch (role) {
+    case "super_admin":
+      return "Super Admin";
+    case "engineer_admin":
+      return "Engineer (Admin)";
+    case "cao":
+      return "CAO";
+    case "sub_engineer":
+      return "Sub-Engineer";
+    default:
+      return "Sub-Engineer";
+  }
+};
+
+/** Display label for a profile — the Super Admin email always wins. */
+export const profileRoleLabel = (
+  p: Pick<UserProfile, "email" | "role"> | null | undefined,
+): string => (isSuperAdminProfile(p) ? "Super Admin" : formatRoleLabel(p?.role));

@@ -12,6 +12,10 @@
 --   • projects        — one row per project (workspace_state JSONB)
 --   • master_settings — shared rates / norms / vat_overrides (JSONB)
 -- Roles (user_profiles.role):
+--   • super_admin    — system creator only (sudiphayu@gmail.com): full
+--                      admin powers + exclusive right to assign/revoke
+--                      engineer_admin; account can never be demoted,
+--                      deactivated or deleted by anyone else
 --   • sub_engineer   — create/edit projects, submit to Engineer
 --   • engineer_admin — full admin (rates & norms) + Verify & Forward
 --   • cao            — final approval (Approve Estimate / Bill)
@@ -31,13 +35,31 @@ as $$
   select role from public.user_profiles where id = auth.uid();
 $$;
 
--- True when the current user is an Engineer (Admin).
+-- True when the current user is an Engineer (Admin) OR the Super Admin.
+-- (The Super Admin has full engineer_admin powers plus exclusive rights.)
 create or replace function public.is_engineer_admin()
 returns boolean
 language sql
 stable
 as $$
-  select coalesce(public.current_app_role() = 'engineer_admin', false);
+  select coalesce(public.current_app_role() in ('engineer_admin', 'super_admin'), false);
+$$;
+
+-- True only for the Super Admin: the creator email (sudiphayu@gmail.com)
+-- OR the stored 'super_admin' role.
+create or replace function public.is_super_admin()
+returns boolean
+language sql
+stable
+as $$
+  select coalesce(
+    public.current_app_role() = 'super_admin'
+    or exists (
+      select 1 from public.user_profiles
+      where id = auth.uid() and lower(email) = 'sudiphayu@gmail.com'
+    ),
+    false
+  );
 $$;
 
 -- Admin Instant Password Reset (no email — bypasses Supabase's
@@ -51,11 +73,20 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_caller_role text;
+  v_caller_email text;
+  v_target_email text;
 begin
-  if not exists (
-    select 1 from public.user_profiles
-    where id = auth.uid() and role = 'engineer_admin' and is_active = true
-  ) then
+  select role, email into v_caller_role, v_caller_email
+  from public.user_profiles where id = auth.uid() and is_active = true;
+
+  if v_caller_role is null then
+    raise exception 'Only Engineer (Admin) can reset passwords';
+  end if;
+
+  -- Super Admin = creator email OR super_admin role.
+  if not (v_caller_role in ('engineer_admin', 'super_admin') or lower(v_caller_email) = 'sudiphayu@gmail.com') then
     raise exception 'Only Engineer (Admin) can reset passwords';
   end if;
 
@@ -65,6 +96,13 @@ begin
 
   if not exists (select 1 from auth.users where id = target_user_id) then
     raise exception 'Target user not found';
+  end if;
+
+  -- An Engineer (Admin) may never reset the Super Admin's password.
+  select email into v_target_email from public.user_profiles where id = target_user_id;
+  if lower(coalesce(v_target_email, '')) = 'sudiphayu@gmail.com'
+     and not (v_caller_role = 'super_admin' or lower(v_caller_email) = 'sudiphayu@gmail.com') then
+    raise exception 'Only Super Admin can reset the Super Admin password';
   end if;
 
   -- pgcrypto lives in the `extensions` schema on Supabase (search_path is
@@ -93,7 +131,7 @@ $$;
 create table if not exists public.user_profiles (
   id          uuid primary key references auth.users (id) on delete cascade,
   email       text,
-  role        text not null check (role in ('sub_engineer', 'engineer_admin', 'cao')),
+  role        text not null check (role in ('super_admin', 'sub_engineer', 'engineer_admin', 'cao')),
   full_name   text not null default '',
   designation text not null default '',
   is_active   boolean not null default true,
@@ -107,7 +145,7 @@ update public.user_profiles set is_active = true where is_active is null;
 alter table public.user_profiles alter column is_active set not null;
 
 comment on table public.user_profiles is
-  'Staff profiles: role (sub_engineer | engineer_admin | cao), full_name, designation.';
+  'Staff profiles: role (super_admin | sub_engineer | engineer_admin | cao), full_name, designation.';
 
 -- Auto-create a profile row on Email & Password signup.
 -- SECURITY: role is HARDCODED to 'sub_engineer' and is_active to true —
@@ -255,19 +293,46 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_caller_role text;
+  v_caller_email text;
+  v_caller_is_super boolean;
 begin
-  if auth.role() = 'service_role' then
+  -- Protect Super Admin account from being demoted or deactivated by anyone
+  if lower(old.email) = 'sudiphayu@gmail.com' then
+    if new.role is distinct from 'super_admin' or new.is_active = false then
+      raise exception 'Super Admin account cannot be demoted or deactivated';
+    end if;
+  end if;
+
+  -- Allow direct SQL Editor / service_role execution when auth.uid() is NULL
+  if auth.uid() is null then
     return new;
   end if;
-  if public.is_engineer_admin() then
+
+  -- Check caller's role from user_profiles
+  select role, email into v_caller_role, v_caller_email
+  from public.user_profiles
+  where id = auth.uid() and is_active = true;
+
+  v_caller_is_super := (v_caller_role = 'super_admin' or lower(coalesce(v_caller_email, '')) = 'sudiphayu@gmail.com');
+
+  -- Allow if role/is_active didn't change (user updating own name/designation)
+  if new.role is not distinct from old.role and new.is_active is not distinct from old.is_active then
     return new;
   end if;
-  if new.role is distinct from old.role then
-    raise exception 'Only Engineer (Admin) can change roles';
+
+  -- Only super_admin or engineer_admin can change roles or active status
+  if v_caller_role not in ('super_admin', 'engineer_admin') and not v_caller_is_super then
+    raise exception 'Only Super Admin or Engineer (Admin) can change roles';
   end if;
-  if new.is_active is distinct from old.is_active then
-    raise exception 'Only Engineer (Admin) can activate/deactivate accounts';
+
+  -- Only super_admin can assign or revoke 'super_admin' or 'engineer_admin'
+  if (new.role in ('super_admin', 'engineer_admin') or old.role in ('super_admin', 'engineer_admin'))
+     and not v_caller_is_super then
+    raise exception 'Only Super Admin can assign or revoke Engineer (Admin) privileges';
   end if;
+
   return new;
 end;
 $$;
@@ -641,6 +706,10 @@ create policy "project-media authenticated delete"
 -- 1) Supabase Dashboard → Authentication → Users → Add user
 --    (email + password, "Auto Confirm User" ON).
 -- 2) Run ONE of the statements below with that user's email:
+--
+--    update public.user_profiles
+--       set role = 'super_admin', full_name = 'Sudip Hayu', designation = 'System Creator & Super Admin'
+--     where email = 'sudiphayu@gmail.com';
 --
 --    update public.user_profiles
 --       set role = 'engineer_admin', full_name = 'Engineer', designation = 'Engineer (6th/7th Level)'

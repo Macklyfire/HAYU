@@ -16,7 +16,7 @@ import {
   normalizeProjectRecord,
   type ProjectRecord,
 } from "@/lib/projects";
-import { ROLE_META, type RoleId } from "@/lib/auth";
+import { ROLE_META, isSuperAdminEmail, type RoleId, type SupabaseRole } from "@/lib/auth";
 import { municipalityNameFor, type MunicipalityProfile } from "@/lib/municipality";
 import type { Language } from "@/lib/translations";
 
@@ -44,6 +44,8 @@ export default function ProjectSidebar({
   userName,
   userDesignation,
   userRole,
+  userEmail,
+  userSupabaseRole,
   onLogout,
   onOpenSettings,
   onOpenUsers,
@@ -70,6 +72,10 @@ export default function ProjectSidebar({
   userName?: string;
   userDesignation?: string;
   userRole?: RoleId | null;
+  /** Signed-in user's email — drives Super Admin recognition. */
+  userEmail?: string;
+  /** Signed-in user's cloud role (`user_profiles.role`). */
+  userSupabaseRole?: SupabaseRole | null;
   onLogout?: () => void;
   onOpenSettings?: () => void;
   onOpenUsers?: () => void;
@@ -131,12 +137,19 @@ export default function ProjectSidebar({
 
   const roleBadge = userRole ? ROLE_META[userRole]?.badge ?? "" : "";
 
+  /* Super Admin (system creator): the creator email OR the stored
+     'super_admin' role. Shown as a clean amber "Super Admin" badge under
+     the name — never "· Sub-Engineer" or a duplicated designation. */
+  const isSuperAdmin = isSuperAdminEmail(userEmail) || userSupabaseRole === "super_admin";
+
   /* Bottom profile card subtitle: show designation once when it duplicates
-     the formatted role label (case-insensitive), otherwise "designation · role". */
+     the formatted role label (case-insensitive), otherwise "designation · role".
+     The Super Admin shows NO subtitle text — only the badge below. */
   const designationLabel = userDesignation?.trim() ?? "";
   const roleLabel = roleBadge.trim();
-  const userSubtitle =
-    designationLabel && roleLabel && designationLabel.toLowerCase() === roleLabel.toLowerCase()
+  const userSubtitle = isSuperAdmin
+    ? ""
+    : designationLabel && roleLabel && designationLabel.toLowerCase() === roleLabel.toLowerCase()
       ? designationLabel
       : [designationLabel, roleLabel].filter(Boolean).join(" · ");
 
@@ -276,9 +289,15 @@ export default function ProjectSidebar({
               <span className="text-sm font-bold leading-snug text-slate-900 dark:text-slate-100" style={{ display: "block", overflowWrap: "anywhere" }} title={userName}>
                 {userName}
               </span>
-              <span className="text-xs font-medium text-slate-500 mt-0.5" style={{ display: "block", overflowWrap: "anywhere" }} title={userSubtitle}>
-                {userSubtitle}
-              </span>
+              {isSuperAdmin ? (
+                <span className="bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs px-2 py-0.5 rounded-full" style={{ display: "inline-block", marginTop: 2 }}>
+                  Super Admin
+                </span>
+              ) : (
+                <span className="text-xs font-medium text-slate-500 mt-0.5" style={{ display: "block", overflowWrap: "anywhere" }} title={userSubtitle}>
+                  {userSubtitle}
+                </span>
+              )}
             </span>
             {onLogout && (
               <button
@@ -300,7 +319,7 @@ export default function ProjectSidebar({
           title="Project Management System — Proudly Developed by Sudip Hayu"
         >
           <div className="ec-brand-title text-xs font-bold tracking-tight text-emerald-900 dark:text-emerald-300">Project Management System</div>
-          <div className="ec-brand-credit text-xs font-medium text-slate-600 dark:text-slate-400 mt-0.5">{municipality?.developerCredit?.trim() || "Proudly Developed by Sudip Hayu"}</div>
+          <div className="ec-brand-credit text-xs font-medium text-slate-600 dark:text-slate-400 mt-0.5">Proudly Developed by Sudip Hayu</div>
         </div>
       </aside>
     </>
