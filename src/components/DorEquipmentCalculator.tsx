@@ -262,7 +262,9 @@ export default function DorEquipmentCalculator({
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  const Breakdown = ({ norm }: { norm: DorEquipmentNorm }) => {
+  /* Plain render function (NOT a component): defining `Breakdown` inline
+     recreated its type on every render, remounting the expanded row. */
+  const renderBreakdown = (norm: DorEquipmentNorm) => {
     const c = calculateDorEquipmentHourlyRate(norm, inputs);
     const line = (
       label: string,
@@ -499,9 +501,7 @@ export default function DorEquipmentCalculator({
                   </span>
                   <span className="mt-2 flex items-center gap-1">
                     <input
-                      type="number"
-                      min="0"
-                      step="any"
+                      type="text"
                       inputMode="decimal"
                       value={inputs[f.key] === 0 ? "" : inputs[f.key]}
                       placeholder="0"
@@ -670,7 +670,7 @@ export default function DorEquipmentCalculator({
                       {open && (
                         <tr className="border-t border-[var(--ec-border,rgba(255,255,255,.08))] bg-[var(--ec-panel,rgba(255,255,255,.04))]">
                           <td colSpan={onApplyToRateAnalysis ? 14 : 13} className="px-4 py-3">
-                            <Breakdown norm={norm} />
+                            {renderBreakdown(norm)}
                           </td>
                         </tr>
                       )}

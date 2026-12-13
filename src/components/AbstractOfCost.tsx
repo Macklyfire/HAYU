@@ -136,7 +136,7 @@ export default function AbstractOfCost({
             {pickPrintLabel(executionMode, "भौतिक कन्टिन्जेन्सी", "Physical Contingency")} (
             <input
               className="aoc-inline-input print:hidden"
-              type="number"
+              type="text" inputMode="decimal"
               min="0"
               step="any"
               value={safeAoc.contingencyPct || ""}
@@ -166,7 +166,7 @@ export default function AbstractOfCost({
             <span className="print:hidden">{cur} </span>
             <input
               className="aoc-inline-input aoc-ps-input print:hidden"
-              type="number"
+              type="text" inputMode="decimal"
               min="0"
               step="any"
               value={safeAoc.provisionalSum || ""}
@@ -209,7 +209,7 @@ export default function AbstractOfCost({
                 घटाउनुहोस्: जनसहभागिता व्यहोर्ने रकम (
                 <input
                   className="aoc-inline-input print:hidden"
-                  type="number"
+                  type="text" inputMode="decimal"
                   min="0"
                   max="30"
                   step="any"
@@ -265,7 +265,7 @@ export default function AbstractOfCost({
                     {pickPrintLabel(executionMode, "कन्टिन्जेन्सी", "Contingencies")} (
                     <input
                       className="soc-inline-input print:hidden"
-                      type="number"
+                      type="text" inputMode="decimal"
                       min="0"
                       max="20"
                       step="any"

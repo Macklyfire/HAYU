@@ -466,9 +466,9 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                   {onRateOverride && !isBundlePrint ? (
                     <span className="rate-inline-wrap gov-rate-edit-wrap">
                       <input
-                        type="number"
-                        min="0"
-                        step="any"
+                        type="text"
+                        inputMode="decimal"
+                        data-field={`rate-override:${it.rowId}:${r.key}`}
                         value={r.rate || ""}
                         placeholder="—"
                         onFocus={(e) => e.currentTarget.select()}

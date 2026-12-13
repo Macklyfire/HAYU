@@ -610,7 +610,7 @@ export default function NormsManager({ norms, rates, resourceLabel, resourceCate
                   <label>
                     <span>{L("प्रति १ एकाइ", "Per 1 unit")}</span>
                     <input
-                      type="number"
+                      type="text" inputMode="decimal"
                       min="0"
                       step="any"
                       value={value || ""}

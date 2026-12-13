@@ -493,6 +493,7 @@ export default function EstimateSheet({
       <input
         className="measure-input measure-num xl-cell"
         data-cell={key}
+        data-field={key}
         data-rowid={item.rowId}
         value={value}
         placeholder="—"
@@ -567,6 +568,7 @@ export default function EstimateSheet({
     return (
       <input
         className="measure-input measure-num xl-cell"
+        data-field={key}
         value={value}
         placeholder={opts?.placeholder ?? "—"}
         title={opts?.title || (expr ? `${expr} = ${formatCellValue(Number(r[field]) || 0)}` : "Type a number or expression, e.g. =0.5*(2.4+1.2)*1.5")}
@@ -985,6 +987,7 @@ export default function EstimateSheet({
                             <input
                               className="measure-input measure-desc xl-cell"
                               data-cell={cellKey(item.rowId, r.id, "desc")}
+                              data-field={cellKey(item.rowId, r.id, "desc")}
                               data-rowid={item.rowId}
                               value={r.description}
                               placeholder={r.rebar ? "e.g. Column C1–C4 bars" : "e.g. Grid A-1 to A-4 Footing"}
@@ -1011,11 +1014,11 @@ export default function EstimateSheet({
                                 </label>
                                 <label>
                                   <span>No. of Bars</span>
-                                  <input type="number" min="0" step="any" value={r.bars || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onUpdateRow(item.sheet, item.rowId, r.id, { bars: num(e.target.value) })} />
+                                  <input type="text" inputMode="decimal" data-field={`rebar-bars:${item.rowId}:${r.id}`} value={r.bars || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onUpdateRow(item.sheet, item.rowId, r.id, { bars: num(e.target.value) })} />
                                 </label>
                                 <label>
                                   <span>Cutting Length (m)</span>
-                                  <input type="number" min="0" step="any" value={r.cutLength || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onUpdateRow(item.sheet, item.rowId, r.id, { cutLength: num(e.target.value) })} />
+                                  <input type="text" inputMode="decimal" data-field={`rebar-cut:${item.rowId}:${r.id}`} value={r.cutLength || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onUpdateRow(item.sheet, item.rowId, r.id, { cutLength: num(e.target.value) })} />
                                 </label>
                                 <span className="rebar-weight">
                                   = {fmt(rebarWeight(r.dia || 0, r.bars || 0, r.cutLength || 0))} Tonne
@@ -1035,6 +1038,7 @@ export default function EstimateSheet({
                             <input
                               className="measure-input xl-cell xl-remarks"
                               data-cell={cellKey(item.rowId, r.id, "remarks")}
+                              data-field={cellKey(item.rowId, r.id, "remarks")}
                               data-rowid={item.rowId}
                               value={r.remarks || ""}
                               placeholder="Remarks…"

@@ -350,7 +350,7 @@ export default function PendingNormsPanel({
                     <label className="pn-line-coeff">
                       <span>{L("प्रति एकाइ", "Per unit")}</span>
                       <input
-                        type="number"
+                        type="text" inputMode="decimal"
                         min="0"
                         step="any"
                         value={r.coefficient || ""}
@@ -501,7 +501,7 @@ export default function PendingNormsPanel({
                 <label className="field">
                   <span>{L("आधार परिमाण", "Base Quantity")}</span>
                   <input
-                    type="number"
+                    type="text" inputMode="decimal"
                     min="0"
                     step="any"
                     value={draft.base_quantity || ""}
@@ -578,7 +578,7 @@ export default function PendingNormsPanel({
                             <label className="pn-line-coeff">
                               <span>{L("प्रति एकाइ", "Per unit")}</span>
                               <input
-                                type="number"
+                                type="text" inputMode="decimal"
                                 min="0"
                                 step="any"
                                 value={line.coefficient || ""}
@@ -830,7 +830,7 @@ export default function PendingNormsPanel({
                     <label className="field">
                       <span>{L("आधार परिमाण", "Base Quantity")}</span>
                       <input
-                        type="number"
+                        type="text" inputMode="decimal"
                         min="0"
                         step="any"
                         value={reviewDraft.base_quantity || ""}

@@ -28,6 +28,8 @@ import { DEFAULT_MUNICIPALITY, fiscalYearLongFor, municipalitySlug, normalizeMun
  */
 
 type ImportRow = {
+  /** Stable row identity (never derived from editable text) — used as the React key. */
+  id: string;
   projectCode: string;
   projectName: string;
   wardLocation: string;
@@ -87,6 +89,7 @@ const parseProjectSheet = (matrix: (string | number | null)[][]): ImportRow[] =>
     if (!projectName) continue;
     if (/^(total|grand\s*total|sub\s*total|जम्मा)/i.test(projectName)) continue;
     rows.push({
+      id: `import-${rows.length}`,
       projectCode: codeIdx >= 0 ? cleanCell(row[codeIdx]) : "",
       projectName,
       wardLocation: wardIdx >= 0 ? cleanCell(row[wardIdx]) : "",
@@ -305,7 +308,7 @@ export default function ProjectExcelImport({
                 </thead>
                 <tbody>
                   {importRows.map((r, i) => (
-                    <tr key={`${i}-${r.projectName}`}>
+                    <tr key={r.id}>
                       <td>
                         <input
                           type="checkbox"

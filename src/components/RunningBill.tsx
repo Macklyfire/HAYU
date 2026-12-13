@@ -598,11 +598,11 @@ export default function RunningBill({
               <div className="ipc-header-fields official-ipc-header-adv">
                 <label className="field">
                   <span>Part A: Provisional Sum — This Bill (NRs.)</span>
-                  <input type="number" min="0" step="any" value={bill.provisionalSumThisBill || ""} placeholder="—" disabled={headerLocked} onFocus={(e) => e.currentTarget.select()} onChange={(e) => onUpdateBill(activeIndex, { provisionalSumThisBill: num(e.target.value) })} />
+                  <input type="text" inputMode="decimal" min="0" step="any" value={bill.provisionalSumThisBill || ""} placeholder="—" disabled={headerLocked} onFocus={(e) => e.currentTarget.select()} onChange={(e) => onUpdateBill(activeIndex, { provisionalSumThisBill: num(e.target.value) })} />
                 </label>
                 <label className="field">
                   <span>Material / Equipment Advance &amp; Other Deductions (NRs.)</span>
-                  <input type="number" min="0" step="any" value={bill.otherDeductions || ""} placeholder="—" disabled={headerLocked} onFocus={(e) => e.currentTarget.select()} onChange={(e) => onUpdateBill(activeIndex, { otherDeductions: num(e.target.value) })} />
+                  <input type="text" inputMode="decimal" min="0" step="any" value={bill.otherDeductions || ""} placeholder="—" disabled={headerLocked} onFocus={(e) => e.currentTarget.select()} onChange={(e) => onUpdateBill(activeIndex, { otherDeductions: num(e.target.value) })} />
                 </label>
                 <label className="field">
                   <span>Cheque No. (receipt)</span>
@@ -635,21 +635,21 @@ export default function RunningBill({
             <div className="ipc-deductions print:hidden">
               <label className="field">
                 <span>{isUserCommittee ? "धरौटी % — ०% (उपभोक्ता समिति)" : "Retention %"}</span>
-                <input type="number" min="0" step="any" value={bill.retentionPct || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} disabled={isUserCommittee} title={isUserCommittee ? "उपभोक्ता समिति मोड — धरौटी रकम ०%" : undefined} onChange={(e) => onUpdateBill(activeIndex, { retentionPct: num(e.target.value) })} />
+                <input type="text" inputMode="decimal" min="0" step="any" value={bill.retentionPct || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} disabled={isUserCommittee} title={isUserCommittee ? "उपभोक्ता समिति मोड — धरौटी रकम ०%" : undefined} onChange={(e) => onUpdateBill(activeIndex, { retentionPct: num(e.target.value) })} />
               </label>
               <label className="field">
                 <span>{isUserCommittee ? "अग्रिम आयकर (TDS) % — ०% (उपभोक्ता समिति)" : "TDS %"}</span>
-                <input type="number" min="0" step="any" value={bill.tdsPct || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} disabled={isUserCommittee} title={isUserCommittee ? "उपभोक्ता समिति मोड — अग्रिम आयकर (TDS) ०%" : undefined} onChange={(e) => onUpdateBill(activeIndex, { tdsPct: num(e.target.value) })} />
+                <input type="text" inputMode="decimal" min="0" step="any" value={bill.tdsPct || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} disabled={isUserCommittee} title={isUserCommittee ? "उपभोक्ता समिति मोड — अग्रिम आयकर (TDS) ०%" : undefined} onChange={(e) => onUpdateBill(activeIndex, { tdsPct: num(e.target.value) })} />
               </label>
               <label className="field">
                 <span>{isUserCommittee ? "पेश्की फर्छ्यौट (रु.)" : "Mob. Advance Recovery (NRs.)"}</span>
-                <input type="number" min="0" step="any" value={bill.mobAdvanceRecovery || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onUpdateBill(activeIndex, { mobAdvanceRecovery: num(e.target.value) })} />
+                <input type="text" inputMode="decimal" min="0" step="any" value={bill.mobAdvanceRecovery || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onUpdateBill(activeIndex, { mobAdvanceRecovery: num(e.target.value) })} />
               </label>
               {isUserCommittee && (
                 <label className="field">
                   <span>जनसहभागिता प्रतिशत</span>
                   <input
-                    type="number"
+                    type="text" inputMode="decimal"
                     min="0"
                     max="30"
                     step="any"
@@ -791,7 +791,7 @@ export default function RunningBill({
                               <>
                                 <input
                                   className="ipc-qty-input print:hidden"
-                                  type="number"
+                                  type="text" inputMode="decimal"
                                   min="0"
                                   step="any"
                                   value={thisQty || ""}
@@ -883,7 +883,7 @@ export default function RunningBill({
                                               Source {si + 1} — This Bill Qty ({c.item.unit})
                                             </span>
                                             <input
-                                              type="number"
+                                              type="text" inputMode="decimal"
                                               min="0"
                                               step="any"
                                               value={ipcEffectiveQty(bill, id) || ""}
@@ -898,7 +898,7 @@ export default function RunningBill({
                                       <label className="field">
                                         <span>This Bill Qty ({c.item.unit}) — lump sum</span>
                                         <input
-                                          type="number"
+                                          type="text" inputMode="decimal"
                                           min="0"
                                           step="any"
                                           value={thisQty || ""}

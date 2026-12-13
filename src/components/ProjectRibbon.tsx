@@ -114,7 +114,7 @@ export default function ProjectRibbon({
           <span className="gov-ribbon-budget-edit">
             <input
               autoFocus
-              type="number"
+              type="text" inputMode="decimal"
               min="0"
               step="any"
               value={draft}

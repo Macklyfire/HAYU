@@ -311,7 +311,7 @@ export default function CostEstimatePanel({
               {PL("कन्टिन्जेन्सी", "Contingencies")} (
               <input
                 className="aoc-inline-input print:hidden"
-                type="number"
+                type="text" inputMode="decimal"
                 min="0"
                 step="any"
                 value={safeAoc.contingencyPct || ""}
@@ -423,7 +423,7 @@ export default function CostEstimatePanel({
                 {PL("जनसहभागिता", "Public Contribution")} (
                 <input
                   className="aoc-inline-input print:hidden"
-                  type="number"
+                  type="text" inputMode="decimal"
                   min="0"
                   max="30"
                   step="any"

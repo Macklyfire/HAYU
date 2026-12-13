@@ -487,7 +487,7 @@ export default function CompletionSheet({
                     <td className="num">
                       <input
                         className="measure-input xl-cell vo-qty-input print:hidden"
-                        type="number"
+                        type="text" inputMode="decimal"
                         min="0"
                         step="any"
                         value={r.revisedQty || ""}
@@ -508,7 +508,7 @@ export default function CompletionSheet({
                         <>
                           <input
                             className="measure-input xl-cell vo-rate-input print:hidden"
-                            type="number"
+                            type="text" inputMode="decimal"
                             min="0"
                             step="any"
                             value={r.above25Rate || ""}
@@ -587,7 +587,7 @@ export default function CompletionSheet({
               <span className="vo-ps-edit print:hidden">
                 <input
                   className="measure-input xl-cell vo-ps-input"
-                  type="number"
+                  type="text" inputMode="decimal"
                   min="0"
                   step="any"
                   value={voProvisionalSum || ""}
@@ -689,7 +689,7 @@ export default function CompletionSheet({
                 <label className="field">
                   <span>Defect Liability Period (त्रुटि सच्याउने अवधि - default 365 days)</span>
                   <input
-                    type="number"
+                    type="text" inputMode="decimal"
                     min="0"
                     step="1"
                     value={dlpDays || ""}
@@ -760,7 +760,7 @@ export default function CompletionSheet({
                     <td className="num">
                       <input
                         className="measure-input xl-cell vo-rate-input print:hidden"
-                        type="number"
+                        type="text" inputMode="decimal"
                         min="0"
                         step="any"
                         value={r.variationRate || ""}
@@ -1200,19 +1200,19 @@ export default function CompletionSheet({
         <div className="final-bill-fields print:hidden">
           <label className="field">
             <span>Retention Release (NRs.)</span>
-            <input type="number" min="0" step="any" value={safeFinalBill.retentionRelease || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onChangeFinalBill({ retentionRelease: num(e.target.value) })} />
+            <input type="text" inputMode="decimal" min="0" step="any" value={safeFinalBill.retentionRelease || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onChangeFinalBill({ retentionRelease: num(e.target.value) })} />
           </label>
           <label className="field">
             <span>Retention Held (NRs.)</span>
-            <input type="number" min="0" step="any" value={safeFinalBill.retentionHeld || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onChangeFinalBill({ retentionHeld: num(e.target.value) })} />
+            <input type="text" inputMode="decimal" min="0" step="any" value={safeFinalBill.retentionHeld || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onChangeFinalBill({ retentionHeld: num(e.target.value) })} />
           </label>
           <label className="field">
             <span>Other Adjustments (NRs., +/−)</span>
-            <input type="number" step="any" value={safeFinalBill.otherAdjustments || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onChangeFinalBill({ otherAdjustments: num(e.target.value) })} />
+            <input type="text" inputMode="decimal" step="any" value={safeFinalBill.otherAdjustments || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onChangeFinalBill({ otherAdjustments: num(e.target.value) })} />
           </label>
           <label className="field">
             <span>DLP (months)</span>
-            <input type="number" min="0" step="any" value={safeFinalBill.dlpMonths || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onChangeFinalBill({ dlpMonths: num(e.target.value) })} />
+            <input type="text" inputMode="decimal" min="0" step="any" value={safeFinalBill.dlpMonths || ""} placeholder="—" onFocus={(e) => e.currentTarget.select()} onChange={(e) => onChangeFinalBill({ dlpMonths: num(e.target.value) })} />
           </label>
           <label className="field">
             <span>Final Bill Date</span>

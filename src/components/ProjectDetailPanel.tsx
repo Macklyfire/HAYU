@@ -146,7 +146,7 @@ export default function ProjectDetailPanel({
           <label className="field">
             <span>{L("सरकार/पालिका अनुदान (रु.)", "Government / Municipality Grant (NRs.)")}</span>
             <input
-              type="number"
+              type="text" inputMode="decimal"
               min="0"
               step="any"
               value={allocatedBudget || ""}
@@ -176,7 +176,7 @@ export default function ProjectDetailPanel({
           <label className="field">
             <span>{L("कन्टिन्जेन्सी %", "Contingency %")}</span>
             <input
-              type="number"
+              type="text" inputMode="decimal"
               min="0"
               max="20"
               step="any"
@@ -254,7 +254,7 @@ export default function ProjectDetailPanel({
               <label className="field">
                 <span>{L("सम्झौता रकम (रु.)", "Agreement Amount (NRs.)")}</span>
                 <input
-                  type="number"
+                  type="text" inputMode="decimal"
                   min="0"
                   step="any"
                   value={safeDetail.agreementAmount || ""}
