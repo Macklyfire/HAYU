@@ -329,7 +329,7 @@ function FieldPhotoFallback({
       <span className="pf-field-photo-fallback-icon">
         <Icon size={26} />
       </span>
-      <span className="pf-field-photo-fallback-label">{label}</span>
+      {label.trim() && <span className="pf-field-photo-fallback-label">{label.trim()}</span>}
       <span className="pf-field-photo-fallback-path">Field photo · awaiting upload</span>
     </span>
   );
