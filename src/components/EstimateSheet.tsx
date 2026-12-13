@@ -1255,9 +1255,9 @@ export function PrintMeasurementSheet({
                   <td colSpan={6}>{pickPrintLabel(mode, "कुल नापिएको परिमाण", "Total Measured Qty")}</td>
                   <td className="num strong">
                     {(Array.isArray(item.measurements) ? item.measurements : []).length === 0
-                      ? fmt(item.quantity)
-                      : fmt(measuredTotal(Array.isArray(item.measurements) ? item.measurements : []))}
-                  } {item.unit}</td>
+                      ? `${fmt(item.quantity)} ${item.unit}`
+                      : `${fmt(measuredTotal(Array.isArray(item.measurements) ? item.measurements : []))} ${item.unit}`}
+                  </td>
                 </tr>
               </tbody>
             </table>
