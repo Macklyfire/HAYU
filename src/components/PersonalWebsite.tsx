@@ -75,14 +75,14 @@ const TIMELINE = [
   {
     period: "Education · 4th Year Running",
     title: "Bachelor's in Civil Engineering (BE Civil)",
-    org: "Civil engineering — 4th year running",
-    text: "Advanced civil engineering studies — structural design, transportation, hydraulics and construction management — building on a completed Diploma in Civil Engineering and 7+ years of practical local-government engineering experience.",
+    org: "Purbanchal University — 4th year running",
+    text: "Advanced civil engineering studies at Purbanchal University — structural design, transportation, hydraulics and construction management — building on a completed Diploma in Civil Engineering from Nepal Polytechnic Institute (NPI) and 7+ years of practical local-government engineering experience.",
   },
   {
     period: "Education · Completed",
     title: "Diploma in Civil Engineering",
-    org: "Civil engineering — completed",
-    text: "Completed diploma providing the practical foundation in surveying, estimation, drawing and construction practice that underpins a career as a Sub-Engineer in local government (स्थानीय तह) — roads, buildings, culverts, retaining structures, drainage and water-supply works.",
+    org: "Nepal Polytechnic Institute (NPI) — completed",
+    text: "Completed diploma at Nepal Polytechnic Institute (NPI) providing the practical foundation in surveying, estimation, drawing and construction practice that underpins a career as a Sub-Engineer in local government (स्थानीय तह) — roads, buildings, culverts, retaining structures, drainage and water-supply works.",
   },
   {
     period: "7+ Years · Local Government (स्थानीय तह), Nepal",
@@ -113,7 +113,7 @@ const FAQS = [
   },
   {
     q: "What civil engineering design and surveying work do you offer?",
-    a: "With a Diploma in Civil Engineering (completed) and a Bachelor's in Civil Engineering (BE Civil, 4th year running), I offer civil engineering design, surveying and quantity estimation for rural roads, buildings, culverts and retaining structures — including rate analysis and site supervision. Share your ward or project details by email to discuss scope and timelines.",
+    a: "With a Diploma in Civil Engineering (completed, Nepal Polytechnic Institute — NPI) and a Bachelor's in Civil Engineering (BE Civil, 4th year running, Purbanchal University), I offer civil engineering design, surveying and quantity estimation for rural roads, buildings, culverts and retaining structures — including rate analysis and site supervision. Share your ward or project details by email to discuss scope and timelines.",
   },
 ] as const;
 
@@ -395,8 +395,9 @@ export default function PersonalWebsite() {
               I&apos;m <strong>Sudip Hayu</strong>, a Sub-Engineer with{" "}
               <strong>7+ years of hands-on experience in Local Government
               (स्थानीय तह) in Nepal</strong>, a Diploma in Civil Engineering
-              and a Bachelor&apos;s in Civil Engineering (BE Civil, 4th year
-              running), and the creator of enterprise municipal software —
+              from Nepal Polytechnic Institute (NPI) and a Bachelor&apos;s in
+              Civil Engineering (BE Civil, 4th year running) at Purbanchal
+              University, and the creator of enterprise municipal software —
               including the योजना व्यवस्थापन प्रणाली (Project Management
               System - PMS) used in production by municipal offices.
             </p>
@@ -533,8 +534,9 @@ export default function PersonalWebsite() {
                 Sudip Hayu is a Sub-Engineer &amp; Software Developer based in
                 Nepal, with 7+ years of hands-on experience working as a
                 Sub-Engineer in local government (स्थानीय तह). With a Diploma
-                in Civil Engineering (completed) and a Bachelor&apos;s in
-                Civil Engineering (BE Civil, 4th year running), his work
+                in Civil Engineering (completed) from Nepal Polytechnic
+                Institute (NPI) and a Bachelor&apos;s in Civil Engineering
+                (BE Civil, 4th year running) at Purbanchal University, his work
                 spans the full life of a public project — civil engineering
                 design, surveying and quantity estimation for rural roads,
                 buildings, culverts and retaining structures, quantity &amp;
@@ -556,7 +558,7 @@ export default function PersonalWebsite() {
               </p>
               <ul className="pf-about-points">
                 <li>7+ years as a Local Government Sub-Engineer (स्थानीय तह)</li>
-                <li>Diploma in Civil Engineering · BE Civil (4th year running)</li>
+                <li>Diploma in Civil Engineering — Nepal Polytechnic Institute (NPI) · BE Civil — Purbanchal University (4th year running)</li>
                 <li>Civil design, surveying, estimation, rate analysis, running bills &amp; site supervision</li>
                 <li>Enterprise GovTech software — योजना व्यवस्थापन प्रणाली (PMS)</li>
               </ul>
@@ -1025,9 +1027,11 @@ export default function PersonalWebsite() {
                 <h2>Sudip Hayu</h2>
                 <p>Sub-Engineer &amp; Software Developer · Nepal</p>
                 <p>
-                  Civil Engineering (Diploma in Civil Engineering · Bachelor&apos;s
-                  in Civil Engineering, BE Civil — 4th Year Running) · 7+ Years
-                  in Local Government (स्थानीय तह) &amp; GovTech Development, Nepal
+                  Civil Engineering (Diploma in Civil Engineering — Nepal
+                  Polytechnic Institute (NPI) · Bachelor&apos;s in Civil
+                  Engineering, BE Civil — Purbanchal University, 4th Year
+                  Running) · 7+ Years in Local Government (स्थानीय तह) &amp;
+                  GovTech Development, Nepal
                 </p>
                 <p className="pf-cv-meta">
                   sudiphayu@gmail.com · sudiphayu.com.np · Nepal
@@ -1039,8 +1043,9 @@ export default function PersonalWebsite() {
                 <p>
                   Sub-Engineer &amp; Software Developer with a strong Civil
                   Engineering foundation — Diploma in Civil Engineering
-                  (completed) and Bachelor&apos;s in Civil Engineering (BE
-                  Civil, 4th year running) — combined with 7+ years of
+                  (completed) from Nepal Polytechnic Institute (NPI) and
+                  Bachelor&apos;s in Civil Engineering (BE Civil, 4th year
+                  running) at Purbanchal University — combined with 7+ years of
                   hands-on experience working as a Sub-Engineer in local
                   government (स्थानीय तह) in Nepal. Specializes in civil
                   engineering design, surveying and quantity estimation for
@@ -1073,12 +1078,14 @@ export default function PersonalWebsite() {
                 <ul>
                   <li>
                     <strong>Bachelor&apos;s in Civil Engineering (BE Civil)</strong>{" "}
-                    — 4th Year Running: structural design, transportation,
-                    hydraulics and construction management.
+                    — Purbanchal University · 4th Year Running: structural
+                    design, transportation, hydraulics and construction
+                    management.
                   </li>
                   <li>
-                    <strong>Diploma in Civil Engineering</strong> — Completed:
-                    surveying, estimation, drawing and construction practice.
+                    <strong>Diploma in Civil Engineering</strong> — Nepal
+                    Polytechnic Institute (NPI) · Completed: surveying,
+                    estimation, drawing and construction practice.
                   </li>
                 </ul>
               </section>
