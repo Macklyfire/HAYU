@@ -237,6 +237,34 @@ const dedupeParts = (parts: string[]): string[] => {
 };
 
 /**
+ * Executive-office title for a palika profile, by type and language.
+ * Used by the login portal header and the letterhead builders so the
+ * subtitle always follows the configured profile type.
+ */
+export const officeTitleFor = (
+  m: MunicipalityProfile | null | undefined,
+  language: "ne" | "en",
+): string => {
+  const p = normalizeMunicipality(m ?? undefined);
+  if (language === "ne") {
+    return p.type === "rural_municipality"
+      ? "गाउँकार्यपालिकाको कार्यालय"
+      : p.type === "municipality"
+        ? "नगर कार्यपालिकाको कार्यालय"
+        : p.type === "sub_metropolitan"
+          ? "उपमहानगर कार्यपालिकाको कार्यालय"
+          : "महानगर कार्यपालिकाको कार्यालय";
+  }
+  return p.type === "rural_municipality"
+    ? "Office of the Rural Municipal Executive"
+    : p.type === "municipality"
+      ? "Office of the Municipal Executive"
+      : p.type === "sub_metropolitan"
+        ? "Office of the Sub-Metropolitan Executive"
+        : "Office of the Metropolitan Executive";
+};
+
+/**
  * Build the official print letterhead text lines from a palika profile.
  * Used to keep the existing letterhead config in sync when the profile
  * changes (logos/enabled flag are preserved from the current letterhead).

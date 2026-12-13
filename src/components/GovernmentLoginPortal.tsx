@@ -19,7 +19,7 @@ import TurnstileCaptcha, { isTurnstileEnabled, TURNSTILE_ERROR_MESSAGE, TURNSTIL
 import { navigateSpa } from "@/lib/spaNavigate";
 import type { Language } from "@/lib/translations";
 import type { LetterheadSettings } from "@/lib/letterhead";
-import { municipalityNameFor, normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
+import { municipalityNameFor, normalizeMunicipality, officeTitleFor, type MunicipalityProfile } from "@/lib/municipality";
 import { useState, type Dispatch, type SetStateAction } from "react";
 
 /* ------------------------------------------------------------------ */
@@ -199,7 +199,7 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
   /* Municipality identity from master_settings.municipality (Settings),
      falling back cleanly to the demo profile when not customized. */
   const municipalityDisplayName = municipalityNameFor(municipality, language);
-  const municipalitySubtitle = language === "ne" ? "गाउँकार्यपालिकाको कार्यालय" : "Office of the Rural Municipal Executive";
+  const municipalitySubtitle = officeTitleFor(muniProfile, language);
 
   const switchTab = (tab: AuthTab) => {
     setAuthTab(tab);
