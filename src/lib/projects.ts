@@ -20,6 +20,7 @@ import {
   normalizeProjectDetail,
 } from "@/lib/estimate";
 import { safeNumber, type Precision } from "@/lib/format";
+import { normalizeExecutionMode, executionModeConfig, STATUTORY } from "@/lib/constants";
 import {
   DEFAULT_WORKFLOW,
   normalizeWorkflow,
@@ -1331,7 +1332,7 @@ export const normalizeWorkspaceState = (v: unknown): WorkspaceState => {
     completion: normalizeCompletion(o.completion),
     finalBill: normalizeFinalBill(o.finalBill),
     quotedRates: normalizeNumberMap(o.quotedRates),
-    executionMode: o.executionMode === "user_committee" ? "user_committee" : "contract",
+    executionMode: normalizeExecutionMode(o.executionMode),
     workflow: normalizeWorkflow(o.workflow),
     detail: normalizeProjectDetail(o.detail),
     rateOverrides: normalizeRateOverrides(o.rateOverrides),
@@ -1434,7 +1435,7 @@ export const normalizeGlobalData = (v: unknown): GlobalData => {
           name: asStr(po.name),
           location: asStr(po.location),
           year: asStr(po.year),
-          executionMode: (po.executionMode === "user_committee" ? "user_committee" : "contract") as ExecutionMode,
+          executionMode: normalizeExecutionMode(po.executionMode),
         };
       }),
   };
@@ -1545,7 +1546,7 @@ export const splitState = (s: State): { globalData: GlobalData; workspaceState: 
           name: asStr(po.name),
           location: asStr(po.location),
           year: asStr(po.year),
-          executionMode: (po.executionMode === "user_committee" ? "user_committee" : "contract") as ExecutionMode,
+          executionMode: normalizeExecutionMode(po.executionMode),
         };
       }),
   };
@@ -1749,18 +1750,18 @@ export const computeProjectFinancials = (
     return !LOCAL.has(k);
   };
 
-  const executionMode = safeWorkspace.executionMode === "user_committee" ? "user_committee" : "contract";
+  const executionMode = normalizeExecutionMode(safeWorkspace.executionMode);
   // VAT mode derives from the project's execution mode - the shared global vatMode must never leak across projects.
-  const effectiveVatMode = executionMode === "user_committee" ? "selective" : "full";
+  const effectiveVatMode = executionModeConfig(executionMode).vatMode;
   const publicContributionPct = clampPublicContributionPct(safeWorkspace.aoc?.publicContributionPct ?? 10);
 
   const subTotal = flat.reduce((s, r) => s + safeNumber(r.quantity) * unitCost(r.norm!), 0);
   const labour = Object.entries(totals)
     .filter(([k]) => isLabour(k))
     .reduce((s, [k, v]) => s + safeNumber(v) * (resolveResourceRate(k, rates, safeGlobal.districtRates as unknown) ?? 0), 0);
-  const tp = safeGlobal.fees?.tp ? labour * 0.03 : 0;
+  const tp = safeGlobal.fees?.tp ? labour * (STATUTORY.TP_PCT / 100) : 0;
   // User Committee: contractor overhead is 0% (mirrors the workspace engine).
-  const overhead = executionMode === "user_committee" ? 0 : (subTotal + tp) * 0.15;
+  const overhead = (subTotal + tp) * (executionModeConfig(executionMode).overheadPct / 100);
   const localCost = Object.entries(totals)
     .filter(([k]) => !isVatable(k))
     .reduce((s, [k, v]) => s + safeNumber(v) * (resolveResourceRate(k, rates, safeGlobal.districtRates as unknown) ?? 0), 0);
@@ -1769,7 +1770,7 @@ export const computeProjectFinancials = (
     effectiveVatMode === "full"
       ? subTotal + tp + overhead
       : vatableCost + tp + overhead * (subTotal > 0 ? vatableCost / subTotal : 0);
-  const vat = safeGlobal.fees?.vat ? vatBase * 0.13 : 0;
+  const vat = safeGlobal.fees?.vat ? vatBase * (STATUTORY.VAT_PCT / 100) : 0;
   // Route through the workspace AOC engine so contingency + provisional sum
   // (and the user-committee public contribution) match the Estimate tab exactly.
   const aocTotals = computeAocTotals({

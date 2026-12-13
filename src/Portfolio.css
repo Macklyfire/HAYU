@@ -288,13 +288,18 @@
 
 /* ---------- Workspace extras: workflow, dashboard, detail ---------- */
 .gov-workspace .workflow-bar{border:1px solid #cbd5e1;border-radius:6px;box-shadow:none}
-.gov-workspace .workflow-bar-title h3{font-size:15px;font-weight:800;color:#1e293b}
-.gov-workspace .workflow-step{border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;font-size:12px;color:#475569}
+.gov-workspace .workflow-bar-title-inline{font-size:11px;font-weight:800;color:#1e3a5f}
+.gov-workspace .workflow-step{border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;font-size:11px;color:#475569}
 .gov-workspace .workflow-step-dot{background:#e2e8f0;color:#1e3a5f;border-radius:6px}
 .gov-workspace .workflow-step.done{color:#14532d;border-color:#bbf7d0;background:#f0fdf4}
 .gov-workspace .workflow-step.done .workflow-step-dot{background:#15803d;color:#fff}
 .gov-workspace .workflow-step.current{color:#fff;border-color:#1e3a5f;background:#1e3a5f}
 .gov-workspace .workflow-step.current .workflow-step-dot{background:#fff;color:#1e3a5f}
+.gov-workspace .workflow-sig{border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;color:#334155}
+.gov-workspace .workflow-sig b{color:#1e3a5f}
+.gov-workspace .workflow-sig.signed{border-color:#bbf7d0;background:#f0fdf4}
+.gov-workspace .workflow-sig.pending{color:#64748b}
+.gov-workspace .workflow-history-toggle-btn{border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;color:#1e3a5f}
 .gov-workspace .dash-kpi{border:1px solid #cbd5e1;border-radius:6px;box-shadow:none;background:#fff}
 .gov-workspace .dash-kpi:hover{border-color:#94a3b8;background:#f8fafc}
 .gov-workspace .dash-kpi-icon{background:#eff6ff;color:#1e3a5f;border-radius:6px}

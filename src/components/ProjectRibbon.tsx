@@ -2,6 +2,7 @@ import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { ArrowLeft, Check, Pencil, Users, FileSignature, X } from "lucide-react";
 import { formatMoney, safeNumber, type Precision } from "@/lib/format";
 import { EXECUTION_MODE_LABELS, type ExecutionMode } from "@/lib/estimate";
+import { normalizeExecutionMode, executionModeConfig } from "@/lib/constants";
 import { formatDisplayProjectCode, parseMoney } from "@/lib/projects";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import type { Language } from "@/lib/translations";
@@ -57,8 +58,8 @@ export default function ProjectRibbon({
   const safeAllocated = safeNumber(allocatedBudget);
   const safeEstimated = safeNumber(estimatedCost);
   const safeUcp = safeNumber(publicParticipationPct);
-  const safeMode: ExecutionMode = executionMode === "user_committee" ? "user_committee" : "contract";
-  const isUC = safeMode === "user_committee";
+  const safeMode: ExecutionMode = normalizeExecutionMode(executionMode);
+  const isUC = executionModeConfig(safeMode).isUserCommittee;
   const overBy = safeEstimated - safeAllocated;
   // Over-budget pill only when a budget is actually set (allocated > 0);
   // with no budget entered, show the neutral "No budget set" state instead

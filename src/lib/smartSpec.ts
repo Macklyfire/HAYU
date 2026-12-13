@@ -30,6 +30,7 @@
  */
 
 import type { ExecutionMode } from "@/lib/estimate";
+import { executionModeConfig } from "@/lib/constants";
 import { specCategoryFor, type SpecCategoryId } from "@/lib/specs";
 import type { MasterSpecification } from "@/types/masterSpecification";
 import { findMasterSpec, fillSpecTemplate } from "@/utils/specLookup";
@@ -1663,7 +1664,7 @@ export const generateSmartItemDescription = (
         ],
         equipment: safe.equipment,
       });
-      const isUC = mode === "user_committee";
+      const isUC = executionModeConfig(mode).isUserCommittee;
       const clauseRef = filled.clause_ref || String(spec.clause_ref ?? "").trim();
       const ref = isUC
         ? normCode
@@ -1682,7 +1683,7 @@ export const generateSmartItemDescription = (
   const authority = smartSpecCategoryOf(safe);
   const work = specCategoryFor(`${normCode} ${base}`);
   const d = detect(safe, base);
-  const isUC = mode === "user_committee";
+  const isUC = executionModeConfig(mode).isUserCommittee;
   const body = isUC ? neFor(work, base, unit, d) : enFor(work, base, unit, d);
   /* Dry stone work cites its own clause (DoR Cl. 3111 / Cl. 2608, DWRI
      Sec. 700, DUDBC Building Specifications) — never the generic masonry

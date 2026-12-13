@@ -21,6 +21,7 @@ import PrintHeader from "@/components/PrintHeader";
 import { agreementPlaceholderFor, type MunicipalityProfile } from "@/lib/municipality";
 import { CompletionSignatureBlock, PrintSignatureFooter, WorkflowStamp } from "@/components/SignatureBlocks";
 import { pickPrintLabel, printCurrency } from "@/lib/printLabels";
+import { executionModeConfig } from "@/lib/constants";
 import SpecDrawer, { SpecButton, type SpecItemRef } from "@/components/SpecDrawer";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import type { LetterheadSettings } from "@/lib/letterhead";
@@ -99,7 +100,7 @@ export default function CompletionSheet({
 }: Props) {
   const money = (n: number) => formatMoney(n, precision);
   const fmt = (n: number) => formatNum(n, precision);
-  const isUserCommittee = executionMode === "user_committee";
+  const isUserCommittee = executionModeConfig(executionMode).isUserCommittee;
   const cur = printCurrency(executionMode);
   const safeItems = Array.isArray(items) ? items.filter((it) => !!it && typeof it === "object") : [];
   const safeBills = (Array.isArray(bills) ? bills : []).filter((b) => !!b && typeof b === "object");

@@ -83,6 +83,10 @@ export const executionModeConfig = (mode: ExecutionMode | undefined | null): Exe
 export const isUserCommitteeMode = (mode: ExecutionMode | undefined | null): boolean =>
   executionModeConfig(mode).isUserCommittee;
 
+/** Normalize any persisted/unknown value to a valid ExecutionMode (defaults to contract). */
+export const normalizeExecutionMode = (mode: unknown): ExecutionMode =>
+  mode === "user_committee" ? "user_committee" : "contract";
+
 export type ExecutionMode = keyof typeof EXECUTION_MODE_CONFIG;
 export type ExecutionModeConfig = typeof EXECUTION_MODE_CONFIG[ExecutionMode];
 

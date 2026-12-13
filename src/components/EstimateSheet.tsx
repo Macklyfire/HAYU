@@ -216,8 +216,8 @@ export default function EstimateSheet({
 
   /** Apply a cross-section change (prop callback, or event bridge to Index.tsx). */
   const applyCrossSection = (item: EstimateItem, data: CrossSectionData) => {
-    if (onCrossSectionChange) {
-      onCrossSectionChange(item.sheet, item.rowId, data);
+    if (effOnCrossSectionChange) {
+      effOnCrossSectionChange(item.sheet, item.rowId, data);
     } else {
       window.dispatchEvent(
         new CustomEvent("estimate-cross-section-change", {
@@ -281,8 +281,8 @@ export default function EstimateSheet({
     const parsed = parsePastedCrossSections(text);
     if (!parsed.length) return;
     e.preventDefault();
-    if (onCrossSectionPaste) {
-      onCrossSectionPaste(item.sheet, item.rowId, parsed);
+    if (effOnCrossSectionPaste) {
+      effOnCrossSectionPaste(item.sheet, item.rowId, parsed);
     } else {
       window.dispatchEvent(
         new CustomEvent("estimate-cross-section-paste", {
@@ -375,8 +375,8 @@ export default function EstimateSheet({
   /** Custom (non-standard) item: Index.tsx creates the norm + BOQ row (prop callback, or event bridge when absent). */
   const pickCustomItem = (instance: string, sheet: 1 | 2) => {
     const query = (pickQuery[instance] || "").trim();
-    if (onCreateCustomItem) {
-      onCreateCustomItem(sheet, query);
+    if (effOnCreateCustomItem) {
+      effOnCreateCustomItem(sheet, query);
     } else {
       window.dispatchEvent(
         new CustomEvent("estimate-create-custom-item", {
@@ -391,8 +391,8 @@ export default function EstimateSheet({
 
   /** Jump straight to this item's Rate Analysis breakdown in Tab 3. */
   const viewRateAnalysis = (rowId: string) => {
-    if (onViewRateAnalysis) {
-      onViewRateAnalysis(rowId);
+    if (effOnViewRateAnalysis) {
+      effOnViewRateAnalysis(rowId);
     } else {
       window.dispatchEvent(
         new CustomEvent("estimate-view-rate-analysis", { detail: { rowId } }),
@@ -466,8 +466,8 @@ export default function EstimateSheet({
     const parsed = parsePastedMeasurements(text);
     if (!parsed.length) return;
     e.preventDefault();
-    if (onPasteRows) {
-      onPasteRows(item.sheet, item.rowId, parsed);
+    if (effOnPasteRows) {
+      effOnPasteRows(item.sheet, item.rowId, parsed);
     } else {
       // Fallback bridge: Index.tsx listens for this event and applies the rows
       // (the <EstimateSheet> usage lives on a giant single-line JSX block).

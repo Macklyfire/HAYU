@@ -2,6 +2,7 @@ import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import { ROLE_META } from "@/lib/auth";
 import { DEFAULT_MUNICIPALITY, normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
 import type { ExecutionMode } from "@/lib/estimate";
+import { normalizeExecutionMode } from "@/lib/constants";
 import {
   isUserCommitteeMode,
   officeStampLabel,
@@ -64,10 +65,7 @@ const dirPerson = (directory: StaffDirectory | undefined, role: "subeng" | "engi
 
 /** Resolve the effective execution mode (prop → contract). Callers pass
  *  the mode inline or via ExecutionModeContext. */
-const resolveMode = (mode?: ExecutionMode): ExecutionMode => {
-  if (mode === "user_committee" || mode === "contract") return mode;
-  return "contract";
-};
+const resolveMode = (mode?: ExecutionMode): ExecutionMode => normalizeExecutionMode(mode);
 
 /**
  * De-duplicate a designation against its column label so each signature

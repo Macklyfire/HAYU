@@ -1,5 +1,7 @@
 export type Language = "ne" | "en";
 
+import { EXECUTION_MODE_CONFIG, type ExecutionMode } from "@/lib/constants";
+
 const englishToNepali: Array<[string, string]> = [
   ["MATERIAL", "लागत अनुमान तथा सामग्री विश्लेषण प्रणाली"],
   ["BREAKDOWN", ""],
@@ -361,14 +363,13 @@ export function pureLabel(text: string, language: Language): string {
 }
 
 /** Pure-language execution-mode label for the given interface language. */
-export function modeLabel(mode: "user_committee" | "contract", language: Language): string {
-  if (language === "en") return mode === "user_committee" ? "User Committee" : "Contract / Tender";
-  return mode === "user_committee" ? "उपभोक्ता समिति" : "ठेक्का";
+export function modeLabel(mode: ExecutionMode, language: Language): string {
+  return EXECUTION_MODE_CONFIG[mode].label[language];
 }
 
 /** The 9 workspace tab labels in the pure language of the execution mode. */
-export function workspaceTabLabels(mode: "user_committee" | "contract"): Record<string, string> {
-  if (mode === "contract") {
+export function workspaceTabLabels(mode: ExecutionMode): Record<string, string> {
+  if (!EXECUTION_MODE_CONFIG[mode].isUserCommittee) {
     return {
       dashboard: "Dashboard",
       detail: "1. Project Details",

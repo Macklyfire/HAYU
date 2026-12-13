@@ -2,6 +2,7 @@ import type { GlobalData, PortfolioData, ProjectRecord, WorkspaceState } from "@
 import { deriveStatus, formatDisplayProjectCode, normalizeTotalWards, workflowStatusOf, normalizeWorkspaceState, normalizeGlobalData, normalizePortfolioData, normalizeProjectRecord } from "@/lib/projects";
 import { normalizeWorkflow } from "@/lib/auth";
 import { ipcDeductionsForMode, type ExecutionMode } from "@/lib/estimate";
+import { normalizeExecutionMode, executionModeConfig } from "@/lib/constants";
 import { mergeNormItems, type NormItem } from "@/lib/norms-types";
 
 /* ------------------------------------------------------------------ */
@@ -126,13 +127,13 @@ const isPortfolio = (v: unknown): v is PortfolioData =>
    can never crash the render tree. */
 const normalizeWorkspaceMode = (w: WorkspaceState): WorkspaceState => {
   const safe = normalizeWorkspaceState(w);
-  const mode: ExecutionMode = safe.executionMode === "user_committee" ? "user_committee" : "contract";
+  const mode: ExecutionMode = normalizeExecutionMode(safe.executionMode);
   const ded = ipcDeductionsForMode(mode);
   return {
     ...safe,
     executionMode: mode,
     workflow: normalizeWorkflow(safe.workflow),
-    quotedRates: mode === "user_committee" ? {} : safe.quotedRates || {},
+    quotedRates: executionModeConfig(mode).showContractorFields ? safe.quotedRates || {} : {},
     ipcBills: safe.ipcBills.map((b) => ({ ...b, retentionPct: ded.retentionPct, tdsPct: ded.tdsPct })),
   };
 };

@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, ReactNode } from "react";
-import { EXECUTION_MODE_CONFIG, type ExecutionMode, type ExecutionModeConfig } from "@/lib/constants";
+import { EXECUTION_MODE_CONFIG, normalizeExecutionMode, type ExecutionMode, type ExecutionModeConfig } from "@/lib/constants";
 import type { WorkspaceState } from "@/lib/projects";
 
 interface ExecutionModeContextValue extends ExecutionModeConfig {
@@ -21,13 +21,14 @@ export interface ExecutionModeProviderProps {
 }
 
 export const ExecutionModeProvider = ({ children, workspaceState, defaultMode = "contract" }: ExecutionModeProviderProps) => {
-  const mode: ExecutionMode = workspaceState?.executionMode === "user_committee" ? "user_committee" : (workspaceState?.executionMode === "contract" ? "contract" : defaultMode);
+  const rawMode = workspaceState?.executionMode;
+  const mode: ExecutionMode = rawMode === "user_committee" || rawMode === "contract" ? rawMode : defaultMode;
   const config = EXECUTION_MODE_CONFIG[mode];
   const value = useMemo<ExecutionModeContextValue>(() => ({
     ...config,
     mode,
-    isUserCommittee: mode === "user_committee",
-    isContract: mode === "contract",
+    isUserCommittee: config.isUserCommittee,
+    isContract: !config.isUserCommittee,
   }), [config, mode]);
 
   return (

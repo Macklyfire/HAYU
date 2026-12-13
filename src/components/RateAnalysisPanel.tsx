@@ -7,6 +7,7 @@ import { OFFICIAL_OVERHEAD_PCT, OFFICIAL_CORE_RATES } from "@/data/rates";
 import { OFFICIAL_CODE_BY_REF } from "@/data/norms";
 import { EstimateSignatureBlock, PrintSignatureFooter } from "@/components/SignatureBlocks";
 import { pickPrintLabel, printCurrency } from "@/lib/printLabels";
+import { executionModeConfig } from "@/lib/constants";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import { municipalityNameFor, type MunicipalityProfile } from "@/lib/municipality";
@@ -435,7 +436,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
           const direct = matTotal + labTotal + eqTotal;
           /* Execution-mode overhead: contract = 15% contractor overhead;
              user_committee = 0% (mirrors the workspace engine totals). */
-          const isUC = executionMode === "user_committee";
+          const isUC = executionModeConfig(executionMode).isUserCommittee;
           const overheadPct = isUC ? 0 : OFFICIAL_OVERHEAD_PCT;
           const overheadAmt = (direct * overheadPct) / 100;
           const finalTotal = direct + overheadAmt;
@@ -761,7 +762,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                   const contractor =
                     typeof r.contractorRate === "number" && Number.isFinite(r.contractorRate)
                       ? r.contractorRate
-                      : executionMode === "user_committee"
+                      : executionModeConfig(executionMode).isUserCommittee
                         ? uc
                         : r.computedRate * (1 + OFFICIAL_OVERHEAD_PCT / 100);
                   return (
@@ -798,7 +799,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
           </div>
 
           <p className="gov-rate-summary-note">
-            {executionMode === "user_committee"
+            {executionModeConfig(executionMode).isUserCommittee
               ? L(
                   `टिप्पणी: प्रमाणित दरहरू${fiscalYear ? ` आ.व. ${fiscalYear}` : ""} स्वीकृत दररेट सारांश सूचीबाट लिइएका हुन्। अन्य नर्म्सका दरहरू स्रोत गुणांक × मुख्य दररेटबाट गणना गरिएका हुन् (उपभोक्ता समिति दरमा ०% ओभरहेड; VAT छनौट रूपमा VAT लाग्ने सामग्रीमा मात्र)।`,
                   `Note: Verified rates are taken from the${fiscalYear ? ` F/Y ${fiscalYear}` : ""} Approved Rate Summary Schedule. Other norms are computed from resource coefficients × Master Rates (User Committee rate at 0% overhead; VAT selective on VAT-applicable items only).`,

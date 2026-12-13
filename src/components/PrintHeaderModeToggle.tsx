@@ -1,4 +1,5 @@
 import { FileText, Layers } from "lucide-react";
+import { executionModeConfig } from "@/lib/constants";
 
 /* =====================================================================
    Print Header Mode — "With Municipal Letterhead" vs "Pre-Printed Pad"
@@ -60,7 +61,7 @@ export default function PrintHeaderModeToggle({
   variant = "compact",
   id,
 }: Props) {
-  const isUC = executionMode === "user_committee";
+  const isUC = executionModeConfig(executionMode).isUserCommittee;
   const withLabel = isUC ? "लेटरप्याडसहित" : "With Letterhead";
   const blankLabel = isUC ? "ब्ल्याङ्क प्याड" : "Blank Pad";
   const withTitle = isUC

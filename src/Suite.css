@@ -441,48 +441,53 @@
 /* Login modal hint */
 .login-role-hint{margin:10px 22px 0;font-size:11px;color:#7d8983;line-height:1.5}
 .login-role-hint b{color:#176b63}
-/* Workflow action bar */
-.workflow-bar{margin:0 0 16px;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 3px 12px rgba(23,107,99,.05)}
-.workflow-bar-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
-.workflow-bar-title h3{margin:2px 0 0;font:700 16px Manrope,sans-serif;color:#182f40}
-.workflow-steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:14px 0 0;padding:0}
-.workflow-step{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;padding:5px 12px 5px 6px;font-size:11px;font-weight:700;color:var(--muted);background:#fbfdfc}
-.workflow-step-dot{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#e6efec;color:#176b63;font-size:10px;font-weight:800}
+/* Workflow action bar — ultra-compact single row (py-2 px-3.5, text-xs) */
+.workflow-bar{margin:0 0 10px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 2px 8px rgba(23,107,99,.05);font-size:12px}
+.workflow-bar-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px}
+.workflow-bar-title-inline{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:800;letter-spacing:.05em;color:#176b63;white-space:nowrap}
+.workflow-steps-compact{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px}
+.workflow-step-wrap{display:inline-flex;align-items:center;gap:4px}
+.workflow-step{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:2px 9px 2px 3px;font-size:11px;font-weight:700;color:var(--muted);background:#fbfdfc;white-space:nowrap}
+.workflow-step-dot{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:#e6efec;color:#176b63;font-size:9px;font-weight:800}
 .workflow-step.done{color:#176b63;border-color:#bfe0d8;background:#eef6f3}
 .workflow-step.done .workflow-step-dot{background:#176b63;color:#fff}
 .workflow-step.current{color:#fff;border-color:#176b63;background:#176b63}
 .workflow-step.current .workflow-step-dot{background:#fff;color:#176b63}
-.workflow-trail{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:14px}
-.workflow-trail-item{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fbfdfc;display:flex;flex-direction:column;gap:3px}
-.workflow-trail-label{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
-.workflow-trail-who{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:12px;color:var(--ink)}
-.workflow-trail-who small{color:var(--muted);font-size:11px}
-.workflow-trail-pending{font-size:12px;color:var(--muted);font-style:italic}
-.workflow-remarks{display:flex;align-items:flex-start;gap:7px;margin:12px 0 0;font-size:12.5px;color:var(--ink);background:#fdf6ec;border:1px solid #ecd9b8;border-radius:10px;padding:9px 12px}
-.workflow-remarks svg{flex-shrink:0;margin-top:1px;color:#9a6a1f}
-.workflow-lock-note{display:flex;align-items:center;gap:7px;margin:12px 0 0;font-size:12px;font-weight:600;color:#7a5510;background:#fdf3e3;border:1px solid #ecd9ae;border-radius:10px;padding:9px 12px}
-.workflow-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}
-.workflow-actor{font-size:12px;color:var(--muted)}
+.workflow-step-arrow{color:#9db8b1;flex-shrink:0}
+.workflow-signatories{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:11.5px;color:var(--ink)}
+.workflow-sig-wrap{display:inline-flex;align-items:center;gap:4px}
+.workflow-sig-sep{color:#9db8b1}
+.workflow-sig{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;background:#fbfdfc;white-space:nowrap}
+.workflow-sig b{color:#176b63;font-weight:800}
+.workflow-sig.signed{border-color:#bfe0d8;background:#eef6f3}
+.workflow-sig.pending{color:var(--muted)}
+.workflow-sig-pending{font-style:italic;color:var(--muted)}
+.workflow-sig-date{color:var(--muted);font-size:10.5px}
+.workflow-bar-actions{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;margin-left:auto}
+.workflow-actor{font-size:11.5px;color:var(--muted);white-space:nowrap}
 .workflow-actor b{color:var(--ink)}
 .workflow-role-badge{display:inline-block;font-size:9px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-radius:999px;padding:2px 8px;background:#176b63;color:#fff;vertical-align:middle}
-.workflow-btn{height:40px;padding:0 18px;font-size:12.5px;border-radius:10px}
+.workflow-btn{height:28px;padding:0 12px;font-size:11.5px;border-radius:8px;white-space:nowrap}
 .workflow-btn-approve{background:#15803d!important;border-color:#15803d!important;color:#fff!important}
 .workflow-btn-approve:hover{background:#166534!important}
 .workflow-btn-return{color:#a9443d;border-color:#ecd9d6}
 .workflow-btn-return:hover{background:#fdf1f0}
-.workflow-remarks-field{display:flex;flex-direction:column;gap:4px;flex:1;min-width:220px}
-.workflow-remarks-field span{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
-.workflow-remarks-field input{height:38px;border:1.5px solid #dbe5e0;border-radius:9px;padding:0 12px;background:#fbfdfc;font-size:12.5px}
+.workflow-remarks-field{display:inline-flex;align-items:center;gap:6px;flex:1;min-width:180px}
+.workflow-remarks-field span{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);white-space:nowrap}
+.workflow-remarks-field input{height:28px;border:1.5px solid #dbe5e0;border-radius:8px;padding:0 10px;background:#fbfdfc;font-size:11.5px;flex:1;min-width:0}
 .workflow-remarks-field input:focus{border-color:#176b63;background:#fff;box-shadow:0 0 0 3px #176b6324;outline:none}
-.workflow-login-hint{font-size:12px;color:var(--muted)}
-/* Audit history (collapsible event log) */
-.workflow-history{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:#fbfdfc;overflow:hidden}
-.workflow-history-toggle{display:flex;align-items:center;gap:7px;width:100%;padding:10px 14px;background:none;border:none;cursor:pointer;font:700 12px Manrope,sans-serif;color:#176b63;text-align:left}
-.workflow-history-toggle:hover{background:#eef6f3}
-.workflow-history-chevron{margin-left:auto;transition:transform .18s ease;color:var(--muted)}
+.workflow-login-hint{font-size:11.5px;color:var(--muted)}
+.workflow-history-toggle-btn{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:#fbfdfc;font:700 11.5px Manrope,sans-serif;color:#176b63;cursor:pointer;white-space:nowrap}
+.workflow-history-toggle-btn:hover{background:#eef6f3}
+.workflow-remarks{display:flex;align-items:flex-start;gap:7px;margin:8px 0 0;font-size:11.5px;color:var(--ink);background:#fdf6ec;border:1px solid #ecd9b8;border-radius:8px;padding:6px 10px}
+.workflow-remarks svg{flex-shrink:0;margin-top:1px;color:#9a6a1f}
+.workflow-lock-note{display:flex;align-items:center;gap:7px;margin:8px 0 0;font-size:11.5px;font-weight:600;color:#7a5510;background:#fdf3e3;border:1px solid #ecd9ae;border-radius:8px;padding:6px 10px}
+/* Audit history (collapsible event log — panel only renders when expanded) */
+.workflow-history{margin-top:8px;border:1px solid var(--line);border-radius:10px;background:#fbfdfc;overflow:hidden}
+.workflow-history-chevron{transition:transform .18s ease;color:var(--muted)}
 .workflow-history-chevron.open{transform:rotate(180deg)}
-.workflow-history-list{list-style:none;margin:0;padding:4px 14px 12px;display:flex;flex-direction:column}
-.workflow-history-item{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-top:1px dashed #dbe5e0}
+.workflow-history-list{list-style:none;margin:0;padding:4px 12px 8px;display:flex;flex-direction:column}
+.workflow-history-item{display:flex;align-items:flex-start;gap:10px;padding:7px 0;border-top:1px dashed #dbe5e0}
 .workflow-history-item:first-child{border-top:none}
 .workflow-history-dot{flex-shrink:0;width:10px;height:10px;border-radius:50%;margin-top:4px;background:#94a3b8}
 .workflow-history-dot-subeng{background:#2563eb}

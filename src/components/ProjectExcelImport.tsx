@@ -17,6 +17,7 @@ import {
   type State,
 } from "@/lib/projects";
 import { EXECUTION_MODE_LABELS, detectExecutionMode, ipcDeductionsForMode, type ExecutionMode } from "@/lib/estimate";
+import { executionModeConfig } from "@/lib/constants";
 import type { Language } from "@/lib/translations";
 import { DEFAULT_MUNICIPALITY, fiscalYearLongFor, municipalitySlug, normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
 
@@ -179,7 +180,7 @@ export default function ProjectExcelImport({
     const workspaceState = {
       ...base,
       executionMode: row.executionMode,
-      quotedRates: row.executionMode === "user_committee" ? {} : base.quotedRates,
+      quotedRates: executionModeConfig(row.executionMode).showContractorFields ? base.quotedRates : {},
       ipcBills: base.ipcBills.map((b) => ({ ...b, retentionPct: ded.retentionPct, tdsPct: ded.tdsPct })),
     };
     const fiscalYear = row.fiscalYear || fallbackYear;
@@ -340,7 +341,7 @@ export default function ProjectExcelImport({
                       <td>{r.fiscalYear || "—"}</td>
                       <td>
                         <select
-                          className={`exec-mode-select ${r.executionMode === "user_committee" ? "exec-mode-uc" : "exec-mode-contract"}`}
+                          className={`exec-mode-select ${executionModeConfig(r.executionMode).isUserCommittee ? "exec-mode-uc" : "exec-mode-contract"}`}
                           value={r.executionMode}
                           aria-label={`Execution mode for ${r.projectName}`}
                           onChange={(e) =>

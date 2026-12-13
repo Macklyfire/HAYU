@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import type { ExecutionMode } from "@/lib/estimate";
+import { executionModeConfig } from "@/lib/constants";
 import {
   generateSmartItemDescription,
   smartSpecItemKey,
@@ -198,7 +199,7 @@ export default function SmartSpecCell({
   specInputs,
   onDescriptionChange,
 }: Props) {
-  const isUC = mode === "user_committee";
+  const isUC = executionModeConfig(mode).isUserCommittee;
   /* Admin gate: explicit prop wins (Index.tsx passes isAdmin inline). */
   const adminEditable = isAdmin ?? false;
   const itemKey = smartSpecItemKey(item);

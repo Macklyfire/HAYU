@@ -7,6 +7,7 @@ import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import type { MunicipalityProfile } from "@/lib/municipality";
 import { pickPrintLabel, printCurrency } from "@/lib/printLabels";
+import { executionModeConfig } from "@/lib/constants";
 import DecimalInput from "@/components/DecimalInput";
 
 type Props = {
@@ -66,7 +67,7 @@ export default function AbstractOfCost({
 }: Props) {
   const money = (n: number) => formatMoney(n, precision);
   const pct = (n: number) => `${formatNum(n, 2)}%`;
-  const isContract = executionMode !== "user_committee";
+  const isContract = !executionModeConfig(executionMode).isUserCommittee;
   const safeLines = (Array.isArray(lines) ? lines : []).filter(
     (l) => !!l && typeof l === "object" && !!l.head && typeof l.head === "object",
   );
@@ -183,7 +184,7 @@ export default function AbstractOfCost({
           <span>{isContract ? "TOTAL ESTIMATED / CONTRACT COST (NRs.)" : "कुल लागत अनुमान (किन्ने सामानमा मात्र १३% VAT सहित)"}</span>
           <b>{cur} {money(safeTotals.grand)}</b>
         </div>
-        {executionMode === "user_committee" && (
+        {executionModeConfig(executionMode).showPublicContribution && (
           <>
             <div className="aoc-line aoc-mode-line">
               <span>

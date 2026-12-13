@@ -15,7 +15,7 @@
 /* ------------------------------------------------------------------ */
 
 import type { ExecutionMode } from "@/lib/estimate";
-import { executionModeConfig, isUserCommitteeMode } from "@/lib/constants";
+import { executionModeConfig, isUserCommitteeMode, normalizeExecutionMode } from "@/lib/constants";
 
 export type PrintMode = ExecutionMode;
 
@@ -24,7 +24,7 @@ export { isUserCommitteeMode };
 
 /** Resolve the effective print mode (defaults to contract/Tender). */
 export const printModeOf = (mode: ExecutionMode | undefined | null): PrintMode =>
-  mode === "user_committee" ? "user_committee" : "contract";
+  normalizeExecutionMode(mode);
 
 /**
  * Pick the printed label for a mode: `pick(ne, en)` returns the Nepali

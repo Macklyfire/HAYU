@@ -78,6 +78,7 @@ import { letterheadLinesFromMunicipality, normalizeMunicipality, type Municipali
 import { generateSmartItemDescription, smartSpecItemKey, type SmartSpecInput } from "@/lib/smartSpec";
 import type { MasterSpecification } from "@/types/masterSpecification";
 import { formatDisplayProjectCode } from "@/lib/projects";
+import { executionModeConfig } from "@/lib/constants";
 
 /* ------------------------------------------------------------------ */
 /* Input shapes (structural — mirrors Index.tsx state, no page import) */
@@ -273,7 +274,7 @@ const slug = (s: string): string =>
 /* ------------------------------------------------------------------ */
 
 export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
-  const isUC = input.executionMode === "user_committee";
+  const isUC = executionModeConfig(input.executionMode).isUserCommittee;
   // Sheet language follows the execution mode strictly (UC = pure Nepali,
   // contract = pure English), regardless of the current UI language.
   const lang: "en" | "ne" = isUC ? "ne" : "en";

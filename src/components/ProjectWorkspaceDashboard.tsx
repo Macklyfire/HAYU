@@ -20,6 +20,7 @@ import {
   computeCompletionTotals,
   computeExecutiveSummary,
 } from "@/lib/estimate";
+import { executionModeConfig } from "@/lib/constants";
 import { formatNum, formatMoney, safeNumber, type Precision } from "@/lib/format";
 import { workflowBadgeClass, workflowStatusLabel, type WorkflowStatus } from "@/lib/auth";
 import { formatDisplayProjectCode, formatWardLabel, normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/lib/projects";
@@ -97,7 +98,7 @@ export default function ProjectWorkspaceDashboard({
   const safeAgreement = safeNumber(agreementGrandTotal);
   const safeDirect = safeNumber(directSubtotal);
   const safeVatableShare = Math.min(1, Math.max(0, safeNumber(vatableShare) || 1));
-  const isUserCommittee = executionMode === "user_committee";
+  const isUserCommittee = executionModeConfig(executionMode).isUserCommittee;
 
   const exec = computeExecutiveSummary({
     items: safeItems,

@@ -322,7 +322,18 @@ html[data-ec-theme="light"] .btn-primary{color:#FFFFFF!important}
 html[data-ec-theme="dark"] .gov-ribbon{background:var(--ec-bg-2)!important;border-color:var(--ec-border)!important}
 .sticky-header-stack{position:sticky!important;top:0!important;z-index:40!important;background:#ffffff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-bottom:1px solid #e2e8f0!important;box-shadow:0 2px 4px rgba(15,23,42,0.08)!important}
 html[data-ec-theme="dark"] .sticky-header-stack{background:var(--ec-bg-2)!important;border-bottom-color:var(--ec-border)!important}
-.workflow-bar{background:var(--ec-panel)!important;border-color:var(--ec-border)!important;color:var(--ec-body)!important;border-radius:16px}
+.workflow-bar{background:var(--ec-panel)!important;border-color:var(--ec-border)!important;color:var(--ec-body)!important;border-radius:12px}
+.workflow-bar-title-inline{color:var(--ec-emerald)!important}
+.workflow-sig{background:var(--ec-panel)!important;border-color:var(--ec-border)!important;color:var(--ec-body)!important}
+.workflow-sig b{color:var(--ec-emerald)!important}
+.workflow-sig.signed{border-color:rgba(16,185,129,.45)!important;background:rgba(16,185,129,.1)!important}
+.workflow-sig.pending{color:var(--ec-muted)!important}
+.workflow-sig-pending{color:var(--ec-muted)!important}
+.workflow-sig-date{color:var(--ec-muted)!important}
+.workflow-sig-sep{color:var(--ec-muted)!important}
+.workflow-step-arrow{color:var(--ec-muted)!important}
+.workflow-history-toggle-btn{background:var(--ec-panel)!important;border-color:var(--ec-border)!important;color:var(--ec-emerald)!important}
+.workflow-history-toggle-btn:hover{background:rgba(16,185,129,.1)!important}
 .modal{background:var(--ec-panel-2)!important;border:1px solid var(--ec-border-strong)!important;color:var(--ec-body)!important;border-radius:18px!important;backdrop-filter:blur(16px)}
 .modal h3,.modal-head h3{color:var(--ec-text)!important}
 .modal p,.modal .form-hint{color:var(--ec-muted)!important}
@@ -969,6 +980,7 @@ html[data-ec-theme="light"] .workflow-role-badge{color:#FFFFFF!important}
 html[data-ec-theme="light"] .workflow-step.done .workflow-step-dot{color:#FFFFFF!important}
 .workflow-step.current .workflow-step-dot{background:var(--ec-panel-2)!important;color:var(--ec-cyan)!important;border-color:var(--ec-cyan)!important}
 .workflow-trail-item{background:var(--ec-panel)!important;border-color:var(--ec-border)!important}
+.workflow-signatories{color:var(--ec-body)!important}
 .xl-block{border-color:var(--ec-border)!important}
 .xl-grid{background:var(--ec-panel)!important;border-color:var(--ec-border)!important;color:var(--ec-body)!important}
 .xl-hints{color:var(--ec-body)!important;background:rgba(34,211,238,.08)!important;border-color:rgba(34,211,238,.35)!important}

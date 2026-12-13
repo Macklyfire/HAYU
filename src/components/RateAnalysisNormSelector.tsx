@@ -5,6 +5,7 @@ import { resolveResourceRate } from "@/lib/projects";
 import { MASTER_LOCK_TOOLTIP } from "@/lib/auth";
 import { formatNum, type Precision } from "@/lib/format";
 import type { ExecutionMode } from "@/lib/estimate";
+import { executionModeConfig } from "@/lib/constants";
 import {
   generateNormsLookup,
   normSourceOf,
@@ -104,7 +105,7 @@ export default function RateAnalysisNormSelector({
   canPropose = false,
   onProposeNorm,
 }: RateAnalysisNormSelectorProps) {
-  const ne = executionMode === "user_committee";
+  const ne = executionModeConfig(executionMode).isUserCommittee;
   const L = (neText: string, enText: string) => (ne ? neText : enText);
   const fmt = (n: number) => formatNum(n, precision);
   const canSelect = isDraft || isAdmin;

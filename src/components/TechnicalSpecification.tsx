@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, Plus, Printer, RefreshCw, Trash2, X } from "lucide-react";
 import type { ExecutionMode } from "@/lib/estimate";
+import { executionModeConfig } from "@/lib/constants";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import { normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
@@ -114,7 +115,7 @@ export default function TechnicalSpecification({
   onPrint,
   onClose,
 }: Props) {
-  const isUC = executionMode === "user_committee";
+  const isUC = executionModeConfig(executionMode).isUserCommittee;
   const [newClauseTitle, setNewClauseTitle] = useState("");
   const [newClauseBody, setNewClauseBody] = useState("");
 

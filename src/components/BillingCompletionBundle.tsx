@@ -21,6 +21,7 @@ import type { LetterheadSettings } from "@/lib/letterhead";
 import type { MunicipalityProfile } from "@/lib/municipality";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import { pickPrintLabel, printCurrency } from "@/lib/printLabels";
+import { executionModeConfig } from "@/lib/constants";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
 import PrintHeaderModeToggle, { type PrintHeaderMode } from "@/components/PrintHeaderModeToggle";
 import { BillingSignatureBlock, CompletionSignatureBlock } from "@/components/SignatureBlocks";
@@ -147,7 +148,7 @@ export function BillingSectionSelector({
   onClose: () => void;
   onGenerate: (sections: BillingSectionId[]) => void;
 }) {
-  const isUC = executionMode === "user_committee";
+  const isUC = executionModeConfig(executionMode).isUserCommittee;
   const [selected, setSelected] = useState<Record<BillingSectionId, boolean>>({
     ipc: true,
     payment: true,
@@ -255,7 +256,7 @@ type Ctx = {
 };
 
 const makeCtx = (props: BillingBundleProps): Ctx => {
-  const isUC = props.executionMode === "user_committee";
+  const isUC = executionModeConfig(props.executionMode).isUserCommittee;
   const money = (n: number) => formatMoney(n, props.precision);
   const fmt = (n: number) => formatNum(n, props.precision);
   return {

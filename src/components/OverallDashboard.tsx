@@ -24,6 +24,7 @@ import {
   X,
 } from "lucide-react";
 import { formatMoney, safeNumber, type Precision } from "@/lib/format";
+import { normalizeExecutionMode, executionModeConfig } from "@/lib/constants";
 import {
   buildWardOptions,
   computeProjectFinancials,
@@ -159,7 +160,7 @@ export default function OverallDashboard({
           project: p,
           fin: computeProjectFinancials(globalData, p.workspaceState, safeNumber(p.allocatedBudget)),
           workflowStatus,
-          mode: p.workspaceState.executionMode === "user_committee" ? ("user_committee" as const) : ("contract" as const),
+          mode: normalizeExecutionMode(p.workspaceState.executionMode),
           ts: (() => {
             const ev = p.workspaceState.workflow?.events ?? [];
             return ev.length ? parseEventDate(ev[ev.length - 1]?.date) : 0;
@@ -237,7 +238,7 @@ export default function OverallDashboard({
         if (est <= safeNumber(project.allocatedBudget)) within += 1;
         else over += 1;
       }
-      if (mode === "user_committee") {
+      if (executionModeConfig(mode).isUserCommittee) {
         uc += 1;
         ucAmt += est;
       } else {
@@ -786,8 +787,8 @@ export default function OverallDashboard({
                         रु. {money(est)}
                       </td>
                       <td>
-                        <span className={`ec-pill ${mode === "user_committee" ? "ec-pill-uc" : "ec-pill-contract"}`}>
-                          {mode === "user_committee" ? L("उपभोक्ता समिति", "User Committee") : L("ठेक्का", "Contract")}
+                        <span className={`ec-pill ${executionModeConfig(mode).isUserCommittee ? "ec-pill-uc" : "ec-pill-contract"}`}>
+                          {executionModeConfig(mode).isUserCommittee ? L("उपभोक्ता समिति", "User Committee") : L("ठेक्का", "Contract")}
                         </span>
                       </td>
                       <td>

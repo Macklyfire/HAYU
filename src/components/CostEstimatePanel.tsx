@@ -16,6 +16,7 @@ import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import type { MunicipalityProfile } from "@/lib/municipality";
 import { pickPrintLabel, printCurrency } from "@/lib/printLabels";
+import { executionModeConfig } from "@/lib/constants";
 import type { Language } from "@/lib/translations";
 import { withNormSpecBracket } from "@/data/norms";
 import DecimalInput from "@/components/DecimalInput";
@@ -136,7 +137,7 @@ export default function CostEstimatePanel({
   const safeTotals = totals && typeof totals === "object" ? totals : ({} as AocTotals);
   const safeAoc = aoc && typeof aoc === "object" ? aoc : ({} as AocSettings);
   const pctOf = (n: number) => (Number(safeTotals.grand) > 0 ? `${formatNum(((Number(n) || 0) / Number(safeTotals.grand)) * 100, 2)}%` : "—");
-  const isContract = executionMode === "contract";
+  const isContract = !executionModeConfig(executionMode).isUserCommittee;
 
   /* Funding breakdown (with % column):
      Allocated Budget → Less: Contingencies → Net Rural Municipality Grant →
@@ -417,7 +418,7 @@ export default function CostEstimatePanel({
             </div>
           )}
 
-          {executionMode === "user_committee" && (
+          {executionModeConfig(executionMode).showPublicContribution && (
             <div className="aoc-line aoc-mode-line">
               <span>
                 {PL("कार्यान्वयन विधि", "Execution Mode")}: <b>{EXECUTION_MODE_LABELS.user_committee.ne}</b>

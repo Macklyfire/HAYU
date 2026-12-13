@@ -27,6 +27,7 @@ import {
 } from "@/lib/projects";
 import { WORKFLOW_STATUSES, workflowBadgeClass, workflowStatusLabel, type RoleId, type WorkflowStatus } from "@/lib/auth";
 import { EXECUTION_MODE_LABELS } from "@/lib/estimate";
+import { normalizeExecutionMode, executionModeConfig } from "@/lib/constants";
 import type { Language } from "@/lib/translations";
 
 /**
@@ -124,7 +125,7 @@ export default function WardProjectList({
         String(p.wardLocation ?? "").toLowerCase().includes(q) ||
         normalizeWardLocation(p.wardLocation, globalData.totalWards).toLowerCase().includes(q);
       const okFY = fiscalYear === "all" || p.fiscalYear === fiscalYear;
-      const mode = p.workspaceState.executionMode === "user_committee" ? "user_committee" : "contract";
+      const mode = normalizeExecutionMode(p.workspaceState.executionMode);
       const okMode = modeFilter === "all" || mode === modeFilter;
       const okStatus = statusFilter === "all" || workflowStatusOf(p.workspaceState) === statusFilter;
       return okQ && okFY && okMode && okStatus;
@@ -355,7 +356,7 @@ export default function WardProjectList({
                     </thead>
                     <tbody>
                       {group.projects.map((p) => {
-                        const mode = p.workspaceState.executionMode === "user_committee" ? "user_committee" : "contract";
+                        const mode = normalizeExecutionMode(p.workspaceState.executionMode);
                         const ws = workflowStatusOf(p.workspaceState);
                         const est = estimatedById.get(p.id) ?? 0;
                         return (
@@ -387,8 +388,8 @@ export default function WardProjectList({
                             </td>
                             <td className="ec-num">{p.fiscalYear || "—"}</td>
                             <td>
-                              <span className={`ec-pill ${mode === "user_committee" ? "ec-pill-uc" : "ec-pill-contract"}`}>
-                                {mode === "user_committee" ? L("उपभोक्ता समिति", "User Committee") : L("ठेक्का", "Contract")}
+                              <span className={`ec-pill ${executionModeConfig(mode).isUserCommittee ? "ec-pill-uc" : "ec-pill-contract"}`}>
+                                {executionModeConfig(mode).isUserCommittee ? L("उपभोक्ता समिति", "User Committee") : L("ठेक्का", "Contract")}
                               </span>
                             </td>
                             <td className="ec-num" style={{ textAlign: "right", fontWeight: 600, color: "var(--ec-text)" }}>

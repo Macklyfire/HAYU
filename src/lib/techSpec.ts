@@ -26,6 +26,7 @@
  */
 
 import type { ExecutionMode } from "@/lib/estimate";
+import { executionModeConfig } from "@/lib/constants";
 import { specCategoryFor, WORK_SPECS, type SpecCategoryId } from "@/lib/specs";
 import {
   dryStoneKindOf,
@@ -199,7 +200,7 @@ const buildGeneralClauses = (
   authorities: string[],
   categories: SpecCategoryId[],
 ): TechSpecGeneralClause[] => {
-  const isUC = mode === "user_committee";
+  const isUC = executionModeConfig(mode).isUserCommittee;
   const has = (c: SpecCategoryId) => categories.includes(c);
   const authListEn = authorities
     .map((a) => AUTHORITY_LABEL_EN[a] ?? a)
@@ -520,7 +521,7 @@ const buildItemBlock = (
   mode: ExecutionMode,
   masterSpecs?: MasterSpecification[],
 ): TechSpecItemBlock => {
-  const isUC = mode === "user_committee";
+  const isUC = executionModeConfig(mode).isUserCommittee;
   const desc = String(item?.desc ?? input?.desc ?? "");
   const parsed = splitSmartNormDesc(desc);
   const normCode = String(input?.normCode || parsed.ref || "").trim();

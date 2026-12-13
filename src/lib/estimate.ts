@@ -334,7 +334,7 @@ export const computeSummaryOfCost = (args: {
   const allocatedBudget = rawAllocated > 0 ? rawAllocated : totalProjectCost;
   let netGrant: number;
   let publicParticipation: number;
-  if (a.executionMode === "contract") {
+  if (!executionModeConfig(a.executionMode).isUserCommittee) {
     netGrant = totalProjectCost;
     publicParticipation = 0;
   } else {
