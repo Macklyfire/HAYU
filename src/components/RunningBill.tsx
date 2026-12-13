@@ -48,6 +48,7 @@ import type { LetterheadSettings } from "@/lib/letterhead";
 import { contractPlaceholderFor, DEFAULT_MUNICIPALITY, letterheadLinesFromMunicipality, normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
 import { buildWardOptions, normalizeTotalWards, normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/lib/projects";
 import DecimalInput from "@/components/DecimalInput";
+import { STATUTORY, WARD_DEFAULTS } from "@/lib/constants";
 
 type Props = {
   items: IpcBoqItem[];
@@ -177,7 +178,7 @@ export default function RunningBill({
   const headerLocked = isApproved;
   const billSequenceValue = bill?.billSequence || (safeActiveIndex === 0 ? "1st Running Bill" : `${safeActiveIndex + 1}th Running Bill`);
   const headerProjectName = bill?.projectName || printHeader?.projectName || "";
-  const headerWardLocation = normalizeWardLocation(bill?.wardLocation || printHeader?.location || "", totalWards ?? 7);
+  const headerWardLocation = normalizeWardLocation(bill?.wardLocation || printHeader?.location || "", totalWards ?? WARD_DEFAULTS.DEFAULT);
   const headerContractorName = bill?.contractorName || completion?.contractorName || printHeader?.completion?.contractorName || "";
 
   /** Export the official Thekka Bill (16-column) + Summary of IPC sheets (.xlsx).
@@ -245,12 +246,12 @@ export default function RunningBill({
       ["SUMMARY & DEDUCTIONS"],
       ["Part A: Provisional Sum (This Bill)", "", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.partA, "", ""],
       ["Part B: Civil Work Sub-Total (This Bill)", "", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.partB, "", ""],
-      ["VAT @ 13% on Civil Work (B)", "", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.vat, "", ""],
+      [`VAT @ ${STATUTORY.VAT_PCT}% on Civil Work (B)`, "", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.vat, "", ""],
       ["Total Civil Work with VAT (B + VAT)", "", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.civilWithVat, "", ""],
       ["Grand Total with PS (A + B + VAT)", "", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.grandTotal, "", ""],
-      ["Less: TDS @ 1.5% (on Civil Work Sub-Total B)", "", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.tds, "", ""],
+      [`Less: TDS @ ${STATUTORY.TDS_PCT}% (on Civil Work Sub-Total B)`, "", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.tds, "", ""],
       ["Less: VAT Deduction @ 30% of VAT Amount (FCGO)", "", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.vatDeduction, "", ""],
-      ["Less: Retention Money @ 5% of Civil Work Sub-Total B", "", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.retention, "", ""],
+      [`Less: Retention Money @ ${STATUTORY.RETENTION_PCT}% of Civil Work Sub-Total B`, "", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.retention, "", ""],
       ["Less: Mobilization Advance Deduction", "", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.mobAdvance, "", ""],
       ["Less: Material / Equipment Advance & Other Deductions", "", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.otherDeductions, "", ""],
       ["Net Payable Amount", "", "", "", "", "", "", "", "", "", "", "", "", "", officialSummary.netPayable, "", ""],
@@ -322,12 +323,12 @@ export default function RunningBill({
     const dNet = dedStartRow + 12;
     const nCol = colL(13);
     setCellFormula(`${nCol}${dPartB}`, `N${partBSubtotalRow}`, officialSummary.partB);
-    setCellFormula(`${nCol}${dVat}`, `ROUND(${nCol}${dPartB}*0.13,2)`, officialSummary.vat);
+    setCellFormula(`${nCol}${dVat}`, `ROUND(${nCol}${dPartB}*${STATUTORY.VAT_PCT / 100},2)`, officialSummary.vat);
     setCellFormula(`${nCol}${dCivil}`, `${nCol}${dPartB}+${nCol}${dVat}`, officialSummary.civilWithVat);
     setCellFormula(`${nCol}${dGrand}`, `${nCol}${dPartA}+${nCol}${dCivil}`, officialSummary.grandTotal);
-    setCellFormula(`${nCol}${dTds}`, `ROUND(${nCol}${dPartB}*0.015,2)`, officialSummary.tds);
+    setCellFormula(`${nCol}${dTds}`, `ROUND(${nCol}${dPartB}*${STATUTORY.TDS_PCT / 100},2)`, officialSummary.tds);
     setCellFormula(`${nCol}${dVatDed}`, `ROUND(${nCol}${dVat}*0.3,2)`, officialSummary.vatDeduction);
-    setCellFormula(`${nCol}${dRet}`, `ROUND(${nCol}${dPartB}*0.05,2)`, officialSummary.retention);
+    setCellFormula(`${nCol}${dRet}`, `ROUND(${nCol}${dPartB}*${STATUTORY.RETENTION_PCT / 100},2)`, officialSummary.retention);
     setCellFormula(
       `${nCol}${dNet}`,
       `${nCol}${dGrand}-${nCol}${dTds}-${nCol}${dVatDed}-${nCol}${dRet}-${nCol}${dMob}-${nCol}${dOther}`,
@@ -350,16 +351,16 @@ export default function RunningBill({
       ["SUMMARY OF IPC"],
       ["Part A: PS", officialSummary.partA],
       ["Part B: Civil Work", officialSummary.partB],
-      ["VAT @ 13%", officialSummary.vat],
+      [`VAT @ ${STATUTORY.VAT_PCT}%`, officialSummary.vat],
       ["Total with VAT & PS", officialSummary.grandTotal],
       [],
-      ["TDS 1.5%", officialSummary.tds],
+      [`TDS ${STATUTORY.TDS_PCT}%`, officialSummary.tds],
       ["30% VAT Deduction", officialSummary.vatDeduction],
-      ["Retention 5%", officialSummary.retention],
+      [`Retention ${STATUTORY.RETENTION_PCT}%`, officialSummary.retention],
       ["Mobilization/Other Deductions", officialSummary.mobAdvance + officialSummary.otherDeductions],
       ["Net Payable Amount", officialSummary.netPayable],
       [],
-      ["Contingency @ 3% of Civil Work (separate budget line)", officialSummary.contingency3],
+      [`Contingency @ ${STATUTORY.TP_PCT}% of Civil Work (separate budget line)`, officialSummary.contingency3],
       ["Completion of Work % Upto This IPC", `${fmt(officialSummary.completionPct)}%`],
       ["Amount in words (Net Payable)", amountWords(officialSummary.netPayable)],
     ];
@@ -387,7 +388,7 @@ export default function RunningBill({
       setSumF("B9", `'Thekka Bill'!${nCol}${dRet}`, officialSummary.retention);
       setSumF("B10", `'Thekka Bill'!${nCol}${dMob}+'Thekka Bill'!${nCol}${dOther}`, officialSummary.mobAdvance + officialSummary.otherDeductions);
       setSumF("B11", `'Thekka Bill'!${nCol}${dNet}`, officialSummary.netPayable);
-      setSumF("B13", `ROUND(B3*0.03,2)`, officialSummary.contingency3);
+      setSumF("B13", `ROUND(B3*${STATUTORY.TP_PCT / 100},2)`, officialSummary.contingency3);
     }
     XLSX.utils.book_append_sheet(wb, sumSheet, "Summary of IPC");
     const safeLabel = (bill?.label || "IPC").replace(/[^\w-]+/g, "-");
@@ -630,12 +631,12 @@ export default function RunningBill({
                 <label className="field">
                   <span>{pickPrintLabel(executionMode, "वडा नं.", "Ward No.")}</span>
                   <select
-                    value={normalizeWardLocation(headerWardLocation, totalWards ?? 7)}
+                    value={normalizeWardLocation(headerWardLocation, totalWards ?? WARD_DEFAULTS.DEFAULT)}
                     disabled={headerLocked}
                     aria-label={pickPrintLabel(executionMode, "वडा नं.", "Ward No.")}
                     onChange={(e) => onUpdateBill(activeIndex, { wardLocation: e.target.value })}
                   >
-                    {buildWardOptions(normalizeTotalWards(totalWards ?? 7)).map((w) => (
+                    {buildWardOptions(normalizeTotalWards(totalWards ?? WARD_DEFAULTS.DEFAULT)).map((w) => (
                       <option key={w} value={w}>{w}</option>
                     ))}
                     <option value={UNASSIGNED_WARD_VALUE}>{UNASSIGNED_WARD_VALUE}</option>
@@ -737,7 +738,7 @@ export default function RunningBill({
                   <DecimalInput
                     value={publicContributionPct || 0}
                     placeholder="—"
-                    onChange={(n) => onChangePublicContributionPct?.(Math.min(30, Math.max(0, n)))}
+                    onChange={(n) => onChangePublicContributionPct?.(Math.min(STATUTORY.PUBLIC_CONTRIBUTION_MAX, Math.max(STATUTORY.PUBLIC_CONTRIBUTION_MIN, n)))}
                   />
                 </label>
               )}
@@ -1276,7 +1277,7 @@ export default function RunningBill({
                   <p className="print:hidden">
                     {isUserCommittee
                       ? `नापी खाताबाट स्वतः गणना — हालको कुल रकम, VAT १३% (छनौट), धरौटी ०%, TDS ०% र जनसहभागिता कट्टी।`
-                      : `Auto-calculated live from the measurement sheet — Current Gross, VAT 13% (${vatMode === "full" ? "Full Contract" : "Selective"}), Retention, TDS & Advance Recovery.`}
+                      : `Auto-calculated live from the measurement sheet — Current Gross, VAT ${STATUTORY.VAT_PCT}% (${vatMode === "full" ? "Full Contract" : "Selective"}), Retention, TDS & Advance Recovery.`}
                   </p>
                 </div>
               </div>
@@ -1295,7 +1296,7 @@ export default function RunningBill({
                 <b>{cur} {money(summary.currentGross)}</b>
               </div>
               <div className="thekka-line">
-                <span>{pickPrintLabel(executionMode, "थप्नुहोस्: VAT १३% (छनौट)", `Add: VAT 13% (${vatMode === "full" ? "Full Contract VAT" : "Selective VAT"})`)}</span>
+                <span>{pickPrintLabel(executionMode, "थप्नुहोस्: VAT १३% (छनौट)", `Add: VAT ${STATUTORY.VAT_PCT}% (${vatMode === "full" ? "Full Contract VAT" : "Selective VAT"})`)}</span>
                 <b>{cur} {money(summary.vat)}</b>
               </div>
               <div className="thekka-line">
@@ -1365,7 +1366,7 @@ export default function RunningBill({
                   <b>NRs. {money(officialSummary.partB)}</b>
                 </div>
                 <div className="thekka-line">
-                  <span>VAT @ 13% on Civil Work (B)</span>
+                  <span>VAT @ {STATUTORY.VAT_PCT}% on Civil Work (B)</span>
                   <b>NRs. {money(officialSummary.vat)}</b>
                 </div>
                 <div className="thekka-line thekka-subtotal">
@@ -1377,7 +1378,7 @@ export default function RunningBill({
                   <b>NRs. {money(officialSummary.grandTotal)}</b>
                 </div>
                 <div className="thekka-line">
-                  <span>Less: TDS @ 1.5% (on Civil Work Sub-Total B)</span>
+                  <span>Less: TDS @ {STATUTORY.TDS_PCT}% (on Civil Work Sub-Total B)</span>
                   <b>NRs. {money(officialSummary.tds)}</b>
                 </div>
                 <div className="thekka-line">
@@ -1385,7 +1386,7 @@ export default function RunningBill({
                   <b>NRs. {money(officialSummary.vatDeduction)}</b>
                 </div>
                 <div className="thekka-line">
-                  <span>Less: Retention Money @ 5% of Civil Work Sub-Total B</span>
+                  <span>Less: Retention Money @ {STATUTORY.RETENTION_PCT}% of Civil Work Sub-Total B</span>
                   <b>NRs. {money(officialSummary.retention)}</b>
                 </div>
                 <div className="thekka-line">
@@ -1405,11 +1406,11 @@ export default function RunningBill({
                   <b>{amountWords(officialSummary.netPayable)}</b>
                 </div>
                 <div className="thekka-line official-contingency-line">
-                  <span>Contingency @ 3% of Civil Work (separate budget line)</span>
+                  <span>Contingency @ {STATUTORY.TP_PCT}% of Civil Work (separate budget line)</span>
                   <b>NRs. {money(officialSummary.contingency3)}</b>
                 </div>
                 <div className="thekka-note print:hidden">
-                  <Calculator size={13} /> Net Payable = Grand Total with PS − (TDS 1.5% + 30% VAT Deduction + 5% Retention + Mobilization/Other Deductions). Mobilization &amp; other deductions are editable in the header above.
+                  <Calculator size={13} /> Net Payable = Grand Total with PS − (TDS {STATUTORY.TDS_PCT}% + 30% VAT Deduction + {STATUTORY.RETENTION_PCT}% Retention + Mobilization/Other Deductions). Mobilization &amp; other deductions are editable in the header above.
                 </div>
               </div>
             )}

@@ -490,6 +490,9 @@
   color: var(--pf-ink-soft);
   margin: 0 0 2rem;
   max-width: 36rem;
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
 }
 
 .pf-hero-lead strong {

@@ -9,6 +9,8 @@
  *   Weight (Tonne) = (No × Length × (Dia² / 162)) / 1000
  */
 
+import { STATUTORY, EXECUTION_MODE_CONFIG } from "@/lib/constants";
+
 export type MeasureRow = {
   id: string;
   description: string;
@@ -188,7 +190,7 @@ export type AocSettings = {
   publicContributionPct: number;
 };
 
-export const DEFAULT_AOC: AocSettings = { contingencyPct: 4, provisionalSum: 0, provisionalNote: "", publicContributionPct: 10 };
+export const DEFAULT_AOC: AocSettings = { contingencyPct: STATUTORY.CONTINGENCY_DEFAULT_PCT, provisionalSum: 0, provisionalNote: "", publicContributionPct: 10 };
 
 /* ------------------------------------------------------------------ */
 /* Project Detail (Tab 1 — योजना विवरण)                                */
@@ -279,7 +281,7 @@ export const normalizeProjectDetail = (v: unknown): ProjectDetail => {
 /** Clamp a contingency percentage to a sane 0–20% band. */
 export const clampContingencyPct = (pct: number): number => {
   const v = Number(pct);
-  const n = Number.isFinite(v) ? v : 4;
+  const n = Number.isFinite(v) ? v : STATUTORY.CONTINGENCY_DEFAULT_PCT;
   return Math.min(20, Math.max(0, n));
 };
 
@@ -369,7 +371,7 @@ export const EXECUTION_MODE_LABELS: Record<ExecutionMode, { en: string; ne: stri
 export const clampPublicContributionPct = (pct: number): number => {
   const v = Number(pct);
   const n = Number.isFinite(v) ? v : 10;
-  return Math.min(30, Math.max(0, n));
+  return Math.min(STATUTORY.PUBLIC_CONTRIBUTION_MAX, Math.max(STATUTORY.PUBLIC_CONTRIBUTION_MIN, n));
 };
 
 /**
@@ -384,8 +386,10 @@ export const detectExecutionMode = (text: string): ExecutionMode | undefined => 
 };
 
 /** Statutory IPC deduction defaults for a mode (Retention / TDS %). */
-export const ipcDeductionsForMode = (mode: ExecutionMode): { retentionPct: number; tdsPct: number } =>
-  mode === "user_committee" ? { retentionPct: 0, tdsPct: 0 } : { retentionPct: 5, tdsPct: 1.5 };
+export const ipcDeductionsForMode = (mode: ExecutionMode): { retentionPct: number; tdsPct: number } => ({
+  retentionPct: EXECUTION_MODE_CONFIG[mode].retentionPct,
+  tdsPct: EXECUTION_MODE_CONFIG[mode].tdsPct,
+});
 
 export const REBAR_DIAS = [8, 10, 12, 16, 20, 25] as const;
 
@@ -945,7 +949,7 @@ export const DEFAULT_COMPLETION: CompletionSettings = {
   actualCompletionDate: "",
   justificationVariation: "",
   reportDate: "",
-  dlpDays: 365,
+  dlpDays: STATUTORY.DLP_DAYS,
   dlpInspectionStatus: "none",
   dlpInspectionDate: "",
   dlpInspectionRemarks: "",
@@ -1034,7 +1038,7 @@ export type FinalBillSettings = {
 export const DEFAULT_FINAL_BILL: FinalBillSettings = {
   retentionRelease: 0,
   retentionHeld: 0,
-  dlpMonths: 12,
+  dlpMonths: STATUTORY.DLP_MONTHS,
   otherAdjustments: 0,
   finalBillDate: "",
   finalBillRemarks: "",
@@ -1044,7 +1048,7 @@ export const DEFAULT_FINAL_BILL: FinalBillSettings = {
  * Contract-mode IPC defaults (Retention 5% / TDS 1.5%). UC bills must
  * use `ipcDeductionsForMode("user_committee")` (0/0) — never these.
  */
-export const DEFAULT_IPC_SETTINGS = { retentionPct: 5, tdsPct: 1.5, mobAdvanceRecovery: 0 };
+export const DEFAULT_IPC_SETTINGS = { retentionPct: STATUTORY.RETENTION_PCT, tdsPct: STATUTORY.TDS_PCT, mobAdvanceRecovery: 0 };
 
 /** A BOQ line as seen by the IPC / Completion modules. */
 export type IpcBoqItem = {
@@ -1505,7 +1509,7 @@ export const computeIpcSummary = (args: {
     }, 0);
   }
   const share = vatMode === "full" ? 1 : Math.min(1, Math.max(0, Number.isFinite(Number(a.vatableShare)) ? Number(a.vatableShare) : 1));
-  const vat = currentGross * share * 0.13;
+  const vat = currentGross * share * (STATUTORY.VAT_PCT / 100);
   /* Missing deductions fall back to the mode's statutory defaults
      (UC 0/0, Contract 5/1.5) — never to contract values in UC mode. */
   const ded = ipcDeductionsForMode(a.executionMode ?? "contract");
@@ -1738,7 +1742,7 @@ export const computeFinalBill = (args: {
     otherAdjustments,
     finalPayable,
     totalSettled: exec.netPaid + finalPayable,
-    dlpMonths: Number.isFinite(Number(settings.dlpMonths)) ? Number(settings.dlpMonths) : 12,
+    dlpMonths: Number.isFinite(Number(settings.dlpMonths)) ? Number(settings.dlpMonths) : STATUTORY.DLP_MONTHS,
     totalPublicContribution: exec.totalPublicContribution,
     netMunicipalityPayable: exec.netMunicipalityPayable,
     };
@@ -1837,7 +1841,7 @@ export const computeFinalBill = (args: {
     // VAT follows the Dashboard-chosen execution mode: Contract -> Full 13% on subtotal;
     // User Committee -> Selective 13% on the vatable share only (mirrors computeIpcSummary).
     const vatableShare = Math.min(1, Math.max(0, Number.isFinite(Number(opts?.vatableShare)) ? Number(opts?.vatableShare) : 1));
-    const vat = opts?.executionMode === "user_committee" ? subtotal * vatableShare * 0.13 : subtotal * 0.13;
+    const vat = opts?.executionMode === "user_committee" ? subtotal * vatableShare * (STATUTORY.VAT_PCT / 100) : subtotal * (STATUTORY.VAT_PCT / 100);
     const grandTotal = subtotal + vat;
     const publicContributionPct = clampPublicContributionPct(opts?.publicContributionPct ?? 10);
     const publicContribution = opts?.executionMode === "user_committee" ? (grandTotal * publicContributionPct) / 100 : 0;
@@ -2011,7 +2015,7 @@ export const computeOfficialIpcSummary = (args: {
   };
   const partB = rows.reduce((s, r) => s + num(r?.thisAmount), 0);
   const partA = num(bill?.provisionalSumThisBill);
-  const vat = partB * 0.13;
+  const vat = partB * (STATUTORY.VAT_PCT / 100);
   const civilWithVat = partB + vat;
   const grandTotal = partA + civilWithVat;
   /* Missing deductions default to 0 — never to contract values (5/1.5).
@@ -2045,7 +2049,7 @@ export const computeOfficialIpcSummary = (args: {
     otherDeductions,
     totalDeductions,
     netPayable,
-    contingency3: partB * 0.03,
+    contingency3: partB * (STATUTORY.TP_PCT / 100),
     completionPct: agreementTotal !== 0 ? (uptoGross / agreementTotal) * 100 : 0,
     agreementTotal,
     uptoGross,
@@ -2271,7 +2275,7 @@ export const computeVariationOrderSummary = (args: {
   const psRaw = Number(a.provisionalSum);
   const provisionalSum = Number.isFinite(psRaw) ? psRaw : 0;
   const subTotalCivilWorks = variationContractAmount;
-  const vat13 = subTotalCivilWorks * 0.13;
+  const vat13 = subTotalCivilWorks * (STATUTORY.VAT_PCT / 100);
   return {
     initialContractAmount,
     variationContractAmount,

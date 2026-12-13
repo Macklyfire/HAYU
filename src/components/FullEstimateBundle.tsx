@@ -5,7 +5,10 @@ import {
   type ProjectDetail,
   type SummaryOfCost,
   normalizeProjectDetail,
+  computeAocTotals,
+  DEFAULT_AOC,
 } from "@/lib/estimate";
+import { STATUTORY } from "@/lib/constants";
 import { formatMoney, formatNum, type Precision } from "@/lib/format";
 import { formatDisplayProjectCode } from "@/lib/projects";
 import { type LetterheadSettings } from "@/lib/letterhead";
@@ -135,6 +138,8 @@ export type BundleProps = {
   tp: number;
   overhead: number;
   contingency: number;
+  /** Physical contingency % applied — feeds computeAocTotals (AUDIT-010). */
+  contingencyPct?: number;
   provisionalSum: number;
   vat: number;
   /** Total Estimated Cost (NRs.) — AoC grand total. */
@@ -310,15 +315,29 @@ function BundleCoverPage(props: BundleProps) {
   const pct = (n: number) => `${formatNum(n, 2)}%`;
   /* Strict mode purity: UC cover is pure Nepali, Contract cover pure English. */
   const modeLabel = isUC ? "उपभोक्ता समिति" : "Contract / Tender";
-  /* Financial Summary breakdown — mirrors the AoC exactly:
-     Grand = Direct + T&P + Overhead + Contingency + PS + VAT.
+  /* Financial Summary breakdown — single source of truth: computeAocTotals
+     (lib/estimate). AUDIT-010: the cover previously re-added
+     overhead + contingency locally; it now reads the engine's totals.
      Contract mode shows the combined `Overhead (15%) & Contingency`
-     line (overhead + contingency); UC mode has 0% overhead, so the
-     contingency (when present) is shown on its own line instead. */
-  const overheadContingencyAmount = props.overhead + props.contingency;
+     line; UC mode has 0% overhead, so the contingency (when present)
+     is shown on its own line instead. */
+  const aocTotals = computeAocTotals({
+    direct: props.directCost,
+    tp: props.tp,
+    overhead: props.overhead,
+    vatBase: 0,
+    vat: props.vat,
+    aoc: {
+      ...DEFAULT_AOC,
+      contingencyPct: props.contingencyPct ?? DEFAULT_AOC.contingencyPct,
+      provisionalSum: props.provisionalSum,
+    },
+    executionMode: props.executionMode,
+  });
+  const overheadContingencyAmount = aocTotals.overhead + aocTotals.contingency;
   const vatLabel = isUC
     ? `भ्याट (१३% — भ्याट लाग्ने सामग्रीमा मात्र)`
-    : `Value Added Tax (VAT — 13%)`;
+    : `Value Added Tax (VAT — ${STATUTORY.VAT_PCT}%)`;
   const soc = props.summaryOfCost;
   const grantAmt = soc ? soc.netGrant : 0;
   const grantPct = soc ? soc.netGrantPct : 0;
@@ -378,7 +397,7 @@ function BundleCoverPage(props: BundleProps) {
         </div>
         {!isUC && (
           <div className="bundle-cover-row">
-            <span className="bundle-cover-label">Overhead (15%) &amp; Contingency</span>
+            <span className="bundle-cover-label">Overhead ({STATUTORY.OVERHEAD_PCT}%) &amp; Contingency</span>
             <span className="bundle-cover-value">NRs. {money(overheadContingencyAmount)}</span>
           </div>
         )}

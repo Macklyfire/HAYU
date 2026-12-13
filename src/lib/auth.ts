@@ -20,6 +20,10 @@
 /* (and an editable local Staff Directory fallback for print labels).  */
 /* ------------------------------------------------------------------ */
 
+import { SUPER_ADMIN_EMAIL } from "@/lib/constants";
+
+export { SUPER_ADMIN_EMAIL };
+
 export type RoleId = "subeng" | "engineer" | "cao";
 
 export type StaffProfile = {
@@ -321,8 +325,7 @@ export const workflowBadgeClass = (status: WorkflowStatus): string => {
 
 export type SupabaseRole = "super_admin" | "engineer_admin" | "sub_engineer" | "cao";
 
-/** The one and only Super Admin account (system creator). */
-export const SUPER_ADMIN_EMAIL = "sudiphayu@gmail.com";
+/** The one and only Super Admin account (system creator) — single source of truth in lib/constants (re-exported above). */
 
 /** True when the given email belongs to the Super Admin account. */
 export const isSuperAdminEmail = (email: string | null | undefined): boolean =>
