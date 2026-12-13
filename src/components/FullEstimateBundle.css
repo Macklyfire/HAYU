@@ -105,15 +105,15 @@
 }
 
 /* ---------- Official Cover Page (Page 1 of the bundle) ---------- */
-/* Strictly one A4 page: the cover is capped at 265mm (A4 297mm − 12mm
-   top margin − 30mm reserved signature-footer band − safety) with
+/* Strictly one A4 page: the cover is capped at 251mm (A4 297mm − 12mm
+   top margin − 44mm reserved signature-footer band − safety) with
    overflow hidden and a space-between flex column, so Letterhead +
    Title + Particulars + Financial Summary + footer ALWAYS fit on
    Page 1 — never a blank Page 2. The top letterhead is the shared
    OfficialLetterhead 3-column grid (PrintSignatureFooter.css). */
 .bundle-cover {
   text-align: center;
-  max-height: 265mm;
+  max-height: 251mm;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -314,8 +314,9 @@
   color: #000;
 }
 .bundle-signatures .sig-line {
-  border-bottom: 1px solid #000;
-  height: 36px;
+  border-bottom: 0;
+  border-top: 1px solid #1e293b;
+  min-height: 34px;
   margin-bottom: 6px;
 }
 .bundle-signatures .sig-name-print {
@@ -331,11 +332,12 @@
    @media print — A4 bundle pagination & isolation
    ===================================================================== */
 @media print {
-  /* 30mm bottom margin reserves a clean band for the fixed signature
-     footer on EVERY page (0 top overlap); 12mm elsewhere. */
+  /* 44mm bottom margin reserves a clean band for the fixed signature
+     footer on EVERY page (0 top overlap); 12mm elsewhere. Matches
+     PrintSignatureFooter.css (tallest footer variant = completion). */
   @page {
     size: A4 portrait;
-    margin: 12mm 12mm 30mm 12mm;
+    margin: 12mm 12mm 44mm 12mm;
   }
 
   /* Show ONLY the bundle. The bundle root lives INSIDE .gov-workspace-main,
@@ -406,7 +408,7 @@
   #full-estimate-bundle-print .bundle-cover {
     break-after: page;
     page-break-after: always;
-    max-height: 265mm !important;
+    max-height: 251mm !important;
     overflow: hidden !important;
   }
   /* BoQ section: the "04 Bill of Quantities" head must never orphan on its
@@ -478,13 +480,14 @@
   }
   /* ----- BoQ table: no header overlap, no right-edge clipping -----
      w-full table-fixed border-collapse text-xs with explicit column
-     widths (S.N. 5% · Description 45% · Unit 7% · Qty 12% · Rate 14% ·
-     Amount 17%) and break-words, so ESTIMATED AMOUNT (NRS.) fits 100%
-     inside the A4 printable width. The BoqRates table has 6 columns;
-     the widths are applied via nth-child so the screen table is
-     untouched. Header cells (th) wrap onto two lines
-     (whitespace-normal, leading-tight) so ESTIMATED QTY / UNIT RATE /
-     ESTIMATED AMOUNT never overlap adjacent headers; numeric body
+     widths (S.N. 5% · Description 43% · Unit 8% · Qty 13% · Rate 14% ·
+     Amount 17%) so ESTIMATED AMOUNT (NRS.) fits 100% inside the A4
+     printable width. The BoqRates table has 6 columns; the widths are
+     applied via nth-child so the screen table is untouched. Header
+     cells (th) are text-[10px] px-1.5 and wrap ONLY at word boundaries
+     (overflow-wrap: normal; word-break: normal) so UNIT and ESTIMATED
+     QTY never split mid-word (UNI / T, ESTIMATE / D QTY) — the old
+     overflow-wrap: anywhere forced exactly that break. Numeric body
      cells (td) stay whitespace-nowrap. */
   #full-estimate-bundle-print .bundle-boq-table {
     width: 100% !important;
@@ -498,19 +501,27 @@
     word-break: break-word !important;
     white-space: normal !important;
   }
+  /* Headers: 10px + 6px side padding, word-boundary wrapping only. */
+  #full-estimate-bundle-print .bundle-boq-table th {
+    font-size: 10px !important;
+    padding-left: 6px !important;
+    padding-right: 6px !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+  }
   #full-estimate-bundle-print .bundle-boq-table th:nth-child(1),
   #full-estimate-bundle-print .bundle-boq-table td:nth-child(1) { width: 5% !important; }
   #full-estimate-bundle-print .bundle-boq-table th:nth-child(2),
-  #full-estimate-bundle-print .bundle-boq-table td:nth-child(2) { width: 45% !important; }
+  #full-estimate-bundle-print .bundle-boq-table td:nth-child(2) { width: 43% !important; }
   #full-estimate-bundle-print .bundle-boq-table th:nth-child(3),
-  #full-estimate-bundle-print .bundle-boq-table td:nth-child(3) { width: 7% !important; }
+  #full-estimate-bundle-print .bundle-boq-table td:nth-child(3) { width: 8% !important; }
   #full-estimate-bundle-print .bundle-boq-table th:nth-child(4),
-  #full-estimate-bundle-print .bundle-boq-table td:nth-child(4) { width: 12% !important; }
+  #full-estimate-bundle-print .bundle-boq-table td:nth-child(4) { width: 13% !important; }
   #full-estimate-bundle-print .bundle-boq-table th:nth-child(5),
   #full-estimate-bundle-print .bundle-boq-table td:nth-child(5) { width: 14% !important; }
   #full-estimate-bundle-print .bundle-boq-table th:nth-child(6),
   #full-estimate-bundle-print .bundle-boq-table td:nth-child(6) { width: 17% !important; }
-  /* Headers wrap cleanly onto two lines (never nowrap). */
+  /* Headers wrap cleanly onto two lines (never nowrap, never mid-word). */
   #full-estimate-bundle-print .bundle-boq-table th:nth-child(3) { white-space: normal !important; line-height: 1.15 !important; text-align: center !important; }
   #full-estimate-bundle-print .bundle-boq-table th:nth-child(4),
   #full-estimate-bundle-print .bundle-boq-table th:nth-child(5),

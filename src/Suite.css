@@ -215,7 +215,7 @@
 .completion-sig-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
 .completion-sig-col{display:flex;flex-direction:column;gap:2px;text-align:center}
 .completion-sig-label{font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.05em;color:#1e293b}
-.completion-sig-line{border-bottom:1px solid #1e293b;height:36px;margin-bottom:6px}
+.completion-sig-line{border-bottom:0;border-top:1px solid #1e293b;min-height:34px;margin-bottom:6px}
 .completion-sig-name{font-size:13px;color:#0f172a}
 .completion-sig-desig{font-size:11px;color:#334155}
 .completion-sig-date{font-size:10px;color:#475569}
@@ -243,7 +243,7 @@
   .print-signatures-suite.print-signatures-4{grid-template-columns:repeat(4,1fr);gap:18px}
   .print-signatures-suite .sig-col{display:flex;flex-direction:column;gap:2px;text-align:center}
   .print-signatures-suite .sig-col span{font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.05em}
-  .print-signatures-suite .sig-line{border-bottom:1px solid #000;height:36px;margin-bottom:6px}
+  .print-signatures-suite .sig-line{border-bottom:0!important;border-top:1px solid #1e293b!important;min-height:34px!important;height:auto!important;margin-bottom:6px}
   .print-signatures-suite .sig-col small{color:#000;font-size:11px}
   .print-signatures-suite .sig-name-print{font-size:12px;color:#000}
   .print-signatures-suite .sig-date-print{font-size:10px}
@@ -252,7 +252,7 @@
   .completion-sig-grid{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:24px!important}
   .completion-sig-col{display:flex!important;flex-direction:column!important;gap:2px!important;text-align:center!important}
   .completion-sig-label{font-weight:700!important;text-transform:uppercase!important;font-size:11px!important;letter-spacing:.05em!important;color:#000!important}
-  .completion-sig-line{border-bottom:1px solid #000!important;height:36px!important;margin-bottom:6px!important}
+  .completion-sig-line{border-bottom:0!important;border-top:1px solid #1e293b!important;min-height:34px!important;height:auto!important;margin-bottom:6px!important}
   .completion-sig-name{font-size:12px!important;color:#000!important}
   .completion-sig-desig{font-size:11px!important;color:#000!important}
   .completion-sig-date{font-size:10px!important;color:#000!important}

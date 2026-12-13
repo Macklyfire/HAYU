@@ -754,7 +754,7 @@ html[data-ec-theme="light"] .aoc-net{color:#FFFFFF!important}
 .completion-sig-date{color:var(--ec-muted)!important}
 .completion-sig-desig{color:var(--ec-muted)!important}
 .completion-sig-label{color:var(--ec-muted)!important}
-.completion-sig-line{border-bottom-color:var(--ec-border-strong)!important}
+.completion-sig-line{border-top-color:var(--ec-border-strong)!important}
 .completion-sig-name{color:var(--ec-text)!important}
 .completion-signatures{border-top-color:var(--ec-border)!important}
 .contractboq-fallback{background:var(--ec-panel-2)!important;color:var(--ec-muted)!important}

@@ -267,29 +267,30 @@ export default function BoqRates({
         <div className="table-wrap">
           {/* bundle-boq-table: inside the Full Estimate Package the table
               becomes w-full table-fixed with explicit column widths
-              (S.N. 5% · Description 45% · Unit 7% · Qty 12% · Rate 14% ·
+              (S.N. 5% · Description 43% · Unit 8% · Qty 13% · Rate 14% ·
               Amount 17%) so ESTIMATED AMOUNT never clips at the right
               edge (see FullEstimateBundle.css @media print). Header cells
-              wrap (whitespace-normal leading-tight) so titles break onto
-              two lines instead of overlapping; numeric <td> cells stay
-              whitespace-nowrap. */}
+              are text-[10px] px-1.5 and wrap only at word boundaries
+              (whitespace-normal leading-tight) so UNIT and ESTIMATED QTY
+              never split mid-word (UNI / T, ESTIMATE / D QTY); numeric
+              <td> cells stay whitespace-nowrap. */}
           <table className="report-table bundle-boq-table">
             <colgroup>
               <col style={{ width: "5%" }} />
-              <col style={{ width: "45%" }} />
-              <col style={{ width: "7%" }} />
-              <col style={{ width: "12%" }} />
+              <col style={{ width: "43%" }} />
+              <col style={{ width: "8%" }} />
+              <col style={{ width: "13%" }} />
               <col style={{ width: "14%" }} />
               <col style={{ width: "17%" }} />
             </colgroup>
             <thead>
               <tr>
-                <th>{pickPrintLabel(mode, "क्र.सं.", "S.N.")}</th>
-                <th>{pickPrintLabel(mode, "नर्म नं. र कार्य विवरण", "Norms No. & Work Description")}</th>
-                <th className="whitespace-normal leading-tight text-center">{pickPrintLabel(mode, "एकाइ", "Unit")}</th>
-                <th className="num whitespace-normal leading-tight text-right">{pickPrintLabel(mode, "अनुमानित परिमाण", "Estimated Qty")}</th>
-                <th className="num whitespace-normal leading-tight text-right">{pickPrintLabel(mode, "एकाइ दर (रु.)", "Unit Rate (NRs.)")}</th>
-                <th className="num whitespace-normal leading-tight text-right">{pickPrintLabel(mode, "अनुमानित रकम (रु.)", "Estimated Amount (NRs.)")}</th>
+                <th className="text-[10px] px-1.5">{pickPrintLabel(mode, "क्र.सं.", "S.N.")}</th>
+                <th className="text-[10px] px-1.5">{pickPrintLabel(mode, "नर्म नं. र कार्य विवरण", "Norms No. & Work Description")}</th>
+                <th className="text-[10px] px-1.5 whitespace-normal leading-tight text-center">{pickPrintLabel(mode, "एकाइ", "Unit")}</th>
+                <th className="num text-[10px] px-1.5 whitespace-normal leading-tight text-right">{pickPrintLabel(mode, "अनुमानित परिमाण", "Estimated Qty")}</th>
+                <th className="num text-[10px] px-1.5 whitespace-normal leading-tight text-right">{pickPrintLabel(mode, "एकाइ दर (रु.)", "Unit Rate (NRs.)")}</th>
+                <th className="num text-[10px] px-1.5 whitespace-normal leading-tight text-right">{pickPrintLabel(mode, "अनुमानित रकम (रु.)", "Estimated Amount (NRs.)")}</th>
               </tr>
             </thead>
             <tbody>

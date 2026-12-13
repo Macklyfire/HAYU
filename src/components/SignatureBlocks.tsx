@@ -134,7 +134,7 @@ export function EstimateSignatureBlock({ directory, workflow, signatures, execut
           const desig = cleanDesignation(p.designation, designationHint);
           return (
             <div className="sig-col" key={key}>
-              <div className="sig-line" />
+              <div className="sig-line min-h-[34px] border-t border-slate-800" />
               <b className="sig-name-print">{p.name}</b>
               {desig ? <small>{desig}</small> : null}
               {p.date ? <small className="sig-date-print">{dateLabel}: {p.date}</small> : null}
@@ -152,7 +152,7 @@ export function EstimateSignatureBlock({ directory, workflow, signatures, execut
         return (
           <div className="sig-col" key={key}>
             <span>{label} :</span>
-            <div className="sig-line" />
+            <div className="sig-line min-h-[34px] border-t border-slate-800" />
             <b className="sig-name-print">{p.name}</b>
             {desig ? <small>{desig}</small> : null}
             {p.date ? <small className="sig-date-print">{dateLabel}: {p.date}</small> : null}
@@ -190,7 +190,7 @@ export function IpcSignatureBlock({ directory, workflow, executionMode }: Props)
           return (
             <div className="sig-col" key={key}>
               <span>{label} :</span>
-              <div className="sig-line" />
+              <div className="sig-line min-h-[34px] border-t border-slate-800" />
               <small>{designationHint}</small>
             </div>
           );
@@ -200,7 +200,7 @@ export function IpcSignatureBlock({ directory, workflow, executionMode }: Props)
         return (
           <div className="sig-col" key={key}>
             <span>{label} :</span>
-            <div className="sig-line" />
+            <div className="sig-line min-h-[34px] border-t border-slate-800" />
             <b className="sig-name-print">{p.name}</b>
             {desig ? <small>{desig}</small> : null}
             {p.date ? <small className="sig-date-print">{dateLabel}: {p.date}</small> : null}
@@ -262,7 +262,7 @@ export function CompletionSignatureBlock({ directory, workflow, signatures, offi
           return (
             <div className="completion-sig-col" key={key}>
               <span className="completion-sig-label">{label} :</span>
-              <div className="completion-sig-line" />
+              <div className="completion-sig-line min-h-[34px] border-t border-slate-800" />
               <b className="completion-sig-name">{p.name}</b>
               {desig ? <small className="completion-sig-desig">{desig}</small> : null}
               {p.date ? <small className="completion-sig-date">{dateLabel}: {p.date}</small> : null}
