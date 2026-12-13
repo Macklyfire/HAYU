@@ -1871,7 +1871,7 @@ export type OfficialIpcRow = {
   /** This Bill (Current IPC) = Upto Date − Previous. */
   thisQty: number;
   thisAmount: number;
-  /** Remaining Qty = (Variation Qty || BoQ Qty) − Upto Date Qty. */
+  /** Remaining Qty = (Variation Qty if explicitly entered, else BoQ Qty) − Upto Date Qty. */
   remainingQty: number;
   remarks: string;
 };
