@@ -78,6 +78,10 @@ export const processSignatureImage = async (file: File): Promise<Blob> => {
   canvas.height = h;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas is unavailable.");
+  /* High-quality smoothing keeps thin pen strokes bold when a large
+     photo is downscaled straight to 300px (avoids faint/grey ink). */
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
   ctx.drawImage(img, 0, 0, w, h);
 
   const imageData = ctx.getImageData(0, 0, w, h);
@@ -149,6 +153,8 @@ export const processSignatureImage = async (file: File): Promise<Blob> => {
     small.height = nh;
     const smallCtx = small.getContext("2d");
     if (!smallCtx) break;
+    smallCtx.imageSmoothingEnabled = true;
+    smallCtx.imageSmoothingQuality = "high";
     smallCtx.drawImage(out, 0, 0, nw, nh);
     out = small;
     blob = await canvasToBlob(out);

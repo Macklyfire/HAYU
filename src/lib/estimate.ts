@@ -783,12 +783,19 @@ export type AocTotals = {
 
 /**
  * AOC statutory additions.
- * - T&P = 3% of labour (passed in, already gated by the fees.tp toggle upstream).
- * - Overhead = 15% on (Direct + T&P) (gated by fees.overhead upstream).
- * - Physical contingency = editable % on (Direct + T&P + Overhead).
- * - Provisional Sum = editable NRs. amount added as-is.
- * - VAT = 13% on the active VAT mode base (computed upstream, passed in as vatBase/vat).
- * Grand = Direct + T&P + Overhead + Contingency + PS + VAT.
+ * - Contract mode: the 15% Contractor Overhead & Profit and the item-level
+ *   3% T&P are ALREADY embedded in each item's Final Unit Rate (Rate
+ *   Analysis), so `direct` here is the Total Civil Works Cost INCLUSIVE of
+ *   overhead (Σ Qty × Final Unit Rate). tp/overhead are forced to 0 so they
+ *   can never be double-counted at summary level:
+ *     Contingencies = (Contingency % / 100) × Total Civil Works Cost
+ *     Sub-Total (Exclusive of VAT) = Civil + Contingencies + PS
+ *     VAT = 13% × Sub-Total (computed upstream, passed in as vatBase/vat)
+ *     Grand = Civil + Contingencies + PS + VAT
+ * - User Committee mode (unchanged): T&P = 3% of labour and Overhead = 0%
+ *   are added at summary level; contingency is on (Direct + T&P + Overhead);
+ *   VAT is selective (13% on isVatable materials only, computed upstream).
+ *     Grand = Direct + T&P + Overhead + Contingency + PS + VAT
  */
 export const computeAocTotals = (args: {
   direct: number;
@@ -803,14 +810,25 @@ export const computeAocTotals = (args: {
   const a = args || ({} as typeof args);
   const aoc = a.aoc && typeof a.aoc === "object" ? a.aoc : DEFAULT_AOC;
   const direct = Number.isFinite(Number(a.direct)) ? Number(a.direct) : 0;
-  const tp = Number.isFinite(Number(a.tp)) ? Number(a.tp) : 0;
-  const overhead = Number.isFinite(Number(a.overhead)) ? Number(a.overhead) : 0;
+  const isContract = !executionModeConfig(a.executionMode).isUserCommittee;
   const contingencyPct = Number.isFinite(Number(aoc.contingencyPct)) ? Number(aoc.contingencyPct) : 0;
   const provisionalSum = Number.isFinite(Number(aoc.provisionalSum)) ? Number(aoc.provisionalSum) : 0;
-  const contingency = ((direct + tp + overhead) * contingencyPct) / 100;
   const vat = Number.isFinite(Number(a.vat)) ? Number(a.vat) : 0;
   const vatBase = Number.isFinite(Number(a.vatBase)) ? Number(a.vatBase) : 0;
-  const grand = direct + tp + overhead + contingency + provisionalSum + vat;
+  let tp = Number.isFinite(Number(a.tp)) ? Number(a.tp) : 0;
+  let overhead = Number.isFinite(Number(a.overhead)) ? Number(a.overhead) : 0;
+  let contingency: number;
+  let grand: number;
+  if (isContract) {
+    /* Overhead & T&P already inside the Final Unit Rates — never add again. */
+    tp = 0;
+    overhead = 0;
+    contingency = (direct * contingencyPct) / 100;
+    grand = direct + contingency + provisionalSum + vat;
+  } else {
+    contingency = ((direct + tp + overhead) * contingencyPct) / 100;
+    grand = direct + tp + overhead + contingency + provisionalSum + vat;
+  }
   const publicContributionPct = clampPublicContributionPct(aoc.publicContributionPct);
   const publicContribution = executionModeConfig(a.executionMode).showPublicContribution ? (grand * publicContributionPct) / 100 : 0;
   const netPayable = grand - publicContribution;

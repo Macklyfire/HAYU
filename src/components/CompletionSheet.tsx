@@ -755,7 +755,7 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
                 <input value={reportTimeExtDate} onChange={(e) => onChangeCompletion({ timeExtensionVoDate: e.target.value })} placeholder="DD/MM/YYYY" />
               </label>
               <label className="field">
-                <span>{pickPrintLabel(executionMode, "काम सम्पन्न भएको मिति", "Actual Construction Completion Date")}</span>
+                <span>{PL("काम सम्पन्न भएको मिति", "Actual Construction Completion Date")}</span>
                 <input value={reportActualDate} onChange={(e) => onChangeCompletion({ actualCompletionDate: e.target.value })} placeholder="DD/MM/YYYY" />
               </label>
             </div>
@@ -763,11 +763,11 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
             <div className="dlp-tracking-box">
               <div className="dlp-tracking-title">
                 <ShieldCheck size={15} />
-                <span>{pickPrintLabel(executionMode, "त्रुटि सच्याउने अवधि ट्र्याकिङ", "Defect Liability Period Tracking")}</span>
+                <span>{PL("त्रुटि सच्याउने अवधि ट्र्याकिङ", "Defect Liability Period Tracking")}</span>
               </div>
               <div className="dlp-tracking-grid">
                 <label className="field">
-                  <span>{pickPrintLabel(executionMode, "त्रुटि सच्याउने अवधि (पूर्वनिर्धारित ३६५ दिन)", "Defect Liability Period (default 365 days)")}</span>
+                  <span>{PL("त्रुटि सच्याउने अवधि (पूर्वनिर्धारित ३६५ दिन)", "Defect Liability Period (default 365 days)")}</span>
                   <DecimalInput
                     value={dlpDays || 0}
                     placeholder="365"
@@ -776,18 +776,18 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
                   />
                 </label>
                 <div className="dlp-end-field">
-                  <span>{pickPrintLabel(executionMode, "DLP सकिने मिति", "DLP End Date")}</span>
+                  <span>{PL("DLP सकिने मिति", "DLP End Date")}</span>
                   <b>{dlpEndDate || "—"}</b>
-                  <small className="print:hidden">{pickPrintLabel(executionMode, "काम सम्पन्न भएको मिति + DLP दिनबाट स्वतः गणना", "Auto-calculated from Actual Construction Completion Date + DLP days")}</small>
+                  <small className="print:hidden">{PL("काम सम्पन्न भएको मिति + DLP दिनबाट स्वतः गणना", "Auto-calculated from Actual Construction Completion Date + DLP days")}</small>
                 </div>
               </div>
             </div>
             <label className="field completion-report-justification">
-              <span>{pickPrintLabel(executionMode, "घटी / बढीको पुस्ट्याइँ", "Justification for Variation / Savings")}</span>
+              <span>{PL("घटी / बढीको पुस्ट्याइँ", "Justification for Variation / Savings")}</span>
               <textarea
                 value={safeCompletion.justificationVariation ?? ""}
                 onChange={(e) => onChangeCompletion({ justificationVariation: e.target.value })}
-                placeholder={pickPrintLabel(executionMode, "घटी / बढीको कारण र पुस्ट्याइँ यहाँ लेख्नुहोस्…", "Reason and justification for excess / saving…")}
+                placeholder={PL("घटी / बढीको कारण र पुस्ट्याइँ यहाँ लेख्नुहोस्…", "Reason and justification for excess / saving…")}
                 rows={3}
               />
             </label>
@@ -796,31 +796,31 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
             <table className="report-table completion-report-table">
               <thead>
                 <tr>
-                  <th rowSpan={2}>{pickPrintLabel(executionMode, "क्र.सं.", "SN")}</th>
-                  <th rowSpan={2}>{pickPrintLabel(executionMode, "कार्य विवरण", "Description of Work")}</th>
-                  <th rowSpan={2}>{pickPrintLabel(executionMode, "एकाइ", "Unit")}</th>
-                  <th colSpan={3}>{pickPrintLabel(executionMode, "सम्झौता बमोजिम", "As per Agreement")}</th>
-                  <th colSpan={3}>{pickPrintLabel(executionMode, "भेरिएसन बमोजिम", "As per Variation")}</th>
-                  <th colSpan={3}>{pickPrintLabel(executionMode, "खुद भएको काम", "Actual Work Done")}</th>
-                  <th colSpan={2}>{pickPrintLabel(executionMode, "फरक (प्रारम्भिक विरुद्ध वास्तविक)", "Difference (Initial vs Actual)")}</th>
-                  <th colSpan={2}>{pickPrintLabel(executionMode, "फरक (भेरिएसन विरुद्ध वास्तविक)", "Difference (Variation vs Actual)")}</th>
-                  <th rowSpan={2}>{pickPrintLabel(executionMode, "% फरक (सम्झौता विरुद्ध)", "% Variation (vs Agreement)")}</th>
-                  <th rowSpan={2}>{pickPrintLabel(executionMode, "% फरक (भेरिएसन विरुद्ध)", "% Variation (vs Variation)")}</th>
+                  <th rowSpan={2}>{PL("क्र.सं.", "SN")}</th>
+                  <th rowSpan={2}>{PL("कार्य विवरण", "Description of Work")}</th>
+                  <th rowSpan={2}>{PL("एकाइ", "Unit")}</th>
+                  <th colSpan={3}>{PL("सम्झौता बमोजिम", "As per Agreement")}</th>
+                  <th colSpan={3}>{PL("भेरिएसन बमोजिम", "As per Variation")}</th>
+                  <th colSpan={3}>{PL("खुद भएको काम", "Actual Work Done")}</th>
+                  <th colSpan={2}>{PL("फरक (प्रारम्भिक विरुद्ध वास्तविक)", "Difference (Initial vs Actual)")}</th>
+                  <th colSpan={2}>{PL("फरक (भेरिएसन विरुद्ध वास्तविक)", "Difference (Variation vs Actual)")}</th>
+                  <th rowSpan={2}>{PL("% फरक (सम्झौता विरुद्ध)", "% Variation (vs Agreement)")}</th>
+                  <th rowSpan={2}>{PL("% फरक (भेरिएसन विरुद्ध)", "% Variation (vs Variation)")}</th>
                 </tr>
                 <tr>
-                  <th className="num">{pickPrintLabel(executionMode, "परिमाण", "Qty")}</th>
-                  <th className="num">{pickPrintLabel(executionMode, `दर (${cur})`, `Rate (${cur})`)}</th>
-                  <th className="num">{pickPrintLabel(executionMode, `रकम (${cur})`, `Amount (${cur})`)}</th>
-                  <th className="num">{pickPrintLabel(executionMode, "परिमाण", "Qty")}</th>
-                  <th className="num">{pickPrintLabel(executionMode, `दर (${cur})`, `Rate (${cur})`)}</th>
-                  <th className="num">{pickPrintLabel(executionMode, `रकम (${cur})`, `Amount (${cur})`)}</th>
-                  <th className="num">{pickPrintLabel(executionMode, "परिमाण", "Qty")}</th>
-                  <th className="num">{pickPrintLabel(executionMode, `दर (${cur})`, `Rate (${cur})`)}</th>
-                  <th className="num">{pickPrintLabel(executionMode, `रकम (${cur})`, `Amount (${cur})`)}</th>
-                  <th className="num">{pickPrintLabel(executionMode, "परिमाण", "Qty")}</th>
-                  <th className="num">{pickPrintLabel(executionMode, `रकम (${cur})`, `Amount (${cur})`)}</th>
-                  <th className="num">{pickPrintLabel(executionMode, "परिमाण", "Qty")}</th>
-                  <th className="num">{pickPrintLabel(executionMode, `रकम (${cur})`, `Amount (${cur})`)}</th>
+                  <th className="num">{PL("परिमाण", "Qty")}</th>
+                  <th className="num">{PL(`दर (${cur})`, `Rate (${cur})`)}</th>
+                  <th className="num">{PL(`रकम (${cur})`, `Amount (${cur})`)}</th>
+                  <th className="num">{PL("परिमाण", "Qty")}</th>
+                  <th className="num">{PL(`दर (${cur})`, `Rate (${cur})`)}</th>
+                  <th className="num">{PL(`रकम (${cur})`, `Amount (${cur})`)}</th>
+                  <th className="num">{PL("परिमाण", "Qty")}</th>
+                  <th className="num">{PL(`दर (${cur})`, `Rate (${cur})`)}</th>
+                  <th className="num">{PL(`रकम (${cur})`, `Amount (${cur})`)}</th>
+                  <th className="num">{PL("परिमाण", "Qty")}</th>
+                  <th className="num">{PL(`रकम (${cur})`, `Amount (${cur})`)}</th>
+                  <th className="num">{PL("परिमाण", "Qty")}</th>
+                  <th className="num">{PL(`रकम (${cur})`, `Amount (${cur})`)}</th>
                 </tr>
               </thead>
               <tbody>
@@ -899,7 +899,7 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
               officeAddress={printHeader?.officeAddress}
               municipality={printHeader?.municipality}
               approvalDate={workflow?.approvedBy?.date}
-              executionMode={executionMode}
+              executionMode={execMode}
             />
           )}
         </div>
@@ -982,13 +982,13 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
               />
             </label>
             <div className={`dlp-retention-box ${retentionReleaseEligible ? "dlp-retention-eligible" : ""}`}>
-              <span>{pickPrintLabel(executionMode, "धरौटी रकम फिर्ता योग्यता", "Retention Money Release Eligibility")}</span>
+              <span>{PL("धरौटी रकम फिर्ता योग्यता", "Retention Money Release Eligibility")}</span>
               <b>{cur} {money(retentionHeldTotal)}</b>
               <small>
-                {pickPrintLabel(executionMode, "रनिङ बिलहरूमा रोक्का गरिएको कुल ५% धरौटी — ", "Total 5% Retention held across Running Bills — ")}
+                {PL("रनिङ बिलहरूमा रोक्का गरिएको कुल ५% धरौटी — ", "Total 5% Retention held across Running Bills — ")}
                 {retentionReleaseEligible
-                  ? pickPrintLabel(executionMode, "DLP पछि फिर्ता गर्न तयार (DLP निरीक्षण सन्तोषजनक)।", "ready for release after DLP (DLP inspection satisfactory).")
-                  : pickPrintLabel(executionMode, "माथि DLP निरीक्षण अभिलेख भएपछि DLP पछि फिर्ता गरिनेछ।", "release after DLP once the DLP inspection is recorded above.")}
+                  ? PL("DLP पछि फिर्ता गर्न तयार (DLP निरीक्षण सन्तोषजनक)।", "ready for release after DLP (DLP inspection satisfactory).")
+                  : PL("माथि DLP निरीक्षण अभिलेख भएपछि DLP पछि फिर्ता गरिनेछ।", "release after DLP once the DLP inspection is recorded above.")}
               </small>
             </div>
             {/* DLP readiness gate (screen only — the printed certificate is the official record) */}
@@ -1019,7 +1019,7 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
               officeAddress={printHeader?.officeAddress}
               municipality={printHeader?.municipality}
               approvalDate={workflow?.approvedBy?.date}
-              executionMode={executionMode}
+              executionMode={execMode}
             />
           )}
         </div>
@@ -1041,16 +1041,16 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
           <table className="report-table completion-table">
             <thead>
               <tr>
-                <th>{pickPrintLabel(executionMode, "क्र.सं.", "S.N.")}</th>
-                <th>{pickPrintLabel(executionMode, "BOQ आइटम विवरण", "BOQ Item Description")}</th>
-                <th>{pickPrintLabel(executionMode, "एकाइ", "Unit")}</th>
-                <th className="num">{pickPrintLabel(executionMode, "सम्झौता परिमाण", "Agreement Qty")}</th>
-                <th className="num">{pickPrintLabel(executionMode, "सम्पन्न परिमाण", "Executed Qty")}</th>
-                <th className="num">{pickPrintLabel(executionMode, "भेरिएसन परिमाण", "Variation Qty")}</th>
-                <th className="num">{pickPrintLabel(executionMode, `सम्झौता रकम (${cur})`, `Agreement Amount (${cur})`)}</th>
-                <th className="num">{pickPrintLabel(executionMode, `सम्पन्न रकम (${cur})`, `Executed Amount (${cur})`)}</th>
-                <th className="num">{pickPrintLabel(executionMode, `भेरिएसन रकम (${cur})`, `Variation Amount (${cur})`)}</th>
-                <th className="num">{pickPrintLabel(executionMode, "% फरक", "% Variation")}</th>
+                <th>{PL("क्र.सं.", "S.N.")}</th>
+                <th>{PL("BOQ आइटम विवरण", "BOQ Item Description")}</th>
+                <th>{PL("एकाइ", "Unit")}</th>
+                <th className="num">{PL("सम्झौता परिमाण", "Agreement Qty")}</th>
+                <th className="num">{PL("सम्पन्न परिमाण", "Executed Qty")}</th>
+                <th className="num">{PL("भेरिएसन परिमाण", "Variation Qty")}</th>
+                <th className="num">{PL(`सम्झौता रकम (${cur})`, `Agreement Amount (${cur})`)}</th>
+                <th className="num">{PL(`सम्पन्न रकम (${cur})`, `Executed Amount (${cur})`)}</th>
+                <th className="num">{PL(`भेरिएसन रकम (${cur})`, `Variation Amount (${cur})`)}</th>
+                <th className="num">{PL("% फरक", "% Variation")}</th>
               </tr>
             </thead>
             <tbody>
@@ -1139,29 +1139,29 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
         </div>
         <div className="exec-grid">
           <div className="exec-card">
-            <span>{pickPrintLabel(executionMode, "सम्झौता रकम", "Agreement Amount")}</span>
+            <span>{PL("सम्झौता रकम", "Agreement Amount")}</span>
             <b>{cur} {money(exec.agreementAmount)}</b>
-            <small>{pickPrintLabel(executionMode, "सम्झौता BOQ बमोजिम", "As per agreement BOQ")}</small>
+            <small>{PL("सम्झौता BOQ बमोजिम", "As per agreement BOQ")}</small>
           </div>
           <div className="exec-card">
-            <span>{pickPrintLabel(executionMode, "कुल बिल गरिएको (सम्पन्न कार्य)", "Total Billed (Gross Work Done)")}</span>
+            <span>{PL("कुल बिल गरिएको (सम्पन्न कार्य)", "Total Billed (Gross Work Done)")}</span>
             <b>{cur} {money(exec.totalBilledGross)}</b>
-            <small>{pickPrintLabel(executionMode, `रनिङ बिल ${safeBills.length} वटा`, `Across ${safeBills.length} running bill${safeBills.length === 1 ? "" : "s"}`)}</small>
+            <small>{PL(`रनिङ बिल ${safeBills.length} वटा`, `Across ${safeBills.length} running bill${safeBills.length === 1 ? "" : "s"}`)}</small>
           </div>
           <div className="exec-card">
-            <span>{pickPrintLabel(executionMode, "कुल VAT भुक्तानी", "Total VAT Paid")}</span>
+            <span>{PL("कुल VAT भुक्तानी", "Total VAT Paid")}</span>
             <b>{cur} {money(exec.totalVat)}</b>
-            <small>13% · {pickPrintLabel(executionMode, vatMode === "full" ? "पूर्ण ठेक्का" : "छनौट", vatMode === "full" ? "Full Contract" : "Selective")}</small>
+            <small>13% · {PL(effectiveVatMode === "full" ? "पूर्ण ठेक्का" : "छनौट", effectiveVatMode === "full" ? "Full Contract" : "Selective")}</small>
           </div>
           <div className="exec-card">
-            <span>{pickPrintLabel(executionMode, "कुल कट्टीहरू", "Total Deductions")}</span>
+            <span>{PL("कुल कट्टीहरू", "Total Deductions")}</span>
             <b>{cur} {money(exec.totalRetention + exec.totalTds + exec.totalMobRecovery)}</b>
             <small>
-              {pickPrintLabel(executionMode, "धरौटी", "Retention")} {money(exec.totalRetention)} · TDS {money(exec.totalTds)} · {pickPrintLabel(executionMode, "पेश्की", "Mob. Adv.")} {money(exec.totalMobRecovery)}
+              {PL("धरौटी", "Retention")} {money(exec.totalRetention)} · TDS {money(exec.totalTds)} · {PL("पेश्की", "Mob. Adv.")} {money(exec.totalMobRecovery)}
             </small>
           </div>
           <div className="exec-card highlight">
-            <span>{pickPrintLabel(executionMode, "गाउँपालिकाले भुक्तानी गर्ने खुद रकम", "Net Paid to Contractor")}</span>
+            <span>{PL("गाउँपालिकाले भुक्तानी गर्ने खुद रकम", "Net Paid to Contractor")}</span>
             <b>{cur} {money(isUserCommittee ? exec.netMunicipalityPayable : exec.netPaid)}</b>
             <small>{amountWords(isUserCommittee ? exec.netMunicipalityPayable : exec.netPaid)}</small>
           </div>
@@ -1173,15 +1173,15 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
             </div>
           )}
           <div className="exec-card">
-            <span>{pickPrintLabel(executionMode, "भौतिक प्रगति", "Physical Progress")}</span>
+            <span>{PL("भौतिक प्रगति", "Physical Progress")}</span>
             <b>{fmt(exec.physicalProgressPct)}%</b>
-            <small>{pickPrintLabel(executionMode, "सम्पन्न परिमाण ÷ सम्झौता परिमाण", "Executed qty ÷ agreement qty")}</small>
+            <small>{PL("सम्पन्न परिमाण ÷ सम्झौता परिमाण", "Executed qty ÷ agreement qty")}</small>
             <div className="exec-progress">
               <i style={{ width: `${Math.min(100, Math.max(0, exec.physicalProgressPct))}%` }} />
             </div>
           </div>
           <div className="exec-card">
-            <span>{pickPrintLabel(executionMode, "वित्तीय प्रगति", "Financial Progress")}</span>
+            <span>{PL("वित्तीय प्रगति", "Financial Progress")}</span>
             <b>{fmt(exec.financialProgressPct)}%</b>
             <small>{isUserCommittee ? "सम्पन्न रकम ÷ सम्झौता रकम" : "Executed amount ÷ agreement amount"}</small>
             <div className="exec-progress">
@@ -1209,27 +1209,27 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
         </div>
         <div className="final-bill-card">
           <div className="thekka-line">
-            <span>{pickPrintLabel(executionMode, "कुल कार्य सम्पन्न मूल्य (सबै रनिङ बिल)", "Total Gross Work Done Value (all running bills)")}</span>
+            <span>{PL("कुल कार्य सम्पन्न मूल्य (सबै रनिङ बिल)", "Total Gross Work Done Value (all running bills)")}</span>
             <b>{cur} {money(fb.totalGross)}</b>
           </div>
           <div className="thekka-line">
-            <span>{pickPrintLabel(executionMode, "थप्नुहोस्: कुल VAT भुक्तानी (१३%)", "Add: Total VAT Paid (13%)")}</span>
+            <span>{PL("थप्नुहोस्: कुल VAT भुक्तानी (१३%)", "Add: Total VAT Paid (13%)")}</span>
             <b>{cur} {money(fb.totalVat)}</b>
           </div>
           <div className="thekka-line">
-            <span>{pickPrintLabel(executionMode, "घटाउनुहोस्: कुल धरौटी कट्टी", "Less: Total Retention Deducted")}</span>
+            <span>{PL("घटाउनुहोस्: कुल धरौटी कट्टी", "Less: Total Retention Deducted")}</span>
             <b>{cur} {money(fb.totalRetention)}</b>
           </div>
           <div className="thekka-line">
-            <span>{pickPrintLabel(executionMode, "घटाउनुहोस्: कुल अग्रिम आयकर (TDS) कट्टी", "Less: Total TDS Deducted")}</span>
+            <span>{PL("घटाउनुहोस्: कुल अग्रिम आयकर (TDS) कट्टी", "Less: Total TDS Deducted")}</span>
             <b>{cur} {money(fb.totalTds)}</b>
           </div>
           <div className="thekka-line">
-            <span>{pickPrintLabel(executionMode, "घटाउनुहोस्: कुल पेश्की फर्छ्यौट", "Less: Total Mobilization Advance Recovered")}</span>
+            <span>{PL("घटाउनुहोस्: कुल पेश्की फर्छ्यौट", "Less: Total Mobilization Advance Recovered")}</span>
             <b>{cur} {money(fb.totalMobRecovery)}</b>
           </div>
           <div className="thekka-line thekka-subtotal">
-            <span>{pickPrintLabel(executionMode, "रनिङ बिलहरूबाट भुक्तानी गरिएको खुद रकम", "Net Paid through Running Bills")}</span>
+            <span>{PL("रनिङ बिलहरूबाट भुक्तानी गरिएको खुद रकम", "Net Paid through Running Bills")}</span>
             <b>{cur} {money(fb.netPaidRunning)}</b>
           </div>
           {isUserCommittee && (
@@ -1245,23 +1245,23 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
             </>
           )}
           <div className="thekka-line">
-            <span>{pickPrintLabel(executionMode, "थप्नुहोस्: अन्तिम बिलसँग फिर्ता धरौटी रकम", "Add: Retention Money Released with Final Bill")}</span>
+            <span>{PL("थप्नुहोस्: अन्तिम बिलसँग फिर्ता धरौटी रकम", "Add: Retention Money Released with Final Bill")}</span>
             <b>{cur} {money(fb.retentionRelease)}</b>
           </div>
           <div className="thekka-line">
-            <span>{pickPrintLabel(executionMode, "थप्नुहोस् / घटाउनुहोस्: अन्य अन्तिम समायोजन", "Add / Less: Other Final Adjustments")}</span>
+            <span>{PL("थप्नुहोस् / घटाउनुहोस्: अन्य अन्तिम समायोजन", "Add / Less: Other Final Adjustments")}</span>
             <b>{cur} {money(fb.otherAdjustments)}</b>
           </div>
           <div className="thekka-net">
-            <span>{pickPrintLabel(executionMode, "अन्तिम भुक्तानी योग्य रकम", "Final Payable Amount")}</span>
+            <span>{PL("अन्तिम भुक्तानी योग्य रकम", "Final Payable Amount")}</span>
             <b>{cur} {money(fb.finalPayable)}</b>
           </div>
           <div className="thekka-words">
-            <span>{pickPrintLabel(executionMode, "शब्दमा रकम", "Amount in words")}</span>
+            <span>{PL("शब्दमा रकम", "Amount in words")}</span>
             <b>{amountWords(fb.finalPayable)}</b>
           </div>
           <div className="thekka-line">
-            <span>{pickPrintLabel(executionMode, "मिलान गरिएको कुल सम्झौता मूल्य (खुद भुक्तानी + अन्तिम भुक्तानी)", "Total Contract Value Settled (Net Paid + Final Payable)")}</span>
+            <span>{PL("मिलान गरिएको कुल सम्झौता मूल्य (खुद भुक्तानी + अन्तिम भुक्तानी)", "Total Contract Value Settled (Net Paid + Final Payable)")}</span>
             <b>{cur} {money(fb.totalSettled)}</b>
           </div>
           <div className="thekka-line">

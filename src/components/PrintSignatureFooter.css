@@ -62,10 +62,13 @@
   height: 36px;
   min-height: 36px;
 }
-/* Manual Sign mode: never render e-signatures (belt & braces — the React
-   blocks already omit them; this also covers any cached DOM). */
+/* Manual Sign mode: never SHOW e-signatures (belt & braces — the React
+   blocks already omit them; this also covers any cached DOM). The 36px
+   slot stays RESERVED (visibility:hidden, not display:none) so the
+   wet-ink signing area above every line keeps its full height and the
+   single horizontal signature row never shifts between modes. */
 body[data-sign-mode="manual"] .sig-image {
-  display: none !important;
+  visibility: hidden !important;
 }
 
 /* ---------- Screen: blank-pad spacer is print-only ---------- */
