@@ -1648,6 +1648,7 @@ export const generateSmartItemDescription = (
       linkedSpecId: safe.linkedSpecId,
       category: safe.category,
       itemName: base,
+      unit,
     });
     if (spec) {
       const filled = fillSpecTemplate(spec, {
@@ -1655,6 +1656,7 @@ export const generateSmartItemDescription = (
         itemName: base,
         category: safe.category,
         normTitle: safe.desc,
+        unit,
         resources: [
           ...(Array.isArray(safe.materials) ? safe.materials : []),
           ...(Array.isArray(safe.manpower) ? safe.manpower : []),

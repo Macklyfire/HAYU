@@ -14,6 +14,8 @@ import { specForItemDesc } from "@/lib/specs";
 import type { MasterSpecification } from "@/types/masterSpecification";
 import { findMasterSpec, fillSpecTemplate } from "@/utils/specLookup";
 import { normSpecCitation, stripNormSpecBracket } from "@/data/norms";
+import { resolveBoqDisplayDescription } from "@/components/SmartSpecCell";
+import type { SmartSpecInput } from "@/lib/smartSpec";
 import { PrintSignatureFooter } from "@/components/SignatureBlocks";
 import OfficialLetterhead from "@/components/OfficialLetterhead";
 import PrintHeaderModeToggle, { type PrintHeaderMode } from "@/components/PrintHeaderModeToggle";
@@ -150,7 +152,24 @@ export type BundleProps = {
   /** Rate Analysis section node (already mode-aware, print-clean). */
   rateAnalysisNode: ReactNode;
   /** BOQ lines for the Technical Specifications section. */
-  specItems: Array<{ rowId: string; desc: string; unit: string; spec_id?: string }>;
+  specItems: Array<{
+    rowId: string;
+    desc: string;
+    unit: string;
+    spec_id?: string;
+    sourceRowIds?: string[];
+    normRefCode?: string;
+    dorCode?: string;
+    nrmId?: string;
+  }>;
+  /** Rate Analysis inputs per source rowId — lets Section 07 resolve the
+      EXACT Section 04 BoQ description (SmartSpecCell mirror). Optional:
+      absent → body-stamped inputs are used. */
+  specInputs?: Record<string, SmartSpecInput>;
+  /** Engineer-edited BoQ descriptions (workspace_state.customDescriptions). */
+  customDescriptions?: Record<string, string>;
+  /** Item keys manually edited by the engineer (preserved verbatim). */
+  manualDescriptions?: Record<string, boolean>;
   /** Master Specifications library (master_settings.specifications) — when a
       spec resolves for an item, its measurement rule / quality standards /
       clause drive this section. Optional: absent → existing specs unchanged. */
@@ -528,17 +547,41 @@ function BundleSpecsSection(props: BundleProps) {
           {items.map((it, i) => {
             const spec = specForItemDesc(it.desc, it.unit);
             const qc = isUC ? spec.qcNe : spec.qcEn;
+            /* Section 07 Work Description = the EXACT Section 04 BoQ
+               description (SmartSpecCell mirror: manual edits verbatim,
+               else generated spec / raw norm text), stripped of its
+               trailing [Norms: …] bracket — so BoQ and Technical
+               Specifications can never contradict each other. The master
+               spec template text is NEVER substituted here. */
+            const boqDesc = stripNormSpecBracket(
+              resolveBoqDisplayDescription(it, props.executionMode, {
+                specInputs: props.specInputs,
+                customDescriptions: props.customDescriptions,
+                manualDescriptions: props.manualDescriptions,
+                masterSpecifications: props.masterSpecifications,
+              }),
+            );
             /* Master Specification: when a spec resolves for this item, its
                measurement rule / quality standards / clause_ref drive the
-               row (clause only — no duplicated [Norms: …] suffix). */
+               row (clause only — no duplicated [Norms: …] suffix). The
+               norm code + unit are passed so strict authority precedence
+               (DUDBC 13.01 grill → DWRI-2000-GATES, DUDBC 8.06 tile →
+               DUDBC-11, Sqm PCC flooring → DUDBC-11) always applies. */
             const master = Array.isArray(props.masterSpecifications) && props.masterSpecifications.length
-              ? findMasterSpec(props.masterSpecifications, { itemName: it.desc, category: it.desc, linkedSpecId: it.spec_id })
+              ? findMasterSpec(props.masterSpecifications, {
+                  itemName: it.desc,
+                  category: it.desc,
+                  linkedSpecId: it.spec_id,
+                  normCode: it.dorCode || it.normRefCode || it.desc,
+                  unit: it.unit,
+                })
               : null;
             const filled = master
               ? fillSpecTemplate(master, {
                   executionMode: props.executionMode,
                   itemName: it.desc,
                   category: it.desc,
+                  unit: it.unit,
                 })
               : null;
             /* Exact bracket citation — `[Norms: <code>, Spec: <clause>]`
@@ -547,11 +590,10 @@ function BundleSpecsSection(props: BundleProps) {
                The Work Description is stripped of its trailing bracket
                so the citation never duplicates. */
             const bracket = normSpecCitation(it, isUC ? "ne" : "en");
-            const cleanDesc = stripNormSpecBracket(it.desc);
             return (
               <tr key={it.rowId}>
                 <td>{i + 1}</td>
-                <td className="bundle-spec-desc">{filled?.description || cleanDesc}</td>
+                <td className="bundle-spec-desc">{boqDesc}</td>
                 <td className="whitespace-nowrap" style={{ width: "7%" }}>{it.unit}</td>
                 <td>{filled?.clause_ref || spec.refCode}</td>
                 <td>{filled?.measurement_rule || (isUC ? spec.measureNe : spec.measureEn)}</td>

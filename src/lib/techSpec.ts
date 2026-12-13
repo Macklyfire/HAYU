@@ -553,6 +553,7 @@ const buildItemBlock = (
         linkedSpecId: inp.linkedSpecId,
         category: inp.category || category,
         itemName: base,
+        unit,
       })
     : null;
   const filledMaster = masterSpec
@@ -561,6 +562,7 @@ const buildItemBlock = (
         itemName: base,
         category: inp.category || category,
         normTitle: inp.desc || desc,
+        unit,
         resources: [
           ...(Array.isArray(inp.materials) ? inp.materials : []),
           ...(Array.isArray(inp.manpower) ? inp.manpower : []),

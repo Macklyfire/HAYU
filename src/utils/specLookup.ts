@@ -24,6 +24,8 @@ export type SpecLookupContext = {
   linkedSpecId?: string;
   category?: string;
   itemName?: string;
+  /** Item unit (e.g. "Sqm") — drives the Sqm flooring measurement rule. */
+  unit?: string;
 };
 
 export type FillSpecContext = {
@@ -31,6 +33,8 @@ export type FillSpecContext = {
   itemName?: string;
   category?: string;
   normTitle?: string;
+  /** Item unit (e.g. "Sqm") — drives the Sqm flooring measurement rule. */
+  unit?: string;
   resources?: unknown[];
   equipment?: unknown[];
   /** Explicit template values (win over detection from item/resources). */
@@ -75,6 +79,40 @@ const resourceText = (list: unknown[] | undefined): string =>
 /* ------------------------------------------------------------------ */
 
 type KeywordRule = { specId: string; test: (hay: string) => boolean };
+
+/* ------------------------------------------------------------------ */
+/* Strict authority/name precedence (runs BEFORE every keyword rule).  */
+/* Item name & authority take strict precedence over raw number        */
+/* substrings: "DUDBC 13.01" (MS Grill) and "DUDBC 8.06" (Tile) must    */
+/* NEVER fall through to DOR-1300 (Bituminous) via a loose "13"/"dbc"   */
+/* substring match.                                                    */
+/* ------------------------------------------------------------------ */
+
+const isGrillSteelItem = (hay: string): boolean =>
+  /grill|truss|\bgates?\b|structural steel|dudbc\s*13\.01/.test(hay);
+
+const isTileFlooringItem = (hay: string): boolean =>
+  /tile|porcelain|granite|marble|flooring|dudbc\s*8\.06/.test(hay);
+
+/** DOR-1300 (Bituminous) matches ONLY on explicit bituminous terms or an
+ *  exact "DOR 13." prefix — never on a bare "13"/"dbc" substring. */
+const isBituminousItem = (hay: string): boolean =>
+  /bituminous|prime coat|tack coat|premix|asphalt|surface dressing|otta seal|pot-hole|pot hole|\bdor\s*13\./.test(
+    hay
+  );
+
+/** Sqm thickness-based concrete/screed flooring (e.g. DUDBC 8.01
+ *  "38mm Thick PCC Flooring") — measured in Sqm, never Cum. */
+const isSqmFlooringItem = (hay: string, unit?: string): boolean => {
+  const u = String(unit ?? '').trim().toLowerCase();
+  const isSqm = u === 'sqm' || u === 'sq.m' || u === 'sq.m.' || u === 'm2';
+  if (!isSqm) return false;
+  return (
+    /flooring|tile|porcelain|granite|marble|screed|neat cement|ips\b/.test(hay) ||
+    /\bpcc\b/.test(hay) ||
+    /dudbc\s*8\./.test(hay)
+  );
+};
 
 const KEYWORD_RULES: KeywordRule[] = [
   // Dry Stone Soling MUST be tested before any generic stone term.
@@ -154,7 +192,10 @@ const KEYWORD_RULES: KeywordRule[] = [
   },
   {
     specId: 'DOR-1300',
-    test: (h) => /bituminous|bitumen|asphalt|dbm|dbc|बिटुमिन/.test(h)
+    // Explicit bituminous terms (or exact "DOR 13." prefix) ONLY — a bare
+    // "dbc"/"13" substring (e.g. DUDBC 13.01, DUDBC 8.06) must never match.
+    test: (h) =>
+      /bituminous|prime coat|tack coat|premix|asphalt|surface dressing|otta seal|pot-hole|pot hole|\bdor\s*13\.|बिटुमिन/.test(h)
   },
   {
     specId: 'DOR-1000',
@@ -182,15 +223,18 @@ const KEYWORD_RULES: KeywordRule[] = [
   },
   {
     specId: 'DUDBC-ROOF-WOOD',
-    test: (h) => /timber roof|wooden roof|truss|काठको छाना/.test(h)
+    // Timber/wooden roof trusses only — steel trusses/grills/gates are
+    // claimed earlier by the strict DWRI-2000-GATES precedence rule.
+    test: (h) => /timber roof|wooden roof|काठको छाना/.test(h)
   },
   {
     specId: 'DWRI-2000-GATES',
-    test: (h) => /\bgates?\b|sluice|ms gate|गेट/.test(h)
+    test: (h) => /grill|truss|\bgates?\b|structural steel|sluice|ms gate|गेट/.test(h)
   },
   {
     specId: 'DUDBC-11',
-    test: (h) => /plaster|flooring|\btile\b|tiles|प्लास्टर|फ्लोरिङ|टायल/.test(h)
+    test: (h) =>
+      /plaster|flooring|tile|tiles|porcelain|granite|marble|प्लास्टर|फ्लोरिङ|टायल/.test(h)
   },
   {
     specId: 'DOR-900',
@@ -245,8 +289,28 @@ export function findMasterSpec(
   }
 
   // Priority 3 — category + keyword matching over item name and category.
-  const hay = normKey(`${ctx.itemName ?? ''} ${ctx.category ?? ''}`);
+  // The norm code joins the haystack so authority-prefixed codes
+  // ("DUDBC 13.01", "DUDBC 8.06", "DOR 13.x") resolve by their exact
+  // authority + number, never by a loose substring.
+  const hay = normKey(`${ctx.itemName ?? ''} ${ctx.category ?? ''} ${ctx.normCode ?? ''}`);
   if (!hay) return null;
+  /* Strict precedence — item name & authority win over raw number
+     substrings, before any generic keyword rule runs:
+       grill/truss/gate/structural steel / DUDBC 13.01 → DWRI-2000-GATES
+       tile/porcelain/granite/marble/flooring / DUDBC 8.06 → DUDBC-11
+       Sqm PCC/screed flooring (DUDBC 8.01) → DUDBC-11
+     DOR-1300 (Bituminous) is reachable only via its explicit terms. */
+  const strictSpecId = isGrillSteelItem(hay)
+    ? 'DWRI-2000-GATES'
+    : isTileFlooringItem(hay) || isSqmFlooringItem(hay, ctx.unit)
+      ? 'DUDBC-11'
+      : null;
+  if (strictSpecId) {
+    const hit = list.find((s) => normKey(s.spec_id) === normKey(strictSpecId));
+    if (hit) return hit;
+    // Strict spec absent from the library — keep looking at later rules
+    // rather than inventing a specification.
+  }
   for (const rule of KEYWORD_RULES) {
     if (!rule.test(hay)) continue;
     const hit = list.find((s) => normKey(s.spec_id) === normKey(rule.specId));
@@ -402,9 +466,17 @@ export function fillSpecTemplate(
   const rawDescription = isUC ? descNp || descEn : descEn || descNp;
   const description = fill(rawDescription);
 
+  /* Sqm thickness-based concrete/screed flooring (DUDBC 8.01 "38mm Thick
+     PCC Flooring"): the measurement rule is always the Sqm net-finished-
+     area rule whenever the item's unit is Sqm — never a Cum concrete rule. */
+  const sqmFlooringRule = isSqmFlooringItem(hay, context?.unit)
+    ? isUC
+      ? 'Sqm मा खुद तयार फ्लोरिङ क्षेत्रफलमा नापिन्छ'
+      : 'Measured in Sqm of net finished flooring area'
+    : '';
   return {
     description,
-    measurement_rule: fill(String(spec.measurement_rule ?? '')),
+    measurement_rule: sqmFlooringRule || fill(String(spec.measurement_rule ?? '')),
     quality_standards: fill(String(spec.quality_standards ?? '')),
     clause_ref: String(spec.clause_ref ?? '').trim()
   };

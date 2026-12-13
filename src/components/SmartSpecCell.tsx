@@ -132,6 +132,57 @@ export const smartSpecInputForItem = (
 };
 
 /**
+ * Pure (non-React) mirror of the BoQ cell's displayed description:
+ * manual engineer edits win verbatim; otherwise the generated smart spec
+ * (or the raw norm description) gains the canonical bracket. Used by the
+ * Full Estimate Package so Section 07 Technical Specifications prints the
+ * EXACT same description as Section 04 BoQ (minus the trailing bracket) —
+ * the two sections can never contradict each other.
+ */
+export const resolveBoqDisplayDescription = (
+  item: ItemLike,
+  mode: ExecutionMode,
+  opts?: {
+    specInputs?: Record<string, SmartSpecInput>;
+    customDescriptions?: Record<string, string>;
+    manualDescriptions?: Record<string, boolean>;
+    masterSpecifications?: import("@/types/masterSpecification").MasterSpecification[];
+  },
+): string => {
+  const key = smartSpecItemKey(item);
+  const propCustom = opts?.customDescriptions?.[key];
+  const bracketOf = (desc: string): string => {
+    const s = String(desc ?? "");
+    if (/\[(?:Norms|नर्म्स)\s*:/.test(s)) return s;
+    return withNormSpecBracket(s, { ...item, desc: s });
+  };
+  if (isManualDescription(key, opts?.manualDescriptions)) {
+    if (propCustom !== undefined && propCustom !== "") return propCustom;
+    if (memory[key]) return memory[key];
+    const stamped = readCustomDescriptions()[key];
+    if (stamped) return stamped;
+  }
+  const base = opts?.specInputs
+    ? smartSpecInputForItem(item, opts.specInputs)
+    : smartSpecInputForItem(item, readSmartSpecInputs());
+  if (base) {
+    const specs =
+      opts?.masterSpecifications && opts.masterSpecifications.length
+        ? opts.masterSpecifications
+        : Array.isArray(base.masterSpecifications) && base.masterSpecifications.length
+          ? base.masterSpecifications
+          : readMasterSpecifications();
+    const input = specs.length ? { ...base, masterSpecifications: specs } : base;
+    return bracketOf(generateSmartItemDescription(input, mode));
+  }
+  if (propCustom !== undefined && propCustom !== "") return propCustom;
+  if (memory[key]) return memory[key];
+  const stamped = readCustomDescriptions()[key];
+  if (stamped) return stamped;
+  return bracketOf(String(item.desc ?? ""));
+};
+
+/**
  * Bulk-regenerate specs for every item: computes fresh descriptions from the
  * stamped Rate Analysis inputs, persists them, and returns how many items
  * were regenerated. Manually-edited descriptions are preserved (skipped);

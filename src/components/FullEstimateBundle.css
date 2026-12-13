@@ -467,13 +467,16 @@
     border-top: 2px solid #1e293b !important;
     background: #f1f5f9 !important;
   }
-  /* ----- BoQ table: no right-edge clipping -----
+  /* ----- BoQ table: no header overlap, no right-edge clipping -----
      w-full table-fixed border-collapse text-xs with explicit column
-     widths (S.N. 6% · Description 48% · Unit 8% · Qty 11% · Rate 13% ·
-     Amount 14%) and break-words, so ESTIMATED AMOUNT (NRS.) fits 100%
+     widths (S.N. 5% · Description 45% · Unit 7% · Qty 12% · Rate 14% ·
+     Amount 17%) and break-words, so ESTIMATED AMOUNT (NRS.) fits 100%
      inside the A4 printable width. The BoqRates table has 6 columns;
      the widths are applied via nth-child so the screen table is
-     untouched. */
+     untouched. Header cells (th) wrap onto two lines
+     (whitespace-normal, leading-tight) so ESTIMATED QTY / UNIT RATE /
+     ESTIMATED AMOUNT never overlap adjacent headers; numeric body
+     cells (td) stay whitespace-nowrap. */
   #full-estimate-bundle-print .bundle-boq-table {
     width: 100% !important;
     table-layout: fixed !important;
@@ -489,7 +492,7 @@
   #full-estimate-bundle-print .bundle-boq-table th:nth-child(1),
   #full-estimate-bundle-print .bundle-boq-table td:nth-child(1) { width: 5% !important; }
   #full-estimate-bundle-print .bundle-boq-table th:nth-child(2),
-  #full-estimate-bundle-print .bundle-boq-table td:nth-child(2) { width: 44% !important; }
+  #full-estimate-bundle-print .bundle-boq-table td:nth-child(2) { width: 45% !important; }
   #full-estimate-bundle-print .bundle-boq-table th:nth-child(3),
   #full-estimate-bundle-print .bundle-boq-table td:nth-child(3) { width: 7% !important; }
   #full-estimate-bundle-print .bundle-boq-table th:nth-child(4),
@@ -497,14 +500,16 @@
   #full-estimate-bundle-print .bundle-boq-table th:nth-child(5),
   #full-estimate-bundle-print .bundle-boq-table td:nth-child(5) { width: 14% !important; }
   #full-estimate-bundle-print .bundle-boq-table th:nth-child(6),
-  #full-estimate-bundle-print .bundle-boq-table td:nth-child(6) { width: 18% !important; }
-  #full-estimate-bundle-print .bundle-boq-table th:nth-child(3),
-  #full-estimate-bundle-print .bundle-boq-table td:nth-child(3) { white-space: nowrap !important; text-align: center !important; }
+  #full-estimate-bundle-print .bundle-boq-table td:nth-child(6) { width: 17% !important; }
+  /* Headers wrap cleanly onto two lines (never nowrap). */
+  #full-estimate-bundle-print .bundle-boq-table th:nth-child(3) { white-space: normal !important; line-height: 1.15 !important; text-align: center !important; }
   #full-estimate-bundle-print .bundle-boq-table th:nth-child(4),
-  #full-estimate-bundle-print .bundle-boq-table td:nth-child(4) { white-space: nowrap !important; text-align: right !important; }
   #full-estimate-bundle-print .bundle-boq-table th:nth-child(5),
-  #full-estimate-bundle-print .bundle-boq-table td:nth-child(5) { white-space: nowrap !important; text-align: right !important; }
-  #full-estimate-bundle-print .bundle-boq-table th:nth-child(6),
+  #full-estimate-bundle-print .bundle-boq-table th:nth-child(6) { white-space: normal !important; line-height: 1.15 !important; text-align: right !important; }
+  /* Numeric body cells stay on one line. */
+  #full-estimate-bundle-print .bundle-boq-table td:nth-child(3) { white-space: nowrap !important; text-align: center !important; }
+  #full-estimate-bundle-print .bundle-boq-table td:nth-child(4),
+  #full-estimate-bundle-print .bundle-boq-table td:nth-child(5),
   #full-estimate-bundle-print .bundle-boq-table td:nth-child(6) { white-space: nowrap !important; text-align: right !important; }
   /* Measurement sheet group heads (Building / Road) + deduction rows. */
   #full-estimate-bundle-print .print-measure-group-head {
