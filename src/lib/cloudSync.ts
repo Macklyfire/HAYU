@@ -607,6 +607,109 @@ export const rejectPendingNorm = async (
 export const pendingNormAsLiveItem = (norm: PendingNorm): NormItem =>
   pendingNormToNormItem(norm);
 
+/**
+ * Preserve a Master Specification link on a freshly proposed norm.
+ *
+ * The `propose_pending_norm` RPC rebuilds the stored pending norm from an
+ * explicit field list and does not carry `linked_spec_id`, so after a
+ * successful proposal this helper patches ONLY that field onto the stored
+ * pending entry (inside `norms.pending_norms`) and writes the norms object
+ * back through the `merge_master_settings` RPC. Every other key of the
+ * live row is sent back verbatim from the just-read DB row.
+ * Returns true only when the database confirmed the write.
+ */
+export const patchPendingNormSpecLink = async (
+  normId: string,
+  linkedSpecId: string,
+): Promise<boolean> => {
+  if (!supabase) return false;
+  const specId = String(linkedSpecId || "").trim();
+  if (!normId || !specId) return false;
+  try {
+    const current = await fetchMasterRowRaw();
+    if (!current) {
+      console.warn("[cloudSync] patchPendingNormSpecLink read failed");
+      return false;
+    }
+    const pending = current.norms.pending_norms;
+    if (!Array.isArray(pending)) return false;
+    const nextPending = pending.map((item) => {
+      if (!isPlainRecord(item) || item.id !== normId) return item;
+      return { ...item, linked_spec_id: specId };
+    });
+    const nextNorms: Record<string, unknown> = {
+      ...current.norms,
+      pending_norms: nextPending,
+    };
+    const { error } = await supabase.rpc("merge_master_settings", {
+      p_key: "norms",
+      p_value: nextNorms,
+    });
+    if (error) {
+      console.warn("[cloudSync] patchPendingNormSpecLink failed", error.message);
+      return false;
+    }
+    return true;
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Network error";
+    console.warn("[cloudSync] patchPendingNormSpecLink threw", message);
+    return false;
+  }
+};
+
+/**
+ * Preserve a Master Specification link on a freshly approved norm.
+ *
+ * The `approve_pending_norm` RPC builds the live norm from an explicit
+ * field list and does not carry `linked_spec_id`, so after a successful
+ * approval this helper patches ONLY that field onto the approved norm
+ * (in both the `norms` and `items` mirrors) and writes the norms object
+ * back through the `merge_master_settings` RPC (engineer_admin only,
+ * server-verified). Every other key of the live row is sent back
+ * verbatim from the just-read DB row — nothing else changes.
+ * Returns true only when the database confirmed the write.
+ */
+export const patchApprovedNormSpecLink = async (
+  normId: string,
+  linkedSpecId: string,
+): Promise<boolean> => {
+  if (!supabase) return false;
+  const specId = String(linkedSpecId || "").trim();
+  if (!normId || !specId) return false;
+  try {
+    const current = await fetchMasterRowRaw();
+    if (!current) {
+      console.warn("[cloudSync] patchApprovedNormSpecLink read failed");
+      return false;
+    }
+    const patchArray = (value: unknown): unknown => {
+      if (!Array.isArray(value)) return value;
+      return value.map((item) => {
+        if (!isPlainRecord(item) || item.id !== normId) return item;
+        return { ...item, linked_spec_id: specId };
+      });
+    };
+    const nextNorms: Record<string, unknown> = {
+      ...current.norms,
+      norms: patchArray(current.norms.norms),
+      items: patchArray(current.norms.items),
+    };
+    const { error } = await supabase.rpc("merge_master_settings", {
+      p_key: "norms",
+      p_value: nextNorms,
+    });
+    if (error) {
+      console.warn("[cloudSync] patchApprovedNormSpecLink failed", error.message);
+      return false;
+    }
+    return true;
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Network error";
+    console.warn("[cloudSync] patchApprovedNormSpecLink threw", message);
+    return false;
+  }
+};
+
 /* ------------------------------------------------------------------ */
 /* Master Specifications library (master_settings.specifications)      */
 /*                                                                     */
@@ -634,6 +737,29 @@ export const saveMasterSpecifications = async (
 ): Promise<SaveSpecificationsResult> => {
   if (!supabase) return { ok: false, error: "Supabase not configured" };
   const specs = normalizeMasterSpecifications(newSpecifications);
+  /* The merge_master_settings RPC refuses to replace a non-empty library
+     with an empty array (it silently keeps the existing rows), so an
+     emptied library must go straight to the column-only update. */
+  if (specs.length === 0) {
+    try {
+      const { error } = await supabase
+        .from("master_settings")
+        .update({ specifications: specs })
+        .eq("id", "global_config");
+      if (!error) return { ok: true };
+      const message = error.message || "column update failed";
+      if (isPermissionError(message)) {
+        return {
+          ok: false,
+          error: `Authorization failed — only an active Engineer (Admin) can save Master Specifications. (${message})`,
+        };
+      }
+      return { ok: false, error: `Failed to save Master Specifications: ${message}` };
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "Network error";
+      return { ok: false, error: `Failed to save Master Specifications: ${message}` };
+    }
+  }
   try {
     const { error } = await supabase.rpc("merge_master_settings", {
       p_key: "specifications",
