@@ -49,14 +49,22 @@ export function normalizeMasterSpecifications(
   ).map((item) => {
     const raw = item as unknown as Record<string, unknown>;
     const authorityRaw = asStr(raw.authority).trim().toUpperCase();
+    /* The seeded library mixes two field conventions: the original nine
+       specs use `boq_description_en/np`, the later additions use
+       `description_en/np`. Alias both ways so every consumer reads the
+       canonical `boq_*` fields; originals are preserved via the spread. */
+    const descEn = asStr(raw.boq_description_en) || asStr(raw.description_en);
+    const descNp = asStr(raw.boq_description_np) || asStr(raw.description_np);
     return {
       ...item,
       authority: (AUTHORITIES.includes(authorityRaw as (typeof AUTHORITIES)[number])
         ? authorityRaw
         : asStr(raw.authority).trim() || 'CUSTOM') as MasterSpecification['authority'],
       clause_ref: asStr(raw.clause_ref),
-      boq_description_en: asStr(raw.boq_description_en),
-      boq_description_np: asStr(raw.boq_description_np),
+      boq_description_en: descEn,
+      boq_description_np: descNp,
+      description_en: asStr(raw.description_en) || descEn,
+      description_np: asStr(raw.description_np) || descNp,
       measurement_rule: asStr(raw.measurement_rule),
       quality_standards: asStr(raw.quality_standards),
       mapped_norm_codes: Array.isArray(raw.mapped_norm_codes)

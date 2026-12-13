@@ -93,14 +93,83 @@ const KEYWORD_RULES: KeywordRule[] = [
     test: (h) =>
       /stone masonry|rubble masonry|\brrm\b|coursed rubble|random rubble|ढुङ्गा गाह्रो|गाह्रो/.test(h)
   },
+  // Plum/cyclopean concrete before generic concrete (contains "concrete").
+  {
+    specId: 'DOR-3113-PLUM',
+    test: (h) => /plum concrete|cyclopean|प्लम कंक्रिट/.test(h)
+  },
   // Concrete / PCC / RCC (RCC reaches here only when no reinforcement term).
   {
     specId: 'DOR-2000',
     test: (h) => /concrete|\bpcc\b|\brcc\b|कंक्रिट|ढलान/.test(h)
   },
+  // Hume pipe culverts before generic pipe (both contain "pipe").
+  {
+    specId: 'DOR-700-PIPE',
+    test: (h) => /hume pipe|np2|np3|np4|ह्युम पाइप/.test(h)
+  },
   {
     specId: 'DWRI-2100',
     test: (h) => /\bpipe\b|culvert|hdpe|cpvc|upvc|gi pipe|rcc np|पाइप/.test(h)
+  },
+  /* --- Expanded library (24 seeded specs). These carry no mapped norm
+     codes, so keyword matching is their only resolution path. Ordered
+     specific-before-generic; rules for ids absent from the library are
+     skipped safely by findMasterSpec. Plaster/paint/brick rules precede
+     the generic DUDBC-11 finishes rule so dedicated clauses win. (Plum
+     concrete and hume pipe rules live earlier, beside their generic
+     counterparts.) --- */
+  {
+    specId: 'DOR-1200-GSB',
+    test: (h) => /\bgsb\b|granular sub[- ]?base|ग्र्यानुलर सब[- ]?बेस/.test(h)
+  },
+  {
+    specId: 'DOR-1200-WBM',
+    test: (h) => /\bwbm\b|water bound macadam|वाटर बाउन्ड म्याकाडम/.test(h)
+  },
+  {
+    specId: 'DOR-1300',
+    test: (h) => /bituminous|bitumen|asphalt|dbm|dbc|बिटुमिन/.test(h)
+  },
+  {
+    specId: 'DOR-1000',
+    test: (h) => /embankment|subgrade|sub[- ]?grade|बाँध|सबग्रेड/.test(h)
+  },
+  {
+    specId: 'DOR-200',
+    test: (h) => /site clearance|clearance|dismantl|demolition|सफाइ|भत्काउने/.test(h)
+  },
+  {
+    specId: 'DOR-2800-BIO',
+    test: (h) => /bio[- ]?engineering|bioengineering|जैविक/.test(h)
+  },
+  {
+    specId: 'DOR-2900-TRAFFIC',
+    test: (h) => /traffic sign|road furniture|sign board|ट्राफिक/.test(h)
+  },
+  {
+    specId: 'DUDBC-BRICK',
+    test: (h) => /brick masonry|brick work|brick wall|इँटा गाह्रो|इँटाको/.test(h)
+  },
+  {
+    specId: 'DUDBC-PAINT',
+    test: (h) => /\bpaint|painting|रङ|पेन्ट/.test(h)
+  },
+  {
+    specId: 'DUDBC-PLASTER',
+    test: (h) => /plaster|प्लास्टर/.test(h)
+  },
+  {
+    specId: 'DUDBC-ROOF-WOOD',
+    test: (h) => /timber roof|wooden roof|truss|काठको छाना/.test(h)
+  },
+  {
+    specId: 'DWRI-1900-LINING',
+    test: (h) => /canal lining|lining|नहर लाइनिङ/.test(h)
+  },
+  {
+    specId: 'DWRI-2000-GATES',
+    test: (h) => /\bgates?\b|sluice|ms gate|गेट/.test(h)
   },
   {
     specId: 'DUDBC-11',
@@ -188,7 +257,9 @@ const detectGrade = (hay: string): string => {
 const detectAggregateSize = (hay: string): string => {
   if (/40\s*mm/.test(hay)) return '40mm';
   if (/20\s*mm/.test(hay)) return '20mm';
-  return '20mm';
+  /* Undetected → empty so the placeholder is stripped rather than
+     fabricating a size the item never specified. */
+  return '';
 };
 
 const detectSoilClass = (hay: string, isUC: boolean): string => {

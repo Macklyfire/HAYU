@@ -1671,8 +1671,10 @@ export const generateSmartItemDescription = (
           ? `[Norms: ${normCode}, Spec: ${clauseRef}]`
           : `[Spec: ${clauseRef}]`;
       const body = filled.description.trim();
-      if (body && !body.includes(ref)) return `${body} ${ref}`;
-      return body || `${body} ${ref}`;
+      /* Empty filled text (e.g. no EN description in contract mode) falls
+         through to the existing generator below rather than printing a
+         bare bracket reference. */
+      if (body) return body.includes(ref) ? body : `${body} ${ref}`;
     }
   }
   const authority = smartSpecCategoryOf(safe);
