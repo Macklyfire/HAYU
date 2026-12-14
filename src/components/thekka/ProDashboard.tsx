@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import {
   CalendarClock, CheckCircle2, XCircle, AlertTriangle, Plus, Trash2, FolderOpen,
   Zap, Handshake, TrendingUp, TrendingDown, ShieldCheck, FileText, ChevronRight,
+  Trophy, Send, FileEdit, Ban, Clock,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -11,8 +12,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import type { ContractorProfile, TenderRecord, LicenseRenewalStatus, TaxEvidenceType, AuditStatus } from "./proTypes";
-import { complianceHealth, planStatus } from "./proTypes";
+import type { ContractorProfile, TenderRecord, LicenseRenewalStatus, TaxEvidenceType, AuditStatus, TenderStatus } from "./proTypes";
+import { complianceHealth, planStatus, tenderDeadlineInfo, TENDER_STATUS_LABELS } from "./proTypes";
 import type { PartnerEqc, EqcSettings } from "./types";
 import { parseMoney, fmt } from "./types";
 import { calcCombined } from "./calc";
@@ -23,16 +24,17 @@ interface Props {
   partners: PartnerEqc[];
   tenders: TenderRecord[];
   activeTenderId: string | null;
-  onCreateTender: (contractId: string, projectName: string, employerName: string, estimatedCost: string, mode: "single" | "jv") => void;
+  onCreateTender: (contractId: string, projectName: string, employerName: string, estimatedCost: string, mode: "single" | "jv", submissionDeadline?: string | null) => void;
   onOpenTender: (id: string) => void;
   onDeleteTender: (id: string) => void;
+  onUpdateTenderMeta: (id: string, patch: Partial<TenderRecord>) => void;
   onGoVault: () => void;
   onGoWorkspace: () => void;
 }
 
 export function ProDashboard({
   profile, onProfileChange, partners, tenders, activeTenderId,
-  onCreateTender, onOpenTender, onDeleteTender, onGoVault, onGoWorkspace,
+  onCreateTender, onOpenTender, onDeleteTender, onUpdateTenderMeta, onGoVault, onGoWorkspace,
 }: Props) {
   const health = complianceHealth(profile);
   const [annualOpen, setAnnualOpen] = useState(false);
@@ -42,6 +44,10 @@ export function ProDashboard({
   const [newEmployer, setNewEmployer] = useState("");
   const [newEstimate, setNewEstimate] = useState("");
   const [newMode, setNewMode] = useState<"single" | "jv">("single");
+  const [newDeadline, setNewDeadline] = useState("");
+  const [statusFilter, setStatusFilter] = useState<TenderStatus | "all">("all");
+  const [editingMetaId, setEditingMetaId] = useState<string | null>(null);
+  const [metaDraft, setMetaDraft] = useState<{ deadline: string; quoted: string; note: string }>({ deadline: "", quoted: "", note: "" });
 
   const openAnnual = () => {
     setDraft(profile);
@@ -59,8 +65,8 @@ export function ProDashboard({
       toast.error("Contract ID, Project Name and Employer Name are required.");
       return;
     }
-    onCreateTender(newContractId.trim(), newProject.trim(), newEmployer.trim(), newEstimate.trim(), newMode);
-    setNewContractId(""); setNewProject(""); setNewEmployer(""); setNewEstimate("");
+    onCreateTender(newContractId.trim(), newProject.trim(), newEmployer.trim(), newEstimate.trim(), newMode, newDeadline || null);
+    setNewContractId(""); setNewProject(""); setNewEmployer(""); setNewEstimate(""); setNewDeadline("");
     toast.success("Tender created — Master Profile auto-synced!");
   };
 
@@ -71,6 +77,39 @@ export function ProDashboard({
     "bg-emerald-600 text-white";
 
   const plan = planStatus(profile);
+
+  const pipeline = useMemo(() => {
+    const counts: Record<TenderStatus, number> = { draft: 0, submitted: 0, won: 0, lost: 0, cancelled: 0 };
+    let pipelineValue = 0;
+    let wonValue = 0;
+    tenders.forEach((t) => {
+      const s = (t.status || "draft") as TenderStatus;
+      counts[s] = (counts[s] || 0) + 1;
+      const v = parseMoney(t.quotedAmount) || parseMoney(t.estimatedCost);
+      if (s === "draft" || s === "submitted") pipelineValue += v;
+      if (s === "won") wonValue += v;
+    });
+    const decided = counts.won + counts.lost;
+    const winRate = decided > 0 ? Math.round((counts.won / decided) * 100) : null;
+    return { counts, pipelineValue, wonValue, winRate };
+  }, [tenders]);
+
+  const visibleTenders = statusFilter === "all" ? tenders : tenders.filter((t) => (t.status || "draft") === statusFilter);
+
+  const openMetaEditor = (t: TenderRecord) => {
+    setEditingMetaId(t.id);
+    setMetaDraft({ deadline: t.submissionDeadline || "", quoted: t.quotedAmount || "", note: t.resultNote || "" });
+  };
+
+  const saveMeta = (t: TenderRecord) => {
+    onUpdateTenderMeta(t.id, {
+      submissionDeadline: metaDraft.deadline || null,
+      quotedAmount: metaDraft.quoted.trim(),
+      resultNote: metaDraft.note.trim(),
+    });
+    setEditingMetaId(null);
+    toast.success("Tender updated.");
+  };
 
   return (
     <div className="space-y-5">
@@ -131,6 +170,35 @@ export function ProDashboard({
         </div>
       </div>
 
+      {/* Pipeline stats */}
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <button onClick={() => setStatusFilter("all")} className={cn("rounded-3xl border p-4 text-left shadow-sm transition-all", statusFilter === "all" ? "border-[#0B1F3A] bg-blue-50" : "border-slate-200 bg-white hover:border-slate-300")}>
+          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide">All Tenders</p>
+          <p className="text-2xl font-extrabold text-[#0B1F3A] mt-1">{tenders.length}</p>
+          <p className="text-xs text-slate-500 mt-0.5">Pipeline NRs. {fmt(pipeline.pipelineValue)}</p>
+        </button>
+        <button onClick={() => setStatusFilter("draft")} className={cn("rounded-3xl border p-4 text-left shadow-sm transition-all", statusFilter === "draft" ? "border-slate-500 bg-slate-50" : "border-slate-200 bg-white hover:border-slate-300")}>
+          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide flex items-center gap-1"><FileEdit className="h-3.5 w-3.5" /> Draft</p>
+          <p className="text-2xl font-extrabold text-slate-700 mt-1">{pipeline.counts.draft}</p>
+          <p className="text-xs text-slate-500 mt-0.5">In preparation</p>
+        </button>
+        <button onClick={() => setStatusFilter("submitted")} className={cn("rounded-3xl border p-4 text-left shadow-sm transition-all", statusFilter === "submitted" ? "border-indigo-500 bg-indigo-50" : "border-slate-200 bg-white hover:border-slate-300")}>
+          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide flex items-center gap-1"><Send className="h-3.5 w-3.5" /> Submitted</p>
+          <p className="text-2xl font-extrabold text-indigo-700 mt-1">{pipeline.counts.submitted}</p>
+          <p className="text-xs text-slate-500 mt-0.5">Awaiting result</p>
+        </button>
+        <button onClick={() => setStatusFilter("won")} className={cn("rounded-3xl border p-4 text-left shadow-sm transition-all", statusFilter === "won" ? "border-emerald-500 bg-emerald-50" : "border-slate-200 bg-white hover:border-slate-300")}>
+          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide flex items-center gap-1"><Trophy className="h-3.5 w-3.5" /> Won</p>
+          <p className="text-2xl font-extrabold text-emerald-700 mt-1">{pipeline.counts.won}</p>
+          <p className="text-xs text-slate-500 mt-0.5">NRs. {fmt(pipeline.wonValue)}{pipeline.winRate !== null ? ` · ${pipeline.winRate}% win rate` : ""}</p>
+        </button>
+        <button onClick={() => setStatusFilter("lost")} className={cn("rounded-3xl border p-4 text-left shadow-sm transition-all", statusFilter === "lost" ? "border-red-400 bg-red-50" : "border-slate-200 bg-white hover:border-slate-300")}>
+          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide flex items-center gap-1"><Ban className="h-3.5 w-3.5" /> Lost / Cancelled</p>
+          <p className="text-2xl font-extrabold text-red-600 mt-1">{pipeline.counts.lost + pipeline.counts.cancelled}</p>
+          <p className="text-xs text-slate-500 mt-0.5">{pipeline.counts.lost} lost · {pipeline.counts.cancelled} cancelled</p>
+        </button>
+      </div>
+
       <div className="grid lg:grid-cols-5 gap-5">
         {/* Create Tender */}
         <Card className="lg:col-span-2 rounded-3xl border-slate-200 shadow-sm h-fit">
@@ -154,6 +222,10 @@ export function ProDashboard({
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold text-slate-600">Estimated Cost (NRs.)</Label>
               <Input value={newEstimate} onChange={(e) => setNewEstimate(e.target.value)} placeholder="e.g. 45000000" className="rounded-xl" />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold text-slate-600">Submission Deadline (AD)</Label>
+              <Input type="date" value={newDeadline} onChange={(e) => setNewDeadline(e.target.value)} className="rounded-xl" />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold text-slate-600">Bidding Mode</Label>
@@ -184,7 +256,10 @@ export function ProDashboard({
         {/* Tender List */}
         <Card className="lg:col-span-3 rounded-3xl border-slate-200 shadow-sm">
           <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-base"><FolderOpen className="h-5 w-5 text-[#0B1F3A]" /> My Tenders ({tenders.length})</CardTitle>
+            <CardTitle className="flex items-center gap-2 text-base"><FolderOpen className="h-5 w-5 text-[#0B1F3A]" /> My Tenders ({visibleTenders.length}{statusFilter !== "all" ? ` of ${tenders.length}` : ""})</CardTitle>
+            {statusFilter !== "all" && (
+              <button className="text-xs font-semibold text-[#0B1F3A] hover:underline" onClick={() => setStatusFilter("all")}>Show all tenders</button>
+            )}
           </CardHeader>
           <CardContent className="space-y-2.5">
             {tenders.length === 0 && (
@@ -192,35 +267,111 @@ export function ProDashboard({
                 No tenders yet. Create your first tender — qualification is evaluated instantly from your vault.
               </div>
             )}
-            {tenders.map((t) => {
+            {tenders.length > 0 && visibleTenders.length === 0 && (
+              <div className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
+                No tenders with status “{TENDER_STATUS_LABELS[statusFilter as TenderStatus]}” yet.
+              </div>
+            )}
+            {visibleTenders.map((t) => {
               const q = tenderQualification(t, partners, profile);
+              const dl = tenderDeadlineInfo(t);
+              const st = (t.status || "draft") as TenderStatus;
+              const isEditing = editingMetaId === t.id;
               return (
               <div
                 key={t.id}
                 className={cn(
-                  "flex items-center gap-3 rounded-2xl border p-3.5 transition-all",
+                  "rounded-2xl border p-3.5 transition-all",
                   t.id === activeTenderId ? "border-[#0B1F3A] bg-blue-50/60 shadow-sm" : "border-slate-200 bg-white hover:border-slate-300"
                 )}
               >
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-bold text-sm text-[#0B1F3A] truncate">{t.projectName || "Untitled Tender"}</span>
-                    <Badge variant="outline" className="rounded-full text-[10px]">{t.biddingMode === "jv" ? "JV" : "Single"}</Badge>
-                    {t.id === activeTenderId && <Badge className="rounded-full bg-[#0B1F3A] text-white text-[10px]">ACTIVE</Badge>}
-                    {q.allPass ? (
-                      <Badge className="rounded-full bg-emerald-600 text-white border-0 text-[10px] font-bold">✓ QUALIFIED</Badge>
-                    ) : (
-                      <Badge className="rounded-full bg-red-100 text-red-700 border-red-200 text-[10px] font-bold">{q.passCount}/{q.total} · {q.total - q.passCount} अपुग</Badge>
-                    )}
+                <div className="flex items-center gap-3">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-bold text-sm text-[#0B1F3A] truncate">{t.projectName || "Untitled Tender"}</span>
+                      <Badge variant="outline" className="rounded-full text-[10px]">{t.biddingMode === "jv" ? "JV" : "Single"}</Badge>
+                      <Badge className={cn("rounded-full border-0 text-[10px] font-bold",
+                        st === "won" ? "bg-emerald-600 text-white" :
+                        st === "submitted" ? "bg-indigo-600 text-white" :
+                        st === "lost" ? "bg-red-100 text-red-700" :
+                        st === "cancelled" ? "bg-slate-200 text-slate-600" :
+                        "bg-slate-100 text-slate-600")}>
+                        {TENDER_STATUS_LABELS[st]}
+                      </Badge>
+                      {t.id === activeTenderId && <Badge className="rounded-full bg-[#0B1F3A] text-white text-[10px]">ACTIVE</Badge>}
+                      {q.allPass ? (
+                        <Badge className="rounded-full bg-emerald-600 text-white border-0 text-[10px] font-bold">✓ QUALIFIED</Badge>
+                      ) : (
+                        <Badge className="rounded-full bg-red-100 text-red-700 border-red-200 text-[10px] font-bold">{q.passCount}/{q.total} · {q.total - q.passCount} अपुग</Badge>
+                      )}
+                      {dl.tone !== "none" && (
+                        <Badge className={cn("rounded-full border-0 text-[10px] font-bold",
+                          dl.tone === "overdue" ? "bg-red-600 text-white" :
+                          dl.tone === "warn" ? "bg-amber-500 text-white" :
+                          "bg-emerald-100 text-emerald-800")}>
+                          <Clock className="h-3 w-3 mr-1" />{dl.label}
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-500 truncate mt-1">{t.contractId} · {t.employerName}{t.estimatedCost ? ` · NRs. ${fmt(parseMoney(t.estimatedCost))}` : ""}{t.quotedAmount ? ` · Quoted NRs. ${fmt(parseMoney(t.quotedAmount))}` : ""}</p>
+                    {t.resultNote && <p className="text-xs text-slate-400 truncate mt-0.5 italic">{t.resultNote}</p>}
                   </div>
-                  <p className="text-xs text-slate-500 truncate">{t.contractId} · {t.employerName}{t.estimatedCost ? ` · NRs. ${fmt(parseMoney(t.estimatedCost))}` : ""}</p>
+                  <Button size="sm" className="rounded-full bg-[#0B1F3A] hover:bg-[#12305c] text-white shrink-0" onClick={() => onOpenTender(t.id)}>
+                    Open <ChevronRight className="h-3.5 w-3.5 ml-0.5" />
+                  </Button>
+                  <Button size="sm" variant="ghost" className="rounded-full text-red-500 hover:bg-red-50 shrink-0" onClick={() => onDeleteTender(t.id)}>
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
                 </div>
-                <Button size="sm" className="rounded-full bg-[#0B1F3A] hover:bg-[#12305c] text-white" onClick={() => onOpenTender(t.id)}>
-                  Open <ChevronRight className="h-3.5 w-3.5 ml-0.5" />
-                </Button>
-                <Button size="sm" variant="ghost" className="rounded-full text-red-500 hover:bg-red-50" onClick={() => onDeleteTender(t.id)}>
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+
+                {/* Status pipeline actions */}
+                <div className="flex flex-wrap items-center gap-1.5 mt-3 pt-3 border-t border-slate-100">
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide mr-1">Status:</span>
+                  {st !== "submitted" && st !== "won" && (
+                    <button className="rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold px-3 py-1.5 flex items-center gap-1" onClick={() => { onUpdateTenderMeta(t.id, { status: "submitted" }); toast.success("Marked as Submitted."); }}>
+                      <Send className="h-3 w-3" /> Mark Submitted
+                    </button>
+                  )}
+                  {st !== "won" && (
+                    <button className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-3 py-1.5 flex items-center gap-1" onClick={() => { onUpdateTenderMeta(t.id, { status: "won" }); toast.success("Congratulations — tender WON! 🏆"); }}>
+                      <Trophy className="h-3 w-3" /> Mark Won
+                    </button>
+                  )}
+                  {st !== "lost" && (
+                    <button className="rounded-full bg-white border border-red-200 text-red-600 hover:bg-red-50 text-[11px] font-bold px-3 py-1.5" onClick={() => { onUpdateTenderMeta(t.id, { status: "lost" }); toast.success("Marked as Lost."); }}>
+                      Mark Lost
+                    </button>
+                  )}
+                  {st !== "draft" && (
+                    <button className="rounded-full bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 text-[11px] font-bold px-3 py-1.5" onClick={() => { onUpdateTenderMeta(t.id, { status: "draft" }); toast.success("Moved back to Draft."); }}>
+                      Back to Draft
+                    </button>
+                  )}
+                  <button className="rounded-full bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 text-[11px] font-bold px-3 py-1.5 ml-auto" onClick={() => (isEditing ? setEditingMetaId(null) : openMetaEditor(t))}>
+                    {isEditing ? "Close" : "Deadline / Quote / Note"}
+                  </button>
+                </div>
+
+                {isEditing && (
+                  <div className="mt-3 rounded-2xl bg-slate-50 border border-slate-200 p-3 grid sm:grid-cols-3 gap-2.5">
+                    <div className="space-y-1">
+                      <Label className="text-[11px] font-semibold text-slate-500">Submission Deadline</Label>
+                      <Input type="date" value={metaDraft.deadline} onChange={(e) => setMetaDraft({ ...metaDraft, deadline: e.target.value })} className="rounded-xl h-9 text-sm" />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-[11px] font-semibold text-slate-500">Quoted Amount (NRs.)</Label>
+                      <Input value={metaDraft.quoted} onChange={(e) => setMetaDraft({ ...metaDraft, quoted: e.target.value })} placeholder="e.g. 42000000" className="rounded-xl h-9 text-sm" />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-[11px] font-semibold text-slate-500">Result Note</Label>
+                      <Input value={metaDraft.note} onChange={(e) => setMetaDraft({ ...metaDraft, note: e.target.value })} placeholder="e.g. L1 — waiting LoA" className="rounded-xl h-9 text-sm" />
+                    </div>
+                    <div className="sm:col-span-3 flex justify-end gap-2">
+                      <Button size="sm" variant="outline" className="rounded-full" onClick={() => setEditingMetaId(null)}>Cancel</Button>
+                      <Button size="sm" className="rounded-full bg-[#0B1F3A] hover:bg-[#12305c] text-white font-bold" onClick={() => saveMeta(t)}>Save</Button>
+                    </div>
+                  </div>
+                )}
               </div>
               );
             })}

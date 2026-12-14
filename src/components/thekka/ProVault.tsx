@@ -13,7 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { ContractorProfile, LicenseRenewalStatus, TaxEvidenceType, AuditStatus } from "./proTypes";
 import { computeCompliance } from "./proTypes";
-import type { PartnerEqc } from "./types";
+import { blankPartner, type PartnerEqc } from "./types";
 import { PartnerFinEditor, PartnerExpEditor, PartnerRunningEditor, PartnerLitEditor } from "./ProPartnerEditors";
 import { removeWhiteBackground, DEFAULT_PERSONNEL, DEFAULT_EQUIPMENT, type PersonnelRow, type EquipmentRow } from "./state";
 
@@ -65,6 +65,26 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
     copy[idx] = next;
     onPartnersChange(copy);
   };
+
+  const addPartner = () => {
+    if (partners.length >= 3) {
+      toast.error("Maximum 3 partners (PPMO JV limit).");
+      return;
+    }
+    onPartnersChange([...partners, blankPartner(`p${partners.length + 1}`)]);
+    toast.success("JV partner added — fill their FIN/EXP/Running/Litigation in Steps 3–5.");
+  };
+
+  const removePartner = (idx: number) => {
+    if (partners.length <= 1) {
+      toast.error("Your company (Partner 1) cannot be removed.");
+      return;
+    }
+    onPartnersChange(partners.filter((_, i) => i !== idx));
+    toast.success("Partner removed from vault.");
+  };
+
+  const shareTotal = partners.reduce((s, p) => s + (parseFloat((p.share || "").replace(/,/g, "")) || 0), 0);
 
   const personnelRows: PersonnelRow[] = profile.personnel?.length ? profile.personnel : DEFAULT_PERSONNEL;
   const equipmentRows: EquipmentRow[] = profile.equipment?.length ? profile.equipment : DEFAULT_EQUIPMENT;
@@ -282,6 +302,12 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
 
       {step === 3 && (
         <div className="space-y-4">
+          <PartnerManagerBar
+            count={partners.length}
+            shareTotal={shareTotal}
+            onAdd={addPartner}
+            onRemove={removePartner}
+          />
           {partners.map((p, i) => (
             <Card key={p.id || i} className="rounded-3xl border-slate-200 shadow-sm">
               <CardHeader className="pb-2">
@@ -301,6 +327,12 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
 
       {step === 4 && (
         <div className="space-y-4">
+          <PartnerManagerBar
+            count={partners.length}
+            shareTotal={shareTotal}
+            onAdd={addPartner}
+            onRemove={removePartner}
+          />
           {partners.map((p, i) => (
             <Card key={p.id || i} className="rounded-3xl border-slate-200 shadow-sm">
               <CardHeader className="pb-2">
@@ -319,6 +351,12 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
 
       {step === 5 && (
         <div className="space-y-4">
+          <PartnerManagerBar
+            count={partners.length}
+            shareTotal={shareTotal}
+            onAdd={addPartner}
+            onRemove={removePartner}
+          />
           {partners.map((p, i) => (
             <div key={p.id || i} className="space-y-4">
               <Card className="rounded-3xl border-slate-200 shadow-sm">
@@ -437,6 +475,50 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
         </Button>
       </div>
     </div>
+  );
+}
+
+function PartnerManagerBar({ count, shareTotal, onAdd, onRemove }: { count: number; shareTotal: number; onAdd: () => void; onRemove: (idx: number) => void }) {
+  const shareOk = count <= 1 || Math.abs(shareTotal - 100) < 0.01;
+  return (
+    <Card className="rounded-3xl border-slate-200 shadow-sm">
+      <CardContent className="py-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex-1 min-w-[200px]">
+            <p className="font-bold text-sm text-[#0B1F3A]">JV Partners — {count} of 3</p>
+            <p className="text-xs text-slate-500 mt-0.5">
+              {count === 1
+                ? "Single entity. Add a partner here to bid as a JV (max 3, PPMO)."
+                : `Combined share: ${shareTotal}% ${shareOk ? "✓ = 100%" : "⚠ must total 100%"}`}
+            </p>
+          </div>
+          {count > 1 && (
+            <div className="flex items-center gap-1.5">
+              {Array.from({ length: count }).map((_, i) => (
+                <span key={i} className="flex items-center gap-1">
+                  <Badge variant="outline" className="rounded-full text-[10px]">{i === 0 ? "P1 · You" : `P${i + 1}`}</Badge>
+                  {i > 0 && (
+                    <button
+                      className="rounded-full text-red-500 hover:bg-red-50 p-1"
+                      title={`Remove Partner ${i + 1}`}
+                      onClick={() => onRemove(i)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </span>
+              ))}
+            </div>
+          )}
+          <Button size="sm" variant="outline" className="rounded-full" onClick={onAdd} disabled={count >= 3}>
+            <Plus className="h-4 w-4 mr-1" /> Add JV Partner
+          </Button>
+        </div>
+        {count > 1 && !shareOk && (
+          <p className="text-xs font-semibold text-red-600 mt-2">⚠ JV shares must total exactly 100% — currently {shareTotal}%. Fix shares in the Evaluation tab.</p>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 

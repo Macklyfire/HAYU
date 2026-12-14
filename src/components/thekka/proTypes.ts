@@ -3,6 +3,25 @@ import type { ContractorData, SiteData, PersonnelRow, EquipmentRow, BoqRow, Comm
 import type { EqcSettings, PriceAdjData, PerDetail, EquDetail } from "./types";
 
 export type PlanType = "trial" | "pro";
+export type TenderStatus = "draft" | "submitted" | "won" | "lost" | "cancelled";
+
+export const TENDER_STATUS_LABELS: Record<TenderStatus, string> = {
+  draft: "Draft",
+  submitted: "Submitted",
+  won: "Won 🏆",
+  lost: "Lost",
+  cancelled: "Cancelled",
+};
+
+export function tenderDeadlineInfo(t: { submissionDeadline?: string | null }): { daysLeft: number | null; label: string; tone: "ok" | "warn" | "overdue" | "none" } {
+  const d = t.submissionDeadline;
+  if (!d) return { daysLeft: null, label: "No deadline set", tone: "none" };
+  const days = Math.round((new Date(d + "T00:00:00").getTime() - new Date(new Date().toDateString()).getTime()) / 86400000);
+  if (days < 0) return { daysLeft: days, label: `Deadline passed ${Math.abs(days)}d ago (${d})`, tone: "overdue" };
+  if (days === 0) return { daysLeft: days, label: `Deadline TODAY (${d})`, tone: "warn" };
+  if (days <= 7) return { daysLeft: days, label: `${days} day(s) left · ${d}`, tone: "warn" };
+  return { daysLeft: days, label: `${days} day(s) left · ${d}`, tone: "ok" };
+}
 export type LicenseRenewalStatus = "Renewed" | "Expired" | "Pending";
 export type TaxEvidenceType = "Tax Clearance Certificate" | "Tax Return Submission Evidence" | "IRD Time Extension (म्याद थप)";
 export type AuditStatus = "Audited & Updated" | "Pending Audit";
@@ -70,6 +89,10 @@ export interface TenderRecord {
   bidSecurityRate: string;
   letterheadMode: LetterheadMode;
   printMode: PrintMode;
+  submissionDeadline: string | null;
+  status: TenderStatus;
+  quotedAmount: string;
+  resultNote: string;
   createdAt: string;
   updatedAt: string;
 }

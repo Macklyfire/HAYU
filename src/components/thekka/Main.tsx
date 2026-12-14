@@ -333,7 +333,7 @@ export default function ThekkaSathiMain() {
     updatedAt: new Date().toISOString(),
   }), [contractor, procurementTier, settings, bidForm, priceAdj, boqRows, boqAdjustPct, commissions, bankGuarantee, declaration, siteData, personnel, equipment, perDetails, equDetails, egp, bidSecurityRate, letterheadMode, printMode]);
 
-  const handleCreateTender = useCallback(async (contractId: string, projectName: string, employerName: string, estimatedCost: string, mode: "single" | "jv") => {
+  const handleCreateTender = useCallback(async (contractId: string, projectName: string, employerName: string, estimatedCost: string, mode: "single" | "jv", submissionDeadline?: string | null) => {
     if (!profile || !session) return;
     const t = blankTender(profile.id || null, session.userId);
     t.contractId = contractId;
@@ -341,6 +341,7 @@ export default function ThekkaSathiMain() {
     t.employerName = employerName;
     t.estimatedCost = estimatedCost;
     t.biddingMode = mode;
+    t.submissionDeadline = submissionDeadline || null;
     t.egp = { ...t.egp, biddingMode: mode };
     // Seed PER/EQU from the vault master roster (Step 6)
     if (profile.personnel?.length) t.personnel = profile.personnel;
@@ -379,6 +380,16 @@ export default function ThekkaSathiMain() {
     setProTab("letterhead");
     toast.success(`Tender opened — vault data auto-synced: ${t.projectName}`);
   }, [tenders, applyTenderToWorkspace]);
+
+  const handleUpdateTenderMeta = useCallback(async (id: string, patch: Partial<TenderRecord>) => {
+    const next = tenders.map((x) => (x.id === id ? { ...x, ...patch, updatedAt: new Date().toISOString() } : x));
+    setTenders(next);
+    saveLocalTenders(next);
+    const updated = next.find((x) => x.id === id);
+    if (updated && session && !session.isDemo) {
+      try { await upsertTender(updated); } catch { /* local retained */ }
+    }
+  }, [tenders, session]);
 
   const handleDeleteTender = useCallback(async (id: string) => {
     const next = tenders.filter((x) => x.id !== id);
@@ -651,6 +662,7 @@ export default function ThekkaSathiMain() {
                 onCreateTender={handleCreateTender}
                 onOpenTender={handleOpenTender}
                 onDeleteTender={handleDeleteTender}
+                onUpdateTenderMeta={handleUpdateTenderMeta}
                 onGoVault={() => setProTab("vault")}
                 onGoWorkspace={() => setProTab("letterhead")}
               />

@@ -47,7 +47,14 @@ export function saveLocalPartners(partners: PartnerEqc[]) {
 }
 
 export function loadLocalTenders(): TenderRecord[] {
-  return lsGet<TenderRecord[]>(LS_TENDERS) || [];
+  const raw = lsGet<TenderRecord[]>(LS_TENDERS) || [];
+  return raw.map((t) => ({
+    ...t,
+    submissionDeadline: t.submissionDeadline ?? null,
+    status: t.status || "draft",
+    quotedAmount: t.quotedAmount || "",
+    resultNote: t.resultNote || "",
+  }));
 }
 
 export function saveLocalTenders(tenders: TenderRecord[]) {
@@ -226,6 +233,10 @@ function rowToTender(r: Record<string, unknown>): TenderRecord {
     bidSecurityRate: (r.bid_security_rate as string) || "2.5",
     letterheadMode: (r.letterhead_mode as TenderRecord["letterheadMode"]) || "letterhead",
     printMode: (r.print_mode as TenderRecord["printMode"]) || "with-sign-stamp",
+    submissionDeadline: (r.submission_deadline as string) || null,
+    status: (r.status as TenderRecord["status"]) || "draft",
+    quotedAmount: (r.quoted_amount as string) || "",
+    resultNote: (r.result_note as string) || "",
     createdAt: (r.created_at as string) || "",
     updatedAt: (r.updated_at as string) || "",
   };
@@ -258,6 +269,10 @@ function tenderToRow(t: TenderRecord) {
     bid_security_rate: t.bidSecurityRate,
     letterhead_mode: t.letterheadMode,
     print_mode: t.printMode,
+    submission_deadline: t.submissionDeadline || null,
+    status: t.status || "draft",
+    quoted_amount: t.quotedAmount || "",
+    result_note: t.resultNote || "",
   };
 }
 
@@ -329,6 +344,10 @@ export function blankTender(profileId: string | null, userId: string | null): Te
     bidSecurityRate: "2.5",
     letterheadMode: "letterhead",
     printMode: "with-sign-stamp",
+    submissionDeadline: null,
+    status: "draft",
+    quotedAmount: "",
+    resultNote: "",
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
