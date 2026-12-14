@@ -171,6 +171,16 @@ export function ProDashboard({
               </div>
               <p className="text-xs mt-1 opacity-95">{item.detail}</p>
               <p className="text-xs mt-1 font-medium">{item.message}</p>
+              {item.docWarning && (
+                <p className="text-[11px] mt-1.5 font-bold bg-red-700/80 text-white rounded-lg px-2 py-1 flex items-center gap-1">
+                  <AlertTriangle className="h-3 w-3 shrink-0" /> {item.docWarning}
+                </p>
+              )}
+              {item.hasDoc && (
+                <p className="text-[11px] mt-1.5 font-bold bg-emerald-700/80 text-white rounded-lg px-2 py-1 flex items-center gap-1">
+                  <CheckCircle2 className="h-3 w-3 shrink-0" /> PDF uploaded &amp; previewable in Vault
+                </p>
+              )}
               {item.daysLeft !== null && (
                 <Badge className={cn("mt-2 rounded-full border-0", item.daysLeft < 0 ? "bg-red-700 text-white" : item.daysLeft <= 30 ? "bg-amber-600 text-white" : "bg-emerald-700 text-white")}>
                   {item.daysLeft < 0 ? `${Math.abs(item.daysLeft)} days overdue` : `${item.daysLeft} days remaining`}
@@ -425,7 +435,12 @@ export function ProDashboard({
                     <option>Renewed</option><option>Pending</option><option>Expired</option>
                   </select>
                 </div>
+                <div className="space-y-1.5 col-span-2">
+                  <Label className="text-xs font-semibold text-slate-600">License Expiry Date (AD)</Label>
+                  <Input type="date" value={draft.licenseExpiryDate} onChange={(e) => setDraft({ ...draft, licenseExpiryDate: e.target.value })} className="rounded-xl" />
+                </div>
               </div>
+              <p className="text-[11px] text-slate-400">Upload the Renewed License &amp; Renewal Receipt PDF in Vault Step 2 (Stage 1) — the banner only turns green when the actual PDF is on file.</p>
             </div>
             <div className="rounded-2xl border border-slate-200 p-3.5 space-y-3">
               <p className="font-bold text-sm text-[#0B1F3A]">2 · Tax Clearance / Extension</p>

@@ -36,7 +36,7 @@ import { ProVault } from "./ProVault";
 import { ProDashboard } from "./ProDashboard";
 import { ProAdminDrawer } from "./ProAdmin";
 import type { ContractorProfile, TenderRecord, ProSession } from "./proTypes";
-import { profileToContractor, contractorToProfilePatch, planStatus } from "./proTypes";
+import { profileToContractor, contractorToProfilePatch, planStatus, vaultDocBlockers } from "./proTypes";
 import {
   loadLocalProfile, saveLocalProfile, loadLocalPartners, saveLocalPartners,
   loadLocalTenders, saveLocalTenders, loadLocalSession, saveLocalSession,
@@ -186,7 +186,7 @@ export default function ThekkaSathiMain() {
         const merged: ContractorData = { ...prev };
         (Object.keys(fromProfile) as (keyof ContractorData)[]).forEach((k) => {
           const v = fromProfile[k];
-          if (v !== "" && v !== null && v !== undefined) (merged as Record<string, unknown>)[k] = v;
+          if (v !== "" && v !== null && v !== undefined) (merged as unknown as Record<string, unknown>)[k] = v;
         });
         return merged;
       });
@@ -505,6 +505,37 @@ export default function ThekkaSathiMain() {
   const authorizedRepName = egp.authorizedRepName.trim() || contractor.proprietorName;
   const authorizedRepDesignation = egp.authorizedRepDesignation.trim() || contractor.proprietorDesignation;
 
+  // Master Vault PDF gate — e-GP rows 3–7 auto-sync only when the actual
+  // PDF/JPG/PNG is uploaded in the vault (and license/tax are still valid).
+  const vaultGate = (() => {
+    if (!profile) return undefined;
+    const daysUntil = (d: string) => {
+      if (!d) return null;
+      const t = new Date(d + "T00:00:00").getTime();
+      if (isNaN(t)) return null;
+      return Math.round((t - new Date(new Date().toDateString()).getTime()) / 86400000);
+    };
+    const licDays = daysUntil(profile.licenseExpiryDate);
+    const taxDays = daysUntil(profile.taxExpiryDate);
+    const isExtension = profile.taxEvidenceType === "IRD Time Extension (म्याद थप)";
+    return {
+      companyRegDoc: !!profile.companyRegDoc,
+      vatPanDoc: !!profile.vatPanDoc,
+      licenseRenewalDoc: !!profile.licenseRenewalDoc,
+      licenseValid: profile.licenseRenewalStatus !== "Expired" && (licDays === null || licDays >= 0),
+      taxDoc: !!profile.taxDoc,
+      taxValid: taxDays === null || taxDays >= 0,
+      taxEvidenceLabel: isExtension
+        ? "IRD Time Extension Letter (म्याद थप पत्र)"
+        : profile.taxEvidenceType === "Tax Return Submission Evidence"
+          ? "Tax Return Submission Evidence (आय विवरण पेस गरेको प्रमाण)"
+          : "Tax Clearance Certificate (कर चुक्ता प्रमाणपत्र)",
+      taxDaysLeft: taxDays,
+      signatoryDoc: !!profile.signatoryDoc,
+      auditDoc: !!profile.auditDoc,
+    };
+  })();
+
   const egpBuilt = buildEgpItems({
     egp, isJV, bgPass,
     bidSecurityAmountNum: parseMoney(bidForm.bidSecurityAmount),
@@ -514,6 +545,7 @@ export default function ThekkaSathiMain() {
     aactPass, expPass, boqTotal,
     partnerNames: partners.map((p) => p.name),
     jvShareValid, jvShareTotal,
+    vault: vaultGate,
   });
 
   const handleSignatureUpload = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -714,6 +746,8 @@ export default function ThekkaSathiMain() {
                 onSave={handleSaveVault}
                 saving={savingVault}
                 syncState={vaultSyncState}
+                userId={session.userId}
+                isDemo={session.isDemo}
               />
             ) : (
               <div className="flex items-center justify-center py-16 text-slate-500"><Loader2 className="h-5 w-5 animate-spin mr-2" /> Loading your vault…</div>
@@ -784,6 +818,18 @@ export default function ThekkaSathiMain() {
               partnerNames={partners.map((p) => p.name)} partnerShares={partners.map((p) => p.share)}
               jvShareTotal={jvShareTotal} jvShareValid={jvShareValid}
               onPrint={handlePrint} onExport={handleExportExcel} isPrinting={isPrinting} isExporting={isExporting}
+              vaultDocs={profile ? {
+                companyRegDoc: profile.companyRegDoc,
+                vatPanDoc: profile.vatPanDoc,
+                licenseRenewalDoc: profile.licenseRenewalDoc,
+                taxDoc: profile.taxDoc,
+                signatoryDoc: profile.signatoryDoc,
+                auditDoc: profile.auditDoc,
+              } : undefined}
+              vaultBlockers={profile ? vaultDocBlockers(profile) : []}
+              taxDaysLeft={vaultGate?.taxDaysLeft ?? null}
+              isTaxExtension={profile?.taxEvidenceType === "IRD Time Extension (म्याद थप)"}
+              packName={`${(contractor.firmNameEn || "Tender").replace(/[^a-zA-Z0-9]+/g, "-")}-Document-Pack`}
             />
           </TabsContent>
           <TabsContent value="checklist" className="mt-6">

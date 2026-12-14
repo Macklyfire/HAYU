@@ -266,25 +266,32 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
       {step === 2 && (
         <Card className="rounded-3xl border-slate-200 shadow-sm">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><CalendarClock className="h-5 w-5 text-[#0B1F3A]" /> Step 2 — Annual Compliance Locker</CardTitle>
-            <p className="text-sm text-slate-500">Only 3 updates per year. The dashboard banner tracks days remaining automatically.</p>
+            <CardTitle className="flex items-center gap-2"><CalendarClock className="h-5 w-5 text-[#0B1F3A]" /> Step 2 — Annual Compliance Locker (3-Stage)</CardTitle>
+            <p className="text-sm text-slate-500">Actual PDF/JPG/PNG uploads are mandatory — dates alone are non-responsive. Files preview &amp; download instantly and auto-sync to the e-GP Submission Checklist.</p>
           </CardHeader>
           <CardContent className="space-y-6">
-            {/* Milestone 1 */}
-            <div className="rounded-2xl border border-slate-200 p-4 bg-slate-50/60">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Milestone 1 — Business License Renewal <span className="font-normal text-slate-400">(Shrawan / Ashoj)</span></h3>
+            {/* Stage 1 — License Renewal (Shrawan–Ashoj) */}
+            <div className="rounded-2xl border-2 border-slate-200 p-4 bg-slate-50/60 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-bold text-sm text-[#0B1F3A]">Stage 1 — License Renewal <span className="font-normal text-slate-400">(इजाजतपत्र नवीकरण · Shrawan–Ashoj)</span></h3>
                 <ComplianceBadge item={compliance[0]} />
               </div>
-              <div className="grid sm:grid-cols-2 gap-4">
+              <div className="grid sm:grid-cols-3 gap-4">
                 {field("Renewal Fiscal Year", profile.licenseRenewalFy, (v) => set({ licenseRenewalFy: v }), "2082/83")}
+                {field("License Expiry Date (AD)", profile.licenseExpiryDate, (v) => set({ licenseExpiryDate: v }), "2027-07-15", "date")}
                 <div className="space-y-1.5">
                   <Label className="text-xs font-semibold text-slate-600">Renewal Status</Label>
                   <div className="flex gap-2">
                     {(["Renewed", "Pending", "Expired"] as LicenseRenewalStatus[]).map((s) => (
                       <button
                         key={s}
-                        onClick={() => set({ licenseRenewalStatus: s })}
+                        onClick={() => {
+                          if (s === "Renewed" && !profile.licenseRenewalDoc) {
+                            toast.error("⚠️ Upload the Renewed License & Renewal Receipt PDF first — marking Renewed without the actual PDF is a non-responsive risk.");
+                            return;
+                          }
+                          set({ licenseRenewalStatus: s });
+                        }}
                         className={cn(
                           "flex-1 rounded-xl border py-2 text-xs font-bold transition-all",
                           profile.licenseRenewalStatus === s
@@ -298,14 +305,28 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
                   </div>
                 </div>
               </div>
+              <VaultDocUpload
+                label="Renewed License & Renewal Receipt PDF (इजाजतपत्र नवीकरण)"
+                hint="Scanned renewed business license + renewal receipt — required for e-GP Item A5. Preview with View PDF, replace anytime."
+                doc={profile.licenseRenewalDoc}
+                userId={userId}
+                isDemo={isDemo}
+                docKey="licenseRenewalDoc"
+                onChange={(doc) => set({ licenseRenewalDoc: doc })}
+                missingWarning="⚠️ License Renewal PDF Missing — Non-Responsive Risk"
+              />
+              {compliance[0]?.docWarning && (
+                <p className="text-xs font-bold text-red-700 flex items-center gap-1.5"><AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {compliance[0].docWarning}</p>
+              )}
             </div>
 
-            {/* Milestone 2 */}
-            <div className="rounded-2xl border border-slate-200 p-4 bg-slate-50/60">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Milestone 2 — Tax Clearance / Extension <span className="font-normal text-slate-400">(Ashoj / Poush)</span></h3>
+            {/* Stage 2 — Tax Clearance / Time Extension (Ashoj/Kartik) */}
+            <div className="rounded-2xl border-2 border-slate-200 p-4 bg-slate-50/60 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-bold text-sm text-[#0B1F3A]">Stage 2 — Tax Clearance / Time Extension <span className="font-normal text-slate-400">(कर चुक्ता वा म्याद थप · Ashoj/Kartik)</span></h3>
                 <ComplianceBadge item={compliance[1]} />
               </div>
+              <TaxCountdownAlert profile={profile} />
               <div className="grid sm:grid-cols-3 gap-4">
                 {field("Tax Clearance FY", profile.taxClearanceFy, (v) => set({ taxClearanceFy: v }), "2081/82")}
                 <div className="space-y-1.5">
@@ -315,20 +336,32 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
                     onChange={(e) => set({ taxEvidenceType: e.target.value as TaxEvidenceType })}
                     className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
                   >
-                    <option>Tax Clearance Certificate</option>
-                    <option>Tax Return Submission Evidence</option>
-                    <option>IRD Time Extension (म्याद थप)</option>
+                    <option value="Tax Clearance Certificate">Tax Clearance Certificate (कर चुक्ता प्रमाणपत्र)</option>
+                    <option value="Tax Return Submission Evidence">Tax Return Submission Evidence (आय विवरण पेस गरेको प्रमाण)</option>
+                    <option value="IRD Time Extension (म्याद थप)">IRD Time Extension Letter (म्याद थप पत्र — पौष मसान्तसम्म)</option>
                   </select>
                 </div>
                 {field("Expiry Date (AD)", profile.taxExpiryDate, (v) => set({ taxExpiryDate: v }), "2026-01-14", "date")}
               </div>
-              <p className="text-xs text-slate-400 mt-2">IRD म्याद थप is valid up to Poush end — set the expiry date and the banner counts down automatically.</p>
+              <VaultDocUpload
+                label={profile.taxEvidenceType === "IRD Time Extension (म्याद थप)" ? "IRD Time Extension Letter PDF (म्याद थप पत्र)" : "Tax Clearance / Return Evidence PDF (कर चुक्ता प्रमाणपत्र)"}
+                hint="Actual certificate/letter scan — required for e-GP Item A6. IRD म्याद थप is valid up to Poush end; the countdown above tracks it automatically."
+                doc={profile.taxDoc}
+                userId={userId}
+                isDemo={isDemo}
+                docKey="taxDoc"
+                onChange={(doc) => set({ taxDoc: doc })}
+                missingWarning={profile.taxEvidenceType === "IRD Time Extension (म्याद थप)" ? "⚠️ IRD Time Extension Letter PDF Missing — Non-Responsive Risk" : "⚠️ Tax Clearance / Return Evidence PDF Missing — Non-Responsive Risk"}
+              />
+              {compliance[1]?.docWarning && (
+                <p className="text-xs font-bold text-red-700 flex items-center gap-1.5"><AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {compliance[1].docWarning}</p>
+              )}
             </div>
 
-            {/* Milestone 3 */}
-            <div className="rounded-2xl border border-slate-200 p-4 bg-slate-50/60">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Milestone 3 — Annual Audit <span className="font-normal text-slate-400">(Post-Audit Update)</span></h3>
+            {/* Stage 3 — Post-Audit Financials */}
+            <div className="rounded-2xl border-2 border-slate-200 p-4 bg-slate-50/60 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-bold text-sm text-[#0B1F3A]">Stage 3 — Post-Audit Financials <span className="font-normal text-slate-400">(अडिट सकिएपछि)</span></h3>
                 <ComplianceBadge item={compliance[2]} />
               </div>
               <div className="grid sm:grid-cols-2 gap-4">
@@ -353,6 +386,25 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
                   </div>
                 </div>
               </div>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {field("Total Assets (NRs.)", profile.auditAssets, (v) => set({ auditAssets: v }), "e.g. 85000000")}
+                {field("Total Liabilities (NRs.)", profile.auditLiabilities, (v) => set({ auditLiabilities: v }), "e.g. 32000000")}
+                {field("Net Worth (NRs.)", profile.auditNetWorth, (v) => set({ auditNetWorth: v }), "e.g. 53000000")}
+                {field("Construction Turnover excl. VAT (NRs.)", profile.auditTurnoverExclVat, (v) => set({ auditTurnoverExclVat: v }), "e.g. 120000000")}
+              </div>
+              <VaultDocUpload
+                label="Audited Balance Sheet & Income Statement PDF (FIN-1 / FIN-2)"
+                hint="Auditor-signed financial statements for the latest audited FY — feeds FIN-1/FIN-2 in every tender."
+                doc={profile.auditDoc}
+                userId={userId}
+                isDemo={isDemo}
+                docKey="auditDoc"
+                onChange={(doc) => set({ auditDoc: doc })}
+                missingWarning="⚠️ Audited Financial Statements PDF Missing — FIN-1/FIN-2 Non-Responsive Risk"
+              />
+              {compliance[2]?.docWarning && (
+                <p className="text-xs font-bold text-red-700 flex items-center gap-1.5"><AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {compliance[2].docWarning}</p>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -586,4 +638,34 @@ function ComplianceBadge({ item }: { item: ReturnType<typeof computeCompliance>[
   if (item.status === "warn") return <Badge className="bg-amber-100 text-amber-800 border-amber-200 rounded-full"><AlertTriangle className="h-3 w-3 mr-1" />{item.detail}</Badge>;
   if (item.status === "expired") return <Badge className="bg-red-100 text-red-800 border-red-200 rounded-full"><XCircle className="h-3 w-3 mr-1" />EXPIRED</Badge>;
   return <Badge className="bg-slate-100 text-slate-600 border-slate-200 rounded-full">Not set</Badge>;
+}
+
+/** Live countdown for the IRD Time Extension (म्याद थप) — red when expired, amber ≤30 days. */
+function TaxCountdownAlert({ profile }: { profile: ContractorProfile }) {
+  const isExtension = profile.taxEvidenceType === "IRD Time Extension (म्याद थप)";
+  if (!isExtension || !profile.taxExpiryDate) return null;
+  const days = Math.round((new Date(profile.taxExpiryDate + "T00:00:00").getTime() - new Date(new Date().toDateString()).getTime()) / 86400000);
+  if (isNaN(days)) return null;
+  if (days < 0) {
+    return (
+      <div className="rounded-xl border-2 border-red-600 bg-red-600 text-white px-3.5 py-2.5 text-xs font-bold flex items-center gap-2 shadow">
+        <AlertTriangle className="h-4 w-4 shrink-0" />
+        <span>⏰ IRD TIME EXTENSION (म्याद थप) EXPIRED {Math.abs(days)} day(s) ago ({profile.taxExpiryDate}) — upload the final Tax Clearance Certificate PDF immediately.</span>
+      </div>
+    );
+  }
+  if (days <= 30) {
+    return (
+      <div className="rounded-xl border-2 border-amber-500 bg-amber-50 text-amber-950 px-3.5 py-2.5 text-xs font-bold flex items-center gap-2">
+        <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+        <span>⏰ म्याद थप expires in {days} day(s) ({profile.taxExpiryDate}) — prepare the final Tax Clearance Certificate PDF now.</span>
+      </div>
+    );
+  }
+  return (
+    <div className="rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 px-3.5 py-2.5 text-xs font-bold flex items-center gap-2">
+      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+      <span>⏰ म्याद थप valid — {days} day(s) remaining until {profile.taxExpiryDate} (Poush end).</span>
+    </div>
+  );
 }
