@@ -83,6 +83,7 @@ export default function ThekkaSathiMain() {
   });
   const [egp, setEgp] = useState<EgpChecklistData>(DEFAULT_EGP);
   const printRef = useRef<HTMLDivElement>(null);
+  const tenderOpenedRef = useRef(false);
 
   useEffect(() => {
     try {
@@ -346,7 +347,6 @@ export default function ThekkaSathiMain() {
   // Guard: only persist after the user has actually opened/created a tender
   // in this session — never overwrite a stored tender with legacy workspace
   // state on first load.
-  const tenderOpenedRef = useRef(false);
   useEffect(() => {
     if (!session || !activeTenderId || !tenderOpenedRef.current) return;
     const base = tenders.find((x) => x.id === activeTenderId);
