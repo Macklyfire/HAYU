@@ -1,0 +1,178 @@
+import type { ChangeEvent } from "react";
+import { Building, Signature, Stamp, Trash2, Image as ImageIcon, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { cn } from "@/lib/utils";
+import { TIER_LABELS, type ContractorData, type EgpChecklistData, type ProcurementTier } from "./state";
+
+export interface LetterheadTabProps {
+  contractor: ContractorData;
+  setContractor: (updater: (p: ContractorData) => ContractorData) => void;
+  procurementTier: ProcurementTier;
+  selectTier: (t: ProcurementTier) => void;
+  isTierA: boolean; isTierB: boolean; isTierC: boolean;
+  egp: EgpChecklistData;
+  setEgp: (updater: (p: EgpChecklistData) => EgpChecklistData) => void;
+  isJV: boolean;
+  uploadingSig: boolean; uploadingStamp: boolean;
+  onSignatureUpload: (e: ChangeEvent<HTMLInputElement>) => void;
+  onStampUpload: (e: ChangeEvent<HTMLInputElement>) => void;
+}
+
+export function LetterheadTab(props: LetterheadTabProps) {
+  const { contractor, setContractor, procurementTier, selectTier, isTierA, isTierB, isTierC, egp, setEgp, isJV, uploadingSig, uploadingStamp, onSignatureUpload, onStampUpload } = props;
+  const setC = (patch: Partial<ContractorData>) => setContractor((p) => ({ ...p, ...patch }));
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><Building className="w-5 h-5" /> Contractor Letterhead &amp; Master Profile</CardTitle>
+          <CardDescription>Enter firm details once — saved in localStorage and auto-populated on every Section IV form. PAN/VAT, Reg. No., Proprietor/Signatory, Signature PNG and Company Stamp PNG.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="space-y-1"><Label>Firm / Company Name (English)</Label><Input value={contractor.firmNameEn} onChange={(e) => setC({ firmNameEn: e.target.value })} placeholder="e.g. Himalayan Construction Pvt. Ltd." /></div>
+            <div className="space-y-1"><Label>फर्म / कम्पनीको नाम (नेपाली)</Label><Input value={contractor.firmNameNp} onChange={(e) => setC({ firmNameNp: e.target.value })} placeholder="e.g. हिमालयन निर्माण प्रा.लि." /></div>
+            <div className="space-y-1"><Label>Address / ठेगाना</Label><Input value={contractor.address} onChange={(e) => setC({ address: e.target.value })} placeholder="Ward No., Municipality, District" /></div>
+            <div className="space-y-1"><Label>Proprietor / Authorized Signatory</Label><Input value={contractor.proprietorName} onChange={(e) => setC({ proprietorName: e.target.value })} placeholder="Full name" /></div>
+            <div className="space-y-1"><Label>Designation / पद</Label><Input value={contractor.proprietorDesignation} onChange={(e) => setC({ proprietorDesignation: e.target.value })} placeholder="e.g. Proprietor / Authorized Representative" /></div>
+            <div className="space-y-1"><Label>Phone / फोन</Label><Input type="tel" value={contractor.phone} onChange={(e) => setC({ phone: e.target.value })} placeholder="98xxxxxxxx" /></div>
+            <div className="space-y-1"><Label>Email / इमेल</Label><Input type="email" value={contractor.email} onChange={(e) => setC({ email: e.target.value })} placeholder="info@example.com" /></div>
+            <div className="space-y-1"><Label>PAN / VAT No.</Label><Input value={contractor.panVatNo} onChange={(e) => setC({ panVatNo: e.target.value })} placeholder="e.g. 609xxxxxx" /></div>
+            <div className="space-y-1"><Label>Registration No. / दर्ता नम्बर</Label><Input value={contractor.registrationNo} onChange={(e) => setC({ registrationNo: e.target.value })} placeholder="e.g. 123456/078/79" /></div>
+          </div>
+          <Separator orientation="horizontal" className="my-4" />
+          <div className="space-y-1">
+            <Label className="font-medium">Smart Tender Setup — auto-populates all Section IV forms</Label>
+            <p className="text-xs text-muted-foreground">As soon as Employer Name, Contract Identification No. and Name of Contract / Project are entered, every form below fills automatically.</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <div>
+              <Label className="font-semibold text-slate-900">Procurement Tier Selector — PPMO SBD (Revised September 2026)</Label>
+              <p className="text-xs text-slate-500 mt-1">Tier A Sealed Quotation ≤ NRs. 2M (45/75 days) · Tier B NCB 1S1E ≤ NRs. 20M (90/120 days) · Tier C NCB 1S2E &gt; NRs. 20M (90/120 days, separate Technical &amp; Price letters).</p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <button type="button" onClick={() => selectTier("tierA-sealed")} aria-pressed={isTierA} className={cn("text-left rounded-xl border-2 p-4 transition bg-white", isTierA ? "border-emerald-600 ring-2 ring-emerald-100" : "border-slate-200 hover:border-slate-300")}>
+                <span className="flex items-center justify-between gap-2"><span className="font-semibold text-sm text-slate-900">Tier A — Sealed Quotation</span>{isTierA && <Badge className="bg-emerald-600 text-white">Selected</Badge>}</span>
+                <span className="block text-xs text-slate-600 mt-1">Up to NRs. 2 Million · Bid Validity 45 days · Bid Security 75 days (45+30)</span>
+                <span className="block text-xs text-slate-500 mt-2 leading-relaxed">Simplified quotation forms. No separate technical/price envelopes.</span>
+              </button>
+              <button type="button" onClick={() => selectTier("tierB-1s1e")} aria-pressed={isTierB} className={cn("text-left rounded-xl border-2 p-4 transition bg-white", isTierB ? "border-indigo-600 ring-2 ring-indigo-100" : "border-slate-200 hover:border-slate-300")}>
+                <span className="flex items-center justify-between gap-2"><span className="font-semibold text-sm text-slate-900">Tier B — NCB 1S1E</span>{isTierB && <Badge className="bg-indigo-600 text-white">Selected</Badge>}</span>
+                <span className="block text-xs text-slate-600 mt-1">Up to NRs. 20 Million — Single Envelope · Bid Validity 90 days · Bid Security 120 days (90+30)</span>
+                <span className="block text-xs text-slate-500 mt-2 leading-relaxed">Single-envelope Letter of Bid with full Section IV forms + EQC gap analysis.</span>
+              </button>
+              <button type="button" onClick={() => selectTier("tierC-1s2e")} aria-pressed={isTierC} className={cn("text-left rounded-xl border-2 p-4 transition bg-white", isTierC ? "border-violet-600 ring-2 ring-violet-100" : "border-slate-200 hover:border-slate-300")}>
+                <span className="flex items-center justify-between gap-2"><span className="font-semibold text-sm text-slate-900">Tier C — NCB 1S2E</span>{isTierC && <Badge className="bg-violet-600 text-white">Selected</Badge>}</span>
+                <span className="block text-xs text-slate-600 mt-1">Above NRs. 20 Million — Two Envelope · Bid Validity 90 days · Bid Security 120 days (90+30)</span>
+                <span className="block text-xs text-slate-500 mt-2 leading-relaxed">Separate Letter of Technical Bid (no price disclosed) and Letter of Price Bid.</span>
+              </button>
+            </div>
+            {isTierA && <p className="text-xs leading-relaxed text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">Tier A — Sealed Quotation (up to NRs. 2 Million): Bid Validity 45 days, Bid Security Validity 75 days (45+30).</p>}
+            {isTierB && <p className="text-xs leading-relaxed text-indigo-900 bg-indigo-50 border border-indigo-200 rounded-lg px-3 py-2">Tier B — NCB 1S1E (up to NRs. 20 Million, Single Envelope): Bid Validity 90 days, Bid Security Validity 120 days (90+30).</p>}
+            {isTierC && <p className="text-xs leading-relaxed text-violet-900 bg-violet-50 border border-violet-200 rounded-lg px-3 py-2">Tier C — NCB 1S2E (above NRs. 20 Million, Two Envelope): separate Letter of Technical Bid (no price disclosed) and Letter of Price Bid. Bid Validity 90 days, Bid Security Validity 120 days (90+30).</p>}
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
+            <div>
+              <Label className="font-semibold text-slate-900">e-GP Tender Setup — Bidding Mode, Domestic Bidder &amp; Price Adjustment (drives the e-GP Checklist)</Label>
+              <p className="text-xs text-slate-500 mt-1">These toggles auto-activate conditional-mandatory documents in the <strong>e-GP Submission Checklist (ITB 21.1 / 23.1)</strong> tab: JV Agreement (Note b), VAT/PAN &amp; Tax Clearance (domestic only), and Price Adjustment Table (BDS ITB 14.6 / 15.4).</p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="space-y-1">
+                <Label>Bidding Mode</Label>
+                <div className="flex bg-slate-100 rounded-lg border border-slate-200 overflow-hidden">
+                  <Button type="button" variant={egp.biddingMode === "single" ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, biddingMode: "single" }))} className={cn("flex-1 px-2 text-xs font-medium", egp.biddingMode === "single" && "bg-slate-900 hover:bg-slate-800 text-white")}>Single Entity</Button>
+                  <Button type="button" variant={egp.biddingMode === "jv" ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, biddingMode: "jv" }))} className={cn("flex-1 px-2 text-xs font-medium", egp.biddingMode === "jv" && "bg-violet-600 hover:bg-violet-700 text-white")}>Joint Venture (JV — Up to 3 Partners)</Button>
+                </div>
+                <p className="text-[11px] text-slate-500">{isJV ? "JV mode: JV Agreement becomes Mandatory + Note (b) partner-wise verification rows activate." : "Single Entity: JV Agreement is N/A."}</p>
+              </div>
+              <div className="space-y-1">
+                <Label>Bidder Type</Label>
+                <div className="flex bg-slate-100 rounded-lg border border-slate-200 overflow-hidden">
+                  <Button type="button" variant={egp.domesticBidder ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, domesticBidder: true }))} className={cn("flex-1 px-2 text-xs font-medium", egp.domesticBidder && "bg-emerald-600 hover:bg-emerald-700 text-white")}>Domestic Bidder</Button>
+                  <Button type="button" variant={!egp.domesticBidder ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, domesticBidder: false }))} className={cn("flex-1 px-2 text-xs font-medium", !egp.domesticBidder && "bg-slate-900 hover:bg-slate-800 text-white")}>Foreign Bidder</Button>
+                </div>
+                <p className="text-[11px] text-slate-500">VAT/PAN &amp; Tax Clearance are Mandatory for domestic bidders only.</p>
+              </div>
+              <div className="space-y-1">
+                <Label>Price Adjustment (BDS ITB 14.6 / 15.4)</Label>
+                <div className="flex bg-slate-100 rounded-lg border border-slate-200 overflow-hidden">
+                  <Button type="button" variant={!egp.priceAdjustmentApplicable ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, priceAdjustmentApplicable: false }))} className={cn("flex-1 px-2 text-xs font-medium", !egp.priceAdjustmentApplicable && "bg-slate-900 hover:bg-slate-800 text-white")}>Not Applicable</Button>
+                  <Button type="button" variant={egp.priceAdjustmentApplicable ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, priceAdjustmentApplicable: true }))} className={cn("flex-1 px-2 text-xs font-medium", egp.priceAdjustmentApplicable && "bg-amber-600 hover:bg-amber-700 text-white")}>Applicable — Mandatory</Button>
+                </div>
+                <p className="text-[11px] text-slate-500">When enabled, the Price Adjustment Table becomes Conditional Mandatory in the Price Bid.</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="space-y-1"><Label>Business Registration Licence — Renewal Fiscal Year</Label>
+                <Select value={egp.businessLicenseRenewalFY} onValueChange={(v) => setEgp((p) => ({ ...p, businessLicenseRenewalFY: v }))}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="2080/81">2080/81</SelectItem>
+                    <SelectItem value="2081/82">2081/82</SelectItem>
+                    <SelectItem value="2082/83">2082/83</SelectItem>
+                    <SelectItem value="2083/84">2083/84</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1"><Label>Tax Clearance Certificate — Fiscal Year</Label>
+                <Select value={egp.taxClearanceFY} onValueChange={(v) => setEgp((p) => ({ ...p, taxClearanceFY: v }))}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="2080/81">2080/81</SelectItem>
+                    <SelectItem value="2081/82">2081/82</SelectItem>
+                    <SelectItem value="2082/83">2082/83</SelectItem>
+                    <SelectItem value="2083/84">2083/84</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="space-y-1"><Label>Employer Name / कार्यालयको नाम</Label><Input value={contractor.employerName} onChange={(e) => setC({ employerName: e.target.value })} placeholder="e.g. Rural Municipality" /></div>
+            <div className="space-y-1"><Label>Contract Identification No.</Label><Input value={contractor.contractId} onChange={(e) => setC({ contractId: e.target.value })} placeholder="e.g. NCB/Works/084/01" /></div>
+            <div className="space-y-1"><Label>Name of Contract / Project</Label><Input value={contractor.projectName} onChange={(e) => setC({ projectName: e.target.value })} placeholder="e.g. Road Gravelling Work" /></div>
+            <div className="space-y-1"><Label>Estimated Cost (NRs.) / अनुमानित लागत</Label><Input type="text" value={contractor.estimatedCost} onChange={(e) => setC({ estimatedCost: e.target.value.replace(/[^0-9.]/g, "") })} placeholder="e.g. 15000000" className="text-right" /></div>
+          </div>
+          <p className="text-xs text-slate-500">Current tier: <strong>{TIER_LABELS[procurementTier]}</strong></p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><Signature className="w-5 h-5" /> हस्ताक्षर र छाप — Signature &amp; Stamp</CardTitle>
+          <CardDescription>Upload transparent PNG signature and company stamp once. White paper background is auto-removed. Saved in localStorage master profile.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between"><Label>Authorized Signature / अधिकृत हस्ताक्षर</Label>{contractor.signatureDataUrl && <Button variant="outline" size="sm" onClick={() => setC({ signatureDataUrl: null })} className="text-xs"><Trash2 className="w-3 h-3 mr-1" /> Clear</Button>}</div>
+              <div className="border border-border rounded-lg p-4 relative group">
+                {contractor.signatureDataUrl ? (
+                  <div className="relative"><img src={contractor.signatureDataUrl} alt="Signature" className="max-w-full max-h-32 object-contain rounded border border-border/50" /><button type="button" onClick={() => setC({ signatureDataUrl: null })} className="absolute top-1 right-1 bg-red-500/90 text-white rounded-full p-1 hover:bg-red-600 transition" aria-label="Remove signature"><span className="text-xs px-1">✕</span></button></div>
+                ) : (
+                  <div className="flex flex-col items-center justify-center h-32 bg-muted/50 rounded border border-dashed border-muted"><ImageIcon className="w-8 h-8 text-muted-foreground mb-2" /><p className="text-xs text-muted-foreground">No signature uploaded</p><label className="cursor-pointer flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded hover:bg-primary/90 transition text-sm font-medium"><ImageIcon className="w-3 h-3" /> Choose Image<input type="file" accept="image/*" hidden onChange={onSignatureUpload} disabled={uploadingSig} /></label>{uploadingSig && <p className="text-xs text-primary mt-2 flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> Processing…</p>}</div>
+                )}
+              </div>
+            </div>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between"><Label>Company Stamp / कम्पनीको छाप</Label>{contractor.stampDataUrl && <Button variant="outline" size="sm" onClick={() => setC({ stampDataUrl: null })} className="text-xs"><Trash2 className="w-3 h-3 mr-1" /> Clear</Button>}</div>
+              <div className="border border-border rounded-lg p-4 relative group">
+                {contractor.stampDataUrl ? (
+                  <div className="relative"><img src={contractor.stampDataUrl} alt="Stamp" className="max-w-full max-h-32 object-contain rounded border border-border/50" /><button type="button" onClick={() => setC({ stampDataUrl: null })} className="absolute top-1 right-1 bg-red-500/90 text-white rounded-full p-1 hover:bg-red-600 transition" aria-label="Remove stamp"><span className="text-xs px-1">✕</span></button></div>
+                ) : (
+                  <div className="flex flex-col items-center justify-center h-32 bg-muted/50 rounded border border-dashed border-muted"><Stamp className="w-8 h-8 text-muted-foreground mb-2" /><p className="text-xs text-muted-foreground">No stamp uploaded</p><label className="cursor-pointer flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded hover:bg-primary/90 transition text-sm font-medium"><ImageIcon className="w-3 h-3" /> Choose Image<input type="file" accept="image/*" hidden onChange={onStampUpload} disabled={uploadingStamp} /></label>{uploadingStamp && <p className="text-xs text-primary mt-2 flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> Processing…</p>}</div>
+                )}
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
