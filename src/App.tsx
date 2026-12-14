@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import Index from "./pages/Index";
 import PersonalWebsite from "./components/PersonalWebsite";
 import DorEquipment from "./pages/DorEquipment";
+import ThekkaSathi from "./components/ThekkaSathi";
 import NotFound from "./pages/NotFound";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { isPmsPath } from "@/lib/spaNavigate";
@@ -40,6 +41,9 @@ function EntryRouter() {
 
       {/* Standalone DoR equipment calculator (unchanged) */}
       <Route path="/dor-equipment" element={<DorEquipment />} />
+
+      {/* Thekka Sathi — Nepal PPMO Bidding Portal (up to NRs. 20 Million) */}
+      <Route path="/thekka-sathi" element={<ThekkaSathi />} />
 
       {/* Personal portfolio website at the root */}
       <Route path="/" element={<PersonalWebsite />} />

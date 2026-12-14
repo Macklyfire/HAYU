@@ -916,6 +916,14 @@ export default function PersonalWebsite() {
             </button>
             <button
               type="button"
+              className="pf-btn pf-btn-outline pf-btn-sm"
+              onClick={() => navigateSpa("/thekka-sathi")}
+              title="Open Thekka Sathi — Bidding & Qualification Suite"
+            >
+              Thekka Sathi
+            </button>
+            <button
+              type="button"
               className="pf-btn pf-btn-outline pf-btn-sm pf-talk-btn"
               onClick={() => goToSection("#contact")}
             >
@@ -959,6 +967,16 @@ export default function PersonalWebsite() {
                 }}
               >
                 PMS
+              </button>
+              <button
+                type="button"
+                className="pf-btn pf-btn-outline pf-btn-sm"
+                onClick={() => {
+                  setMenuOpen(false);
+                  navigateSpa("/thekka-sathi");
+                }}
+              >
+                Thekka Sathi
               </button>
               <button
                 type="button"
