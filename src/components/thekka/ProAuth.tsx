@@ -1,0 +1,207 @@
+import { useState } from "react";
+import { Building2, Lock, Mail, UserPlus, PlayCircle, ShieldCheck, Loader2, ArrowLeft } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { supabase } from "@/integrations/supabase/client";
+import { SUPER_ADMIN_EMAIL, type ProSession } from "./proTypes";
+
+interface Props {
+  onAuthenticated: (session: ProSession) => void;
+}
+
+export function ProAuthGate({ onAuthenticated }: Props) {
+  const [mode, setMode] = useState<"login" | "register">("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [firmName, setFirmName] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const finish = (userId: string | null, em: string, isDemo: boolean) => {
+    onAuthenticated({
+      userId,
+      email: em,
+      isDemo,
+      isSuperAdmin: em.toLowerCase() === SUPER_ADMIN_EMAIL,
+    });
+  };
+
+  const handleLogin = async () => {
+    if (!email.trim() || !password) {
+      toast.error("Enter email and password.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (error) throw error;
+      finish(data.user?.id ?? null, email.trim(), false);
+      toast.success("Welcome back to ठेक्का साथी Pro!");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Login failed. Try again or use Demo Sandbox.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRegister = async () => {
+    if (!email.trim() || !password) {
+      toast.error("Enter email and password.");
+      return;
+    }
+    if (password.length < 6) {
+      toast.error("Password must be at least 6 characters.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const redirectTo = new URL("/thekka-sathi", window.location.origin).href;
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          emailRedirectTo: redirectTo,
+          data: { firm_name: firmName.trim() },
+        },
+      });
+      if (error) throw error;
+      if (data.session) {
+        finish(data.user?.id ?? null, email.trim(), false);
+        toast.success("Account created — welcome to ठेक्का साथी Pro!");
+      } else {
+        toast.success("Registration successful! Check your email to confirm, then log in.");
+        setMode("login");
+      }
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Registration failed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDemo = () => {
+    finish(null, "demo@thekka-sathi.local", true);
+    toast.success("Demo Sandbox active — your data is saved locally on this device.");
+  };
+
+  return (
+    <div className="min-h-screen bg-[#0B1F3A] flex items-center justify-center p-4">
+      <div className="w-full max-w-md">
+        <div className="text-center mb-6">
+          <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 rounded-full px-4 py-1.5 mb-4">
+            <ShieldCheck className="h-4 w-4 text-emerald-300" />
+            <span className="text-xs font-semibold tracking-wide text-emerald-200">CONTRACTOR BID &amp; COMPLIANCE OS</span>
+          </div>
+          <h1 className="text-3xl font-extrabold text-white">ठेक्का साथी <span className="text-amber-400">Pro</span></h1>
+          <p className="text-sm text-slate-300 mt-2">
+            One-time Company Master Vault → instant Tender Qualification &amp; Shortfall Detection for every PPMO bid.
+          </p>
+        </div>
+
+        <Card className="rounded-3xl shadow-2xl border-0">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Building2 className="h-5 w-5 text-[#0B1F3A]" />
+              {mode === "login" ? "Contractor Login" : "Contractor Registration"}
+            </CardTitle>
+            <CardDescription>
+              {mode === "login"
+                ? "Sign in to your company vault and tenders."
+                : "Create your contractor account — your vault syncs to the cloud."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {mode === "register" && (
+              <div className="space-y-1.5">
+                <Label htmlFor="firm">Company / Firm Name</Label>
+                <Input
+                  id="firm"
+                  value={firmName}
+                  onChange={(e) => setFirmName(e.target.value)}
+                  placeholder="e.g. Himal Construction Pvt. Ltd."
+                  className="rounded-xl"
+                />
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <Label htmlFor="email">Email</Label>
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Input
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@company.com.np"
+                  className="rounded-xl pl-9"
+                  onKeyDown={(e) => { if (e.key === "Enter") mode === "login" ? handleLogin() : handleRegister(); }}
+                />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="password">Password</Label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Input
+                  id="password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="rounded-xl pl-9"
+                  onKeyDown={(e) => { if (e.key === "Enter") mode === "login" ? handleLogin() : handleRegister(); }}
+                />
+              </div>
+            </div>
+
+            <Button
+              className="w-full rounded-xl bg-[#0B1F3A] hover:bg-[#12305c] text-white font-semibold"
+              onClick={mode === "login" ? handleLogin : handleRegister}
+              disabled={busy}
+            >
+              {busy ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : mode === "login" ? <Lock className="h-4 w-4 mr-2" /> : <UserPlus className="h-4 w-4 mr-2" />}
+              {mode === "login" ? "Login to Workspace" : "Create Account"}
+            </Button>
+
+            <div className="flex items-center gap-3">
+              <div className="h-px flex-1 bg-slate-200" />
+              <span className="text-xs text-slate-400 font-medium">OR</span>
+              <div className="h-px flex-1 bg-slate-200" />
+            </div>
+
+            <Button
+              variant="outline"
+              className="w-full rounded-xl border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-semibold"
+              onClick={handleDemo}
+              disabled={busy}
+            >
+              <PlayCircle className="h-4 w-4 mr-2 text-amber-600" />
+              Enter Demo Sandbox (No Signup)
+            </Button>
+
+            <p className="text-center text-sm text-slate-500">
+              {mode === "login" ? (
+                <>New contractor?{" "}
+                  <button className="font-semibold text-[#0B1F3A] hover:underline" onClick={() => setMode("register")}>Register your company</button>
+                </>
+              ) : (
+                <>Already registered?{" "}
+                  <button className="font-semibold text-[#0B1F3A] hover:underline" onClick={() => setMode("login")}>Login</button>
+                </>
+              )}
+            </p>
+          </CardContent>
+        </Card>
+
+        <button
+          className="mt-4 mx-auto flex items-center gap-1.5 text-sm text-slate-300 hover:text-white"
+          onClick={() => { window.location.href = "/"; }}
+        >
+          <ArrowLeft className="h-4 w-4" /> Back to Personal Website
+        </button>
+      </div>
+    </div>
+  );
+}

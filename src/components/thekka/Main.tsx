@@ -1,7 +1,8 @@
 import { useState, useCallback, useEffect, useRef, type ChangeEvent } from "react";
 import {
   ArrowLeft, Download, Printer, Loader2, Building, FileText,
-  Calculator, ClipboardCheck, ShieldAlert,
+  Calculator, ClipboardCheck, ShieldAlert, LayoutDashboard, Database, Crown,
+  ShieldCheck, LogOut,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -30,9 +31,30 @@ import { FormsTab } from "./TabsForms";
 import { EvaluationTab } from "./TabsEvaluation";
 import { EgpChecklistTab } from "./TabsEgpChecklist";
 import { ChecklistTab } from "./TabsChecklist";
+import { ProAuthGate } from "./ProAuth";
+import { ProVault } from "./ProVault";
+import { ProDashboard } from "./ProDashboard";
+import { ProAdminDrawer } from "./ProAdmin";
+import type { ContractorProfile, TenderRecord, ProSession } from "./proTypes";
+import { profileToContractor, contractorToProfilePatch } from "./proTypes";
+import {
+  loadLocalProfile, saveLocalProfile, loadLocalPartners, saveLocalPartners,
+  loadLocalTenders, saveLocalTenders, loadLocalSession, saveLocalSession,
+  fetchProfileByUser, fetchPartners, fetchTenders, upsertProfile, syncPartners,
+  upsertTender, deleteTender as deleteTenderRemote, blankTender, defaultProfileFor,
+} from "./proStore";
+import { supabase } from "@/integrations/supabase/client";
+
+type ProTabId = TabId | "dashboard" | "vault";
 
 export default function ThekkaSathiMain() {
-  const [activeTab, setActiveTab] = useState<TabId>("letterhead");
+  const [session, setSession] = useState<ProSession | null>(() => loadLocalSession());
+  const [profile, setProfile] = useState<ContractorProfile | null>(null);
+  const [tenders, setTenders] = useState<TenderRecord[]>([]);
+  const [activeTenderId, setActiveTenderId] = useState<string | null>(null);
+  const [proTab, setProTab] = useState<ProTabId>("dashboard");
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [savingVault, setSavingVault] = useState(false);
   const [letterheadMode, setLetterheadMode] = useState<LetterheadMode>("letterhead");
   const [printMode, setPrintMode] = useState<PrintMode>("with-sign-stamp");
   const [procurementTier, setProcurementTier] = useState<ProcurementTier>("tierB-1s1e");
@@ -122,6 +144,227 @@ export default function ThekkaSathiMain() {
     const d = TIER_DEFAULTS[tier];
     setBidForm((prev) => ({ ...prev, bidValidityDays: d.bidValidity, bidSecurityValidityDays: d.securityValidity }));
   };
+
+  // ── Pro platform: session bootstrap ──────────────────────────────────────
+  useEffect(() => {
+    if (!session) return;
+    let cancelled = false;
+    (async () => {
+      let prof: ContractorProfile | null = loadLocalProfile();
+      if (!session.isDemo && session.userId) {
+        try {
+          const remote = await fetchProfileByUser(session.userId);
+          if (remote) prof = remote;
+        } catch { /* offline — local fallback */ }
+      }
+      if (!prof) {
+        prof = defaultProfileFor(session.email, session.userId);
+        // Seed identity from legacy workspace data if present
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_V3);
+          if (raw) {
+            const p = JSON.parse(raw) as Record<string, unknown>;
+            if (p.contractor) {
+              const c = p.contractor as ContractorData;
+              prof = { ...prof, ...contractorToProfilePatch(c) };
+            }
+          }
+        } catch { /* ignore */ }
+      }
+      if (cancelled) return;
+      setProfile(prof);
+      saveLocalProfile(prof);
+
+      // Partners: remote (if authed) → local vault → legacy workspace
+      let vaultPartners: PartnerEqc[] | null = null;
+      if (!session.isDemo && prof.id) {
+        try {
+          const remote = await fetchPartners(prof.id);
+          if (remote.length) vaultPartners = remote;
+        } catch { /* ignore */ }
+      }
+      if (!vaultPartners) vaultPartners = loadLocalPartners();
+      if (vaultPartners && vaultPartners.length && !cancelled) {
+        setPartners(vaultPartners);
+      }
+
+      // Tenders
+      let remoteTenders: TenderRecord[] = [];
+      if (!session.isDemo) {
+        try { remoteTenders = await fetchTenders(prof.id || null, session.userId); } catch { /* ignore */ }
+      }
+      const localTenders = loadLocalTenders();
+      const merged = remoteTenders.length ? remoteTenders : localTenders;
+      if (!cancelled) {
+        setTenders(merged);
+        if (merged.length) setActiveTenderId(merged[0].id);
+      }
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.userId, session?.email]);
+
+  const handleAuthenticated = (s: ProSession) => {
+    setSession(s);
+    saveLocalSession(s);
+  };
+
+  const handleLogout = async () => {
+    try { await supabase.auth.signOut(); } catch { /* ignore */ }
+    setSession(null);
+    saveLocalSession(null);
+    setProfile(null);
+    setTenders([]);
+    setActiveTenderId(null);
+  };
+
+  const persistProfileLocal = useCallback((p: ContractorProfile) => {
+    setProfile(p);
+    saveLocalProfile(p);
+  }, []);
+
+  const handleSaveVault = useCallback(async () => {
+    if (!profile || !session) return;
+    setSavingVault(true);
+    try {
+      saveLocalProfile(profile);
+      saveLocalPartners(partners);
+      if (!session.isDemo) {
+        const saved = await upsertProfile(profile);
+        setProfile(saved);
+        saveLocalProfile(saved);
+        await syncPartners(saved.id, session.userId, partners);
+        toast.success("Vault synced to cloud ☁️");
+      } else {
+        toast.success("Vault saved locally (Demo Sandbox) 💾");
+      }
+    } catch {
+      toast.error("Cloud sync failed — data kept locally. Check connection and retry.");
+    } finally {
+      setSavingVault(false);
+    }
+  }, [profile, partners, session]);
+
+  const applyTenderToWorkspace = useCallback((t: TenderRecord) => {
+    setContractor((prev) => ({
+      ...prev,
+      employerName: t.employerName,
+      contractId: t.contractId,
+      projectName: t.projectName,
+      estimatedCost: t.estimatedCost,
+    }));
+    setSettings(t.settings);
+    setBidForm(t.bidForm);
+    setPriceAdj(t.priceAdj);
+    setBoqRows(t.boqRows);
+    setBoqAdjustPct(t.boqAdjustPct);
+    setCommissions(t.commissions);
+    setBankGuarantee(t.bankGuarantee);
+    setDeclaration(t.declaration);
+    setSiteData(t.siteData);
+    setPersonnel(t.personnel);
+    setEquipment(t.equipment);
+    setPerDetails(t.perDetails);
+    setEquDetails(t.equDetails);
+    setEgp(t.egp);
+    setBidSecurityRate(t.bidSecurityRate);
+    setLetterheadMode(t.letterheadMode);
+    setPrintMode(t.printMode);
+    setProcurementTier(t.procurementTier);
+    setActiveTenderId(t.id);
+  }, []);
+
+  const collectWorkspaceTender = useCallback((base: TenderRecord): TenderRecord => ({
+    ...base,
+    contractId: contractor.contractId,
+    projectName: contractor.projectName,
+    employerName: contractor.employerName,
+    estimatedCost: contractor.estimatedCost,
+    procurementTier,
+    settings, bidForm, priceAdj, boqRows, boqAdjustPct, commissions,
+    bankGuarantee, declaration, siteData, personnel, equipment,
+    perDetails, equDetails, egp, bidSecurityRate, letterheadMode, printMode,
+    updatedAt: new Date().toISOString(),
+  }), [contractor, procurementTier, settings, bidForm, priceAdj, boqRows, boqAdjustPct, commissions, bankGuarantee, declaration, siteData, personnel, equipment, perDetails, equDetails, egp, bidSecurityRate, letterheadMode, printMode]);
+
+  const handleCreateTender = useCallback(async (contractId: string, projectName: string, employerName: string, estimatedCost: string, mode: "single" | "jv") => {
+    if (!profile || !session) return;
+    const t = blankTender(profile.id || null, session.userId);
+    t.contractId = contractId;
+    t.projectName = projectName;
+    t.employerName = employerName;
+    t.estimatedCost = estimatedCost;
+    t.biddingMode = mode;
+    t.egp = { ...t.egp, biddingMode: mode };
+    // Auto-sync: identity from vault, partners already shared via vault state
+    setContractor((prev) => ({
+      ...prev,
+      ...profileToContractor(profile),
+      employerName, contractId, projectName, estimatedCost,
+    }));
+    setEgp((prev) => ({ ...prev, biddingMode: mode }));
+    if (mode === "jv" && partners.length < 2) {
+      setPartners((prev) => [...prev, blankPartner(`p${prev.length + 1}`)]);
+    }
+    const next = [t, ...tenders];
+    setTenders(next);
+    saveLocalTenders(next);
+    tenderOpenedRef.current = true;
+    setActiveTenderId(t.id);
+    if (!session.isDemo) {
+      try {
+        const saved = await upsertTender(t);
+        setTenders((prev) => prev.map((x) => (x.id === t.id ? saved : x)));
+        saveLocalTenders(next.map((x) => (x.id === t.id ? saved : x)));
+        setActiveTenderId(saved.id);
+      } catch { /* local copy retained */ }
+    }
+    setProTab("dashboard");
+  }, [profile, session, partners.length, tenders]);
+
+  const handleOpenTender = useCallback((id: string) => {
+    const t = tenders.find((x) => x.id === id);
+    if (!t) return;
+    tenderOpenedRef.current = true;
+    applyTenderToWorkspace(t);
+    setProTab("letterhead");
+    toast.success(`Tender opened — vault data auto-synced: ${t.projectName}`);
+  }, [tenders, applyTenderToWorkspace]);
+
+  const handleDeleteTender = useCallback(async (id: string) => {
+    const next = tenders.filter((x) => x.id !== id);
+    setTenders(next);
+    saveLocalTenders(next);
+    if (activeTenderId === id) setActiveTenderId(next[0]?.id ?? null);
+    if (session && !session.isDemo) {
+      try { await deleteTenderRemote(id); } catch { /* ignore */ }
+    }
+    toast.success("Tender deleted.");
+  }, [tenders, activeTenderId, session]);
+
+  // Auto-save active tender workspace changes (debounced).
+  // Guard: only persist after the user has actually opened/created a tender
+  // in this session — never overwrite a stored tender with legacy workspace
+  // state on first load.
+  const tenderOpenedRef = useRef(false);
+  useEffect(() => {
+    if (!session || !activeTenderId || !tenderOpenedRef.current) return;
+    const base = tenders.find((x) => x.id === activeTenderId);
+    if (!base) return;
+    const timer = setTimeout(() => {
+      const updated = collectWorkspaceTender(base);
+      setTenders((prev) => {
+        const next = prev.map((x) => (x.id === updated.id ? updated : x));
+        saveLocalTenders(next);
+        return next;
+      });
+      if (!session.isDemo) {
+        upsertTender(updated).catch(() => { /* local retained */ });
+      }
+    }, 1200);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contractor, settings, bidForm, priceAdj, boqRows, boqAdjustPct, commissions, bankGuarantee, declaration, siteData, personnel, equipment, perDetails, equDetails, egp, bidSecurityRate, letterheadMode, printMode, procurementTier, activeTenderId]);
 
   const estimatedCostNum = parseMoney(contractor.estimatedCost);
   const quotedBidNum = parseMoney(bidForm.quotedBidAmount);
@@ -264,17 +507,43 @@ export default function ThekkaSathiMain() {
   const letterheadComplete = !!(contractor.firmNameEn && contractor.firmNameNp && contractor.address && contractor.proprietorName && contractor.proprietorDesignation && contractor.phone && contractor.email && contractor.panVatNo && contractor.registrationNo && contractor.employerName && contractor.contractId && contractor.projectName && contractor.estimatedCost);
   const eqcDetail = `Combined AACT NRs. ${fmt(combined.combinedAact)} vs Req NRs. ${fmt(combined.requiredAact)} · Each (${eachPct}%) min NRs. ${fmt(minAact)} · One (${onePct}%) max NRs. ${fmt(combined.maxAact)} · EXP One NRs. ${fmt(combined.maxExpEscalated)} vs Req NRs. ${fmt(combined.expOneRequired)} · BidCap Combined NRs. ${fmt(combined.combinedBidCapacity)} vs Req NRs. ${fmt(combined.requiredBidCapacity)}`;
 
+  if (!session) {
+    return (
+      <>
+        <ProAuthGate onAuthenticated={handleAuthenticated} />
+        <Toaster />
+      </>
+    );
+  }
+
+  const planBadge = profile?.plan === "pro"
+    ? <Badge className="bg-amber-500 text-white border-0 rounded-full font-bold"><Crown className="h-3 w-3 mr-1" /> Annual Pro Plan{profile.planExpiresAt ? ` · till ${profile.planExpiresAt.slice(0, 10)}` : ""}</Badge>
+    : <Badge className="bg-slate-200 text-slate-700 border-0 rounded-full font-bold">Trial Plan</Badge>;
+
   return (
     <div className="thekka-sathi min-h-screen bg-slate-50">
       <Toaster />
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 p-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center text-lg font-bold">TS</div>
+            <div className="w-10 h-10 rounded-xl bg-[#0B1F3A] text-white flex items-center justify-center text-lg font-bold">TS</div>
             <div>
-              <h1 className="text-lg font-bold text-slate-900 tracking-tight">ठेक्का साथी (Thekka Sathi)</h1>
+              <h1 className="text-lg font-bold text-slate-900 tracking-tight">ठेक्का साथी <span className="text-amber-500">Pro</span> <span className="text-xs font-semibold text-slate-400">— Contractor Bid &amp; Compliance OS</span></h1>
               <p className="text-xs text-slate-500 font-medium">{TIER_LABELS[procurementTier]}</p>
               <p className="text-[11px] text-slate-400 font-medium">PPMO Standard Bidding Documents (Revised September 2026) · Section III EQC &amp; Section IV Forms</p>
+              <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                {planBadge}
+                {session.isDemo && <Badge variant="outline" className="rounded-full text-amber-700 border-amber-300 bg-amber-50">Demo Sandbox</Badge>}
+                <span className="text-[11px] text-slate-400 font-medium">{session.email}</span>
+                {session.isSuperAdmin && (
+                  <Button size="sm" variant="outline" className="h-6 rounded-full border-violet-300 text-violet-700 hover:bg-violet-50 text-[11px] font-bold px-2.5" onClick={() => setAdminOpen(true)}>
+                    <ShieldCheck className="h-3 w-3 mr-1" /> Super Admin
+                  </Button>
+                )}
+                <Button size="sm" variant="ghost" className="h-6 rounded-full text-slate-500 hover:text-red-600 text-[11px] font-semibold px-2" onClick={handleLogout}>
+                  <LogOut className="h-3 w-3 mr-1" /> Logout
+                </Button>
+              </div>
             </div>
           </div>
           <div className="flex flex-col lg:flex-row gap-3 w-full lg:w-auto">
@@ -310,14 +579,48 @@ export default function ThekkaSathiMain() {
       </header>
 
       <div className="max-w-7xl mx-auto py-6 px-4">
-        <Tabs defaultValue="letterhead" onValueChange={(v) => setActiveTab(v as TabId)}>
-          <TabsList className="w-full">
-            <TabsTrigger value="letterhead" className="w-full"><div className="flex items-center gap-2"><Building className="w-4 h-4" /> Letterhead &amp; Tender Setup</div></TabsTrigger>
+        <Tabs value={proTab} onValueChange={(v) => setProTab(v as ProTabId)}>
+          <TabsList className="w-full flex-wrap h-auto">
+            <TabsTrigger value="dashboard" className="flex-1"><div className="flex items-center gap-2"><LayoutDashboard className="w-4 h-4" /> Pro Dashboard</div></TabsTrigger>
+            <TabsTrigger value="vault" className="flex-1"><div className="flex items-center gap-2"><Database className="w-4 h-4" /> Master Vault (6-Step)</div></TabsTrigger>
+            <TabsTrigger value="letterhead" className="flex-1"><div className="flex items-center gap-2"><Building className="w-4 h-4" /> Letterhead &amp; Tender Setup</div></TabsTrigger>
             <TabsTrigger value="forms" className="w-full"><div className="flex items-center gap-2"><FileText className="w-4 h-4" /> Section IV Bidding Forms</div></TabsTrigger>
             <TabsTrigger value="evaluation" className="w-full"><div className="flex items-center gap-2"><Calculator className="w-4 h-4" /> Section III EQC Engine &amp; Gap Analysis</div></TabsTrigger>
             <TabsTrigger value="egp-checklist" className="w-full"><div className="flex items-center gap-2"><ShieldAlert className="w-4 h-4" /> e-GP Submission Checklist (ITB 21.1 / 23.1){egpBuilt.nonResponsiveRisk ? <Badge variant="destructive" className="ml-1">RISK</Badge> : <Badge variant="success" className="ml-1">{egpBuilt.score}%</Badge>}</div></TabsTrigger>
             <TabsTrigger value="checklist" className="w-full"><div className="flex items-center gap-2"><ClipboardCheck className="w-4 h-4" /> Final Checklist</div></TabsTrigger>
           </TabsList>
+          <TabsContent value="dashboard" className="mt-6">
+            {profile ? (
+              <ProDashboard
+                profile={profile}
+                onProfileChange={persistProfileLocal}
+                partners={partners}
+                tenders={tenders}
+                activeTenderId={activeTenderId}
+                onCreateTender={handleCreateTender}
+                onOpenTender={handleOpenTender}
+                onDeleteTender={handleDeleteTender}
+                onGoVault={() => setProTab("vault")}
+                onGoWorkspace={() => setProTab("letterhead")}
+              />
+            ) : (
+              <div className="flex items-center justify-center py-16 text-slate-500"><Loader2 className="h-5 w-5 animate-spin mr-2" /> Loading your vault…</div>
+            )}
+          </TabsContent>
+          <TabsContent value="vault" className="mt-6">
+            {profile ? (
+              <ProVault
+                profile={profile}
+                onProfileChange={persistProfileLocal}
+                partners={partners}
+                onPartnersChange={(next) => { setPartners(next); saveLocalPartners(next); }}
+                onSave={handleSaveVault}
+                saving={savingVault}
+              />
+            ) : (
+              <div className="flex items-center justify-center py-16 text-slate-500"><Loader2 className="h-5 w-5 animate-spin mr-2" /> Loading your vault…</div>
+            )}
+          </TabsContent>
           <TabsContent value="letterhead" className="mt-6">
             <LetterheadTab
               contractor={contractor} setContractor={setContractor}
@@ -407,8 +710,10 @@ export default function ThekkaSathiMain() {
             />
           </TabsContent>
         </Tabs>
-        <p className="text-xs text-slate-400 mt-4">Active tab: {activeTab} · EQC: {eqcAllPass ? "ALL PASS" : "CHECK GAPS"} · e-GP: {egpBuilt.score}%</p>
+        <p className="text-xs text-slate-400 mt-4">Active tab: {proTab} · EQC: {eqcAllPass ? "ALL PASS" : "CHECK GAPS"} · e-GP: {egpBuilt.score}%</p>
       </div>
+
+      <ProAdminDrawer open={adminOpen} onOpenChange={setAdminOpen} />
 
       <div id="print-root" className="print-root">
         <div className="print-layout" ref={printRef}>

@@ -232,7 +232,7 @@ export function renderAllPrintPages(ctx: PrintCtx): ReactNode {
         <Tbl head={["Fiscal Year", "Turnover excl. VAT (NRs.)", "NRB WPI Factor", "Escalated Turnover (NRs.)"]} rows={
           p.fin2.map((y, yi) => [<span>{y.fy}</span>, <span>{fmt(parseMoney(y.turnover))}</span>, <span>{y.factor || "1.0"}</span>, <span>{fmt(calc.escalated[yi] || 0)}</span>])
         } />
-        <Sec label="AACT (Best " + bestK + "):">NRs. {fmt(calc.aact)}</Sec>
+        <Sec label={`AACT (Best ${bestK}):`}>NRs. {fmt(calc.aact)}</Sec>
         <Sec label="Required AACT:">NRs. {fmt(combined.requiredAact)} — Combined (100%): NRs. {fmt(combined.combinedAact)} · Each Partner ({eachPct}%): NRs. {fmt(combined.requiredAact * eachPct / 100)} · One Partner ({onePct}%): NRs. {fmt(combined.requiredAact * onePct / 100)}</Sec>
       </Page>
     );

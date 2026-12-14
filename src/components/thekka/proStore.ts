@@ -1,0 +1,342 @@
+import { supabase } from "@/integrations/supabase/client";
+import type { ContractorProfile, TenderRecord, ProSession } from "./proTypes";
+import { DEFAULT_PROFILE, partnerToRow, rowToPartner } from "./proTypes";
+import type { PartnerEqc, EqcSettings, PriceAdjData } from "./types";
+import { DEFAULT_EQC_SETTINGS, DEFAULT_PRICE_ADJ } from "./types";
+import {
+  DEFAULT_BG, DEFAULT_DECLARATION, DEFAULT_SITE, DEFAULT_PERSONNEL, DEFAULT_EQUIPMENT,
+  DEFAULT_BOQ, DEFAULT_EGP,
+} from "./state";
+
+const LS_PROFILE = "thekka_pro_profile";
+const LS_PARTNERS = "thekka_pro_partners";
+const LS_TENDERS = "thekka_pro_tenders";
+const LS_SESSION = "thekka_pro_session";
+
+function lsGet<T>(key: string): T | null {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+function lsSet(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* quota */
+  }
+}
+
+export function loadLocalProfile(): ContractorProfile | null {
+  return lsGet<ContractorProfile>(LS_PROFILE);
+}
+
+export function saveLocalProfile(p: ContractorProfile) {
+  lsSet(LS_PROFILE, p);
+}
+
+export function loadLocalPartners(): PartnerEqc[] | null {
+  return lsGet<PartnerEqc[]>(LS_PARTNERS);
+}
+
+export function saveLocalPartners(partners: PartnerEqc[]) {
+  lsSet(LS_PARTNERS, partners);
+}
+
+export function loadLocalTenders(): TenderRecord[] {
+  return lsGet<TenderRecord[]>(LS_TENDERS) || [];
+}
+
+export function saveLocalTenders(tenders: TenderRecord[]) {
+  lsSet(LS_TENDERS, tenders);
+}
+
+export function loadLocalSession(): ProSession | null {
+  return lsGet<ProSession>(LS_SESSION);
+}
+
+export function saveLocalSession(s: ProSession | null) {
+  if (s) lsSet(LS_SESSION, s);
+  else {
+    try { localStorage.removeItem(LS_SESSION); } catch { /* ignore */ }
+  }
+}
+
+function rowToProfile(r: Record<string, unknown>): ContractorProfile {
+  return {
+    id: (r.id as string) || "",
+    userId: (r.user_id as string) || null,
+    email: (r.email as string) || "",
+    firmNameEn: (r.firm_name_en as string) || "",
+    firmNameNp: (r.firm_name_np as string) || "",
+    address: (r.address as string) || "",
+    proprietorName: (r.proprietor_name as string) || "",
+    proprietorDesignation: (r.proprietor_designation as string) || "",
+    phone: (r.phone as string) || "",
+    emailContact: (r.email_contact as string) || "",
+    panVatNo: (r.pan_vat_no as string) || "",
+    registrationNo: (r.registration_no as string) || "",
+    registrationDate: (r.registration_date as string) || "",
+    licenseClass: (r.license_class as string) || "C",
+    bolpatraId: (r.bolpatra_id as string) || "",
+    letterheadHeader: (r.letterhead_header as string) || "",
+    letterheadFooter: (r.letterhead_footer as string) || "",
+    signatureDataUrl: (r.signature_data_url as string) || null,
+    stampDataUrl: (r.stamp_data_url as string) || null,
+    licenseRenewalFy: (r.license_renewal_fy as string) || "",
+    licenseRenewalStatus: (r.license_renewal_status as ContractorProfile["licenseRenewalStatus"]) || "Renewed",
+    taxClearanceFy: (r.tax_clearance_fy as string) || "",
+    taxEvidenceType: (r.tax_evidence_type as ContractorProfile["taxEvidenceType"]) || "Tax Clearance Certificate",
+    taxExpiryDate: (r.tax_expiry_date as string) || "",
+    auditFy: (r.audit_fy as string) || "",
+    auditStatus: (r.audit_status as ContractorProfile["auditStatus"]) || "Audited & Updated",
+    plan: (r.plan as ContractorProfile["plan"]) || "trial",
+    planExpiresAt: (r.plan_expires_at as string) || null,
+    isActive: r.is_active !== false,
+    createdAt: (r.created_at as string) || "",
+    updatedAt: (r.updated_at as string) || "",
+  };
+}
+
+function profileToRow(p: ContractorProfile) {
+  return {
+    user_id: p.userId,
+    email: p.email,
+    firm_name_en: p.firmNameEn,
+    firm_name_np: p.firmNameNp,
+    address: p.address,
+    proprietor_name: p.proprietorName,
+    proprietor_designation: p.proprietorDesignation,
+    phone: p.phone,
+    email_contact: p.emailContact,
+    pan_vat_no: p.panVatNo,
+    registration_no: p.registrationNo,
+    registration_date: p.registrationDate,
+    license_class: p.licenseClass,
+    bolpatra_id: p.bolpatraId,
+    letterhead_header: p.letterheadHeader,
+    letterhead_footer: p.letterheadFooter,
+    signature_data_url: p.signatureDataUrl,
+    stamp_data_url: p.stampDataUrl,
+    license_renewal_fy: p.licenseRenewalFy,
+    license_renewal_status: p.licenseRenewalStatus,
+    tax_clearance_fy: p.taxClearanceFy,
+    tax_evidence_type: p.taxEvidenceType,
+    tax_expiry_date: p.taxExpiryDate || null,
+    audit_fy: p.auditFy,
+    audit_status: p.auditStatus,
+    plan: p.plan,
+    plan_expires_at: p.planExpiresAt,
+    is_active: p.isActive,
+  };
+}
+
+export async function fetchProfileByUser(userId: string): Promise<ContractorProfile | null> {
+  const { data, error } = await supabase
+    .from("contractor_profiles")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  if (error || !data) return null;
+  return rowToProfile(data as Record<string, unknown>);
+}
+
+export async function fetchAllProfiles(): Promise<ContractorProfile[]> {
+  const { data, error } = await supabase
+    .from("contractor_profiles")
+    .select("*")
+    .order("created_at", { ascending: false });
+  if (error || !data) return [];
+  return (data as Record<string, unknown>[]).map(rowToProfile);
+}
+
+export async function upsertProfile(p: ContractorProfile): Promise<ContractorProfile> {
+  const row = profileToRow(p);
+  if (p.id) {
+    const { data, error } = await supabase
+      .from("contractor_profiles")
+      .update({ ...row, updated_at: new Date().toISOString() })
+      .eq("id", p.id)
+      .select("*")
+      .single();
+    if (error) throw error;
+    return rowToProfile(data as Record<string, unknown>);
+  }
+  const { data, error } = await supabase
+    .from("contractor_profiles")
+    .insert(row)
+    .select("*")
+    .single();
+  if (error) throw error;
+  return rowToProfile(data as Record<string, unknown>);
+}
+
+export async function fetchPartners(profileId: string): Promise<PartnerEqc[]> {
+  const { data, error } = await supabase
+    .from("contractor_partners")
+    .select("*")
+    .eq("profile_id", profileId)
+    .order("sort_order", { ascending: true });
+  if (error || !data) return [];
+  return (data as Record<string, unknown>[]).map(rowToPartner);
+}
+
+export async function syncPartners(profileId: string, userId: string | null, partners: PartnerEqc[]): Promise<void> {
+  await supabase.from("contractor_partners").delete().eq("profile_id", profileId);
+  if (partners.length === 0) return;
+  const rows = partners.map((p, i) => partnerToRow(p, profileId, userId, i));
+  const { error } = await supabase.from("contractor_partners").insert(rows);
+  if (error) throw error;
+}
+
+function rowToTender(r: Record<string, unknown>): TenderRecord {
+  return {
+    id: (r.id as string) || "",
+    profileId: (r.profile_id as string) || null,
+    userId: (r.user_id as string) || null,
+    contractId: (r.contract_id as string) || "",
+    projectName: (r.project_name as string) || "",
+    employerName: (r.employer_name as string) || "",
+    estimatedCost: (r.estimated_cost as string) || "",
+    procurementTier: (r.procurement_tier as TenderRecord["procurementTier"]) || "tierB-1s1e",
+    biddingMode: (r.bidding_mode as TenderRecord["biddingMode"]) || "single",
+    settings: { ...DEFAULT_EQC_SETTINGS, ...((r.settings as EqcSettings) || {}) },
+    bidForm: (r.bid_form as TenderRecord["bidForm"]) || { quotedBidAmount: "", bidValidityDays: "90", bidSecurityAmount: "", bidSecurityValidityDays: "120", performanceSecurityAmount: "" },
+    priceAdj: { ...DEFAULT_PRICE_ADJ, ...((r.price_adj as PriceAdjData) || {}) },
+    boqRows: (r.boq_rows as TenderRecord["boqRows"]) || DEFAULT_BOQ,
+    boqAdjustPct: (r.boq_adjust_pct as string) || "",
+    commissions: (r.commissions as TenderRecord["commissions"]) || [],
+    bankGuarantee: { ...DEFAULT_BG, ...((r.bank_guarantee as TenderRecord["bankGuarantee"]) || {}) },
+    declaration: { ...DEFAULT_DECLARATION, ...((r.declaration as TenderRecord["declaration"]) || {}) },
+    siteData: { ...DEFAULT_SITE, ...((r.site_data as TenderRecord["siteData"]) || {}) },
+    personnel: (r.personnel as TenderRecord["personnel"]) || DEFAULT_PERSONNEL,
+    equipment: (r.equipment as TenderRecord["equipment"]) || DEFAULT_EQUIPMENT,
+    perDetails: (r.per_details as TenderRecord["perDetails"]) || {},
+    equDetails: (r.equ_details as TenderRecord["equDetails"]) || {},
+    egp: { ...DEFAULT_EGP, ...((r.egp as TenderRecord["egp"]) || {}) },
+    bidSecurityRate: (r.bid_security_rate as string) || "2.5",
+    letterheadMode: (r.letterhead_mode as TenderRecord["letterheadMode"]) || "letterhead",
+    printMode: (r.print_mode as TenderRecord["printMode"]) || "with-sign-stamp",
+    createdAt: (r.created_at as string) || "",
+    updatedAt: (r.updated_at as string) || "",
+  };
+}
+
+function tenderToRow(t: TenderRecord) {
+  return {
+    profile_id: t.profileId,
+    user_id: t.userId,
+    contract_id: t.contractId,
+    project_name: t.projectName,
+    employer_name: t.employerName,
+    estimated_cost: t.estimatedCost,
+    procurement_tier: t.procurementTier,
+    bidding_mode: t.biddingMode,
+    settings: t.settings,
+    bid_form: t.bidForm,
+    price_adj: t.priceAdj,
+    boq_rows: t.boqRows,
+    boq_adjust_pct: t.boqAdjustPct,
+    commissions: t.commissions,
+    bank_guarantee: t.bankGuarantee,
+    declaration: t.declaration,
+    site_data: t.siteData,
+    personnel: t.personnel,
+    equipment: t.equipment,
+    per_details: t.perDetails,
+    equ_details: t.equDetails,
+    egp: t.egp,
+    bid_security_rate: t.bidSecurityRate,
+    letterhead_mode: t.letterheadMode,
+    print_mode: t.printMode,
+  };
+}
+
+export async function fetchTenders(profileId: string | null, userId: string | null): Promise<TenderRecord[]> {
+  let q = supabase.from("contractor_tenders").select("*").order("updated_at", { ascending: false });
+  if (profileId) q = q.eq("profile_id", profileId);
+  else if (userId) q = q.eq("user_id", userId);
+  const { data, error } = await q;
+  if (error || !data) return [];
+  return (data as Record<string, unknown>[]).map(rowToTender);
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function upsertTender(t: TenderRecord): Promise<TenderRecord> {
+  const row = tenderToRow(t);
+  if (t.id && UUID_RE.test(t.id)) {
+    const { data, error } = await supabase
+      .from("contractor_tenders")
+      .update({ ...row, updated_at: new Date().toISOString() })
+      .eq("id", t.id)
+      .select("*")
+      .single();
+    if (error) throw error;
+    return rowToTender(data as Record<string, unknown>);
+  }
+  const { data, error } = await supabase
+    .from("contractor_tenders")
+    .insert(row)
+    .select("*")
+    .single();
+  if (error) throw error;
+  return rowToTender(data as Record<string, unknown>);
+}
+
+export async function deleteTender(id: string): Promise<void> {
+  await supabase.from("contractor_tenders").delete().eq("id", id);
+}
+
+export function newTenderId(): string {
+  return `t_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export function blankTender(profileId: string | null, userId: string | null): TenderRecord {
+  return {
+    id: newTenderId(),
+    profileId,
+    userId,
+    contractId: "",
+    projectName: "",
+    employerName: "",
+    estimatedCost: "",
+    procurementTier: "tierB-1s1e",
+    biddingMode: "single",
+    settings: { ...DEFAULT_EQC_SETTINGS },
+    bidForm: { quotedBidAmount: "", bidValidityDays: "90", bidSecurityAmount: "", bidSecurityValidityDays: "120", performanceSecurityAmount: "" },
+    priceAdj: { ...DEFAULT_PRICE_ADJ },
+    boqRows: DEFAULT_BOQ,
+    boqAdjustPct: "",
+    commissions: [],
+    bankGuarantee: { ...DEFAULT_BG },
+    declaration: { ...DEFAULT_DECLARATION },
+    siteData: { ...DEFAULT_SITE },
+    personnel: DEFAULT_PERSONNEL,
+    equipment: DEFAULT_EQUIPMENT,
+    perDetails: {},
+    equDetails: {},
+    egp: { ...DEFAULT_EGP },
+    bidSecurityRate: "2.5",
+    letterheadMode: "letterhead",
+    printMode: "with-sign-stamp",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export function defaultProfileFor(email: string, userId: string | null): ContractorProfile {
+  return {
+    ...DEFAULT_PROFILE,
+    userId,
+    email,
+    emailContact: email,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+}

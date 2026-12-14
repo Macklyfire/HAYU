@@ -266,7 +266,7 @@ export function exportThekkaExcel(ctx: ExcelCtx): void {
   XLSX.utils.book_append_sheet(wb, ws6, "Price_Adjustment");
 
   wb.Workbook = wb.Workbook || {};
-  wb.Workbook.FullCalcOnLoad = true;
+  (wb.Workbook as unknown as { FullCalcOnLoad?: boolean }).FullCalcOnLoad = true;
   const safeId = (ctx.contractId || "ThekkaSathi").replace(/[^A-Za-z0-9_-]/g, "_");
   XLSX.writeFile(wb, "Thekka_Sathi_" + safeId + "_SectionIII_IV.xlsx");
   return;

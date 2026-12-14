@@ -1,0 +1,497 @@
+import { useMemo, useState } from "react";
+import {
+  CalendarClock, CheckCircle2, XCircle, AlertTriangle, Plus, Trash2, FolderOpen,
+  Zap, Handshake, TrendingUp, TrendingDown, ShieldCheck, FileText, ChevronRight,
+} from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
+import type { ContractorProfile, TenderRecord, LicenseRenewalStatus, TaxEvidenceType, AuditStatus } from "./proTypes";
+import { complianceHealth } from "./proTypes";
+import type { PartnerEqc, EqcSettings } from "./types";
+import { parseMoney, fmt } from "./types";
+import { calcCombined } from "./calc";
+
+interface Props {
+  profile: ContractorProfile;
+  onProfileChange: (p: ContractorProfile) => void;
+  partners: PartnerEqc[];
+  tenders: TenderRecord[];
+  activeTenderId: string | null;
+  onCreateTender: (contractId: string, projectName: string, employerName: string, estimatedCost: string, mode: "single" | "jv") => void;
+  onOpenTender: (id: string) => void;
+  onDeleteTender: (id: string) => void;
+  onGoVault: () => void;
+  onGoWorkspace: () => void;
+}
+
+export function ProDashboard({
+  profile, onProfileChange, partners, tenders, activeTenderId,
+  onCreateTender, onOpenTender, onDeleteTender, onGoVault, onGoWorkspace,
+}: Props) {
+  const health = complianceHealth(profile);
+  const [annualOpen, setAnnualOpen] = useState(false);
+  const [draft, setDraft] = useState<ContractorProfile>(profile);
+  const [newContractId, setNewContractId] = useState("");
+  const [newProject, setNewProject] = useState("");
+  const [newEmployer, setNewEmployer] = useState("");
+  const [newEstimate, setNewEstimate] = useState("");
+  const [newMode, setNewMode] = useState<"single" | "jv">("single");
+
+  const openAnnual = () => {
+    setDraft(profile);
+    setAnnualOpen(true);
+  };
+
+  const saveAnnual = () => {
+    onProfileChange(draft);
+    setAnnualOpen(false);
+    toast.success("Annual compliance updated — banner refreshed!");
+  };
+
+  const handleCreate = () => {
+    if (!newContractId.trim() || !newProject.trim() || !newEmployer.trim()) {
+      toast.error("Contract ID, Project Name and Employer Name are required.");
+      return;
+    }
+    onCreateTender(newContractId.trim(), newProject.trim(), newEmployer.trim(), newEstimate.trim(), newMode);
+    setNewContractId(""); setNewProject(""); setNewEmployer(""); setNewEstimate("");
+    toast.success("Tender created — Master Profile auto-synced!");
+  };
+
+  const bannerStyle =
+    health.worst === "expired" ? "bg-red-600 text-white" :
+    health.worst === "missing" ? "bg-slate-700 text-white" :
+    health.worst === "warn" ? "bg-amber-500 text-white" :
+    "bg-emerald-600 text-white";
+
+  return (
+    <div className="space-y-5">
+      {/* Annual Compliance Health Banner */}
+      <div className={cn("rounded-3xl p-5 shadow-lg", bannerStyle)}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <CalendarClock className="h-5 w-5" />
+              <h2 className="font-extrabold text-lg">Annual Compliance Health — {health.score}%</h2>
+            </div>
+            <p className="text-sm opacity-90 mt-1">License Renewal · Tax Clearance/Extension · Annual Audit — updated only 3× a year.</p>
+          </div>
+          <Button
+            className="rounded-full bg-white text-[#0B1F3A] hover:bg-slate-100 font-bold shadow"
+            onClick={openAnnual}
+          >
+            <Zap className="h-4 w-4 mr-1.5" /> 1-Click Annual Update
+          </Button>
+        </div>
+        <div className="grid sm:grid-cols-3 gap-3 mt-4">
+          {health.items.map((item) => (
+            <div key={item.key} className="rounded-2xl bg-white/15 border border-white/25 p-3 backdrop-blur-sm">
+              <div className="flex items-center gap-1.5 font-bold text-sm">
+                {item.status === "ok" && <CheckCircle2 className="h-4 w-4 text-emerald-200" />}
+                {item.status === "warn" && <AlertTriangle className="h-4 w-4 text-amber-200" />}
+                {item.status === "expired" && <XCircle className="h-4 w-4 text-red-200" />}
+                {item.status === "missing" && <AlertTriangle className="h-4 w-4 text-slate-200" />}
+                {item.label}
+              </div>
+              <p className="text-xs mt-1 opacity-95">{item.detail}</p>
+              <p className="text-xs mt-1 font-medium">{item.message}</p>
+              {item.daysLeft !== null && (
+                <Badge className={cn("mt-2 rounded-full border-0", item.daysLeft < 0 ? "bg-red-700 text-white" : item.daysLeft <= 30 ? "bg-amber-600 text-white" : "bg-emerald-700 text-white")}>
+                  {item.daysLeft < 0 ? `${Math.abs(item.daysLeft)} days overdue` : `${item.daysLeft} days remaining`}
+                </Badge>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid lg:grid-cols-5 gap-5">
+        {/* Create Tender */}
+        <Card className="lg:col-span-2 rounded-3xl border-slate-200 shadow-sm h-fit">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base"><Plus className="h-5 w-5 text-[#0B1F3A]" /> New Tender — Auto-Sync from Vault</CardTitle>
+            <p className="text-xs text-slate-500">Enter just 3 fields. Your Master Profile (FIN, EXP, ELI-3, LIT-1) pulls in instantly.</p>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold text-slate-600">Contract ID *</Label>
+              <Input value={newContractId} onChange={(e) => setNewContractId(e.target.value)} placeholder="e.g. NCB/Works/2082-01" className="rounded-xl" />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold text-slate-600">Project Name *</Label>
+              <Input value={newProject} onChange={(e) => setNewProject(e.target.value)} placeholder="e.g. Road Improvement, Pokhara" className="rounded-xl" />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold text-slate-600">Employer Name *</Label>
+              <Input value={newEmployer} onChange={(e) => setNewEmployer(e.target.value)} placeholder="e.g. Department of Roads" className="rounded-xl" />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold text-slate-600">Estimated Cost (NRs.)</Label>
+              <Input value={newEstimate} onChange={(e) => setNewEstimate(e.target.value)} placeholder="e.g. 45000000" className="rounded-xl" />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold text-slate-600">Bidding Mode</Label>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setNewMode("single")}
+                  className={cn("flex-1 rounded-xl border py-2 text-xs font-bold", newMode === "single" ? "bg-[#0B1F3A] text-white border-[#0B1F3A]" : "bg-white text-slate-600 border-slate-200")}
+                >
+                  Single Entity
+                </button>
+                <button
+                  onClick={() => setNewMode("jv")}
+                  className={cn("flex-1 rounded-xl border py-2 text-xs font-bold flex items-center justify-center gap-1", newMode === "jv" ? "bg-[#0B1F3A] text-white border-[#0B1F3A]" : "bg-white text-slate-600 border-slate-200")}
+                >
+                  <Handshake className="h-3.5 w-3.5" /> JV (up to 3)
+                </button>
+              </div>
+            </div>
+            <Button className="w-full rounded-xl bg-[#0B1F3A] hover:bg-[#12305c] text-white font-bold" onClick={handleCreate}>
+              <Zap className="h-4 w-4 mr-2" /> Create &amp; Auto-Evaluate
+            </Button>
+            <Button variant="outline" className="w-full rounded-xl" onClick={onGoVault}>
+              <FileText className="h-4 w-4 mr-2" /> Open Master Vault
+            </Button>
+          </CardContent>
+        </Card>
+
+        {/* Tender List */}
+        <Card className="lg:col-span-3 rounded-3xl border-slate-200 shadow-sm">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base"><FolderOpen className="h-5 w-5 text-[#0B1F3A]" /> My Tenders ({tenders.length})</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2.5">
+            {tenders.length === 0 && (
+              <div className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
+                No tenders yet. Create your first tender — qualification is evaluated instantly from your vault.
+              </div>
+            )}
+            {tenders.map((t) => (
+              <div
+                key={t.id}
+                className={cn(
+                  "flex items-center gap-3 rounded-2xl border p-3.5 transition-all",
+                  t.id === activeTenderId ? "border-[#0B1F3A] bg-blue-50/60 shadow-sm" : "border-slate-200 bg-white hover:border-slate-300"
+                )}
+              >
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-bold text-sm text-[#0B1F3A] truncate">{t.projectName || "Untitled Tender"}</span>
+                    <Badge variant="outline" className="rounded-full text-[10px]">{t.biddingMode === "jv" ? "JV" : "Single"}</Badge>
+                    {t.id === activeTenderId && <Badge className="rounded-full bg-[#0B1F3A] text-white text-[10px]">ACTIVE</Badge>}
+                  </div>
+                  <p className="text-xs text-slate-500 truncate">{t.contractId} · {t.employerName}{t.estimatedCost ? ` · NRs. ${fmt(parseMoney(t.estimatedCost))}` : ""}</p>
+                </div>
+                <Button size="sm" className="rounded-full bg-[#0B1F3A] hover:bg-[#12305c] text-white" onClick={() => onOpenTender(t.id)}>
+                  Open <ChevronRight className="h-3.5 w-3.5 ml-0.5" />
+                </Button>
+                <Button size="sm" variant="ghost" className="rounded-full text-red-500 hover:bg-red-50" onClick={() => onDeleteTender(t.id)}>
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Qualification & Shortfall Report for active tender */}
+      <ActiveTenderReport
+        profile={profile}
+        partners={partners}
+        tenders={tenders}
+        activeTenderId={activeTenderId}
+        onGoWorkspace={onGoWorkspace}
+      />
+
+      {/* 1-Click Annual Update Modal */}
+      <Dialog open={annualOpen} onOpenChange={setAnnualOpen}>
+        <DialogContent className="rounded-3xl max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><CalendarClock className="h-5 w-5 text-[#0B1F3A]" /> 1-Click Annual Update</DialogTitle>
+            <DialogDescription>Touch this only 3 times a year — Shrawan (license), Ashoj/Poush (tax), post-audit (financials).</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="rounded-2xl border border-slate-200 p-3.5 space-y-3">
+              <p className="font-bold text-sm text-[#0B1F3A]">1 · License Renewal</p>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-600">Fiscal Year</Label>
+                  <Input value={draft.licenseRenewalFy} onChange={(e) => setDraft({ ...draft, licenseRenewalFy: e.target.value })} placeholder="2082/83" className="rounded-xl" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-600">Status</Label>
+                  <select value={draft.licenseRenewalStatus} onChange={(e) => setDraft({ ...draft, licenseRenewalStatus: e.target.value as LicenseRenewalStatus })} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white">
+                    <option>Renewed</option><option>Pending</option><option>Expired</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div className="rounded-2xl border border-slate-200 p-3.5 space-y-3">
+              <p className="font-bold text-sm text-[#0B1F3A]">2 · Tax Clearance / Extension</p>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-600">FY</Label>
+                  <Input value={draft.taxClearanceFy} onChange={(e) => setDraft({ ...draft, taxClearanceFy: e.target.value })} placeholder="2081/82" className="rounded-xl" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-600">Evidence</Label>
+                  <select value={draft.taxEvidenceType} onChange={(e) => setDraft({ ...draft, taxEvidenceType: e.target.value as TaxEvidenceType })} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white">
+                    <option>Tax Clearance Certificate</option>
+                    <option>Tax Return Submission Evidence</option>
+                    <option>IRD Time Extension (म्याद थप)</option>
+                  </select>
+                </div>
+                <div className="space-y-1.5 col-span-2">
+                  <Label className="text-xs font-semibold text-slate-600">Expiry Date (AD)</Label>
+                  <Input type="date" value={draft.taxExpiryDate} onChange={(e) => setDraft({ ...draft, taxExpiryDate: e.target.value })} className="rounded-xl" />
+                </div>
+              </div>
+            </div>
+            <div className="rounded-2xl border border-slate-200 p-3.5 space-y-3">
+              <p className="font-bold text-sm text-[#0B1F3A]">3 · Annual Audit</p>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-600">Latest Audited FY</Label>
+                  <Input value={draft.auditFy} onChange={(e) => setDraft({ ...draft, auditFy: e.target.value })} placeholder="2081/82" className="rounded-xl" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-600">Status</Label>
+                  <select value={draft.auditStatus} onChange={(e) => setDraft({ ...draft, auditStatus: e.target.value as AuditStatus })} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white">
+                    <option>Audited &amp; Updated</option><option>Pending Audit</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" className="rounded-full" onClick={() => setAnnualOpen(false)}>Cancel</Button>
+            <Button className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold" onClick={saveAnnual}>
+              <CheckCircle2 className="h-4 w-4 mr-1.5" /> Update Compliance
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+interface Row {
+  label: string;
+  required: string;
+  yours: string;
+  pass: boolean;
+  surplus?: number;
+  shortfall?: number;
+  solver?: string;
+}
+
+function ActiveTenderReport({
+  profile, partners, tenders, activeTenderId, onGoWorkspace,
+}: {
+  profile: ContractorProfile;
+  partners: PartnerEqc[];
+  tenders: TenderRecord[];
+  activeTenderId: string | null;
+  onGoWorkspace: () => void;
+}) {
+  const tender = tenders.find((t) => t.id === activeTenderId) || null;
+
+  const rows = useMemo<Row[]>(() => {
+    if (!tender) return [];
+    const settings: EqcSettings = tender.settings;
+    const est = parseMoney(tender.estimatedCost);
+    const combined = calcCombined(partners, settings, est, 0);
+    const out: Row[] = [];
+
+    const moneyRow = (label: string, required: number, yours: number, solverLabel: string) => {
+      const diff = yours - required;
+      out.push({
+        label,
+        required: fmt(required),
+        yours: fmt(yours),
+        pass: diff >= 0,
+        surplus: diff >= 0 ? diff : undefined,
+        shortfall: diff < 0 ? Math.abs(diff) : undefined,
+        solver: diff < 0 ? `JV partner needs ${solverLabel} of at least NRs. ${fmt(Math.abs(diff))} to cover the exact shortfall.` : undefined,
+      });
+    };
+
+    // Eligibility / compliance from profile
+    out.push({
+      label: "License Renewal (FY current)",
+      required: "Renewed",
+      yours: profile.licenseRenewalStatus === "Renewed" ? `Renewed · FY ${profile.licenseRenewalFy}` : profile.licenseRenewalStatus,
+      pass: profile.licenseRenewalStatus === "Renewed",
+      solver: profile.licenseRenewalStatus !== "Renewed" ? "Renew your business license (Shrawan/Ashoj window) — JV partners cannot cure this." : undefined,
+    });
+    const taxDays = profile.taxExpiryDate ? Math.round((new Date(profile.taxExpiryDate + "T00:00:00").getTime() - new Date().setHours(0,0,0,0)) / 86400000) : null;
+    out.push({
+      label: "Tax Clearance / Extension (म्याद थप)",
+      required: "Valid evidence",
+      yours: `${profile.taxEvidenceType} · FY ${profile.taxClearanceFy}${taxDays !== null ? ` · ${taxDays}d left` : ""}`,
+      pass: !!profile.taxClearanceFy && (taxDays === null || taxDays >= 0),
+      solver: !profile.taxClearanceFy ? "Obtain Tax Clearance Certificate or IRD म्याद थप up to Poush end." : undefined,
+    });
+
+    // Running contracts < 5
+    const runningCount = combined.perPartner.reduce((s, c) => s + c.activeRunning, 0);
+    out.push({
+      label: "Running Contracts < 5 (ELI-3 saturation)",
+      required: "< 5 active",
+      yours: `${runningCount} active`,
+      pass: runningCount < 5,
+      solver: runningCount >= 5 ? "Complete or hand over running contracts — JV partners cannot cure the 5-contract cap." : undefined,
+    });
+
+    // Litigation
+    const litPct = combined.perPartner.reduce((s, c) => s + c.litPct, 0);
+    const litLimit = parseMoney(settings.litThresholdPct || "50");
+    out.push({
+      label: "Pending Litigation ≤ Limit (LIT-1)",
+      required: `≤ ${settings.litThresholdPct || "50"}% of Net Worth`,
+      yours: `${litPct.toFixed(1)}%`,
+      pass: litPct <= litLimit,
+      solver: litPct > litLimit ? "Settle pending claims or increase Net Worth via retained earnings." : undefined,
+    });
+
+    // Net worth positive
+    const nw = combined.perPartner.reduce((s, c) => s + c.netWorthLatest, 0);
+    out.push({
+      label: "Positive Net Worth (FIN-1)",
+      required: "> 0",
+      yours: fmt(nw),
+      pass: nw > 0,
+      surplus: nw > 0 ? nw : undefined,
+      shortfall: nw <= 0 ? Math.abs(nw) + 1 : undefined,
+      solver: nw <= 0 ? `JV partner needs Net Worth above NRs. ${fmt(Math.abs(nw) + 1)}.` : undefined,
+    });
+
+    // AACT
+    moneyRow("10-Year Best-3 AACT (FIN-2)", combined.requiredAact, combined.combinedAact, "AACT (best-3 average turnover)");
+    // Cash flow
+    moneyRow("Cash Flow / Liquid Assets (FIN-3)", combined.requiredCashFlow, combined.combinedFin3, "liquid assets + credit line");
+    // Bid capacity
+    moneyRow("Bid Capacity = (5×A) − B (FIN-5)", combined.requiredBidCapacity, combined.combinedBidCapacity, "bid capacity (5×A − B)");
+    // Specific experience
+    moneyRow("Specific Experience 40%/60% (EXP)", combined.expOneRequired, combined.maxExpEscalated, "specific experience (participation-adjusted)");
+    // Complex work each partner 10%
+    if (settings.complexWork) {
+      const eachReq = combined.expEachRequired;
+      const eachBest = combined.perPartner.length ? Math.min(...combined.perPartner.map((c) => c.expEachBestEscalated)) : 0;
+      moneyRow("Complex Work — Each Partner 10%", eachReq, eachBest, "specific experience per partner");
+    }
+    // Key activities 80%
+    const ratePass = combined.perPartner.every((c) => c.expRatePass);
+    out.push({
+      label: "Key Activities ≥ 80% Production Rate",
+      required: "≥ 80%",
+      yours: ratePass ? "PASS (all ≥80%)" : "FAIL (some <80%)",
+      pass: ratePass,
+      solver: !ratePass ? "Add a completed contract with key-activity production ≥80% in your EXP vault." : undefined,
+    });
+    // Personnel & equipment (presence check)
+    const hasPersonnel = tender.personnel.some((r) => r.name?.trim() || r.role?.trim());
+    const hasEquipment = tender.equipment.some((r) => r.item?.trim() || r.description?.trim());
+    out.push({
+      label: "Personnel & Equipment (PER/EQU)",
+      required: "Named staff + machinery",
+      yours: `${hasPersonnel ? "Staff ✓" : "Staff ✗"} · ${hasEquipment ? "Machinery ✓" : "Machinery ✗"}`,
+      pass: hasPersonnel && hasEquipment,
+      solver: !hasPersonnel || !hasEquipment ? "Complete PER-1/PER-2 and EQU in the Forms tab." : undefined,
+    });
+
+    return out;
+  }, [tender, partners, profile]);
+
+  if (!tender) {
+    return (
+      <Card className="rounded-3xl border-dashed border-slate-300 shadow-sm">
+        <CardContent className="p-6 text-center text-sm text-slate-500">
+          <ShieldCheck className="h-8 w-8 mx-auto mb-2 text-slate-300" />
+          Open a tender above to see the instant <strong>के-के पुग्यो / के-के पुगेन</strong> Qualification &amp; Shortfall Report.
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const passCount = rows.filter((r) => r.pass).length;
+  const shortfalls = rows.filter((r) => !r.pass);
+
+  return (
+    <Card className="rounded-3xl border-slate-200 shadow-sm overflow-hidden">
+      <CardHeader className="bg-[#0B1F3A] text-white pb-4">
+        <CardTitle className="flex items-center gap-2 text-base">
+          <ShieldCheck className="h-5 w-5 text-emerald-300" />
+          के-के पुग्यो / के-के पुगेन — Qualification &amp; Shortfall Report
+        </CardTitle>
+        <p className="text-xs text-slate-300">
+          {tender.projectName} · {tender.contractId} · {tender.employerName} — auto-evaluated from your Master Vault
+        </p>
+        <div className="flex items-center gap-2 mt-2">
+          <Badge className={cn("rounded-full border-0", shortfalls.length === 0 ? "bg-emerald-500 text-white" : "bg-red-500 text-white")}>
+            {shortfalls.length === 0 ? `FULLY QUALIFIED (${passCount}/${rows.length})` : `${passCount}/${rows.length} PASS — ${shortfalls.length} SHORTFALL(S)`}
+          </Badge>
+          <Button size="sm" variant="outline" className="rounded-full bg-white/10 border-white/30 text-white hover:bg-white/20" onClick={onGoWorkspace}>
+            Open Full Workspace <ChevronRight className="h-3.5 w-3.5 ml-1" />
+          </Button>
+        </div>
+      </CardHeader>
+      <CardContent className="p-0">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-slate-50 text-left text-xs text-slate-500 border-b border-slate-200">
+                <th className="px-4 py-2.5 font-semibold">PPMO Section III Criterion</th>
+                <th className="px-4 py-2.5 font-semibold">Required</th>
+                <th className="px-4 py-2.5 font-semibold">Your Profile Value</th>
+                <th className="px-4 py-2.5 font-semibold">Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={i} className={cn("border-b border-slate-100", r.pass ? "bg-white" : "bg-red-50/60")}>
+                  <td className="px-4 py-2.5 font-medium text-slate-800">{r.label}</td>
+                  <td className="px-4 py-2.5 text-slate-600">{r.required}</td>
+                  <td className="px-4 py-2.5 text-slate-800 font-medium">{r.yours}</td>
+                  <td className="px-4 py-2.5">
+                    {r.pass ? (
+                      <span className="inline-flex items-center gap-1 text-emerald-700 font-bold text-xs">
+                        <TrendingUp className="h-3.5 w-3.5" /> पुग{r.surplus !== undefined ? ` +${fmt(r.surplus)}` : ""}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-red-700 font-bold text-xs">
+                        <TrendingDown className="h-3.5 w-3.5" /> अपुग{r.shortfall !== undefined ? ` −${fmt(r.shortfall)}` : ""}
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {shortfalls.length > 0 && (
+          <div className="p-4 bg-amber-50 border-t border-amber-200">
+            <h4 className="font-bold text-sm text-amber-900 flex items-center gap-2 mb-2">
+              <Handshake className="h-4 w-4" /> JV Partner Gap Solver — exact minimums to cure each shortfall
+            </h4>
+            <ul className="space-y-1.5">
+              {shortfalls.map((r, i) => (
+                <li key={i} className="text-sm text-amber-900 flex gap-2">
+                  <span className="font-bold shrink-0">{r.label}:</span>
+                  <span>{r.solver || "See workspace Evaluation tab for details."}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
