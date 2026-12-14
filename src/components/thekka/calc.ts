@@ -30,9 +30,7 @@ export function partnerAact(p: PartnerEqc, bestK: number): { aact: number; escal
   return { aact, escalated };
 }
 
-export function fin5EffectiveB(row: PartnerEqc["fin5"][number], invitationDate: string): number {
-  const share = parseMoney(row.sharePct) / 100;
-  const outstandingM = parseMoney(row.outstandingM);
+export function fin5EffectiveF(row: PartnerEqc["fin5"][number], invitationDate: string): number {
   let f = parseMoney(row.remainingMonths);
   const dur = parseMoney(row.durationMonths);
   const contractDate = row.contractDate ? new Date(row.contractDate + "T00:00:00").getTime() : NaN;
@@ -44,6 +42,13 @@ export function fin5EffectiveB(row: PartnerEqc["fin5"][number], invitationDate: 
   }
   if (f < 12 || periodRunOut) f = 12;
   if (f <= 0) f = 12;
+  return f;
+}
+
+export function fin5EffectiveB(row: PartnerEqc["fin5"][number], invitationDate: string): number {
+  const share = parseMoney(row.sharePct) / 100;
+  const outstandingM = parseMoney(row.outstandingM);
+  const f = fin5EffectiveF(row, invitationDate);
   return share * (outstandingM / f) * 12 * 1000000;
 }
 

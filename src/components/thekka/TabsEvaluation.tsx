@@ -30,7 +30,7 @@ export interface EvaluationTabProps {
   minBidSecurityValidity: number;
   bidSecurityValidityDaysNum: number;
   bidValidityDaysNum: number;
-  bidSecurityRate: number;
+  bidSecurityRate: string;
   setBidSecurityRate: (v: string) => void;
 }
 

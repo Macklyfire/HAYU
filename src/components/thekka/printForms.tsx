@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { fmt, fmt0, amountInWords, parseMoney } from "./types";
 import type { PartnerEqc, EqcSettings, PriceAdjData } from "./types";
-import { calcCombined, fin5EffectiveB } from "./calc";
+import { calcCombined, fin5EffectiveB, fin5EffectiveF } from "./calc";
 
 export interface PrintCtx {
   firmEn: string; firmNp: string; address: string; proprietor: string; designation: string;
@@ -179,7 +179,7 @@ export function renderAllPrintPages(ctx: PrintCtx): ReactNode {
           p.running.length ? p.running.map((r) => {
             const excluded = r.sourceFund === "DP" || r.rule117Approved || (r.loaDate !== "" && r.loaDate < "2022-03-17") || r.status === "Substantially completed";
             return [<span>{r.officeName || "—"}</span>, <span>{r.contractId || "—"}</span>, <span>{r.sourceFund}</span>, <span>{r.loaDate || "—"}</span>, <span>{r.status}</span>, <span>{r.takingOverDate || "—"}</span>, <span>{r.rule117Approved ? "Approved" : "No"}</span>, <span>{excluded ? "EXCLUDED" : "ACTIVE"}</span>];
-          }) : [[<span colSpan={8}>No running contracts declared</span>]]
+          }) : [[<span>No running contracts declared</span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>]]
         } />
         <Sec label="Active GoN Running Count:">{calc.activeRunning} — {calc.runningPass ? "PASS (< 5)" : "DISQUALIFIED (>= 5)"}</Sec>
         <Sec label="Self-Declaration:">I, {ctx.proprietor || "[Name]"}, representing {ctx.firmEn || "[Firm]"}, declare the above running contracts are true and complete. Date: {ctx.declarationDate || "—"} · Place: {ctx.declarationPlace || "—"}</Sec>
@@ -195,7 +195,7 @@ export function renderAllPrintPages(ctx: PrintCtx): ReactNode {
         {headBlock(ctx)}
         <Sec label="Net Worth (Latest Year, FIN-1):">NRs. {fmt(calc.netWorthLatest)}</Sec>
         <Tbl head={["Case Ref", "Description", "Claim Amount (NRs.)", "Status"]} rows={
-          p.lit.length ? p.lit.map((l) => [<span>{l.caseRef || "—"}</span>, <span>{l.description || "—"}</span>, <span>{fmt(parseMoney(l.claimAmount))}</span>, <span>{l.status}</span>]) : [[<span colSpan={4}>No pending litigation</span>]]
+          p.lit.length ? p.lit.map((l) => [<span>{l.caseRef || "—"}</span>, <span>{l.description || "—"}</span>, <span>{fmt(parseMoney(l.claimAmount))}</span>, <span>{l.status}</span>]) : [[<span>No pending litigation</span>, <span></span>, <span></span>, <span></span>]]
         } />
         <Sec label="Total Pending Claims:">NRs. {fmt(calc.litTotal)}</Sec>
         <Sec label="Pending Claim % of Net Worth:">{calc.litPct.toFixed(2)}% (Employer threshold: {ctx.settings.litThresholdPct || "50"}% of Net Worth) — {calc.litPass ? "PASS" : "FAIL"}</Sec>
@@ -262,10 +262,9 @@ export function renderAllPrintPages(ctx: PrintCtx): ReactNode {
         <Tbl head={["Contract Name", "Contractor", "Employer Contact", "Share % (a)", "Amount M (b)", "Date (c)", "Duration (d)", "Outstanding M (e)", "Remaining (f)", "B Contribution (NRs.)"]} rows={
           p.fin5.length ? p.fin5.map((r) => {
             const effB = fin5EffectiveB(r, ctx.settings.invitationDate);
-            const f = parseMoney(r.remainingMonths);
-            const effF = f < 12 ? 12 : f;
+            const effF = fin5EffectiveF(r, ctx.settings.invitationDate);
             return [<span>{r.contractName || "—"}</span>, <span>{r.contractor || "—"}</span>, <span>{r.employerContact || "—"}</span>, <span>{r.sharePct || "—"}</span>, <span>{r.contractAmountM || "—"}</span>, <span>{r.contractDate || "—"}</span>, <span>{r.durationMonths || "—"}</span>, <span>{r.outstandingM || "—"}</span>, <span>{r.remainingMonths || "—"} (eff. {effF})</span>, <span>{fmt(effB)}</span>];
-          }) : [[<span colSpan={10}>No outstanding works declared — B = 0</span>]]
+          }) : [[<span>No outstanding works declared — B = 0</span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>]]
         } />
         <Sec label="B (Total Outstanding Works):">NRs. {fmt(calc.fin5B)}</Sec>
         <Sec label="A (Max Annual Turnover):">NRs. {fmt(calc.aValue)}</Sec>
@@ -288,7 +287,7 @@ export function renderAllPrintPages(ctx: PrintCtx): ReactNode {
             const esc = parseFloat(e.escalationFactor) || 1;
             const rateOk = parseMoney(e.requiredRate) <= 0 || parseMoney(e.achievedRate) >= 0.8 * parseMoney(e.requiredRate);
             return [<span>{e.contractName || "—"}</span>, <span>{e.employer || "—"}</span>, <span>{e.completionDate || "—"}</span>, <span>{fmt(amt)}</span>, <span>{e.participationPct || "100"}</span>, <span>{e.escalationFactor || "1.0"}</span>, <span>{fmt(amt * part * esc)}</span>, <span>{e.keyActivity || "—"}: {e.achievedRate || "—"} vs {e.requiredRate || "—"} ({rateOk ? "PASS ≥80%" : "FAIL <80%"})</span>];
-          }) : [[<span colSpan={8}>No completed contracts entered</span>]]
+          }) : [[<span>No completed contracts entered</span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>]]
         } />
         <Sec label="Best Single Contract (escalated):">NRs. {fmt(calc.expBestEscalated)} (Required One Partner: NRs. {fmt(combined.expOneRequired)})</Sec>
         {ctx.settings.complexWork && <Sec label="Each Partner 10% (Complex):">NRs. {fmt(calc.expEachBestEscalated)} (Required: NRs. {fmt(combined.expEachRequired)})</Sec>}
@@ -350,8 +349,8 @@ export function renderAllPrintPages(ctx: PrintCtx): ReactNode {
     <Page key="boq" ctx={ctx} title="Priced Bill of Quantities (BoQ)" subtitle="Section IV — Price Schedule">
       <Tbl head={["Item No.", "Description", "Unit", "Quantity", "Rate (NRs.)", "Amount (NRs.)"]} rows={[
         ...ctx.boqRows.map((r) => [<span>{r.no}</span>, <span>{r.desc}</span>, <span>{r.unit}</span>, <span>{r.qty}</span>, <span>{fmt(parseMoney(r.rate))}</span>, <span>{fmt(parseMoney(r.qty) * parseMoney(r.rate))}</span>]),
-        [<span colSpan={5}><strong>Total BoQ Amount</strong></span>, <span><strong>{fmt(boqTotal)}</strong></span>],
-        [<span colSpan={5}><strong>Adjusted Total ({boqAdj}%)</strong></span>, <span><strong>{fmt(boqAdjusted)}</strong></span>],
+        [<span><strong>Total BoQ Amount</strong></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span><strong>{fmt(boqTotal)}</strong></span>],
+        [<span><strong>Adjusted Total ({boqAdj}%)</strong></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span><strong>{fmt(boqAdjusted)}</strong></span>],
       ]} />
       <Sec label="Below % vs Estimate (ITB 32.2/35.2):">{ctx.belowPct.toFixed(2)}% below {ctx.isLowBidDisqualified ? "— DISQUALIFIED (>30%)" : ""}</Sec>
       <Sec label="Performance Security:">NRs. {fmt(ctx.performanceSecurityCalc)}</Sec>

@@ -63,7 +63,7 @@ export function exportThekkaExcel(ctx: ExcelCtx): void {
     ["2.3.4 Bid Capacity — One Partner (" + Math.round(onePct * 100) + "%)", combined.requiredBidCapacity * onePct, combined.maxBidCapacity, "FIN-4/FIN-5"],
     ["2.4.2(a) Specific Experience — One Partner (" + combined.expOnePct * 100 + "%)", combined.expOneRequired, combined.maxExpEscalated, "EXP-2(a)"],
     ["2.4.2(a) Specific Experience — Each Partner 10% (Complex)", combined.expEachRequired, combined.minExpEachEscalated, "EXP-2(a)"],
-    ["Bank Guarantee Amount (verification)", ctx.bidSecurityAmount, 0, "Form 5"],
+    ["Bank Guarantee Amount (verification)", ctx.bidSecurityAmount, ctx.bidSecurityAmount, "Form 5"],
   ];
   let r = 24;
   gapRows.forEach(([label, req, act, rule]) => {
@@ -77,7 +77,8 @@ export function exportThekkaExcel(ctx: ExcelCtx): void {
   });
   s1.push(["2.3.1 Net Worth Latest Year > 0 (FIN-1)", "", "", "", "", ""]);
   combined.perPartner.forEach((c, i) => {
-    s1.push([`Partner ${i + 1}: ${c.partner.name || "(unnamed)"} — Net Worth`, c.netWorthLatest, 0, { t: "n", f: "B" + (s1.length + 1) }, c.netWorthPass ? "PASS (>0)" : "FAIL (<=0)", "FIN-1"]);
+    const rr = s1.length + 1;
+    s1.push([`Partner ${i + 1}: ${c.partner.name || "(unnamed)"} — Net Worth`, c.netWorthLatest, 0, { t: "n", f: "B" + rr }, '=IF(B' + rr + '>0,"PASS (>0)","FAIL (<=0)")', "FIN-1"]);
   });
   s1.push(["2.2.1 Pending Litigation % of Net Worth (LIT-1)", "", "", "", "", ""]);
   combined.perPartner.forEach((c, i) => {
@@ -153,15 +154,15 @@ export function exportThekkaExcel(ctx: ExcelCtx): void {
     s3.push(["FIN-3 Total", "", { t: "n", f: "SUM(B" + (fin3Row - 3) + ":B" + (fin3Row - 1) + ")" }, "", "", "", "", "", "", ""]);
     s3.push(["", "", "", "", "", "", "", "", "", ""]);
     s3.push([`Partner ${pi + 1} — FIN-5 Outstanding Works (effective f = MAX(f,12); B = SUM((a x e / f) x 12))`, "", "", "", "", "", "", "", "", ""]);
-    s3.push(["Contract Name", "Contractor", "Employer Contact", "Share % (a)", "Contract Amount M (b)", "Contract Date (c)", "Duration Months (d)", "Outstanding M (e)", "Remaining Months (f)", "Effective f / Contribution B (NRs.)"]);
+    s3.push(["Contract Name", "Contractor", "Employer Contact", "Share % (a)", "Contract Amount M (b)", "Contract Date (c)", "Duration Months (d)", "Outstanding M (e)", "Remaining Months (f)", "Effective f", "B Contribution (NRs.)", "B Contribution (cached)"]);
     const fin5Start = s3.length + 1;
     p.fin5.forEach((row) => {
       const rr = s3.length + 1;
       const effB = fin5EffectiveB(row, ctx.settings.invitationDate);
-      s3.push([row.contractName, row.contractor, row.employerContact, num(row.sharePct), num(row.contractAmountM), row.contractDate, num(row.durationMonths), num(row.outstandingM), num(row.remainingMonths), { t: "n", f: "IF(I" + rr + "<12,12,I" + rr + ")" }, effB]);
+      s3.push([row.contractName, row.contractor, row.employerContact, num(row.sharePct), num(row.contractAmountM), row.contractDate, num(row.durationMonths), num(row.outstandingM), num(row.remainingMonths), { t: "n", f: "IF(I" + rr + "<12,12,I" + rr + ")" }, { t: "n", f: "(D" + rr + "/100)*(H" + rr + "/J" + rr + ")*12*1000000" }, effB]);
     });
     const fin5End = s3.length;
-    s3.push(["B = SUM of contributions (NRs.)", "", "", "", "", "", "", "", "", fin5End >= fin5Start ? { t: "n", f: "SUM(K" + fin5Start + ":K" + fin5End + ")" } : 0]);
+    s3.push(["B = SUM of contributions (NRs.)", "", "", "", "", "", "", "", "", "", fin5End >= fin5Start ? { t: "n", f: "SUM(K" + fin5Start + ":K" + fin5End + ")" } : 0]);
     s3.push(["A (Max Annual Turnover / AACT)", calc.aValue, "", "", "", "", "", "", "", ""]);
     s3.push(["Bid Capacity (NRs.)", calc.bidCapacity, "", "", "", "", "", "", "", ""]);
     s3.push(["", "", "", "", "", "", "", "", "", ""]);

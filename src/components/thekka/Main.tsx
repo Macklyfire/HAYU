@@ -408,21 +408,24 @@ export default function ThekkaSathiMain() {
         <p className="text-xs text-slate-400 mt-4">Active tab: {activeTab} · EQC: {eqcAllPass ? "ALL PASS" : "CHECK GAPS"} · e-GP: {egpBuilt.score}%</p>
       </div>
 
-      <div className="hidden" id="print-root">
+      <div id="print-root" className="print-root">
         <div className="print-layout" ref={printRef}>
           {renderAllPrintPages(printCtx)}
         </div>
       </div>
 
       <style>{`
+        .print-root { display: none; }
         @media print {
-          .thekka-sathi * { visibility: hidden !important; }
-          .thekka-sathi .print-layout, .thekka-sathi .print-layout * { visibility: visible !important; }
-          .thekka-sathi .print-layout { position: absolute !important; top: 0; left: 0; width: 100%; background: white; }
-          .thekka-sathi header, .thekka-sathi .tabs, .thekka-sathi button, .thekka-sathi input, .thekka-sathi select { display: none !important; }
-          .print-page { page-break-after: always; width: 210mm; min-height: 296mm; padding: 15mm; margin: 0 auto; background: white; }
-          .print-page:last-child { page-break-after: auto; }
-          .print-header { border-bottom: 2px solid #000; padding-bottom: 8mm; margin-bottom: 8mm; }
+          @page { size: A4; margin: 12mm; }
+          html, body { background: #fff !important; }
+          body * { visibility: hidden !important; }
+          .print-root, .print-root * { visibility: visible !important; }
+          .print-root { display: block !important; position: absolute !important; top: 0; left: 0; width: 100%; background: #fff; }
+          .print-layout { width: 100%; background: #fff; }
+          .print-page { page-break-after: always; break-after: page; width: 100%; padding: 0; margin: 0; background: #fff; color: #000; }
+          .print-page:last-child { page-break-after: auto; break-after: auto; }
+          .print-header { border-bottom: 2px solid #000; padding-bottom: 6mm; margin-bottom: 6mm; }
           .print-letterhead { text-align: center; margin-bottom: 4mm; }
           .print-firm-name { font-size: 16pt; font-weight: bold; }
           .print-firm-name-np { font-size: 13pt; font-weight: bold; color: #444; }

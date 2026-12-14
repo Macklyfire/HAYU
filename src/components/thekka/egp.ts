@@ -54,8 +54,6 @@ export function jvPartnerLabel(i: number): string {
 export function buildEgpItems(inp: EgpBuildInput): EgpBuildResult {
   const { egp, isJV } = inp;
   const jvPartnerIndices = isJV ? [0, 1, 2].filter((i) => i < inp.partnerNames.length) : [];
-  const jvPartnerName = (i: number) =>
-    (inp.partnerNames[i] || "").trim() || `${jvPartnerLabel(i)} (enter name in ELI-2)`;
   let jvDocTotal = 0;
   let jvDocReady = 0;
   const jvMissingLabels: string[] = [];
@@ -94,8 +92,6 @@ export function buildEgpItems(inp: EgpBuildInput): EgpBuildResult {
   const readyForScore = readyCount + jvDocReady;
   const score = totalForScore > 0 ? Math.round((readyForScore / totalForScore) * 100) : 0;
   const nonResponsiveRisk = missingItems.length > 0 || jvMissingLabels.length > 0 || (isJV && !inp.jvShareValid);
-  void jvPartnerName;
-  void inp.jvShareTotal;
   return {
     techItems, priceItems, activeItems, readyCount, missingItems, score,
     readyForScore, totalForScore, nonResponsiveRisk,

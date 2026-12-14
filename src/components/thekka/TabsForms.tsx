@@ -69,15 +69,6 @@ export interface FormsTabProps {
   estimatedCostNum: number;
 }
 
-function moneyInput(value: string, onChange: (v: string) => void, label?: string) {
-  return (
-    <div className="space-y-1">
-      {label && <Label className="text-xs font-medium text-muted-foreground">{label}</Label>}
-      <Input type="text" value={value} onChange={(e) => onChange(e.target.value.replace(/[^0-9.]/g, ""))} className="text-right" placeholder="0.00" />
-    </div>
-  );
-}
-
 export function FormsTab(props: FormsTabProps) {
   const {
     contractor, setContractor, procurementTier, isTierA, isTierB, isTierC, isTwoEnvelope,
@@ -514,7 +505,7 @@ export function FormsTab(props: FormsTabProps) {
           </CardContent>
         </Card>
       )}
-      <p className="text-xs text-slate-500">Estimate: NRs. {fmt(estimatedCostNum)} · Bid Security rate: {bidSecurityRate}% · {moneyInput("", () => {}, "")}</p>
+      <p className="text-xs text-slate-500">Estimate: NRs. {fmt(estimatedCostNum)} · Bid Security rate: {bidSecurityRate}%</p>
     </div>
   );
 }
