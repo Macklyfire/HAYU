@@ -61,6 +61,7 @@ import { cn } from "@/lib/utils";
 
 type LetterheadMode = "letterhead" | "blank";
 type PrintMode = "with-sign-stamp" | "without-sign-stamp";
+type TenderThreshold = "up-to-20m" | "above-20m";
 type TabId = "letterhead" | "forms" | "evaluation" | "checklist";
 
 interface ContractorData {
@@ -129,6 +130,9 @@ interface SecurityData {
 /* ------------------------------------------------------------------ */
 
 const STORAGE_KEY = "thekka_sathi_data";
+
+const EQ_NOT_REQUIRED_NOTE =
+  "As per Nepal PPMO SBD for works up to NRs. 20 Million, detailed Evaluation & Qualification (EQ) criteria (Turnover, Bid Capacity, Line of Credit) are NOT required — only Bidding Forms apply.";
 
 const DEFAULT_CONTRACTOR: ContractorData = {
   firmNameEn: "",
@@ -311,6 +315,8 @@ export default function ThekkaSathi() {
   const [activeTab, setActiveTab] = useState<TabId>("letterhead");
   const [letterheadMode, setLetterheadMode] = useState<LetterheadMode>("letterhead");
   const [printMode, setPrintMode] = useState<PrintMode>("with-sign-stamp");
+  const [tenderThreshold, setTenderThreshold] =
+    useState<TenderThreshold>("up-to-20m");
   const [isPrinting, setIsPrinting] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [uploadingSig, setUploadingSig] = useState(false);
@@ -350,6 +356,9 @@ export default function ThekkaSathi() {
         setBidForm((prev) => ({ ...prev, ...parsed.bidForm }));
         setLetterheadMode(parsed.letterheadMode || "letterhead");
         setPrintMode(parsed.printMode || "with-sign-stamp");
+        setTenderThreshold(
+          parsed.tenderThreshold === "above-20m" ? "above-20m" : "up-to-20m"
+        );
       }
     } catch {
       // ignore parse errors
@@ -370,6 +379,7 @@ export default function ThekkaSathi() {
           bidForm,
           letterheadMode,
           printMode,
+          tenderThreshold,
         })
       );
     } catch {
@@ -385,6 +395,7 @@ export default function ThekkaSathi() {
     bidForm,
     letterheadMode,
     printMode,
+    tenderThreshold,
   ]);
 
   /* Auto-save on any change */
@@ -400,6 +411,7 @@ export default function ThekkaSathi() {
     bidForm,
     letterheadMode,
     printMode,
+    tenderThreshold,
     saveToStorage,
   ]);
 
@@ -409,6 +421,10 @@ export default function ThekkaSathi() {
 
   const estimatedCostNum = parseMoney(contractor.estimatedCost);
   const quotedBidNum = parseMoney(bidForm.quotedBidAmount);
+
+  /* PPMO threshold mode: up-to-20m = Bidding Forms only; above-20m = Forms + EQ */
+  const isUpTo20m = tenderThreshold === "up-to-20m";
+  const isAbove20m = tenderThreshold === "above-20m";
 
   /* AACT */
   const t1 = parseMoney(turnover.year1);
@@ -544,21 +560,37 @@ export default function ThekkaSathi() {
           ["Bid Security Validity (days)", bidForm.bidSecurityValidityDays, ""],
           ["Performance Security (NRs.)", bidForm.performanceSecurityAmount, ""],
           ["", "", ""],
-          ["QUALIFICATION RESULTS", "", ""],
-          ["AACT (NRs.)", aact.toFixed(2), aactPass ? "PASS" : "FAIL"],
-          ["AACT Required (NRs.)", turnover.requiredMinimum, ""],
-          ["Experience Value (NRs.)", experience.contractValue, ""],
-          ["Experience Required (NRs.)", experience.requiredThreshold, ""],
-          ["Experience Status", "", expPass ? "PASS" : "FAIL"],
-          ["Financial Resources (NRs.)", financialResources.toFixed(2), financialPass ? "PASS" : "FAIL"],
-          ["Bid Capacity (NRs.)", bidCapacityVal.toFixed(2), bidCapacityPass ? "PASS" : "FAIL"],
-          ["Bid Security Calc (NRs.)", bidSecurityCalc.toFixed(2), ""],
-          ["Performance Security Calc (NRs.)", performanceSecurityCalc.toFixed(2), ""],
+          [
+            "Tender Threshold Mode",
+            isAbove20m
+              ? "Above NRs. 20 Million (२ करोड भन्दा माथि — Bidding Forms + EQ Criteria)"
+              : "Up to NRs. 20 Million (२ करोड सम्म — Bidding Forms Only)",
+            "",
+          ],
+          ...(isAbove20m
+            ? [
+                ["QUALIFICATION RESULTS", "", ""],
+                ["AACT (NRs.)", aact.toFixed(2), aactPass ? "PASS" : "FAIL"],
+                ["AACT Required (NRs.)", turnover.requiredMinimum, ""],
+                ["Experience Value (NRs.)", experience.contractValue, ""],
+                ["Experience Required (NRs.)", experience.requiredThreshold, ""],
+                ["Experience Status", "", expPass ? "PASS" : "FAIL"],
+                ["Financial Resources (NRs.)", financialResources.toFixed(2), financialPass ? "PASS" : "FAIL"],
+                ["Bid Capacity (NRs.)", bidCapacityVal.toFixed(2), bidCapacityPass ? "PASS" : "FAIL"],
+                ["Bid Security Calc (NRs.)", bidSecurityCalc.toFixed(2), ""],
+                ["Performance Security Calc (NRs.)", performanceSecurityCalc.toFixed(2), ""],
+              ]
+            : [
+                ["Bid Security Calc (NRs.)", bidSecurityCalc.toFixed(2), ""],
+                ["Performance Security Calc (NRs.)", performanceSecurityCalc.toFixed(2), ""],
+                ["PPMO Compliance Note", EQ_NOT_REQUIRED_NOTE, ""],
+              ]),
         ];
         const wsSummary = XLSX.utils.aoa_to_sheet(summaryData);
         XLSX.utils.book_append_sheet(wb, wsSummary, "Summary_Check");
 
-        /* Sheet 2: Qualification_Formulas (live Excel formulas) */
+        /* Sheet 2: Qualification_Formulas (live Excel formulas) — Above 20M only */
+        if (isAbove20m) {
         const formulaData = [
           ["Qualification Criterion", "Formula", "Result", "Threshold", "Status"],
           [
@@ -606,6 +638,7 @@ export default function ThekkaSathi() {
         ];
         const wsFormulas = XLSX.utils.aoa_to_sheet(formulaData);
         XLSX.utils.book_append_sheet(wb, wsFormulas, "Qualification_Formulas");
+        }
 
         /* Sheet 3: Quoted_BoQ */
         const boqData = [
@@ -626,8 +659,17 @@ export default function ThekkaSathi() {
         wb.Workbook = wb.Workbook || {};
         wb.Workbook.FullCalcOnLoad = true;
 
-        XLSX.writeFile(wb, "Thekka_Sathi_Bid_Formulas.xlsx");
-        toast.success("Excel workbook exported with live formulas");
+        XLSX.writeFile(
+          wb,
+          isAbove20m
+            ? "Thekka_Sathi_Above_20M_Bid_Formulas.xlsx"
+            : "Thekka_Sathi_UpTo_20M_Bidding_Forms.xlsx"
+        );
+        toast.success(
+          isAbove20m
+            ? "Excel workbook exported with live formulas (Bidding Forms + EQ Criteria)"
+            : "Excel workbook exported — Bidding Forms only (EQ criteria excluded for up to NRs. 20 Million)"
+        );
       } catch {
         toast.error("Failed to export Excel workbook");
       } finally {
@@ -651,6 +693,7 @@ export default function ThekkaSathi() {
     bidCapacityPass,
     bidSecurityCalc,
     performanceSecurityCalc,
+    isAbove20m,
   ]);
 
   /* ------------------------------------------------------------------ */
@@ -817,8 +860,83 @@ export default function ThekkaSathi() {
           <div className="space-y-1">
             <Label className="font-medium">Tender / Employer Details</Label>
             <p className="text-xs text-muted-foreground">
-              Employer, Contract ID, Project Name, and Estimated Cost (up to NRs. 20 Million)
+              Employer, Contract ID, Project Name, and Estimated Cost
             </p>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <div>
+              <Label className="font-semibold text-slate-900">
+                Tender Threshold Mode / बोलपत्र सीमा मोड
+              </Label>
+              <p className="text-xs text-slate-500 mt-1">
+                Nepal PPMO procurement threshold — select the tier that matches
+                your tender&apos;s estimated cost. This controls which forms
+                appear in the UI, A4 Print and Excel export.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setTenderThreshold("up-to-20m")}
+                aria-pressed={isUpTo20m}
+                className={cn(
+                  "text-left rounded-xl border-2 p-4 transition bg-white",
+                  isUpTo20m
+                    ? "border-emerald-600 ring-2 ring-emerald-100"
+                    : "border-slate-200 hover:border-slate-300"
+                )}
+              >
+                <span className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-sm text-slate-900">
+                    Up to NRs. 20 Million
+                  </span>
+                  {isUpTo20m && (
+                    <Badge className="bg-emerald-600 text-white">Selected</Badge>
+                  )}
+                </span>
+                <span className="block text-xs text-slate-600 mt-1">
+                  २ करोड सम्म — Bidding Forms Only
+                </span>
+                <span className="block text-xs text-slate-500 mt-2 leading-relaxed">
+                  Letter of Bid, Bidder Information Form, Self-Declaration
+                  Letter, Bid Security details and Quoted BoQ only. EQ criteria
+                  sheets are excluded from Print &amp; Excel.
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setTenderThreshold("above-20m")}
+                aria-pressed={isAbove20m}
+                className={cn(
+                  "text-left rounded-xl border-2 p-4 transition bg-white",
+                  isAbove20m
+                    ? "border-indigo-600 ring-2 ring-indigo-100"
+                    : "border-slate-200 hover:border-slate-300"
+                )}
+              >
+                <span className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-sm text-slate-900">
+                    Above NRs. 20 Million
+                  </span>
+                  {isAbove20m && (
+                    <Badge className="bg-indigo-600 text-white">Selected</Badge>
+                  )}
+                </span>
+                <span className="block text-xs text-slate-600 mt-1">
+                  २ करोड भन्दा माथि — Bidding Forms + EQ Criteria
+                </span>
+                <span className="block text-xs text-slate-500 mt-2 leading-relaxed">
+                  Bidding Forms plus complete Evaluation &amp; Qualification
+                  (EQ) criteria with live formulas in UI, A4 Print and Excel.
+                </span>
+              </button>
+            </div>
+            {isUpTo20m && (
+              <p className="text-xs leading-relaxed text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
+                {EQ_NOT_REQUIRED_NOTE}
+              </p>
+            )}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="space-y-1">
@@ -862,7 +980,7 @@ export default function ThekkaSathi() {
                     estimatedCost: e.target.value.replace(/[^0-9.]/g, ""),
                   }))
                 }
-                placeholder="Up to 2,00,00,000"
+                placeholder="e.g. 1,50,00,000"
                 className="text-right"
               />
             </div>
@@ -999,6 +1117,23 @@ export default function ThekkaSathi() {
 
   const renderTabForms = () => (
     <div className="space-y-6">
+      <div
+        className={cn(
+          "rounded-xl border px-4 py-3 text-sm leading-relaxed",
+          isAbove20m
+            ? "border-indigo-200 bg-indigo-50 text-indigo-950"
+            : "border-emerald-200 bg-emerald-50 text-emerald-950"
+        )}
+      >
+        <span className="font-semibold">
+          {isAbove20m
+            ? "Above NRs. 20 Million (२ करोड भन्दा माथि — Bidding Forms + EQ Criteria): "
+            : "Up to NRs. 20 Million (२ करोड सम्म — Bidding Forms Only): "}
+        </span>
+        {isAbove20m
+          ? "Bidding Forms below are included together with the complete Evaluation & Qualification (EQ) criteria tab, A4 Print and Formula-Linked Excel export."
+          : "Only the required Bidding Forms below apply in this mode — Letter of Bid, Bidder Information Form, Self-Declaration Letter, Bid Security details and Quoted BoQ. EQ criteria sheets are excluded from A4 Print and Excel export."}
+      </div>
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -1220,20 +1355,21 @@ export default function ThekkaSathi() {
         </CardContent>
       </Card>
 
+      {isAbove20m && (
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Hash className="w-5 h-5" /> ४. की पर्सनल र उपकरण घोषणा फाराम
           </CardTitle>
           <CardDescription>
-            Key Personnel &amp; Equipment Declaration Form (up to 20M standard).
+            Key Personnel &amp; Equipment Declaration Form (EQ Criteria — Above NRs. 20 Million only).
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-3">
             <p className="text-xs text-muted-foreground">
-              For works up to NRs. 20 Million, declare at least one experienced
-              site supervisor and essential equipment.
+              For works above NRs. 20 Million, declare key personnel and
+              equipment as per the EQ criteria in the tender document.
             </p>
           </div>
           <div className="overflow-x-auto">
@@ -1280,11 +1416,85 @@ export default function ThekkaSathi() {
           </div>
         </CardContent>
       </Card>
+      )}
 
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Calculator className="w-5 h-5" /> ५. कोटेड बिल अफ क्वान्टिटीज — Quoted BoQ
+            <Shield className="w-5 h-5" /> {isAbove20m ? "५" : "४"}. बिड सिक्योरिटी विवरण — Bid Security Details
+          </CardTitle>
+          <CardDescription>
+            Bid Security and Performance Security details for this bid.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-1">
+              <Label>Bid Security Amount (NRs.)</Label>
+              <Input
+                type="text"
+                value={bidForm.bidSecurityAmount}
+                onChange={(e) =>
+                  setBidForm((prev) => ({
+                    ...prev,
+                    bidSecurityAmount: e.target.value.replace(/[^0-9.]/g, ""),
+                  }))
+                }
+                className="text-right font-mono"
+                placeholder="e.g. 375000"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label>Bid Security Validity (days)</Label>
+              <Input
+                type="number"
+                value={bidForm.bidSecurityValidityDays}
+                onChange={(e) =>
+                  setBidForm((prev) => ({
+                    ...prev,
+                    bidSecurityValidityDays: e.target.value,
+                  }))
+                }
+                placeholder="120"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label>Performance Security Amount (NRs.)</Label>
+              <Input
+                type="text"
+                value={bidForm.performanceSecurityAmount}
+                onChange={(e) =>
+                  setBidForm((prev) => ({
+                    ...prev,
+                    performanceSecurityAmount: e.target.value.replace(/[^0-9.]/g, ""),
+                  }))
+                }
+                className="text-right font-mono"
+                placeholder="e.g. 750000"
+              />
+            </div>
+          </div>
+          <div className="bg-muted rounded-lg p-4 border border-border/50 text-sm space-y-1">
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Bid Security (calculated):</span>
+              <span className="font-mono font-medium">
+                NRs. {bidSecurityCalc.toFixed(2)}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Performance Security (calculated):</span>
+              <span className="font-mono font-medium">
+                NRs. {performanceSecurityCalc.toFixed(2)}
+              </span>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Calculator className="w-5 h-5" /> {isAbove20m ? "६" : "५"}. कोटेड बिल अफ क्वान्टिटीज — Quoted BoQ
           </CardTitle>
           <CardDescription>
             Bill of Quantities with Below/Above % quick adjuster.
@@ -1350,8 +1560,67 @@ export default function ThekkaSathi() {
   /* Tab 3: Evaluation & Qualification                                  */
 /* ------------------------------------------------------------------ */
 
-  const renderTabEvaluation = () => (
+  const renderTabEvaluation = () => {
+    if (isUpTo20m) {
+      return (
+        <div className="space-y-6">
+          <Card className="border-emerald-200 bg-emerald-50">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-emerald-950">
+                <ClipboardCheck className="w-5 h-5" /> Evaluation &amp;
+                Qualification (EQ) — Not Applicable
+              </CardTitle>
+              <CardDescription className="text-emerald-900 leading-relaxed">
+                {EQ_NOT_REQUIRED_NOTE}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <p className="text-sm text-emerald-950 leading-relaxed">
+                In <strong>Up to NRs. 20 Million (२ करोड सम्म — Bidding Forms
+                Only)</strong> mode, only the required Bidding Forms apply:
+                Letter of Bid, Bidder Information Form, Self-Declaration
+                Letter, Bid Security details and Quoted BoQ. Detailed EQ
+                criteria — AACT Turnover, Specific Experience, Financial
+                Resources / Line of Credit, Bid Capacity and Key Personnel
+                &amp; Equipment — are not required and are excluded from A4
+                Print and Excel export.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="bg-white"
+                  onClick={() => setActiveTab("forms")}
+                >
+                  <FileText className="w-4 h-4 mr-2" /> Go to Bidding Forms
+                </Button>
+                <Button
+                  type="button"
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                  onClick={() => setTenderThreshold("above-20m")}
+                >
+                  Switch to Above NRs. 20 Million (Forms + EQ)
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      );
+    }
+
+    return (
     <div className="space-y-6">
+      <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm leading-relaxed text-indigo-950">
+        <span className="font-semibold">
+          Above NRs. 20 Million (२ करोड भन्दा माथि — Bidding Forms + EQ
+          Criteria):
+        </span>{" "}
+        Complete Evaluation &amp; Qualification criteria with live formulas —
+        AACT Turnover, Specific Experience, Financial Resources / Line of
+        Credit, Bid Capacity = (A × N × 1.5) − B, Key Personnel &amp;
+        Equipment, and Bid / Performance Security — are enabled here and
+        included in A4 Print and Formula-Linked Excel export.
+      </div>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           title="AACT"
@@ -1814,7 +2083,8 @@ export default function ThekkaSathi() {
         </CardContent>
       </Card>
     </div>
-  );
+    );
+  };
 
   /* ------------------------------------------------------------------ */
   /* Tab 4: Final Checklist                                             */
@@ -1839,6 +2109,35 @@ export default function ThekkaSathi() {
     const allQualPass =
       aactPass && expPass && financialPass && bidCapacityPass;
 
+    const eqItems = isAbove20m
+      ? [
+          {
+            id: "aact",
+            label: "Average Annual Turnover (AACT)",
+            detail: `Calculated: ${aact.toFixed(2)} NRs. vs Required: ${turnover.requiredMinimum || "—"} NRs.`,
+            pass: aactPass,
+          },
+          {
+            id: "experience",
+            label: "Specific Construction Experience",
+            detail: `Value: ${expValue.toFixed(2)} NRs. vs Threshold: ${expRequired.toFixed(2)} NRs.`,
+            pass: expPass,
+          },
+          {
+            id: "financial",
+            label: "Financial Resources / Line of Credit",
+            detail: `Net: ${financialResources.toFixed(2)} NRs.`,
+            pass: financialPass,
+          },
+          {
+            id: "bidcapacity",
+            label: "Bid Capacity",
+            detail: `Capacity: ${bidCapacityVal.toFixed(2)} NRs. vs Quoted: ${quotedBidNum.toFixed(2)} NRs.`,
+            pass: bidCapacityPass,
+          },
+        ]
+      : [];
+
     const items = [
       {
         id: "letterhead",
@@ -1852,30 +2151,7 @@ export default function ThekkaSathi() {
         detail: "Authorized signature and company stamp uploaded (transparent PNG)",
         pass: !!contractor.signatureDataUrl && !!contractor.stampDataUrl,
       },
-      {
-        id: "aact",
-        label: "Average Annual Turnover (AACT)",
-        detail: `Calculated: ${aact.toFixed(2)} NRs. vs Required: ${turnover.requiredMinimum || "—"} NRs.`,
-        pass: aactPass,
-      },
-      {
-        id: "experience",
-        label: "Specific Construction Experience",
-        detail: `Value: ${expValue.toFixed(2)} NRs. vs Threshold: ${expRequired.toFixed(2)} NRs.`,
-        pass: expPass,
-      },
-      {
-        id: "financial",
-        label: "Financial Resources / Line of Credit",
-        detail: `Net: ${financialResources.toFixed(2)} NRs.`,
-        pass: financialPass,
-      },
-      {
-        id: "bidcapacity",
-        label: "Bid Capacity",
-        detail: `Capacity: ${bidCapacityVal.toFixed(2)} NRs. vs Quoted: ${quotedBidNum.toFixed(2)} NRs.`,
-        pass: bidCapacityPass,
-      },
+      ...eqItems,
       {
         id: "bidvalidity",
         label: "Bid Validity (90 days)",
@@ -1900,6 +2176,26 @@ export default function ThekkaSathi() {
 
     return (
       <div className="space-y-4">
+        {isUpTo20m && (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm leading-relaxed text-emerald-950">
+            <span className="font-semibold">
+              Up to NRs. 20 Million (२ करोड सम्म — Bidding Forms Only):
+            </span>{" "}
+            {EQ_NOT_REQUIRED_NOTE} EQ criteria are excluded from this Final
+            Check, A4 Print and Excel export in this mode.
+          </div>
+        )}
+        {isAbove20m && (
+          <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm leading-relaxed text-indigo-950">
+            <span className="font-semibold">
+              Above NRs. 20 Million (२ करोड भन्दा माथि — Bidding Forms + EQ
+              Criteria):
+            </span>{" "}
+            Bidding Forms and the complete Evaluation &amp; Qualification (EQ)
+            criteria are included in this Final Check, A4 Print and
+            Formula-Linked Excel export.
+          </div>
+        )}
         <div className="flex items-center justify-between mb-2">
           <h3 className="text-lg font-semibold">Final Pre-Submission Readiness</h3>
           <Badge
@@ -1955,9 +2251,9 @@ export default function ThekkaSathi() {
             <CardHeader>
               <CardTitle>All Clear ✓</CardTitle>
               <CardDescription>
-                All qualification criteria pass, letterhead is complete,
-                signature & stamp are uploaded, and bid/security validity
-                meets requirements. You may now print and submit via e-GP.
+                {isAbove20m
+                  ? "All qualification criteria pass, letterhead is complete, signature & stamp are uploaded, and bid/security validity meets requirements. You may now print and submit via e-GP."
+                  : "All required Bidding Forms checks pass, letterhead is complete, signature & stamp are uploaded, and bid/security validity meets requirements. EQ criteria are not required in Up to NRs. 20 Million mode. You may now print and submit via e-GP."}
               </CardDescription>
             </CardHeader>
           </Card>
@@ -2009,7 +2305,9 @@ export default function ThekkaSathi() {
         <div className="print-content">
           <h1 className="print-title">Letter of Bid / बोलपत्र फाराम</h1>
           <p className="print-subtitle">
-            PPMO Standard Bidding Document — Works up to NRs. 20 Million
+            {isAbove20m
+              ? "PPMO Standard Bidding Document — Works Above NRs. 20 Million (Bidding Forms + EQ Criteria)"
+              : "PPMO Standard Bidding Document — Works Up to NRs. 20 Million (Bidding Forms Only)"}
           </p>
 
           <div className="print-section">
@@ -2068,6 +2366,20 @@ export default function ThekkaSathi() {
             <p className="print-value">
               {contractor.proprietorName || "[Name]"} —
               {contractor.proprietorDesignation || "[Designation]"}
+            </p>
+          </div>
+
+          <div className="print-section">
+            <p className="print-label">Bid Security Amount:</p>
+            <p className="print-value">
+              NRs. {formatNepaliNumber(bidForm.bidSecurityAmount)} (validity:{" "}
+              {bidForm.bidSecurityValidityDays} days)
+            </p>
+          </div>
+          <div className="print-section">
+            <p className="print-label">Performance Security Amount:</p>
+            <p className="print-value">
+              NRs. {formatNepaliNumber(bidForm.performanceSecurityAmount)}
             </p>
           </div>
 
@@ -2158,7 +2470,8 @@ export default function ThekkaSathi() {
         </div>
       </div>
 
-      {/* Page 3: Qualification Summary */}
+      {/* Page 3: Qualification Summary — Above NRs. 20 Million (EQ) only */}
+      {isAbove20m && (
       <div className="print-page">
         <div className="print-header">
           <div className="print-firm-name">
@@ -2218,6 +2531,7 @@ export default function ThekkaSathi() {
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 
@@ -2241,12 +2555,44 @@ export default function ThekkaSathi() {
                 ठेक्का साथी (Thekka Sathi)
               </h1>
               <p className="text-xs text-slate-500 font-medium">
-                Bidding &amp; Qualification Suite (Up to 20 Million)
+                {isAbove20m
+                  ? "Bidding Forms + EQ Criteria (Above NRs. 20 Million)"
+                  : "Bidding Forms Only (Up to NRs. 20 Million)"}
               </p>
             </div>
           </div>
 
           <div className="flex flex-col lg:flex-row gap-3 w-full lg:w-auto">
+            <div className="flex flex-col gap-1.5 bg-slate-100 rounded-xl px-3 py-2 border border-slate-200">
+              <span className="text-xs font-semibold text-slate-700">
+                Tender Threshold Mode:
+              </span>
+              <div className="flex flex-col sm:flex-row bg-white rounded-lg border border-slate-200 overflow-hidden">
+                <Button
+                  variant={isUpTo20m ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setTenderThreshold("up-to-20m")}
+                  className={cn(
+                    "px-3 text-xs font-medium whitespace-nowrap",
+                    isUpTo20m && "bg-emerald-600 hover:bg-emerald-700 text-white"
+                  )}
+                >
+                  Up to NRs. 20 Million (२ करोड सम्म — Bidding Forms Only)
+                </Button>
+                <Button
+                  variant={isAbove20m ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setTenderThreshold("above-20m")}
+                  className={cn(
+                    "px-3 text-xs font-medium whitespace-nowrap",
+                    isAbove20m && "bg-indigo-600 hover:bg-indigo-700 text-white"
+                  )}
+                >
+                  Above NRs. 20 Million (२ करोड भन्दा माथि — Bidding Forms + EQ Criteria)
+                </Button>
+              </div>
+            </div>
+
             <div className="flex items-center gap-2 bg-slate-100 rounded-xl px-3 py-2 border border-slate-200">
               <span className="text-xs font-medium text-slate-600">Document Mode:</span>
               <div className="flex bg-white rounded-lg border border-slate-200 overflow-hidden">
@@ -2350,7 +2696,7 @@ export default function ThekkaSathi() {
             <TabsTrigger value="evaluation" className="w-full">
               <div className="flex items-center gap-2">
                 <Calculator className="w-4 h-4" />
-                Evaluation
+                {isAbove20m ? "Evaluation & Qualification (EQ)" : "Evaluation (N/A ≤ 20M)"}
               </div>
             </TabsTrigger>
             <TabsTrigger value="checklist" className="w-full">
