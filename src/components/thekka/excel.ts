@@ -235,7 +235,7 @@ export function exportThekkaExcel(ctx: ExcelCtx): void {
   const totalRow = lastRow + 1;
   const adjRow = totalRow + 1;
   const adjTotalRow = totalRow + 2;
-  s5.push(["", "Total BoQ Amount", "", "", "", { t: "n", f: "SUM(F" + firstRow + ":F" + lastRow + ")" }]);
+  s5.push(["", "Total BoQ Amount", "", "", "", ctx.boqRows.length > 0 ? { t: "n", f: "SUM(F" + firstRow + ":F" + lastRow + ")" } : 0]);
   s5.push(["", "Below/Above % adjustment", "", "", parseFloat(ctx.boqAdjustPct) || 0, ""]);
   s5.push(["", "Adjusted Total", "", "", "", { t: "n", f: "F" + totalRow + "*(1+E" + adjRow + "/100)" }]);
   s5.push(["", "Estimated Cost (NRs.)", "", "", "", ctx.estimate]);
