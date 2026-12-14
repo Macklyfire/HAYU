@@ -22,6 +22,7 @@ import {
   Image as ImageIcon,
   Layout,
   ClipboardCheck,
+  Hash,
 } from "lucide-react";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
