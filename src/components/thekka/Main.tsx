@@ -258,6 +258,7 @@ export default function ThekkaSathiMain() {
     frontLoadingAdditional,
     lots: settings.lots.map((l) => ({ name: l.name, estimateV: l.estimateV, quoted: l.quoted })),
     commissions,
+    methodStatement: siteData.methodStatement, mobilizationSchedule: siteData.mobilizationSchedule,
   };
 
   const letterheadComplete = !!(contractor.firmNameEn && contractor.firmNameNp && contractor.address && contractor.proprietorName && contractor.proprietorDesignation && contractor.phone && contractor.email && contractor.panVatNo && contractor.registrationNo && contractor.employerName && contractor.contractId && contractor.projectName && contractor.estimatedCost);
@@ -392,9 +393,9 @@ export default function ThekkaSathiMain() {
               aactPass={aactPass} aact={combined.combinedAact} aactRequired={combined.requiredAact} aactGap={combined.combinedAact - combined.requiredAact} bestK={bestK}
               expPass={expPass} expValue={combined.maxExpEscalated} expThreshold={combined.expOneRequired}
               expRuleRef={combined.expOnePct === 0.6 ? "PPMO SBD Sep 2026 — >NRs. 100M (60%)" : "PPMO SBD Sep 2026 — up to NRs. 100M (40%)"}
-              productionRate={combined.perPartner[0]?.partner.exp[0]?.achievedRate || ""}
+              productionRate={combined.perPartner.every((c) => c.expRatePass) ? "PASS (all key activities ≥80%)" : "FAIL (some key activity <80%)"}
               financialPass={financialPass} financialResources={combined.combinedFin3} requiredLiquid={combined.requiredCashFlow}
-              bidCapacityPass={bidCapacityPass} bidCapacityVal={combined.combinedBidCapacity} quotedBidNum={quotedBidNum}
+              bidCapacityPass={bidCapacityPass} bidCapacityVal={combined.combinedBidCapacity} quotedBidNum={combined.requiredBidCapacity}
               saturationPass={saturationPass} runningContractsNum={runningContractsNum}
               bgPass={bgPass} bgDetail={`${bankGuarantee.bankName || "—"} · ${bankGuarantee.guaranteeNo || "—"} · NRs. ${fmt(bgAmount)} · Valid to ${bankGuarantee.validityDate || "—"}`}
               isLowBidDisqualified={isLowBidDisqualified} belowPct={belowPct}

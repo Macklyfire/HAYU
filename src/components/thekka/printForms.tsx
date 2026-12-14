@@ -31,6 +31,7 @@ export interface PrintCtx {
   frontLoadingAdditional: number;
   lots: { name: string; estimateV: string; quoted: string }[];
   commissions: { lot: string; commissionPct: string; commissionAmount: string }[];
+  methodStatement: string; mobilizationSchedule: string;
 }
 
 function Page({ ctx, title, subtitle, children }: { ctx: PrintCtx; title: string; subtitle?: string; children: ReactNode }) {
@@ -94,6 +95,8 @@ export function renderAllPrintPages(ctx: PrintCtx): ReactNode {
   const boqAdjusted = boqTotal * (1 + boqAdj / 100);
   const pa = ctx.priceAdj;
   const paTotal = (parseFloat(pa.nonAdjustable) || 0) + (parseFloat(pa.labor) || 0) + (parseFloat(pa.materials) || 0) + (parseFloat(pa.equipment) || 0);
+  const bidSecurityDisplay = parseMoney(ctx.bidSecurityAmount) > 0 ? parseMoney(ctx.bidSecurityAmount) : ctx.bidSecurityCalc;
+  const performanceSecurityDisplay = parseMoney(ctx.performanceSecurityAmount) > 0 ? parseMoney(ctx.performanceSecurityAmount) : ctx.performanceSecurityCalc;
   const pages: ReactNode[] = [];
 
   /* Letter of Technical Bid / Letter of Bid */
@@ -109,13 +112,13 @@ export function renderAllPrintPages(ctx: PrintCtx): ReactNode {
       {ctx.isTwoEnvelope && <Sec label="Price Disclosure:">No price is disclosed in this Technical Bid (NCB 1S2E Two-Envelope procedure). Price is submitted separately in the Letter of Price Bid.</Sec>}
       <Sec label="Bid Validity:">{ctx.bidValidity} days from date of submission</Sec>
       <Sec label="Declarations (PPMO Sep 2026):">We confirm we are not blacklisted, have no conflict of interest, and have fewer than 5 running open-competitive construction contracts as per ITB 4.10 &amp; 4.11. We agree to abide by this Bid for {ctx.bidValidity} days. Until a formal Contract is executed, this Bid together with your written acceptance shall constitute a binding Contract.</Sec>
-      <Sec label="Bid Security:">NRs. {fmt(parseMoney(ctx.bidSecurityAmount))} (validity: {ctx.bidSecurityValidity} days)</Sec>
-      <Sec label="Performance Security:">NRs. {fmt(parseMoney(ctx.performanceSecurityAmount))}</Sec>
+      <Sec label="Bid Security:">NRs. {fmt(bidSecurityDisplay)} (validity: {ctx.bidSecurityValidity} days)</Sec>
+      <Sec label="Performance Security:">NRs. {fmt(performanceSecurityDisplay)}</Sec>
     </Page>
   );
 
   /* Letter of Price Bid */
-  if (ctx.isTwoEnvelope || !ctx.isTierA) {
+  if (ctx.isTwoEnvelope) {
     const lotRows = ctx.settings.multiLot
       ? ctx.lots.map((l) => [<span>{l.name}</span>, <span>NRs. {fmt(parseMoney(l.quoted))}</span>, <span>{amountInWords(l.quoted)}</span>])
       : [[<span>{ctx.projectName || "[Project]"}</span>, <span>NRs. {fmt(ctx.quoted)}</span>, <span>{amountInWords(String(ctx.quoted))}</span>]];
@@ -267,7 +270,7 @@ export function renderAllPrintPages(ctx: PrintCtx): ReactNode {
           }) : [[<span>No outstanding works declared — B = 0</span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>]]
         } />
         <Sec label="B (Total Outstanding Works):">NRs. {fmt(calc.fin5B)}</Sec>
-        <Sec label="A (Max Annual Turnover):">NRs. {fmt(calc.aValue)}</Sec>
+        <Sec label="A (Max Annual Turnover — AACT or A Override):">NRs. {fmt(calc.aValue)}</Sec>
         <Sec label="Bid Capacity:">{ctx.settings.bidCapacityFormula === "AN15-B" ? "(A × N × 1.5) − B" : "(5 × A) − B"} = NRs. {fmt(calc.bidCapacity)} (Required Combined: NRs. {fmt(combined.requiredBidCapacity)} · Each ({eachPct}%): NRs. {fmt(combined.requiredBidCapacity * eachPct / 100)} · One ({onePct}%): NRs. {fmt(combined.requiredBidCapacity * onePct / 100)})</Sec>
       </Page>
     );
@@ -338,6 +341,8 @@ export function renderAllPrintPages(ctx: PrintCtx): ReactNode {
     pages.push(
       <Page key="site" ctx={ctx} title="Site Organization, Method Statement & Mobilization Schedule" subtitle="Section IV — Technical Proposal">
         {headBlock(ctx)}
+        <Sec label="Method Statement:">{ctx.methodStatement || "—"}</Sec>
+        <Sec label="Mobilization Schedule:">{ctx.mobilizationSchedule || "—"}</Sec>
         <Sec label="Key Personnel:">See PER-1/PER-2 above.</Sec>
         <Sec label="Equipment:">See Form EQU above.</Sec>
       </Page>
@@ -353,8 +358,8 @@ export function renderAllPrintPages(ctx: PrintCtx): ReactNode {
         [<span><strong>Adjusted Total ({boqAdj}%)</strong></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span><strong>{fmt(boqAdjusted)}</strong></span>],
       ]} />
       <Sec label="Below % vs Estimate (ITB 32.2/35.2):">{ctx.belowPct.toFixed(2)}% below {ctx.isLowBidDisqualified ? "— DISQUALIFIED (>30%)" : ""}</Sec>
-      <Sec label="Performance Security:">NRs. {fmt(ctx.performanceSecurityCalc)}</Sec>
-      <Sec label="Bid Security:">NRs. {fmt(ctx.bidSecurityCalc)} ({ctx.bidSecurityRate}% of bid) · Front-loading additional: NRs. {fmt(ctx.frontLoadingAdditional)}</Sec>
+      <Sec label="Performance Security:">NRs. {fmt(performanceSecurityDisplay)}</Sec>
+      <Sec label="Bid Security:">NRs. {fmt(bidSecurityDisplay)} ({ctx.bidSecurityRate}% of bid) · Front-loading additional: NRs. {fmt(ctx.frontLoadingAdditional)}</Sec>
     </Page>
   );
 
@@ -396,8 +401,8 @@ export function renderAllPrintPages(ctx: PrintCtx): ReactNode {
         [<span>Bid Capacity Combined (100%)</span>, <span>{fmt(combined.requiredBidCapacity)}</span>, <span>{fmt(combined.combinedBidCapacity)}</span>, <span>{fmt(combined.combinedBidCapacity - combined.requiredBidCapacity)}</span>, <span>{combined.combinedBidCapacity >= combined.requiredBidCapacity ? "PASS" : "SHORTFALL"}</span>],
         [<span>Specific Experience One ({combined.expOnePct * 100}%)</span>, <span>{fmt(combined.expOneRequired)}</span>, <span>{fmt(combined.maxExpEscalated)}</span>, <span>{fmt(combined.maxExpEscalated - combined.expOneRequired)}</span>, <span>{combined.maxExpEscalated >= combined.expOneRequired ? "PASS" : "SHORTFALL"}</span>],
       ]} />
-      <Sec label="Bid Security:">{fmt(ctx.bidSecurityCalc)} NRs. · Validity {ctx.bidSecurityValidity}d</Sec>
-      <Sec label="Performance Security:">{fmt(ctx.performanceSecurityCalc)} NRs.</Sec>
+      <Sec label="Bid Security:">{fmt(bidSecurityDisplay)} NRs. · Validity {ctx.bidSecurityValidity}d</Sec>
+      <Sec label="Performance Security:">{fmt(performanceSecurityDisplay)} NRs.</Sec>
       {ctx.settings.multiLot && <Sec label="Multi-Lot Aggregated (Section III 1.2):">AACT Req NRs. {fmt(combined.multiLotAactRequired)} · EXP Req NRs. {fmt(combined.multiLotExpRequired)} · Cash Req NRs. {fmt(combined.multiLotCashRequired)} · BidCap Req NRs. {fmt(combined.multiLotBidCapRequired)}</Sec>}
     </Page>
   );
