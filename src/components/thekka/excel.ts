@@ -63,7 +63,7 @@ export function exportThekkaExcel(ctx: ExcelCtx): void {
     ["2.3.4 Bid Capacity — One Partner (" + Math.round(onePct * 100) + "%)", combined.requiredBidCapacity * onePct, combined.maxBidCapacity, "FIN-4/FIN-5"],
     ["2.4.2(a) Specific Experience — One Partner (" + combined.expOnePct * 100 + "%)", combined.expOneRequired, combined.maxExpEscalated, "EXP-2(a)"],
     ["2.4.2(a) Specific Experience — Each Partner 10% (Complex)", combined.expEachRequired, combined.minExpEachEscalated, "EXP-2(a)"],
-    ["Bank Guarantee Amount (verification)", ctx.bidSecurityAmount, ctx.bidSecurityAmount, "Form 5"],
+    ["Bank Guarantee Amount (verification)", (ctx.quoted * ctx.bidSecurityRate) / 100, ctx.bidSecurityAmount, "Form 5 — actual BG vs required bid security (quoted x rate%)"],
   ];
   let r = 24;
   gapRows.forEach(([label, req, act, rule]) => {
@@ -125,7 +125,7 @@ export function exportThekkaExcel(ctx: ExcelCtx): void {
     });
     const fin2End = s2.length;
     const largeParts: string[] = [];
-    for (let k = 1; k <= bestK; k++) largeParts.push("LARGE(C" + fin2Start + ":C" + fin2End + "," + k + ")");
+    for (let k = 1; k <= bestK; k++) largeParts.push("IFERROR(LARGE(C" + fin2Start + ":C" + fin2End + "," + k + "),0)");
     s2.push(["AACT = AVERAGE of top " + bestK + " escalated years", "", { t: "n", f: "AVERAGE(" + largeParts.join(",") + ")" }, "", "", "", "", ""]);
     s2.push(["Partner AACT (NRs.)", calc.aact, "", "", "", "", "", ""]);
     s2.push(["", "", "", "", "", "", "", ""]);
@@ -159,7 +159,11 @@ export function exportThekkaExcel(ctx: ExcelCtx): void {
     p.fin5.forEach((row) => {
       const rr = s3.length + 1;
       const effB = fin5EffectiveB(row, ctx.settings.invitationDate);
-      s3.push([row.contractName, row.contractor, row.employerContact, num(row.sharePct), num(row.contractAmountM), row.contractDate, num(row.durationMonths), num(row.outstandingM), num(row.remainingMonths), { t: "n", f: "IF(I" + rr + "<12,12,I" + rr + ")" }, { t: "n", f: "(D" + rr + "/100)*(H" + rr + "/J" + rr + ")*12*1000000" }, effB]);
+      const inv = ctx.settings.invitationDate;
+      const effFFormula = inv
+        ? "IF(OR(I" + rr + "<12,F" + rr + "=\"\",G" + rr + "<=0,DATEVALUE(\"" + inv + "\")>DATEVALUE(F" + rr + ")+G" + rr + "*30.44),12,I" + rr + ")"
+        : "IF(I" + rr + "<12,12,I" + rr + ")";
+      s3.push([row.contractName, row.contractor, row.employerContact, num(row.sharePct), num(row.contractAmountM), row.contractDate, num(row.durationMonths), num(row.outstandingM), num(row.remainingMonths), { t: "n", f: effFFormula }, { t: "n", f: "(D" + rr + "/100)*(H" + rr + "/J" + rr + ")*12*1000000" }, effB]);
     });
     const fin5End = s3.length;
     s3.push(["B = SUM of contributions (NRs.)", "", "", "", "", "", "", "", "", "", fin5End >= fin5Start ? { t: "n", f: "SUM(K" + fin5Start + ":K" + fin5End + ")" } : 0]);
@@ -230,8 +234,8 @@ export function exportThekkaExcel(ctx: ExcelCtx): void {
   s5.push(["", "Adjusted Total", "", "", "", { t: "n", f: "F" + totalRow + "*(1+E" + adjRow + "/100)" }]);
   s5.push(["", "Estimated Cost (NRs.)", "", "", "", ctx.estimate]);
   s5.push(["", "Below % vs Estimate (ITB 32.2/35.2)", "", "", "", { t: "n", f: "IF(F" + (adjTotalRow + 1) + "=0,0,(F" + (adjTotalRow + 1) + "-F" + adjTotalRow + ")/F" + (adjTotalRow + 1) + "*100)" }]);
-  s5.push(["", "30% Disqualification Alert", "", "", "", '=IF(F' + (adjTotalRow + 2) + '>30,"DISQUALIFIED — >30% below estimate","OK")']);
-  s5.push(["", "Performance Security (NRs.)", "", "", "", { t: "n", f: "IF(F" + (adjTotalRow + 2) + "<=15,0.05*F" + adjTotalRow + ",0.05*F" + adjTotalRow + "+0.5*((0.85*F" + (adjTotalRow + 1) + ")-F" + adjTotalRow + "))" }]);
+  s5.push(["", "30% Disqualification Alert", "", "", "", '=IF(F' + (adjTotalRow + 1) + '>30,"DISQUALIFIED — >30% below estimate","OK")']);
+  s5.push(["", "Performance Security (NRs.)", "", "", "", { t: "n", f: "IF(F" + (adjTotalRow + 1) + "<=15,0.05*F" + adjTotalRow + ",0.05*F" + adjTotalRow + "+0.5*((0.85*F" + (adjTotalRow + 1) + ")-F" + adjTotalRow + "))" }]);
   const ws5 = XLSX.utils.aoa_to_sheet(s5);
   ws5["!cols"] = [{ wch: 10 }, { wch: 44 }, { wch: 10 }, { wch: 14 }, { wch: 16 }, { wch: 18 }];
   XLSX.utils.book_append_sheet(wb, ws5, "Quoted_BoQ");

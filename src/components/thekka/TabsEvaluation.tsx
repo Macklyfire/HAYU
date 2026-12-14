@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { parseMoney, fmt } from "./types";
+import { parseMoney, fmt, blankPartner } from "./types";
 import type { PartnerEqc, EqcSettings } from "./types";
 import { calcCombined } from "./calc";
 import { PartnerEditor } from "./PartnerEditors";
@@ -190,7 +190,7 @@ export function EvaluationTab(props: EvaluationTabProps) {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm font-semibold text-slate-900">Per-Partner EQC Registers — FIN-1 · FIN-2 · FIN-3 · FIN-5 · EXP · ELI-3 · LIT-1 {isJV ? "(JV — up to 3 partners)" : "(Single Entity)"}</p>
-        <Button type="button" variant="outline" size="sm" disabled={partners.length >= 3} onClick={() => setPartners((p) => [...p, { id: "p" + (p.length + 1), name: "", share: "", fin1: p[0]?.fin1.map((y) => ({ ...y })) || [], fin2: p[0]?.fin2.map((y) => ({ ...y })) || [], fin3: { liquidAssets: "", unencumberedRealAssets: "", lineOfCredit: "" }, fin5: [], exp: [], running: [], lit: [], aOverride: "" }])}><Plus className="w-3 h-3 mr-1" /> Add Partner (max 3)</Button>
+        <Button type="button" variant="outline" size="sm" disabled={partners.length >= 3} onClick={() => setPartners((p) => [...p, blankPartner("p" + (p.length + 1))])}><Plus className="w-3 h-3 mr-1" /> Add Partner (max 3)</Button>
       </div>
       {partners.map((partner, idx) => (
         <PartnerEditor

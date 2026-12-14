@@ -96,11 +96,12 @@ export function fmt0(n: number): string {
 export function amountInWords(amount: string): string {
   const n = parseFloat((amount || "").replace(/,/g, ""));
   if (isNaN(n)) return "रुपैयाँ शून्य";
-  const whole = Math.floor(n);
-  const paisa = Math.round((n - whole) * 100);
+  let whole = Math.floor(n);
+  let paisa = Math.round((n - whole) * 100);
+  if (paisa === 100) { whole += 1; paisa = 0; }
   const nepaliDigits = ["०", "१", "२", "३", "४", "५", "६", "७", "८", "९"];
   const toNepali = (num: number): string => num.toString().split("").map((d) => nepaliDigits[parseInt(d)]).join("");
-  const units = ["", "हजार", "लाख", "करोड"];
+  const units = ["", "हजार", "लाख", "करोड", "अर्ब", "खर्ब", "नील", "पद्म", "शंख"];
   let result = ""; let remaining = whole; let unitIndex = 0;
   while (remaining > 0) {
     if (unitIndex === 0) {
@@ -112,7 +113,7 @@ export function amountInWords(amount: string): string {
       if (group > 0) result = toNepali(group) + " " + units[unitIndex] + (result ? " " : "") + result;
       remaining = Math.floor(remaining / 100);
     }
-    unitIndex++; if (unitIndex > 3) break;
+    unitIndex++; if (unitIndex >= units.length) break;
   }
   if (!result) result = "शून्य";
   result += " रुपैयाँ";

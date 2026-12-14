@@ -72,8 +72,8 @@ export function calcPartner(p: PartnerEqc, settings: EqcSettings, bestK: number)
     const effEsc = eff * esc;
     if (eff > expBest) expBest = eff;
     if (effEsc > expBestEscalated) expBestEscalated = effEsc;
-    if (amt > expEachBest) expEachBest = amt;
-    if (amt * esc > expEachBestEscalated) expEachBestEscalated = amt * esc;
+    if (eff > expEachBest) expEachBest = eff;
+    if (effEsc > expEachBestEscalated) expEachBestEscalated = effEsc;
   });
   const expRatePass = p.exp.length === 0 ? true : p.exp.every((e) => {
     const req = parseMoney(e.requiredRate);
@@ -81,7 +81,7 @@ export function calcPartner(p: PartnerEqc, settings: EqcSettings, bestK: number)
     if (req <= 0) return true;
     return ach >= 0.8 * req;
   });
-  const litTotal = p.lit.reduce((s, r) => s + parseMoney(r.claimAmount), 0);
+  const litTotal = p.lit.filter((r) => r.status === "Pending").reduce((s, r) => s + parseMoney(r.claimAmount), 0);
   const litPct = netWorthLatest > 0 ? (litTotal / netWorthLatest) * 100 : litTotal > 0 ? 999 : 0;
   const litThreshold = parseMoney(settings.litThresholdPct) || 50;
   const litPass = litPct <= litThreshold;

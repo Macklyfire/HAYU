@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
-import { parseMoney, fmt, amountInWords } from "./types";
+import { parseMoney, fmt, amountInWords, blankPartner } from "./types";
 import type { PartnerEqc, PriceAdjData, PerDetail, EquDetail } from "./types";
 import type { ContractorData, BidFormData, BankGuaranteeData, DeclarationData, SiteData, PersonnelRow, EquipmentRow, BoqRow, CommissionRow, EgpChecklistData } from "./state";
 import { TIER_LABELS, type ProcurementTier } from "./state";
@@ -253,7 +253,7 @@ export function FormsTab(props: FormsTabProps) {
           <Separator orientation="horizontal" />
           <div className="flex items-center justify-between">
             <Label className="font-semibold">Joint Venture (JV) Partners — ELI-2 (max 3 per BDS ITB 4.1(a))</Label>
-            <Button type="button" variant="outline" size="sm" disabled={partners.length >= 3} onClick={() => setPartners((p) => [...p, { id: "p" + (p.length + 1), name: "", share: "", fin1: p[0]?.fin1.map((y) => ({ ...y })) || [], fin2: p[0]?.fin2.map((y) => ({ ...y })) || [], fin3: { liquidAssets: "", unencumberedRealAssets: "", lineOfCredit: "" }, fin5: [], exp: [], running: [], lit: [], aOverride: "" }])}><Plus className="w-3 h-3 mr-1" /> Add Partner</Button>
+            <Button type="button" variant="outline" size="sm" disabled={partners.length >= 3} onClick={() => setPartners((p) => [...p, blankPartner("p" + (p.length + 1))])}><Plus className="w-3 h-3 mr-1" /> Add Partner</Button>
           </div>
           {partners.map((partner, idx) => (
             <div key={partner.id} className="grid grid-cols-1 md:grid-cols-4 gap-3 rounded-lg border border-slate-200 p-3">
