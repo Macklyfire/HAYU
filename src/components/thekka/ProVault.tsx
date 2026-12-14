@@ -2,6 +2,7 @@ import { useState, type ChangeEvent } from "react";
 import {
   Building2, CalendarClock, Landmark, Briefcase, Scale, Users,
   ChevronLeft, ChevronRight, CheckCircle2, AlertTriangle, XCircle, Save, Loader2,
+  Plus, Trash2, CloudUpload,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,7 @@ import type { ContractorProfile, LicenseRenewalStatus, TaxEvidenceType, AuditSta
 import { computeCompliance } from "./proTypes";
 import type { PartnerEqc } from "./types";
 import { PartnerFinEditor, PartnerExpEditor, PartnerRunningEditor, PartnerLitEditor } from "./ProPartnerEditors";
-import { removeWhiteBackground } from "./state";
+import { removeWhiteBackground, DEFAULT_PERSONNEL, DEFAULT_EQUIPMENT, type PersonnelRow, type EquipmentRow } from "./state";
 
 interface Props {
   profile: ContractorProfile;
@@ -23,6 +24,7 @@ interface Props {
   onPartnersChange: (partners: PartnerEqc[]) => void;
   onSave: () => Promise<void>;
   saving: boolean;
+  syncState?: "idle" | "syncing" | "synced" | "error";
 }
 
 const STEPS = [
@@ -34,7 +36,7 @@ const STEPS = [
   { id: 6, label: "Personnel & Equipment", icon: Users },
 ];
 
-export function ProVault({ profile, onProfileChange, partners, onPartnersChange, onSave, saving }: Props) {
+export function ProVault({ profile, onProfileChange, partners, onPartnersChange, onSave, saving, syncState = "idle" }: Props) {
   const [step, setStep] = useState(1);
   const [uploading, setUploading] = useState<"sig" | "stamp" | null>(null);
 
@@ -63,6 +65,23 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
     copy[idx] = next;
     onPartnersChange(copy);
   };
+
+  const personnelRows: PersonnelRow[] = profile.personnel?.length ? profile.personnel : DEFAULT_PERSONNEL;
+  const equipmentRows: EquipmentRow[] = profile.equipment?.length ? profile.equipment : DEFAULT_EQUIPMENT;
+
+  const updatePersonnel = (idx: number, patch: Partial<PersonnelRow>) => {
+    const next = personnelRows.map((r, i) => (i === idx ? { ...r, ...patch } : r));
+    set({ personnel: next });
+  };
+  const addPersonnel = () => set({ personnel: [...personnelRows, { role: "", name: "", qualification: "", experience: "" }] });
+  const removePersonnel = (idx: number) => set({ personnel: personnelRows.filter((_, i) => i !== idx) });
+
+  const updateEquipment = (idx: number, patch: Partial<EquipmentRow>) => {
+    const next = equipmentRows.map((r, i) => (i === idx ? { ...r, ...patch } : r));
+    set({ equipment: next });
+  };
+  const addEquipment = () => set({ equipment: [...equipmentRows, { item: "", description: "", capacity: "", quantity: "" }] });
+  const removeEquipment = (idx: number) => set({ equipment: equipmentRows.filter((_, i) => i !== idx) });
 
   const field = (label: string, value: string, onChange: (v: string) => void, placeholder = "", type = "text") => (
     <div className="space-y-1.5">
@@ -93,14 +112,19 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
             </button>
           );
         })}
-        <Button
-          className="ml-auto rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
-          onClick={async () => { await onSave(); }}
-          disabled={saving}
-        >
-          {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
-          Save Vault
-        </Button>
+        <div className="ml-auto flex items-center gap-2">
+          {syncState === "syncing" && <span className="text-xs font-semibold text-slate-500 flex items-center gap-1"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Auto-syncing…</span>}
+          {syncState === "synced" && <span className="text-xs font-semibold text-emerald-600 flex items-center gap-1"><CloudUpload className="h-3.5 w-3.5" /> Synced to cloud</span>}
+          {syncState === "error" && <span className="text-xs font-semibold text-red-600">Sync failed — saved locally</span>}
+          <Button
+            className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+            onClick={async () => { await onSave(); }}
+            disabled={saving}
+          >
+            {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
+            Save Vault
+          </Button>
+        </div>
       </div>
 
       {step === 1 && (
@@ -322,19 +346,84 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
       )}
 
       {step === 6 && (
-        <Card className="rounded-3xl border-slate-200 shadow-sm">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Users className="h-5 w-5 text-[#0B1F3A]" /> Step 6 — Key Personnel (PER-1/2) &amp; Equipment Fleet (EQU)</CardTitle>
-            <p className="text-sm text-slate-500">
-              Personnel resumes and machinery are managed per-tender in the Forms tab (PER-1, PER-2, EQU) — they auto-fill from your tender workspace. Your company engineers and fleet details entered there are saved with each tender.
-            </p>
-          </CardHeader>
-          <CardContent>
-            <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 text-sm text-amber-900">
-              Tip: Open any tender → <strong>Forms</strong> tab → PER-1/PER-2/EQU sections to maintain staff resumes and owned/leased machinery. These flow directly into the printable Section IV forms and the e-GP checklist.
-            </div>
-          </CardContent>
-        </Card>
+        <div className="space-y-4">
+          <Card className="rounded-3xl border-slate-200 shadow-sm">
+            <CardHeader className="pb-2">
+              <CardTitle className="flex items-center gap-2 text-base"><Users className="h-5 w-5 text-[#0B1F3A]" /> Step 6 — Key Personnel (PER-1 / PER-2)</CardTitle>
+              <p className="text-sm text-slate-500">Your standing staff roster. Every new tender auto-fills PER-1/PER-2 from here — edit per-tender only when the bid needs different people.</p>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {personnelRows.map((r, i) => (
+                <div key={i} className="grid sm:grid-cols-5 gap-2 rounded-2xl border border-slate-200 p-3 bg-slate-50/60">
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-semibold text-slate-500">Role</Label>
+                    <Input value={r.role} onChange={(e) => updatePersonnel(i, { role: e.target.value })} placeholder="Site Engineer" className="rounded-xl h-9 text-sm" />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-semibold text-slate-500">Name</Label>
+                    <Input value={r.name} onChange={(e) => updatePersonnel(i, { name: e.target.value })} placeholder="Full name" className="rounded-xl h-9 text-sm" />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-semibold text-slate-500">Qualification</Label>
+                    <Input value={r.qualification} onChange={(e) => updatePersonnel(i, { qualification: e.target.value })} placeholder="BE Civil, NEC Reg." className="rounded-xl h-9 text-sm" />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-semibold text-slate-500">Experience</Label>
+                    <Input value={r.experience} onChange={(e) => updatePersonnel(i, { experience: e.target.value })} placeholder="8 years" className="rounded-xl h-9 text-sm" />
+                  </div>
+                  <div className="flex items-end">
+                    <Button size="sm" variant="ghost" className="rounded-full text-red-500 hover:bg-red-50 h-9" onClick={() => removePersonnel(i)} disabled={personnelRows.length <= 1}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+              <Button size="sm" variant="outline" className="rounded-full" onClick={addPersonnel}>
+                <Plus className="h-4 w-4 mr-1" /> Add Personnel
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card className="rounded-3xl border-slate-200 shadow-sm">
+            <CardHeader className="pb-2">
+              <CardTitle className="flex items-center gap-2 text-base"><Briefcase className="h-5 w-5 text-[#0B1F3A]" /> Equipment Fleet (EQU)</CardTitle>
+              <p className="text-sm text-slate-500">Owned/leased machinery standing list. Auto-fills EQU in every new tender.</p>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {equipmentRows.map((r, i) => (
+                <div key={i} className="grid sm:grid-cols-5 gap-2 rounded-2xl border border-slate-200 p-3 bg-slate-50/60">
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-semibold text-slate-500">Item</Label>
+                    <Input value={r.item} onChange={(e) => updateEquipment(i, { item: e.target.value })} placeholder="Excavator" className="rounded-xl h-9 text-sm" />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-semibold text-slate-500">Description</Label>
+                    <Input value={r.description} onChange={(e) => updateEquipment(i, { description: e.target.value })} placeholder="Model / year" className="rounded-xl h-9 text-sm" />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-semibold text-slate-500">Capacity</Label>
+                    <Input value={r.capacity} onChange={(e) => updateEquipment(i, { capacity: e.target.value })} placeholder="1.2 cum" className="rounded-xl h-9 text-sm" />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-semibold text-slate-500">Quantity</Label>
+                    <Input value={r.quantity} onChange={(e) => updateEquipment(i, { quantity: e.target.value })} placeholder="2" className="rounded-xl h-9 text-sm" />
+                  </div>
+                  <div className="flex items-end">
+                    <Button size="sm" variant="ghost" className="rounded-full text-red-500 hover:bg-red-50 h-9" onClick={() => removeEquipment(i)} disabled={equipmentRows.length <= 1}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+              <Button size="sm" variant="outline" className="rounded-full" onClick={addEquipment}>
+                <Plus className="h-4 w-4 mr-1" /> Add Equipment
+              </Button>
+              <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 text-sm text-amber-900">
+                Tip: Per-tender tweaks still live in the <strong>Forms</strong> tab (PER-1/PER-2/EQU) — the vault is your standing master list that seeds every new tender.
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       )}
 
       {/* Nav */}

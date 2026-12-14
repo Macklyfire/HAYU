@@ -36,7 +36,7 @@ import { ProVault } from "./ProVault";
 import { ProDashboard } from "./ProDashboard";
 import { ProAdminDrawer } from "./ProAdmin";
 import type { ContractorProfile, TenderRecord, ProSession } from "./proTypes";
-import { profileToContractor, contractorToProfilePatch } from "./proTypes";
+import { profileToContractor, contractorToProfilePatch, planStatus } from "./proTypes";
 import {
   loadLocalProfile, saveLocalProfile, loadLocalPartners, saveLocalPartners,
   loadLocalTenders, saveLocalTenders, loadLocalSession, saveLocalSession,
@@ -55,6 +55,7 @@ export default function ThekkaSathiMain() {
   const [proTab, setProTab] = useState<ProTabId>("dashboard");
   const [adminOpen, setAdminOpen] = useState(false);
   const [savingVault, setSavingVault] = useState(false);
+  const [vaultSyncState, setVaultSyncState] = useState<"idle" | "syncing" | "synced" | "error">("idle");
   const [letterheadMode, setLetterheadMode] = useState<LetterheadMode>("letterhead");
   const [printMode, setPrintMode] = useState<PrintMode>("with-sign-stamp");
   const [procurementTier, setProcurementTier] = useState<ProcurementTier>("tierB-1s1e");
@@ -84,6 +85,9 @@ export default function ThekkaSathiMain() {
   const [egp, setEgp] = useState<EgpChecklistData>(DEFAULT_EGP);
   const printRef = useRef<HTMLDivElement>(null);
   const tenderOpenedRef = useRef(false);
+  const vaultBootstrappedRef = useRef(false);
+  const vaultSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const vaultSyncedSigRef = useRef<string>("");
 
   useEffect(() => {
     try {
@@ -175,6 +179,19 @@ export default function ThekkaSathiMain() {
       if (cancelled) return;
       setProfile(prof);
       saveLocalProfile(prof);
+      // Profile → workspace identity merge: vault identity wins over legacy
+      // workspace contractor fields so letterhead/forms never show stale data.
+      setContractor((prev) => {
+        const fromProfile = profileToContractor(prof);
+        const merged: ContractorData = { ...prev };
+        (Object.keys(fromProfile) as (keyof ContractorData)[]).forEach((k) => {
+          const v = fromProfile[k];
+          if (v !== "" && v !== null && v !== undefined) (merged as Record<string, unknown>)[k] = v;
+        });
+        return merged;
+      });
+      if (prof.personnel?.length) setPersonnel(prof.personnel);
+      if (prof.equipment?.length) setEquipment(prof.equipment);
 
       // Partners: remote (if authed) → local vault → legacy workspace
       let vaultPartners: PartnerEqc[] | null = null;
@@ -200,6 +217,7 @@ export default function ThekkaSathiMain() {
         setTenders(merged);
         if (merged.length) setActiveTenderId(merged[0].id);
       }
+      vaultBootstrappedRef.current = true;
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -223,6 +241,33 @@ export default function ThekkaSathiMain() {
     setProfile(p);
     saveLocalProfile(p);
   }, []);
+
+  // Cloud auto-sync: debounced profile+partners push after bootstrap.
+  // Skips the initial load (vaultBootstrappedRef) so login never overwrites
+  // cloud data with stale local state. Demo stays local-only.
+  useEffect(() => {
+    if (!session || session.isDemo || !profile || !vaultBootstrappedRef.current) return;
+    const sig = JSON.stringify({ p: profile, pt: partners });
+    if (sig === vaultSyncedSigRef.current) return;
+    if (vaultSyncTimerRef.current) clearTimeout(vaultSyncTimerRef.current);
+    setVaultSyncState("syncing");
+    vaultSyncTimerRef.current = setTimeout(async () => {
+      try {
+        const saved = await upsertProfile(profile);
+        setProfile(saved);
+        saveLocalProfile(saved);
+        await syncPartners(saved.id, session.userId, partners);
+        vaultSyncedSigRef.current = JSON.stringify({ p: saved, pt: partners });
+        setVaultSyncState("synced");
+      } catch {
+        setVaultSyncState("error");
+      }
+    }, 1500);
+    return () => {
+      if (vaultSyncTimerRef.current) clearTimeout(vaultSyncTimerRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile, partners, session?.userId]);
 
   const handleSaveVault = useCallback(async () => {
     if (!profile || !session) return;
@@ -297,6 +342,9 @@ export default function ThekkaSathiMain() {
     t.estimatedCost = estimatedCost;
     t.biddingMode = mode;
     t.egp = { ...t.egp, biddingMode: mode };
+    // Seed PER/EQU from the vault master roster (Step 6)
+    if (profile.personnel?.length) t.personnel = profile.personnel;
+    if (profile.equipment?.length) t.equipment = profile.equipment;
     // Auto-sync: identity from vault, partners already shared via vault state
     setContractor((prev) => ({
       ...prev,
@@ -516,8 +564,11 @@ export default function ThekkaSathiMain() {
     );
   }
 
+  const plan = profile ? planStatus(profile) : null;
   const planBadge = profile?.plan === "pro"
-    ? <Badge className="bg-amber-500 text-white border-0 rounded-full font-bold"><Crown className="h-3 w-3 mr-1" /> Annual Pro Plan{profile.planExpiresAt ? ` · till ${profile.planExpiresAt.slice(0, 10)}` : ""}</Badge>
+    ? plan?.expired
+      ? <Badge className="bg-red-600 text-white border-0 rounded-full font-bold"><Crown className="h-3 w-3 mr-1" /> Pro Plan EXPIRED{profile.planExpiresAt ? ` · ${profile.planExpiresAt.slice(0, 10)}` : ""}</Badge>
+      : <Badge className="bg-amber-500 text-white border-0 rounded-full font-bold"><Crown className="h-3 w-3 mr-1" /> Annual Pro Plan{profile.planExpiresAt ? ` · till ${profile.planExpiresAt.slice(0, 10)}` : ""}</Badge>
     : <Badge className="bg-slate-200 text-slate-700 border-0 rounded-full font-bold">Trial Plan</Badge>;
 
   return (
@@ -616,6 +667,7 @@ export default function ThekkaSathiMain() {
                 onPartnersChange={(next) => { setPartners(next); saveLocalPartners(next); }}
                 onSave={handleSaveVault}
                 saving={savingVault}
+                syncState={vaultSyncState}
               />
             ) : (
               <div className="flex items-center justify-center py-16 text-slate-500"><Loader2 className="h-5 w-5 animate-spin mr-2" /> Loading your vault…</div>

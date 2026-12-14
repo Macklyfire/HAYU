@@ -37,6 +37,8 @@ export interface ContractorProfile {
   plan: PlanType;
   planExpiresAt: string | null;
   isActive: boolean;
+  personnel: PersonnelRow[];
+  equipment: EquipmentRow[];
   createdAt: string;
   updatedAt: string;
 }
@@ -111,6 +113,8 @@ export const DEFAULT_PROFILE: ContractorProfile = {
   plan: "trial",
   planExpiresAt: null,
   isActive: true,
+  personnel: [],
+  equipment: [],
   createdAt: "",
   updatedAt: "",
 };
@@ -169,6 +173,14 @@ export function computeCompliance(p: ContractorProfile): ComplianceItem[] {
   }
 
   return items;
+}
+
+export function planStatus(p: ContractorProfile): { expired: boolean; daysLeft: number | null; label: string } {
+  if (p.plan !== "pro") return { expired: false, daysLeft: null, label: "Trial Plan" };
+  if (!p.planExpiresAt) return { expired: false, daysLeft: null, label: "Annual Pro Plan" };
+  const days = Math.round((new Date(p.planExpiresAt).getTime() - Date.now()) / 86400000);
+  if (days < 0) return { expired: true, daysLeft: days, label: `Pro Plan EXPIRED ${Math.abs(days)} day(s) ago` };
+  return { expired: false, daysLeft: days, label: `Annual Pro Plan · ${days} day(s) left` };
 }
 
 export function complianceHealth(p: ContractorProfile): { score: number; items: ComplianceItem[]; worst: ComplianceItem["status"] } {

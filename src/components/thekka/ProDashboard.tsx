@@ -12,7 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import type { ContractorProfile, TenderRecord, LicenseRenewalStatus, TaxEvidenceType, AuditStatus } from "./proTypes";
-import { complianceHealth } from "./proTypes";
+import { complianceHealth, planStatus } from "./proTypes";
 import type { PartnerEqc, EqcSettings } from "./types";
 import { parseMoney, fmt } from "./types";
 import { calcCombined } from "./calc";
@@ -70,8 +70,28 @@ export function ProDashboard({
     health.worst === "warn" ? "bg-amber-500 text-white" :
     "bg-emerald-600 text-white";
 
+  const plan = planStatus(profile);
+
   return (
     <div className="space-y-5">
+      {plan.expired && (
+        <div className="rounded-3xl bg-red-600 text-white p-4 shadow-lg flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-5 w-5 shrink-0" />
+            <p className="text-sm font-bold">Your Annual Pro Plan has EXPIRED — renew to keep cloud sync, unlimited tenders and print/export. Your vault data is safe and read-only until renewal.</p>
+          </div>
+          <Badge className="bg-white text-red-700 border-0 rounded-full font-bold">{plan.label}</Badge>
+        </div>
+      )}
+      {!plan.expired && plan.daysLeft !== null && plan.daysLeft <= 30 && (
+        <div className="rounded-3xl bg-amber-500 text-white p-4 shadow-lg flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <CalendarClock className="h-5 w-5 shrink-0" />
+            <p className="text-sm font-bold">Pro Plan expires in {plan.daysLeft} day(s) ({profile.planExpiresAt?.slice(0, 10)}) — renew before it lapses.</p>
+          </div>
+          <Badge className="bg-white text-amber-700 border-0 rounded-full font-bold">{plan.label}</Badge>
+        </div>
+      )}
       {/* Annual Compliance Health Banner */}
       <div className={cn("rounded-3xl p-5 shadow-lg", bannerStyle)}>
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -172,7 +192,9 @@ export function ProDashboard({
                 No tenders yet. Create your first tender — qualification is evaluated instantly from your vault.
               </div>
             )}
-            {tenders.map((t) => (
+            {tenders.map((t) => {
+              const q = tenderQualification(t, partners, profile);
+              return (
               <div
                 key={t.id}
                 className={cn(
@@ -185,6 +207,11 @@ export function ProDashboard({
                     <span className="font-bold text-sm text-[#0B1F3A] truncate">{t.projectName || "Untitled Tender"}</span>
                     <Badge variant="outline" className="rounded-full text-[10px]">{t.biddingMode === "jv" ? "JV" : "Single"}</Badge>
                     {t.id === activeTenderId && <Badge className="rounded-full bg-[#0B1F3A] text-white text-[10px]">ACTIVE</Badge>}
+                    {q.allPass ? (
+                      <Badge className="rounded-full bg-emerald-600 text-white border-0 text-[10px] font-bold">✓ QUALIFIED</Badge>
+                    ) : (
+                      <Badge className="rounded-full bg-red-100 text-red-700 border-red-200 text-[10px] font-bold">{q.passCount}/{q.total} · {q.total - q.passCount} अपुग</Badge>
+                    )}
                   </div>
                   <p className="text-xs text-slate-500 truncate">{t.contractId} · {t.employerName}{t.estimatedCost ? ` · NRs. ${fmt(parseMoney(t.estimatedCost))}` : ""}</p>
                 </div>
@@ -195,7 +222,8 @@ export function ProDashboard({
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
-            ))}
+              );
+            })}
           </CardContent>
         </Card>
       </div>
@@ -289,6 +317,39 @@ interface Row {
   surplus?: number;
   shortfall?: number;
   solver?: string;
+}
+
+function tenderQualification(t: TenderRecord, partners: PartnerEqc[], profile: ContractorProfile): { passCount: number; total: number; allPass: boolean } {
+  const settings: EqcSettings = t.settings;
+  const est = parseMoney(t.estimatedCost);
+  const combined = calcCombined(partners, settings, est, 0);
+  const eachPct = parseMoney(settings.eachPartnerPct) || 25;
+  const onePct = parseMoney(settings.onePartnerPct) || 40;
+  const minAact = combined.perPartner.length ? Math.min(...combined.perPartner.map((c) => c.aact)) : 0;
+  const minFin3 = combined.perPartner.length ? Math.min(...combined.perPartner.map((c) => c.fin3Total)) : 0;
+  const minBidCap = combined.perPartner.length ? Math.min(...combined.perPartner.map((c) => c.bidCapacity)) : 0;
+  const checks: boolean[] = [
+    profile.licenseRenewalStatus === "Renewed",
+    !!profile.taxClearanceFy,
+    combined.perPartner.every((c) => c.netWorthPass),
+    combined.perPartner.every((c) => c.runningPass),
+    combined.perPartner.every((c) => c.litPass),
+    combined.combinedAact >= combined.requiredAact && minAact >= (combined.requiredAact * eachPct) / 100 && combined.maxAact >= (combined.requiredAact * onePct) / 100,
+    combined.combinedFin3 >= combined.requiredCashFlow && minFin3 >= (combined.requiredCashFlow * eachPct) / 100 && combined.maxFin3 >= (combined.requiredCashFlow * onePct) / 100,
+    combined.combinedBidCapacity >= combined.requiredBidCapacity && minBidCap >= (combined.requiredBidCapacity * eachPct) / 100 && combined.maxBidCapacity >= (combined.requiredBidCapacity * onePct) / 100,
+    combined.maxExpEscalated >= combined.expOneRequired && combined.perPartner.every((c) => c.expRatePass),
+  ];
+  if (settings.complexWork) checks.push(combined.minExpEachEscalated >= combined.expEachRequired);
+  if (settings.multiLot) {
+    checks.push(
+      combined.combinedAact >= combined.multiLotAactRequired &&
+      combined.maxExpEscalated >= combined.multiLotExpRequired &&
+      combined.combinedFin3 >= combined.multiLotCashRequired &&
+      combined.combinedBidCapacity >= combined.multiLotBidCapRequired
+    );
+  }
+  const passCount = checks.filter(Boolean).length;
+  return { passCount, total: checks.length, allPass: passCount === checks.length };
 }
 
 function ActiveTenderReport({

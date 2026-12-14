@@ -96,6 +96,8 @@ function rowToProfile(r: Record<string, unknown>): ContractorProfile {
     plan: (r.plan as ContractorProfile["plan"]) || "trial",
     planExpiresAt: (r.plan_expires_at as string) || null,
     isActive: r.is_active !== false,
+    personnel: (r.personnel as ContractorProfile["personnel"]) || [],
+    equipment: (r.equipment as ContractorProfile["equipment"]) || [],
     createdAt: (r.created_at as string) || "",
     updatedAt: (r.updated_at as string) || "",
   };
@@ -131,6 +133,8 @@ function profileToRow(p: ContractorProfile) {
     plan: p.plan,
     plan_expires_at: p.planExpiresAt,
     is_active: p.isActive,
+    personnel: p.personnel || [],
+    equipment: p.equipment || [],
   };
 }
 
