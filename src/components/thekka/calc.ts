@@ -167,8 +167,14 @@ export function calcCombined(
       const sumV = lots.reduce((s, l) => s + parseMoney(l.estimateV), 0);
       const sumNV = lots.reduce((s, l) => s + (parseMoney(l.estimateV) * Math.max(1, parseMoney(l.durationT) || 1)), 0);
       multiLotAactRequired = (1.5 * sumNV) / T;
-      multiLotExpRequired = expOnePct * sumV;
-      multiLotCashRequired = sumV < 250000000 ? (5 / 12) * sumV : (3 / 12) * sumV;
+      multiLotExpRequired = lots.reduce((s, l) => {
+        const v = parseMoney(l.estimateV);
+        return s + (v > 100000000 ? 0.6 : 0.4) * v;
+      }, 0);
+      multiLotCashRequired = lots.reduce((s, l) => {
+        const v = parseMoney(l.estimateV);
+        return s + (v < 250000000 ? (5 / 12) * v : (3 / 12) * v);
+      }, 0);
       multiLotBidCapRequired = (bidCapPct / 100) * sumV;
     }
   }

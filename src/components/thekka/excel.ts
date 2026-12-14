@@ -53,13 +53,13 @@ export function exportThekkaExcel(ctx: ExcelCtx): void {
   ];
   const gapRows: [string, number, number, string][] = [
     ["2.3.2 AACT — Combined (100%)", combined.requiredAact, combined.combinedAact, "FIN-2"],
-    ["2.3.2 AACT — Each Partner (" + Math.round(eachPct * 100) + "%)", combined.requiredAact * eachPct, combined.perPartner.reduce((m, c) => Math.min(m, c.aact), Infinity) || 0, "FIN-2"],
+    ["2.3.2 AACT — Each Partner (" + Math.round(eachPct * 100) + "%)", combined.requiredAact * eachPct, combined.perPartner.length ? Math.min(...combined.perPartner.map((c) => c.aact)) : 0, "FIN-2"],
     ["2.3.2 AACT — One Partner (" + Math.round(onePct * 100) + "%)", combined.requiredAact * onePct, combined.maxAact, "FIN-2"],
     ["2.3.3 Cash Flow — Combined (100%)", combined.requiredCashFlow, combined.combinedFin3, "FIN-3"],
-    ["2.3.3 Cash Flow — Each Partner (" + Math.round(eachPct * 100) + "%)", combined.requiredCashFlow * eachPct, combined.perPartner.reduce((m, c) => Math.min(m, c.fin3Total), Infinity) || 0, "FIN-3"],
+    ["2.3.3 Cash Flow — Each Partner (" + Math.round(eachPct * 100) + "%)", combined.requiredCashFlow * eachPct, combined.perPartner.length ? Math.min(...combined.perPartner.map((c) => c.fin3Total)) : 0, "FIN-3"],
     ["2.3.3 Cash Flow — One Partner (" + Math.round(onePct * 100) + "%)", combined.requiredCashFlow * onePct, combined.maxFin3, "FIN-3"],
     ["2.3.4 Bid Capacity — Combined (100%)", combined.requiredBidCapacity, combined.combinedBidCapacity, "FIN-4/FIN-5"],
-    ["2.3.4 Bid Capacity — Each Partner (" + Math.round(eachPct * 100) + "%)", combined.requiredBidCapacity * eachPct, combined.perPartner.reduce((m, c) => Math.min(m, c.bidCapacity), Infinity) || 0, "FIN-4/FIN-5"],
+    ["2.3.4 Bid Capacity — Each Partner (" + Math.round(eachPct * 100) + "%)", combined.requiredBidCapacity * eachPct, combined.perPartner.length ? Math.min(...combined.perPartner.map((c) => c.bidCapacity)) : 0, "FIN-4/FIN-5"],
     ["2.3.4 Bid Capacity — One Partner (" + Math.round(onePct * 100) + "%)", combined.requiredBidCapacity * onePct, combined.maxBidCapacity, "FIN-4/FIN-5"],
     ["2.4.2(a) Specific Experience — One Partner (" + combined.expOnePct * 100 + "%)", combined.expOneRequired, combined.maxExpEscalated, "EXP-2(a)"],
     ["2.4.2(a) Specific Experience — Each Partner 10% (Complex)", combined.expEachRequired, combined.minExpEachEscalated, "EXP-2(a)"],
@@ -87,10 +87,16 @@ export function exportThekkaExcel(ctx: ExcelCtx): void {
   if (ctx.settings.multiLot) {
     s1.push(["", "", "", "", "", ""]);
     s1.push(["Multiple Contracts Aggregator (Section III 1.2)", "", "", "", "", ""]);
-    s1.push(["Aggregated AACT Required (1.5 x SUM(Ni x Vi) / T)", combined.multiLotAactRequired, combined.combinedAact, { t: "n", f: "C" + (s1.length + 1) + "-B" + (s1.length + 1) }, "", "1.2"]);
-    s1.push(["Aggregated EXP 2.4.2(a) Required (N1xV1+N2xV2 rule)", combined.multiLotExpRequired, combined.maxExpEscalated, "", "", "1.2"]);
-    s1.push(["Aggregated Cash Flow Required", combined.multiLotCashRequired, combined.combinedFin3, "", "", "1.2"]);
-    s1.push(["Aggregated Bid Capacity Required", combined.multiLotBidCapRequired, combined.combinedBidCapacity, "", "", "1.2"]);
+    const mlRows: [string, number, number][] = [
+      ["Aggregated AACT Required (1.5 x SUM(Ni x Vi) / T)", combined.multiLotAactRequired, combined.combinedAact],
+      ["Aggregated EXP 2.4.2(a) Required (N1xV1+N2xV2 rule)", combined.multiLotExpRequired, combined.maxExpEscalated],
+      ["Aggregated Cash Flow Required", combined.multiLotCashRequired, combined.combinedFin3],
+      ["Aggregated Bid Capacity Required", combined.multiLotBidCapRequired, combined.combinedBidCapacity],
+    ];
+    mlRows.forEach(([label, req, act]) => {
+      const rr = s1.length + 1;
+      s1.push([label, req, act, { t: "n", f: "C" + rr + "-B" + rr }, '=IF(C' + rr + '>=B' + rr + ',"PASS","SHORTFALL")', "1.2"]);
+    });
   }
   s1.push(["", "", "", "", "", ""]);
   s1.push(["e-GP Readiness Score", ctx.egpScore + "% (" + ctx.egpReady + "/" + ctx.egpTotal + ")", "", "", ctx.egpRisk ? "NON-RESPONSIVE RISK" : "READY", ""]);
@@ -161,7 +167,7 @@ export function exportThekkaExcel(ctx: ExcelCtx): void {
       const effB = fin5EffectiveB(row, ctx.settings.invitationDate);
       const inv = ctx.settings.invitationDate;
       const effFFormula = inv
-        ? "IF(OR(I" + rr + "<12,F" + rr + "=\"\",G" + rr + "<=0,DATEVALUE(\"" + inv + "\")>DATEVALUE(F" + rr + ")+G" + rr + "*30.44),12,I" + rr + ")"
+        ? "IF(OR(I" + rr + "<12,F" + rr + "=\"\",G" + rr + "<=0,IFERROR(DATEVALUE(\"" + inv + "\")>DATEVALUE(F" + rr + ")+G" + rr + "*30.44,FALSE)),12,I" + rr + ")"
         : "IF(I" + rr + "<12,12,I" + rr + ")";
       s3.push([row.contractName, row.contractor, row.employerContact, num(row.sharePct), num(row.contractAmountM), row.contractDate, num(row.durationMonths), num(row.outstandingM), num(row.remainingMonths), { t: "n", f: effFFormula }, { t: "n", f: "(D" + rr + "/100)*(H" + rr + "/J" + rr + ")*12*1000000" }, effB]);
     });
@@ -174,7 +180,7 @@ export function exportThekkaExcel(ctx: ExcelCtx): void {
   s3.push(["Combined Bid Capacity (100%)", combined.combinedBidCapacity, "", "", "", "", "", "", "", ""]);
   s3.push(["Combined B (NRs.)", combined.combinedB, "", "", "", "", "", "", "", ""]);
   const ws3 = XLSX.utils.aoa_to_sheet(s3);
-  ws3["!cols"] = [{ wch: 30 }, { wch: 18 }, { wch: 18 }, { wch: 12 }, { wch: 16 }, { wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 22 }];
+  ws3["!cols"] = [{ wch: 30 }, { wch: 18 }, { wch: 18 }, { wch: 12 }, { wch: 16 }, { wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 12 }, { wch: 22 }, { wch: 22 }];
   XLSX.utils.book_append_sheet(wb, ws3, "FIN3_FIN4_FIN5_B");
 
   /* ── Sheet 4: EXP_Running_LIT ── */
@@ -234,8 +240,8 @@ export function exportThekkaExcel(ctx: ExcelCtx): void {
   s5.push(["", "Adjusted Total", "", "", "", { t: "n", f: "F" + totalRow + "*(1+E" + adjRow + "/100)" }]);
   s5.push(["", "Estimated Cost (NRs.)", "", "", "", ctx.estimate]);
   s5.push(["", "Below % vs Estimate (ITB 32.2/35.2)", "", "", "", { t: "n", f: "IF(F" + (adjTotalRow + 1) + "=0,0,(F" + (adjTotalRow + 1) + "-F" + adjTotalRow + ")/F" + (adjTotalRow + 1) + "*100)" }]);
-  s5.push(["", "30% Disqualification Alert", "", "", "", '=IF(F' + (adjTotalRow + 1) + '>30,"DISQUALIFIED — >30% below estimate","OK")']);
-  s5.push(["", "Performance Security (NRs.)", "", "", "", { t: "n", f: "IF(F" + (adjTotalRow + 1) + "<=15,0.05*F" + adjTotalRow + ",0.05*F" + adjTotalRow + "+0.5*((0.85*F" + (adjTotalRow + 1) + ")-F" + adjTotalRow + "))" }]);
+  s5.push(["", "30% Disqualification Alert", "", "", "", '=IF(F' + (adjTotalRow + 2) + '>30,"DISQUALIFIED — >30% below estimate","OK")']);
+  s5.push(["", "Performance Security (NRs.)", "", "", "", { t: "n", f: "IF(F" + (adjTotalRow + 2) + "<=15,0.05*F" + adjTotalRow + ",0.05*F" + adjTotalRow + "+0.5*((0.85*F" + (adjTotalRow + 1) + ")-F" + adjTotalRow + "))" }]);
   const ws5 = XLSX.utils.aoa_to_sheet(s5);
   ws5["!cols"] = [{ wch: 10 }, { wch: 44 }, { wch: 10 }, { wch: 14 }, { wch: 16 }, { wch: 18 }];
   XLSX.utils.book_append_sheet(wb, ws5, "Quoted_BoQ");

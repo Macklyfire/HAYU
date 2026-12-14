@@ -143,7 +143,8 @@ export default function ThekkaSathiMain() {
   const expPass = combined.maxExpEscalated >= combined.expOneRequired && combined.perPartner.every((c) => c.expRatePass) && (!settings.complexWork || combined.minExpEachEscalated >= combined.expEachRequired);
   const financialPass = combined.combinedFin3 >= combined.requiredCashFlow && minFin3 >= combined.requiredCashFlow * eachPct / 100 && combined.maxFin3 >= combined.requiredCashFlow * onePct / 100;
   const bidCapacityPass = combined.combinedBidCapacity >= combined.requiredBidCapacity && minBidCap >= combined.requiredBidCapacity * eachPct / 100 && combined.maxBidCapacity >= combined.requiredBidCapacity * onePct / 100;
-  const eqcAllPass = combined.perPartner.every((c) => c.netWorthPass && c.runningPass && c.litPass) && aactPass && expPass && financialPass && bidCapacityPass;
+  const multiLotPass = !settings.multiLot || (combined.combinedAact >= combined.multiLotAactRequired && combined.maxExpEscalated >= combined.multiLotExpRequired && combined.combinedFin3 >= combined.multiLotCashRequired && combined.combinedBidCapacity >= combined.multiLotBidCapRequired);
+  const eqcAllPass = combined.perPartner.every((c) => c.netWorthPass && c.runningPass && c.litPass) && aactPass && expPass && financialPass && bidCapacityPass && multiLotPass;
 
   const bidSecurityRateNum = parseFloat(bidSecurityRate) || 2.5;
   const bidSecurityCalc = (quotedBidNum * bidSecurityRateNum) / 100;
@@ -418,10 +419,11 @@ export default function ThekkaSathiMain() {
         .print-root { display: none; }
         @media print {
           @page { size: A4; margin: 12mm; }
-          html, body { background: #fff !important; }
+          html, body { background: #fff !important; height: auto !important; }
           body * { visibility: hidden !important; }
           .print-root, .print-root * { visibility: visible !important; }
-          .print-root { display: block !important; position: absolute !important; top: 0; left: 0; width: 100%; background: #fff; }
+          .print-root { display: block !important; position: absolute !important; top: 0; left: 0; width: 100%; height: auto !important; background: #fff; }
+          .thekka-sathi > *:not(.print-root) { display: none !important; }
           .print-layout { width: 100%; background: #fff; }
           .print-page { page-break-after: always; break-after: page; width: 100%; padding: 0; margin: 0; background: #fff; color: #000; }
           .print-page:last-child { page-break-after: auto; break-after: auto; }
