@@ -23,6 +23,7 @@ import {
   Layout,
   ClipboardCheck,
   Hash,
+  AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
@@ -61,7 +62,7 @@ import { cn } from "@/lib/utils";
 
 type LetterheadMode = "letterhead" | "blank";
 type PrintMode = "with-sign-stamp" | "without-sign-stamp";
-type TenderThreshold = "up-to-20m" | "above-20m";
+type TenderThreshold = "tier1-up-to-20m" | "tier2-20m-to-100m" | "tier3-above-100m";
 type TabId = "letterhead" | "forms" | "evaluation" | "checklist";
 
 interface ContractorData {
@@ -94,9 +95,23 @@ interface TurnoverData {
   year1: string;
   year2: string;
   year3: string;
+  year4: string;
+  year5: string;
+  year6: string;
+  year7: string;
+  year8: string;
+  year9: string;
+  year10: string;
   escalationFactor1: string;
   escalationFactor2: string;
   escalationFactor3: string;
+  escalationFactor4: string;
+  escalationFactor5: string;
+  escalationFactor6: string;
+  escalationFactor7: string;
+  escalationFactor8: string;
+  escalationFactor9: string;
+  escalationFactor10: string;
   requiredMinimum: string;
 }
 
@@ -104,6 +119,7 @@ interface ExperienceData {
   contractValue: string;
   requiredThreshold: string;
   contractType: "single" | "two";
+  annualProductionRate: string;
 }
 
 interface FinancialData {
@@ -132,7 +148,16 @@ interface SecurityData {
 const STORAGE_KEY = "thekka_sathi_data";
 
 const EQ_NOT_REQUIRED_NOTE =
-  "As per Nepal PPMO SBD for works up to NRs. 20 Million, detailed Evaluation & Qualification (EQ) criteria (Turnover, Bid Capacity, Line of Credit) are NOT required — only Bidding Forms apply.";
+  "Per Rule 31A & Section 11(4) of the Public Procurement Act, 2063 (up to 2nd Amendment 2083) and Public Procurement Rules, 2064 (up to 16th Amendment 2083), for works up to NRs. 20 Million (रु. २ करोडसम्म), NO Evaluation & Qualification (EQ) criteria (Turnover, Bid Capacity, Line of Credit) apply — Single-Envelope / Bidding Forms Only.";
+
+const TIER_LABELS: Record<TenderThreshold, string> = {
+  "tier1-up-to-20m":
+    "Tier 1: Up to NRs. 20 Million (रु. २ करोडसम्म — Single-Envelope / Bidding Forms Only)",
+  "tier2-20m-to-100m":
+    "Tier 2: NRs. 20 Million to 100 Million (रु. २ करोडदेखि १० करोडसम्म — Two-Envelope / Bidding Forms + EQ Criteria)",
+  "tier3-above-100m":
+    "Tier 3: Above NRs. 100 Million (रु. १० करोडभन्दा माथि — Two-Envelope / Bidding Forms + EQ Criteria)",
+};
 
 const DEFAULT_CONTRACTOR: ContractorData = {
   firmNameEn: "",
@@ -156,9 +181,23 @@ const DEFAULT_TURNOVER: TurnoverData = {
   year1: "",
   year2: "",
   year3: "",
+  year4: "",
+  year5: "",
+  year6: "",
+  year7: "",
+  year8: "",
+  year9: "",
+  year10: "",
   escalationFactor1: "1.0",
   escalationFactor2: "1.0",
   escalationFactor3: "1.0",
+  escalationFactor4: "1.0",
+  escalationFactor5: "1.0",
+  escalationFactor6: "1.0",
+  escalationFactor7: "1.0",
+  escalationFactor8: "1.0",
+  escalationFactor9: "1.0",
+  escalationFactor10: "1.0",
   requiredMinimum: "",
 };
 
@@ -166,6 +205,7 @@ const DEFAULT_EXPERIENCE: ExperienceData = {
   contractValue: "",
   requiredThreshold: "",
   contractType: "single",
+  annualProductionRate: "",
 };
 
 const DEFAULT_FINANCIAL: FinancialData = {
@@ -316,7 +356,7 @@ export default function ThekkaSathi() {
   const [letterheadMode, setLetterheadMode] = useState<LetterheadMode>("letterhead");
   const [printMode, setPrintMode] = useState<PrintMode>("with-sign-stamp");
   const [tenderThreshold, setTenderThreshold] =
-    useState<TenderThreshold>("up-to-20m");
+    useState<TenderThreshold>("tier1-up-to-20m");
   const [isPrinting, setIsPrinting] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [uploadingSig, setUploadingSig] = useState(false);
@@ -357,7 +397,12 @@ export default function ThekkaSathi() {
         setLetterheadMode(parsed.letterheadMode || "letterhead");
         setPrintMode(parsed.printMode || "with-sign-stamp");
         setTenderThreshold(
-          parsed.tenderThreshold === "above-20m" ? "above-20m" : "up-to-20m"
+          parsed.tenderThreshold === "tier2-20m-to-100m" ||
+            parsed.tenderThreshold === "above-20m"
+            ? "tier2-20m-to-100m"
+            : parsed.tenderThreshold === "tier3-above-100m"
+              ? "tier3-above-100m"
+              : "tier1-up-to-20m"
         );
       }
     } catch {
@@ -422,40 +467,70 @@ export default function ThekkaSathi() {
   const estimatedCostNum = parseMoney(contractor.estimatedCost);
   const quotedBidNum = parseMoney(bidForm.quotedBidAmount);
 
-  /* PPMO threshold mode: up-to-20m = Bidding Forms only; above-20m = Forms + EQ */
-  const isUpTo20m = tenderThreshold === "up-to-20m";
-  const isAbove20m = tenderThreshold === "above-20m";
+  /* PPA 2063 / PPR 2064 tiers:
+     Tier 1 (≤20M): Rule 31A & Sec 11(4) — Single-Envelope, Bidding Forms Only, NO EQ
+     Tier 2 (20M–100M): Rule 26(1)(c)(1) — Two-Envelope, Forms + EQ, Specific Exp ≥40%
+     Tier 3 (>100M): Rule 26(1)(c)(2) — Two-Envelope, Forms + EQ, Specific Exp ≥60% */
+  const isTier1 = tenderThreshold === "tier1-up-to-20m";
+  const isTier2 = tenderThreshold === "tier2-20m-to-100m";
+  const isTier3 = tenderThreshold === "tier3-above-100m";
+  const isAbove20m = isTier2 || isTier3;
+  const specificExpPct = isTier3 ? 0.6 : 0.4;
+  const specificExpRuleRef = isTier3 ? "Rule 26(1)(c)(2)" : "Rule 26(1)(c)(1)";
 
-  /* AACT */
-  const t1 = parseMoney(turnover.year1);
-  const t2 = parseMoney(turnover.year2);
-  const t3 = parseMoney(turnover.year3);
-  const e1 = parseFloat(turnover.escalationFactor1) || 1;
-  const e2 = parseFloat(turnover.escalationFactor2) || 1;
-  const e3 = parseFloat(turnover.escalationFactor3) || 1;
-  const escalatedSum = t1 * e1 + t2 * e2 + t3 * e3;
-  const aact = (t1 || t2 || t3) ? escalatedSum / 3 : 0;
+  /* 30% Low-Bid Disqualification Guard — Section 25(7b) */
+  const belowPct =
+    estimatedCostNum > 0 && quotedBidNum > 0
+      ? ((estimatedCostNum - quotedBidNum) / estimatedCostNum) * 100
+      : 0;
+  const isLowBidDisqualified = belowPct > 30;
+
+  /* AACT — Rule 26(1)(b) & 26(2): average of best 3 years out of last 10 years,
+     VAT-exclusive amounts adjusted by NRB Price Index escalation factors */
+  const turnoverYears: { value: number; factor: number }[] = [
+    { value: parseMoney(turnover.year1), factor: parseFloat(turnover.escalationFactor1) || 1 },
+    { value: parseMoney(turnover.year2), factor: parseFloat(turnover.escalationFactor2) || 1 },
+    { value: parseMoney(turnover.year3), factor: parseFloat(turnover.escalationFactor3) || 1 },
+    { value: parseMoney(turnover.year4), factor: parseFloat(turnover.escalationFactor4) || 1 },
+    { value: parseMoney(turnover.year5), factor: parseFloat(turnover.escalationFactor5) || 1 },
+    { value: parseMoney(turnover.year6), factor: parseFloat(turnover.escalationFactor6) || 1 },
+    { value: parseMoney(turnover.year7), factor: parseFloat(turnover.escalationFactor7) || 1 },
+    { value: parseMoney(turnover.year8), factor: parseFloat(turnover.escalationFactor8) || 1 },
+    { value: parseMoney(turnover.year9), factor: parseFloat(turnover.escalationFactor9) || 1 },
+    { value: parseMoney(turnover.year10), factor: parseFloat(turnover.escalationFactor10) || 1 },
+  ];
+  const escalatedTurnovers = turnoverYears
+    .map((y) => y.value * y.factor)
+    .filter((v) => v > 0)
+    .sort((x, y) => y - x);
+  const best3Turnovers = escalatedTurnovers.slice(0, 3);
+  const best3Sum = best3Turnovers.reduce((s, v) => s + v, 0);
+  const aact = best3Turnovers.length > 0 ? best3Sum / 3 : 0;
   const aactRequired = parseMoney(turnover.requiredMinimum);
   const aactPass = aactRequired > 0 ? aact >= aactRequired : false;
 
-  /* Experience */
+  /* Specific Experience — Rule 26(1)(c)(1)/(2): ≥40% (Tier 2) / ≥60% (Tier 3)
+     of Estimated Cost (excl. VAT), with ≥80% annual production rate */
   const expValue = parseMoney(experience.contractValue);
   const expRequired = parseMoney(experience.requiredThreshold);
+  const expEffectiveThreshold = expRequired * specificExpPct;
+  const annualProductionRate = parseFloat(experience.annualProductionRate) || 0;
+  const productionRatePass = annualProductionRate >= 80;
   const expPass =
     expRequired > 0
-      ? experience.contractType === "single"
-        ? expValue >= expRequired * 0.8
-        : expValue >= expRequired * 0.5
+      ? expValue >= expEffectiveThreshold && productionRatePass
       : false;
 
-  /* Financial Resources */
+  /* Financial Resources / Net Liquid Assets — Rule 26(1)(d):
+     Net Liquid Assets = Liquid Assets + Credit Line − Current Commitments
+     (excluding advance payments) */
   const liquid = parseMoney(financial.liquidAssets);
   const loc = parseMoney(financial.lineOfCredit);
   const commitments = parseMoney(financial.currentCommitments);
   const financialResources = liquid + loc - commitments;
   const financialPass = financialResources >= 0;
 
-  /* Bid Capacity */
+  /* Bid Capacity — Rule 26(1)(d): Bid Capacity = (A × N × 1.5) − B */
   const a = parseMoney(bidCapacity.a);
   const n = parseMoney(bidCapacity.n);
   const b = parseMoney(bidCapacity.b);
@@ -465,11 +540,23 @@ export default function ThekkaSathi() {
   /* Security */
   const bidSecurityRate = parseFloat(security.bidSecurityRate) || 2.5;
   const bidSecurityCalc = (quotedBidNum * bidSecurityRate) / 100;
+  /* Performance Security — Section 13(2)(dha1) & Section 27(4):
+     ≤15% below estimate: 0.05 × BidAmount
+     >15% below estimate: (0.05 × BidAmount) + 0.50 × ((0.85 × Estimate) − BidAmount) */
   const performanceSecurityCalc =
     estimatedCostNum > 0 && quotedBidNum > 0
-      ? 0.05 * estimatedCostNum +
-        Math.max(0, (0.85 * estimatedCostNum - quotedBidNum) * 0.5)
+      ? belowPct > 15
+        ? 0.05 * quotedBidNum + 0.5 * (0.85 * estimatedCostNum - quotedBidNum)
+        : 0.05 * quotedBidNum
       : 0;
+
+  /* Bid Security Validity — Section 13(2)(dha): ≥ Bid Validity + 30 days */
+  const bidValidityDaysNum = parseInt(bidForm.bidValidityDays, 10) || 0;
+  const bidSecurityValidityDaysNum =
+    parseInt(bidForm.bidSecurityValidityDays, 10) || 0;
+  const minBidSecurityValidity = bidValidityDaysNum + 30;
+  const bidSecurityValidityPass =
+    bidValidityDaysNum > 0 && bidSecurityValidityDaysNum >= minBidSecurityValidity;
 
   /* ------------------------------------------------------------------ */
   /* Signature / Stamp handlers                                         */
@@ -560,84 +647,92 @@ export default function ThekkaSathi() {
           ["Bid Security Validity (days)", bidForm.bidSecurityValidityDays, ""],
           ["Performance Security (NRs.)", bidForm.performanceSecurityAmount, ""],
           ["", "", ""],
+          ["Procurement Tier (PPA 2063 / PPR 2064)", TIER_LABELS[tenderThreshold], ""],
           [
-            "Tender Threshold Mode",
-            isAbove20m
-              ? "Above NRs. 20 Million (२ करोड भन्दा माथि — Bidding Forms + EQ Criteria)"
-              : "Up to NRs. 20 Million (२ करोड सम्म — Bidding Forms Only)",
-            "",
+            "Below % vs Estimate (Section 25(7b))",
+            belowPct.toFixed(2) + "%",
+            isLowBidDisqualified ? "DISQUALIFIED — >30% below estimate" : "",
+          ],
+          [
+            "Bid Security Validity Check (Section 13(2)(dha))",
+            `Bid Validity ${bidValidityDaysNum}d → Min Security Validity ${minBidSecurityValidity}d; Actual ${bidSecurityValidityDaysNum}d`,
+            bidSecurityValidityPass ? "PASS" : "FAIL",
           ],
           ...(isAbove20m
             ? [
                 ["QUALIFICATION RESULTS", "", ""],
-                ["AACT (NRs.)", aact.toFixed(2), aactPass ? "PASS" : "FAIL"],
+                ["AACT — Best 3 of Last 10 Years (Rule 26(1)(b) & 26(2)) (NRs.)", aact.toFixed(2), aactPass ? "PASS" : "FAIL"],
                 ["AACT Required (NRs.)", turnover.requiredMinimum, ""],
                 ["Experience Value (NRs.)", experience.contractValue, ""],
-                ["Experience Required (NRs.)", experience.requiredThreshold, ""],
+                [`Experience Required — ${specificExpRuleRef} ≥${specificExpPct * 100}% of Estimate (excl. VAT) (NRs.)`, experience.requiredThreshold, ""],
+                ["Experience Effective Threshold (NRs.)", expEffectiveThreshold.toFixed(2), ""],
+                ["Annual Production Rate (%)", experience.annualProductionRate, productionRatePass ? "PASS (≥80%)" : "FAIL (<80%)"],
                 ["Experience Status", "", expPass ? "PASS" : "FAIL"],
-                ["Financial Resources (NRs.)", financialResources.toFixed(2), financialPass ? "PASS" : "FAIL"],
-                ["Bid Capacity (NRs.)", bidCapacityVal.toFixed(2), bidCapacityPass ? "PASS" : "FAIL"],
+                ["Net Liquid Assets = Liquid + Credit Line − Commitments (Rule 26(1)(d)) (NRs.)", financialResources.toFixed(2), financialPass ? "PASS" : "FAIL"],
+                ["Bid Capacity = (A×N×1.5)−B (Rule 26(1)(d)) (NRs.)", bidCapacityVal.toFixed(2), bidCapacityPass ? "PASS" : "FAIL"],
                 ["Bid Security Calc (NRs.)", bidSecurityCalc.toFixed(2), ""],
-                ["Performance Security Calc (NRs.)", performanceSecurityCalc.toFixed(2), ""],
+                ["Performance Security Calc — Sec 13(2)(dha1) & 27(4) (NRs.)", performanceSecurityCalc.toFixed(2), ""],
               ]
             : [
                 ["Bid Security Calc (NRs.)", bidSecurityCalc.toFixed(2), ""],
-                ["Performance Security Calc (NRs.)", performanceSecurityCalc.toFixed(2), ""],
-                ["PPMO Compliance Note", EQ_NOT_REQUIRED_NOTE, ""],
+                ["Performance Security Calc — Sec 13(2)(dha1) & 27(4) (NRs.)", performanceSecurityCalc.toFixed(2), ""],
+                ["PPA/PPR Compliance Note (Rule 31A & Sec 11(4))", EQ_NOT_REQUIRED_NOTE, ""],
               ]),
         ];
         const wsSummary = XLSX.utils.aoa_to_sheet(summaryData);
         XLSX.utils.book_append_sheet(wb, wsSummary, "Summary_Check");
 
-        /* Sheet 2: Qualification_Formulas (live Excel formulas) — Above 20M only */
+        /* Sheet 2: Qualification_Formulas (live Excel formulas) — Tier 2 & 3 only.
+           Uses SheetJS live-formula cells { t: 'n', f: '...' } so Excel recalculates. */
         if (isAbove20m) {
-        const formulaData = [
-          ["Qualification Criterion", "Formula", "Result", "Threshold", "Status"],
-          [
-            "Average Annual Construction Turnover",
-            "=(B2+B3+B4)/3",
-            "=ROUND((B2+B3+B4)/3,2)",
-            "=B5",
-            '=IF(C2>=D2,"PASS","FAIL")',
-          ],
-          [
-            "Specific Construction Experience",
-            "=IF(contract_type=\"single\",B8*0.8,B8*0.5)",
-            "=B8",
-            "=B9",
-            '=IF(B8>=C2,"PASS","FAIL")',
-          ],
-          [
-            "Financial Resources / Line of Credit",
-            "=B12+B13-B14",
-            "=B12+B13-B14",
-            "=0",
-            '=IF(C3>=D3,"PASS","FAIL")',
-          ],
-          [
-            "Bid Capacity",
-            "=(B16*B17*1.5)-B18",
-            "=(B16*B17*1.5)-B18",
-            "=B19",
-            '=IF(C4>=D4,"PASS","FAIL")',
-          ],
-          [
-            "Bid Security (2.5%–3%)",
-            "=B21*B22/100",
-            "=B21*B22/100",
-            "=B23",
-            "",
-          ],
-          [
-            "Performance Security",
-            "=0.05*B24+MAX(0,(0.85*B24-B25)*0.5)",
-            "=0.05*B24+MAX(0,(0.85*B24-B25)*0.5)",
-            "=B26",
-            "",
-          ],
-        ];
-        const wsFormulas = XLSX.utils.aoa_to_sheet(formulaData);
-        XLSX.utils.book_append_sheet(wb, wsFormulas, "Qualification_Formulas");
+          const num = (v: string) => parseMoney(v) || 0;
+          const wsFormulas = XLSX.utils.aoa_to_sheet([
+            ["Qualification Criterion (PPA 2063 / PPR 2064)", "Input / Value", "Result (live formula)", "Threshold", "Status"],
+            ["AACT — Best 3 of Last 10 Years, NRB-escalated (Rule 26(1)(b) & 26(2))", "", "", "", ""],
+            ["  Year 1 Turnover × Escalation", num(turnover.year1) * (parseFloat(turnover.escalationFactor1) || 1), "", "", ""],
+            ["  Year 2 Turnover × Escalation", num(turnover.year2) * (parseFloat(turnover.escalationFactor2) || 1), "", "", ""],
+            ["  Year 3 Turnover × Escalation", num(turnover.year3) * (parseFloat(turnover.escalationFactor3) || 1), "", "", ""],
+            ["  Year 4 Turnover × Escalation", num(turnover.year4) * (parseFloat(turnover.escalationFactor4) || 1), "", "", ""],
+            ["  Year 5 Turnover × Escalation", num(turnover.year5) * (parseFloat(turnover.escalationFactor5) || 1), "", "", ""],
+            ["  Year 6 Turnover × Escalation", num(turnover.year6) * (parseFloat(turnover.escalationFactor6) || 1), "", "", ""],
+            ["  Year 7 Turnover × Escalation", num(turnover.year7) * (parseFloat(turnover.escalationFactor7) || 1), "", "", ""],
+            ["  Year 8 Turnover × Escalation", num(turnover.year8) * (parseFloat(turnover.escalationFactor8) || 1), "", "", ""],
+            ["  Year 9 Turnover × Escalation", num(turnover.year9) * (parseFloat(turnover.escalationFactor9) || 1), "", "", ""],
+            ["  Year 10 Turnover × Escalation", num(turnover.year10) * (parseFloat(turnover.escalationFactor10) || 1), "", "", ""],
+            ["  AACT = (LARGE(B3:B12,1)+LARGE(B3:B12,2)+LARGE(B3:B12,3))/3", "", { t: "n", f: "(LARGE(B3:B12,1)+LARGE(B3:B12,2)+LARGE(B3:B12,3))/3" }, num(turnover.requiredMinimum), '=IF(C13>=D13,"PASS","FAIL")'],
+            ["Specific Experience — ≥" + specificExpPct * 100 + "% of Estimate excl. VAT, ≥80% production (" + specificExpRuleRef + ")", "", "", "", ""],
+            ["  Similar Contract Value (NRs.)", num(experience.contractValue), "", "", ""],
+            ["  Estimated Cost excl. VAT (NRs.)", num(experience.requiredThreshold), "", "", ""],
+            ["  Required % (" + (specificExpPct * 100) + "%)", specificExpPct, "", "", ""],
+            ["  Annual Production Rate (%)", num(experience.annualProductionRate), "", "", ""],
+            ["  Effective Threshold = Estimate × " + specificExpPct, "", { t: "n", f: "B16*B17" }, "", ""],
+            ["  Experience Status (value ≥ threshold AND production ≥80%)", "", "", "", '=IF(AND(B15>=C19,B18>=80),"PASS","FAIL")'],
+            ["Net Liquid Assets (Rule 26(1)(d)) = Liquid + Credit Line − Commitments (excl. advance)", "", "", "", ""],
+            ["  Liquid Assets (NRs.)", num(financial.liquidAssets), "", "", ""],
+            ["  Line of Credit (NRs.)", num(financial.lineOfCredit), "", "", ""],
+            ["  Current Commitments (NRs.)", num(financial.currentCommitments), "", "", ""],
+            ["  Net Liquid Assets", "", { t: "n", f: "B22+B23-B24" }, 0, '=IF(C25>=D25,"PASS","FAIL")'],
+            ["Bid Capacity (Rule 26(1)(d)) = (A × N × 1.5) − B", "", "", "", ""],
+            ["  A: Max Annual Turnover (NRs.)", num(bidCapacity.a), "", "", ""],
+            ["  N: Completion Period (years)", num(bidCapacity.n), "", "", ""],
+            ["  B: Current Commitments (NRs.)", num(bidCapacity.b), "", "", ""],
+            ["  Quoted Bid Price (NRs.)", num(bidForm.quotedBidAmount), "", "", ""],
+            ["  Bid Capacity", "", { t: "n", f: "(B27*B28*1.5)-B29" }, { t: "n", f: "B30" }, '=IF(C31>=D31,"PASS","FAIL")'],
+            ["Bid Security (Section 13(2)(dha))", "", "", "", ""],
+            ["  Bid Amount (NRs.)", num(bidForm.quotedBidAmount), "", "", ""],
+            ["  Bid Security Rate (%)", num(security.bidSecurityRate) || 2.5, "", "", ""],
+            ["  Bid Security = Bid × Rate%", "", { t: "n", f: "B33*B34/100" }, "", ""],
+            ["  Bid Validity (days)", bidValidityDaysNum, "", "", ""],
+            ["  Bid Security Validity (days)", bidSecurityValidityDaysNum, "", "", ""],
+            ["  Min Required Security Validity = Bid Validity + 30", "", { t: "n", f: "B36+30" }, "", ""],
+            ["  Validity Status (≥ Bid Validity + 30 days)", "", "", "", '=IF(B37>=C38,"PASS","FAIL")'],
+            ["Performance Security (Section 13(2)(dha1) & 27(4))", "", "", "", ""],
+            ["  Approved Estimated Cost (NRs.)", num(contractor.estimatedCost), "", "", ""],
+            ["  Quoted Bid Amount (NRs.)", num(bidForm.quotedBidAmount), "", "", ""],
+            ["  Below % = (Estimate − Bid) / Estimate × 100", "", { t: "n", f: "(B41-B42)/B41*100" }, 30, '=IF(C43>30,"DISQUALIFIED — Sec 25(7b)","OK")'],
+            ["  Performance Security = IF(Below%≤15, 0.05×Bid, 0.05×Bid + 0.50×((0.85×Estimate)−Bid))", "", { t: "n", f: "IF(C43<=15,0.05*B42,0.05*B42+0.5*((0.85*B41)-B42))" }, "", ""],
+          ]);
+          XLSX.utils.book_append_sheet(wb, wsFormulas, "Qualification_Formulas");
         }
 
         /* Sheet 3: Quoted_BoQ */
@@ -661,14 +756,16 @@ export default function ThekkaSathi() {
 
         XLSX.writeFile(
           wb,
-          isAbove20m
-            ? "Thekka_Sathi_Above_20M_Bid_Formulas.xlsx"
-            : "Thekka_Sathi_UpTo_20M_Bidding_Forms.xlsx"
+          isTier1
+            ? "Thekka_Sathi_Tier1_UpTo_20M_Bidding_Forms.xlsx"
+            : isTier2
+              ? "Thekka_Sathi_Tier2_20M_to_100M_Bid_Formulas.xlsx"
+              : "Thekka_Sathi_Tier3_Above_100M_Bid_Formulas.xlsx"
         );
         toast.success(
-          isAbove20m
-            ? "Excel workbook exported with live formulas (Bidding Forms + EQ Criteria)"
-            : "Excel workbook exported — Bidding Forms only (EQ criteria excluded for up to NRs. 20 Million)"
+          isTier1
+            ? "Excel workbook exported — Tier 1 Bidding Forms only (EQ excluded per Rule 31A & Sec 11(4))"
+            : `Excel workbook exported with live formulas — ${TIER_LABELS[tenderThreshold]}`
         );
       } catch {
         toast.error("Failed to export Excel workbook");
@@ -687,13 +784,26 @@ export default function ThekkaSathi() {
     aact,
     aactPass,
     expPass,
+    expEffectiveThreshold,
+    productionRatePass,
+    specificExpPct,
+    specificExpRuleRef,
     financialResources,
     financialPass,
     bidCapacityVal,
     bidCapacityPass,
     bidSecurityCalc,
     performanceSecurityCalc,
+    belowPct,
+    isLowBidDisqualified,
+    bidValidityDaysNum,
+    bidSecurityValidityDaysNum,
+    minBidSecurityValidity,
+    bidSecurityValidityPass,
+    isTier1,
+    isTier2,
     isAbove20m,
+    tenderThreshold,
   ]);
 
   /* ------------------------------------------------------------------ */
@@ -867,74 +977,119 @@ export default function ThekkaSathi() {
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
             <div>
               <Label className="font-semibold text-slate-900">
-                Tender Threshold Mode / बोलपत्र सीमा मोड
+                Procurement Tier &amp; Envelope Rule Selector / खरिद तह र खाम नियम
               </Label>
               <p className="text-xs text-slate-500 mt-1">
-                Nepal PPMO procurement threshold — select the tier that matches
-                your tender&apos;s estimated cost. This controls which forms
-                appear in the UI, A4 Print and Excel export.
+                Public Procurement Act, 2063 (up to 2nd Amendment 2083) &amp;
+                Public Procurement Rules, 2064 (up to 16th Amendment 2083) —
+                select the tier matching your tender&apos;s estimated cost.
+                This controls which forms appear in the UI, A4 Print and
+                Excel export.
               </p>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <button
                 type="button"
-                onClick={() => setTenderThreshold("up-to-20m")}
-                aria-pressed={isUpTo20m}
+                onClick={() => setTenderThreshold("tier1-up-to-20m")}
+                aria-pressed={isTier1}
                 className={cn(
                   "text-left rounded-xl border-2 p-4 transition bg-white",
-                  isUpTo20m
+                  isTier1
                     ? "border-emerald-600 ring-2 ring-emerald-100"
                     : "border-slate-200 hover:border-slate-300"
                 )}
               >
                 <span className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-sm text-slate-900">
-                    Up to NRs. 20 Million
+                    Tier 1: Up to NRs. 20 Million
                   </span>
-                  {isUpTo20m && (
+                  {isTier1 && (
                     <Badge className="bg-emerald-600 text-white">Selected</Badge>
                   )}
                 </span>
                 <span className="block text-xs text-slate-600 mt-1">
-                  २ करोड सम्म — Bidding Forms Only
+                  रु. २ करोडसम्म — Single-Envelope / Bidding Forms Only
                 </span>
                 <span className="block text-xs text-slate-500 mt-2 leading-relaxed">
-                  Letter of Bid, Bidder Information Form, Self-Declaration
-                  Letter, Bid Security details and Quoted BoQ only. EQ criteria
-                  sheets are excluded from Print &amp; Excel.
+                  Per Rule 31A &amp; Section 11(4), NO EQ criteria (Turnover,
+                  Bid Capacity, Line of Credit) apply. Show and print ONLY
+                  the required Bidding Forms.
                 </span>
               </button>
               <button
                 type="button"
-                onClick={() => setTenderThreshold("above-20m")}
-                aria-pressed={isAbove20m}
+                onClick={() => setTenderThreshold("tier2-20m-to-100m")}
+                aria-pressed={isTier2}
                 className={cn(
                   "text-left rounded-xl border-2 p-4 transition bg-white",
-                  isAbove20m
+                  isTier2
                     ? "border-indigo-600 ring-2 ring-indigo-100"
                     : "border-slate-200 hover:border-slate-300"
                 )}
               >
                 <span className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-sm text-slate-900">
-                    Above NRs. 20 Million
+                    Tier 2: NRs. 20M – 100M
                   </span>
-                  {isAbove20m && (
+                  {isTier2 && (
                     <Badge className="bg-indigo-600 text-white">Selected</Badge>
                   )}
                 </span>
                 <span className="block text-xs text-slate-600 mt-1">
-                  २ करोड भन्दा माथि — Bidding Forms + EQ Criteria
+                  रु. २ करोडदेखि १० करोडसम्म — Two-Envelope / Bidding Forms + EQ Criteria
                 </span>
                 <span className="block text-xs text-slate-500 mt-2 leading-relaxed">
-                  Bidding Forms plus complete Evaluation &amp; Qualification
-                  (EQ) criteria with live formulas in UI, A4 Print and Excel.
+                  Per Rule 26(1)(c)(1), Specific Experience requires at least
+                  1 similar contract ≥ 40% of Estimated Cost (excluding VAT)
+                  with ≥ 80% annual production rate.
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setTenderThreshold("tier3-above-100m")}
+                aria-pressed={isTier3}
+                className={cn(
+                  "text-left rounded-xl border-2 p-4 transition bg-white",
+                  isTier3
+                    ? "border-violet-600 ring-2 ring-violet-100"
+                    : "border-slate-200 hover:border-slate-300"
+                )}
+              >
+                <span className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-sm text-slate-900">
+                    Tier 3: Above NRs. 100 Million
+                  </span>
+                  {isTier3 && (
+                    <Badge className="bg-violet-600 text-white">Selected</Badge>
+                  )}
+                </span>
+                <span className="block text-xs text-slate-600 mt-1">
+                  रु. १० करोडभन्दा माथि — Two-Envelope / Bidding Forms + EQ Criteria
+                </span>
+                <span className="block text-xs text-slate-500 mt-2 leading-relaxed">
+                  Per Rule 26(1)(c)(2), Specific Experience requires at least
+                  1 similar contract ≥ 60% of Estimated Cost (excluding VAT)
+                  with ≥ 80% annual production rate.
                 </span>
               </button>
             </div>
-            {isUpTo20m && (
+            {isTier1 && (
               <p className="text-xs leading-relaxed text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
                 {EQ_NOT_REQUIRED_NOTE}
+              </p>
+            )}
+            {isTier2 && (
+              <p className="text-xs leading-relaxed text-indigo-900 bg-indigo-50 border border-indigo-200 rounded-lg px-3 py-2">
+                Tier 2 — Rule 26(1)(c)(1): Specific Experience ≥ 40% of
+                Estimated Cost (excluding VAT) with ≥ 80% annual production
+                rate. Two-Envelope: Bidding Forms + EQ Criteria.
+              </p>
+            )}
+            {isTier3 && (
+              <p className="text-xs leading-relaxed text-violet-900 bg-violet-50 border border-violet-200 rounded-lg px-3 py-2">
+                Tier 3 — Rule 26(1)(c)(2): Specific Experience ≥ 60% of
+                Estimated Cost (excluding VAT) with ≥ 80% annual production
+                rate. Two-Envelope: Bidding Forms + EQ Criteria.
               </p>
             )}
           </div>
@@ -1120,20 +1275,35 @@ export default function ThekkaSathi() {
       <div
         className={cn(
           "rounded-xl border px-4 py-3 text-sm leading-relaxed",
-          isAbove20m
-            ? "border-indigo-200 bg-indigo-50 text-indigo-950"
-            : "border-emerald-200 bg-emerald-50 text-emerald-950"
+          isTier1
+            ? "border-emerald-200 bg-emerald-50 text-emerald-950"
+            : isTier2
+              ? "border-indigo-200 bg-indigo-50 text-indigo-950"
+              : "border-violet-200 bg-violet-50 text-violet-950"
         )}
       >
-        <span className="font-semibold">
-          {isAbove20m
-            ? "Above NRs. 20 Million (२ करोड भन्दा माथि — Bidding Forms + EQ Criteria): "
-            : "Up to NRs. 20 Million (२ करोड सम्म — Bidding Forms Only): "}
-        </span>
-        {isAbove20m
-          ? "Bidding Forms below are included together with the complete Evaluation & Qualification (EQ) criteria tab, A4 Print and Formula-Linked Excel export."
-          : "Only the required Bidding Forms below apply in this mode — Letter of Bid, Bidder Information Form, Self-Declaration Letter, Bid Security details and Quoted BoQ. EQ criteria sheets are excluded from A4 Print and Excel export."}
+        <span className="font-semibold">{TIER_LABELS[tenderThreshold]}: </span>
+        {isTier1
+          ? "Per Rule 31A & Section 11(4), only the required Bidding Forms below apply — Letter of Bid, Bidder Information Form, Self-Declaration Letter, Bid Security details and Quoted BoQ. NO EQ criteria (Turnover, Bid Capacity, Line of Credit) apply; EQ sheets are excluded from A4 Print and Excel export."
+          : isTier2
+            ? "Per Rule 26(1)(c)(1), Specific Experience requires ≥ 40% of Estimated Cost (excluding VAT) with ≥ 80% annual production rate. Bidding Forms below are included together with the complete Evaluation & Qualification (EQ) criteria tab, A4 Print and Formula-Linked Excel export."
+            : "Per Rule 26(1)(c)(2), Specific Experience requires ≥ 60% of Estimated Cost (excluding VAT) with ≥ 80% annual production rate. Bidding Forms below are included together with the complete Evaluation & Qualification (EQ) criteria tab, A4 Print and Formula-Linked Excel export."}
       </div>
+
+      {isLowBidDisqualified && (
+        <div className="rounded-xl border-2 border-red-600 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-950">
+          <span className="flex items-center gap-2 font-bold text-red-700">
+            <AlertTriangle className="w-5 h-5 shrink-0" />
+            LEGAL WARNING — Section 25(7b): Bid Disqualified from Evaluation
+          </span>
+          <p className="mt-1 font-semibold">
+            Your quoted bid is {belowPct.toFixed(2)}% below the Approved
+            Estimated Cost — more than 30% below estimate. Per Section 25(7b)
+            of the Public Procurement Act, 2063, bids more than 30% below the
+            estimate are legally disqualified from evaluation.
+          </p>
+        </div>
+      )}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -1187,6 +1357,26 @@ export default function ThekkaSathi() {
                 {amountInWords(bidForm.quotedBidAmount)}
               </span>
             </div>
+            <div className="flex justify-between text-sm mt-2 border-t border-border/50 pt-2">
+              <span className="text-muted-foreground">
+                Below % vs Approved Estimate (Section 25(7b)):
+              </span>
+              <span
+                className={cn(
+                  "font-mono font-bold",
+                  isLowBidDisqualified ? "text-red-700" : "text-slate-900"
+                )}
+              >
+                {belowPct.toFixed(2)}% below
+              </span>
+            </div>
+            {isLowBidDisqualified && (
+              <p className="mt-2 text-sm font-bold text-red-700 bg-red-50 border border-red-300 rounded-lg px-3 py-2">
+                ⚠ LEGAL WARNING (Section 25(7b)): This bid is more than 30%
+                below the Approved Estimated Cost and is legally disqualified
+                from evaluation.
+              </p>
+            )}
           </div>
 
           <div className="bg-primary/5 border border-primary/10 rounded-lg p-4">
@@ -1362,14 +1552,15 @@ export default function ThekkaSathi() {
             <Hash className="w-5 h-5" /> ४. की पर्सनल र उपकरण घोषणा फाराम
           </CardTitle>
           <CardDescription>
-            Key Personnel &amp; Equipment Declaration Form (EQ Criteria — Above NRs. 20 Million only).
+            Key Personnel &amp; Equipment Declaration Form (EQ Criteria — Tier 2 &amp; Tier 3 Two-Envelope only).
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-3">
             <p className="text-xs text-muted-foreground">
-              For works above NRs. 20 Million, declare key personnel and
-              equipment as per the EQ criteria in the tender document.
+              For Tier 2 (NRs. 20M–100M) and Tier 3 (above NRs. 100M), declare
+              key personnel and equipment as per the EQ criteria in the
+              tender document.
             </p>
           </div>
           <div className="overflow-x-auto">
@@ -1487,6 +1678,38 @@ export default function ThekkaSathi() {
                 NRs. {performanceSecurityCalc.toFixed(2)}
               </span>
             </div>
+            <div className="flex justify-between border-t border-border/50 pt-2 mt-2">
+              <span className="text-muted-foreground">
+                Performance Security Formula (Sec 13(2)(dha1) &amp; 27(4)):
+              </span>
+              <span className="font-mono text-primary text-right">
+                {belowPct > 15
+                  ? "(0.05 × Bid) + 0.50 × ((0.85 × Estimate) − Bid)"
+                  : "0.05 × BidAmount (≤15% below estimate)"}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">
+                Bid Security Validity Check (Sec 13(2)(dha)):
+              </span>
+              <span
+                className={cn(
+                  "font-mono font-semibold",
+                  bidSecurityValidityPass ? "text-emerald-700" : "text-red-700"
+                )}
+              >
+                {bidSecurityValidityDaysNum}d vs min {minBidSecurityValidity}d (
+                {bidValidityDaysNum}d + 30d) —{" "}
+                {bidSecurityValidityPass ? "PASS" : "FAIL"}
+              </span>
+            </div>
+            {!bidSecurityValidityPass && bidValidityDaysNum > 0 && (
+              <p className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mt-2">
+                Bid Security validity must be at least 30 days longer than Bid
+                Validity (e.g. 90 days Bid Validity → minimum 120 days Bid
+                Security validity).
+              </p>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -1561,14 +1784,14 @@ export default function ThekkaSathi() {
 /* ------------------------------------------------------------------ */
 
   const renderTabEvaluation = () => {
-    if (isUpTo20m) {
+    if (isTier1) {
       return (
         <div className="space-y-6">
           <Card className="border-emerald-200 bg-emerald-50">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-emerald-950">
                 <ClipboardCheck className="w-5 h-5" /> Evaluation &amp;
-                Qualification (EQ) — Not Applicable
+                Qualification (EQ) — Not Applicable (Tier 1)
               </CardTitle>
               <CardDescription className="text-emerald-900 leading-relaxed">
                 {EQ_NOT_REQUIRED_NOTE}
@@ -1576,14 +1799,15 @@ export default function ThekkaSathi() {
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-sm text-emerald-950 leading-relaxed">
-                In <strong>Up to NRs. 20 Million (२ करोड सम्म — Bidding Forms
-                Only)</strong> mode, only the required Bidding Forms apply:
-                Letter of Bid, Bidder Information Form, Self-Declaration
-                Letter, Bid Security details and Quoted BoQ. Detailed EQ
-                criteria — AACT Turnover, Specific Experience, Financial
-                Resources / Line of Credit, Bid Capacity and Key Personnel
-                &amp; Equipment — are not required and are excluded from A4
-                Print and Excel export.
+                In <strong>Tier 1: Up to NRs. 20 Million (रु. २ करोडसम्म —
+                Single-Envelope / Bidding Forms Only)</strong> mode, only the
+                required Bidding Forms apply: Letter of Bid, Bidder
+                Information Form, Self-Declaration Letter, Bid Security
+                details and Quoted BoQ. Detailed EQ criteria — AACT Turnover,
+                Specific Experience, Financial Resources / Line of Credit,
+                Bid Capacity and Key Personnel &amp; Equipment — are not
+                required per Rule 31A &amp; Section 11(4) and are excluded
+                from A4 Print and Excel export.
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -1597,9 +1821,16 @@ export default function ThekkaSathi() {
                 <Button
                   type="button"
                   className="bg-indigo-600 hover:bg-indigo-700 text-white"
-                  onClick={() => setTenderThreshold("above-20m")}
+                  onClick={() => setTenderThreshold("tier2-20m-to-100m")}
                 >
-                  Switch to Above NRs. 20 Million (Forms + EQ)
+                  Switch to Tier 2: NRs. 20M–100M (Forms + EQ)
+                </Button>
+                <Button
+                  type="button"
+                  className="bg-violet-600 hover:bg-violet-700 text-white"
+                  onClick={() => setTenderThreshold("tier3-above-100m")}
+                >
+                  Switch to Tier 3: Above NRs. 100M (Forms + EQ)
                 </Button>
               </div>
             </CardContent>
@@ -1610,17 +1841,39 @@ export default function ThekkaSathi() {
 
     return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm leading-relaxed text-indigo-950">
-        <span className="font-semibold">
-          Above NRs. 20 Million (२ करोड भन्दा माथि — Bidding Forms + EQ
-          Criteria):
-        </span>{" "}
+      <div
+        className={cn(
+          "rounded-xl border px-4 py-3 text-sm leading-relaxed",
+          isTier2
+            ? "border-indigo-200 bg-indigo-50 text-indigo-950"
+            : "border-violet-200 bg-violet-50 text-violet-950"
+        )}
+      >
+        <span className="font-semibold">{TIER_LABELS[tenderThreshold]}:</span>{" "}
         Complete Evaluation &amp; Qualification criteria with live formulas —
-        AACT Turnover, Specific Experience, Financial Resources / Line of
-        Credit, Bid Capacity = (A × N × 1.5) − B, Key Personnel &amp;
-        Equipment, and Bid / Performance Security — are enabled here and
-        included in A4 Print and Formula-Linked Excel export.
+        AACT (best 3 of last 10 years, Rule 26(1)(b) &amp; 26(2)), Specific
+        Experience ({specificExpRuleRef}: ≥{specificExpPct * 100}% of
+        Estimated Cost excl. VAT with ≥80% annual production rate), Net
+        Liquid Assets / Line of Credit and Bid Capacity = (A × N × 1.5) − B
+        (Rule 26(1)(d)), Key Personnel &amp; Equipment, and Bid / Performance
+        Security — are enabled here and included in A4 Print and
+        Formula-Linked Excel export.
       </div>
+
+      {isLowBidDisqualified && (
+        <div className="rounded-xl border-2 border-red-600 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-950">
+          <span className="flex items-center gap-2 font-bold text-red-700">
+            <AlertTriangle className="w-5 h-5 shrink-0" />
+            LEGAL WARNING — Section 25(7b): Bid Disqualified from Evaluation
+          </span>
+          <p className="mt-1 font-semibold">
+            Your quoted bid is {belowPct.toFixed(2)}% below the Approved
+            Estimated Cost — more than 30% below estimate. Per Section 25(7b)
+            of the Public Procurement Act, 2063, bids more than 30% below the
+            estimate are legally disqualified from evaluation.
+          </p>
+        </div>
+      )}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           title="AACT"
@@ -1658,97 +1911,59 @@ export default function ThekkaSathi() {
             <Calculator className="w-5 h-5" /> औसत वार्षिक निर्माण कारोबार — AACT
           </CardTitle>
           <CardDescription>
-            Average = Sum(Escalated Turnovers) / 3 vs Required Minimum
+            Rule 26(1)(b) &amp; 26(2): Average of the best 3 years out of the
+            last 10 years (VAT-exclusive amounts adjusted by NRB Price Index
+            escalation factors).
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-1">
-              <Label>Year 1 Turnover (NRs.)</Label>
-              <Input
-                type="text"
-                value={turnover.year1}
-                onChange={(e) =>
-                  setTurnover((prev) => ({
-                    ...prev,
-                    year1: e.target.value.replace(/[^0-9.]/g, ""),
-                  }))
-                }
-                className="text-right"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Year 2 Turnover (NRs.)</Label>
-              <Input
-                type="text"
-                value={turnover.year2}
-                onChange={(e) =>
-                  setTurnover((prev) => ({
-                    ...prev,
-                    year2: e.target.value.replace(/[^0-9.]/g, ""),
-                  }))
-                }
-                className="text-right"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Year 3 Turnover (NRs.)</Label>
-              <Input
-                type="text"
-                value={turnover.year3}
-                onChange={(e) =>
-                  setTurnover((prev) => ({
-                    ...prev,
-                    year3: e.target.value.replace(/[^0-9.]/g, ""),
-                  }))
-                }
-                className="text-right"
-              />
-            </div>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-1">
-              <Label>Escalation Factor Y1</Label>
-              <Input
-                type="number"
-                step="0.1"
-                value={turnover.escalationFactor1}
-                onChange={(e) =>
-                  setTurnover((prev) => ({
-                    ...prev,
-                    escalationFactor1: e.target.value,
-                  }))
-                }
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Escalation Factor Y2</Label>
-              <Input
-                type="number"
-                step="0.1"
-                value={turnover.escalationFactor2}
-                onChange={(e) =>
-                  setTurnover((prev) => ({
-                    ...prev,
-                    escalationFactor2: e.target.value,
-                  }))
-                }
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Escalation Factor Y3</Label>
-              <Input
-                type="number"
-                step="0.1"
-                value={turnover.escalationFactor3}
-                onChange={(e) =>
-                  setTurnover((prev) => ({
-                    ...prev,
-                    escalationFactor3: e.target.value,
-                  }))
-                }
-              />
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+            {(
+              [
+                ["year1", "escalationFactor1", "Year 1"],
+                ["year2", "escalationFactor2", "Year 2"],
+                ["year3", "escalationFactor3", "Year 3"],
+                ["year4", "escalationFactor4", "Year 4"],
+                ["year5", "escalationFactor5", "Year 5"],
+                ["year6", "escalationFactor6", "Year 6"],
+                ["year7", "escalationFactor7", "Year 7"],
+                ["year8", "escalationFactor8", "Year 8"],
+                ["year9", "escalationFactor9", "Year 9"],
+                ["year10", "escalationFactor10", "Year 10"],
+              ] as const
+            ).map(([yearKey, factorKey, label]) => (
+              <div key={yearKey} className="space-y-2 rounded-lg border border-border/60 p-3">
+                <div className="space-y-1">
+                  <Label>{label} Turnover (NRs., excl. VAT)</Label>
+                  <Input
+                    type="text"
+                    value={turnover[yearKey]}
+                    onChange={(e) =>
+                      setTurnover((prev) => ({
+                        ...prev,
+                        [yearKey]: e.target.value.replace(/[^0-9.]/g, ""),
+                      }))
+                    }
+                    className="text-right"
+                    placeholder="0"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label>NRB Escalation Factor</Label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    value={turnover[factorKey]}
+                    onChange={(e) =>
+                      setTurnover((prev) => ({
+                        ...prev,
+                        [factorKey]: e.target.value,
+                      }))
+                    }
+                  />
+                </div>
+              </div>
+            ))}
           </div>
           <div className="space-y-1">
             <Label>Required Minimum Turnover (NRs.)</Label>
@@ -1767,19 +1982,27 @@ export default function ThekkaSathi() {
 
           <div className="bg-muted rounded-lg p-4 border border-border/50">
             <div className="flex justify-between text-sm mb-1">
-              <span>Formula:</span>
-              <span className="font-mono text-primary">
-                Average = (Y1×F1 + Y2×F2 + Y3×F3) / 3
+              <span>Formula (Rule 26(1)(b) &amp; 26(2)):</span>
+              <span className="font-mono text-primary text-right">
+                AACT = (Best 3 escalated turnovers of last 10 years) / 3
+              </span>
+            </div>
+            <div className="flex justify-between text-sm mb-1">
+              <span>Best 3 Years Selected:</span>
+              <span className="font-mono text-right">
+                {best3Turnovers.length > 0
+                  ? best3Turnovers.map((v) => v.toFixed(2)).join(" + ")
+                  : "—"}
               </span>
             </div>
             <div className="flex justify-between text-sm mb-1">
               <span>Calculation:</span>
-              <span className="font-mono">
-                ({t1}×{e1} + {t2}×{e2} + {t3}×{e3}) / 3
+              <span className="font-mono text-right">
+                ({best3Sum.toFixed(2)}) / 3
               </span>
             </div>
             <div className="flex justify-between text-sm font-semibold">
-              <span>Result:</span>
+              <span>Result (AACT):</span>
               <span className="font-mono">{aact.toFixed(2)} NRs.</span>
             </div>
             <div className="flex justify-between text-sm">
@@ -1800,7 +2023,9 @@ export default function ThekkaSathi() {
             <FileText className="w-5 h-5" /> विशिष्ट निर्माण अनुभव — Specific Experience
           </CardTitle>
           <CardDescription>
-            80% single contract or 50% two contracts of required threshold.
+            {specificExpRuleRef}: At least 1 similar contract ≥{" "}
+            {specificExpPct * 100}% of Estimated Cost (excluding VAT) with ≥
+            80% annual production rate.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -1817,54 +2042,88 @@ export default function ThekkaSathi() {
                   <SelectValue placeholder="Select type" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="single">Single Contract (80% threshold)</SelectItem>
-                  <SelectItem value="two">Two Contracts (50% threshold each)</SelectItem>
+                  <SelectItem value="single">
+                    Single Similar Contract (≥{specificExpPct * 100}% of Estimate)
+                  </SelectItem>
+                  <SelectItem value="two">
+                    Two Similar Contracts (≥{specificExpPct * 100}% of Estimate)
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1">
-              <Label>Largest Contract Value (NRs.)</Label>
-              <Input
-                type="text"
-                value={experience.contractValue}
-                onChange={(e) =>
-                  setExperience((prev) => ({
-                    ...prev,
-                    contractValue: e.target.value.replace(/[^0-9.]/g, ""),
-                  }))
-                }
-                className="text-right"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Required Threshold (NRs.)</Label>
-              <Input
-                type="text"
-                value={experience.requiredThreshold}
-                onChange={(e) =>
-                  setExperience((prev) => ({
-                    ...prev,
-                    requiredThreshold: e.target.value.replace(/[^0-9.]/g, ""),
-                  }))
-                }
-                className="text-right"
-              />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="space-y-1">
+                <Label>Similar Contract Value (NRs., excl. VAT)</Label>
+                <Input
+                  type="text"
+                  value={experience.contractValue}
+                  onChange={(e) =>
+                    setExperience((prev) => ({
+                      ...prev,
+                      contractValue: e.target.value.replace(/[^0-9.]/g, ""),
+                    }))
+                  }
+                  className="text-right"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>Estimated Cost excl. VAT (NRs.)</Label>
+                <Input
+                  type="text"
+                  value={experience.requiredThreshold}
+                  onChange={(e) =>
+                    setExperience((prev) => ({
+                      ...prev,
+                      requiredThreshold: e.target.value.replace(/[^0-9.]/g, ""),
+                    }))
+                  }
+                  className="text-right"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>Annual Production Rate (%)</Label>
+                <Input
+                  type="number"
+                  step="0.1"
+                  value={experience.annualProductionRate}
+                  onChange={(e) =>
+                    setExperience((prev) => ({
+                      ...prev,
+                      annualProductionRate: e.target.value,
+                    }))
+                  }
+                  className="text-right"
+                  placeholder="e.g. 80"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Must be ≥ 80% ({specificExpRuleRef}).
+                </p>
+              </div>
             </div>
           </div>
 
           <div className="bg-muted rounded-lg p-4 border border-border/50">
             <div className="flex justify-between text-sm mb-1">
-              <span>Formula:</span>
-              <span className="font-mono text-primary">
-                {experience.contractType === "single"
-                  ? "Value ≥ 80% × Threshold"
-                  : "Value ≥ 50% × Threshold (each contract)"}
+              <span>Formula ({specificExpRuleRef}):</span>
+              <span className="font-mono text-primary text-right">
+                Value ≥ {specificExpPct * 100}% × Estimate (excl. VAT) AND
+                Production ≥ 80%
               </span>
             </div>
             <div className="flex justify-between text-sm mb-1">
-              <span>Effective Threshold:</span>
-              <span className="font-mono">
-                {(expRequired * (experience.contractType === "single" ? 0.8 : 0.5)).toFixed(2)} NRs.
+              <span>Effective Threshold ({specificExpPct * 100}% × Estimate):</span>
+              <span className="font-mono">{expEffectiveThreshold.toFixed(2)} NRs.</span>
+            </div>
+            <div className="flex justify-between text-sm mb-1">
+              <span>Annual Production Rate:</span>
+              <span
+                className={cn(
+                  "font-mono font-semibold",
+                  productionRatePass ? "text-emerald-700" : "text-red-700"
+                )}
+              >
+                {experience.annualProductionRate || "—"}%{" "}
+                {productionRatePass ? "PASS (≥80%)" : "FAIL (<80%)"}
               </span>
             </div>
             <div className="flex justify-between text-sm font-semibold">
@@ -1885,7 +2144,8 @@ export default function ThekkaSathi() {
             <CreditCard className="w-5 h-5" /> वित्तीय स्रोत / क्रेडिट लाइन — Financial Resources
           </CardTitle>
           <CardDescription>
-            Available Liquid Assets + Unconditional Line of Credit − Current Commitments
+            Rule 26(1)(d): Net Liquid Assets = Liquid Assets + Credit Line −
+            Current Commitments (excluding advance payments).
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -1909,9 +2169,10 @@ export default function ThekkaSathi() {
 
           <div className="bg-muted rounded-lg p-4 border border-border/50">
             <div className="flex justify-between text-sm mb-1">
-              <span>Formula:</span>
-              <span className="font-mono text-primary">
-                Liquid Assets + Line of Credit − Commitments
+              <span>Formula (Rule 26(1)(d)):</span>
+              <span className="font-mono text-primary text-right">
+                Net Liquid Assets = Liquid Assets + Credit Line − Current
+                Commitments (excl. advance payments)
               </span>
             </div>
             <div className="flex justify-between text-sm mb-1">
@@ -1921,7 +2182,7 @@ export default function ThekkaSathi() {
               </span>
             </div>
             <div className="flex justify-between text-sm font-semibold">
-              <span>Result:</span>
+              <span>Result (Net Liquid Assets):</span>
               <span className="font-mono">{financialResources.toFixed(2)} NRs.</span>
             </div>
             <div className="flex justify-between text-sm mt-2">
@@ -1938,7 +2199,8 @@ export default function ThekkaSathi() {
             <Layout className="w-5 h-5" /> बिड क्षमता सूत्र — Bid Capacity Formula
           </CardTitle>
           <CardDescription>
-            Bid Capacity = (A × N × 1.5) − B, checked against Quoted Bid Price.
+            Rule 26(1)(d): Bid Capacity = (A × N × 1.5) − B, checked against
+            Quoted Bid Price.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -1973,7 +2235,7 @@ export default function ThekkaSathi() {
 
           <div className="bg-muted rounded-lg p-4 border border-border/50">
             <div className="flex justify-between text-sm mb-1">
-              <span>Formula:</span>
+              <span>Formula (Rule 26(1)(d)):</span>
               <span className="font-mono text-primary">
                 Bid Capacity = (A × N × 1.5) − B
               </span>
@@ -2006,7 +2268,8 @@ export default function ThekkaSathi() {
             <Shield className="w-5 h-5" /> बिड सिक्योरिटी र परफोर्मेन्स सिक्योरिटी
           </CardTitle>
           <CardDescription>
-            Bid Security (2.5%–3%) &amp; Performance Security formula.
+            Bid Security (2.5%–3%, Sec 13(2)(dha)) &amp; Performance Security
+            (Sec 13(2)(dha1) &amp; 27(4)).
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -2073,12 +2336,53 @@ export default function ThekkaSathi() {
               <span>Performance Security:</span>
               <span className="font-mono font-semibold">{performanceSecurityCalc.toFixed(2)} NRs.</span>
             </div>
-            <div className="flex justify-between text-sm">
-              <span>Formula:</span>
-              <span className="font-mono text-primary">
-                5% × Estimate + MAX(0, (0.85 × Estimate − Bid) × 0.5)
+            <div className="flex justify-between text-sm mb-1">
+              <span>Formula (Sec 13(2)(dha1) &amp; 27(4)):</span>
+              <span className="font-mono text-primary text-right">
+                {belowPct > 15
+                  ? "(0.05 × Bid) + 0.50 × ((0.85 × Estimate) − Bid)  [>15% below]"
+                  : "0.05 × BidAmount  [≤15% below estimate]"}
               </span>
             </div>
+            <div className="flex justify-between text-sm mb-1">
+              <span>Below % vs Estimate (Sec 25(7b)):</span>
+              <span
+                className={cn(
+                  "font-mono font-bold",
+                  isLowBidDisqualified ? "text-red-700" : "text-slate-900"
+                )}
+              >
+                {belowPct.toFixed(2)}% below
+                {isLowBidDisqualified ? " — DISQUALIFIED (>30%)" : ""}
+              </span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span>Bid Security Validity (Sec 13(2)(dha)):</span>
+              <span
+                className={cn(
+                  "font-mono font-semibold",
+                  bidSecurityValidityPass ? "text-emerald-700" : "text-red-700"
+                )}
+              >
+                {bidSecurityValidityDaysNum}d vs min {minBidSecurityValidity}d (
+                {bidValidityDaysNum}d + 30d) —{" "}
+                {bidSecurityValidityPass ? "PASS" : "FAIL"}
+              </span>
+            </div>
+            {isLowBidDisqualified && (
+              <p className="mt-2 text-sm font-bold text-red-700 bg-red-50 border border-red-300 rounded-lg px-3 py-2">
+                ⚠ LEGAL WARNING (Section 25(7b)): This bid is more than 30%
+                below the Approved Estimated Cost and is legally disqualified
+                from evaluation.
+              </p>
+            )}
+            {!bidSecurityValidityPass && bidValidityDaysNum > 0 && (
+              <p className="mt-2 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                Bid Security validity must be at least 30 days longer than Bid
+                Validity (e.g. 90 days Bid Validity → minimum 120 days Bid
+                Security validity).
+              </p>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -2113,26 +2417,26 @@ export default function ThekkaSathi() {
       ? [
           {
             id: "aact",
-            label: "Average Annual Turnover (AACT)",
-            detail: `Calculated: ${aact.toFixed(2)} NRs. vs Required: ${turnover.requiredMinimum || "—"} NRs.`,
+            label: "Average Annual Turnover (AACT) — Rule 26(1)(b) & 26(2)",
+            detail: `Best 3 of last 10 years (NRB-escalated): ${aact.toFixed(2)} NRs. vs Required: ${turnover.requiredMinimum || "—"} NRs.`,
             pass: aactPass,
           },
           {
             id: "experience",
-            label: "Specific Construction Experience",
-            detail: `Value: ${expValue.toFixed(2)} NRs. vs Threshold: ${expRequired.toFixed(2)} NRs.`,
+            label: `Specific Construction Experience — ${specificExpRuleRef}`,
+            detail: `Value: ${expValue.toFixed(2)} NRs. vs Effective Threshold (${specificExpPct * 100}% of Estimate excl. VAT): ${expEffectiveThreshold.toFixed(2)} NRs.; Production: ${experience.annualProductionRate || "—"}% (≥80% required)`,
             pass: expPass,
           },
           {
             id: "financial",
-            label: "Financial Resources / Line of Credit",
-            detail: `Net: ${financialResources.toFixed(2)} NRs.`,
+            label: "Net Liquid Assets / Line of Credit — Rule 26(1)(d)",
+            detail: `Net Liquid Assets (Liquid + Credit Line − Commitments, excl. advance): ${financialResources.toFixed(2)} NRs.`,
             pass: financialPass,
           },
           {
             id: "bidcapacity",
-            label: "Bid Capacity",
-            detail: `Capacity: ${bidCapacityVal.toFixed(2)} NRs. vs Quoted: ${quotedBidNum.toFixed(2)} NRs.`,
+            label: "Bid Capacity — Rule 26(1)(d)",
+            detail: `Capacity (A×N×1.5−B): ${bidCapacityVal.toFixed(2)} NRs. vs Quoted: ${quotedBidNum.toFixed(2)} NRs.`,
             pass: bidCapacityPass,
           },
         ]
@@ -2153,6 +2457,12 @@ export default function ThekkaSathi() {
       },
       ...eqItems,
       {
+        id: "lowbid",
+        label: "30% Low-Bid Guard — Section 25(7b)",
+        detail: `Below estimate: ${belowPct.toFixed(2)}% (bids >30% below estimate are legally disqualified from evaluation)`,
+        pass: !isLowBidDisqualified,
+      },
+      {
         id: "bidvalidity",
         label: "Bid Validity (90 days)",
         detail: `Set: ${bidForm.bidValidityDays} days`,
@@ -2160,9 +2470,9 @@ export default function ThekkaSathi() {
       },
       {
         id: "securityvalidity",
-        label: "Bid Security Validity (120 days)",
-        detail: `Set: ${bidForm.bidSecurityValidityDays} days`,
-        pass: parseInt(bidForm.bidSecurityValidityDays, 10) >= 120,
+        label: "Bid Security Validity — Section 13(2)(dha) (Bid Validity + 30 days)",
+        detail: `Set: ${bidForm.bidSecurityValidityDays} days vs Minimum: ${minBidSecurityValidity} days (${bidValidityDaysNum}d Bid Validity + 30d)`,
+        pass: bidSecurityValidityPass,
       },
       {
         id: "taxdocs",
@@ -2176,24 +2486,46 @@ export default function ThekkaSathi() {
 
     return (
       <div className="space-y-4">
-        {isUpTo20m && (
+        {isTier1 && (
           <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm leading-relaxed text-emerald-950">
-            <span className="font-semibold">
-              Up to NRs. 20 Million (२ करोड सम्म — Bidding Forms Only):
-            </span>{" "}
+            <span className="font-semibold">{TIER_LABELS[tenderThreshold]}:</span>{" "}
             {EQ_NOT_REQUIRED_NOTE} EQ criteria are excluded from this Final
             Check, A4 Print and Excel export in this mode.
           </div>
         )}
-        {isAbove20m && (
+        {isTier2 && (
           <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm leading-relaxed text-indigo-950">
-            <span className="font-semibold">
-              Above NRs. 20 Million (२ करोड भन्दा माथि — Bidding Forms + EQ
-              Criteria):
-            </span>{" "}
+            <span className="font-semibold">{TIER_LABELS[tenderThreshold]}:</span>{" "}
+            Per Rule 26(1)(c)(1), Specific Experience requires ≥ 40% of
+            Estimated Cost (excluding VAT) with ≥ 80% annual production rate.
             Bidding Forms and the complete Evaluation &amp; Qualification (EQ)
             criteria are included in this Final Check, A4 Print and
             Formula-Linked Excel export.
+          </div>
+        )}
+        {isTier3 && (
+          <div className="rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm leading-relaxed text-violet-950">
+            <span className="font-semibold">{TIER_LABELS[tenderThreshold]}:</span>{" "}
+            Per Rule 26(1)(c)(2), Specific Experience requires ≥ 60% of
+            Estimated Cost (excluding VAT) with ≥ 80% annual production rate.
+            Bidding Forms and the complete Evaluation &amp; Qualification (EQ)
+            criteria are included in this Final Check, A4 Print and
+            Formula-Linked Excel export.
+          </div>
+        )}
+
+        {isLowBidDisqualified && (
+          <div className="rounded-xl border-2 border-red-600 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-950">
+            <span className="flex items-center gap-2 font-bold text-red-700">
+              <AlertTriangle className="w-5 h-5 shrink-0" />
+              LEGAL WARNING — Section 25(7b): Bid Disqualified from Evaluation
+            </span>
+            <p className="mt-1 font-semibold">
+              Your quoted bid is {belowPct.toFixed(2)}% below the Approved
+              Estimated Cost — more than 30% below estimate. Per Section
+              25(7b) of the Public Procurement Act, 2063, bids more than 30%
+              below the estimate are legally disqualified from evaluation.
+            </p>
           </div>
         )}
         <div className="flex items-center justify-between mb-2">
@@ -2253,7 +2585,7 @@ export default function ThekkaSathi() {
               <CardDescription>
                 {isAbove20m
                   ? "All qualification criteria pass, letterhead is complete, signature & stamp are uploaded, and bid/security validity meets requirements. You may now print and submit via e-GP."
-                  : "All required Bidding Forms checks pass, letterhead is complete, signature & stamp are uploaded, and bid/security validity meets requirements. EQ criteria are not required in Up to NRs. 20 Million mode. You may now print and submit via e-GP."}
+                  : "All required Bidding Forms checks pass, letterhead is complete, signature & stamp are uploaded, and bid/security validity meets requirements. EQ criteria are not required in Tier 1 (Up to NRs. 20 Million) mode per Rule 31A & Section 11(4). You may now print and submit via e-GP."}
               </CardDescription>
             </CardHeader>
           </Card>
@@ -2305,10 +2637,25 @@ export default function ThekkaSathi() {
         <div className="print-content">
           <h1 className="print-title">Letter of Bid / बोलपत्र फाराम</h1>
           <p className="print-subtitle">
-            {isAbove20m
-              ? "PPMO Standard Bidding Document — Works Above NRs. 20 Million (Bidding Forms + EQ Criteria)"
-              : "PPMO Standard Bidding Document — Works Up to NRs. 20 Million (Bidding Forms Only)"}
+            {TIER_LABELS[tenderThreshold]} — Public Procurement Act, 2063
+            (up to 2nd Amendment 2083) &amp; Public Procurement Rules, 2064
+            (up to 16th Amendment 2083)
           </p>
+
+          {isLowBidDisqualified && (
+            <div className="print-section" style={{ border: "2px solid #b91c1c", background: "#fef2f2", padding: "3mm" }}>
+              <p style={{ fontWeight: "bold", color: "#b91c1c" }}>
+                LEGAL WARNING — Section 25(7b): Bid Disqualified from
+                Evaluation
+              </p>
+              <p>
+                Quoted bid is {belowPct.toFixed(2)}% below the Approved
+                Estimated Cost — more than 30% below estimate. Per Section
+                25(7b), bids more than 30% below estimate are legally
+                disqualified from evaluation.
+              </p>
+            </div>
+          )}
 
           <div className="print-section">
             <p className="print-label">To:</p>
@@ -2470,7 +2817,7 @@ export default function ThekkaSathi() {
         </div>
       </div>
 
-      {/* Page 3: Qualification Summary — Above NRs. 20 Million (EQ) only */}
+      {/* Page 3: Qualification Summary — Tier 2 & Tier 3 (EQ) only */}
       {isAbove20m && (
       <div className="print-page">
         <div className="print-header">
@@ -2481,6 +2828,7 @@ export default function ThekkaSathi() {
 
         <div className="print-content">
           <h1 className="print-title">Qualification &amp; Evaluation Summary</h1>
+          <p className="print-subtitle">{TIER_LABELS[tenderThreshold]}</p>
 
           <div className="print-table">
             <table>
@@ -2494,25 +2842,25 @@ export default function ThekkaSathi() {
               </thead>
               <tbody>
                 <tr>
-                  <td>Average Annual Turnover (AACT)</td>
+                  <td>Average Annual Turnover (AACT) — Rule 26(1)(b) &amp; 26(2), best 3 of last 10 years</td>
                   <td className="text-right">{aact.toFixed(2)}</td>
                   <td className="text-right">{turnover.requiredMinimum || "—"}</td>
                   <td>{aactPass ? "PASS" : "FAIL"}</td>
                 </tr>
                 <tr>
-                  <td>Specific Construction Experience</td>
+                  <td>Specific Construction Experience — {specificExpRuleRef} (≥{specificExpPct * 100}% of Estimate excl. VAT, ≥80% production)</td>
                   <td className="text-right">{expValue.toFixed(2)}</td>
-                  <td className="text-right">{expRequired.toFixed(2)}</td>
+                  <td className="text-right">{expEffectiveThreshold.toFixed(2)}</td>
                   <td>{expPass ? "PASS" : "FAIL"}</td>
                 </tr>
                 <tr>
-                  <td>Financial Resources</td>
+                  <td>Net Liquid Assets — Rule 26(1)(d) (Liquid + Credit Line − Commitments)</td>
                   <td className="text-right">{financialResources.toFixed(2)}</td>
                   <td className="text-right">0</td>
                   <td>{financialPass ? "PASS" : "FAIL"}</td>
                 </tr>
                 <tr>
-                  <td>Bid Capacity</td>
+                  <td>Bid Capacity — Rule 26(1)(d) ((A × N × 1.5) − B)</td>
                   <td className="text-right">{bidCapacityVal.toFixed(2)}</td>
                   <td className="text-right">{quotedBidNum.toFixed(2)}</td>
                   <td>{bidCapacityPass ? "PASS" : "FAIL"}</td>
@@ -2526,8 +2874,16 @@ export default function ThekkaSathi() {
             <p className="print-value">{bidSecurityCalc.toFixed(2)} NRs.</p>
           </div>
           <div className="print-section">
-            <p className="print-label">Performance Security:</p>
+            <p className="print-label">Performance Security (Sec 13(2)(dha1) &amp; 27(4)):</p>
             <p className="print-value">{performanceSecurityCalc.toFixed(2)} NRs.</p>
+          </div>
+          <div className="print-section">
+            <p className="print-label">Bid Security Validity (Sec 13(2)(dha)):</p>
+            <p className="print-value">
+              {bidSecurityValidityDaysNum} days (minimum {minBidSecurityValidity}{" "}
+              days = {bidValidityDaysNum} days Bid Validity + 30 days) —{" "}
+              {bidSecurityValidityPass ? "PASS" : "FAIL"}
+            </p>
           </div>
         </div>
       </div>
@@ -2555,9 +2911,10 @@ export default function ThekkaSathi() {
                 ठेक्का साथी (Thekka Sathi)
               </h1>
               <p className="text-xs text-slate-500 font-medium">
-                {isAbove20m
-                  ? "Bidding Forms + EQ Criteria (Above NRs. 20 Million)"
-                  : "Bidding Forms Only (Up to NRs. 20 Million)"}
+                {TIER_LABELS[tenderThreshold]}
+              </p>
+              <p className="text-[11px] text-slate-400 font-medium">
+                PPA 2063 (2nd Amdt 2083) · PPR 2064 (16th Amdt 2083)
               </p>
             </div>
           </div>
@@ -2565,30 +2922,41 @@ export default function ThekkaSathi() {
           <div className="flex flex-col lg:flex-row gap-3 w-full lg:w-auto">
             <div className="flex flex-col gap-1.5 bg-slate-100 rounded-xl px-3 py-2 border border-slate-200">
               <span className="text-xs font-semibold text-slate-700">
-                Tender Threshold Mode:
+                Procurement Tier &amp; Envelope Rule:
               </span>
               <div className="flex flex-col sm:flex-row bg-white rounded-lg border border-slate-200 overflow-hidden">
                 <Button
-                  variant={isUpTo20m ? "default" : "outline"}
+                  variant={isTier1 ? "default" : "outline"}
                   size="sm"
-                  onClick={() => setTenderThreshold("up-to-20m")}
+                  onClick={() => setTenderThreshold("tier1-up-to-20m")}
                   className={cn(
                     "px-3 text-xs font-medium whitespace-nowrap",
-                    isUpTo20m && "bg-emerald-600 hover:bg-emerald-700 text-white"
+                    isTier1 && "bg-emerald-600 hover:bg-emerald-700 text-white"
                   )}
                 >
-                  Up to NRs. 20 Million (२ करोड सम्म — Bidding Forms Only)
+                  Tier 1: Up to NRs. 20 Million (रु. २ करोडसम्म — Single-Envelope / Bidding Forms Only)
                 </Button>
                 <Button
-                  variant={isAbove20m ? "default" : "outline"}
+                  variant={isTier2 ? "default" : "outline"}
                   size="sm"
-                  onClick={() => setTenderThreshold("above-20m")}
+                  onClick={() => setTenderThreshold("tier2-20m-to-100m")}
                   className={cn(
                     "px-3 text-xs font-medium whitespace-nowrap",
-                    isAbove20m && "bg-indigo-600 hover:bg-indigo-700 text-white"
+                    isTier2 && "bg-indigo-600 hover:bg-indigo-700 text-white"
                   )}
                 >
-                  Above NRs. 20 Million (२ करोड भन्दा माथि — Bidding Forms + EQ Criteria)
+                  Tier 2: NRs. 20M–100M (रु. २ करोडदेखि १० करोडसम्म — Two-Envelope / Forms + EQ)
+                </Button>
+                <Button
+                  variant={isTier3 ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setTenderThreshold("tier3-above-100m")}
+                  className={cn(
+                    "px-3 text-xs font-medium whitespace-nowrap",
+                    isTier3 && "bg-violet-600 hover:bg-violet-700 text-white"
+                  )}
+                >
+                  Tier 3: Above NRs. 100M (रु. १० करोडभन्दा माथि — Two-Envelope / Forms + EQ)
                 </Button>
               </div>
             </div>
@@ -2696,7 +3064,11 @@ export default function ThekkaSathi() {
             <TabsTrigger value="evaluation" className="w-full">
               <div className="flex items-center gap-2">
                 <Calculator className="w-4 h-4" />
-                {isAbove20m ? "Evaluation & Qualification (EQ)" : "Evaluation (N/A ≤ 20M)"}
+                {isTier1
+                  ? "Evaluation (N/A — Tier 1 ≤20M)"
+                  : isTier2
+                    ? "Evaluation & Qualification (EQ) — Tier 2"
+                    : "Evaluation & Qualification (EQ) — Tier 3"}
               </div>
             </TabsTrigger>
             <TabsTrigger value="checklist" className="w-full">
