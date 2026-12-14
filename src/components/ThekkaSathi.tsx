@@ -3,7 +3,7 @@ import {
   ArrowLeft, Download, FileText, Printer, Stamp, Signature, Building, User,
   Calculator, CheckCircle2, XCircle, Loader2, Trash2, Image as ImageIcon,
   Layout, ClipboardCheck, AlertTriangle, Shield, Plus, Briefcase,
-  Landmark, Scale,
+  Landmark, Scale, ShieldAlert, Users, Lock, EyeOff, FileCheck2,
 } from "lucide-react";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
@@ -27,7 +27,8 @@ import { cn } from "@/lib/utils";
 type LetterheadMode = "letterhead" | "blank";
 type PrintMode = "with-sign-stamp" | "without-sign-stamp";
 type ProcurementTier = "tierA-sealed" | "tierB-1s1e" | "tierC-1s2e";
-type TabId = "letterhead" | "forms" | "evaluation" | "checklist";
+type TabId = "letterhead" | "forms" | "evaluation" | "egp-checklist" | "checklist";
+type BiddingMode = "single" | "jv";
 
 interface ContractorData {
   firmNameEn: string; firmNameNp: string; address: string;
@@ -58,6 +59,38 @@ interface SiteData { methodStatement: string; mobilizationSchedule: string; }
 interface PersonnelRow { role: string; name: string; qualification: string; experience: string; }
 interface EquipmentRow { item: string; description: string; capacity: string; quantity: string; }
 interface BoqRow { no: string; desc: string; unit: string; qty: string; rate: string; }
+interface EgpChecklistData {
+  biddingMode: BiddingMode;
+  domesticBidder: boolean;
+  priceAdjustmentApplicable: boolean;
+  techAdditionalApplicable: boolean;
+  priceAdditionalApplicable: boolean;
+  techAdditionalNote: string;
+  priceAdditionalNote: string;
+  businessLicenseRenewalFY: string;
+  taxClearanceFY: string;
+  techLetterReady: boolean;
+  bidSecurityReady: boolean;
+  firmRegReady: boolean;
+  vatPanReady: boolean;
+  businessLicenseReady: boolean;
+  taxClearanceReady: boolean;
+  poaReady: boolean;
+  jvAgreementReady: boolean;
+  qualificationDocsReady: boolean;
+  techAdditionalReady: boolean;
+  priceLetterReady: boolean;
+  boqReady: boolean;
+  priceAdjustmentReady: boolean;
+  priceAdditionalReady: boolean;
+  jvPartnerDocs: Record<string, boolean>;
+  authorizedRepName: string;
+  authorizedRepDesignation: string;
+  poaPlace: string;
+  poaDate: string;
+  jvAgreementDate: string;
+  jvAgreementPlace: string;
+}
 
 const STORAGE_KEY = "thekka_sathi_data_v2_ppmo_sep2026";
 
@@ -107,6 +140,38 @@ const DEFAULT_BOQ: BoqRow[] = [
   { no: "4", desc: "Formwork", unit: "sqm", qty: "", rate: "" },
   { no: "5", desc: "Reinforcement", unit: "kg", qty: "", rate: "" },
 ];
+const DEFAULT_EGP: EgpChecklistData = {
+  biddingMode: "single",
+  domesticBidder: true,
+  priceAdjustmentApplicable: false,
+  techAdditionalApplicable: false,
+  priceAdditionalApplicable: false,
+  techAdditionalNote: "",
+  priceAdditionalNote: "",
+  businessLicenseRenewalFY: "2082/83",
+  taxClearanceFY: "2081/82",
+  techLetterReady: false,
+  bidSecurityReady: false,
+  firmRegReady: false,
+  vatPanReady: false,
+  businessLicenseReady: false,
+  taxClearanceReady: false,
+  poaReady: false,
+  jvAgreementReady: false,
+  qualificationDocsReady: false,
+  techAdditionalReady: false,
+  priceLetterReady: false,
+  boqReady: false,
+  priceAdjustmentReady: false,
+  priceAdditionalReady: false,
+  jvPartnerDocs: {},
+  authorizedRepName: "",
+  authorizedRepDesignation: "",
+  poaPlace: "",
+  poaDate: "",
+  jvAgreementDate: "",
+  jvAgreementPlace: "",
+};
 
 function parseMoney(s: string): number { return parseFloat((s || "").replace(/,/g, "")) || 0; }
 function formatNepaliNumber(num: string): string {
@@ -201,6 +266,7 @@ export default function ThekkaSathi() {
     quotedBidAmount: "", bidValidityDays: "90", bidSecurityAmount: "",
     bidSecurityValidityDays: "120", performanceSecurityAmount: "",
   });
+  const [egp, setEgp] = useState<EgpChecklistData>(DEFAULT_EGP);
   const printRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -235,6 +301,7 @@ export default function ThekkaSathi() {
         if (Array.isArray(p.boqRows) && p.boqRows.length) setBoqRows(p.boqRows);
         setBoqAdjustPct(p.boqAdjustPct || "");
         setBidForm((prev) => ({ ...prev, ...p.bidForm }));
+        if (p.egp) setEgp((prev) => ({ ...prev, ...p.egp, jvPartnerDocs: p.egp.jvPartnerDocs || {} }));
         setLetterheadMode(p.letterheadMode || "letterhead");
         setPrintMode(p.printMode || "with-sign-stamp");
         if (p.procurementTier === "tierA-sealed" || p.procurementTier === "tierC-1s2e" || p.procurementTier === "tierB-1s1e") {
@@ -249,10 +316,10 @@ export default function ThekkaSathi() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         contractor, turnover, experience, financial, bidCapacity, security, bankGuarantee,
         declaration, siteData, jvPartners, personnel, equipment, boqRows, boqAdjustPct,
-        bidForm, letterheadMode, printMode, procurementTier,
+        bidForm, letterheadMode, printMode, procurementTier, egp,
       }));
     } catch { /* quota */ }
-  }, [contractor, turnover, experience, financial, bidCapacity, security, bankGuarantee, declaration, siteData, jvPartners, personnel, equipment, boqRows, boqAdjustPct, bidForm, letterheadMode, printMode, procurementTier]);
+  }, [contractor, turnover, experience, financial, bidCapacity, security, bankGuarantee, declaration, siteData, jvPartners, personnel, equipment, boqRows, boqAdjustPct, bidForm, letterheadMode, printMode, procurementTier, egp]);
 
   const selectTier = (tier: ProcurementTier) => {
     setProcurementTier(tier);
@@ -336,6 +403,63 @@ export default function ThekkaSathi() {
   const boqTotal = boqRows.reduce((s, r) => s + parseMoney(r.qty) * parseMoney(r.rate), 0);
   const boqAdjustNum = parseFloat(boqAdjustPct) || 0;
   const boqAdjustedTotal = boqTotal * (1 + boqAdjustNum / 100);
+
+  /* ── PPMO e-GP Mandatory Document Checklist & Non-Responsive Risk Gatekeeper ──
+     ITB 21.1(b) Works 1S2E / ITB 23.1(b) Goods 1S2E — Note (a) & Note (b) enforcement */
+  const isJV = egp.biddingMode === "jv";
+  const jvShareTotal = jvPartners.reduce((s, x) => s + (parseFloat(x.share) || 0), 0);
+  const jvShareValid = !isJV || Math.abs(jvShareTotal - 100) < 0.01;
+  const authorizedRepName = egp.authorizedRepName.trim() || contractor.proprietorName;
+  const authorizedRepDesignation = egp.authorizedRepDesignation.trim() || contractor.proprietorDesignation;
+  const JV_DOC_DEFS = [
+    { key: "companyReg", label: "Company Registration Certificate" },
+    { key: "vatPan", label: "VAT / PAN Registration Certificate" },
+    { key: "businessLicense", label: "Business Registration Licence (renewed)" },
+    { key: "taxClearance", label: "Tax Clearance Certificate" },
+    { key: "bolpatraId", label: "Bolpatra (e-GP) ID / Registration" },
+    { key: "emailConsent", label: "Email Consent Confirmation (ITB 4.1)" },
+  ] as const;
+  const jvPartnerIndices = isJV ? [0, 1, 2].filter((i) => i < jvPartners.length) : [];
+  const jvPartnerLabel = (i: number) => (i === 0 ? "Lead Partner" : `Partner ${i + 1}`);
+  const jvPartnerName = (i: number) => (jvPartners[i]?.name || "").trim() || `${jvPartnerLabel(i)} (enter name in Section IV → ELI-2)`;
+  let jvDocTotal = 0;
+  let jvDocReady = 0;
+  const jvMissingLabels: string[] = [];
+  jvPartnerIndices.forEach((pi) => {
+    JV_DOC_DEFS.forEach((d) => {
+      jvDocTotal++;
+      const k = `p${pi}-${d.key}`;
+      if (egp.jvPartnerDocs[k]) jvDocReady++;
+      else jvMissingLabels.push(`${jvPartnerLabel(pi)} — ${d.label}`);
+    });
+  });
+  interface EgpItem { id: string; no: number; title: string; requirement: string; format: string; active: boolean; ready: boolean; note: string; }
+  const egpTechItems: EgpItem[] = [
+    { id: "techLetter", no: 1, title: "Letter of Technical Bid", requirement: "Mandatory", format: "PDF", active: true, ready: egp.techLetterReady, note: "Auto-linked to generated Letter of Technical Bid in Section IV (Form 1A) — no price disclosed." },
+    { id: "bidSecurity", no: 2, title: "Bid Security / Bank Guarantee", requirement: "Mandatory", format: "PDF", active: true, ready: egp.bidSecurityReady && bgPass, note: `Verify BG amount ≥ NRs. ${fmt(parseMoney(bidForm.bidSecurityAmount))} & validity ≥ Bid Validity + 30 days (${minBidSecurityValidity}d). BG status: ${bgPass ? "PASS" : "NOT VERIFIED — complete Bank Guarantee Verification (Form 5)."}` },
+    { id: "firmReg", no: 3, title: "Firm or Company Registration Certificate", requirement: "Mandatory", format: "PDF", active: true, ready: egp.firmRegReady, note: contractor.registrationNo ? `Reg. No. on profile: ${contractor.registrationNo}` : "Enter Registration No. in Master Profile, then upload scanned certificate." },
+    { id: "vatPan", no: 4, title: "VAT and PAN Registration Certificate", requirement: egp.domesticBidder ? "Mandatory (for domestic bidders only)" : "Mandatory (for domestic bidders only) — N/A: foreign bidder", format: "PDF", active: egp.domesticBidder, ready: egp.vatPanReady, note: egp.domesticBidder ? (contractor.panVatNo ? `PAN/VAT on profile: ${contractor.panVatNo}` : "Enter PAN/VAT No. in Master Profile.") : "Not applicable — foreign bidder. Toggle Domestic Bidder in Tender Setup if this changes." },
+    { id: "businessLicense", no: 5, title: "Business Registration Licence (Certificate)", requirement: "Mandatory", format: "PDF", active: true, ready: egp.businessLicenseReady, note: `Renewal fiscal year check: ${egp.businessLicenseRenewalFY} — licence must be renewed for the current fiscal year.` },
+    { id: "taxClearance", no: 6, title: "Tax Clearance Certificate / Tax return submission evidence / evidence of time extension", requirement: egp.domesticBidder ? "Mandatory (for domestic bidders only)" : "Mandatory (for domestic bidders only) — N/A: foreign bidder", format: "PDF", active: egp.domesticBidder, ready: egp.taxClearanceReady, note: egp.domesticBidder ? `Fiscal Year: ${egp.taxClearanceFY} (e.g. 2081/82 or 2082/83). Upload tax clearance / return evidence / time-extension proof for ${egp.taxClearanceFY}.` : "Not applicable — foreign bidder." },
+    { id: "poa", no: 7, title: "Power of Attorney of Bid Signatory", requirement: "Mandatory", format: "PDF", active: true, ready: egp.poaReady, note: "Auto-generated printable form in Section IV (Form 8) — print, sign, stamp & upload." },
+    { id: "jvAgreement", no: 8, title: "Joint Venture (JV) Agreement", requirement: isJV ? "Conditional Mandatory — Mandatory in case of JV Bids Only (ACTIVE)" : "Conditional Mandatory (Mandatory in case of JV Bids Only)", format: "PDF", active: isJV, ready: egp.jvAgreementReady, note: isJV ? "JV mode active — auto-generated JV Agreement template in Section IV (Form 9), up to 3 partners." : "Auto-toggles to Mandatory when Bidding Mode = Joint Venture (JV)." },
+    { id: "qualificationDocs", no: 9, title: "Qualification Documents (Profile data: financial details, contract details, etc. & Technical Proposal)", requirement: "Mandatory", format: "e-GP Profile + PDF", active: true, ready: egp.qualificationDocsReady, note: `Auto-linked to 10-Year Turnover (AACT ${aactPass ? "PASS" : "check"}), Specific Experience (${expPass ? "PASS" : "check"}) & Technical Proposal / Site Organization tabs.` },
+    { id: "techAdditional", no: 10, title: "Additional documents specified in ITB 11.2 (i) / 12.2 (h)", requirement: egp.techAdditionalApplicable ? "Conditional Mandatory (If any) — ACTIVE per BDS" : "Conditional Mandatory (If any)", format: "PDF", active: egp.techAdditionalApplicable, ready: egp.techAdditionalReady, note: egp.techAdditionalApplicable ? (egp.techAdditionalNote || "BDS specifies extra document(s) — e.g. Manufacturer Authorization, Site Visit Certificate, Self-Declaration.") : "Toggle ON only if the BDS specifies extra documents (e.g. Manufacturer Authorization, Site Visit Certificate, Self-Declaration)." },
+  ];
+  const egpPriceItems: EgpItem[] = [
+    { id: "priceLetter", no: 1, title: "Letter of Price Bid", requirement: "Mandatory", format: "PDF", active: true, ready: egp.priceLetterReady, note: "Auto-linked to generated Letter of Price Bid in Section IV (Form 1B)." },
+    { id: "boq", no: 2, title: "Completed Bill of Quantities (BoQ) / Price Schedule", requirement: "Mandatory", format: "Online Forms / Excel", active: true, ready: egp.boqReady && boqTotal > 0, note: `Auto-linked to Quoted BoQ (Form 7) — BoQ total: NRs. ${fmt(boqTotal)}${boqTotal > 0 ? "" : " (enter qty × rate for at least one item)"}.` },
+    { id: "priceAdjustment", no: 3, title: "Price Adjustment Table", requirement: egp.priceAdjustmentApplicable ? "Conditional Mandatory (If applicable per BDS ITB 14.6 / 15.4) — ACTIVE" : "Conditional Mandatory (If applicable per BDS ITB 14.6 / 15.4)", format: "Online Forms", active: egp.priceAdjustmentApplicable, ready: egp.priceAdjustmentReady, note: egp.priceAdjustmentApplicable ? "Price Adjustment enabled in Tender Setup — complete the Price Adjustment Table in e-GP Online Forms." : "Auto-toggles to Mandatory when Price Adjustment is enabled in Tender Setup below." },
+    { id: "priceAdditional", no: 4, title: "Additional Documents specified in ITB 11.3 (e) / 12.3 (c)", requirement: egp.priceAdditionalApplicable ? "Conditional Mandatory (If any) — ACTIVE per BDS" : "Conditional Mandatory (If any)", format: "PDF", active: egp.priceAdditionalApplicable, ready: egp.priceAdditionalReady, note: egp.priceAdditionalApplicable ? (egp.priceAdditionalNote || "BDS specifies extra price-bid document(s).") : "Toggle ON only if the BDS specifies extra price-bid documents." },
+  ];
+  const egpActiveItems = [...egpTechItems, ...egpPriceItems].filter((i) => i.active);
+  const egpReadyCount = egpActiveItems.filter((i) => i.ready).length;
+  const egpMissingItems = egpActiveItems.filter((i) => !i.ready);
+  const egpTotalForScore = egpActiveItems.length + jvDocTotal;
+  const egpReadyForScore = egpReadyCount + jvDocReady;
+  const egpScore = egpTotalForScore > 0 ? Math.round((egpReadyForScore / egpTotalForScore) * 100) : 0;
+  const egpNonResponsiveRisk = egpMissingItems.length > 0 || jvMissingLabels.length > 0 || (isJV && !jvShareValid);
+  const setEgpReady = (field: keyof EgpChecklistData, v: boolean) => setEgp((p) => ({ ...p, [field]: v }));
 
   const handleSignatureUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]; if (!file) return;
@@ -491,6 +615,42 @@ export default function ThekkaSathi() {
         const ws4 = XLSX.utils.aoa_to_sheet(qRows);
         XLSX.utils.book_append_sheet(wb, ws4, "Quoted_BoQ");
 
+        /* Sheet 5: eGP_Checklist — PPMO e-GP Pre-Submission Audit (ITB 21.1(b) / 23.1(b)) */
+        const eRows: (string | number)[][] = [
+          ["PPMO e-GP Pre-Submission Audit Checklist — ITB 21.1(b) Works 1S2E / ITB 23.1(b) Goods 1S2E", "", "", "", "", ""],
+          ["Firm", contractor.firmNameEn, "", "", "", ""],
+          ["Contract Identification No.", contractor.contractId, "", "", "", ""],
+          ["Name of Contract / Project", contractor.projectName, "", "", "", ""],
+          ["Bidding Mode", isJV ? "Joint Venture (JV — Up to 3 Partners)" : "Single Entity", "", "", "", ""],
+          ["e-GP Readiness Score", egpScore + "% (" + egpReadyForScore + "/" + egpTotalForScore + ")", "", "", "", ""],
+          ["Non-Responsive Risk (Note a)", egpNonResponsiveRisk ? "⚠️ NON-RESPONSIVE RISK (Note a): Missing mandatory document(s) will cause automatic bid rejection during Technical Evaluation." : "CLEAR — all active mandatory documents ready", "", "", "", ""],
+          ["Confidentiality Guard (ITB 11.5 / 12.5)", "Do NOT upload any price/BoQ details inside the Technical Bid envelope/PDFs.", "", "", "", ""],
+          ["", "", "", "", "", ""],
+          ["Part A — Technical Bid Documents (ITB 21.1 / 23.1)", "Requirement", "Format", "Status", "Note", ""],
+        ];
+        egpTechItems.forEach((it) => {
+          eRows.push(["A" + it.no + ". " + it.title, it.requirement, it.format, !it.active ? "N/A" : it.ready ? "READY" : "MISSING", it.note, ""]);
+        });
+        eRows.push(["Part B — Price Bid Documents (ITB 21.1 / 23.1)", "Requirement", "Format", "Status", "Note", ""]);
+        egpPriceItems.forEach((it) => {
+          eRows.push(["B" + it.no + ". " + it.title, it.requirement, it.format, !it.active ? "N/A" : it.ready ? "READY" : "MISSING", it.note, ""]);
+        });
+        if (isJV) {
+          eRows.push(["Note (b) — JV Partner-wise Document Verification", "", "", "", "", ""]);
+          jvPartnerIndices.forEach((pi) => {
+            JV_DOC_DEFS.forEach((d) => {
+              const k = `p${pi}-${d.key}`;
+              eRows.push([`${jvPartnerLabel(pi)} (${jvPartnerName(pi)}) — ${d.label}`, "Mandatory (Note b)", "PDF", egp.jvPartnerDocs[k] ? "READY" : "MISSING", "", ""]);
+            });
+          });
+          eRows.push(["JV Share Total", jvShareTotal + "%", jvShareValid ? "PASS (=100%)" : "FAIL (must sum to 100%)", "", "", ""]);
+        }
+        eRows.push(["Business Licence Renewal FY", egp.businessLicenseRenewalFY, "", "", "", ""]);
+        eRows.push(["Tax Clearance FY", egp.taxClearanceFY, "", "", "", ""]);
+        eRows.push(["Authorized Representative (PoA)", authorizedRepName, authorizedRepDesignation, "", "", ""]);
+        const ws5 = XLSX.utils.aoa_to_sheet(eRows);
+        XLSX.utils.book_append_sheet(wb, ws5, "eGP_Checklist");
+
         wb.Workbook = wb.Workbook || {};
         wb.Workbook.FullCalcOnLoad = true;
         const fileName = isTierA
@@ -499,12 +659,12 @@ export default function ThekkaSathi() {
             ? "Thekka_Sathi_TierB_NCB_1S1E_PPMS_Sep2026.xlsx"
             : "Thekka_Sathi_TierC_NCB_1S2E_PPMS_Sep2026.xlsx";
         XLSX.writeFile(wb, fileName);
-        toast.success("Linked Excel exported — Summary_Gap_Analysis, Turnover_10_Years, Bid_Capacity_Finances, Quoted_BoQ (live formulas, fullCalcOnLoad)");
+        toast.success("Linked Excel exported — Summary_Gap_Analysis, Turnover_10_Years, Bid_Capacity_Finances, Quoted_BoQ, eGP_Checklist (live formulas, fullCalcOnLoad)");
       } catch {
         toast.error("Failed to export Excel workbook");
       } finally { setIsExporting(false); }
     }, 100);
-  }, [contractor, bidForm, turnover, experience, financial, bidCapacity, bankGuarantee, boqRows, boqAdjustPct, procurementTier, isTierA, isTierB, bidValidityDaysNum, bidSecurityValidityDaysNum, bidSecurityRate, specificExpPct, bestK, runningContractsNum]);
+  }, [contractor, bidForm, turnover, experience, financial, bidCapacity, bankGuarantee, boqRows, boqAdjustPct, procurementTier, isTierA, isTierB, bidValidityDaysNum, bidSecurityValidityDaysNum, bidSecurityRate, specificExpPct, bestK, runningContractsNum, egp, egpTechItems, egpPriceItems, egpScore, egpReadyForScore, egpTotalForScore, egpNonResponsiveRisk, isJV, jvPartnerIndices, jvShareTotal, jvShareValid, authorizedRepName, authorizedRepDesignation]);
 
   const statusBadge = (pass: boolean | null) => {
     if (pass === null) return <Badge variant="secondary">—</Badge>;
@@ -582,6 +742,62 @@ export default function ThekkaSathi() {
             {isTierA && <p className="text-xs leading-relaxed text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">Tier A — Sealed Quotation (up to NRs. 2 Million): Bid Validity 45 days, Bid Security Validity 75 days (45+30).</p>}
             {isTierB && <p className="text-xs leading-relaxed text-indigo-900 bg-indigo-50 border border-indigo-200 rounded-lg px-3 py-2">Tier B — NCB 1S1E (up to NRs. 20 Million, Single Envelope): Bid Validity 90 days, Bid Security Validity 120 days (90+30).</p>}
             {isTierC && <p className="text-xs leading-relaxed text-violet-900 bg-violet-50 border border-violet-200 rounded-lg px-3 py-2">Tier C — NCB 1S2E (above NRs. 20 Million, Two Envelope): separate Letter of Technical Bid (no price disclosed) and Letter of Price Bid. Bid Validity 90 days, Bid Security Validity 120 days (90+30).</p>}
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
+            <div>
+              <Label className="font-semibold text-slate-900">e-GP Tender Setup — Bidding Mode, Domestic Bidder &amp; Price Adjustment (drives the e-GP Checklist)</Label>
+              <p className="text-xs text-slate-500 mt-1">These toggles auto-activate conditional-mandatory documents in the <strong>e-GP Submission Checklist (ITB 21.1 / 23.1)</strong> tab: JV Agreement (Note b), VAT/PAN &amp; Tax Clearance (domestic only), and Price Adjustment Table (BDS ITB 14.6 / 15.4).</p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="space-y-1">
+                <Label>Bidding Mode</Label>
+                <div className="flex bg-slate-100 rounded-lg border border-slate-200 overflow-hidden">
+                  <Button type="button" variant={egp.biddingMode === "single" ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, biddingMode: "single" }))} className={cn("flex-1 px-2 text-xs font-medium", egp.biddingMode === "single" && "bg-slate-900 hover:bg-slate-800 text-white")}>Single Entity</Button>
+                  <Button type="button" variant={egp.biddingMode === "jv" ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, biddingMode: "jv" }))} className={cn("flex-1 px-2 text-xs font-medium", egp.biddingMode === "jv" && "bg-violet-600 hover:bg-violet-700 text-white")}>Joint Venture (JV — Up to 3 Partners)</Button>
+                </div>
+                <p className="text-[11px] text-slate-500">{isJV ? "JV mode: JV Agreement becomes Mandatory + Note (b) partner-wise verification rows activate." : "Single Entity: JV Agreement is N/A."}</p>
+              </div>
+              <div className="space-y-1">
+                <Label>Bidder Type</Label>
+                <div className="flex bg-slate-100 rounded-lg border border-slate-200 overflow-hidden">
+                  <Button type="button" variant={egp.domesticBidder ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, domesticBidder: true }))} className={cn("flex-1 px-2 text-xs font-medium", egp.domesticBidder && "bg-emerald-600 hover:bg-emerald-700 text-white")}>Domestic Bidder</Button>
+                  <Button type="button" variant={!egp.domesticBidder ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, domesticBidder: false }))} className={cn("flex-1 px-2 text-xs font-medium", !egp.domesticBidder && "bg-slate-900 hover:bg-slate-800 text-white")}>Foreign Bidder</Button>
+                </div>
+                <p className="text-[11px] text-slate-500">VAT/PAN &amp; Tax Clearance are Mandatory for domestic bidders only.</p>
+              </div>
+              <div className="space-y-1">
+                <Label>Price Adjustment (BDS ITB 14.6 / 15.4)</Label>
+                <div className="flex bg-slate-100 rounded-lg border border-slate-200 overflow-hidden">
+                  <Button type="button" variant={!egp.priceAdjustmentApplicable ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, priceAdjustmentApplicable: false }))} className={cn("flex-1 px-2 text-xs font-medium", !egp.priceAdjustmentApplicable && "bg-slate-900 hover:bg-slate-800 text-white")}>Not Applicable</Button>
+                  <Button type="button" variant={egp.priceAdjustmentApplicable ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, priceAdjustmentApplicable: true }))} className={cn("flex-1 px-2 text-xs font-medium", egp.priceAdjustmentApplicable && "bg-amber-600 hover:bg-amber-700 text-white")}>Applicable — Mandatory</Button>
+                </div>
+                <p className="text-[11px] text-slate-500">When enabled, the Price Adjustment Table becomes Conditional Mandatory in the Price Bid.</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="space-y-1"><Label>Business Registration Licence — Renewal Fiscal Year</Label>
+                <Select value={egp.businessLicenseRenewalFY} onValueChange={(v) => setEgp((p) => ({ ...p, businessLicenseRenewalFY: v }))}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="2080/81">2080/81</SelectItem>
+                    <SelectItem value="2081/82">2081/82</SelectItem>
+                    <SelectItem value="2082/83">2082/83</SelectItem>
+                    <SelectItem value="2083/84">2083/84</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1"><Label>Tax Clearance Certificate — Fiscal Year</Label>
+                <Select value={egp.taxClearanceFY} onValueChange={(v) => setEgp((p) => ({ ...p, taxClearanceFY: v }))}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="2080/81">2080/81</SelectItem>
+                    <SelectItem value="2081/82">2081/82</SelectItem>
+                    <SelectItem value="2082/83">2082/83</SelectItem>
+                    <SelectItem value="2083/84">2083/84</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="space-y-1"><Label>Employer Name / कार्यालयको नाम</Label><Input value={contractor.employerName} onChange={(e) => setContractor((p) => ({ ...p, employerName: e.target.value }))} placeholder="e.g. Rural Municipality" /></div>
@@ -902,15 +1118,83 @@ export default function ThekkaSathi() {
           </div>
           <Button type="button" variant="outline" size="sm" onClick={() => setBoqRows((p) => [...p, { no: String(p.length + 1), desc: "", unit: "", qty: "", rate: "" }])}><Plus className="w-3 h-3 mr-1" /> Add BoQ Item</Button>
           <div className="bg-muted rounded-lg p-4 border border-border/50 text-sm space-y-1">
-            <div className="flex justify-between"><span className="text-muted-foreground">Below % vs Estimate (ITB 32.2 / 35.2):</span><span className={cn("font-mono font-bold", isLowBidDisqualified ? "text-red-700" : "text-slate-900")}>{belowPct.toFixed(2)}% below</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Performance Security Calculator:</span><span className="font-mono font-semibold">NRs. {fmt(performanceSecurityCalc)}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Front-loading additional security info (ITB 26.1 / 35.5):</span><span className="font-mono">NRs. {fmt(frontLoadingAdditional)} · 8% of bid = NRs. {fmt(quotedBidNum * 0.08)}</span></div>
-            {isLowBidDisqualified && <p className="mt-2 text-sm font-bold text-red-700 bg-red-50 border border-red-300 rounded-lg px-3 py-2">⚠ 30% BELOW ESTIMATE LEGAL DISQUALIFICATION ALERT (ITB 32.2 / 35.2): Bid is more than 30% below the Approved Estimated Cost.</p>}
+          <div className="flex justify-between"><span className="text-muted-foreground">Below % vs Estimate (ITB 32.2 / 35.2):</span><span className={cn("font-mono font-bold", isLowBidDisqualified ? "text-red-700" : "text-slate-900")}>{belowPct.toFixed(2)}% below</span></div>
+          <div className="flex justify-between"><span className="text-muted-foreground">Performance Security Calculator:</span><span className="font-mono font-semibold">NRs. {fmt(performanceSecurityCalc)}</span></div>
+          <div className="flex justify-between"><span className="text-muted-foreground">Front-loading additional security info (ITB 26.1 / 35.5):</span><span className="font-mono">NRs. {fmt(frontLoadingAdditional)} · 8% of bid = NRs. {fmt(quotedBidNum * 0.08)}</span></div>
+          {isLowBidDisqualified && <p className="mt-2 text-sm font-bold text-red-700 bg-red-50 border border-red-300 rounded-lg px-3 py-2">⚠ 30% BELOW ESTIMATE LEGAL DISQUALIFICATION ALERT (ITB 32.2 / 35.2): Bid is more than 30% below the Approved Estimated Cost.</p>}
+        </div>
+      </CardContent>
+    </Card>
+
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2"><Signature className="w-5 h-5" /> 8. Power of Attorney (PoA) — Auto-Generated (Section IV)</CardTitle>
+        <CardDescription>Auto-populated from Master Profile + Tender Setup. Names the Authorized Representative with full authority to sign, submit, modify and execute the specific Contract ID &amp; Project Name. Print, sign, stamp and upload as Technical Bid Item A7 (PDF).</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="space-y-1"><Label>Authorized Representative Name (override)</Label><Input value={egp.authorizedRepName} onChange={(e) => setEgp((p) => ({ ...p, authorizedRepName: e.target.value }))} placeholder={contractor.proprietorName || "Defaults to Proprietor / Signatory"} /></div>
+          <div className="space-y-1"><Label>Designation (override)</Label><Input value={egp.authorizedRepDesignation} onChange={(e) => setEgp((p) => ({ ...p, authorizedRepDesignation: e.target.value }))} placeholder={contractor.proprietorDesignation || "Defaults to profile designation"} /></div>
+          <div className="space-y-1"><Label>Place of Execution</Label><Input value={egp.poaPlace} onChange={(e) => setEgp((p) => ({ ...p, poaPlace: e.target.value }))} placeholder="e.g. Kathmandu" /></div>
+          <div className="space-y-1"><Label>Date of PoA</Label><Input type="date" value={egp.poaDate} onChange={(e) => setEgp((p) => ({ ...p, poaDate: e.target.value }))} /></div>
+        </div>
+        <div className="bg-primary/5 border border-primary/10 rounded-lg p-4">
+          <h4 className="text-sm font-semibold text-primary mb-2">Power of Attorney (Auto-Populated Preview)</h4>
+          <div className="text-sm text-muted-foreground space-y-2">
+            <p><strong>POWER OF ATTORNEY</strong></p>
+            <p>We, <strong>{contractor.firmNameEn || "[Firm / Company Name]"}</strong> ({contractor.firmNameNp || "[फर्मको नाम]"}), having its registered office at <strong>{contractor.address || "[Address]"}</strong>, Registration No. <strong>{contractor.registrationNo || "[Reg. No.]"}</strong> and PAN/VAT No. <strong>{contractor.panVatNo || "[PAN/VAT]"}</strong>, do hereby appoint and authorize <strong>{authorizedRepName || "[Authorized Representative]"}</strong>, {authorizedRepDesignation || "[Designation]"}, as our true and lawful attorney-in-fact.</p>
+            <p>The Authorized Representative is hereby granted full authority to sign, submit, modify, withdraw and execute, on our behalf, the Bid and all related documents for <strong>Contract Identification No. {contractor.contractId || "[Contract ID]"}</strong> — <strong>{contractor.projectName || "[Name of Contract / Project]"}</strong> — including the Letter of Technical Bid, Letter of Price Bid, Bill of Quantities, Bid Security and all Section IV forms, and to do all acts necessary in connection therewith.</p>
+            <p>This Power of Attorney shall remain valid for the bid validity period of <strong>{bidForm.bidValidityDays} days</strong> from the date of bid submission and, if our Bid is accepted, until execution of the Contract.</p>
+            <p>Executed at <strong>{egp.poaPlace || "[Place]"}</strong> on <strong>{egp.poaDate || "[Date]"}</strong>.</p>
+            <p>For: {contractor.firmNameEn || "[Firm Name]"} · Signatory: {contractor.proprietorName || "[Name]"}, {contractor.proprietorDesignation || "[Designation]"}</p>
           </div>
+        </div>
+        <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
+          <input type="checkbox" checked={egp.poaReady} onChange={(e) => setEgpReady("poaReady", e.target.checked)} className="h-4 w-4 accent-emerald-600" />
+          PoA printed, signed &amp; stamped — ready to upload (Technical Bid A7)
+        </label>
+      </CardContent>
+    </Card>
+
+    {isJV && (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><Users className="w-5 h-5" /> 9. Joint Venture (JV) Agreement — Auto-Generated Template (ITB 4.1)</CardTitle>
+          <CardDescription>Auto-generated when Bidding Mode = Joint Venture (JV). Partner names &amp; shares from ELI-2 (Form 2) must sum to 100%; Lead Partner designated; joint &amp; several liability per ITB 4.1. Print, sign by all partners, stamp and upload as Technical Bid Item A8 (PDF).</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-1"><Label>JV Agreement Date</Label><Input type="date" value={egp.jvAgreementDate} onChange={(e) => setEgp((p) => ({ ...p, jvAgreementDate: e.target.value }))} /></div>
+            <div className="space-y-1"><Label>Place of Execution</Label><Input value={egp.jvAgreementPlace} onChange={(e) => setEgp((p) => ({ ...p, jvAgreementPlace: e.target.value }))} placeholder="e.g. Kathmandu" /></div>
+          </div>
+          <div className={cn("rounded-lg border px-3 py-2 text-sm font-semibold", jvShareValid ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-red-300 bg-red-50 text-red-900")}>
+            JV share total: {jvShareTotal.toFixed(1)}% — {jvShareValid ? "PASS (sums to 100%)" : "FAIL — partner shares must sum to 100% before submission"}
+          </div>
+          <div className="bg-primary/5 border border-primary/10 rounded-lg p-4">
+            <h4 className="text-sm font-semibold text-primary mb-2">Joint Venture Agreement (Auto-Populated Preview)</h4>
+            <div className="text-sm text-muted-foreground space-y-2">
+              <p><strong>JOINT VENTURE AGREEMENT</strong> — made at <strong>{egp.jvAgreementPlace || "[Place]"}</strong> on <strong>{egp.jvAgreementDate || "[Date]"}</strong>, for <strong>Contract Identification No. {contractor.contractId || "[Contract ID]"}</strong> — <strong>{contractor.projectName || "[Name of Contract / Project]"}</strong>.</p>
+              <p><strong>Parties &amp; Shares:</strong></p>
+              <ul className="list-disc pl-5 space-y-1">
+                {jvPartners.map((p, i) => (
+                  <li key={i}><strong>{jvPartnerLabel(i)}:</strong> {p.name.trim() || "[Partner name — enter in ELI-2]"} — {p.share || "—"}% share{p.country ? ` (${p.country})` : ""}{i === 0 ? " — designated Lead Partner" : ""}</li>
+                ))}
+              </ul>
+              <p><strong>Lead Partner:</strong> {jvPartners[0]?.name.trim() || "[Lead Partner]"} is designated as the Lead Partner and is authorized to act on behalf of the Joint Venture, including signing and submitting the Bid and receiving instructions and payments on behalf of all partners.</p>
+              <p><strong>Joint &amp; Several Liability (ITB 4.1):</strong> All partners shall be jointly and severally liable for the execution of the Contract in accordance with the Contract terms. The JV shall submit a copy of this Agreement with the Bid, and the Agreement shall be legally binding on all partners.</p>
+              <p><strong>Shares:</strong> The participation shares above sum to {jvShareTotal.toFixed(1)}%{jvShareValid ? " (100%)" : " — MUST sum to 100% before submission"}. No partner shall assign its share without the prior written consent of the Employer.</p>
+              <p><strong>Authorized Representative:</strong> {authorizedRepName || "[Authorized Representative]"}, {authorizedRepDesignation || "[Designation]"}, is authorized to sign, submit, modify and execute the Bid and Contract documents on behalf of the Joint Venture.</p>
+            </div>
+          </div>
+          <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
+            <input type="checkbox" checked={egp.jvAgreementReady} onChange={(e) => setEgpReady("jvAgreementReady", e.target.checked)} className="h-4 w-4 accent-emerald-600" />
+            JV Agreement signed by all partners &amp; stamped — ready to upload (Technical Bid A8)
+          </label>
         </CardContent>
       </Card>
-    </div>
-  );
+    )}
+  </div>
+);
   const renderTabEvaluation = () => (
     <div className="space-y-6">
       <div className={cn("rounded-xl border px-4 py-3 text-sm leading-relaxed", isTierA ? "border-emerald-200 bg-emerald-50 text-emerald-950" : isTierB ? "border-indigo-200 bg-indigo-50 text-indigo-950" : "border-violet-200 bg-violet-50 text-violet-950")}>
@@ -1080,6 +1364,224 @@ export default function ThekkaSathi() {
       </Card>
     </div>
   );
+  const renderTabEgpChecklist = () => {
+    const reqBadge = (it: EgpItem) => {
+      if (!it.active) return <Badge variant="secondary">N/A</Badge>;
+      if (it.requirement.startsWith("Mandatory") && !it.requirement.includes("Conditional")) return <Badge className="bg-red-600 text-white">Mandatory</Badge>;
+      return <Badge className="bg-amber-500 text-white">Conditional Mandatory</Badge>;
+    };
+    const renderItemRow = (it: EgpItem, part: "A" | "B") => {
+      const fieldMap: Record<string, keyof EgpChecklistData> = {
+        techLetter: "techLetterReady", bidSecurity: "bidSecurityReady", firmReg: "firmRegReady", vatPan: "vatPanReady",
+        businessLicense: "businessLicenseReady", taxClearance: "taxClearanceReady", poa: "poaReady", jvAgreement: "jvAgreementReady",
+        qualificationDocs: "qualificationDocsReady", techAdditional: "techAdditionalReady", priceLetter: "priceLetterReady",
+        boq: "boqReady", priceAdjustment: "priceAdjustmentReady", priceAdditional: "priceAdditionalReady",
+      };
+      const field = fieldMap[it.id];
+      const checked = it.active ? it.ready : false;
+      return (
+        <div key={it.id} className={cn("flex flex-wrap items-start justify-between gap-3 rounded-xl border px-4 py-3", !it.active ? "border-slate-200 bg-slate-50 opacity-70" : it.ready ? "border-emerald-300 bg-emerald-50" : "border-red-300 bg-red-50")}>
+          <div className="flex items-start gap-3 min-w-[260px] flex-1">
+            <input type="checkbox" checked={checked} disabled={!it.active} onChange={(e) => field && setEgpReady(field, e.target.checked)} className="mt-1 h-5 w-5 accent-emerald-600 shrink-0" aria-label={`${part}${it.no} ${it.title} ready`} />
+            <div>
+              <p className="text-sm font-semibold text-slate-900">{part}{it.no}. {it.title}</p>
+              <p className="text-xs text-slate-600 mt-0.5">{it.note}</p>
+              <div className="flex flex-wrap gap-1.5 mt-1.5">
+                {reqBadge(it)}
+                <Badge variant="outline">{it.format}</Badge>
+                {it.active ? (it.ready ? <Badge variant="success">READY</Badge> : <Badge variant="destructive">MISSING</Badge>) : <Badge variant="secondary">NOT APPLICABLE</Badge>}
+              </div>
+            </div>
+          </div>
+          {it.active && <span className="text-xs font-semibold text-slate-500 shrink-0">{it.ready ? "✓ Uploaded" : "✗ Not uploaded"}</span>}
+        </div>
+      );
+    };
+    return (
+      <div className="space-y-6">
+        <div className="rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm leading-relaxed text-violet-950">
+          <span className="font-semibold">PPMO e-GP Mandatory Document Checklist &amp; Non-Responsive Risk Gatekeeper</span> — based on <strong>ITB 21.1(b) (Works 1S2E) / ITB 23.1(b) (Goods 1S2E)</strong>. Two-envelope submission: Technical Bid (Part A, 10 items) and Price Bid (Part B, 4 items). Any missing <strong>Mandatory</strong> (or active Conditional Mandatory) document triggers the Note (a) non-responsive risk.
+        </div>
+
+        <div className={cn("rounded-xl border-2 px-4 py-3 text-sm leading-relaxed", egpNonResponsiveRisk ? "border-red-600 bg-red-50 text-red-950" : "border-emerald-600 bg-emerald-50 text-emerald-950")}>
+          <span className="flex items-center gap-2 font-bold text-base">
+            {egpNonResponsiveRisk ? <><ShieldAlert className="w-5 h-5 shrink-0 text-red-700" /> ⚠️ NON-RESPONSIVE RISK (Note a)</> : <><CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-700" /> e-GP READY — NO NON-RESPONSIVE RISK</>}
+          </span>
+          {egpNonResponsiveRisk ? (
+            <p className="mt-1 font-semibold">⚠️ NON-RESPONSIVE RISK (Note a): Missing mandatory document(s) will cause automatic bid rejection during Technical Evaluation. {egpMissingItems.length > 0 && <>Missing: {egpMissingItems.map((i) => i.title).join("; ")}.</>} {jvMissingLabels.length > 0 && <>JV partner documents missing: {jvMissingLabels.join("; ")}.</>} {isJV && !jvShareValid && <>JV shares sum to {jvShareTotal.toFixed(1)}% (must be 100%).</>}</p>
+          ) : (
+            <p className="mt-1 font-semibold">All active mandatory documents are verified ready. You may proceed to e-GP submission — keep the Confidentiality Guard below in mind for the Technical envelope.</p>
+          )}
+        </div>
+
+        <div className="rounded-xl border-2 border-amber-500 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-950">
+          <span className="flex items-center gap-2 font-bold text-amber-800"><EyeOff className="w-5 h-5 shrink-0" /> Confidentiality Guard (ITB 11.5 / 12.5)</span>
+          <p className="mt-1 font-semibold">Do NOT upload any price / BoQ details inside the Technical Bid envelope or its PDFs. The Technical Bid must contain no price information whatsoever — price belongs only in the Price Bid envelope (Letter of Price Bid + BoQ). Uploading price details in the Technical envelope can cause rejection.</p>
+        </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><FileCheck2 className="w-5 h-5" /> e-GP Readiness Score &amp; Bidding Mode</CardTitle>
+            <CardDescription>Live score across all active mandatory documents (including JV partner-wise Note (b) rows when JV mode is active).</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="text-center">
+                <p className={cn("text-4xl font-extrabold", egpScore === 100 ? "text-emerald-700" : egpScore >= 50 ? "text-amber-700" : "text-red-700")}>{egpScore}%</p>
+                <p className="text-xs text-slate-500 font-medium">e-GP Readiness Score</p>
+                <p className="text-xs text-slate-500">{egpReadyForScore} / {egpTotalForScore} checks ready</p>
+              </div>
+              <div className="flex-1 min-w-[220px]">
+                <div className="h-4 rounded-full bg-slate-200 overflow-hidden">
+                  <div className={cn("h-full transition-all", egpScore === 100 ? "bg-emerald-600" : egpScore >= 50 ? "bg-amber-500" : "bg-red-600")} style={{ width: `${egpScore}%` }} />
+                </div>
+                <p className="text-xs text-slate-500 mt-1.5">{egpActiveItems.length} active envelope document(s) · {jvDocTotal} JV partner document check(s) · {egpMissingItems.length + jvMissingLabels.length} missing</p>
+              </div>
+              <Badge variant={egpNonResponsiveRisk ? "destructive" : "success"} className="px-3 py-1.5 text-sm">{egpNonResponsiveRisk ? "NON-RESPONSIVE RISK" : "READY FOR e-GP"}</Badge>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="space-y-1">
+                <Label>Bidding Mode</Label>
+                <div className="flex bg-slate-100 rounded-lg border border-slate-200 overflow-hidden">
+                  <Button type="button" variant={egp.biddingMode === "single" ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, biddingMode: "single" }))} className={cn("flex-1 px-2 text-xs font-medium", egp.biddingMode === "single" && "bg-slate-900 hover:bg-slate-800 text-white")}>Single Entity</Button>
+                  <Button type="button" variant={egp.biddingMode === "jv" ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, biddingMode: "jv" }))} className={cn("flex-1 px-2 text-xs font-medium", egp.biddingMode === "jv" && "bg-violet-600 hover:bg-violet-700 text-white")}>Joint Venture (JV — Up to 3 Partners)</Button>
+                </div>
+              </div>
+              <div className="space-y-1">
+                <Label>Bidder Type (domestic-only documents)</Label>
+                <div className="flex bg-slate-100 rounded-lg border border-slate-200 overflow-hidden">
+                  <Button type="button" variant={egp.domesticBidder ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, domesticBidder: true }))} className={cn("flex-1 px-2 text-xs font-medium", egp.domesticBidder && "bg-emerald-600 hover:bg-emerald-700 text-white")}>Domestic Bidder</Button>
+                  <Button type="button" variant={!egp.domesticBidder ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, domesticBidder: false }))} className={cn("flex-1 px-2 text-xs font-medium", !egp.domesticBidder && "bg-slate-900 hover:bg-slate-800 text-white")}>Foreign Bidder</Button>
+                </div>
+              </div>
+              <div className="space-y-1">
+                <Label>Price Adjustment (BDS ITB 14.6 / 15.4)</Label>
+                <div className="flex bg-slate-100 rounded-lg border border-slate-200 overflow-hidden">
+                  <Button type="button" variant={!egp.priceAdjustmentApplicable ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, priceAdjustmentApplicable: false }))} className={cn("flex-1 px-2 text-xs font-medium", !egp.priceAdjustmentApplicable && "bg-slate-900 hover:bg-slate-800 text-white")}>Not Applicable</Button>
+                  <Button type="button" variant={egp.priceAdjustmentApplicable ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, priceAdjustmentApplicable: true }))} className={cn("flex-1 px-2 text-xs font-medium", egp.priceAdjustmentApplicable && "bg-amber-600 hover:bg-amber-700 text-white")}>Applicable — Mandatory</Button>
+                </div>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="space-y-1"><Label>Business Registration Licence — Renewal Fiscal Year</Label>
+                <Select value={egp.businessLicenseRenewalFY} onValueChange={(v) => setEgp((p) => ({ ...p, businessLicenseRenewalFY: v }))}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="2080/81">2080/81</SelectItem>
+                    <SelectItem value="2081/82">2081/82</SelectItem>
+                    <SelectItem value="2082/83">2082/83</SelectItem>
+                    <SelectItem value="2083/84">2083/84</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1"><Label>Tax Clearance Certificate — Fiscal Year</Label>
+                <Select value={egp.taxClearanceFY} onValueChange={(v) => setEgp((p) => ({ ...p, taxClearanceFY: v }))}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="2080/81">2080/81</SelectItem>
+                    <SelectItem value="2081/82">2081/82</SelectItem>
+                    <SelectItem value="2082/83">2082/83</SelectItem>
+                    <SelectItem value="2083/84">2083/84</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><FileText className="w-5 h-5" /> Part A — Technical Bid Documents (10 Items)</CardTitle>
+            <CardDescription>ITB 21.1(b) Works 1S2E / ITB 23.1(b) Goods 1S2E — Technical envelope. No price information permitted (ITB 11.5 / 12.5).</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {egpTechItems.map((it) => renderItemRow(it, "A"))}
+          </CardContent>
+        </Card>
+
+        {isJV && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2"><Users className="w-5 h-5" /> Note (b) — JV Partner-wise Document Verification (per partner)</CardTitle>
+              <CardDescription>Each JV partner must separately furnish: Company Registration, VAT/PAN, Business Licence, Tax Clearance, Bolpatra ID and Email Consent confirmation. Partner names &amp; shares are edited in Section IV → ELI-2 (Form 2).</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className={cn("rounded-lg border px-3 py-2 text-sm font-semibold", jvShareValid ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-red-300 bg-red-50 text-red-900")}>
+                JV share total: {jvShareTotal.toFixed(1)}% — {jvShareValid ? "PASS (sums to 100%)" : "FAIL — partner shares must sum to 100% (edit shares in Section IV → ELI-2)"}
+              </div>
+              {jvPartnerIndices.map((pi) => (
+                <div key={pi} className="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
+                  <p className="text-sm font-bold text-slate-900">{jvPartnerLabel(pi)}: <span className="font-semibold text-violet-800">{jvPartnerName(pi)}</span> <span className="text-xs font-medium text-slate-500">· Share: {jvPartners[pi]?.share || "—"}%{pi === 0 ? " · Lead Partner" : ""}</span></p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                    {JV_DOC_DEFS.map((d) => {
+                      const k = `p${pi}-${d.key}`;
+                      const checked = !!egp.jvPartnerDocs[k];
+                      return (
+                        <label key={d.key} className={cn("flex items-center gap-2 rounded-lg border px-3 py-2 text-sm cursor-pointer", checked ? "border-emerald-300 bg-emerald-50" : "border-red-200 bg-red-50")}>
+                          <input type="checkbox" checked={checked} onChange={(e) => setEgp((p) => ({ ...p, jvPartnerDocs: { ...p.jvPartnerDocs, [k]: e.target.checked } }))} className="h-4 w-4 accent-emerald-600 shrink-0" />
+                          <span className="flex-1">{d.label}</span>
+                          {checked ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> : <XCircle className="w-4 h-4 text-red-600 shrink-0" />}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+              <p className="text-xs text-slate-500">JV partner documents ready: {jvDocReady} / {jvDocTotal}. All rows must be checked — any missing partner document triggers the Note (a) non-responsive risk above.</p>
+            </CardContent>
+          </Card>
+        )}
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><Calculator className="w-5 h-5" /> Part B — Price Bid Documents (4 Items)</CardTitle>
+            <CardDescription>ITB 21.1(b) Works 1S2E / ITB 23.1(b) Goods 1S2E — Price envelope only.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {egpPriceItems.map((it) => renderItemRow(it, "B"))}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><Lock className="w-5 h-5" /> Additional Documents Specified in BDS (Conditional)</CardTitle>
+            <CardDescription>Toggle ON only if the Bid Data Sheet specifies extra documents. When ON, the item becomes Conditional Mandatory and counts toward the readiness score &amp; Note (a) risk.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2 rounded-lg border border-slate-200 p-3">
+                <label className="flex items-center gap-2 text-sm font-semibold cursor-pointer">
+                  <input type="checkbox" checked={egp.techAdditionalApplicable} onChange={(e) => setEgp((p) => ({ ...p, techAdditionalApplicable: e.target.checked }))} className="h-4 w-4 accent-violet-600" />
+                  Technical Bid — ITB 11.2 (i) / 12.2 (h) applies
+                </label>
+                <Input value={egp.techAdditionalNote} onChange={(e) => setEgp((p) => ({ ...p, techAdditionalNote: e.target.value }))} placeholder="e.g. Manufacturer Authorization, Site Visit Certificate, Self-Declaration" disabled={!egp.techAdditionalApplicable} />
+                <p className="text-xs text-slate-500">Examples: Manufacturer Authorization · Site Visit Certificate · Self-Declaration.</p>
+              </div>
+              <div className="space-y-2 rounded-lg border border-slate-200 p-3">
+                <label className="flex items-center gap-2 text-sm font-semibold cursor-pointer">
+                  <input type="checkbox" checked={egp.priceAdditionalApplicable} onChange={(e) => setEgp((p) => ({ ...p, priceAdditionalApplicable: e.target.checked }))} className="h-4 w-4 accent-violet-600" />
+                  Price Bid — ITB 11.3 (e) / 12.3 (c) applies
+                </label>
+                <Input value={egp.priceAdditionalNote} onChange={(e) => setEgp((p) => ({ ...p, priceAdditionalNote: e.target.value }))} placeholder="Describe extra price-bid document(s) specified in BDS" disabled={!egp.priceAdditionalApplicable} />
+                <p className="text-xs text-slate-500">Describe any extra document(s) the BDS requires in the Price Bid.</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><Printer className="w-5 h-5" /> Export e-GP Pre-Submission Audit Checklist</CardTitle>
+            <CardDescription>Print the complete audit summary (this tab is included in Print / Save PDF), or export the formula-linked Excel workbook — it now includes an <strong>eGP_Checklist</strong> sheet with every Part A / Part B item, JV partner rows, readiness score and Note (a) risk status.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            <Button onClick={handlePrint} disabled={isPrinting} className="flex items-center gap-2 bg-slate-900 text-white hover:bg-slate-800 text-sm font-medium px-4 py-2">{isPrinting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Printer className="w-4 h-4" />} Print Audit Checklist</Button>
+            <Button onClick={handleExportExcel} disabled={isExporting} className="flex items-center gap-2 bg-green-600 text-white hover:bg-green-700 text-sm font-medium px-4 py-2">{isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} Export Excel (incl. eGP_Checklist)</Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  };
   const renderTabChecklist = () => {
     const letterheadComplete = contractor.firmNameEn && contractor.firmNameNp && contractor.address && contractor.proprietorName && contractor.proprietorDesignation && contractor.phone && contractor.email && contractor.panVatNo && contractor.registrationNo && contractor.employerName && contractor.contractId && contractor.projectName && contractor.estimatedCost;
     const items = [
@@ -1095,6 +1597,7 @@ export default function ThekkaSathi() {
       { id: "bidvalidity", label: `Bid Validity (${isTierA ? "45" : "90"} days default)`, detail: `Set: ${bidForm.bidValidityDays} days`, pass: parseInt(bidForm.bidValidityDays, 10) >= (isTierA ? 45 : 90) },
       { id: "securityvalidity", label: "Bid Security Validity (Bid Validity + 30 days)", detail: `Set: ${bidForm.bidSecurityValidityDays} days vs Minimum: ${minBidSecurityValidity} days`, pass: bidSecurityValidityPass },
       { id: "taxdocs", label: "Tax & Registration Documents", detail: "PAN/VAT certificate, registration certificate, tax clearance", pass: !!contractor.panVatNo && !!contractor.registrationNo },
+      { id: "egp-gatekeeper", label: "PPMO e-GP Gatekeeper — ITB 21.1(b) / 23.1(b) (Note a/b)", detail: `Readiness ${egpScore}% (${egpReadyForScore}/${egpTotalForScore}) — ${egpNonResponsiveRisk ? "NON-RESPONSIVE RISK: missing mandatory document(s)" : "all active mandatory documents ready"}`, pass: !egpNonResponsiveRisk },
     ];
     const allPass = items.every((i) => i.pass);
     return (
@@ -1282,6 +1785,65 @@ export default function ThekkaSathi() {
       <div className="print-page">
         {printHeader()}
         <div className="print-content">
+          <h1 className="print-title">Power of Attorney (PoA)</h1>
+          <p className="print-subtitle">Section IV — Auto-generated · Technical Bid Item A7 (ITB 21.1(b) / 23.1(b))</p>
+          <div className="print-section"><p className="print-value">We, <strong>{contractor.firmNameEn || "[Firm / Company Name]"}</strong> ({contractor.firmNameNp || "[फर्मको नाम]"}), having its registered office at {contractor.address || "[Address]"}, Registration No. {contractor.registrationNo || "[Reg. No.]"} and PAN/VAT No. {contractor.panVatNo || "[PAN/VAT]"}, do hereby appoint and authorize <strong>{authorizedRepName || "[Authorized Representative]"}</strong>, {authorizedRepDesignation || "[Designation]"}, as our true and lawful attorney-in-fact.</p></div>
+          <div className="print-section"><p className="print-value">The Authorized Representative is hereby granted full authority to sign, submit, modify, withdraw and execute, on our behalf, the Bid and all related documents for <strong>Contract Identification No. {contractor.contractId || "[Contract ID]"}</strong> — <strong>{contractor.projectName || "[Name of Contract / Project]"}</strong> — including the Letter of Technical Bid, Letter of Price Bid, Bill of Quantities, Bid Security and all Section IV forms.</p></div>
+          <div className="print-section"><p className="print-value">This Power of Attorney shall remain valid for the bid validity period of {bidForm.bidValidityDays} days from the date of bid submission and, if our Bid is accepted, until execution of the Contract.</p></div>
+          <div className="print-section"><p className="print-value">Executed at {egp.poaPlace || "[Place]"} on {egp.poaDate || "[Date]"}.</p></div>
+          {printSignBlock()}
+        </div>
+      </div>
+
+      {isJV && (
+        <div className="print-page">
+          {printHeader()}
+          <div className="print-content">
+            <h1 className="print-title">Joint Venture (JV) Agreement</h1>
+            <p className="print-subtitle">Section IV — Auto-generated template · Technical Bid Item A8 · ITB 4.1 (joint &amp; several liability)</p>
+            <div className="print-section"><p className="print-value">This Joint Venture Agreement is made at {egp.jvAgreementPlace || "[Place]"} on {egp.jvAgreementDate || "[Date]"}, for <strong>Contract Identification No. {contractor.contractId || "[Contract ID]"}</strong> — <strong>{contractor.projectName || "[Name of Contract / Project]"}</strong>.</p></div>
+            <div className="print-table"><table><thead><tr><th>Partner</th><th>Share %</th><th>Country</th><th>Designation</th></tr></thead><tbody>
+              {jvPartners.map((p, i) => (<tr key={i}><td>{p.name.trim() || `[${jvPartnerLabel(i)} name]`}</td><td>{p.share || "—"}</td><td>{p.country || "—"}</td><td>{i === 0 ? "Lead Partner" : "Partner"}</td></tr>))}
+              <tr><td><strong>Total</strong></td><td><strong>{jvShareTotal.toFixed(1)}%</strong></td><td colSpan={2}>{jvShareValid ? "PASS — sums to 100%" : "FAIL — must sum to 100%"}</td></tr>
+            </tbody></table></div>
+            <div className="print-section"><p className="print-value"><strong>Lead Partner:</strong> {jvPartners[0]?.name.trim() || "[Lead Partner]"} is designated as the Lead Partner and is authorized to act on behalf of the Joint Venture, including signing and submitting the Bid and receiving instructions and payments on behalf of all partners.</p></div>
+            <div className="print-section"><p className="print-value"><strong>Joint &amp; Several Liability (ITB 4.1):</strong> All partners shall be jointly and severally liable for the execution of the Contract in accordance with the Contract terms. The JV shall submit a copy of this Agreement with the Bid, and the Agreement shall be legally binding on all partners.</p></div>
+            <div className="print-section"><p className="print-value"><strong>Authorized Representative:</strong> {authorizedRepName || "[Authorized Representative]"}, {authorizedRepDesignation || "[Designation]"}, is authorized to sign, submit, modify and execute the Bid and Contract documents on behalf of the Joint Venture.</p></div>
+            {printSignBlock()}
+          </div>
+        </div>
+      )}
+
+      <div className="print-page">
+        {printHeader()}
+        <div className="print-content">
+          <h1 className="print-title">e-GP Pre-Submission Audit Checklist (ITB 21.1(b) / 23.1(b))</h1>
+          <p className="print-subtitle">PPMO e-GP Mandatory Document Checklist &amp; Non-Responsive Risk Gatekeeper — Note (a) / Note (b) enforcement</p>
+          <div className="print-section"><p className="print-value"><strong>Readiness Score:</strong> {egpScore}% ({egpReadyForScore}/{egpTotalForScore}) · <strong>Bidding Mode:</strong> {isJV ? "Joint Venture (JV — Up to 3 Partners)" : "Single Entity"} · <strong>Contract:</strong> {contractor.contractId || "—"} — {contractor.projectName || "—"}</p></div>
+          <div className="print-section" style={{ border: egpNonResponsiveRisk ? "2px solid #b91c1c" : "2px solid #047857", background: egpNonResponsiveRisk ? "#fef2f2" : "#ecfdf5", padding: "3mm" }}>
+            <p style={{ fontWeight: "bold", color: egpNonResponsiveRisk ? "#b91c1c" : "#047857" }}>{egpNonResponsiveRisk ? "⚠️ NON-RESPONSIVE RISK (Note a): Missing mandatory document(s) will cause automatic bid rejection during Technical Evaluation." : "CLEAR — all active mandatory documents ready. No non-responsive risk."}</p>
+            <p><strong>Confidentiality Guard (ITB 11.5 / 12.5):</strong> Do NOT upload any price/BoQ details inside the Technical Bid envelope/PDFs.</p>
+          </div>
+          <div className="print-table"><table><thead><tr><th>Item</th><th>Requirement</th><th>Format</th><th>Status</th></tr></thead><tbody>
+            {egpTechItems.map((it) => (<tr key={it.id}><td>A{it.no}. {it.title}</td><td>{it.requirement}</td><td>{it.format}</td><td>{!it.active ? "N/A" : it.ready ? "READY" : "MISSING"}</td></tr>))}
+            {egpPriceItems.map((it) => (<tr key={it.id}><td>B{it.no}. {it.title}</td><td>{it.requirement}</td><td>{it.format}</td><td>{!it.active ? "N/A" : it.ready ? "READY" : "MISSING"}</td></tr>))}
+          </tbody></table></div>
+          {isJV && (
+            <div className="print-table"><table><thead><tr><th>Note (b) — JV Partner Document</th><th>Status</th></tr></thead><tbody>
+              {jvPartnerIndices.flatMap((pi) => JV_DOC_DEFS.map((d) => {
+                const k = `p${pi}-${d.key}`;
+                return (<tr key={k}><td>{jvPartnerLabel(pi)} ({jvPartnerName(pi)}) — {d.label}</td><td>{egp.jvPartnerDocs[k] ? "READY" : "MISSING"}</td></tr>);
+              }))}
+            </tbody></table></div>
+          )}
+          <div className="print-section"><p className="print-value">Business Licence Renewal FY: {egp.businessLicenseRenewalFY} · Tax Clearance FY: {egp.taxClearanceFY} · Authorized Representative (PoA): {authorizedRepName || "—"}, {authorizedRepDesignation || "—"}</p></div>
+          {printSignBlock()}
+        </div>
+      </div>
+
+      <div className="print-page">
+        {printHeader()}
+        <div className="print-content">
           <h1 className="print-title">Qualification &amp; Gap Analysis Summary (अपुग / बचत गणना)</h1>
           <p className="print-subtitle">{TIER_LABELS[procurementTier]} — FIN-2 Best {bestK} of last 10 years</p>
           <div className="print-table"><table><thead><tr><th>Criterion</th><th>Required (NRs.)</th><th>Bidder (NRs.)</th><th>Surplus / Shortfall (NRs.)</th><th>Status</th></tr></thead><tbody>
@@ -1348,11 +1910,13 @@ export default function ThekkaSathi() {
             <TabsTrigger value="letterhead" className="w-full"><div className="flex items-center gap-2"><Building className="w-4 h-4" /> Letterhead &amp; Tender Setup</div></TabsTrigger>
             <TabsTrigger value="forms" className="w-full"><div className="flex items-center gap-2"><FileText className="w-4 h-4" /> Section IV Bidding Forms</div></TabsTrigger>
             <TabsTrigger value="evaluation" className="w-full"><div className="flex items-center gap-2"><Calculator className="w-4 h-4" /> EQC — 10-Year Turnover &amp; Gap Analysis</div></TabsTrigger>
+            <TabsTrigger value="egp-checklist" className="w-full"><div className="flex items-center gap-2"><ShieldAlert className="w-4 h-4" /> e-GP Submission Checklist (ITB 21.1 / 23.1){egpNonResponsiveRisk ? <Badge variant="destructive" className="ml-1">RISK</Badge> : <Badge variant="success" className="ml-1">{egpScore}%</Badge>}</div></TabsTrigger>
             <TabsTrigger value="checklist" className="w-full"><div className="flex items-center gap-2"><ClipboardCheck className="w-4 h-4" /> Final Checklist</div></TabsTrigger>
           </TabsList>
           <TabsContent value="letterhead" className="mt-6">{renderTabLetterhead()}</TabsContent>
           <TabsContent value="forms" className="mt-6">{renderTabForms()}</TabsContent>
           <TabsContent value="evaluation" className="mt-6">{renderTabEvaluation()}</TabsContent>
+          <TabsContent value="egp-checklist" className="mt-6">{renderTabEgpChecklist()}</TabsContent>
           <TabsContent value="checklist" className="mt-6">{renderTabChecklist()}</TabsContent>
         </Tabs>
       </div>
