@@ -1,1262 +1,621 @@
+import { useState, useCallback, useEffect, useRef, type ChangeEvent } from "react";
 import {
-  useState,
-  useCallback,
-  useEffect,
-  useRef,
-  type ChangeEvent,
-} from "react";
-import {
-  ArrowLeft,
-  Download,
-  FileText,
-  Printer,
-  Stamp,
-  Signature,
-  Building,
-  User,
-  Calculator,
-  CheckCircle2,
-  XCircle,
-  Loader2,
-  Trash2,
-  Image as ImageIcon,
-  Layout,
-  ClipboardCheck,
-  Hash,
-  AlertTriangle,
+  ArrowLeft, Download, FileText, Printer, Stamp, Signature, Building, User,
+  Calculator, CheckCircle2, XCircle, Loader2, Trash2, Image as ImageIcon,
+  Layout, ClipboardCheck, AlertTriangle, Shield, Plus, Briefcase,
+  Landmark, Scale,
 } from "lucide-react";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
-
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
-} from "@/components/ui/tabs";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { Textarea } from "@/components/ui/textarea";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 
-/* ------------------------------------------------------------------ */
-/* Types                                                              */
-/* ------------------------------------------------------------------ */
+/* PPMO Standard Bidding Documents (Revised September 2026) — Thekka Sathi
+   Tier A Sealed Quotation <= NRs. 2M | Tier B NCB 1S1E <= NRs. 20M | Tier C NCB 1S2E > NRs. 20M
+   NOTE: No Bank Guarantee letter template is generated (banks issue BG on their own
+   letterhead). Only BG verification fields (Bank, Guarantee No., Amount, Validity) are kept. */
 
 type LetterheadMode = "letterhead" | "blank";
 type PrintMode = "with-sign-stamp" | "without-sign-stamp";
-type TenderThreshold = "tier1-up-to-20m" | "tier2-20m-to-100m" | "tier3-above-100m";
+type ProcurementTier = "tierA-sealed" | "tierB-1s1e" | "tierC-1s2e";
 type TabId = "letterhead" | "forms" | "evaluation" | "checklist";
 
 interface ContractorData {
-  firmNameEn: string;
-  firmNameNp: string;
-  address: string;
-  proprietorName: string;
-  proprietorDesignation: string;
-  phone: string;
-  email: string;
-  panVatNo: string;
-  registrationNo: string;
-  employerName: string;
-  contractId: string;
-  projectName: string;
-  estimatedCost: string;
-  signatureDataUrl: string | null;
-  stampDataUrl: string | null;
+  firmNameEn: string; firmNameNp: string; address: string;
+  proprietorName: string; proprietorDesignation: string;
+  phone: string; email: string; panVatNo: string; registrationNo: string;
+  employerName: string; contractId: string; projectName: string; estimatedCost: string;
+  signatureDataUrl: string | null; stampDataUrl: string | null;
 }
-
 interface BidFormData {
-  quotedBidAmount: string;
-  bidValidityDays: string;
-  bidSecurityAmount: string;
-  bidSecurityValidityDays: string;
-  performanceSecurityAmount: string;
+  quotedBidAmount: string; bidValidityDays: string;
+  bidSecurityAmount: string; bidSecurityValidityDays: string; performanceSecurityAmount: string;
 }
-
+interface BankGuaranteeData { bankName: string; guaranteeNo: string; amount: string; validityDate: string; }
+interface JvPartner { name: string; share: string; country: string; }
 interface TurnoverData {
-  year1: string;
-  year2: string;
-  year3: string;
-  year4: string;
-  year5: string;
-  year6: string;
-  year7: string;
-  year8: string;
-  year9: string;
-  year10: string;
-  escalationFactor1: string;
-  escalationFactor2: string;
-  escalationFactor3: string;
-  escalationFactor4: string;
-  escalationFactor5: string;
-  escalationFactor6: string;
-  escalationFactor7: string;
-  escalationFactor8: string;
-  escalationFactor9: string;
-  escalationFactor10: string;
-  requiredMinimum: string;
+  year1: string; year2: string; year3: string; year4: string; year5: string;
+  year6: string; year7: string; year8: string; year9: string; year10: string;
+  escalationFactor1: string; escalationFactor2: string; escalationFactor3: string; escalationFactor4: string; escalationFactor5: string;
+  escalationFactor6: string; escalationFactor7: string; escalationFactor8: string; escalationFactor9: string; escalationFactor10: string;
+  requiredMinimum: string; bestK: string;
 }
+interface ExperienceData { contractValue: string; requiredThreshold: string; contractType: "single" | "two"; annualProductionRate: string; }
+interface FinancialData { liquidAssets: string; lineOfCredit: string; currentCommitments: string; requiredLiquid: string; }
+interface BidCapacityData { a: string; n: string; b: string; quotedBidPrice: string; }
+interface SecurityData { estimate: string; bidAmount: string; bidSecurityRate: string; }
+interface DeclarationData { runningContracts: string; declarationDate: string; declarationPlace: string; }
+interface SiteData { methodStatement: string; mobilizationSchedule: string; }
+interface PersonnelRow { role: string; name: string; qualification: string; experience: string; }
+interface EquipmentRow { item: string; description: string; capacity: string; quantity: string; }
+interface BoqRow { no: string; desc: string; unit: string; qty: string; rate: string; }
 
-interface ExperienceData {
-  contractValue: string;
-  requiredThreshold: string;
-  contractType: "single" | "two";
-  annualProductionRate: string;
-}
+const STORAGE_KEY = "thekka_sathi_data_v2_ppmo_sep2026";
 
-interface FinancialData {
-  liquidAssets: string;
-  lineOfCredit: string;
-  currentCommitments: string;
-}
-
-interface BidCapacityData {
-  a: string;
-  n: string;
-  b: string;
-  quotedBidPrice: string;
-}
-
-interface SecurityData {
-  estimate: string;
-  bidAmount: string;
-  bidSecurityRate: string; // 2.5% or 3%
-}
-
-/* ------------------------------------------------------------------ */
-/* Constants                                                          */
-/* ------------------------------------------------------------------ */
-
-const STORAGE_KEY = "thekka_sathi_data";
-
-const EQ_NOT_REQUIRED_NOTE =
-  "Per Rule 31A & Section 11(4) of the Public Procurement Act, 2063 (up to 2nd Amendment 2083) and Public Procurement Rules, 2064 (up to 16th Amendment 2083), for works up to NRs. 20 Million (रु. २ करोडसम्म), NO Evaluation & Qualification (EQ) criteria (Turnover, Bid Capacity, Line of Credit) apply — Single-Envelope / Bidding Forms Only.";
-
-const TIER_LABELS: Record<TenderThreshold, string> = {
-  "tier1-up-to-20m":
-    "Tier 1: Up to NRs. 20 Million (रु. २ करोडसम्म — Single-Envelope / Bidding Forms Only)",
-  "tier2-20m-to-100m":
-    "Tier 2: NRs. 20 Million to 100 Million (रु. २ करोडदेखि १० करोडसम्म — Two-Envelope / Bidding Forms + EQ Criteria)",
-  "tier3-above-100m":
-    "Tier 3: Above NRs. 100 Million (रु. १० करोडभन्दा माथि — Two-Envelope / Bidding Forms + EQ Criteria)",
+const TIER_LABELS: Record<ProcurementTier, string> = {
+  "tierA-sealed": "Tier A — Sealed Quotation (Up to NRs. 2 Million)",
+  "tierB-1s1e": "Tier B — NCB 1S1E (Up to NRs. 20 Million — Single Envelope)",
+  "tierC-1s2e": "Tier C — NCB 1S2E (Above NRs. 20 Million — Two Envelope)",
+};
+const TIER_DEFAULTS: Record<ProcurementTier, { bidValidity: string; securityValidity: string }> = {
+  "tierA-sealed": { bidValidity: "45", securityValidity: "75" },
+  "tierB-1s1e": { bidValidity: "90", securityValidity: "120" },
+  "tierC-1s2e": { bidValidity: "90", securityValidity: "120" },
 };
 
 const DEFAULT_CONTRACTOR: ContractorData = {
-  firmNameEn: "",
-  firmNameNp: "",
-  address: "",
-  proprietorName: "",
-  proprietorDesignation: "",
-  phone: "",
-  email: "",
-  panVatNo: "",
-  registrationNo: "",
-  employerName: "",
-  contractId: "",
-  projectName: "",
-  estimatedCost: "",
-  signatureDataUrl: null,
-  stampDataUrl: null,
+  firmNameEn: "", firmNameNp: "", address: "", proprietorName: "", proprietorDesignation: "",
+  phone: "", email: "", panVatNo: "", registrationNo: "", employerName: "", contractId: "",
+  projectName: "", estimatedCost: "", signatureDataUrl: null, stampDataUrl: null,
 };
-
 const DEFAULT_TURNOVER: TurnoverData = {
-  year1: "",
-  year2: "",
-  year3: "",
-  year4: "",
-  year5: "",
-  year6: "",
-  year7: "",
-  year8: "",
-  year9: "",
-  year10: "",
-  escalationFactor1: "1.0",
-  escalationFactor2: "1.0",
-  escalationFactor3: "1.0",
-  escalationFactor4: "1.0",
-  escalationFactor5: "1.0",
-  escalationFactor6: "1.0",
-  escalationFactor7: "1.0",
-  escalationFactor8: "1.0",
-  escalationFactor9: "1.0",
-  escalationFactor10: "1.0",
-  requiredMinimum: "",
+  year1: "", year2: "", year3: "", year4: "", year5: "", year6: "", year7: "", year8: "", year9: "", year10: "",
+  escalationFactor1: "1.0", escalationFactor2: "1.0", escalationFactor3: "1.0", escalationFactor4: "1.0", escalationFactor5: "1.0",
+  escalationFactor6: "1.0", escalationFactor7: "1.0", escalationFactor8: "1.0", escalationFactor9: "1.0", escalationFactor10: "1.0",
+  requiredMinimum: "", bestK: "3",
 };
+const DEFAULT_EXPERIENCE: ExperienceData = { contractValue: "", requiredThreshold: "", contractType: "single", annualProductionRate: "" };
+const DEFAULT_FINANCIAL: FinancialData = { liquidAssets: "", lineOfCredit: "", currentCommitments: "", requiredLiquid: "" };
+const DEFAULT_BID_CAPACITY: BidCapacityData = { a: "", n: "", b: "", quotedBidPrice: "" };
+const DEFAULT_SECURITY: SecurityData = { estimate: "", bidAmount: "", bidSecurityRate: "2.5" };
+const DEFAULT_BG: BankGuaranteeData = { bankName: "", guaranteeNo: "", amount: "", validityDate: "" };
+const DEFAULT_DECLARATION: DeclarationData = { runningContracts: "0", declarationDate: "", declarationPlace: "" };
+const DEFAULT_SITE: SiteData = { methodStatement: "", mobilizationSchedule: "" };
+const DEFAULT_PERSONNEL: PersonnelRow[] = [
+  { role: "Site Supervisor / Site Engineer", name: "", qualification: "", experience: "" },
+  { role: "Foreman", name: "", qualification: "", experience: "" },
+  { role: "Accountant / Admin", name: "", qualification: "", experience: "" },
+];
+const DEFAULT_EQUIPMENT: EquipmentRow[] = [
+  { item: "Excavator", description: "", capacity: "", quantity: "" },
+  { item: "Roller / Compactor", description: "", capacity: "", quantity: "" },
+  { item: "Concrete Mixer", description: "", capacity: "", quantity: "" },
+];
+const DEFAULT_BOQ: BoqRow[] = [
+  { no: "1", desc: "Earthwork excavation", unit: "cum", qty: "", rate: "" },
+  { no: "2", desc: "RCC work (M20)", unit: "cum", qty: "", rate: "" },
+  { no: "3", desc: "Stone masonry", unit: "cum", qty: "", rate: "" },
+  { no: "4", desc: "Formwork", unit: "sqm", qty: "", rate: "" },
+  { no: "5", desc: "Reinforcement", unit: "kg", qty: "", rate: "" },
+];
 
-const DEFAULT_EXPERIENCE: ExperienceData = {
-  contractValue: "",
-  requiredThreshold: "",
-  contractType: "single",
-  annualProductionRate: "",
-};
-
-const DEFAULT_FINANCIAL: FinancialData = {
-  liquidAssets: "",
-  lineOfCredit: "",
-  currentCommitments: "",
-};
-
-const DEFAULT_BID_CAPACITY: BidCapacityData = {
-  a: "",
-  n: "",
-  b: "",
-  quotedBidPrice: "",
-};
-
-const DEFAULT_SECURITY: SecurityData = {
-  estimate: "",
-  bidAmount: "",
-  bidSecurityRate: "2.5",
-};
-
-/* ------------------------------------------------------------------ */
-/* Helpers                                                            */
-/* ------------------------------------------------------------------ */
-
+function parseMoney(s: string): number { return parseFloat((s || "").replace(/,/g, "")) || 0; }
 function formatNepaliNumber(num: string): string {
   if (!num) return "";
   const n = parseFloat(num.replace(/,/g, ""));
   if (isNaN(n)) return num;
   return n.toLocaleString("en-NP");
 }
-
+function fmt(n: number): string { return n.toLocaleString("en-NP", { maximumFractionDigits: 2 }); }
 function amountInWords(amount: string): string {
-  const n = parseFloat(amount.replace(/,/g, ""));
+  const n = parseFloat((amount || "").replace(/,/g, ""));
   if (isNaN(n)) return "रुपैयाँ शून्य";
   const whole = Math.floor(n);
   const paisa = Math.round((n - whole) * 100);
   const nepaliDigits = ["०", "१", "२", "३", "४", "५", "६", "७", "८", "९"];
-  const toNepali = (num: number): string =>
-    num
-      .toString()
-      .split("")
-      .map((d) => nepaliDigits[parseInt(d)])
-      .join("");
+  const toNepali = (num: number): string => num.toString().split("").map((d) => nepaliDigits[parseInt(d)]).join("");
   const units = ["", "हजार", "लाख", "करोड"];
-  let result = "";
-  let remaining = whole;
-  let unitIndex = 0;
+  let result = ""; let remaining = whole; let unitIndex = 0;
   while (remaining > 0) {
     if (unitIndex === 0) {
       const group = remaining % 1000;
       if (group > 0) result = toNepali(group) + (units[unitIndex] || "") + (result ? " " : "") + result;
       remaining = Math.floor(remaining / 1000);
-    } else if (unitIndex === 1) {
-      const group = remaining % 100;
-      if (group > 0) result = toNepali(group) + " " + units[unitIndex] + (result ? " " : "") + result;
-      remaining = Math.floor(remaining / 100);
     } else {
       const group = remaining % 100;
       if (group > 0) result = toNepali(group) + " " + units[unitIndex] + (result ? " " : "") + result;
       remaining = Math.floor(remaining / 100);
     }
-    unitIndex++;
-    if (unitIndex > 3) break;
+    unitIndex++; if (unitIndex > 3) break;
   }
   if (!result) result = "शून्य";
   result += " रुपैयाँ";
   if (paisa > 0) result += " र " + toNepali(paisa) + " पैसा";
   return result;
 }
-
-function parseMoney(s: string): number {
-  return parseFloat(s.replace(/,/g, "")) || 0;
-}
-
-/* ------------------------------------------------------------------ */
-/* Canvas Background Remover                                          */
-/* ------------------------------------------------------------------ */
-
-function removeWhiteBackground(
-  file: File
-): Promise<{ dataUrl: string; sizeKB: number }> {
+function removeWhiteBackground(file: File): Promise<{ dataUrl: string; sizeKB: number }> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
       const canvas = document.createElement("canvas");
       const ctx = canvas.getContext("2d");
-      if (!ctx) {
-        reject(new Error("Canvas context unavailable"));
-        return;
-      }
-      // Scale down large images for performance
-      const maxDim = 800;
-      let { width, height } = img;
+      if (!ctx) { reject(new Error("Canvas context unavailable")); return; }
+      const maxDim = 800; let { width, height } = img;
       if (width > maxDim || height > maxDim) {
         const scale = maxDim / Math.max(width, height);
-        width = Math.round(width * scale);
-        height = Math.round(height * scale);
+        width = Math.round(width * scale); height = Math.round(height * scale);
       }
-      canvas.width = width;
-      canvas.height = height;
+      canvas.width = width; canvas.height = height;
       ctx.drawImage(img, 0, 0, width, height);
-
       const imageData = ctx.getImageData(0, 0, width, height);
-      const data = imageData.data;
-      const threshold = 40; // tolerance for near-white
-
+      const data = imageData.data; const threshold = 40;
       for (let i = 0; i < data.length; i += 4) {
-        const r = data[i];
-        const g = data[i + 1];
-        const b = data[i + 2];
-        // If pixel is near-white, make it transparent
-        if (r > 245 - threshold && g > 245 - threshold && b > 245 - threshold) {
-          data[i + 3] = 0;
-        }
+        const r = data[i]; const g = data[i + 1]; const b = data[i + 2];
+        if (r > 245 - threshold && g > 245 - threshold && b > 245 - threshold) data[i + 3] = 0;
       }
-
       ctx.putImageData(imageData, 0, 0);
-      canvas.toBlob(
-        (blob) => {
-          if (!blob) {
-            reject(new Error("Failed to create blob"));
-            return;
-          }
-          const reader = new FileReader();
-          reader.onloadend = () => {
-            const dataUrl = reader.result as string;
-            const sizeKB = Math.round((blob.size / 1024) * 10) / 10;
-            resolve({ dataUrl, sizeKB });
-          };
-          reader.readAsDataURL(blob);
-        },
-        "image/png",
-        0.92
-      );
+      canvas.toBlob((blob) => {
+        if (!blob) { reject(new Error("Failed to create blob")); return; }
+        const reader = new FileReader();
+        reader.onloadend = () => resolve({ dataUrl: reader.result as string, sizeKB: Math.round((blob.size / 1024) * 10) / 10 });
+        reader.readAsDataURL(blob);
+      }, "image/png", 0.92);
     };
     img.onerror = () => reject(new Error("Failed to load image"));
     img.src = URL.createObjectURL(file);
   });
 }
-
-/* ------------------------------------------------------------------ */
-/* ThekkaSathi Component                                              */
-/* ------------------------------------------------------------------ */
-
 export default function ThekkaSathi() {
   const [activeTab, setActiveTab] = useState<TabId>("letterhead");
   const [letterheadMode, setLetterheadMode] = useState<LetterheadMode>("letterhead");
   const [printMode, setPrintMode] = useState<PrintMode>("with-sign-stamp");
-  const [tenderThreshold, setTenderThreshold] =
-    useState<TenderThreshold>("tier1-up-to-20m");
+  const [procurementTier, setProcurementTier] = useState<ProcurementTier>("tierB-1s1e");
   const [isPrinting, setIsPrinting] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [uploadingSig, setUploadingSig] = useState(false);
   const [uploadingStamp, setUploadingStamp] = useState(false);
-
   const [contractor, setContractor] = useState<ContractorData>(DEFAULT_CONTRACTOR);
   const [turnover, setTurnover] = useState<TurnoverData>(DEFAULT_TURNOVER);
   const [experience, setExperience] = useState<ExperienceData>(DEFAULT_EXPERIENCE);
   const [financial, setFinancial] = useState<FinancialData>(DEFAULT_FINANCIAL);
   const [bidCapacity, setBidCapacity] = useState<BidCapacityData>(DEFAULT_BID_CAPACITY);
   const [security, setSecurity] = useState<SecurityData>(DEFAULT_SECURITY);
+  const [bankGuarantee, setBankGuarantee] = useState<BankGuaranteeData>(DEFAULT_BG);
+  const [declaration, setDeclaration] = useState<DeclarationData>(DEFAULT_DECLARATION);
+  const [siteData, setSiteData] = useState<SiteData>(DEFAULT_SITE);
+  const [jvPartners, setJvPartners] = useState<JvPartner[]>([{ name: "", share: "", country: "" }]);
+  const [personnel, setPersonnel] = useState<PersonnelRow[]>(DEFAULT_PERSONNEL);
+  const [equipment, setEquipment] = useState<EquipmentRow[]>(DEFAULT_EQUIPMENT);
+  const [boqRows, setBoqRows] = useState<BoqRow[]>(DEFAULT_BOQ);
+  const [boqAdjustPct, setBoqAdjustPct] = useState<string>("");
   const [bidForm, setBidForm] = useState<BidFormData>({
-    quotedBidAmount: "",
-    bidValidityDays: "90",
-    bidSecurityAmount: "",
-    bidSecurityValidityDays: "120",
-    performanceSecurityAmount: "",
+    quotedBidAmount: "", bidValidityDays: "90", bidSecurityAmount: "",
+    bidSecurityValidityDays: "120", performanceSecurityAmount: "",
   });
-
   const printRef = useRef<HTMLDivElement>(null);
 
-  /* ------------------------------------------------------------------ */
-  /* Load / Save to localStorage                                        */
-  /* ------------------------------------------------------------------ */
-
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        setContractor((prev) => ({ ...prev, ...parsed.contractor }));
-        setTurnover((prev) => ({ ...prev, ...parsed.turnover }));
-        setExperience((prev) => ({ ...prev, ...parsed.experience }));
-        setFinancial((prev) => ({ ...prev, ...parsed.financial }));
-        setBidCapacity((prev) => ({ ...prev, ...parsed.bidCapacity }));
-        setSecurity((prev) => ({ ...prev, ...parsed.security }));
-        setBidForm((prev) => ({ ...prev, ...parsed.bidForm }));
-        setLetterheadMode(parsed.letterheadMode || "letterhead");
-        setPrintMode(parsed.printMode || "with-sign-stamp");
-        setTenderThreshold(
-          parsed.tenderThreshold === "tier2-20m-to-100m" ||
-            parsed.tenderThreshold === "above-20m"
-            ? "tier2-20m-to-100m"
-            : parsed.tenderThreshold === "tier3-above-100m"
-              ? "tier3-above-100m"
-              : "tier1-up-to-20m"
-        );
+      let raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        const legacy = localStorage.getItem("thekka_sathi_data");
+        if (legacy) {
+          try {
+            const lp = JSON.parse(legacy);
+            if (lp.contractor) {
+              localStorage.setItem(STORAGE_KEY, legacy);
+              raw = legacy;
+            }
+          } catch { /* ignore */ }
+        }
       }
-    } catch {
-      // ignore parse errors
-    }
+      if (raw) {
+        const p = JSON.parse(raw);
+        setContractor((prev) => ({ ...prev, ...p.contractor }));
+        setTurnover((prev) => ({ ...prev, ...p.turnover }));
+        setExperience((prev) => ({ ...prev, ...p.experience }));
+        setFinancial((prev) => ({ ...prev, ...p.financial }));
+        setBidCapacity((prev) => ({ ...prev, ...p.bidCapacity }));
+        setSecurity((prev) => ({ ...prev, ...p.security }));
+        setBankGuarantee((prev) => ({ ...prev, ...p.bankGuarantee }));
+        setDeclaration((prev) => ({ ...prev, ...p.declaration }));
+        setSiteData((prev) => ({ ...prev, ...p.siteData }));
+        if (Array.isArray(p.jvPartners) && p.jvPartners.length) setJvPartners(p.jvPartners);
+        if (Array.isArray(p.personnel) && p.personnel.length) setPersonnel(p.personnel);
+        if (Array.isArray(p.equipment) && p.equipment.length) setEquipment(p.equipment);
+        if (Array.isArray(p.boqRows) && p.boqRows.length) setBoqRows(p.boqRows);
+        setBoqAdjustPct(p.boqAdjustPct || "");
+        setBidForm((prev) => ({ ...prev, ...p.bidForm }));
+        setLetterheadMode(p.letterheadMode || "letterhead");
+        setPrintMode(p.printMode || "with-sign-stamp");
+        if (p.procurementTier === "tierA-sealed" || p.procurementTier === "tierC-1s2e" || p.procurementTier === "tierB-1s1e") {
+          setProcurementTier(p.procurementTier);
+        }
+      }
+    } catch { /* ignore */ }
   }, []);
 
-  const saveToStorage = useCallback(() => {
-    try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({
-          contractor,
-          turnover,
-          experience,
-          financial,
-          bidCapacity,
-          security,
-          bidForm,
-          letterheadMode,
-          printMode,
-          tenderThreshold,
-        })
-      );
-    } catch {
-      // ignore quota errors
-    }
-  }, [
-    contractor,
-    turnover,
-    experience,
-    financial,
-    bidCapacity,
-    security,
-    bidForm,
-    letterheadMode,
-    printMode,
-    tenderThreshold,
-  ]);
-
-  /* Auto-save on any change */
   useEffect(() => {
-    saveToStorage();
-  }, [
-    contractor,
-    turnover,
-    experience,
-    financial,
-    bidCapacity,
-    security,
-    bidForm,
-    letterheadMode,
-    printMode,
-    tenderThreshold,
-    saveToStorage,
-  ]);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        contractor, turnover, experience, financial, bidCapacity, security, bankGuarantee,
+        declaration, siteData, jvPartners, personnel, equipment, boqRows, boqAdjustPct,
+        bidForm, letterheadMode, printMode, procurementTier,
+      }));
+    } catch { /* quota */ }
+  }, [contractor, turnover, experience, financial, bidCapacity, security, bankGuarantee, declaration, siteData, jvPartners, personnel, equipment, boqRows, boqAdjustPct, bidForm, letterheadMode, printMode, procurementTier]);
 
-  /* ------------------------------------------------------------------ */
-  /* Computed values                                                    */
-  /* ------------------------------------------------------------------ */
+  const selectTier = (tier: ProcurementTier) => {
+    setProcurementTier(tier);
+    const d = TIER_DEFAULTS[tier];
+    setBidForm((prev) => ({ ...prev, bidValidityDays: d.bidValidity, bidSecurityValidityDays: d.securityValidity }));
+  };
 
   const estimatedCostNum = parseMoney(contractor.estimatedCost);
   const quotedBidNum = parseMoney(bidForm.quotedBidAmount);
+  const isTierA = procurementTier === "tierA-sealed";
+  const isTierB = procurementTier === "tierB-1s1e";
+  const isTierC = procurementTier === "tierC-1s2e";
+  const isTwoEnvelope = isTierC;
+  const specificExpPct = estimatedCostNum > 20000000 ? 0.6 : 0.4;
+  const specificExpRuleRef = specificExpPct === 0.6 ? "PPMO SBD Sep 2026 — >NRs. 20M (60%)" : "PPMO SBD Sep 2026 — NRs. 20M–100M (40%)";
 
-  /* PPA 2063 / PPR 2064 tiers:
-     Tier 1 (≤20M): Rule 31A & Sec 11(4) — Single-Envelope, Bidding Forms Only, NO EQ
-     Tier 2 (20M–100M): Rule 26(1)(c)(1) — Two-Envelope, Forms + EQ, Specific Exp ≥40%
-     Tier 3 (>100M): Rule 26(1)(c)(2) — Two-Envelope, Forms + EQ, Specific Exp ≥60% */
-  const isTier1 = tenderThreshold === "tier1-up-to-20m";
-  const isTier2 = tenderThreshold === "tier2-20m-to-100m";
-  const isTier3 = tenderThreshold === "tier3-above-100m";
-  const isAbove20m = isTier2 || isTier3;
-  const specificExpPct = isTier3 ? 0.6 : 0.4;
-  const specificExpRuleRef = isTier3 ? "Rule 26(1)(c)(2)" : "Rule 26(1)(c)(1)";
-
-  /* 30% Low-Bid Disqualification Guard — Section 25(7b) */
-  const belowPct =
-    estimatedCostNum > 0 && quotedBidNum > 0
-      ? ((estimatedCostNum - quotedBidNum) / estimatedCostNum) * 100
-      : 0;
+  const belowPct = estimatedCostNum > 0 && quotedBidNum > 0 ? ((estimatedCostNum - quotedBidNum) / estimatedCostNum) * 100 : 0;
   const isLowBidDisqualified = belowPct > 30;
 
-  /* AACT — Rule 26(1)(b) & 26(2): average of best 3 years out of last 10 years,
-     VAT-exclusive amounts adjusted by NRB Price Index escalation factors */
-  const turnoverYears: { value: number; factor: number }[] = [
-    { value: parseMoney(turnover.year1), factor: parseFloat(turnover.escalationFactor1) || 1 },
-    { value: parseMoney(turnover.year2), factor: parseFloat(turnover.escalationFactor2) || 1 },
-    { value: parseMoney(turnover.year3), factor: parseFloat(turnover.escalationFactor3) || 1 },
-    { value: parseMoney(turnover.year4), factor: parseFloat(turnover.escalationFactor4) || 1 },
-    { value: parseMoney(turnover.year5), factor: parseFloat(turnover.escalationFactor5) || 1 },
-    { value: parseMoney(turnover.year6), factor: parseFloat(turnover.escalationFactor6) || 1 },
-    { value: parseMoney(turnover.year7), factor: parseFloat(turnover.escalationFactor7) || 1 },
-    { value: parseMoney(turnover.year8), factor: parseFloat(turnover.escalationFactor8) || 1 },
-    { value: parseMoney(turnover.year9), factor: parseFloat(turnover.escalationFactor9) || 1 },
-    { value: parseMoney(turnover.year10), factor: parseFloat(turnover.escalationFactor10) || 1 },
-  ];
-  const escalatedTurnovers = turnoverYears
-    .map((y) => y.value * y.factor)
-    .filter((v) => v > 0)
-    .sort((x, y) => y - x);
-  const best3Turnovers = escalatedTurnovers.slice(0, 3);
-  const best3Sum = best3Turnovers.reduce((s, v) => s + v, 0);
-  const aact = best3Turnovers.length > 0 ? best3Sum / 3 : 0;
+  const bestK = Math.min(10, Math.max(1, parseInt(turnover.bestK, 10) || 3));
+  const turnoverYears = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => ({
+    value: parseMoney(turnover[`year${i}` as keyof TurnoverData] as string),
+    factor: parseFloat(turnover[`escalationFactor${i}` as keyof TurnoverData] as string) || 1,
+  }));
+  const escalatedTurnovers = turnoverYears.map((y) => y.value * y.factor).filter((v) => v > 0).sort((x, y) => y - x);
+  const bestKTurnovers = escalatedTurnovers.slice(0, bestK);
+  const bestKSum = bestKTurnovers.reduce((s, v) => s + v, 0);
+  const aact = bestKTurnovers.length > 0 ? bestKSum / bestK : 0;
   const aactRequired = parseMoney(turnover.requiredMinimum);
+  const aactGap = aact - aactRequired;
   const aactPass = aactRequired > 0 ? aact >= aactRequired : false;
 
-  /* Specific Experience — Rule 26(1)(c)(1)/(2): ≥40% (Tier 2) / ≥60% (Tier 3)
-     of Estimated Cost (excl. VAT), with ≥80% annual production rate */
   const expValue = parseMoney(experience.contractValue);
   const expRequired = parseMoney(experience.requiredThreshold);
   const expEffectiveThreshold = expRequired * specificExpPct;
+  const expGap = expValue - expEffectiveThreshold;
   const annualProductionRate = parseFloat(experience.annualProductionRate) || 0;
   const productionRatePass = annualProductionRate >= 80;
-  const expPass =
-    expRequired > 0
-      ? expValue >= expEffectiveThreshold && productionRatePass
-      : false;
+  const expPass = expRequired > 0 ? expValue >= expEffectiveThreshold && productionRatePass : false;
 
-  /* Financial Resources / Net Liquid Assets — Rule 26(1)(d):
-     Net Liquid Assets = Liquid Assets + Credit Line − Current Commitments
-     (excluding advance payments) */
   const liquid = parseMoney(financial.liquidAssets);
   const loc = parseMoney(financial.lineOfCredit);
   const commitments = parseMoney(financial.currentCommitments);
+  const requiredLiquid = parseMoney(financial.requiredLiquid);
   const financialResources = liquid + loc - commitments;
-  const financialPass = financialResources >= 0;
+  const financialGap = financialResources - requiredLiquid;
+  const financialPass = requiredLiquid > 0 ? financialResources >= requiredLiquid : financialResources >= 0;
 
-  /* Bid Capacity — Rule 26(1)(d): Bid Capacity = (A × N × 1.5) − B */
   const a = parseMoney(bidCapacity.a);
   const n = parseMoney(bidCapacity.n);
   const b = parseMoney(bidCapacity.b);
-  const bidCapacityVal = (a * n * 1.5) - b;
+  const bidCapacityVal = a * n * 1.5 - b;
+  const bidCapacityGap = bidCapacityVal - quotedBidNum;
   const bidCapacityPass = quotedBidNum > 0 ? bidCapacityVal >= quotedBidNum : false;
 
-  /* Security */
   const bidSecurityRate = parseFloat(security.bidSecurityRate) || 2.5;
   const bidSecurityCalc = (quotedBidNum * bidSecurityRate) / 100;
-  /* Performance Security — Section 13(2)(dha1) & Section 27(4):
-     ≤15% below estimate: 0.05 × BidAmount
-     >15% below estimate: (0.05 × BidAmount) + 0.50 × ((0.85 × Estimate) − BidAmount) */
-  const performanceSecurityCalc =
-    estimatedCostNum > 0 && quotedBidNum > 0
-      ? belowPct > 15
-        ? 0.05 * quotedBidNum + 0.5 * (0.85 * estimatedCostNum - quotedBidNum)
-        : 0.05 * quotedBidNum
-      : 0;
+  const performanceSecurityCalc = estimatedCostNum > 0 && quotedBidNum > 0
+    ? belowPct > 15 ? 0.05 * quotedBidNum + 0.5 * (0.85 * estimatedCostNum - quotedBidNum) : 0.05 * quotedBidNum
+    : 0;
+  const frontLoadingAdditional = belowPct > 15 && estimatedCostNum > 0 && quotedBidNum > 0
+    ? 0.5 * (0.85 * estimatedCostNum - quotedBidNum) : 0;
 
-  /* Bid Security Validity — Section 13(2)(dha): ≥ Bid Validity + 30 days */
   const bidValidityDaysNum = parseInt(bidForm.bidValidityDays, 10) || 0;
-  const bidSecurityValidityDaysNum =
-    parseInt(bidForm.bidSecurityValidityDays, 10) || 0;
+  const bidSecurityValidityDaysNum = parseInt(bidForm.bidSecurityValidityDays, 10) || 0;
   const minBidSecurityValidity = bidValidityDaysNum + 30;
-  const bidSecurityValidityPass =
-    bidValidityDaysNum > 0 && bidSecurityValidityDaysNum >= minBidSecurityValidity;
+  const bidSecurityValidityPass = bidValidityDaysNum > 0 && bidSecurityValidityDaysNum >= minBidSecurityValidity;
 
-  /* ------------------------------------------------------------------ */
-  /* Signature / Stamp handlers                                         */
-  /* ------------------------------------------------------------------ */
+  const bgAmount = parseMoney(bankGuarantee.amount);
+  const bgValidityOk = (() => {
+    if (!bankGuarantee.validityDate || bidValidityDaysNum <= 0) return false;
+    const expiry = new Date(bankGuarantee.validityDate + "T00:00:00").getTime();
+    const required = new Date(Date.now() + (bidValidityDaysNum + 30) * 86400000).getTime();
+    return expiry >= required;
+  })();
+  const bgPass = bankGuarantee.bankName.trim() !== "" && bankGuarantee.guaranteeNo.trim() !== "" && bgAmount > 0 && bgValidityOk;
+
+  const runningContractsNum = parseInt(declaration.runningContracts, 10) || 0;
+  const saturationPass = runningContractsNum < 5;
+
+  const boqTotal = boqRows.reduce((s, r) => s + parseMoney(r.qty) * parseMoney(r.rate), 0);
+  const boqAdjustNum = parseFloat(boqAdjustPct) || 0;
+  const boqAdjustedTotal = boqTotal * (1 + boqAdjustNum / 100);
 
   const handleSignatureUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const file = e.target.files?.[0]; if (!file) return;
     setUploadingSig(true);
     try {
       const result = await removeWhiteBackground(file);
       setContractor((prev) => ({ ...prev, signatureDataUrl: result.dataUrl }));
       toast.success(`Signature uploaded (${result.sizeKB} KB)`);
-    } catch {
-      toast.error("Failed to process signature image");
-    } finally {
-      setUploadingSig(false);
-      e.currentTarget.value = "";
-    }
+    } catch { toast.error("Failed to process signature image"); }
+    finally { setUploadingSig(false); e.currentTarget.value = ""; }
   };
-
   const handleStampUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const file = e.target.files?.[0]; if (!file) return;
     setUploadingStamp(true);
     try {
       const result = await removeWhiteBackground(file);
       setContractor((prev) => ({ ...prev, stampDataUrl: result.dataUrl }));
       toast.success(`Company stamp uploaded (${result.sizeKB} KB)`);
-    } catch {
-      toast.error("Failed to process stamp image");
-    } finally {
-      setUploadingStamp(false);
-      e.currentTarget.value = "";
-    }
+    } catch { toast.error("Failed to process stamp image"); }
+    finally { setUploadingStamp(false); e.currentTarget.value = ""; }
   };
-
-  const clearSignature = () => {
-    setContractor((prev) => ({ ...prev, signatureDataUrl: null }));
-  };
-
-  const clearStamp = () => {
-    setContractor((prev) => ({ ...prev, stampDataUrl: null }));
-  };
-
-  /* ------------------------------------------------------------------ */
-  /* Print                                                              */
-  /* ------------------------------------------------------------------ */
-
   const handlePrint = useCallback(() => {
     setIsPrinting(true);
-    // Give React a moment to update, then print
-    setTimeout(() => {
-      window.print();
-      setIsPrinting(false);
-    }, 100);
+    setTimeout(() => { window.print(); setIsPrinting(false); }, 100);
   }, []);
-
-  /* ------------------------------------------------------------------ */
-  /* Excel Export with SheetJS (live formulas)                          */
-/* ------------------------------------------------------------------ */
+  const handleBack = () => { window.location.href = "/"; };
 
   const handleExportExcel = useCallback(() => {
     setIsExporting(true);
     setTimeout(() => {
       try {
+        const num = (v: string) => parseMoney(v) || 0;
         const wb = XLSX.utils.book_new();
 
-        /* Sheet 1: Summary_Check */
-        const summaryData = [
-          ["ठेक्का साथी (Thekka Sathi) — Summary Check", "", ""],
-          ["Firm / Company (EN)", contractor.firmNameEn, ""],
-          ["Firm / Company (NP)", contractor.firmNameNp, ""],
-          ["Address", contractor.address, ""],
-          ["Proprietor / Rep.", contractor.proprietorName, ""],
-          ["Designation", contractor.proprietorDesignation, ""],
-          ["Phone", contractor.phone, ""],
-          ["Email", contractor.email, ""],
-          ["PAN / VAT No.", contractor.panVatNo, ""],
-          ["Registration No.", contractor.registrationNo, ""],
-          ["Employer", contractor.employerName, ""],
-          ["Contract ID", contractor.contractId, ""],
-          ["Project Name", contractor.projectName, ""],
-          ["Estimated Cost (NRs.)", contractor.estimatedCost, ""],
-          ["Quoted Bid Amount (NRs.)", bidForm.quotedBidAmount, ""],
-          ["Bid Validity (days)", bidForm.bidValidityDays, ""],
-          ["Bid Security (NRs.)", bidForm.bidSecurityAmount, ""],
-          ["Bid Security Validity (days)", bidForm.bidSecurityValidityDays, ""],
-          ["Performance Security (NRs.)", bidForm.performanceSecurityAmount, ""],
-          ["", "", ""],
-          ["Procurement Tier (PPA 2063 / PPR 2064)", TIER_LABELS[tenderThreshold], ""],
-          [
-            "Below % vs Estimate (Section 25(7b))",
-            belowPct.toFixed(2) + "%",
-            isLowBidDisqualified ? "DISQUALIFIED — >30% below estimate" : "",
-          ],
-          [
-            "Bid Security Validity Check (Section 13(2)(dha))",
-            `Bid Validity ${bidValidityDaysNum}d → Min Security Validity ${minBidSecurityValidity}d; Actual ${bidSecurityValidityDaysNum}d`,
-            bidSecurityValidityPass ? "PASS" : "FAIL",
-          ],
-          ...(isAbove20m
-            ? [
-                ["QUALIFICATION RESULTS", "", ""],
-                ["AACT — Best 3 of Last 10 Years (Rule 26(1)(b) & 26(2)) (NRs.)", aact.toFixed(2), aactPass ? "PASS" : "FAIL"],
-                ["AACT Required (NRs.)", turnover.requiredMinimum, ""],
-                ["Experience Value (NRs.)", experience.contractValue, ""],
-                [`Experience Required — ${specificExpRuleRef} ≥${specificExpPct * 100}% of Estimate (excl. VAT) (NRs.)`, experience.requiredThreshold, ""],
-                ["Experience Effective Threshold (NRs.)", expEffectiveThreshold.toFixed(2), ""],
-                ["Annual Production Rate (%)", experience.annualProductionRate, productionRatePass ? "PASS (≥80%)" : "FAIL (<80%)"],
-                ["Experience Status", "", expPass ? "PASS" : "FAIL"],
-                ["Net Liquid Assets = Liquid + Credit Line − Commitments (Rule 26(1)(d)) (NRs.)", financialResources.toFixed(2), financialPass ? "PASS" : "FAIL"],
-                ["Bid Capacity = (A×N×1.5)−B (Rule 26(1)(d)) (NRs.)", bidCapacityVal.toFixed(2), bidCapacityPass ? "PASS" : "FAIL"],
-                ["Bid Security Calc (NRs.)", bidSecurityCalc.toFixed(2), ""],
-                ["Performance Security Calc — Sec 13(2)(dha1) & 27(4) (NRs.)", performanceSecurityCalc.toFixed(2), ""],
-              ]
-            : [
-                ["Bid Security Calc (NRs.)", bidSecurityCalc.toFixed(2), ""],
-                ["Performance Security Calc — Sec 13(2)(dha1) & 27(4) (NRs.)", performanceSecurityCalc.toFixed(2), ""],
-                ["PPA/PPR Compliance Note (Rule 31A & Sec 11(4))", EQ_NOT_REQUIRED_NOTE, ""],
-              ]),
-        ];
-        const wsSummary = XLSX.utils.aoa_to_sheet(summaryData);
-        XLSX.utils.book_append_sheet(wb, wsSummary, "Summary_Check");
+        /* Sheet 1: Summary_Gap_Analysis — live formulas */
+        const ws1 = XLSX.utils.aoa_to_sheet([
+          ["Thekka Sathi — PPMO SBD (Revised September 2026) — Summary & Gap Analysis (अपुग / बचत गणना)", "", "", "", ""],
+          ["Firm (EN)", contractor.firmNameEn, "", "", ""],
+          ["Firm (NP)", contractor.firmNameNp, "", "", ""],
+          ["Address", contractor.address, "", "", ""],
+          ["Proprietor / Signatory", contractor.proprietorName, "", "", ""],
+          ["Designation", contractor.proprietorDesignation, "", "", ""],
+          ["PAN / VAT No.", contractor.panVatNo, "", "", ""],
+          ["Registration No.", contractor.registrationNo, "", "", ""],
+          ["Employer", contractor.employerName, "", "", ""],
+          ["Contract Identification No.", contractor.contractId, "", "", ""],
+          ["Name of Contract / Project", contractor.projectName, "", "", ""],
+          ["Procurement Tier (PPMO Sep 2026)", TIER_LABELS[procurementTier], "", "", ""],
+          ["Estimated Cost (NRs.)", num(contractor.estimatedCost), "", "", ""],
+          ["Quoted Bid Amount (NRs.)", num(bidForm.quotedBidAmount), "", "", ""],
+          ["Bid Validity (days)", bidValidityDaysNum, "", "", ""],
+          ["Bid Security Validity (days)", bidSecurityValidityDaysNum, "", "", ""],
+          ["Min. Bid Security Validity = Bid Validity + 30", "", { t: "n", f: "B15+30" }, "", '=IF(B16>=C17,"PASS","FAIL")'],
+          ["Below % vs Estimate (ITB 32.2 / 35.2)", "", { t: "n", f: "IF(B13=0,0,(B13-B14)/B13*100)" }, 30, '=IF(C18>30,"DISQUALIFIED — >30% below (ITB 32.2/35.2)","OK")'],
+          ["Performance Security (NRs.)", "", { t: "n", f: "IF(C18<=15,0.05*B14,0.05*B14+0.5*((0.85*B13)-B14))" }, "", ""],
+          ["Front-loading additional security info (ITB 26.1 / 35.5) (NRs.)", "", { t: "n", f: "IF(C18<=15,0,0.5*((0.85*B13)-B14))" }, "", ""],
+          ["Bid Security Calc (NRs.)", "", { t: "n", f: "B14*" + bidSecurityRate + "/100" }, "", ""],
+          ["", "", "", "", ""],
+          ["Criterion", "Required (NRs.)", "Bidder Calculated (NRs.)", "Surplus पुग/बचत / Shortfall अपुग (NRs.)", "Status"],
+          ["AACT — Best K of last 10 years (FIN-2)", num(turnover.requiredMinimum), { t: "n", f: "'Turnover_10_Years'!C14" }, { t: "n", f: "C24-B24" }, '=IF(C24>=B24,"PASS","SHORTFALL")'],
+          ["Specific Experience (40% / 60% rule)", { t: "n", f: "'Bid_Capacity_Finances'!B21*" + specificExpPct }, num(experience.contractValue), { t: "n", f: "C25-B25" }, '=IF(AND(C25>=B25,B26>=80),"PASS","SHORTFALL")'],
+          ["Annual Production Rate (%) — must be >= 80", 80, num(experience.annualProductionRate), { t: "n", f: "C26-B26" }, '=IF(C26>=B26,"PASS","SHORTFALL")'],
+          ["Liquid Assets / Line of Credit (net)", num(financial.requiredLiquid), { t: "n", f: "'Bid_Capacity_Finances'!C8" }, { t: "n", f: "C27-B27" }, '=IF(C27>=B27,"PASS","SHORTFALL")'],
+          ["Bid Capacity = (A x N x 1.5) - B", num(bidForm.quotedBidAmount), { t: "n", f: "'Bid_Capacity_Finances'!C15" }, { t: "n", f: "C28-B28" }, '=IF(C28>=B28,"PASS","SHORTFALL")'],
+          ["Bank Guarantee Amount (verification only)", num(bidForm.bidSecurityAmount), num(bankGuarantee.amount), { t: "n", f: "C29-B29" }, '=IF(C29>=B29,"PASS","SHORTFALL")'],
+          ["Running open-competitive contracts (< 5, ITB 4.10/4.11)", 5, runningContractsNum, { t: "n", f: "B30-C30" }, '=IF(C30<5,"PASS","SHORTFALL")'],
+          ["", "", "", "", ""],
+          ["Bank Guarantee Verification (bank issues BG on its own letterhead — no BG template generated)", "", "", "", ""],
+          ["Bank Name", bankGuarantee.bankName, "", "", ""],
+          ["Guarantee No.", bankGuarantee.guaranteeNo, "", "", ""],
+          ["BG Amount (NRs.)", num(bankGuarantee.amount), "", "", ""],
+          ["BG Validity Date", bankGuarantee.validityDate, "", "", ""],
+          ["Required: BG validity >= Bid Validity + 30 days", bidValidityDaysNum + 30, "days", "", ""],
+        ]);
+        XLSX.utils.book_append_sheet(wb, ws1, "Summary_Gap_Analysis");
 
-        /* Sheet 2: Qualification_Formulas (live Excel formulas) — Tier 2 & 3 only.
-           Uses SheetJS live-formula cells { t: 'n', f: '...' } so Excel recalculates. */
-        if (isAbove20m) {
-          const num = (v: string) => parseMoney(v) || 0;
-          const wsFormulas = XLSX.utils.aoa_to_sheet([
-            ["Qualification Criterion (PPA 2063 / PPR 2064)", "Input / Value", "Result (live formula)", "Threshold", "Status"],
-            ["AACT — Best 3 of Last 10 Years, NRB-escalated (Rule 26(1)(b) & 26(2))", "", "", "", ""],
-            ["  Year 1 Turnover × Escalation", num(turnover.year1) * (parseFloat(turnover.escalationFactor1) || 1), "", "", ""],
-            ["  Year 2 Turnover × Escalation", num(turnover.year2) * (parseFloat(turnover.escalationFactor2) || 1), "", "", ""],
-            ["  Year 3 Turnover × Escalation", num(turnover.year3) * (parseFloat(turnover.escalationFactor3) || 1), "", "", ""],
-            ["  Year 4 Turnover × Escalation", num(turnover.year4) * (parseFloat(turnover.escalationFactor4) || 1), "", "", ""],
-            ["  Year 5 Turnover × Escalation", num(turnover.year5) * (parseFloat(turnover.escalationFactor5) || 1), "", "", ""],
-            ["  Year 6 Turnover × Escalation", num(turnover.year6) * (parseFloat(turnover.escalationFactor6) || 1), "", "", ""],
-            ["  Year 7 Turnover × Escalation", num(turnover.year7) * (parseFloat(turnover.escalationFactor7) || 1), "", "", ""],
-            ["  Year 8 Turnover × Escalation", num(turnover.year8) * (parseFloat(turnover.escalationFactor8) || 1), "", "", ""],
-            ["  Year 9 Turnover × Escalation", num(turnover.year9) * (parseFloat(turnover.escalationFactor9) || 1), "", "", ""],
-            ["  Year 10 Turnover × Escalation", num(turnover.year10) * (parseFloat(turnover.escalationFactor10) || 1), "", "", ""],
-            ["  AACT = (LARGE(B3:B12,1)+LARGE(B3:B12,2)+LARGE(B3:B12,3))/3", "", { t: "n", f: "(LARGE(B3:B12,1)+LARGE(B3:B12,2)+LARGE(B3:B12,3))/3" }, num(turnover.requiredMinimum), '=IF(C13>=D13,"PASS","FAIL")'],
-            ["Specific Experience — ≥" + specificExpPct * 100 + "% of Estimate excl. VAT, ≥80% production (" + specificExpRuleRef + ")", "", "", "", ""],
-            ["  Similar Contract Value (NRs.)", num(experience.contractValue), "", "", ""],
-            ["  Estimated Cost excl. VAT (NRs.)", num(experience.requiredThreshold), "", "", ""],
-            ["  Required % (" + (specificExpPct * 100) + "%)", specificExpPct, "", "", ""],
-            ["  Annual Production Rate (%)", num(experience.annualProductionRate), "", "", ""],
-            ["  Effective Threshold = Estimate × " + specificExpPct, "", { t: "n", f: "B16*B17" }, "", ""],
-            ["  Experience Status (value ≥ threshold AND production ≥80%)", "", "", "", '=IF(AND(B15>=C19,B18>=80),"PASS","FAIL")'],
-            ["Net Liquid Assets (Rule 26(1)(d)) = Liquid + Credit Line − Commitments (excl. advance)", "", "", "", ""],
-            ["  Liquid Assets (NRs.)", num(financial.liquidAssets), "", "", ""],
-            ["  Line of Credit (NRs.)", num(financial.lineOfCredit), "", "", ""],
-            ["  Current Commitments (NRs.)", num(financial.currentCommitments), "", "", ""],
-            ["  Net Liquid Assets", "", { t: "n", f: "B22+B23-B24" }, 0, '=IF(C25>=D25,"PASS","FAIL")'],
-            ["Bid Capacity (Rule 26(1)(d)) = (A × N × 1.5) − B", "", "", "", ""],
-            ["  A: Max Annual Turnover (NRs.)", num(bidCapacity.a), "", "", ""],
-            ["  N: Completion Period (years)", num(bidCapacity.n), "", "", ""],
-            ["  B: Current Commitments (NRs.)", num(bidCapacity.b), "", "", ""],
-            ["  Quoted Bid Price (NRs.)", num(bidForm.quotedBidAmount), "", "", ""],
-            ["  Bid Capacity", "", { t: "n", f: "(B27*B28*1.5)-B29" }, { t: "n", f: "B30" }, '=IF(C31>=D31,"PASS","FAIL")'],
-            ["Bid Security (Section 13(2)(dha))", "", "", "", ""],
-            ["  Bid Amount (NRs.)", num(bidForm.quotedBidAmount), "", "", ""],
-            ["  Bid Security Rate (%)", num(security.bidSecurityRate) || 2.5, "", "", ""],
-            ["  Bid Security = Bid × Rate%", "", { t: "n", f: "B33*B34/100" }, "", ""],
-            ["  Bid Validity (days)", bidValidityDaysNum, "", "", ""],
-            ["  Bid Security Validity (days)", bidSecurityValidityDaysNum, "", "", ""],
-            ["  Min Required Security Validity = Bid Validity + 30", "", { t: "n", f: "B36+30" }, "", ""],
-            ["  Validity Status (≥ Bid Validity + 30 days)", "", "", "", '=IF(B37>=C38,"PASS","FAIL")'],
-            ["Performance Security (Section 13(2)(dha1) & 27(4))", "", "", "", ""],
-            ["  Approved Estimated Cost (NRs.)", num(contractor.estimatedCost), "", "", ""],
-            ["  Quoted Bid Amount (NRs.)", num(bidForm.quotedBidAmount), "", "", ""],
-            ["  Below % = (Estimate − Bid) / Estimate × 100", "", { t: "n", f: "(B41-B42)/B41*100" }, 30, '=IF(C43>30,"DISQUALIFIED — Sec 25(7b)","OK")'],
-            ["  Performance Security = IF(Below%≤15, 0.05×Bid, 0.05×Bid + 0.50×((0.85×Estimate)−Bid))", "", { t: "n", f: "IF(C43<=15,0.05*B42,0.05*B42+0.5*((0.85*B41)-B42))" }, "", ""],
+        /* Sheet 2: Turnover_10_Years (FIN-2) — live formulas */
+        const tRows: (string | number | { t: string; f: string })[][] = [
+          ["FIN-2 — 10-Year Annual Construction Turnover (VAT-exclusive, NRB-escalated)", "", "", "", ""],
+          ["Fiscal Year", "Raw Turnover (NRs.)", "Escalated Turnover = Raw x Factor", "NRB Escalation Factor", ""],
+        ];
+        for (let i = 1; i <= 10; i++) {
+          const r = i + 2;
+          tRows.push([
+            "Year " + i,
+            num(turnover[`year${i}` as keyof TurnoverData] as string),
+            { t: "n", f: "B" + r + "*D" + r },
+            parseFloat(turnover[`escalationFactor${i}` as keyof TurnoverData] as string) || 1,
+            "",
           ]);
-          XLSX.utils.book_append_sheet(wb, wsFormulas, "Qualification_Formulas");
         }
+        tRows.push(["Best K (configurable 1-10)", bestK, "", "", ""]);
+        const largeParts: string[] = [];
+        for (let k = 1; k <= bestK; k++) largeParts.push("LARGE(C3:C12," + k + ")");
+        tRows.push(["AACT = AVERAGE of top K escalated years", "", { t: "n", f: "AVERAGE(" + largeParts.join(",") + ")" }, "", ""]);
+        tRows.push(["Required AACT (NRs.)", num(turnover.requiredMinimum), "", "", ""]);
+        tRows.push(["Surplus / Shortfall (NRs.)", "", { t: "n", f: "C14-B15" }, "", '=IF(C14>=B15,"PASS","SHORTFALL")']);
+        const ws2 = XLSX.utils.aoa_to_sheet(tRows);
+        XLSX.utils.book_append_sheet(wb, ws2, "Turnover_10_Years");
 
-        /* Sheet 3: Quoted_BoQ */
-        const boqData = [
+        /* Sheet 3: Bid_Capacity_Finances — live formulas */
+        const ws3 = XLSX.utils.aoa_to_sheet([
+          ["Bid Capacity & Financial Resources (PPMO SBD Sep 2026)", "", "", "", ""],
+          ["Financial Resources", "", "", "", ""],
+          ["Liquid Assets (NRs.)", num(financial.liquidAssets), "", "", ""],
+          ["Line of Credit (NRs.)", num(financial.lineOfCredit), "", "", ""],
+          ["Current Commitments B (NRs.)", num(financial.currentCommitments), "", "", ""],
+          ["Required Liquid Assets / Line of Credit (NRs.)", num(financial.requiredLiquid), "", "", ""],
+          ["", "", "", "", ""],
+          ["Net Liquid Assets = Liquid + Credit - Commitments", "", { t: "n", f: "B3+B4-B5" }, "", '=IF(C8>=B6,"PASS","SHORTFALL")'],
+          ["Surplus / Shortfall (NRs.)", "", { t: "n", f: "C8-B6" }, "", ""],
+          ["", "", "", "", ""],
+          ["Bid Capacity = (A x N x 1.5) - B", "", "", "", ""],
+          ["A: Max Annual Turnover (NRs.)", num(bidCapacity.a), "", "", ""],
+          ["N: Contract Duration (years)", num(bidCapacity.n), "", "", ""],
+          ["B: Current Commitments (NRs.)", num(bidCapacity.b), "", "", ""],
+          ["Bid Capacity", "", { t: "n", f: "(B12*B13*1.5)-B14" }, "", '=IF(C15>=B16,"PASS","SHORTFALL")'],
+          ["Quoted Bid Price (NRs.)", num(bidForm.quotedBidAmount), "", "", ""],
+          ["Surplus / Shortfall (NRs.)", "", { t: "n", f: "C15-B16" }, "", ""],
+          ["", "", "", "", ""],
+          ["Specific Experience", "", "", "", ""],
+          ["Similar Contract Value (NRs.)", num(experience.contractValue), "", "", ""],
+          ["Estimated Cost excl. VAT (NRs.)", num(experience.requiredThreshold), "", "", ""],
+          ["Required % (40% for 20M-100M / 60% for >100M)", specificExpPct, "", "", ""],
+          ["Effective Threshold = Estimate x %", "", { t: "n", f: "B21*B22" }, "", ""],
+          ["Annual Production Rate (%)", num(experience.annualProductionRate), "", "", ""],
+          ["Experience Status", "", "", "", '=IF(AND(B20>=C23,B24>=80),"PASS","SHORTFALL")'],
+          ["Surplus / Shortfall (NRs.)", "", { t: "n", f: "B20-C23" }, "", ""],
+        ]);
+        XLSX.utils.book_append_sheet(wb, ws3, "Bid_Capacity_Finances");
+
+        /* Sheet 4: Quoted_BoQ — live formulas */
+        const qRows: (string | number | { t: string; f: string })[][] = [
+          ["Priced Bill of Quantities (BoQ) — PPMO SBD Sep 2026", "", "", "", "", ""],
           ["Item No.", "Description", "Unit", "Quantity", "Rate (NRs.)", "Amount (NRs.)"],
-          ["1", "Earthwork excavation", "cum", "", "", "=D2*E2"],
-          ["2", "RCC work (M20)", "cum", "", "", "=D3*E3"],
-          ["3", "Stone masonry", "cum", "", "", "=D4*E4"],
-          ["4", "Formwork", "sqm", "", "", "=D5*E5"],
-          ["5", "Reinforcement", "kg", "", "", "=D6*E6"],
-          ["", "Total BoQ Amount", "", "", "", "=SUM(F2:F6)"],
-          ["", "Below/Above % adjustment", "", "", "", ""],
-          ["", "Adjusted Total", "", "", "", "=F7*(1+G8/100)"],
         ];
-        const wsBoq = XLSX.utils.aoa_to_sheet(boqData);
-        XLSX.utils.book_append_sheet(wb, wsBoq, "Quoted_BoQ");
+        boqRows.forEach((row, idx) => {
+          const r = idx + 3;
+          qRows.push([row.no, row.desc, row.unit, num(row.qty), num(row.rate), { t: "n", f: "D" + r + "*E" + r }]);
+        });
+        const firstDataRow = 3;
+        const lastDataRow = boqRows.length + 2;
+        const totalRow = lastDataRow + 1;
+        const adjRow = totalRow + 1;
+        const adjTotalRow = totalRow + 2;
+        qRows.push(["", "Total BoQ Amount", "", "", "", { t: "n", f: "SUM(F" + firstDataRow + ":F" + lastDataRow + ")" }]);
+        qRows.push(["", "Below/Above % adjustment", "", "", boqAdjustNum, ""]);
+        qRows.push(["", "Adjusted Total", "", "", "", { t: "n", f: "F" + totalRow + "*(1+E" + adjRow + "/100)" }]);
+        qRows.push(["", "Estimated Cost (NRs.)", "", "", "", num(contractor.estimatedCost)]);
+        qRows.push(["", "Below % vs Estimate (ITB 32.2 / 35.2)", "", "", "", { t: "n", f: "IF(F" + (adjTotalRow + 1) + "=0,0,(F" + (adjTotalRow + 1) + "-F" + adjTotalRow + ")/F" + (adjTotalRow + 1) + "*100)" }]);
+        qRows.push(["", "30% Disqualification Alert", "", "", "", '=IF(F' + (adjTotalRow + 2) + '>30,"DISQUALIFIED — >30% below estimate (ITB 32.2/35.2)","OK")']);
+        qRows.push(["", "Performance Security (NRs.)", "", "", "", { t: "n", f: "IF(F" + (adjTotalRow + 2) + "<=15,0.05*F" + adjTotalRow + ",0.05*F" + adjTotalRow + "+0.5*((0.85*F" + (adjTotalRow + 1) + ")-F" + adjTotalRow + "))" }]);
+        const ws4 = XLSX.utils.aoa_to_sheet(qRows);
+        XLSX.utils.book_append_sheet(wb, ws4, "Quoted_BoQ");
 
-        /* Force full calc on load so formulas evaluate when opened */
         wb.Workbook = wb.Workbook || {};
         wb.Workbook.FullCalcOnLoad = true;
-
-        XLSX.writeFile(
-          wb,
-          isTier1
-            ? "Thekka_Sathi_Tier1_UpTo_20M_Bidding_Forms.xlsx"
-            : isTier2
-              ? "Thekka_Sathi_Tier2_20M_to_100M_Bid_Formulas.xlsx"
-              : "Thekka_Sathi_Tier3_Above_100M_Bid_Formulas.xlsx"
-        );
-        toast.success(
-          isTier1
-            ? "Excel workbook exported — Tier 1 Bidding Forms only (EQ excluded per Rule 31A & Sec 11(4))"
-            : `Excel workbook exported with live formulas — ${TIER_LABELS[tenderThreshold]}`
-        );
+        const fileName = isTierA
+          ? "Thekka_Sathi_TierA_Sealed_Quotation_PPMS_Sep2026.xlsx"
+          : isTierB
+            ? "Thekka_Sathi_TierB_NCB_1S1E_PPMS_Sep2026.xlsx"
+            : "Thekka_Sathi_TierC_NCB_1S2E_PPMS_Sep2026.xlsx";
+        XLSX.writeFile(wb, fileName);
+        toast.success("Linked Excel exported — Summary_Gap_Analysis, Turnover_10_Years, Bid_Capacity_Finances, Quoted_BoQ (live formulas, fullCalcOnLoad)");
       } catch {
         toast.error("Failed to export Excel workbook");
-      } finally {
-        setIsExporting(false);
-      }
+      } finally { setIsExporting(false); }
     }, 100);
-  }, [
-    contractor,
-    bidForm,
-    turnover,
-    experience,
-    financial,
-    bidCapacity,
-    security,
-    aact,
-    aactPass,
-    expPass,
-    expEffectiveThreshold,
-    productionRatePass,
-    specificExpPct,
-    specificExpRuleRef,
-    financialResources,
-    financialPass,
-    bidCapacityVal,
-    bidCapacityPass,
-    bidSecurityCalc,
-    performanceSecurityCalc,
-    belowPct,
-    isLowBidDisqualified,
-    bidValidityDaysNum,
-    bidSecurityValidityDaysNum,
-    minBidSecurityValidity,
-    bidSecurityValidityPass,
-    isTier1,
-    isTier2,
-    isAbove20m,
-    tenderThreshold,
-  ]);
-
-  /* ------------------------------------------------------------------ */
-  /* Back to website                                                    */
-/* ------------------------------------------------------------------ */
-
-  const handleBack = () => {
-    window.location.href = "/";
-  };
-
-  /* ------------------------------------------------------------------ */
-  /* Render helpers                                                     */
-/* ------------------------------------------------------------------ */
+  }, [contractor, bidForm, turnover, experience, financial, bidCapacity, bankGuarantee, boqRows, boqAdjustPct, procurementTier, isTierA, isTierB, bidValidityDaysNum, bidSecurityValidityDaysNum, bidSecurityRate, specificExpPct, bestK, runningContractsNum]);
 
   const statusBadge = (pass: boolean | null) => {
     if (pass === null) return <Badge variant="secondary">—</Badge>;
-    return pass ? (
-      <Badge variant="success">PASS</Badge>
-    ) : (
-      <Badge variant="destructive">FAIL</Badge>
-    );
+    return pass ? <Badge variant="success">PASS</Badge> : <Badge variant="destructive">SHORTFALL</Badge>;
   };
-
-  const moneyInput = (
-    value: string,
-    onChange: (v: string) => void,
-    label?: string
-  ) => (
+  const moneyInput = (value: string, onChange: (v: string) => void, label?: string) => (
     <div className="space-y-1">
       {label && <Label className="text-xs font-medium text-muted-foreground">{label}</Label>}
-      <Input
-        type="text"
-        value={value}
-        onChange={(e) => onChange(e.target.value.replace(/[^0-9.]/g, ""))}
-        className="text-right"
-        placeholder="0.00"
-      />
+      <Input type="text" value={value} onChange={(e) => onChange(e.target.value.replace(/[^0-9.]/g, ""))} className="text-right" placeholder="0.00" />
     </div>
   );
-
-  /* ------------------------------------------------------------------ */
-  /* Tab 1: Contractor Letterhead                                       */
-/* ------------------------------------------------------------------ */
-
+  const gapRow = (label: string, required: number, calculated: number, pass: boolean) => {
+    const gap = calculated - required;
+    return (
+      <div key={label} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
+        <div className="min-w-[220px]">
+          <p className="text-sm font-semibold text-slate-900">{label}</p>
+          <p className="text-xs text-slate-500">Required: NRs. {fmt(required)} · Bidder: NRs. {fmt(calculated)}</p>
+        </div>
+        <div className="text-right">
+          <p className={cn("text-sm font-bold", gap >= 0 ? "text-emerald-700" : "text-red-700")}>
+            {gap >= 0 ? `पुग / बचत (Surplus): NRs. ${fmt(gap)}` : `अपुग रकम (Shortfall): NRs. ${fmt(Math.abs(gap))}`}
+          </p>
+        </div>
+        {statusBadge(pass)}
+      </div>
+    );
+  };
   const renderTabLetterhead = () => (
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Building className="w-5 h-5" /> ठेकेदारको लेटरहेड विवरण
-          </CardTitle>
-          <CardDescription>
-            Firm/company details that will appear on all bidding forms.
-            Fill in both English and Nepali where applicable.
-          </CardDescription>
+          <CardTitle className="flex items-center gap-2"><Building className="w-5 h-5" /> Contractor Letterhead &amp; Master Profile</CardTitle>
+          <CardDescription>Enter firm details once — saved in localStorage and auto-populated on every Section IV form. PAN/VAT, Reg. No., Proprietor/Signatory, Signature PNG and Company Stamp PNG.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="space-y-1">
-              <Label>Firm / Company Name (English)</Label>
-              <Input
-                value={contractor.firmNameEn}
-                onChange={(e) =>
-                  setContractor((prev) => ({ ...prev, firmNameEn: e.target.value }))
-                }
-                placeholder="e.g. Himalayan Construction Pvt. Ltd."
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>फर्म / कम्पनीको नाम (नेपाली)</Label>
-              <Input
-                value={contractor.firmNameNp}
-                onChange={(e) =>
-                  setContractor((prev) => ({ ...prev, firmNameNp: e.target.value }))
-                }
-                placeholder="e.g. हिमालयन निर्माण प्रा.लि."
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Address / ठेगाना</Label>
-              <Input
-                value={contractor.address}
-                onChange={(e) =>
-                  setContractor((prev) => ({ ...prev, address: e.target.value }))
-                }
-                placeholder="Ward No., Municipality, District"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Proprietor / Authorized Rep. Name</Label>
-              <Input
-                value={contractor.proprietorName}
-                onChange={(e) =>
-                  setContractor((prev) => ({
-                    ...prev,
-                    proprietorName: e.target.value,
-                  }))
-                }
-                placeholder="Full name"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Designation / पद</Label>
-              <Input
-                value={contractor.proprietorDesignation}
-                onChange={(e) =>
-                  setContractor((prev) => ({
-                    ...prev,
-                    proprietorDesignation: e.target.value,
-                  }))
-                }
-                placeholder="e.g. Proprietor / Authorized Representative"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Phone / फोन</Label>
-              <Input
-                type="tel"
-                value={contractor.phone}
-                onChange={(e) =>
-                  setContractor((prev) => ({ ...prev, phone: e.target.value }))
-                }
-                placeholder="98xxxxxxxx"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Email / इमेल</Label>
-              <Input
-                type="email"
-                value={contractor.email}
-                onChange={(e) =>
-                  setContractor((prev) => ({ ...prev, email: e.target.value }))
-                }
-                placeholder="info@example.com"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>PAN / VAT No.</Label>
-              <Input
-                value={contractor.panVatNo}
-                onChange={(e) =>
-                  setContractor((prev) => ({ ...prev, panVatNo: e.target.value }))
-                }
-                placeholder="e.g. 609xxxxxx"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Registration No. / दर्ता नम्बर</Label>
-              <Input
-                value={contractor.registrationNo}
-                onChange={(e) =>
-                  setContractor((prev) => ({
-                    ...prev,
-                    registrationNo: e.target.value,
-                  }))
-                }
-                placeholder="e.g. 123456/078/79"
-              />
-            </div>
+            <div className="space-y-1"><Label>Firm / Company Name (English)</Label><Input value={contractor.firmNameEn} onChange={(e) => setContractor((p) => ({ ...p, firmNameEn: e.target.value }))} placeholder="e.g. Himalayan Construction Pvt. Ltd." /></div>
+            <div className="space-y-1"><Label>फर्म / कम्पनीको नाम (नेपाली)</Label><Input value={contractor.firmNameNp} onChange={(e) => setContractor((p) => ({ ...p, firmNameNp: e.target.value }))} placeholder="e.g. हिमालयन निर्माण प्रा.लि." /></div>
+            <div className="space-y-1"><Label>Address / ठेगाना</Label><Input value={contractor.address} onChange={(e) => setContractor((p) => ({ ...p, address: e.target.value }))} placeholder="Ward No., Municipality, District" /></div>
+            <div className="space-y-1"><Label>Proprietor / Authorized Signatory</Label><Input value={contractor.proprietorName} onChange={(e) => setContractor((p) => ({ ...p, proprietorName: e.target.value }))} placeholder="Full name" /></div>
+            <div className="space-y-1"><Label>Designation / पद</Label><Input value={contractor.proprietorDesignation} onChange={(e) => setContractor((p) => ({ ...p, proprietorDesignation: e.target.value }))} placeholder="e.g. Proprietor / Authorized Representative" /></div>
+            <div className="space-y-1"><Label>Phone / फोन</Label><Input type="tel" value={contractor.phone} onChange={(e) => setContractor((p) => ({ ...p, phone: e.target.value }))} placeholder="98xxxxxxxx" /></div>
+            <div className="space-y-1"><Label>Email / इमेल</Label><Input type="email" value={contractor.email} onChange={(e) => setContractor((p) => ({ ...p, email: e.target.value }))} placeholder="info@example.com" /></div>
+            <div className="space-y-1"><Label>PAN / VAT No.</Label><Input value={contractor.panVatNo} onChange={(e) => setContractor((p) => ({ ...p, panVatNo: e.target.value }))} placeholder="e.g. 609xxxxxx" /></div>
+            <div className="space-y-1"><Label>Registration No. / दर्ता नम्बर</Label><Input value={contractor.registrationNo} onChange={(e) => setContractor((p) => ({ ...p, registrationNo: e.target.value }))} placeholder="e.g. 123456/078/79" /></div>
           </div>
-
           <Separator orientation="horizontal" className="my-4" />
-
           <div className="space-y-1">
-            <Label className="font-medium">Tender / Employer Details</Label>
-            <p className="text-xs text-muted-foreground">
-              Employer, Contract ID, Project Name, and Estimated Cost
-            </p>
+            <Label className="font-medium">Smart Tender Setup — auto-populates all Section IV forms</Label>
+            <p className="text-xs text-muted-foreground">As soon as Employer Name, Contract Identification No. and Name of Contract / Project are entered, every form below fills automatically.</p>
           </div>
-
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
             <div>
-              <Label className="font-semibold text-slate-900">
-                Procurement Tier &amp; Envelope Rule Selector / खरिद तह र खाम नियम
-              </Label>
-              <p className="text-xs text-slate-500 mt-1">
-                Public Procurement Act, 2063 (up to 2nd Amendment 2083) &amp;
-                Public Procurement Rules, 2064 (up to 16th Amendment 2083) —
-                select the tier matching your tender&apos;s estimated cost.
-                This controls which forms appear in the UI, A4 Print and
-                Excel export.
-              </p>
+              <Label className="font-semibold text-slate-900">Procurement Tier Selector — PPMO SBD (Revised September 2026)</Label>
+              <p className="text-xs text-slate-500 mt-1">Tier A Sealed Quotation ≤ NRs. 2M (45/75 days) · Tier B NCB 1S1E ≤ NRs. 20M (90/120 days) · Tier C NCB 1S2E &gt; NRs. 20M (90/120 days, separate Technical &amp; Price letters).</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <button
-                type="button"
-                onClick={() => setTenderThreshold("tier1-up-to-20m")}
-                aria-pressed={isTier1}
-                className={cn(
-                  "text-left rounded-xl border-2 p-4 transition bg-white",
-                  isTier1
-                    ? "border-emerald-600 ring-2 ring-emerald-100"
-                    : "border-slate-200 hover:border-slate-300"
-                )}
-              >
-                <span className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-sm text-slate-900">
-                    Tier 1: Up to NRs. 20 Million
-                  </span>
-                  {isTier1 && (
-                    <Badge className="bg-emerald-600 text-white">Selected</Badge>
-                  )}
-                </span>
-                <span className="block text-xs text-slate-600 mt-1">
-                  रु. २ करोडसम्म — Single-Envelope / Bidding Forms Only
-                </span>
-                <span className="block text-xs text-slate-500 mt-2 leading-relaxed">
-                  Per Rule 31A &amp; Section 11(4), NO EQ criteria (Turnover,
-                  Bid Capacity, Line of Credit) apply. Show and print ONLY
-                  the required Bidding Forms.
-                </span>
+              <button type="button" onClick={() => selectTier("tierA-sealed")} aria-pressed={isTierA} className={cn("text-left rounded-xl border-2 p-4 transition bg-white", isTierA ? "border-emerald-600 ring-2 ring-emerald-100" : "border-slate-200 hover:border-slate-300")}>
+                <span className="flex items-center justify-between gap-2"><span className="font-semibold text-sm text-slate-900">Tier A — Sealed Quotation</span>{isTierA && <Badge className="bg-emerald-600 text-white">Selected</Badge>}</span>
+                <span className="block text-xs text-slate-600 mt-1">Up to NRs. 2 Million · Bid Validity 45 days · Bid Security 75 days (45+30)</span>
+                <span className="block text-xs text-slate-500 mt-2 leading-relaxed">Simplified quotation forms. No separate technical/price envelopes.</span>
               </button>
-              <button
-                type="button"
-                onClick={() => setTenderThreshold("tier2-20m-to-100m")}
-                aria-pressed={isTier2}
-                className={cn(
-                  "text-left rounded-xl border-2 p-4 transition bg-white",
-                  isTier2
-                    ? "border-indigo-600 ring-2 ring-indigo-100"
-                    : "border-slate-200 hover:border-slate-300"
-                )}
-              >
-                <span className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-sm text-slate-900">
-                    Tier 2: NRs. 20M – 100M
-                  </span>
-                  {isTier2 && (
-                    <Badge className="bg-indigo-600 text-white">Selected</Badge>
-                  )}
-                </span>
-                <span className="block text-xs text-slate-600 mt-1">
-                  रु. २ करोडदेखि १० करोडसम्म — Two-Envelope / Bidding Forms + EQ Criteria
-                </span>
-                <span className="block text-xs text-slate-500 mt-2 leading-relaxed">
-                  Per Rule 26(1)(c)(1), Specific Experience requires at least
-                  1 similar contract ≥ 40% of Estimated Cost (excluding VAT)
-                  with ≥ 80% annual production rate.
-                </span>
+              <button type="button" onClick={() => selectTier("tierB-1s1e")} aria-pressed={isTierB} className={cn("text-left rounded-xl border-2 p-4 transition bg-white", isTierB ? "border-indigo-600 ring-2 ring-indigo-100" : "border-slate-200 hover:border-slate-300")}>
+                <span className="flex items-center justify-between gap-2"><span className="font-semibold text-sm text-slate-900">Tier B — NCB 1S1E</span>{isTierB && <Badge className="bg-indigo-600 text-white">Selected</Badge>}</span>
+                <span className="block text-xs text-slate-600 mt-1">Up to NRs. 20 Million — Single Envelope · Bid Validity 90 days · Bid Security 120 days (90+30)</span>
+                <span className="block text-xs text-slate-500 mt-2 leading-relaxed">Single-envelope Letter of Bid with full Section IV forms + EQC gap analysis.</span>
               </button>
-              <button
-                type="button"
-                onClick={() => setTenderThreshold("tier3-above-100m")}
-                aria-pressed={isTier3}
-                className={cn(
-                  "text-left rounded-xl border-2 p-4 transition bg-white",
-                  isTier3
-                    ? "border-violet-600 ring-2 ring-violet-100"
-                    : "border-slate-200 hover:border-slate-300"
-                )}
-              >
-                <span className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-sm text-slate-900">
-                    Tier 3: Above NRs. 100 Million
-                  </span>
-                  {isTier3 && (
-                    <Badge className="bg-violet-600 text-white">Selected</Badge>
-                  )}
-                </span>
-                <span className="block text-xs text-slate-600 mt-1">
-                  रु. १० करोडभन्दा माथि — Two-Envelope / Bidding Forms + EQ Criteria
-                </span>
-                <span className="block text-xs text-slate-500 mt-2 leading-relaxed">
-                  Per Rule 26(1)(c)(2), Specific Experience requires at least
-                  1 similar contract ≥ 60% of Estimated Cost (excluding VAT)
-                  with ≥ 80% annual production rate.
-                </span>
+              <button type="button" onClick={() => selectTier("tierC-1s2e")} aria-pressed={isTierC} className={cn("text-left rounded-xl border-2 p-4 transition bg-white", isTierC ? "border-violet-600 ring-2 ring-violet-100" : "border-slate-200 hover:border-slate-300")}>
+                <span className="flex items-center justify-between gap-2"><span className="font-semibold text-sm text-slate-900">Tier C — NCB 1S2E</span>{isTierC && <Badge className="bg-violet-600 text-white">Selected</Badge>}</span>
+                <span className="block text-xs text-slate-600 mt-1">Above NRs. 20 Million — Two Envelope · Bid Validity 90 days · Bid Security 120 days (90+30)</span>
+                <span className="block text-xs text-slate-500 mt-2 leading-relaxed">Separate Letter of Technical Bid (no price disclosed) and Letter of Price Bid.</span>
               </button>
             </div>
-            {isTier1 && (
-              <p className="text-xs leading-relaxed text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
-                {EQ_NOT_REQUIRED_NOTE}
-              </p>
-            )}
-            {isTier2 && (
-              <p className="text-xs leading-relaxed text-indigo-900 bg-indigo-50 border border-indigo-200 rounded-lg px-3 py-2">
-                Tier 2 — Rule 26(1)(c)(1): Specific Experience ≥ 40% of
-                Estimated Cost (excluding VAT) with ≥ 80% annual production
-                rate. Two-Envelope: Bidding Forms + EQ Criteria.
-              </p>
-            )}
-            {isTier3 && (
-              <p className="text-xs leading-relaxed text-violet-900 bg-violet-50 border border-violet-200 rounded-lg px-3 py-2">
-                Tier 3 — Rule 26(1)(c)(2): Specific Experience ≥ 60% of
-                Estimated Cost (excluding VAT) with ≥ 80% annual production
-                rate. Two-Envelope: Bidding Forms + EQ Criteria.
-              </p>
-            )}
+            {isTierA && <p className="text-xs leading-relaxed text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">Tier A — Sealed Quotation (up to NRs. 2 Million): Bid Validity 45 days, Bid Security Validity 75 days (45+30).</p>}
+            {isTierB && <p className="text-xs leading-relaxed text-indigo-900 bg-indigo-50 border border-indigo-200 rounded-lg px-3 py-2">Tier B — NCB 1S1E (up to NRs. 20 Million, Single Envelope): Bid Validity 90 days, Bid Security Validity 120 days (90+30).</p>}
+            {isTierC && <p className="text-xs leading-relaxed text-violet-900 bg-violet-50 border border-violet-200 rounded-lg px-3 py-2">Tier C — NCB 1S2E (above NRs. 20 Million, Two Envelope): separate Letter of Technical Bid (no price disclosed) and Letter of Price Bid. Bid Validity 90 days, Bid Security Validity 120 days (90+30).</p>}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="space-y-1">
-              <Label>Employer Name / कार्यालयको नाम</Label>
-              <Input
-                value={contractor.employerName}
-                onChange={(e) =>
-                  setContractor((prev) => ({ ...prev, employerName: e.target.value }))
-                }
-                placeholder="e.g. Rural Municipality"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Contract ID / सम्झौता नम्बर</Label>
-              <Input
-                value={contractor.contractId}
-                onChange={(e) =>
-                  setContractor((prev) => ({ ...prev, contractId: e.target.value }))
-                }
-                placeholder="e.g. NCB/Works/084/01"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Project Name / योजनाको नाम</Label>
-              <Input
-                value={contractor.projectName}
-                onChange={(e) =>
-                  setContractor((prev) => ({ ...prev, projectName: e.target.value }))
-                }
-                placeholder="e.g. Road Gravelling Work"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Estimated Cost (NRs.) / अनुमानित लागत</Label>
-              <Input
-                type="text"
-                value={contractor.estimatedCost}
-                onChange={(e) =>
-                  setContractor((prev) => ({
-                    ...prev,
-                    estimatedCost: e.target.value.replace(/[^0-9.]/g, ""),
-                  }))
-                }
-                placeholder="e.g. 1,50,00,000"
-                className="text-right"
-              />
-            </div>
+            <div className="space-y-1"><Label>Employer Name / कार्यालयको नाम</Label><Input value={contractor.employerName} onChange={(e) => setContractor((p) => ({ ...p, employerName: e.target.value }))} placeholder="e.g. Rural Municipality" /></div>
+            <div className="space-y-1"><Label>Contract Identification No.</Label><Input value={contractor.contractId} onChange={(e) => setContractor((p) => ({ ...p, contractId: e.target.value }))} placeholder="e.g. NCB/Works/084/01" /></div>
+            <div className="space-y-1"><Label>Name of Contract / Project</Label><Input value={contractor.projectName} onChange={(e) => setContractor((p) => ({ ...p, projectName: e.target.value }))} placeholder="e.g. Road Gravelling Work" /></div>
+            <div className="space-y-1"><Label>Estimated Cost (NRs.) / अनुमानित लागत</Label><Input type="text" value={contractor.estimatedCost} onChange={(e) => setContractor((p) => ({ ...p, estimatedCost: e.target.value.replace(/[^0-9.]/g, "") }))} placeholder="e.g. 15000000" className="text-right" /></div>
           </div>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Signature className="w-5 h-5" /> हस्ताक्षर र छाप — Signature & Stamp
-          </CardTitle>
-          <CardDescription>
-            Upload transparent PNG signature and company stamp. White paper
-            background is auto-removed. Stored in browser memory only.
-          </CardDescription>
+          <CardTitle className="flex items-center gap-2"><Signature className="w-5 h-5" /> हस्ताक्षर र छाप — Signature &amp; Stamp</CardTitle>
+          <CardDescription>Upload transparent PNG signature and company stamp once. White paper background is auto-removed. Saved in localStorage master profile.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <Label>Authorized Signature / अधिकृत हस्ताक्षर</Label>
-                {contractor.signatureDataUrl && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={clearSignature}
-                    className="text-xs"
-                  >
-                    <Trash2 className="w-3 h-3 mr-1" /> Clear
-                  </Button>
-                )}
-              </div>
+              <div className="flex items-center justify-between"><Label>Authorized Signature / अधिकृत हस्ताक्षर</Label>{contractor.signatureDataUrl && <Button variant="outline" size="sm" onClick={() => setContractor((p) => ({ ...p, signatureDataUrl: null }))} className="text-xs"><Trash2 className="w-3 h-3 mr-1" /> Clear</Button>}</div>
               <div className="border border-border rounded-lg p-4 relative group">
                 {contractor.signatureDataUrl ? (
-                  <div className="relative">
-                    <img
-                      src={contractor.signatureDataUrl}
-                      alt="Signature"
-                      className="max-w-full max-h-32 object-contain rounded border border-border/50"
-                    />
-                    <button
-                      type="button"
-                      onClick={clearSignature}
-                      className="absolute top-1 right-1 bg-red-500/90 text-white rounded-full p-1 hover:bg-red-600 transition"
-                      aria-label="Remove signature"
-                    >
-                      <XCircle className="w-3 h-3" />
-                    </button>
-                  </div>
+                  <div className="relative"><img src={contractor.signatureDataUrl} alt="Signature" className="max-w-full max-h-32 object-contain rounded border border-border/50" /><button type="button" onClick={() => setContractor((p) => ({ ...p, signatureDataUrl: null }))} className="absolute top-1 right-1 bg-red-500/90 text-white rounded-full p-1 hover:bg-red-600 transition" aria-label="Remove signature"><XCircle className="w-3 h-3" /></button></div>
                 ) : (
-                  <div className="flex flex-col items-center justify-center h-32 bg-muted/50 rounded border border-dashed border-muted">
-                    <ImageIcon className="w-8 h-8 text-muted-foreground mb-2" />
-                    <p className="text-xs text-muted-foreground">No signature uploaded</p>
-                    <label className="cursor-pointer flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded hover:bg-primary/90 transition text-sm font-medium">
-                      <ImageIcon className="w-3 h-3" /> Choose Image
-                      <input
-                        type="file"
-                        accept="image/*"
-                        hidden
-                        onChange={handleSignatureUpload}
-                        disabled={uploadingSig}
-                      />
-                    </label>
-                    {uploadingSig && (
-                      <p className="text-xs text-primary mt-2">Processing…</p>
-                    )}
-                  </div>
+                  <div className="flex flex-col items-center justify-center h-32 bg-muted/50 rounded border border-dashed border-muted"><ImageIcon className="w-8 h-8 text-muted-foreground mb-2" /><p className="text-xs text-muted-foreground">No signature uploaded</p><label className="cursor-pointer flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded hover:bg-primary/90 transition text-sm font-medium"><ImageIcon className="w-3 h-3" /> Choose Image<input type="file" accept="image/*" hidden onChange={handleSignatureUpload} disabled={uploadingSig} /></label>{uploadingSig && <p className="text-xs text-primary mt-2">Processing…</p>}</div>
                 )}
               </div>
             </div>
-
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <Label>Company Stamp / कम्पनीको छाप</Label>
-                {contractor.stampDataUrl && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={clearStamp}
-                    className="text-xs"
-                  >
-                    <Trash2 className="w-3 h-3 mr-1" /> Clear
-                  </Button>
-                )}
-              </div>
+              <div className="flex items-center justify-between"><Label>Company Stamp / कम्पनीको छाप</Label>{contractor.stampDataUrl && <Button variant="outline" size="sm" onClick={() => setContractor((p) => ({ ...p, stampDataUrl: null }))} className="text-xs"><Trash2 className="w-3 h-3 mr-1" /> Clear</Button>}</div>
               <div className="border border-border rounded-lg p-4 relative group">
                 {contractor.stampDataUrl ? (
-                  <div className="relative">
-                    <img
-                      src={contractor.stampDataUrl}
-                      alt="Stamp"
-                      className="max-w-full max-h-32 object-contain rounded border border-border/50"
-                    />
-                    <button
-                      type="button"
-                      onClick={clearStamp}
-                      className="absolute top-1 right-1 bg-red-500/90 text-white rounded-full p-1 hover:bg-red-600 transition"
-                      aria-label="Remove stamp"
-                    >
-                      <XCircle className="w-3 h-3" />
-                    </button>
-                  </div>
+                  <div className="relative"><img src={contractor.stampDataUrl} alt="Stamp" className="max-w-full max-h-32 object-contain rounded border border-border/50" /><button type="button" onClick={() => setContractor((p) => ({ ...p, stampDataUrl: null }))} className="absolute top-1 right-1 bg-red-500/90 text-white rounded-full p-1 hover:bg-red-600 transition" aria-label="Remove stamp"><XCircle className="w-3 h-3" /></button></div>
                 ) : (
-                  <div className="flex flex-col items-center justify-center h-32 bg-muted/50 rounded border border-dashed border-muted">
-                    <Stamp className="w-8 h-8 text-muted-foreground mb-2" />
-                    <p className="text-xs text-muted-foreground">No stamp uploaded</p>
-                    <label className="cursor-pointer flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded hover:bg-primary/90 transition text-sm font-medium">
-                      <ImageIcon className="w-3 h-3" /> Choose Image
-                      <input
-                        type="file"
-                        accept="image/*"
-                        hidden
-                        onChange={handleStampUpload}
-                        disabled={uploadingStamp}
-                      />
-                    </label>
-                    {uploadingStamp && (
-                      <p className="text-xs text-primary mt-2">Processing…</p>
-                    )}
-                  </div>
+                  <div className="flex flex-col items-center justify-center h-32 bg-muted/50 rounded border border-dashed border-muted"><Stamp className="w-8 h-8 text-muted-foreground mb-2" /><p className="text-xs text-muted-foreground">No stamp uploaded</p><label className="cursor-pointer flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded hover:bg-primary/90 transition text-sm font-medium"><ImageIcon className="w-3 h-3" /> Choose Image<input type="file" accept="image/*" hidden onChange={handleStampUpload} disabled={uploadingStamp} /></label>{uploadingStamp && <p className="text-xs text-primary mt-2">Processing…</p>}</div>
                 )}
               </div>
             </div>
@@ -1265,1841 +624,741 @@ export default function ThekkaSathi() {
       </Card>
     </div>
   );
-
-  /* ------------------------------------------------------------------ */
-  /* Tab 2: Bidding Forms                                               */
-/* ------------------------------------------------------------------ */
-
   const renderTabForms = () => (
     <div className="space-y-6">
-      <div
-        className={cn(
-          "rounded-xl border px-4 py-3 text-sm leading-relaxed",
-          isTier1
-            ? "border-emerald-200 bg-emerald-50 text-emerald-950"
-            : isTier2
-              ? "border-indigo-200 bg-indigo-50 text-indigo-950"
-              : "border-violet-200 bg-violet-50 text-violet-950"
-        )}
-      >
-        <span className="font-semibold">{TIER_LABELS[tenderThreshold]}: </span>
-        {isTier1
-          ? "Per Rule 31A & Section 11(4), only the required Bidding Forms below apply — Letter of Bid, Bidder Information Form, Self-Declaration Letter, Bid Security details and Quoted BoQ. NO EQ criteria (Turnover, Bid Capacity, Line of Credit) apply; EQ sheets are excluded from A4 Print and Excel export."
-          : isTier2
-            ? "Per Rule 26(1)(c)(1), Specific Experience requires ≥ 40% of Estimated Cost (excluding VAT) with ≥ 80% annual production rate. Bidding Forms below are included together with the complete Evaluation & Qualification (EQ) criteria tab, A4 Print and Formula-Linked Excel export."
-            : "Per Rule 26(1)(c)(2), Specific Experience requires ≥ 60% of Estimated Cost (excluding VAT) with ≥ 80% annual production rate. Bidding Forms below are included together with the complete Evaluation & Qualification (EQ) criteria tab, A4 Print and Formula-Linked Excel export."}
+      <div className={cn("rounded-xl border px-4 py-3 text-sm leading-relaxed", isTierA ? "border-emerald-200 bg-emerald-50 text-emerald-950" : isTierB ? "border-indigo-200 bg-indigo-50 text-indigo-950" : "border-violet-200 bg-violet-50 text-violet-950")}>
+        <span className="font-semibold">{TIER_LABELS[procurementTier]}: </span>
+        {isTierA ? "Sealed Quotation (up to NRs. 2 Million) — Bid Validity 45 days, Bid Security Validity 75 days (45+30). Section IV forms below auto-populate from Employer, Contract ID and Project Name."
+          : isTierB ? "NCB 1S1E (up to NRs. 20 Million, Single Envelope) — Bid Validity 90 days, Bid Security Validity 120 days (90+30). Single Letter of Bid with full Section IV forms."
+          : "NCB 1S2E (above NRs. 20 Million, Two Envelope) — Bid Validity 90 days, Bid Security Validity 120 days (90+30). Separate Letter of Technical Bid (no price disclosed) and Letter of Price Bid below."}
       </div>
 
       {isLowBidDisqualified && (
         <div className="rounded-xl border-2 border-red-600 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-950">
-          <span className="flex items-center gap-2 font-bold text-red-700">
-            <AlertTriangle className="w-5 h-5 shrink-0" />
-            LEGAL WARNING — Section 25(7b): Bid Disqualified from Evaluation
-          </span>
-          <p className="mt-1 font-semibold">
-            Your quoted bid is {belowPct.toFixed(2)}% below the Approved
-            Estimated Cost — more than 30% below estimate. Per Section 25(7b)
-            of the Public Procurement Act, 2063, bids more than 30% below the
-            estimate are legally disqualified from evaluation.
-          </p>
+          <span className="flex items-center gap-2 font-bold text-red-700"><AlertTriangle className="w-5 h-5 shrink-0" /> 30% BELOW ESTIMATE — LEGAL DISQUALIFICATION ALERT (ITB 32.2 / 35.2)</span>
+          <p className="mt-1 font-semibold">Your quoted bid is {belowPct.toFixed(2)}% below the Approved Estimated Cost — more than 30% below estimate. Per ITB 32.2 / 35.2 (PPMO SBD Sep 2026), such bids are liable to disqualification. Raise your price or document justification before submission.</p>
         </div>
       )}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileText className="w-5 h-5" /> १. बोलपत्र फाराम — Letter of Bid
-          </CardTitle>
-          <CardDescription>
-            Official PPMO Letter of Bid with auto-calculated quoted amount
-            in figures and words, 90-day validity.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <Label>Quoted Bid Amount (NRs.)</Label>
-              <Input
-                type="text"
-                value={bidForm.quotedBidAmount}
-                onChange={(e) =>
-                  setBidForm((prev) => ({
-                    ...prev,
-                    quotedBidAmount: e.target.value.replace(/[^0-9.]/g, ""),
-                  }))
-                }
-                className="text-right font-mono"
-                placeholder="e.g. 1,50,00,000"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Bid Validity (days)</Label>
-              <Input
-                type="number"
-                value={bidForm.bidValidityDays}
-                onChange={(e) =>
-                  setBidForm((prev) => ({ ...prev, bidValidityDays: e.target.value }))
-                }
-                placeholder="90"
-              />
-            </div>
-          </div>
 
-          <div className="bg-muted rounded-lg p-4 border border-border/50">
-            <div className="flex justify-between text-sm mb-1">
-              <span className="text-muted-foreground">Quoted Amount (Figures):</span>
-              <span className="font-mono font-medium">
-                NRs. {formatNepaliNumber(bidForm.quotedBidAmount)}
-              </span>
+      {!isTwoEnvelope ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><FileText className="w-5 h-5" /> 1. Letter of Bid — Section IV (PPMO Sep 2026)</CardTitle>
+            <CardDescription>Auto-populated from Master Profile + Tender Setup. Bid price in figures &amp; words with exact PPMO September 2026 declarations.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1"><Label>Quoted Bid Amount (NRs.)</Label><Input type="text" value={bidForm.quotedBidAmount} onChange={(e) => setBidForm((p) => ({ ...p, quotedBidAmount: e.target.value.replace(/[^0-9.]/g, "") }))} className="text-right font-mono" placeholder="e.g. 15000000" /></div>
+              <div className="space-y-1"><Label>Bid Validity (days) — {isTierA ? "default 45" : "default 90"}</Label><Input type="number" value={bidForm.bidValidityDays} onChange={(e) => setBidForm((p) => ({ ...p, bidValidityDays: e.target.value }))} placeholder={isTierA ? "45" : "90"} /></div>
             </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Quoted Amount (Words):</span>
-              <span className="font-mono font-medium text-primary">
-                {amountInWords(bidForm.quotedBidAmount)}
-              </span>
+            <div className="bg-muted rounded-lg p-4 border border-border/50">
+              <div className="flex justify-between text-sm mb-1"><span className="text-muted-foreground">Quoted Amount (Figures):</span><span className="font-mono font-medium">NRs. {formatNepaliNumber(bidForm.quotedBidAmount)}</span></div>
+              <div className="flex justify-between text-sm"><span className="text-muted-foreground">Quoted Amount (Words):</span><span className="font-mono font-medium text-primary">{amountInWords(bidForm.quotedBidAmount)}</span></div>
+              <div className="flex justify-between text-sm mt-2 border-t border-border/50 pt-2"><span className="text-muted-foreground">Below % vs Approved Estimate (ITB 32.2 / 35.2):</span><span className={cn("font-mono font-bold", isLowBidDisqualified ? "text-red-700" : "text-slate-900")}>{belowPct.toFixed(2)}% below</span></div>
+              {isLowBidDisqualified && <p className="mt-2 text-sm font-bold text-red-700 bg-red-50 border border-red-300 rounded-lg px-3 py-2">⚠ 30% BELOW ESTIMATE ALERT (ITB 32.2 / 35.2): This bid is more than 30% below the Approved Estimated Cost and is liable to disqualification.</p>}
             </div>
-            <div className="flex justify-between text-sm mt-2 border-t border-border/50 pt-2">
-              <span className="text-muted-foreground">
-                Below % vs Approved Estimate (Section 25(7b)):
-              </span>
-              <span
-                className={cn(
-                  "font-mono font-bold",
-                  isLowBidDisqualified ? "text-red-700" : "text-slate-900"
-                )}
-              >
-                {belowPct.toFixed(2)}% below
-              </span>
+            <div className="bg-primary/5 border border-primary/10 rounded-lg p-4">
+              <h4 className="text-sm font-semibold text-primary mb-2">Letter of Bid (Auto-Populated Preview)</h4>
+              <div className="text-sm text-muted-foreground space-y-2">
+                <p>To: <strong>{contractor.employerName || "[Employer Name]"}</strong><br />Contract Identification No.: <strong>{contractor.contractId || "[Contract ID]"}</strong><br />Name of Contract / Project: <strong>{contractor.projectName || "[Project Name]"}</strong></p>
+                <p>Dear Sir/Madam,</p>
+                <p>Having examined the Bidding Documents including Addenda, we, the undersigned, offer to execute and complete the works for the above contract in conformity with the Bidding Documents for the sum of <strong>NRs. {formatNepaliNumber(bidForm.quotedBidAmount)}</strong> ({amountInWords(bidForm.quotedBidAmount)}), or such other sums as may be determined in accordance with the Contract.</p>
+                <p>We undertake, if our Bid is accepted, to commence execution of the works not later than the date specified in the Letter of Acceptance and to complete the whole works within the Intended Completion Period stated in the Bidding Documents.</p>
+                <p>We agree to abide by this Bid for a period of <strong>{bidForm.bidValidityDays} days</strong> from the date fixed for Bid submission and it shall remain binding upon us and may be accepted at any time before the expiration of that period.</p>
+                <p>Until a formal Contract is prepared and executed, this Bid, together with your written acceptance thereof, shall constitute a binding Contract between us.</p>
+                <p>We understand that you are not bound to accept the lowest evaluated Bid or any Bid you may receive.</p>
+                <p>We confirm that we are not blacklisted, have no conflict of interest, and declare fewer than 5 running open-competitive construction contracts as per ITB 4.10 &amp; 4.11 (see Self-Declaration form below).</p>
+                <p>Firm: {contractor.firmNameEn} ({contractor.firmNameNp}) | Proprietor/Signatory: {contractor.proprietorName}, {contractor.proprietorDesignation} | PAN/VAT: {contractor.panVatNo} | Reg. No.: {contractor.registrationNo}</p>
+              </div>
             </div>
-            {isLowBidDisqualified && (
-              <p className="mt-2 text-sm font-bold text-red-700 bg-red-50 border border-red-300 rounded-lg px-3 py-2">
-                ⚠ LEGAL WARNING (Section 25(7b)): This bid is more than 30%
-                below the Approved Estimated Cost and is legally disqualified
-                from evaluation.
-              </p>
-            )}
-          </div>
-
-          <div className="bg-primary/5 border border-primary/10 rounded-lg p-4">
-            <h4 className="text-sm font-semibold text-primary mb-2">Letter of Bid (Preview)</h4>
-            <div className="text-sm text-muted-foreground space-y-2">
-              <p>
-                To: <strong>{contractor.employerName}</strong><br />
-                Contract ID: <strong>{contractor.contractId}</strong><br />
-                Project: <strong>{contractor.projectName}</strong>
-              </p>
-              <p>
-                I / We, <strong>{contractor.firmNameEn}</strong> ({contractor.firmNameNp}),
-                hereby submit our bid for the above-mentioned works with an estimated
-                cost of NRs. {formatNepaliNumber(contractor.estimatedCost)}.
-              </p>
-              <p>
-                Our quoted bid amount is <strong>NRs. {formatNepaliNumber(
-                  bidForm.quotedBidAmount
-                )}</strong> ({amountInWords(bidForm.quotedBidAmount)}).
-              </p>
-              <p>
-                This bid shall remain valid for <strong>{bidForm.bidValidityDays} days</strong>
-                from the date of bid submission.
-              </p>
-              <p>
-                Firm: {contractor.firmNameEn} &nbsp;|&nbsp; Proprietor:
-                {contractor.proprietorName} &nbsp;|&nbsp; PAN/VAT:
-                {contractor.panVatNo}
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <User className="w-5 h-5" /> २. बिडर इनफर्मेशन एण्ड जेवी विवरण
-          </CardTitle>
-          <CardDescription>
-            Bidder Information &amp; Joint Venture Details Form.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <Label>Bidder Name</Label>
-              <Input
-                value={contractor.firmNameEn}
-                onChange={(e) =>
-                  setContractor((prev) => ({ ...prev, firmNameEn: e.target.value }))
-                }
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Address</Label>
-              <Input
-                value={contractor.address}
-                onChange={(e) =>
-                  setContractor((prev) => ({ ...prev, address: e.target.value }))
-                }
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>PAN / VAT No.</Label>
-              <Input
-                value={contractor.panVatNo}
-                onChange={(e) =>
-                  setContractor((prev) => ({ ...prev, panVatNo: e.target.value }))
-                }
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Registration No.</Label>
-              <Input
-                value={contractor.registrationNo}
-                onChange={(e) =>
-                  setContractor((prev) => ({
-                    ...prev,
-                    registrationNo: e.target.value,
-                  }))
-                }
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>JV Partner (if any)</Label>
-              <Input
-                placeholder="Not applicable"
-                readOnly
-                className="bg-muted/50"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>JV Share %</Label>
-              <Input type="number" placeholder="100" readOnly className="bg-muted/50" />
-            </div>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            If bidding as a Joint Venture, attach the JV agreement. For single
-            entity bids, the above firm details apply.
-          </p>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <ClipboardCheck className="w-5 h-5" /> ३. स्व-घोषणा पत्र — Self-Declaration
-          </CardTitle>
-          <CardDescription>
-            Self-declaration that the bidder is not blacklisted and has no
-            conflict of interest.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="bg-muted/50 rounded-lg p-4 border border-border/50">
-            <p className="text-sm text-muted-foreground italic">
-              "म, {contractor.proprietorName}, {contractor.firmNameEn} को
-              प्रतिनिधि, यो घोषणा गर्दछु कि मेरो फर्म कालोसूचीमा परेको छैन र
-              यो बोलपत्रमा कुनै स्वार्थ टकराव छैन।"
-            </p>
-            <p className="text-sm text-muted-foreground mt-2">
-              "I, {contractor.proprietorName}, representing {contractor.firmNameEn},
-              hereby declare that my firm is not blacklisted and there is no
-              conflict of interest in this bid."
-            </p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <Label>Declared By (Name)</Label>
-              <Input
-                value={contractor.proprietorName}
-                onChange={(e) =>
-                  setContractor((prev) => ({
-                    ...prev,
-                    proprietorName: e.target.value,
-                  }))
-                }
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Designation</Label>
-              <Input
-                value={contractor.proprietorDesignation}
-                onChange={(e) =>
-                  setContractor((prev) => ({
-                    ...prev,
-                    proprietorDesignation: e.target.value,
-                  }))
-                }
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Date</Label>
-              <Input type="date" />
-            </div>
-            <div className="space-y-1">
-              <Label>Place</Label>
-              <Input value={contractor.address} />
-            </div>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            This declaration must be signed and stamped when
-            "Print With Sign & Stamp" is enabled.
-          </p>
-        </CardContent>
-      </Card>
-
-      {isAbove20m && (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Hash className="w-5 h-5" /> ४. की पर्सनल र उपकरण घोषणा फाराम
-          </CardTitle>
-          <CardDescription>
-            Key Personnel &amp; Equipment Declaration Form (EQ Criteria — Tier 2 &amp; Tier 3 Two-Envelope only).
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-3">
-            <p className="text-xs text-muted-foreground">
-              For Tier 2 (NRs. 20M–100M) and Tier 3 (above NRs. 100M), declare
-              key personnel and equipment as per the EQ criteria in the
-              tender document.
-            </p>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm border-collapse">
-              <thead>
-                <tr className="text-left text-muted-foreground border-b border-border">
-                  <th className="pb-2">#</th>
-                  <th className="pb-2">Personnel / Equipment</th>
-                  <th className="pb-2">Name / Description</th>
-                  <th className="pb-2">Qualification / Capacity</th>
-                  <th className="pb-2">Experience (Years)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[1, 2, 3, 4, 5].map((i) => (
-                  <tr key={i} className="border-b border-border/50">
-                    <td className="py-2 text-muted-foreground">{i}</td>
-                    <td className="py-2">
-                      {i === 1 ? "Site Supervisor" : i === 2 ? "Foreman" : i === 3 ? "Excavator" : i === 4 ? "Roller" : "Concrete Mixer"}
-                    </td>
-                    <td className="py-2">
-                      <Input
-                        className="h-8 text-sm bg-transparent border-none focus:ring-0"
-                        placeholder="Enter name / model"
-                      />
-                    </td>
-                    <td className="py-2">
-                      <Input
-                        className="h-8 text-sm bg-transparent border-none focus:ring-0"
-                        placeholder="e.g. Diploma Civil / 10 cum"
-                      />
-                    </td>
-                    <td className="py-2">
-                      <Input
-                        className="h-8 text-sm bg-transparent border-none focus:ring-0 text-right"
-                        type="number"
-                        placeholder="0"
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
-      )}
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Shield className="w-5 h-5" /> {isAbove20m ? "५" : "४"}. बिड सिक्योरिटी विवरण — Bid Security Details
-          </CardTitle>
-          <CardDescription>
-            Bid Security and Performance Security details for this bid.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-1">
-              <Label>Bid Security Amount (NRs.)</Label>
-              <Input
-                type="text"
-                value={bidForm.bidSecurityAmount}
-                onChange={(e) =>
-                  setBidForm((prev) => ({
-                    ...prev,
-                    bidSecurityAmount: e.target.value.replace(/[^0-9.]/g, ""),
-                  }))
-                }
-                className="text-right font-mono"
-                placeholder="e.g. 375000"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Bid Security Validity (days)</Label>
-              <Input
-                type="number"
-                value={bidForm.bidSecurityValidityDays}
-                onChange={(e) =>
-                  setBidForm((prev) => ({
-                    ...prev,
-                    bidSecurityValidityDays: e.target.value,
-                  }))
-                }
-                placeholder="120"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Performance Security Amount (NRs.)</Label>
-              <Input
-                type="text"
-                value={bidForm.performanceSecurityAmount}
-                onChange={(e) =>
-                  setBidForm((prev) => ({
-                    ...prev,
-                    performanceSecurityAmount: e.target.value.replace(/[^0-9.]/g, ""),
-                  }))
-                }
-                className="text-right font-mono"
-                placeholder="e.g. 750000"
-              />
-            </div>
-          </div>
-          <div className="bg-muted rounded-lg p-4 border border-border/50 text-sm space-y-1">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Bid Security (calculated):</span>
-              <span className="font-mono font-medium">
-                NRs. {bidSecurityCalc.toFixed(2)}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Performance Security (calculated):</span>
-              <span className="font-mono font-medium">
-                NRs. {performanceSecurityCalc.toFixed(2)}
-              </span>
-            </div>
-            <div className="flex justify-between border-t border-border/50 pt-2 mt-2">
-              <span className="text-muted-foreground">
-                Performance Security Formula (Sec 13(2)(dha1) &amp; 27(4)):
-              </span>
-              <span className="font-mono text-primary text-right">
-                {belowPct > 15
-                  ? "(0.05 × Bid) + 0.50 × ((0.85 × Estimate) − Bid)"
-                  : "0.05 × BidAmount (≤15% below estimate)"}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">
-                Bid Security Validity Check (Sec 13(2)(dha)):
-              </span>
-              <span
-                className={cn(
-                  "font-mono font-semibold",
-                  bidSecurityValidityPass ? "text-emerald-700" : "text-red-700"
-                )}
-              >
-                {bidSecurityValidityDaysNum}d vs min {minBidSecurityValidity}d (
-                {bidValidityDaysNum}d + 30d) —{" "}
-                {bidSecurityValidityPass ? "PASS" : "FAIL"}
-              </span>
-            </div>
-            {!bidSecurityValidityPass && bidValidityDaysNum > 0 && (
-              <p className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mt-2">
-                Bid Security validity must be at least 30 days longer than Bid
-                Validity (e.g. 90 days Bid Validity → minimum 120 days Bid
-                Security validity).
-              </p>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Calculator className="w-5 h-5" /> {isAbove20m ? "६" : "५"}. कोटेड बिल अफ क्वान्टिटीज — Quoted BoQ
-          </CardTitle>
-          <CardDescription>
-            Bill of Quantities with Below/Above % quick adjuster.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-1">
-            <Label>Below / Above % Adjuster</Label>
-            <Input
-              type="number"
-              step="0.1"
-              value=""
-              placeholder="e.g. -5 for 5% below, +5 for 5% above"
-              className="text-right"
-            />
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm border-collapse">
-              <thead>
-                <tr className="text-left text-muted-foreground border-b border-border">
-                  <th className="pb-2">Item No.</th>
-                  <th className="pb-2">Description</th>
-                  <th className="pb-2">Unit</th>
-                  <th className="pb-2 text-right">Quantity</th>
-                  <th className="pb-2 text-right">Rate (NRs.)</th>
-                  <th className="pb-2 text-right">Amount (NRs.)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[
-                  { no: "1", desc: "Earthwork excavation", unit: "cum" },
-                  { no: "2", desc: "RCC work (M20)", unit: "cum" },
-                  { no: "3", desc: "Stone masonry", unit: "cum" },
-                  { no: "4", desc: "Formwork", unit: "sqm" },
-                  { no: "5", desc: "Reinforcement", unit: "kg" },
-                ].map((row) => (
-                  <tr key={row.no} className="border-b border-border/50">
-                    <td className="py-2 text-muted-foreground">{row.no}</td>
-                    <td className="py-2">{row.desc}</td>
-                    <td className="py-2">{row.unit}</td>
-                    <td className="py-2 text-right">
-                      <Input className="h-8 text-sm bg-transparent border-none focus:ring-0 text-right" type="number" />
-                    </td>
-                    <td className="py-2 text-right">
-                      <Input className="h-8 text-sm bg-transparent border-none focus:ring-0 text-right" type="number" />
-                    </td>
-                    <td className="py-2 text-right font-mono text-muted-foreground">—</td>
-                  </tr>
-                ))}
-                <tr className="border-t border-border font-semibold">
-                  <td colSpan="5" className="py-2 text-right">Total BoQ Amount</td>
-                  <td className="py-2 text-right font-mono">—</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-
-  /* ------------------------------------------------------------------ */
-  /* Tab 3: Evaluation & Qualification                                  */
-/* ------------------------------------------------------------------ */
-
-  const renderTabEvaluation = () => {
-    if (isTier1) {
-      return (
-        <div className="space-y-6">
-          <Card className="border-emerald-200 bg-emerald-50">
+          </CardContent>
+        </Card>
+      ) : (
+        <>
+          <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-emerald-950">
-                <ClipboardCheck className="w-5 h-5" /> Evaluation &amp;
-                Qualification (EQ) — Not Applicable (Tier 1)
-              </CardTitle>
-              <CardDescription className="text-emerald-900 leading-relaxed">
-                {EQ_NOT_REQUIRED_NOTE}
-              </CardDescription>
+              <CardTitle className="flex items-center gap-2"><FileText className="w-5 h-5" /> 1A. Letter of Technical Bid — NCB 1S2E (No Price Disclosed)</CardTitle>
+              <CardDescription>Two-Envelope: Technical envelope must NOT disclose any price. Auto-populated from Master Profile + Tender Setup.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <p className="text-sm text-emerald-950 leading-relaxed">
-                In <strong>Tier 1: Up to NRs. 20 Million (रु. २ करोडसम्म —
-                Single-Envelope / Bidding Forms Only)</strong> mode, only the
-                required Bidding Forms apply: Letter of Bid, Bidder
-                Information Form, Self-Declaration Letter, Bid Security
-                details and Quoted BoQ. Detailed EQ criteria — AACT Turnover,
-                Specific Experience, Financial Resources / Line of Credit,
-                Bid Capacity and Key Personnel &amp; Equipment — are not
-                required per Rule 31A &amp; Section 11(4) and are excluded
-                from A4 Print and Excel export.
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="bg-white"
-                  onClick={() => setActiveTab("forms")}
-                >
-                  <FileText className="w-4 h-4 mr-2" /> Go to Bidding Forms
-                </Button>
-                <Button
-                  type="button"
-                  className="bg-indigo-600 hover:bg-indigo-700 text-white"
-                  onClick={() => setTenderThreshold("tier2-20m-to-100m")}
-                >
-                  Switch to Tier 2: NRs. 20M–100M (Forms + EQ)
-                </Button>
-                <Button
-                  type="button"
-                  className="bg-violet-600 hover:bg-violet-700 text-white"
-                  onClick={() => setTenderThreshold("tier3-above-100m")}
-                >
-                  Switch to Tier 3: Above NRs. 100M (Forms + EQ)
-                </Button>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1"><Label>Bid Validity (days) — default 90</Label><Input type="number" value={bidForm.bidValidityDays} onChange={(e) => setBidForm((p) => ({ ...p, bidValidityDays: e.target.value }))} placeholder="90" /></div>
+                <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">⚠ Do NOT enter any price in the Technical Bid. Price is declared only in the Letter of Price Bid (Form 1B).</div>
+              </div>
+              <div className="bg-primary/5 border border-primary/10 rounded-lg p-4">
+                <h4 className="text-sm font-semibold text-primary mb-2">Letter of Technical Bid (Auto-Populated Preview — No Price)</h4>
+                <div className="text-sm text-muted-foreground space-y-2">
+                  <p>To: <strong>{contractor.employerName || "[Employer Name]"}</strong><br />Contract Identification No.: <strong>{contractor.contractId || "[Contract ID]"}</strong><br />Name of Contract / Project: <strong>{contractor.projectName || "[Project Name]"}</strong></p>
+                  <p>Dear Sir/Madam,</p>
+                  <p>Having examined the Bidding Documents, we, the undersigned, submit our <strong>Technical Bid</strong> for the above works. This Technical Bid contains no price information whatsoever, in accordance with the Two-Envelope (1S2E) procedure.</p>
+                  <p>We undertake to execute and complete the works in conformity with the Bidding Documents if our Bid is accepted, within the Intended Completion Period.</p>
+                  <p>We agree to abide by this Bid for <strong>{bidForm.bidValidityDays} days</strong> from the date fixed for Bid submission.</p>
+                  <p>We confirm we are not blacklisted, have no conflict of interest, and declare fewer than 5 running open-competitive construction contracts as per ITB 4.10 &amp; 4.11.</p>
+                  <p>Firm: {contractor.firmNameEn} ({contractor.firmNameNp}) | Proprietor/Signatory: {contractor.proprietorName}, {contractor.proprietorDesignation} | PAN/VAT: {contractor.panVatNo} | Reg. No.: {contractor.registrationNo}</p>
+                </div>
               </div>
             </CardContent>
           </Card>
-        </div>
-      );
-    }
-
-    return (
-    <div className="space-y-6">
-      <div
-        className={cn(
-          "rounded-xl border px-4 py-3 text-sm leading-relaxed",
-          isTier2
-            ? "border-indigo-200 bg-indigo-50 text-indigo-950"
-            : "border-violet-200 bg-violet-50 text-violet-950"
-        )}
-      >
-        <span className="font-semibold">{TIER_LABELS[tenderThreshold]}:</span>{" "}
-        Complete Evaluation &amp; Qualification criteria with live formulas —
-        AACT (best 3 of last 10 years, Rule 26(1)(b) &amp; 26(2)), Specific
-        Experience ({specificExpRuleRef}: ≥{specificExpPct * 100}% of
-        Estimated Cost excl. VAT with ≥80% annual production rate), Net
-        Liquid Assets / Line of Credit and Bid Capacity = (A × N × 1.5) − B
-        (Rule 26(1)(d)), Key Personnel &amp; Equipment, and Bid / Performance
-        Security — are enabled here and included in A4 Print and
-        Formula-Linked Excel export.
-      </div>
-
-      {isLowBidDisqualified && (
-        <div className="rounded-xl border-2 border-red-600 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-950">
-          <span className="flex items-center gap-2 font-bold text-red-700">
-            <AlertTriangle className="w-5 h-5 shrink-0" />
-            LEGAL WARNING — Section 25(7b): Bid Disqualified from Evaluation
-          </span>
-          <p className="mt-1 font-semibold">
-            Your quoted bid is {belowPct.toFixed(2)}% below the Approved
-            Estimated Cost — more than 30% below estimate. Per Section 25(7b)
-            of the Public Procurement Act, 2063, bids more than 30% below the
-            estimate are legally disqualified from evaluation.
-          </p>
-        </div>
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2"><FileText className="w-5 h-5" /> 1B. Letter of Price Bid — NCB 1S2E (Separate Price Envelope)</CardTitle>
+              <CardDescription>Price envelope only. Auto-calculated bid price in figures &amp; words with PPMO September 2026 declarations.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-1"><Label>Quoted Bid Amount (NRs.) — Price Envelope Only</Label><Input type="text" value={bidForm.quotedBidAmount} onChange={(e) => setBidForm((p) => ({ ...p, quotedBidAmount: e.target.value.replace(/[^0-9.]/g, "") }))} className="text-right font-mono" placeholder="e.g. 25000000" /></div>
+              <div className="bg-muted rounded-lg p-4 border border-border/50">
+                <div className="flex justify-between text-sm mb-1"><span className="text-muted-foreground">Quoted Amount (Figures):</span><span className="font-mono font-medium">NRs. {formatNepaliNumber(bidForm.quotedBidAmount)}</span></div>
+                <div className="flex justify-between text-sm"><span className="text-muted-foreground">Quoted Amount (Words):</span><span className="font-mono font-medium text-primary">{amountInWords(bidForm.quotedBidAmount)}</span></div>
+                <div className="flex justify-between text-sm mt-2 border-t border-border/50 pt-2"><span className="text-muted-foreground">Below % vs Approved Estimate (ITB 32.2 / 35.2):</span><span className={cn("font-mono font-bold", isLowBidDisqualified ? "text-red-700" : "text-slate-900")}>{belowPct.toFixed(2)}% below</span></div>
+                {isLowBidDisqualified && <p className="mt-2 text-sm font-bold text-red-700 bg-red-50 border border-red-300 rounded-lg px-3 py-2">⚠ 30% BELOW ESTIMATE ALERT (ITB 32.2 / 35.2): More than 30% below estimate — liable to disqualification.</p>}
+              </div>
+              <div className="bg-primary/5 border border-primary/10 rounded-lg p-4">
+                <h4 className="text-sm font-semibold text-primary mb-2">Letter of Price Bid (Auto-Populated Preview)</h4>
+                <div className="text-sm text-muted-foreground space-y-2">
+                  <p>To: <strong>{contractor.employerName || "[Employer Name]"}</strong><br />Contract Identification No.: <strong>{contractor.contractId || "[Contract ID]"}</strong><br />Name of Contract / Project: <strong>{contractor.projectName || "[Project Name]"}</strong></p>
+                  <p>Dear Sir/Madam,</p>
+                  <p>We, the undersigned, offer to execute the above works for the sum of <strong>NRs. {formatNepaliNumber(bidForm.quotedBidAmount)}</strong> ({amountInWords(bidForm.quotedBidAmount)}), in accordance with the Priced Bill of Quantities submitted in this Price Bid.</p>
+                  <p>We agree to abide by this Bid for <strong>{bidForm.bidValidityDays} days</strong> from the date fixed for Bid submission. Until a formal Contract is executed, this Bid together with your written acceptance shall constitute a binding Contract.</p>
+                  <p>Firm: {contractor.firmNameEn} ({contractor.firmNameNp}) | Proprietor/Signatory: {contractor.proprietorName}, {contractor.proprietorDesignation} | PAN/VAT: {contractor.panVatNo}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </>
       )}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard
-          title="AACT"
-          value={aact.toFixed(2)}
-          required={turnover.requiredMinimum}
-          pass={aactPass}
-          unit="NRs."
-        />
-        <StatCard
-          title="Experience"
-          value={experience.contractValue}
-          required={experience.requiredThreshold}
-          pass={expPass}
-          unit="NRs."
-        />
-        <StatCard
-          title="Financial Resources"
-          value={financialResources.toFixed(2)}
-          required="0"
-          pass={financialPass}
-          unit="NRs."
-        />
-        <StatCard
-          title="Bid Capacity"
-          value={bidCapacityVal.toFixed(2)}
-          required={bidForm.quotedBidAmount || "0"}
-          pass={bidCapacityPass}
-          unit="NRs."
-        />
-      </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Calculator className="w-5 h-5" /> औसत वार्षिक निर्माण कारोबार — AACT
-          </CardTitle>
-          <CardDescription>
-            Rule 26(1)(b) &amp; 26(2): Average of the best 3 years out of the
-            last 10 years (VAT-exclusive amounts adjusted by NRB Price Index
-            escalation factors).
-          </CardDescription>
+          <CardTitle className="flex items-center gap-2"><User className="w-5 h-5" /> 2. Bidder Information Form (ELI-1) &amp; JV Information Form (ELI-2)</CardTitle>
+          <CardDescription>ELI-1 auto-populated from Master Profile. ELI-2: up to 3 JV partners per BDS ITB 4.1(a), with partner share %.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-            {(
-              [
-                ["year1", "escalationFactor1", "Year 1"],
-                ["year2", "escalationFactor2", "Year 2"],
-                ["year3", "escalationFactor3", "Year 3"],
-                ["year4", "escalationFactor4", "Year 4"],
-                ["year5", "escalationFactor5", "Year 5"],
-                ["year6", "escalationFactor6", "Year 6"],
-                ["year7", "escalationFactor7", "Year 7"],
-                ["year8", "escalationFactor8", "Year 8"],
-                ["year9", "escalationFactor9", "Year 9"],
-                ["year10", "escalationFactor10", "Year 10"],
-              ] as const
-            ).map(([yearKey, factorKey, label]) => (
-              <div key={yearKey} className="space-y-2 rounded-lg border border-border/60 p-3">
-                <div className="space-y-1">
-                  <Label>{label} Turnover (NRs., excl. VAT)</Label>
-                  <Input
-                    type="text"
-                    value={turnover[yearKey]}
-                    onChange={(e) =>
-                      setTurnover((prev) => ({
-                        ...prev,
-                        [yearKey]: e.target.value.replace(/[^0-9.]/g, ""),
-                      }))
-                    }
-                    className="text-right"
-                    placeholder="0"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label>NRB Escalation Factor</Label>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    value={turnover[factorKey]}
-                    onChange={(e) =>
-                      setTurnover((prev) => ({
-                        ...prev,
-                        [factorKey]: e.target.value,
-                      }))
-                    }
-                  />
-                </div>
-              </div>
-            ))}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-1"><Label>Bidder Name (ELI-1)</Label><Input value={contractor.firmNameEn} onChange={(e) => setContractor((p) => ({ ...p, firmNameEn: e.target.value }))} /></div>
+            <div className="space-y-1"><Label>Address</Label><Input value={contractor.address} onChange={(e) => setContractor((p) => ({ ...p, address: e.target.value }))} /></div>
+            <div className="space-y-1"><Label>PAN / VAT No.</Label><Input value={contractor.panVatNo} onChange={(e) => setContractor((p) => ({ ...p, panVatNo: e.target.value }))} /></div>
+            <div className="space-y-1"><Label>Registration No.</Label><Input value={contractor.registrationNo} onChange={(e) => setContractor((p) => ({ ...p, registrationNo: e.target.value }))} /></div>
+            <div className="space-y-1"><Label>Proprietor / Authorized Representative</Label><Input value={contractor.proprietorName} onChange={(e) => setContractor((p) => ({ ...p, proprietorName: e.target.value }))} /></div>
+            <div className="space-y-1"><Label>Designation</Label><Input value={contractor.proprietorDesignation} onChange={(e) => setContractor((p) => ({ ...p, proprietorDesignation: e.target.value }))} /></div>
           </div>
-          <div className="space-y-1">
-            <Label>Required Minimum Turnover (NRs.)</Label>
-            <Input
-              type="text"
-              value={turnover.requiredMinimum}
-              onChange={(e) =>
-                setTurnover((prev) => ({
-                  ...prev,
-                  requiredMinimum: e.target.value.replace(/[^0-9.]/g, ""),
-                }))
-              }
-              className="text-right"
-            />
+          <Separator orientation="horizontal" />
+          <div className="flex items-center justify-between">
+            <Label className="font-semibold">Joint Venture (JV) Partners — ELI-2 (max 3 per BDS ITB 4.1(a))</Label>
+            <Button type="button" variant="outline" size="sm" disabled={jvPartners.length >= 3} onClick={() => setJvPartners((p) => [...p, { name: "", share: "", country: "" }])}><Plus className="w-3 h-3 mr-1" /> Add Partner</Button>
           </div>
+          {jvPartners.map((partner, idx) => (
+            <div key={idx} className="grid grid-cols-1 md:grid-cols-4 gap-3 rounded-lg border border-slate-200 p-3">
+              <div className="space-y-1"><Label>Partner {idx + 1} Name</Label><Input value={partner.name} onChange={(e) => setJvPartners((prev) => prev.map((x, i) => i === idx ? { ...x, name: e.target.value } : x))} placeholder="JV partner firm name" /></div>
+              <div className="space-y-1"><Label>Share %</Label><Input type="number" value={partner.share} onChange={(e) => setJvPartners((prev) => prev.map((x, i) => i === idx ? { ...x, share: e.target.value } : x))} placeholder="e.g. 40" className="text-right" /></div>
+              <div className="space-y-1"><Label>Country</Label><Input value={partner.country} onChange={(e) => setJvPartners((prev) => prev.map((x, i) => i === idx ? { ...x, country: e.target.value } : x))} placeholder="Nepal" /></div>
+              <div className="flex items-end"><Button type="button" variant="outline" size="sm" disabled={jvPartners.length <= 1} onClick={() => setJvPartners((prev) => prev.filter((_, i) => i !== idx))}><Trash2 className="w-3 h-3 mr-1" /> Remove</Button></div>
+            </div>
+          ))}
+          <p className="text-xs text-muted-foreground">Total JV share: {jvPartners.reduce((s, x) => s + (parseFloat(x.share) || 0), 0).toFixed(1)}% (single-entity bids: leave partner names blank). Attach JV agreement if bidding as a Joint Venture.</p>
+        </CardContent>
+      </Card>
 
-          <div className="bg-muted rounded-lg p-4 border border-border/50">
-            <div className="flex justify-between text-sm mb-1">
-              <span>Formula (Rule 26(1)(b) &amp; 26(2)):</span>
-              <span className="font-mono text-primary text-right">
-                AACT = (Best 3 escalated turnovers of last 10 years) / 3
-              </span>
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><ClipboardCheck className="w-5 h-5" /> 3. Mandatory Self-Declaration &amp; Running Contracts Saturation (ITB 4.10 &amp; 4.11)</CardTitle>
+          <CardDescription>No blacklisting, no conflict of interest, and fewer than 5 running open-competitive construction contracts (post-2078/12/03, excluding Rule 117 completed &amp; foreign-funded works).</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="bg-muted/50 rounded-lg p-4 border border-border/50">
+            <p className="text-sm text-muted-foreground italic">"म, {contractor.proprietorName || "[Name]"}, {contractor.firmNameEn || "[Firm]"} को प्रतिनिधि, यो घोषणा गर्दछु कि मेरो फर्म कालोसूचीमा परेको छैन, यो बोलपत्रमा कुनै स्वार्थ टकराव छैन, र मेरो फर्मसँग ५ भन्दा कम चालु खुला प्रतिस्पर्धात्मक निर्माण सम्झौताहरू छन् (मिति २०७८/१२/०३ पछि, नियम ११७ अन्तर्गत सम्पन्न र विदेशी वित्तपोषित कार्यहरू बाहेक)।"</p>
+            <p className="text-sm text-muted-foreground mt-2">"I, {contractor.proprietorName || "[Name]"}, representing {contractor.firmNameEn || "[Firm]"}, hereby declare that my firm is not blacklisted, has no conflict of interest in this bid, and has fewer than 5 running open-competitive construction contracts (post-2078/12/03, excluding Rule 117 completed &amp; foreign-funded works) as per ITB 4.10 &amp; 4.11."</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-1"><Label>Running Open-Competitive Contracts (count)</Label><Input type="number" value={declaration.runningContracts} onChange={(e) => setDeclaration((p) => ({ ...p, runningContracts: e.target.value }))} placeholder="0" /></div>
+            <div className="space-y-1"><Label>Declaration Date</Label><Input type="date" value={declaration.declarationDate} onChange={(e) => setDeclaration((p) => ({ ...p, declarationDate: e.target.value }))} /></div>
+            <div className="space-y-1"><Label>Place</Label><Input value={declaration.declarationPlace} onChange={(e) => setDeclaration((p) => ({ ...p, declarationPlace: e.target.value }))} placeholder="e.g. Kathmandu" /></div>
+          </div>
+          <div className={cn("rounded-lg border px-3 py-2 text-sm font-semibold", saturationPass ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-red-300 bg-red-50 text-red-900")}>
+            Saturation check (ITB 4.10 &amp; 4.11): {runningContractsNum} running contract(s) — {saturationPass ? "PASS (< 5)" : "SHORTFALL (≥ 5 — bid liable to rejection)"}
+          </div>
+        </CardContent>
+      </Card>
+
+      {!isTierA && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><Layout className="w-5 h-5" /> 4. Site Organization, Method Statement, Mobilization Schedule, Key Personnel &amp; Equipment</CardTitle>
+            <CardDescription>For NCB works (Tier B 1S1E &amp; Tier C 1S2E). Auto-headed with Employer, Contract ID and Project Name.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-xs text-muted-foreground">Employer: <strong>{contractor.employerName || "—"}</strong> · Contract ID: <strong>{contractor.contractId || "—"}</strong> · Project: <strong>{contractor.projectName || "—"}</strong></p>
+            <div className="space-y-1"><Label>Method Statement</Label><Textarea value={siteData.methodStatement} onChange={(e) => setSiteData((p) => ({ ...p, methodStatement: e.target.value }))} placeholder="Describe construction methodology, sequencing, quality control and safety measures..." rows={4} /></div>
+            <div className="space-y-1"><Label>Mobilization Schedule</Label><Textarea value={siteData.mobilizationSchedule} onChange={(e) => setSiteData((p) => ({ ...p, mobilizationSchedule: e.target.value }))} placeholder="Mobilization timeline: site office, equipment arrival, manpower deployment by week/month..." rows={4} /></div>
+            <div>
+              <Label className="font-semibold">Key Personnel</Label>
+              <div className="overflow-x-auto mt-2">
+                <table className="w-full text-sm border-collapse">
+                  <thead><tr className="text-left text-muted-foreground border-b border-border"><th className="pb-2">Role</th><th className="pb-2">Name</th><th className="pb-2">Qualification</th><th className="pb-2">Experience (Years)</th></tr></thead>
+                  <tbody>
+                    {personnel.map((row, idx) => (
+                      <tr key={idx} className="border-b border-border/50">
+                        <td className="py-2 pr-2"><Input className="h-8 text-sm" value={row.role} onChange={(e) => setPersonnel((prev) => prev.map((x, i) => i === idx ? { ...x, role: e.target.value } : x))} /></td>
+                        <td className="py-2 pr-2"><Input className="h-8 text-sm" value={row.name} onChange={(e) => setPersonnel((prev) => prev.map((x, i) => i === idx ? { ...x, name: e.target.value } : x))} placeholder="Name" /></td>
+                        <td className="py-2 pr-2"><Input className="h-8 text-sm" value={row.qualification} onChange={(e) => setPersonnel((prev) => prev.map((x, i) => i === idx ? { ...x, qualification: e.target.value } : x))} placeholder="e.g. Diploma Civil" /></td>
+                        <td className="py-2"><Input className="h-8 text-sm text-right" type="number" value={row.experience} onChange={(e) => setPersonnel((prev) => prev.map((x, i) => i === idx ? { ...x, experience: e.target.value } : x))} placeholder="0" /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => setPersonnel((p) => [...p, { role: "", name: "", qualification: "", experience: "" }])}><Plus className="w-3 h-3 mr-1" /> Add Personnel</Button>
             </div>
-            <div className="flex justify-between text-sm mb-1">
-              <span>Best 3 Years Selected:</span>
-              <span className="font-mono text-right">
-                {best3Turnovers.length > 0
-                  ? best3Turnovers.map((v) => v.toFixed(2)).join(" + ")
-                  : "—"}
-              </span>
+            <div>
+              <Label className="font-semibold">Equipment</Label>
+              <div className="overflow-x-auto mt-2">
+                <table className="w-full text-sm border-collapse">
+                  <thead><tr className="text-left text-muted-foreground border-b border-border"><th className="pb-2">Item</th><th className="pb-2">Description / Model</th><th className="pb-2">Capacity</th><th className="pb-2">Quantity</th></tr></thead>
+                  <tbody>
+                    {equipment.map((row, idx) => (
+                      <tr key={idx} className="border-b border-border/50">
+                        <td className="py-2 pr-2"><Input className="h-8 text-sm" value={row.item} onChange={(e) => setEquipment((prev) => prev.map((x, i) => i === idx ? { ...x, item: e.target.value } : x))} /></td>
+                        <td className="py-2 pr-2"><Input className="h-8 text-sm" value={row.description} onChange={(e) => setEquipment((prev) => prev.map((x, i) => i === idx ? { ...x, description: e.target.value } : x))} placeholder="Model / make" /></td>
+                        <td className="py-2 pr-2"><Input className="h-8 text-sm" value={row.capacity} onChange={(e) => setEquipment((prev) => prev.map((x, i) => i === idx ? { ...x, capacity: e.target.value } : x))} placeholder="e.g. 10 cum" /></td>
+                        <td className="py-2"><Input className="h-8 text-sm text-right" type="number" value={row.quantity} onChange={(e) => setEquipment((prev) => prev.map((x, i) => i === idx ? { ...x, quantity: e.target.value } : x))} placeholder="0" /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => setEquipment((p) => [...p, { item: "", description: "", capacity: "", quantity: "" }])}><Plus className="w-3 h-3 mr-1" /> Add Equipment</Button>
             </div>
-            <div className="flex justify-between text-sm mb-1">
-              <span>Calculation:</span>
-              <span className="font-mono text-right">
-                ({best3Sum.toFixed(2)}) / 3
-              </span>
-            </div>
-            <div className="flex justify-between text-sm font-semibold">
-              <span>Result (AACT):</span>
-              <span className="font-mono">{aact.toFixed(2)} NRs.</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span>Required Minimum:</span>
-              <span className="font-mono">{turnover.requiredMinimum || "—"} NRs.</span>
-            </div>
-            <div className="flex justify-between text-sm mt-2">
-              <span>Status:</span>
-              {statusBadge(aactPass)}
-            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><Landmark className="w-5 h-5" /> 5. Bank Guarantee Verification (No BG Letter Template)</CardTitle>
+          <CardDescription>Commercial banks issue the Bank Guarantee on their own letterhead — Thekka Sathi does NOT generate a BG letter. Enter verification details only; validity must be ≥ Bid Validity + 30 days.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="space-y-1"><Label>Bank Name</Label><Input value={bankGuarantee.bankName} onChange={(e) => setBankGuarantee((p) => ({ ...p, bankName: e.target.value }))} placeholder="e.g. Nepal Bank Ltd." /></div>
+            <div className="space-y-1"><Label>Guarantee No.</Label><Input value={bankGuarantee.guaranteeNo} onChange={(e) => setBankGuarantee((p) => ({ ...p, guaranteeNo: e.target.value }))} placeholder="BG number" /></div>
+            <div className="space-y-1"><Label>Amount (NRs.)</Label><Input type="text" value={bankGuarantee.amount} onChange={(e) => setBankGuarantee((p) => ({ ...p, amount: e.target.value.replace(/[^0-9.]/g, "") }))} className="text-right" placeholder="0" /></div>
+            <div className="space-y-1"><Label>Validity Date</Label><Input type="date" value={bankGuarantee.validityDate} onChange={(e) => setBankGuarantee((p) => ({ ...p, validityDate: e.target.value }))} /></div>
+          </div>
+          <div className="bg-muted rounded-lg p-4 border border-border/50 text-sm space-y-1">
+            <div className="flex justify-between"><span className="text-muted-foreground">Required validity:</span><span className="font-mono font-semibold">≥ Bid Validity ({bidValidityDaysNum}d) + 30 days = {minBidSecurityValidity} days from submission</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">BG verification status:</span>{statusBadge(bgPass)}</div>
+            {!bgValidityOk && bankGuarantee.validityDate && <p className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mt-2">BG validity date is less than Bid Validity + 30 days — obtain a fresh guarantee with longer validity.</p>}
           </div>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileText className="w-5 h-5" /> विशिष्ट निर्माण अनुभव — Specific Experience
-          </CardTitle>
-          <CardDescription>
-            {specificExpRuleRef}: At least 1 similar contract ≥{" "}
-            {specificExpPct * 100}% of Estimated Cost (excluding VAT) with ≥
-            80% annual production rate.
-          </CardDescription>
+          <CardTitle className="flex items-center gap-2"><Shield className="w-5 h-5" /> 6. Bid Security &amp; Performance Security</CardTitle>
+          <CardDescription>Performance Security: 5% up to 15% below estimate + 50% of excess below 15%. Plus 8% front-loading/unbalanced additional security info per ITB 26.1 / 35.5.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-1"><Label>Bid Security Amount (NRs.)</Label><Input type="text" value={bidForm.bidSecurityAmount} onChange={(e) => setBidForm((p) => ({ ...p, bidSecurityAmount: e.target.value.replace(/[^0-9.]/g, "") }))} className="text-right font-mono" placeholder="e.g. 375000" /></div>
+            <div className="space-y-1"><Label>Bid Security Validity (days) — {isTierA ? "default 75" : "default 120"}</Label><Input type="number" value={bidForm.bidSecurityValidityDays} onChange={(e) => setBidForm((p) => ({ ...p, bidSecurityValidityDays: e.target.value }))} placeholder={isTierA ? "75" : "120"} /></div>
+            <div className="space-y-1"><Label>Performance Security Amount (NRs.)</Label><Input type="text" value={bidForm.performanceSecurityAmount} onChange={(e) => setBidForm((p) => ({ ...p, performanceSecurityAmount: e.target.value.replace(/[^0-9.]/g, "") }))} className="text-right font-mono" placeholder="e.g. 750000" /></div>
+          </div>
+          <div className="bg-muted rounded-lg p-4 border border-border/50 text-sm space-y-1">
+            <div className="flex justify-between"><span className="text-muted-foreground">Bid Security (calculated):</span><span className="font-mono font-medium">NRs. {fmt(bidSecurityCalc)}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Performance Security (calculated):</span><span className="font-mono font-medium">NRs. {fmt(performanceSecurityCalc)}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Performance Security Formula:</span><span className="font-mono text-primary text-right">{belowPct > 15 ? "(0.05 × Bid) + 0.50 × ((0.85 × Estimate) − Bid)" : "0.05 × BidAmount (≤15% below estimate)"}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Front-loading / unbalanced additional security info (ITB 26.1 / 35.5) — 8% reference:</span><span className="font-mono font-medium">NRs. {fmt(frontLoadingAdditional)} (8% of bid = NRs. {fmt(quotedBidNum * 0.08)})</span></div>
+            <div className="flex justify-between border-t border-border/50 pt-2 mt-2"><span className="text-muted-foreground">Bid Security Validity Check:</span><span className={cn("font-mono font-semibold", bidSecurityValidityPass ? "text-emerald-700" : "text-red-700")}>{bidSecurityValidityDaysNum}d vs min {minBidSecurityValidity}d ({bidValidityDaysNum}d + 30d) — {bidSecurityValidityPass ? "PASS" : "FAIL"}</span></div>
+            {!bidSecurityValidityPass && bidValidityDaysNum > 0 && <p className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mt-2">Bid Security validity must be at least 30 days longer than Bid Validity (e.g. {isTierA ? "45 days Bid Validity → minimum 75 days" : "90 days Bid Validity → minimum 120 days"}).</p>}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><Calculator className="w-5 h-5" /> 7. Priced Bill of Quantities (BoQ)</CardTitle>
+          <CardDescription>Below/Above % simulator with automatic 30% Below Estimate Legal Disqualification Alert (ITB 32.2 / 35.2) and Performance Security Calculator.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-1"><Label>Below / Above % Adjuster (e.g. -5 for 5% below, +5 for 5% above)</Label><Input type="number" step="0.1" value={boqAdjustPct} onChange={(e) => setBoqAdjustPct(e.target.value)} placeholder="e.g. -5" className="text-right" /></div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm border-collapse">
+              <thead><tr className="text-left text-muted-foreground border-b border-border"><th className="pb-2">Item No.</th><th className="pb-2">Description</th><th className="pb-2">Unit</th><th className="pb-2 text-right">Quantity</th><th className="pb-2 text-right">Rate (NRs.)</th><th className="pb-2 text-right">Amount (NRs.)</th><th className="pb-2"></th></tr></thead>
+              <tbody>
+                {boqRows.map((row, idx) => (
+                  <tr key={idx} className="border-b border-border/50">
+                    <td className="py-2 pr-2"><Input className="h-8 text-sm" value={row.no} onChange={(e) => setBoqRows((prev) => prev.map((x, i) => i === idx ? { ...x, no: e.target.value } : x))} /></td>
+                    <td className="py-2 pr-2"><Input className="h-8 text-sm" value={row.desc} onChange={(e) => setBoqRows((prev) => prev.map((x, i) => i === idx ? { ...x, desc: e.target.value } : x))} /></td>
+                    <td className="py-2 pr-2"><Input className="h-8 text-sm" value={row.unit} onChange={(e) => setBoqRows((prev) => prev.map((x, i) => i === idx ? { ...x, unit: e.target.value } : x))} /></td>
+                    <td className="py-2 pr-2"><Input className="h-8 text-sm text-right" type="number" value={row.qty} onChange={(e) => setBoqRows((prev) => prev.map((x, i) => i === idx ? { ...x, qty: e.target.value } : x))} placeholder="0" /></td>
+                    <td className="py-2 pr-2"><Input className="h-8 text-sm text-right" type="number" value={row.rate} onChange={(e) => setBoqRows((prev) => prev.map((x, i) => i === idx ? { ...x, rate: e.target.value } : x))} placeholder="0" /></td>
+                    <td className="py-2 text-right font-mono">{fmt(parseMoney(row.qty) * parseMoney(row.rate))}</td>
+                    <td className="py-2 pl-2"><Button type="button" variant="ghost" size="sm" disabled={boqRows.length <= 1} onClick={() => setBoqRows((prev) => prev.filter((_, i) => i !== idx))}><Trash2 className="w-3 h-3" /></Button></td>
+                  </tr>
+                ))}
+                <tr className="border-t border-border font-semibold"><td colSpan="5" className="py-2 text-right">Total BoQ Amount</td><td className="py-2 text-right font-mono">{fmt(boqTotal)}</td><td></td></tr>
+                <tr className="font-semibold"><td colSpan="5" className="py-2 text-right">Adjusted Total ({boqAdjustNum > 0 ? "+" : ""}{boqAdjustNum}%)</td><td className="py-2 text-right font-mono text-primary">{fmt(boqAdjustedTotal)}</td><td></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <Button type="button" variant="outline" size="sm" onClick={() => setBoqRows((p) => [...p, { no: String(p.length + 1), desc: "", unit: "", qty: "", rate: "" }])}><Plus className="w-3 h-3 mr-1" /> Add BoQ Item</Button>
+          <div className="bg-muted rounded-lg p-4 border border-border/50 text-sm space-y-1">
+            <div className="flex justify-between"><span className="text-muted-foreground">Below % vs Estimate (ITB 32.2 / 35.2):</span><span className={cn("font-mono font-bold", isLowBidDisqualified ? "text-red-700" : "text-slate-900")}>{belowPct.toFixed(2)}% below</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Performance Security Calculator:</span><span className="font-mono font-semibold">NRs. {fmt(performanceSecurityCalc)}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Front-loading additional security info (ITB 26.1 / 35.5):</span><span className="font-mono">NRs. {fmt(frontLoadingAdditional)} · 8% of bid = NRs. {fmt(quotedBidNum * 0.08)}</span></div>
+            {isLowBidDisqualified && <p className="mt-2 text-sm font-bold text-red-700 bg-red-50 border border-red-300 rounded-lg px-3 py-2">⚠ 30% BELOW ESTIMATE LEGAL DISQUALIFICATION ALERT (ITB 32.2 / 35.2): Bid is more than 30% below the Approved Estimated Cost.</p>}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+  const renderTabEvaluation = () => (
+    <div className="space-y-6">
+      <div className={cn("rounded-xl border px-4 py-3 text-sm leading-relaxed", isTierA ? "border-emerald-200 bg-emerald-50 text-emerald-950" : isTierB ? "border-indigo-200 bg-indigo-50 text-indigo-950" : "border-violet-200 bg-violet-50 text-violet-950")}>
+        <span className="font-semibold">{TIER_LABELS[procurementTier]}: </span>
+        Evaluation &amp; Qualification Criteria (EQC) — 10-Year Turnover (FIN-2) with configurable Best K years, Specific Experience ({specificExpRuleRef}), Liquid Assets / Line of Credit, and Bid Capacity = (A × N × 1.5) − B. Gap Analyzer shows Required vs Bidder amount with Surplus (पुग / बचत) or Shortfall (अपुग रकम) and PASS / SHORTFALL badge for every criterion.
+      </div>
+
+      {isLowBidDisqualified && (
+        <div className="rounded-xl border-2 border-red-600 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-950">
+          <span className="flex items-center gap-2 font-bold text-red-700"><AlertTriangle className="w-5 h-5 shrink-0" /> 30% BELOW ESTIMATE — LEGAL DISQUALIFICATION ALERT (ITB 32.2 / 35.2)</span>
+          <p className="mt-1 font-semibold">Quoted bid is {belowPct.toFixed(2)}% below the Approved Estimated Cost — more than 30% below estimate (ITB 32.2 / 35.2).</p>
+        </div>
+      )}
+
+      <Card className="border-slate-300">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><Scale className="w-5 h-5" /> Employer Requirement vs Bidder Status — Gap Analyzer (अपुग / बचत गणना)</CardTitle>
+          <CardDescription>Required Amount · Bidder&apos;s Calculated Amount · Surplus (पुग / बचत) or Shortfall (अपुग रकम) in NRs. · PASS / SHORTFALL badge per criterion.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {gapRow("AACT — Average Annual Construction Turnover (FIN-2)", aactRequired, aact, aactPass)}
+          {gapRow(`Specific Experience — ${specificExpRuleRef}`, expEffectiveThreshold, expValue, expPass)}
+          {gapRow("Liquid Assets / Line of Credit (net)", requiredLiquid, financialResources, financialPass)}
+          {gapRow("Bid Capacity = (A × N × 1.5) − B", quotedBidNum, bidCapacityVal, bidCapacityPass)}
+          {gapRow("Bank Guarantee Amount (verification)", parseMoney(bidForm.bidSecurityAmount), bgAmount, bgPass)}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
+            <div className="min-w-[220px]"><p className="text-sm font-semibold text-slate-900">Running Contracts Saturation (ITB 4.10 &amp; 4.11)</p><p className="text-xs text-slate-500">Required: &lt; 5 contracts · Bidder: {runningContractsNum}</p></div>
+            <p className={cn("text-sm font-bold", saturationPass ? "text-emerald-700" : "text-red-700")}>{saturationPass ? `पुग / बचत: ${5 - runningContractsNum} slot(s) remaining` : `अपुग: ${runningContractsNum - 4} over limit`}</p>
+            {statusBadge(saturationPass)}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><Calculator className="w-5 h-5" /> FIN-2 — 10-Year Annual Construction Turnover</CardTitle>
+          <CardDescription>Up to 10 fiscal years of VAT-exclusive turnover with NRB Escalation Factors. Escalated Turnover = Raw Turnover × Escalation Factor. Configure Best K years (default 3, range 1–10).</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-1"><Label>Best K Years out of last 10 (1–10, default 3)</Label><Input type="number" min="1" max="10" value={turnover.bestK} onChange={(e) => setTurnover((p) => ({ ...p, bestK: e.target.value }))} className="text-right" /></div>
+            <div className="space-y-1"><Label>Required AACT — Employer Requirement (NRs.)</Label><Input type="text" value={turnover.requiredMinimum} onChange={(e) => setTurnover((p) => ({ ...p, requiredMinimum: e.target.value.replace(/[^0-9.]/g, "") }))} className="text-right" placeholder="0" /></div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => (
+              <div key={i} className="space-y-2 rounded-lg border border-border/60 p-3">
+                <div className="space-y-1"><Label>Year {i} Turnover (NRs., excl. VAT)</Label><Input type="text" value={turnover[`year${i}` as keyof TurnoverData] as string} onChange={(e) => setTurnover((p) => ({ ...p, [`year${i}`]: e.target.value.replace(/[^0-9.]/g, "") }))} className="text-right" placeholder="0" /></div>
+                <div className="space-y-1"><Label>NRB Escalation Factor</Label><Input type="number" step="0.01" value={turnover[`escalationFactor${i}` as keyof TurnoverData] as string} onChange={(e) => setTurnover((p) => ({ ...p, [`escalationFactor${i}`]: e.target.value }))} /></div>
+                <p className="text-xs text-muted-foreground">Escalated: <span className="font-mono font-medium text-slate-900">{fmt(turnoverYears[i - 1].value * turnoverYears[i - 1].factor)}</span></p>
+              </div>
+            ))}
+          </div>
+          <div className="bg-muted rounded-lg p-4 border border-border/50">
+            <div className="flex justify-between text-sm mb-1"><span>Formula:</span><span className="font-mono text-primary text-right">AACT = Average of top {bestK} escalated years (of last 10)</span></div>
+            <div className="flex justify-between text-sm mb-1"><span>Best {bestK} Years Selected:</span><span className="font-mono text-right">{bestKTurnovers.length > 0 ? bestKTurnovers.map((v) => fmt(v)).join(" + ") : "—"}</span></div>
+            <div className="flex justify-between text-sm mb-1"><span>Calculation:</span><span className="font-mono text-right">({fmt(bestKSum)}) / {bestK}</span></div>
+            <div className="flex justify-between text-sm font-semibold"><span>Result (AACT):</span><span className="font-mono">{fmt(aact)} NRs.</span></div>
+            <div className="flex justify-between text-sm"><span>Required Minimum:</span><span className="font-mono">{fmt(aactRequired)} NRs.</span></div>
+            <div className="flex justify-between text-sm mt-2"><span>Status:</span>{statusBadge(aactPass)}</div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><FileText className="w-5 h-5" /> Specific Experience</CardTitle>
+          <CardDescription>{specificExpRuleRef}: Required Specific Experience [40% for NRs. 20M–100M, 60% for &gt;100M] of Estimated Cost (excl. VAT) with ≥80% annual production rate.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-4">
-            <div className="space-y-1">
-              <Label>Contract Type</Label>
-              <Select
-                value={experience.contractType}
-                onValueChange={(v) =>
-                  setExperience((prev) => ({ ...prev, contractType: v }))
-                }
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select type" />
-                </SelectTrigger>
+            <div className="space-y-1"><Label>Contract Type</Label>
+              <Select value={experience.contractType} onValueChange={(v) => setExperience((p) => ({ ...p, contractType: v as "single" | "two" }))}>
+                <SelectTrigger className="w-full"><SelectValue placeholder="Select type" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="single">
-                    Single Similar Contract (≥{specificExpPct * 100}% of Estimate)
-                  </SelectItem>
-                  <SelectItem value="two">
-                    Two Similar Contracts (≥{specificExpPct * 100}% of Estimate)
-                  </SelectItem>
+                  <SelectItem value="single">Single Similar Contract (≥{specificExpPct * 100}% of Estimate)</SelectItem>
+                  <SelectItem value="two">Two Similar Contracts (≥{specificExpPct * 100}% of Estimate)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="space-y-1">
-                <Label>Similar Contract Value (NRs., excl. VAT)</Label>
-                <Input
-                  type="text"
-                  value={experience.contractValue}
-                  onChange={(e) =>
-                    setExperience((prev) => ({
-                      ...prev,
-                      contractValue: e.target.value.replace(/[^0-9.]/g, ""),
-                    }))
-                  }
-                  className="text-right"
-                />
-              </div>
-              <div className="space-y-1">
-                <Label>Estimated Cost excl. VAT (NRs.)</Label>
-                <Input
-                  type="text"
-                  value={experience.requiredThreshold}
-                  onChange={(e) =>
-                    setExperience((prev) => ({
-                      ...prev,
-                      requiredThreshold: e.target.value.replace(/[^0-9.]/g, ""),
-                    }))
-                  }
-                  className="text-right"
-                />
-              </div>
-              <div className="space-y-1">
-                <Label>Annual Production Rate (%)</Label>
-                <Input
-                  type="number"
-                  step="0.1"
-                  value={experience.annualProductionRate}
-                  onChange={(e) =>
-                    setExperience((prev) => ({
-                      ...prev,
-                      annualProductionRate: e.target.value,
-                    }))
-                  }
-                  className="text-right"
-                  placeholder="e.g. 80"
-                />
-                <p className="text-xs text-muted-foreground">
-                  Must be ≥ 80% ({specificExpRuleRef}).
-                </p>
-              </div>
+              <div className="space-y-1"><Label>Similar Contract Value (NRs., excl. VAT)</Label><Input type="text" value={experience.contractValue} onChange={(e) => setExperience((p) => ({ ...p, contractValue: e.target.value.replace(/[^0-9.]/g, "") }))} className="text-right" /></div>
+              <div className="space-y-1"><Label>Estimated Cost excl. VAT (NRs.) — Employer Requirement</Label><Input type="text" value={experience.requiredThreshold} onChange={(e) => setExperience((p) => ({ ...p, requiredThreshold: e.target.value.replace(/[^0-9.]/g, "") }))} className="text-right" /></div>
+              <div className="space-y-1"><Label>Annual Production Rate (%)</Label><Input type="number" step="0.1" value={experience.annualProductionRate} onChange={(e) => setExperience((p) => ({ ...p, annualProductionRate: e.target.value }))} className="text-right" placeholder="e.g. 80" /><p className="text-xs text-muted-foreground">Must be ≥ 80%.</p></div>
             </div>
           </div>
-
           <div className="bg-muted rounded-lg p-4 border border-border/50">
-            <div className="flex justify-between text-sm mb-1">
-              <span>Formula ({specificExpRuleRef}):</span>
-              <span className="font-mono text-primary text-right">
-                Value ≥ {specificExpPct * 100}% × Estimate (excl. VAT) AND
-                Production ≥ 80%
-              </span>
-            </div>
-            <div className="flex justify-between text-sm mb-1">
-              <span>Effective Threshold ({specificExpPct * 100}% × Estimate):</span>
-              <span className="font-mono">{expEffectiveThreshold.toFixed(2)} NRs.</span>
-            </div>
-            <div className="flex justify-between text-sm mb-1">
-              <span>Annual Production Rate:</span>
-              <span
-                className={cn(
-                  "font-mono font-semibold",
-                  productionRatePass ? "text-emerald-700" : "text-red-700"
-                )}
-              >
-                {experience.annualProductionRate || "—"}%{" "}
-                {productionRatePass ? "PASS (≥80%)" : "FAIL (<80%)"}
-              </span>
-            </div>
-            <div className="flex justify-between text-sm font-semibold">
-              <span>Your Value:</span>
-              <span className="font-mono">{expValue.toFixed(2)} NRs.</span>
-            </div>
-            <div className="flex justify-between text-sm mt-2">
-              <span>Status:</span>
-              {statusBadge(expPass)}
-            </div>
+            <div className="flex justify-between text-sm mb-1"><span>Formula:</span><span className="font-mono text-primary text-right">Value ≥ {specificExpPct * 100}% × Estimate (excl. VAT) AND Production ≥ 80%</span></div>
+            <div className="flex justify-between text-sm mb-1"><span>Effective Threshold ({specificExpPct * 100}% × Estimate):</span><span className="font-mono">{fmt(expEffectiveThreshold)} NRs.</span></div>
+            <div className="flex justify-between text-sm mb-1"><span>Annual Production Rate:</span><span className={cn("font-mono font-semibold", productionRatePass ? "text-emerald-700" : "text-red-700")}>{experience.annualProductionRate || "—"}% {productionRatePass ? "PASS (≥80%)" : "FAIL (<80%)"}</span></div>
+            <div className="flex justify-between text-sm font-semibold"><span>Your Value:</span><span className="font-mono">{fmt(expValue)} NRs.</span></div>
+            <div className="flex justify-between text-sm mt-2"><span>Status:</span>{statusBadge(expPass)}</div>
           </div>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <CreditCard className="w-5 h-5" /> वित्तीय स्रोत / क्रेडिट लाइन — Financial Resources
-          </CardTitle>
-          <CardDescription>
-            Rule 26(1)(d): Net Liquid Assets = Liquid Assets + Credit Line −
-            Current Commitments (excluding advance payments).
-          </CardDescription>
+          <CardTitle className="flex items-center gap-2"><Briefcase className="w-5 h-5" /> Financial Resources / Liquid Assets &amp; Line of Credit</CardTitle>
+          <CardDescription>Net Liquid Assets = Liquid Assets + Line of Credit − Current Commitments (excluding advance payments), checked against Employer&apos;s Required Liquid Assets / Line of Credit.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {moneyInput(
-              financial.liquidAssets,
-              (v) => setFinancial((prev) => ({ ...prev, liquidAssets: v })),
-              "Liquid Assets (NRs.)"
-            )}
-            {moneyInput(
-              financial.lineOfCredit,
-              (v) => setFinancial((prev) => ({ ...prev, lineOfCredit: v })),
-              "Line of Credit (NRs.)"
-            )}
-            {moneyInput(
-              financial.currentCommitments,
-              (v) => setFinancial((prev) => ({ ...prev, currentCommitments: v })),
-              "Current Commitments (NRs.)"
-            )}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            {moneyInput(financial.liquidAssets, (v) => setFinancial((p) => ({ ...p, liquidAssets: v })), "Liquid Assets (NRs.)")}
+            {moneyInput(financial.lineOfCredit, (v) => setFinancial((p) => ({ ...p, lineOfCredit: v })), "Line of Credit (NRs.)")}
+            {moneyInput(financial.currentCommitments, (v) => setFinancial((p) => ({ ...p, currentCommitments: v })), "Current Commitments (NRs.)")}
+            {moneyInput(financial.requiredLiquid, (v) => setFinancial((p) => ({ ...p, requiredLiquid: v })), "Required Liquid Assets / Line of Credit (NRs.)")}
           </div>
-
           <div className="bg-muted rounded-lg p-4 border border-border/50">
-            <div className="flex justify-between text-sm mb-1">
-              <span>Formula (Rule 26(1)(d)):</span>
-              <span className="font-mono text-primary text-right">
-                Net Liquid Assets = Liquid Assets + Credit Line − Current
-                Commitments (excl. advance payments)
-              </span>
-            </div>
-            <div className="flex justify-between text-sm mb-1">
-              <span>Calculation:</span>
-              <span className="font-mono">
-                {liquid} + {loc} − {commitments}
-              </span>
-            </div>
-            <div className="flex justify-between text-sm font-semibold">
-              <span>Result (Net Liquid Assets):</span>
-              <span className="font-mono">{financialResources.toFixed(2)} NRs.</span>
-            </div>
-            <div className="flex justify-between text-sm mt-2">
-              <span>Status:</span>
-              {statusBadge(financialPass)}
-            </div>
+            <div className="flex justify-between text-sm mb-1"><span>Formula:</span><span className="font-mono text-primary text-right">Net Liquid Assets = Liquid + Credit Line − Commitments (excl. advance)</span></div>
+            <div className="flex justify-between text-sm mb-1"><span>Calculation:</span><span className="font-mono">{fmt(liquid)} + {fmt(loc)} − {fmt(commitments)}</span></div>
+            <div className="flex justify-between text-sm font-semibold"><span>Result (Net Liquid Assets):</span><span className="font-mono">{fmt(financialResources)} NRs.</span></div>
+            <div className="flex justify-between text-sm mt-2"><span>Status:</span>{statusBadge(financialPass)}</div>
           </div>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Layout className="w-5 h-5" /> बिड क्षमता सूत्र — Bid Capacity Formula
-          </CardTitle>
-          <CardDescription>
-            Rule 26(1)(d): Bid Capacity = (A × N × 1.5) − B, checked against
-            Quoted Bid Price.
-          </CardDescription>
+          <CardTitle className="flex items-center gap-2"><Layout className="w-5 h-5" /> Bid Capacity = (A × N × 1.5) − B</CardTitle>
+          <CardDescription>Contract Duration N years + Current Commitments B. Checked against Quoted Bid Price.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            {moneyInput(
-              bidCapacity.a,
-              (v) => setBidCapacity((prev) => ({ ...prev, a: v })),
-              "A: Max annual turnover (NRs.)"
-            )}
-            <div className="space-y-1">
-              <Label>N: Completion period (years)</Label>
-              <Input
-                type="number"
-                step="0.1"
-                value={bidCapacity.n}
-                onChange={(e) =>
-                  setBidCapacity((prev) => ({ ...prev, n: e.target.value }))
-                }
-              />
-            </div>
-            {moneyInput(
-              bidCapacity.b,
-              (v) => setBidCapacity((prev) => ({ ...prev, b: v })),
-              "B: Current commitments (NRs.)"
-            )}
-            {moneyInput(
-              bidCapacity.quotedBidPrice,
-              (v) => setBidCapacity((prev) => ({ ...prev, quotedBidPrice: v })),
-              "Quoted Bid Price (NRs.)"
-            )}
+            {moneyInput(bidCapacity.a, (v) => setBidCapacity((p) => ({ ...p, a: v })), "A: Max annual turnover (NRs.)")}
+            <div className="space-y-1"><Label>N: Contract Duration (years)</Label><Input type="number" step="0.1" value={bidCapacity.n} onChange={(e) => setBidCapacity((p) => ({ ...p, n: e.target.value }))} /></div>
+            {moneyInput(bidCapacity.b, (v) => setBidCapacity((p) => ({ ...p, b: v })), "B: Current Commitments (NRs.)")}
+            {moneyInput(bidCapacity.quotedBidPrice, (v) => setBidCapacity((p) => ({ ...p, quotedBidPrice: v })), "Quoted Bid Price (NRs.)")}
           </div>
-
           <div className="bg-muted rounded-lg p-4 border border-border/50">
-            <div className="flex justify-between text-sm mb-1">
-              <span>Formula (Rule 26(1)(d)):</span>
-              <span className="font-mono text-primary">
-                Bid Capacity = (A × N × 1.5) − B
-              </span>
-            </div>
-            <div className="flex justify-between text-sm mb-1">
-              <span>Calculation:</span>
-              <span className="font-mono">
-                ({a} × {n} × 1.5) − {b}
-              </span>
-            </div>
-            <div className="flex justify-between text-sm font-semibold">
-              <span>Bid Capacity:</span>
-              <span className="font-mono">{bidCapacityVal.toFixed(2)} NRs.</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span>Quoted Bid Price:</span>
-              <span className="font-mono">{quotedBidNum.toFixed(2)} NRs.</span>
-            </div>
-            <div className="flex justify-between text-sm mt-2">
-              <span>Status:</span>
-              {statusBadge(bidCapacityPass)}
-            </div>
+            <div className="flex justify-between text-sm mb-1"><span>Formula:</span><span className="font-mono text-primary">Bid Capacity = (A × N × 1.5) − B</span></div>
+            <div className="flex justify-between text-sm mb-1"><span>Calculation:</span><span className="font-mono">({fmt(a)} × {n} × 1.5) − {fmt(b)}</span></div>
+            <div className="flex justify-between text-sm font-semibold"><span>Bid Capacity:</span><span className="font-mono">{fmt(bidCapacityVal)} NRs.</span></div>
+            <div className="flex justify-between text-sm"><span>Quoted Bid Price:</span><span className="font-mono">{fmt(quotedBidNum)} NRs.</span></div>
+            <div className="flex justify-between text-sm mt-2"><span>Status:</span>{statusBadge(bidCapacityPass)}</div>
           </div>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Shield className="w-5 h-5" /> बिड सिक्योरिटी र परफोर्मेन्स सिक्योरिटी
-          </CardTitle>
-          <CardDescription>
-            Bid Security (2.5%–3%, Sec 13(2)(dha)) &amp; Performance Security
-            (Sec 13(2)(dha1) &amp; 27(4)).
-          </CardDescription>
+          <CardTitle className="flex items-center gap-2"><Shield className="w-5 h-5" /> Bid Security &amp; Performance Security</CardTitle>
+          <CardDescription>Bid Security 2.5%–3% · Performance Security: 5% up to 15% below + 50% of excess below 15% · 8% front-loading/unbalanced additional security info per ITB 26.1 / 35.5.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-1">
-              <Label>Estimated Cost (NRs.)</Label>
-              <Input
-                type="text"
-                value={security.estimate}
-                onChange={(e) =>
-                  setSecurity((prev) => ({
-                    ...prev,
-                    estimate: e.target.value.replace(/[^0-9.]/g, ""),
-                  }))
-                }
-                className="text-right"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Bid Amount (NRs.)</Label>
-              <Input
-                type="text"
-                value={security.bidAmount}
-                onChange={(e) =>
-                  setSecurity((prev) => ({
-                    ...prev,
-                    bidAmount: e.target.value.replace(/[^0-9.]/g, ""),
-                  }))
-                }
-                className="text-right"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Bid Security Rate (%)</Label>
-              <Select
-                value={security.bidSecurityRate}
-                onValueChange={(v) =>
-                  setSecurity((prev) => ({ ...prev, bidSecurityRate: v }))
-                }
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="2.5% or 3%" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="2.5">2.5%</SelectItem>
-                  <SelectItem value="3.0">3.0%</SelectItem>
-                </SelectContent>
+            <div className="space-y-1"><Label>Estimated Cost (NRs.)</Label><Input type="text" value={security.estimate} onChange={(e) => setSecurity((p) => ({ ...p, estimate: e.target.value.replace(/[^0-9.]/g, "") }))} className="text-right" /></div>
+            <div className="space-y-1"><Label>Bid Amount (NRs.)</Label><Input type="text" value={security.bidAmount} onChange={(e) => setSecurity((p) => ({ ...p, bidAmount: e.target.value.replace(/[^0-9.]/g, "") }))} className="text-right" /></div>
+            <div className="space-y-1"><Label>Bid Security Rate (%)</Label>
+              <Select value={security.bidSecurityRate} onValueChange={(v) => setSecurity((p) => ({ ...p, bidSecurityRate: v }))}>
+                <SelectTrigger className="w-full"><SelectValue placeholder="2.5% or 3%" /></SelectTrigger>
+                <SelectContent><SelectItem value="2.5">2.5%</SelectItem><SelectItem value="3.0">3.0%</SelectItem></SelectContent>
               </Select>
             </div>
           </div>
-
           <div className="bg-muted rounded-lg p-4 border border-border/50">
-            <div className="flex justify-between text-sm mb-1">
-              <span>Bid Security (2.5%–3%):</span>
-              <span className="font-mono font-semibold">{bidSecurityCalc.toFixed(2)} NRs.</span>
-            </div>
-            <div className="flex justify-between text-sm mb-1">
-              <span>Formula:</span>
-              <span className="font-mono text-primary">
-                Bid Amount × Rate ÷ 100
-              </span>
-            </div>
-            <div className="flex justify-between text-sm mb-1 border-t border-border/50 pt-2">
-              <span>Performance Security:</span>
-              <span className="font-mono font-semibold">{performanceSecurityCalc.toFixed(2)} NRs.</span>
-            </div>
-            <div className="flex justify-between text-sm mb-1">
-              <span>Formula (Sec 13(2)(dha1) &amp; 27(4)):</span>
-              <span className="font-mono text-primary text-right">
-                {belowPct > 15
-                  ? "(0.05 × Bid) + 0.50 × ((0.85 × Estimate) − Bid)  [>15% below]"
-                  : "0.05 × BidAmount  [≤15% below estimate]"}
-              </span>
-            </div>
-            <div className="flex justify-between text-sm mb-1">
-              <span>Below % vs Estimate (Sec 25(7b)):</span>
-              <span
-                className={cn(
-                  "font-mono font-bold",
-                  isLowBidDisqualified ? "text-red-700" : "text-slate-900"
-                )}
-              >
-                {belowPct.toFixed(2)}% below
-                {isLowBidDisqualified ? " — DISQUALIFIED (>30%)" : ""}
-              </span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span>Bid Security Validity (Sec 13(2)(dha)):</span>
-              <span
-                className={cn(
-                  "font-mono font-semibold",
-                  bidSecurityValidityPass ? "text-emerald-700" : "text-red-700"
-                )}
-              >
-                {bidSecurityValidityDaysNum}d vs min {minBidSecurityValidity}d (
-                {bidValidityDaysNum}d + 30d) —{" "}
-                {bidSecurityValidityPass ? "PASS" : "FAIL"}
-              </span>
-            </div>
-            {isLowBidDisqualified && (
-              <p className="mt-2 text-sm font-bold text-red-700 bg-red-50 border border-red-300 rounded-lg px-3 py-2">
-                ⚠ LEGAL WARNING (Section 25(7b)): This bid is more than 30%
-                below the Approved Estimated Cost and is legally disqualified
-                from evaluation.
-              </p>
-            )}
-            {!bidSecurityValidityPass && bidValidityDaysNum > 0 && (
-              <p className="mt-2 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
-                Bid Security validity must be at least 30 days longer than Bid
-                Validity (e.g. 90 days Bid Validity → minimum 120 days Bid
-                Security validity).
-              </p>
-            )}
+            <div className="flex justify-between text-sm mb-1"><span>Bid Security (2.5%–3%):</span><span className="font-mono font-semibold">{fmt(bidSecurityCalc)} NRs.</span></div>
+            <div className="flex justify-between text-sm mb-1"><span>Formula:</span><span className="font-mono text-primary">Bid Amount × Rate ÷ 100</span></div>
+            <div className="flex justify-between text-sm mb-1 border-t border-border/50 pt-2"><span>Performance Security:</span><span className="font-mono font-semibold">{fmt(performanceSecurityCalc)} NRs.</span></div>
+            <div className="flex justify-between text-sm mb-1"><span>Formula:</span><span className="font-mono text-primary text-right">{belowPct > 15 ? "(0.05 × Bid) + 0.50 × ((0.85 × Estimate) − Bid)  [>15% below]" : "0.05 × BidAmount  [≤15% below estimate]"}</span></div>
+            <div className="flex justify-between text-sm mb-1"><span>Front-loading additional security info (ITB 26.1 / 35.5):</span><span className="font-mono">NRs. {fmt(frontLoadingAdditional)} · 8% of bid = NRs. {fmt(quotedBidNum * 0.08)}</span></div>
+            <div className="flex justify-between text-sm mb-1"><span>Below % vs Estimate (ITB 32.2 / 35.2):</span><span className={cn("font-mono font-bold", isLowBidDisqualified ? "text-red-700" : "text-slate-900")}>{belowPct.toFixed(2)}% below{isLowBidDisqualified ? " — DISQUALIFIED (>30%)" : ""}</span></div>
+            <div className="flex justify-between text-sm"><span>Bid Security Validity:</span><span className={cn("font-mono font-semibold", bidSecurityValidityPass ? "text-emerald-700" : "text-red-700")}>{bidSecurityValidityDaysNum}d vs min {minBidSecurityValidity}d ({bidValidityDaysNum}d + 30d) — {bidSecurityValidityPass ? "PASS" : "FAIL"}</span></div>
+            {isLowBidDisqualified && <p className="mt-2 text-sm font-bold text-red-700 bg-red-50 border border-red-300 rounded-lg px-3 py-2">⚠ 30% BELOW ESTIMATE ALERT (ITB 32.2 / 35.2): More than 30% below estimate — liable to disqualification.</p>}
+            {!bidSecurityValidityPass && bidValidityDaysNum > 0 && <p className="mt-2 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">Bid Security validity must be at least 30 days longer than Bid Validity.</p>}
           </div>
         </CardContent>
       </Card>
     </div>
-    );
-  };
-
-  /* ------------------------------------------------------------------ */
-  /* Tab 4: Final Checklist                                             */
-/* ------------------------------------------------------------------ */
-
+  );
   const renderTabChecklist = () => {
-    const letterheadComplete =
-      contractor.firmNameEn &&
-      contractor.firmNameNp &&
-      contractor.address &&
-      contractor.proprietorName &&
-      contractor.proprietorDesignation &&
-      contractor.phone &&
-      contractor.email &&
-      contractor.panVatNo &&
-      contractor.registrationNo &&
-      contractor.employerName &&
-      contractor.contractId &&
-      contractor.projectName &&
-      contractor.estimatedCost;
-
-    const allQualPass =
-      aactPass && expPass && financialPass && bidCapacityPass;
-
-    const eqItems = isAbove20m
-      ? [
-          {
-            id: "aact",
-            label: "Average Annual Turnover (AACT) — Rule 26(1)(b) & 26(2)",
-            detail: `Best 3 of last 10 years (NRB-escalated): ${aact.toFixed(2)} NRs. vs Required: ${turnover.requiredMinimum || "—"} NRs.`,
-            pass: aactPass,
-          },
-          {
-            id: "experience",
-            label: `Specific Construction Experience — ${specificExpRuleRef}`,
-            detail: `Value: ${expValue.toFixed(2)} NRs. vs Effective Threshold (${specificExpPct * 100}% of Estimate excl. VAT): ${expEffectiveThreshold.toFixed(2)} NRs.; Production: ${experience.annualProductionRate || "—"}% (≥80% required)`,
-            pass: expPass,
-          },
-          {
-            id: "financial",
-            label: "Net Liquid Assets / Line of Credit — Rule 26(1)(d)",
-            detail: `Net Liquid Assets (Liquid + Credit Line − Commitments, excl. advance): ${financialResources.toFixed(2)} NRs.`,
-            pass: financialPass,
-          },
-          {
-            id: "bidcapacity",
-            label: "Bid Capacity — Rule 26(1)(d)",
-            detail: `Capacity (A×N×1.5−B): ${bidCapacityVal.toFixed(2)} NRs. vs Quoted: ${quotedBidNum.toFixed(2)} NRs.`,
-            pass: bidCapacityPass,
-          },
-        ]
-      : [];
-
+    const letterheadComplete = contractor.firmNameEn && contractor.firmNameNp && contractor.address && contractor.proprietorName && contractor.proprietorDesignation && contractor.phone && contractor.email && contractor.panVatNo && contractor.registrationNo && contractor.employerName && contractor.contractId && contractor.projectName && contractor.estimatedCost;
     const items = [
-      {
-        id: "letterhead",
-        label: "Contractor Letterhead Complete",
-        detail: "Firm name, address, proprietor, PAN/VAT, registration, employer & tender details",
-        pass: letterheadComplete,
-      },
-      {
-        id: "signature",
-        label: "Signature & Stamp Uploaded",
-        detail: "Authorized signature and company stamp uploaded (transparent PNG)",
-        pass: !!contractor.signatureDataUrl && !!contractor.stampDataUrl,
-      },
-      ...eqItems,
-      {
-        id: "lowbid",
-        label: "30% Low-Bid Guard — Section 25(7b)",
-        detail: `Below estimate: ${belowPct.toFixed(2)}% (bids >30% below estimate are legally disqualified from evaluation)`,
-        pass: !isLowBidDisqualified,
-      },
-      {
-        id: "bidvalidity",
-        label: "Bid Validity (90 days)",
-        detail: `Set: ${bidForm.bidValidityDays} days`,
-        pass: parseInt(bidForm.bidValidityDays, 10) >= 90,
-      },
-      {
-        id: "securityvalidity",
-        label: "Bid Security Validity — Section 13(2)(dha) (Bid Validity + 30 days)",
-        detail: `Set: ${bidForm.bidSecurityValidityDays} days vs Minimum: ${minBidSecurityValidity} days (${bidValidityDaysNum}d Bid Validity + 30d)`,
-        pass: bidSecurityValidityPass,
-      },
-      {
-        id: "taxdocs",
-        label: "Tax & Registration Documents",
-        detail: "PAN/VAT certificate, registration certificate, tax clearance",
-        pass: !!contractor.panVatNo && !!contractor.registrationNo,
-      },
+      { id: "letterhead", label: "Contractor Letterhead & Master Profile Complete", detail: "Firm name, address, proprietor/signatory, PAN/VAT, registration, employer, Contract ID & project", pass: !!letterheadComplete },
+      { id: "signature", label: "Signature & Stamp Uploaded", detail: "Transparent PNG signature and company stamp in master profile", pass: !!contractor.signatureDataUrl && !!contractor.stampDataUrl },
+      { id: "aact", label: `AACT — Best ${bestK} of last 10 years (FIN-2)`, detail: `Calculated: NRs. ${fmt(aact)} vs Required: NRs. ${fmt(aactRequired)} — ${aactGap >= 0 ? `पुग / बचत NRs. ${fmt(aactGap)}` : `अपुग रकम NRs. ${fmt(Math.abs(aactGap))}`}`, pass: aactPass },
+      { id: "experience", label: `Specific Experience — ${specificExpRuleRef}`, detail: `Value: NRs. ${fmt(expValue)} vs Threshold: NRs. ${fmt(expEffectiveThreshold)}; Production: ${experience.annualProductionRate || "—"}% (≥80%)`, pass: expPass },
+      { id: "financial", label: "Liquid Assets / Line of Credit", detail: `Net: NRs. ${fmt(financialResources)} vs Required: NRs. ${fmt(requiredLiquid)}`, pass: financialPass },
+      { id: "bidcapacity", label: "Bid Capacity = (A × N × 1.5) − B", detail: `Capacity: NRs. ${fmt(bidCapacityVal)} vs Quoted: NRs. ${fmt(quotedBidNum)}`, pass: bidCapacityPass },
+      { id: "saturation", label: "Running Contracts Saturation — ITB 4.10 & 4.11 (< 5)", detail: `${runningContractsNum} running open-competitive contract(s) (post-2078/12/03, excl. Rule 117 & foreign-funded)`, pass: saturationPass },
+      { id: "bg", label: "Bank Guarantee Verification (≥ Bid Validity + 30 days)", detail: `${bankGuarantee.bankName || "—"} · ${bankGuarantee.guaranteeNo || "—"} · NRs. ${fmt(bgAmount)} · Valid to ${bankGuarantee.validityDate || "—"}`, pass: bgPass },
+      { id: "lowbid", label: "30% Low-Bid Guard — ITB 32.2 / 35.2", detail: `Below estimate: ${belowPct.toFixed(2)}% (bids >30% below estimate liable to disqualification)`, pass: !isLowBidDisqualified },
+      { id: "bidvalidity", label: `Bid Validity (${isTierA ? "45" : "90"} days default)`, detail: `Set: ${bidForm.bidValidityDays} days`, pass: parseInt(bidForm.bidValidityDays, 10) >= (isTierA ? 45 : 90) },
+      { id: "securityvalidity", label: "Bid Security Validity (Bid Validity + 30 days)", detail: `Set: ${bidForm.bidSecurityValidityDays} days vs Minimum: ${minBidSecurityValidity} days`, pass: bidSecurityValidityPass },
+      { id: "taxdocs", label: "Tax & Registration Documents", detail: "PAN/VAT certificate, registration certificate, tax clearance", pass: !!contractor.panVatNo && !!contractor.registrationNo },
     ];
-
     const allPass = items.every((i) => i.pass);
-
     return (
       <div className="space-y-4">
-        {isTier1 && (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm leading-relaxed text-emerald-950">
-            <span className="font-semibold">{TIER_LABELS[tenderThreshold]}:</span>{" "}
-            {EQ_NOT_REQUIRED_NOTE} EQ criteria are excluded from this Final
-            Check, A4 Print and Excel export in this mode.
-          </div>
-        )}
-        {isTier2 && (
-          <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm leading-relaxed text-indigo-950">
-            <span className="font-semibold">{TIER_LABELS[tenderThreshold]}:</span>{" "}
-            Per Rule 26(1)(c)(1), Specific Experience requires ≥ 40% of
-            Estimated Cost (excluding VAT) with ≥ 80% annual production rate.
-            Bidding Forms and the complete Evaluation &amp; Qualification (EQ)
-            criteria are included in this Final Check, A4 Print and
-            Formula-Linked Excel export.
-          </div>
-        )}
-        {isTier3 && (
-          <div className="rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm leading-relaxed text-violet-950">
-            <span className="font-semibold">{TIER_LABELS[tenderThreshold]}:</span>{" "}
-            Per Rule 26(1)(c)(2), Specific Experience requires ≥ 60% of
-            Estimated Cost (excluding VAT) with ≥ 80% annual production rate.
-            Bidding Forms and the complete Evaluation &amp; Qualification (EQ)
-            criteria are included in this Final Check, A4 Print and
-            Formula-Linked Excel export.
-          </div>
-        )}
-
+        <div className={cn("rounded-xl border px-4 py-3 text-sm leading-relaxed", isTierA ? "border-emerald-200 bg-emerald-50 text-emerald-950" : isTierB ? "border-indigo-200 bg-indigo-50 text-indigo-950" : "border-violet-200 bg-violet-50 text-violet-950")}>
+          <span className="font-semibold">{TIER_LABELS[procurementTier]}:</span> PPMO Standard Bidding Documents (Revised September 2026) — Section IV forms, EQC gap analysis (अपुग / बचत), Bank Guarantee verification and formula-linked Excel are included in Print and Export.
+        </div>
         {isLowBidDisqualified && (
           <div className="rounded-xl border-2 border-red-600 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-950">
-            <span className="flex items-center gap-2 font-bold text-red-700">
-              <AlertTriangle className="w-5 h-5 shrink-0" />
-              LEGAL WARNING — Section 25(7b): Bid Disqualified from Evaluation
-            </span>
-            <p className="mt-1 font-semibold">
-              Your quoted bid is {belowPct.toFixed(2)}% below the Approved
-              Estimated Cost — more than 30% below estimate. Per Section
-              25(7b) of the Public Procurement Act, 2063, bids more than 30%
-              below the estimate are legally disqualified from evaluation.
-            </p>
+            <span className="flex items-center gap-2 font-bold text-red-700"><AlertTriangle className="w-5 h-5 shrink-0" /> 30% BELOW ESTIMATE — LEGAL DISQUALIFICATION ALERT (ITB 32.2 / 35.2)</span>
+            <p className="mt-1 font-semibold">Quoted bid is {belowPct.toFixed(2)}% below the Approved Estimated Cost — more than 30% below estimate (ITB 32.2 / 35.2).</p>
           </div>
         )}
         <div className="flex items-center justify-between mb-2">
           <h3 className="text-lg font-semibold">Final Pre-Submission Readiness</h3>
-          <Badge
-            variant={allPass ? "success" : "destructive"}
-            className="px-3 py-1.5"
-          >
-            {allPass ? "READY FOR e-GP SUBMISSION" : "NOT READY — FIX ITEMS BELOW"}
-          </Badge>
+          <Badge variant={allPass ? "success" : "destructive"} className="px-3 py-1.5">{allPass ? "READY FOR e-GP SUBMISSION" : "NOT READY — FIX ITEMS BELOW"}</Badge>
         </div>
-
         <div className="space-y-2">
           {items.map((item) => (
-            <div
-              key={item.id}
-              className={cn(
-                "flex items-center justify-between p-3 rounded-lg border",
-                item.pass
-                  ? "border-green/50 bg-green/5"
-                  : "border-red/50 bg-red/5"
-              )}
-            >
+            <div key={item.id} className={cn("flex items-center justify-between p-3 rounded-lg border", item.pass ? "border-green/50 bg-green/5" : "border-red/50 bg-red/5")}>
               <div className="flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="font-medium">{item.label}</span>
-                  {item.pass ? (
-                    <CheckCircle2 className="w-4 h-4 text-green-600" />
-                  ) : (
-                    <XCircle className="w-4 h-4 text-red-600" />
-                  )}
-                </div>
+                <div className="flex items-center gap-2"><span className="font-medium">{item.label}</span>{item.pass ? <CheckCircle2 className="w-4 h-4 text-green-600" /> : <XCircle className="w-4 h-4 text-red-600" />}</div>
                 <p className="text-xs text-muted-foreground mt-1">{item.detail}</p>
               </div>
               {statusBadge(item.pass)}
             </div>
           ))}
         </div>
-
         {!allPass && (
-          <Card className="border-amber/50 bg-amber/5">
-            <CardHeader>
-              <CardTitle>Action Required</CardTitle>
-              <CardDescription>
-                Please complete all failing items above before submitting
-                through e-GP. Ensure "Print With Sign & Stamp" is enabled
-                and signature/stamp are uploaded for signed documents.
-              </CardDescription>
-            </CardHeader>
-          </Card>
+          <Card className="border-amber/50 bg-amber/5"><CardHeader><CardTitle>Action Required</CardTitle><CardDescription>Complete all failing items above before submitting through e-GP. Ensure "Print With Sign &amp; Stamp" is enabled and signature/stamp are uploaded.</CardDescription></CardHeader></Card>
         )}
-
         {allPass && (
-          <Card className="border-emerald/50 bg-emerald/5">
-            <CardHeader>
-              <CardTitle>All Clear ✓</CardTitle>
-              <CardDescription>
-                {isAbove20m
-                  ? "All qualification criteria pass, letterhead is complete, signature & stamp are uploaded, and bid/security validity meets requirements. You may now print and submit via e-GP."
-                  : "All required Bidding Forms checks pass, letterhead is complete, signature & stamp are uploaded, and bid/security validity meets requirements. EQ criteria are not required in Tier 1 (Up to NRs. 20 Million) mode per Rule 31A & Section 11(4). You may now print and submit via e-GP."}
-              </CardDescription>
-            </CardHeader>
-          </Card>
+          <Card className="border-emerald/50 bg-emerald/5"><CardHeader><CardTitle>All Clear ✓</CardTitle><CardDescription>All PPMO Sep 2026 checks pass — letterhead, Section IV forms, EQC gap analysis, saturation, BG verification and validity. You may now print and submit via e-GP.</CardDescription></CardHeader></Card>
         )}
       </div>
     );
   };
 
-  /* ------------------------------------------------------------------ */
-  /* A4 Print Layout                                                    */
-/* ------------------------------------------------------------------ */
-
-  const renderPrintLayout = () => (
-    <div className="print-layout" ref={printRef}>
-      {/* Page 1: Letterhead + Letter of Bid */}
-      <div className="print-page">
-        <div className="print-header">
-          {letterheadMode === "letterhead" && (
-            <div className="print-letterhead">
-              <div className="print-firm-name">
-                {contractor.firmNameEn || "[Firm / Company Name]"}
-              </div>
-              {contractor.firmNameNp && (
-                <div className="print-firm-name-np">
-                  {contractor.firmNameNp}
-                </div>
-              )}
-              <div className="print-firm-address">
-                {contractor.address || "[Address]"}
-              </div>
-              <div className="print-firm-contact">
-                {contractor.phone} &nbsp;|&nbsp; {contractor.email} &nbsp;|&nbsp;
-                PAN/VAT: {contractor.panVatNo} &nbsp;|&nbsp; Reg: {contractor.registrationNo}
-              </div>
-            </div>
-          )}
-          {printMode === "with-sign-stamp" && contractor.signatureDataUrl && (
-            <div className="print-signature">
-              <img src={contractor.signatureDataUrl} alt="Signature" />
-            </div>
-          )}
-          {printMode === "with-sign-stamp" && contractor.stampDataUrl && (
-            <div className="print-stamp">
-              <img src={contractor.stampDataUrl} alt="Stamp" />
-            </div>
-          )}
+  const printHeader = () => (
+    <div className="print-header">
+      {letterheadMode === "letterhead" ? (
+        <div className="print-letterhead">
+          <div className="print-firm-name">{contractor.firmNameEn || "[Firm / Company Name]"}</div>
+          {contractor.firmNameNp && <div className="print-firm-name-np">{contractor.firmNameNp}</div>}
+          <div className="print-firm-address">{contractor.address || "[Address]"}</div>
+          <div className="print-firm-contact">{contractor.phone} &nbsp;|&nbsp; {contractor.email} &nbsp;|&nbsp; PAN/VAT: {contractor.panVatNo} &nbsp;|&nbsp; Reg: {contractor.registrationNo}</div>
         </div>
-
-        <div className="print-content">
-          <h1 className="print-title">Letter of Bid / बोलपत्र फाराम</h1>
-          <p className="print-subtitle">
-            {TIER_LABELS[tenderThreshold]} — Public Procurement Act, 2063
-            (up to 2nd Amendment 2083) &amp; Public Procurement Rules, 2064
-            (up to 16th Amendment 2083)
-          </p>
-
-          {isLowBidDisqualified && (
-            <div className="print-section" style={{ border: "2px solid #b91c1c", background: "#fef2f2", padding: "3mm" }}>
-              <p style={{ fontWeight: "bold", color: "#b91c1c" }}>
-                LEGAL WARNING — Section 25(7b): Bid Disqualified from
-                Evaluation
-              </p>
-              <p>
-                Quoted bid is {belowPct.toFixed(2)}% below the Approved
-                Estimated Cost — more than 30% below estimate. Per Section
-                25(7b), bids more than 30% below estimate are legally
-                disqualified from evaluation.
-              </p>
-            </div>
-          )}
-
-          <div className="print-section">
-            <p className="print-label">To:</p>
-            <p className="print-value">{contractor.employerName || "[Employer]"}</p>
-          </div>
-
-          <div className="print-section">
-            <p className="print-label">Contract ID:</p>
-            <p className="print-value">{contractor.contractId || "[Contract ID]"}</p>
-          </div>
-
-          <div className="print-section">
-            <p className="print-label">Project Name:</p>
-            <p className="print-value">{contractor.projectName || "[Project Name]"}</p>
-          </div>
-
-          <div className="print-section">
-            <p className="print-label">Estimated Cost:</p>
-            <p className="print-value">
-              NRs. {formatNepaliNumber(contractor.estimatedCost)}
-            </p>
-          </div>
-
-          <div className="print-section">
-            <p className="print-label">Quoted Bid Amount (Figures):</p>
-            <p className="print-value font-mono font-bold">
-              NRs. {formatNepaliNumber(bidForm.quotedBidAmount)}
-            </p>
-          </div>
-
-          <div className="print-section">
-            <p className="print-label">Quoted Bid Amount (Words):</p>
-            <p className="print-value font-mono">
-              {amountInWords(bidForm.quotedBidAmount)}
-            </p>
-          </div>
-
-          <div className="print-section">
-            <p className="print-label">Bid Validity:</p>
-            <p className="print-value">
-              {bidForm.bidValidityDays} days from date of submission
-            </p>
-          </div>
-
-          <div className="print-section">
-            <p className="print-label">Bidder:</p>
-            <p className="print-value">
-              {contractor.firmNameEn || "[Firm Name]"} ({contractor.firmNameNp ||
-                "[फर्मको नाम]"})
-            </p>
-          </div>
-
-          <div className="print-section">
-            <p className="print-label">Proprietor / Authorized Rep.:</p>
-            <p className="print-value">
-              {contractor.proprietorName || "[Name]"} —
-              {contractor.proprietorDesignation || "[Designation]"}
-            </p>
-          </div>
-
-          <div className="print-section">
-            <p className="print-label">Bid Security Amount:</p>
-            <p className="print-value">
-              NRs. {formatNepaliNumber(bidForm.bidSecurityAmount)} (validity:{" "}
-              {bidForm.bidSecurityValidityDays} days)
-            </p>
-          </div>
-          <div className="print-section">
-            <p className="print-label">Performance Security Amount:</p>
-            <p className="print-value">
-              NRs. {formatNepaliNumber(bidForm.performanceSecurityAmount)}
-            </p>
-          </div>
-
-          {printMode === "with-sign-stamp" && (
-            <div className="print-sign-block">
-              {contractor.signatureDataUrl && (
-                <img src={contractor.signatureDataUrl} alt="Signature" className="print-sig-img" />
-              )}
-              {!contractor.signatureDataUrl && (
-                <div className="print-sig-placeholder">___________________</div>
-              )}
-              <div className="print-sig-label">
-                {contractor.proprietorName || "[Authorized Signatory]"}<br />
-                {contractor.proprietorDesignation || "[Designation]"}
-              </div>
-              {contractor.stampDataUrl && (
-                <img src={contractor.stampDataUrl} alt="Stamp" className="print-stamp-img" />
-              )}
-              {!contractor.stampDataUrl && (
-                <div className="print-stamp-placeholder">[Company Stamp]</div>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Page 2: Bidder Information & Self-Declaration */}
-      <div className="print-page">
-        <div className="print-header">
-          <div className="print-firm-name">
-            {contractor.firmNameEn || "[Firm / Company Name]"}
-          </div>
-          <div className="print-firm-address">
-            {contractor.address || "[Address]"}
-          </div>
-        </div>
-
-        <div className="print-content">
-          <h1 className="print-title">Bidder Information &amp; Self-Declaration</h1>
-
-          <div className="print-section">
-            <p className="print-label">Bidder Name:</p>
-            <p className="print-value">{contractor.firmNameEn || "[Firm Name]"}</p>
-          </div>
-          <div className="print-section">
-            <p className="print-label">Address:</p>
-            <p className="print-value">{contractor.address || "[Address]"}</p>
-          </div>
-          <div className="print-section">
-            <p className="print-label">PAN / VAT No.:</p>
-            <p className="print-value">{contractor.panVatNo || "[PAN/VAT]"}</p>
-          </div>
-          <div className="print-section">
-            <p className="print-label">Registration No.:</p>
-            <p className="print-value">{contractor.registrationNo || "[Reg. No.]"}</p>
-          </div>
-
-          <div className="print-section">
-            <p className="print-label">Self-Declaration (स्व-घोषणा पत्र):</p>
-            <p className="print-value print-declaration">
-              I, {contractor.proprietorName || "[Name]"}, representing
-              {contractor.firmNameEn || "[Firm Name]"}, hereby declare that my
-              firm is not blacklisted and there is no conflict of interest in
-              this bid.
-            </p>
-          </div>
-
-          {printMode === "with-sign-stamp" && (
-            <div className="print-sign-block">
-              {contractor.signatureDataUrl && (
-                <img src={contractor.signatureDataUrl} alt="Signature" className="print-sig-img" />
-              )}
-              {!contractor.signatureDataUrl && (
-                <div className="print-sig-placeholder">___________________</div>
-              )}
-              <div className="print-sig-label">
-                {contractor.proprietorName || "[Authorized Signatory]"}<br />
-                {contractor.proprietorDesignation || "[Designation]"}
-              </div>
-              {contractor.stampDataUrl && (
-                <img src={contractor.stampDataUrl} alt="Stamp" className="print-stamp-img" />
-              )}
-              {!contractor.stampDataUrl && (
-                <div className="print-stamp-placeholder">[Company Stamp]</div>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Page 3: Qualification Summary — Tier 2 & Tier 3 (EQ) only */}
-      {isAbove20m && (
-      <div className="print-page">
-        <div className="print-header">
-          <div className="print-firm-name">
-            {contractor.firmNameEn || "[Firm / Company Name]"}
-          </div>
-        </div>
-
-        <div className="print-content">
-          <h1 className="print-title">Qualification &amp; Evaluation Summary</h1>
-          <p className="print-subtitle">{TIER_LABELS[tenderThreshold]}</p>
-
-          <div className="print-table">
-            <table>
-              <thead>
-                <tr>
-                  <th>Criterion</th>
-                  <th className="text-right">Value</th>
-                  <th className="text-right">Required</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>Average Annual Turnover (AACT) — Rule 26(1)(b) &amp; 26(2), best 3 of last 10 years</td>
-                  <td className="text-right">{aact.toFixed(2)}</td>
-                  <td className="text-right">{turnover.requiredMinimum || "—"}</td>
-                  <td>{aactPass ? "PASS" : "FAIL"}</td>
-                </tr>
-                <tr>
-                  <td>Specific Construction Experience — {specificExpRuleRef} (≥{specificExpPct * 100}% of Estimate excl. VAT, ≥80% production)</td>
-                  <td className="text-right">{expValue.toFixed(2)}</td>
-                  <td className="text-right">{expEffectiveThreshold.toFixed(2)}</td>
-                  <td>{expPass ? "PASS" : "FAIL"}</td>
-                </tr>
-                <tr>
-                  <td>Net Liquid Assets — Rule 26(1)(d) (Liquid + Credit Line − Commitments)</td>
-                  <td className="text-right">{financialResources.toFixed(2)}</td>
-                  <td className="text-right">0</td>
-                  <td>{financialPass ? "PASS" : "FAIL"}</td>
-                </tr>
-                <tr>
-                  <td>Bid Capacity — Rule 26(1)(d) ((A × N × 1.5) − B)</td>
-                  <td className="text-right">{bidCapacityVal.toFixed(2)}</td>
-                  <td className="text-right">{quotedBidNum.toFixed(2)}</td>
-                  <td>{bidCapacityPass ? "PASS" : "FAIL"}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div className="print-section mt-6">
-            <p className="print-label">Bid Security (2.5%–3%):</p>
-            <p className="print-value">{bidSecurityCalc.toFixed(2)} NRs.</p>
-          </div>
-          <div className="print-section">
-            <p className="print-label">Performance Security (Sec 13(2)(dha1) &amp; 27(4)):</p>
-            <p className="print-value">{performanceSecurityCalc.toFixed(2)} NRs.</p>
-          </div>
-          <div className="print-section">
-            <p className="print-label">Bid Security Validity (Sec 13(2)(dha)):</p>
-            <p className="print-value">
-              {bidSecurityValidityDaysNum} days (minimum {minBidSecurityValidity}{" "}
-              days = {bidValidityDaysNum} days Bid Validity + 30 days) —{" "}
-              {bidSecurityValidityPass ? "PASS" : "FAIL"}
-            </p>
-          </div>
-        </div>
-      </div>
+      ) : (
+        <div className="print-letterhead"><div className="print-firm-name">&nbsp;</div></div>
       )}
     </div>
   );
+  const printSignBlock = () => printMode === "with-sign-stamp" ? (
+    <div className="print-sign-block">
+      {contractor.signatureDataUrl ? <img src={contractor.signatureDataUrl} alt="Signature" className="print-sig-img" /> : <div className="print-sig-placeholder">___________________</div>}
+      <div className="print-sig-label">{contractor.proprietorName || "[Authorized Signatory]"}<br />{contractor.proprietorDesignation || "[Designation]"}<br />{contractor.firmNameEn || "[Firm Name]"}</div>
+      {contractor.stampDataUrl ? <img src={contractor.stampDataUrl} alt="Stamp" className="print-stamp-img" /> : <div className="print-stamp-placeholder">[Company Stamp]</div>}
+    </div>
+  ) : null;
 
-  /* ------------------------------------------------------------------ */
-  /* Main Render                                                        */
-/* ------------------------------------------------------------------ */
+  const renderPrintLayout = () => (
+    <div className="print-layout" ref={printRef}>
+      <div className="print-page">
+        {printHeader()}
+        <div className="print-content">
+          <h1 className="print-title">{isTwoEnvelope ? "Letter of Technical Bid (No Price Disclosed)" : "Letter of Bid"} / बोलपत्र फाराम</h1>
+          <p className="print-subtitle">{TIER_LABELS[procurementTier]} — PPMO Standard Bidding Documents (Revised September 2026), Section IV</p>
+          {isLowBidDisqualified && (
+            <div className="print-section" style={{ border: "2px solid #b91c1c", background: "#fef2f2", padding: "3mm" }}>
+              <p style={{ fontWeight: "bold", color: "#b91c1c" }}>30% BELOW ESTIMATE ALERT (ITB 32.2 / 35.2): Bid Disqualified from Evaluation</p>
+              <p>Quoted bid is {belowPct.toFixed(2)}% below the Approved Estimated Cost — more than 30% below estimate.</p>
+            </div>
+          )}
+          <div className="print-section"><p className="print-label">To:</p><p className="print-value">{contractor.employerName || "[Employer Name]"}</p></div>
+          <div className="print-section"><p className="print-label">Contract Identification No.:</p><p className="print-value">{contractor.contractId || "[Contract ID]"}</p></div>
+          <div className="print-section"><p className="print-label">Name of Contract / Project:</p><p className="print-value">{contractor.projectName || "[Project Name]"}</p></div>
+          <div className="print-section"><p className="print-label">Estimated Cost:</p><p className="print-value">NRs. {formatNepaliNumber(contractor.estimatedCost)}</p></div>
+          {!isTwoEnvelope && (
+            <>
+              <div className="print-section"><p className="print-label">Quoted Bid Amount (Figures):</p><p className="print-value font-mono font-bold">NRs. {formatNepaliNumber(bidForm.quotedBidAmount)}</p></div>
+              <div className="print-section"><p className="print-label">Quoted Bid Amount (Words):</p><p className="print-value font-mono">{amountInWords(bidForm.quotedBidAmount)}</p></div>
+            </>
+          )}
+          {isTwoEnvelope && <div className="print-section"><p className="print-label">Price Disclosure:</p><p className="print-value">No price is disclosed in this Technical Bid (NCB 1S2E Two-Envelope procedure). Price is submitted separately in the Letter of Price Bid.</p></div>}
+          <div className="print-section"><p className="print-label">Bid Validity:</p><p className="print-value">{bidForm.bidValidityDays} days from date of submission</p></div>
+          <div className="print-section"><p className="print-label">Bidder:</p><p className="print-value">{contractor.firmNameEn || "[Firm Name]"} ({contractor.firmNameNp || "[फर्मको नाम]"})</p></div>
+          <div className="print-section"><p className="print-label">Proprietor / Authorized Signatory:</p><p className="print-value">{contractor.proprietorName || "[Name]"} — {contractor.proprietorDesignation || "[Designation]"}</p></div>
+          <div className="print-section"><p className="print-label">Bid Security Amount:</p><p className="print-value">NRs. {formatNepaliNumber(bidForm.bidSecurityAmount)} (validity: {bidForm.bidSecurityValidityDays} days)</p></div>
+          <div className="print-section"><p className="print-label">Performance Security Amount:</p><p className="print-value">NRs. {formatNepaliNumber(bidForm.performanceSecurityAmount)}</p></div>
+          <div className="print-section"><p className="print-label">Declarations (PPMO Sep 2026):</p><p className="print-value">We confirm we are not blacklisted, have no conflict of interest, and have fewer than 5 running open-competitive construction contracts as per ITB 4.10 &amp; 4.11. We agree to abide by this Bid for {bidForm.bidValidityDays} days. Until a formal Contract is executed, this Bid together with your written acceptance shall constitute a binding Contract.</p></div>
+          {printSignBlock()}
+        </div>
+      </div>
 
+      {isTwoEnvelope && (
+        <div className="print-page">
+          {printHeader()}
+          <div className="print-content">
+            <h1 className="print-title">Letter of Price Bid</h1>
+            <p className="print-subtitle">{TIER_LABELS[procurementTier]} — Price Envelope Only</p>
+            <div className="print-section"><p className="print-label">To:</p><p className="print-value">{contractor.employerName || "[Employer Name]"}</p></div>
+            <div className="print-section"><p className="print-label">Contract Identification No.:</p><p className="print-value">{contractor.contractId || "[Contract ID]"}</p></div>
+            <div className="print-section"><p className="print-label">Name of Contract / Project:</p><p className="print-value">{contractor.projectName || "[Project Name]"}</p></div>
+            <div className="print-section"><p className="print-label">Quoted Bid Amount (Figures):</p><p className="print-value font-mono font-bold">NRs. {formatNepaliNumber(bidForm.quotedBidAmount)}</p></div>
+            <div className="print-section"><p className="print-label">Quoted Bid Amount (Words):</p><p className="print-value font-mono">{amountInWords(bidForm.quotedBidAmount)}</p></div>
+            <div className="print-section"><p className="print-label">Bid Validity:</p><p className="print-value">{bidForm.bidValidityDays} days from date of submission</p></div>
+            {printSignBlock()}
+          </div>
+        </div>
+      )}
+
+      <div className="print-page">
+        {printHeader()}
+        <div className="print-content">
+          <h1 className="print-title">Bidder Information (ELI-1) &amp; JV Information (ELI-2)</h1>
+          <div className="print-section"><p className="print-label">Bidder Name:</p><p className="print-value">{contractor.firmNameEn || "[Firm Name]"} ({contractor.firmNameNp || "[फर्मको नाम]"})</p></div>
+          <div className="print-section"><p className="print-label">Address:</p><p className="print-value">{contractor.address || "[Address]"}</p></div>
+          <div className="print-section"><p className="print-label">PAN / VAT No.:</p><p className="print-value">{contractor.panVatNo || "[PAN/VAT]"}</p></div>
+          <div className="print-section"><p className="print-label">Registration No.:</p><p className="print-value">{contractor.registrationNo || "[Reg. No.]"}</p></div>
+          <div className="print-section"><p className="print-label">Proprietor / Authorized Representative:</p><p className="print-value">{contractor.proprietorName || "[Name]"} — {contractor.proprietorDesignation || "[Designation]"}</p></div>
+          <div className="print-section"><p className="print-label">Joint Venture Partners (ELI-2, BDS ITB 4.1(a)):</p>
+            <div className="print-table"><table><thead><tr><th>Partner</th><th>Share %</th><th>Country</th></tr></thead><tbody>
+              {jvPartners.filter((x) => x.name.trim() !== "").length > 0 ? jvPartners.filter((x) => x.name.trim() !== "").map((x, i) => (<tr key={i}><td>{x.name}</td><td>{x.share}</td><td>{x.country}</td></tr>)) : <tr><td colSpan={3}>Single entity — not applicable</td></tr>}
+            </tbody></table></div>
+          </div>
+          <div className="print-section"><p className="print-label">Self-Declaration &amp; Running Contracts Saturation (ITB 4.10 &amp; 4.11):</p><p className="print-value print-declaration">I, {contractor.proprietorName || "[Name]"}, representing {contractor.firmNameEn || "[Firm Name]"}, hereby declare that my firm is not blacklisted, has no conflict of interest, and has fewer than 5 running open-competitive construction contracts (post-2078/12/03, excluding Rule 117 completed &amp; foreign-funded works). Running contracts declared: {runningContractsNum}. Date: {declaration.declarationDate || "—"} · Place: {declaration.declarationPlace || "—"}</p></div>
+          {printSignBlock()}
+        </div>
+      </div>
+
+      {!isTierA && (
+        <div className="print-page">
+          {printHeader()}
+          <div className="print-content">
+            <h1 className="print-title">Site Organization, Method Statement &amp; Mobilization Schedule</h1>
+            <div className="print-section"><p className="print-label">Employer / Contract ID / Project:</p><p className="print-value">{contractor.employerName || "—"} · {contractor.contractId || "—"} · {contractor.projectName || "—"}</p></div>
+            <div className="print-section"><p className="print-label">Method Statement:</p><p className="print-value">{siteData.methodStatement || "—"}</p></div>
+            <div className="print-section"><p className="print-label">Mobilization Schedule:</p><p className="print-value">{siteData.mobilizationSchedule || "—"}</p></div>
+            <div className="print-section"><p className="print-label">Key Personnel:</p>
+              <div className="print-table"><table><thead><tr><th>Role</th><th>Name</th><th>Qualification</th><th>Experience</th></tr></thead><tbody>
+                {personnel.map((r, i) => (<tr key={i}><td>{r.role}</td><td>{r.name || "—"}</td><td>{r.qualification || "—"}</td><td>{r.experience || "—"}</td></tr>))}
+              </tbody></table></div>
+            </div>
+            <div className="print-section"><p className="print-label">Equipment:</p>
+              <div className="print-table"><table><thead><tr><th>Item</th><th>Description</th><th>Capacity</th><th>Qty</th></tr></thead><tbody>
+                {equipment.map((r, i) => (<tr key={i}><td>{r.item}</td><td>{r.description || "—"}</td><td>{r.capacity || "—"}</td><td>{r.quantity || "—"}</td></tr>))}
+              </tbody></table></div>
+            </div>
+            {printSignBlock()}
+          </div>
+        </div>
+      )}
+
+      <div className="print-page">
+        {printHeader()}
+        <div className="print-content">
+          <h1 className="print-title">Bank Guarantee Verification &amp; Securities</h1>
+          <p className="print-subtitle">Bank Guarantee is issued by the commercial bank on its own letterhead — no BG letter template is generated. Verification details only.</p>
+          <div className="print-section"><p className="print-label">Bank Name:</p><p className="print-value">{bankGuarantee.bankName || "—"}</p></div>
+          <div className="print-section"><p className="print-label">Guarantee No.:</p><p className="print-value">{bankGuarantee.guaranteeNo || "—"}</p></div>
+          <div className="print-section"><p className="print-label">BG Amount:</p><p className="print-value">NRs. {formatNepaliNumber(bankGuarantee.amount)}</p></div>
+          <div className="print-section"><p className="print-label">BG Validity Date:</p><p className="print-value">{bankGuarantee.validityDate || "—"} (required ≥ Bid Validity + 30 days = {minBidSecurityValidity} days)</p></div>
+          <div className="print-section"><p className="print-label">Bid Security:</p><p className="print-value">NRs. {fmt(bidSecurityCalc)} ({bidSecurityRate}% of bid) · Validity {bidSecurityValidityDaysNum} days — {bidSecurityValidityPass ? "PASS" : "FAIL"}</p></div>
+          <div className="print-section"><p className="print-label">Performance Security:</p><p className="print-value">NRs. {fmt(performanceSecurityCalc)} — {belowPct > 15 ? "(0.05 × Bid) + 0.50 × ((0.85 × Estimate) − Bid)" : "0.05 × BidAmount"}</p></div>
+          <div className="print-section"><p className="print-label">Front-loading / unbalanced additional security info (ITB 26.1 / 35.5):</p><p className="print-value">NRs. {fmt(frontLoadingAdditional)} · 8% of bid = NRs. {fmt(quotedBidNum * 0.08)}</p></div>
+          {printSignBlock()}
+        </div>
+      </div>
+
+      <div className="print-page">
+        {printHeader()}
+        <div className="print-content">
+          <h1 className="print-title">Priced Bill of Quantities (BoQ)</h1>
+          <div className="print-table"><table><thead><tr><th>Item No.</th><th>Description</th><th>Unit</th><th>Quantity</th><th>Rate (NRs.)</th><th>Amount (NRs.)</th></tr></thead><tbody>
+            {boqRows.map((r, i) => (<tr key={i}><td>{r.no}</td><td>{r.desc}</td><td>{r.unit}</td><td>{r.qty}</td><td>{r.rate}</td><td>{fmt(parseMoney(r.qty) * parseMoney(r.rate))}</td></tr>))}
+            <tr><td colSpan={5}><strong>Total BoQ Amount</strong></td><td><strong>{fmt(boqTotal)}</strong></td></tr>
+            <tr><td colSpan={5}><strong>Adjusted Total ({boqAdjustNum}%)</strong></td><td><strong>{fmt(boqAdjustedTotal)}</strong></td></tr>
+          </tbody></table></div>
+          <div className="print-section mt-6"><p className="print-label">Below % vs Estimate (ITB 32.2 / 35.2):</p><p className="print-value">{belowPct.toFixed(2)}% below {isLowBidDisqualified ? "— DISQUALIFIED (>30%)" : ""}</p></div>
+          <div className="print-section"><p className="print-label">Performance Security:</p><p className="print-value">NRs. {fmt(performanceSecurityCalc)}</p></div>
+          {printSignBlock()}
+        </div>
+      </div>
+
+      <div className="print-page">
+        {printHeader()}
+        <div className="print-content">
+          <h1 className="print-title">Qualification &amp; Gap Analysis Summary (अपुग / बचत गणना)</h1>
+          <p className="print-subtitle">{TIER_LABELS[procurementTier]} — FIN-2 Best {bestK} of last 10 years</p>
+          <div className="print-table"><table><thead><tr><th>Criterion</th><th>Required (NRs.)</th><th>Bidder (NRs.)</th><th>Surplus / Shortfall (NRs.)</th><th>Status</th></tr></thead><tbody>
+            <tr><td>AACT (FIN-2)</td><td>{fmt(aactRequired)}</td><td>{fmt(aact)}</td><td>{fmt(aactGap)}</td><td>{aactPass ? "PASS" : "SHORTFALL"}</td></tr>
+            <tr><td>Specific Experience ({specificExpPct * 100}%)</td><td>{fmt(expEffectiveThreshold)}</td><td>{fmt(expValue)}</td><td>{fmt(expGap)}</td><td>{expPass ? "PASS" : "SHORTFALL"}</td></tr>
+            <tr><td>Liquid Assets / Line of Credit</td><td>{fmt(requiredLiquid)}</td><td>{fmt(financialResources)}</td><td>{fmt(financialGap)}</td><td>{financialPass ? "PASS" : "SHORTFALL"}</td></tr>
+            <tr><td>Bid Capacity (A×N×1.5−B)</td><td>{fmt(quotedBidNum)}</td><td>{fmt(bidCapacityVal)}</td><td>{fmt(bidCapacityGap)}</td><td>{bidCapacityPass ? "PASS" : "SHORTFALL"}</td></tr>
+          </tbody></table></div>
+          <div className="print-section mt-6"><p className="print-label">Bid Security:</p><p className="print-value">{fmt(bidSecurityCalc)} NRs. · Validity {bidSecurityValidityDaysNum}d (min {minBidSecurityValidity}d) — {bidSecurityValidityPass ? "PASS" : "FAIL"}</p></div>
+          <div className="print-section"><p className="print-label">Performance Security:</p><p className="print-value">{fmt(performanceSecurityCalc)} NRs.</p></div>
+          {printSignBlock()}
+        </div>
+      </div>
+    </div>
+  );
   return (
     <div className="thekka-sathi min-h-screen bg-slate-50">
       <Toaster />
-
-      {/* Sticky Top Bar */}
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 p-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center text-lg font-bold">
-              TS
-            </div>
+            <div className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center text-lg font-bold">TS</div>
             <div>
-              <h1 className="text-lg font-bold text-slate-900 tracking-tight">
-                ठेक्का साथी (Thekka Sathi)
-              </h1>
-              <p className="text-xs text-slate-500 font-medium">
-                {TIER_LABELS[tenderThreshold]}
-              </p>
-              <p className="text-[11px] text-slate-400 font-medium">
-                PPA 2063 (2nd Amdt 2083) · PPR 2064 (16th Amdt 2083)
-              </p>
+              <h1 className="text-lg font-bold text-slate-900 tracking-tight">ठेक्का साथी (Thekka Sathi)</h1>
+              <p className="text-xs text-slate-500 font-medium">{TIER_LABELS[procurementTier]}</p>
+              <p className="text-[11px] text-slate-400 font-medium">PPMO Standard Bidding Documents (Revised September 2026) · Section IV</p>
             </div>
           </div>
-
           <div className="flex flex-col lg:flex-row gap-3 w-full lg:w-auto">
             <div className="flex flex-col gap-1.5 bg-slate-100 rounded-xl px-3 py-2 border border-slate-200">
-              <span className="text-xs font-semibold text-slate-700">
-                Procurement Tier &amp; Envelope Rule:
-              </span>
+              <span className="text-xs font-semibold text-slate-700">Procurement Tier (PPMO Sep 2026):</span>
               <div className="flex flex-col sm:flex-row bg-white rounded-lg border border-slate-200 overflow-hidden">
-                <Button
-                  variant={isTier1 ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setTenderThreshold("tier1-up-to-20m")}
-                  className={cn(
-                    "px-3 text-xs font-medium whitespace-nowrap",
-                    isTier1 && "bg-emerald-600 hover:bg-emerald-700 text-white"
-                  )}
-                >
-                  Tier 1: Up to NRs. 20 Million (रु. २ करोडसम्म — Single-Envelope / Bidding Forms Only)
-                </Button>
-                <Button
-                  variant={isTier2 ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setTenderThreshold("tier2-20m-to-100m")}
-                  className={cn(
-                    "px-3 text-xs font-medium whitespace-nowrap",
-                    isTier2 && "bg-indigo-600 hover:bg-indigo-700 text-white"
-                  )}
-                >
-                  Tier 2: NRs. 20M–100M (रु. २ करोडदेखि १० करोडसम्म — Two-Envelope / Forms + EQ)
-                </Button>
-                <Button
-                  variant={isTier3 ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setTenderThreshold("tier3-above-100m")}
-                  className={cn(
-                    "px-3 text-xs font-medium whitespace-nowrap",
-                    isTier3 && "bg-violet-600 hover:bg-violet-700 text-white"
-                  )}
-                >
-                  Tier 3: Above NRs. 100M (रु. १० करोडभन्दा माथि — Two-Envelope / Forms + EQ)
-                </Button>
+                <Button variant={isTierA ? "default" : "outline"} size="sm" onClick={() => selectTier("tierA-sealed")} className={cn("px-3 text-xs font-medium whitespace-nowrap", isTierA && "bg-emerald-600 hover:bg-emerald-700 text-white")}>Tier A — Sealed Quotation (≤ NRs. 2M)</Button>
+                <Button variant={isTierB ? "default" : "outline"} size="sm" onClick={() => selectTier("tierB-1s1e")} className={cn("px-3 text-xs font-medium whitespace-nowrap", isTierB && "bg-indigo-600 hover:bg-indigo-700 text-white")}>Tier B — NCB 1S1E (≤ NRs. 20M)</Button>
+                <Button variant={isTierC ? "default" : "outline"} size="sm" onClick={() => selectTier("tierC-1s2e")} className={cn("px-3 text-xs font-medium whitespace-nowrap", isTierC && "bg-violet-600 hover:bg-violet-700 text-white")}>Tier C — NCB 1S2E (&gt; NRs. 20M)</Button>
               </div>
             </div>
-
             <div className="flex items-center gap-2 bg-slate-100 rounded-xl px-3 py-2 border border-slate-200">
               <span className="text-xs font-medium text-slate-600">Document Mode:</span>
               <div className="flex bg-white rounded-lg border border-slate-200 overflow-hidden">
-                <Button
-                  variant={letterheadMode === "letterhead" ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setLetterheadMode("letterhead")}
-                  className="px-3 text-xs font-medium"
-                >
-                  With Contractor Letterhead
-                </Button>
-                <Button
-                  variant={letterheadMode === "blank" ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setLetterheadMode("blank")}
-                  className="px-3 text-xs font-medium"
-                >
-                  Blank Pad
-                </Button>
+                <Button variant={letterheadMode === "letterhead" ? "default" : "outline"} size="sm" onClick={() => setLetterheadMode("letterhead")} className="px-3 text-xs font-medium">With Contractor Letterhead</Button>
+                <Button variant={letterheadMode === "blank" ? "default" : "outline"} size="sm" onClick={() => setLetterheadMode("blank")} className="px-3 text-xs font-medium">Blank Pad</Button>
               </div>
             </div>
-
             <div className="flex items-center gap-2 bg-slate-100 rounded-xl px-3 py-2 border border-slate-200">
               <span className="text-xs font-medium text-slate-600">Print Mode:</span>
               <div className="flex bg-white rounded-lg border border-slate-200 overflow-hidden">
-                <Button
-                  variant={printMode === "with-sign-stamp" ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setPrintMode("with-sign-stamp")}
-                  className="px-3 text-xs font-medium"
-                >
-                  Print With Sign &amp; Stamp
-                </Button>
-                <Button
-                  variant={printMode === "without-sign-stamp" ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setPrintMode("without-sign-stamp")}
-                  className="px-3 text-xs font-medium"
-                >
-                  Print Without Sign &amp; Stamp
-                </Button>
+                <Button variant={printMode === "with-sign-stamp" ? "default" : "outline"} size="sm" onClick={() => setPrintMode("with-sign-stamp")} className="px-3 text-xs font-medium">Print With Sign &amp; Stamp</Button>
+                <Button variant={printMode === "without-sign-stamp" ? "default" : "outline"} size="sm" onClick={() => setPrintMode("without-sign-stamp")} className="px-3 text-xs font-medium">Print Without Sign &amp; Stamp</Button>
               </div>
             </div>
-
             <div className="flex gap-2">
-              <Button
-                onClick={handlePrint}
-                disabled={isPrinting}
-                className="flex items-center gap-2 bg-slate-900 text-white hover:bg-slate-800 text-sm font-medium px-4 py-2"
-              >
-                {isPrinting ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Printer className="w-4 h-4" />
-                )}
-                Print / Save PDF
-              </Button>
-              <Button
-                onClick={handleExportExcel}
-                disabled={isExporting}
-                className="flex items-center gap-2 bg-green-600 text-white hover:bg-green-700 text-sm font-medium px-4 py-2"
-              >
-                {isExporting ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Download className="w-4 h-4" />
-                )}
-                Export Formula Excel
-              </Button>
-              <Button
-                onClick={handleBack}
-                variant="outline"
-                className="flex items-center gap-2 text-sm font-medium px-4 py-2"
-              >
-                <ArrowLeft className="w-4 h-4" /> ← Back to Website
-              </Button>
+              <Button onClick={handlePrint} disabled={isPrinting} className="flex items-center gap-2 bg-slate-900 text-white hover:bg-slate-800 text-sm font-medium px-4 py-2">{isPrinting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Printer className="w-4 h-4" />} Print / Save PDF</Button>
+              <Button onClick={handleExportExcel} disabled={isExporting} className="flex items-center gap-2 bg-green-600 text-white hover:bg-green-700 text-sm font-medium px-4 py-2">{isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} Export Linked Excel</Button>
+              <Button onClick={handleBack} variant="outline" className="flex items-center gap-2 text-sm font-medium px-4 py-2"><ArrowLeft className="w-4 h-4" /> ← Back to Website</Button>
             </div>
           </div>
         </div>
       </header>
 
-      {/* Tabs */}
       <div className="max-w-7xl mx-auto py-6 px-4">
-        <Tabs
-          defaultValue="letterhead"
-          onValueChange={(v) => setActiveTab(v as TabId)}
-        >
+        <Tabs defaultValue="letterhead" onValueChange={(v) => setActiveTab(v as TabId)}>
           <TabsList className="w-full">
-            <TabsTrigger value="letterhead" className="w-full">
-              <div className="flex items-center gap-2">
-                <Building className="w-4 h-4" />
-                Letterhead Setup
-              </div>
-            </TabsTrigger>
-            <TabsTrigger value="forms" className="w-full">
-              <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4" />
-                Bidding Forms
-              </div>
-            </TabsTrigger>
-            <TabsTrigger value="evaluation" className="w-full">
-              <div className="flex items-center gap-2">
-                <Calculator className="w-4 h-4" />
-                {isTier1
-                  ? "Evaluation (N/A — Tier 1 ≤20M)"
-                  : isTier2
-                    ? "Evaluation & Qualification (EQ) — Tier 2"
-                    : "Evaluation & Qualification (EQ) — Tier 3"}
-              </div>
-            </TabsTrigger>
-            <TabsTrigger value="checklist" className="w-full">
-              <div className="flex items-center gap-2">
-                <ClipboardCheck className="w-4 h-4" />
-                Final Checklist
-              </div>
-            </TabsTrigger>
+            <TabsTrigger value="letterhead" className="w-full"><div className="flex items-center gap-2"><Building className="w-4 h-4" /> Letterhead &amp; Tender Setup</div></TabsTrigger>
+            <TabsTrigger value="forms" className="w-full"><div className="flex items-center gap-2"><FileText className="w-4 h-4" /> Section IV Bidding Forms</div></TabsTrigger>
+            <TabsTrigger value="evaluation" className="w-full"><div className="flex items-center gap-2"><Calculator className="w-4 h-4" /> EQC — 10-Year Turnover &amp; Gap Analysis</div></TabsTrigger>
+            <TabsTrigger value="checklist" className="w-full"><div className="flex items-center gap-2"><ClipboardCheck className="w-4 h-4" /> Final Checklist</div></TabsTrigger>
           </TabsList>
-
-          <TabsContent value="letterhead" className="mt-6">
-            {renderTabLetterhead()}
-          </TabsContent>
-          <TabsContent value="forms" className="mt-6">
-            {renderTabForms()}
-          </TabsContent>
-          <TabsContent value="evaluation" className="mt-6">
-            {renderTabEvaluation()}
-          </TabsContent>
-          <TabsContent value="checklist" className="mt-6">
-            {renderTabChecklist()}
-          </TabsContent>
+          <TabsContent value="letterhead" className="mt-6">{renderTabLetterhead()}</TabsContent>
+          <TabsContent value="forms" className="mt-6">{renderTabForms()}</TabsContent>
+          <TabsContent value="evaluation" className="mt-6">{renderTabEvaluation()}</TabsContent>
+          <TabsContent value="checklist" className="mt-6">{renderTabChecklist()}</TabsContent>
         </Tabs>
       </div>
 
-      {/* Hidden print layout */}
-      <div className="hidden" id="print-root">
-        {renderPrintLayout()}
-      </div>
+      <div className="hidden" id="print-root">{renderPrintLayout()}</div>
 
-      {/* Print styles injected via style tag */}
       <style>{`
         @media print {
           .thekka-sathi * { visibility: hidden !important; }
@@ -3114,8 +1373,6 @@ export default function ThekkaSathi() {
           .print-firm-name-np { font-size: 13pt; font-weight: bold; color: #444; }
           .print-firm-address { font-size: 9pt; color: #666; }
           .print-firm-contact { font-size: 8pt; color: #666; margin-top: 2mm; }
-          .print-signature, .print-stamp { float: right; margin-top: -8mm; }
-          .print-signature img, .print-stamp img { height: 12mm; }
           .print-content { font-size: 10pt; line-height: 1.5; }
           .print-title { font-size: 15pt; font-weight: bold; text-align: center; margin-bottom: 2mm; }
           .print-subtitle { text-align: center; font-size: 9pt; color: #666; margin-bottom: 6mm; }
@@ -3139,87 +1396,19 @@ export default function ThekkaSathi() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Sub-components                                                     */
-/* ------------------------------------------------------------------ */
-
-function StatCard({
-  title,
-  value,
-  required,
-  pass,
-  unit,
-}: {
-  title: string;
-  value: string;
-  required: string;
-  pass: boolean | null;
-  unit: string;
-}) {
+function StatCard({ title, value, required, pass, unit }: { title: string; value: string; required: string; pass: boolean | null; unit: string }) {
   return (
-    <Card className="bg-white border border-slate-200">
-      <CardContent className="p-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-xs text-slate-500 font-medium uppercase tracking-wider">{title}</p>
-            <p className="text-2xl font-bold text-slate-900">{value} {unit}</p>
-            {required && (
-              <p className="text-xs text-slate-400">Required: {required} {unit}</p>
-            )}
-          </div>
-          {statusBadgeInline(pass)}
-        </div>
-      </CardContent>
-    </Card>
+    <Card className="bg-white border border-slate-200"><CardContent className="p-4">
+      <div className="flex items-center justify-between">
+        <div><p className="text-xs text-slate-500 font-medium uppercase tracking-wider">{title}</p><p className="text-2xl font-bold text-slate-900">{value} {unit}</p>{required && <p className="text-xs text-slate-400">Required: {required} {unit}</p>}</div>
+        {pass === null ? <Badge variant="secondary" className="h-7 w-7">—</Badge> : pass ? <Badge variant="success" className="h-7 w-7">PASS</Badge> : <Badge variant="destructive" className="h-7 w-7">FAIL</Badge>}
+      </div>
+    </CardContent></Card>
   );
 }
 
-function statusBadgeInline(pass: boolean | null) {
-  if (pass === null) return <Badge variant="secondary" className="h-7 w-7">—</Badge>;
-  return pass ? (
-    <Badge variant="success" className="h-7 w-7">PASS</Badge>
-  ) : (
-    <Badge variant="destructive" className="h-7 w-7">FAIL</Badge>
-  );
-}
 
-// CreditCard icon fallback (lucide-react may not export it)
-function CreditCard({ className }: { className?: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width={20}
-      height={20}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <rect x="1" y="4" width="22" height="16" rx="2" ry="2" />
-      <line x1="1" y1="10" x2="23" y2="10" />
-    </svg>
-  );
-}
 
-// Shield icon fallback
-function Shield({ className }: { className?: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width={20}
-      height={20}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
-    </svg>
-  );
-}
+
+
+
