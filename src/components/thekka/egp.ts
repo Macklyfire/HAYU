@@ -4,6 +4,9 @@ import type { EgpChecklistData } from "./state";
 export interface EgpItem {
   id: string; no: number; title: string; requirement: string; format: string;
   active: boolean; ready: boolean; note: string;
+  /** Master Vault PDF auto-synced into this row (firmReg/vatPan/businessLicense/taxClearance/poa). */
+  vaultDoc?: boolean;
+  vaultDocName?: string;
 }
 
 export const JV_DOC_DEFS = [
@@ -29,6 +32,19 @@ export interface EgpBuildInput {
   partnerNames: string[];
   jvShareValid: boolean;
   jvShareTotal: number;
+  /** Master Vault document presence (auto-sync gate). */
+  vault?: {
+    companyRegDoc: boolean;
+    vatPanDoc: boolean;
+    licenseRenewalDoc: boolean;
+    licenseValid: boolean;
+    taxDoc: boolean;
+    taxValid: boolean;
+    taxEvidenceLabel: string;
+    taxDaysLeft: number | null;
+    signatoryDoc: boolean;
+    auditDoc: boolean;
+  };
 }
 
 export interface EgpBuildResult {
@@ -66,14 +82,20 @@ export function buildEgpItems(inp: EgpBuildInput): EgpBuildResult {
     });
   });
 
+  const v = inp.vault;
+  const taxCountdown = v && v.taxDaysLeft !== null
+    ? v.taxDaysLeft < 0
+      ? ` ⏰ म्याद थप EXPIRED ${Math.abs(v.taxDaysLeft)} day(s) ago — upload the final Tax Clearance Certificate PDF now.`
+      : ` ⏰ ${v.taxDaysLeft} day(s) remaining until expiry.`
+    : "";
   const techItems: EgpItem[] = [
     { id: "techLetter", no: 1, title: "Letter of Technical Bid", requirement: "Mandatory", format: "PDF", active: true, ready: egp.techLetterReady, note: "Auto-linked to generated Letter of Technical Bid in Section IV (Form 1A) — no price disclosed." },
     { id: "bidSecurity", no: 2, title: "Bid Security / Bank Guarantee", requirement: "Mandatory", format: "PDF", active: true, ready: egp.bidSecurityReady && inp.bgPass, note: `Verify BG amount ≥ NRs. ${fmt(inp.bidSecurityAmountNum)} & validity ≥ Bid Validity + 30 days (${inp.minBidSecurityValidity}d). BG status: ${inp.bgPass ? "PASS" : "NOT VERIFIED — complete Bank Guarantee Verification (Form 5)."}` },
-    { id: "firmReg", no: 3, title: "Firm or Company Registration Certificate", requirement: "Mandatory", format: "PDF", active: true, ready: egp.firmRegReady, note: inp.registrationNo ? `Reg. No. on profile: ${inp.registrationNo}` : "Enter Registration No. in Master Profile, then upload scanned certificate." },
-    { id: "vatPan", no: 4, title: "VAT and PAN Registration Certificate", requirement: egp.domesticBidder ? "Mandatory (for domestic bidders only)" : "Mandatory (for domestic bidders only) — N/A: foreign bidder", format: "PDF", active: egp.domesticBidder, ready: egp.vatPanReady, note: egp.domesticBidder ? (inp.panVatNo ? `PAN/VAT on profile: ${inp.panVatNo}` : "Enter PAN/VAT No. in Master Profile.") : "Not applicable — foreign bidder." },
-    { id: "businessLicense", no: 5, title: "Business Registration Licence (Certificate)", requirement: "Mandatory", format: "PDF", active: true, ready: egp.businessLicenseReady, note: `Renewal fiscal year check: ${egp.businessLicenseRenewalFY} — licence must be renewed for the current fiscal year.` },
-    { id: "taxClearance", no: 6, title: "Tax Clearance Certificate / Tax return submission evidence / evidence of time extension", requirement: egp.domesticBidder ? "Mandatory (for domestic bidders only)" : "Mandatory (for domestic bidders only) — N/A: foreign bidder", format: "PDF", active: egp.domesticBidder, ready: egp.taxClearanceReady, note: egp.domesticBidder ? `Fiscal Year: ${egp.taxClearanceFY}. Upload tax clearance / return evidence / time-extension proof for ${egp.taxClearanceFY}.` : "Not applicable — foreign bidder." },
-    { id: "poa", no: 7, title: "Power of Attorney of Bid Signatory", requirement: "Mandatory", format: "PDF", active: true, ready: egp.poaReady, note: "Auto-generated printable form in Section IV (Form 8) — print, sign, stamp & upload." },
+    { id: "firmReg", no: 3, title: "Firm or Company Registration Certificate", requirement: "Mandatory", format: "PDF", active: true, ready: egp.firmRegReady && (!v || v.companyRegDoc), vaultDoc: !!v?.companyRegDoc, vaultDocName: "Company / Firm Registration Certificate (कम्पनी/फर्म दर्ता प्रमाणपत्र)", note: v?.companyRegDoc ? `✅ PDF uploaded in Master Profile (Vault Step 1) — auto-synced. Reg. No.: ${inp.registrationNo || "—"}` : inp.registrationNo ? `Reg. No. on profile: ${inp.registrationNo} — upload the scanned certificate PDF in Vault Step 1.` : "Enter Registration No. in Master Profile, then upload scanned certificate." },
+    { id: "vatPan", no: 4, title: "VAT and PAN Registration Certificate", requirement: egp.domesticBidder ? "Mandatory (for domestic bidders only)" : "Mandatory (for domestic bidders only) — N/A: foreign bidder", format: "PDF", active: egp.domesticBidder, ready: egp.vatPanReady && (!v || v.vatPanDoc), vaultDoc: !!v?.vatPanDoc, vaultDocName: "VAT & PAN Registration Certificate (मूल्य अभिवृद्धि कर तथा प्यान दर्ता प्रमाणपत्र)", note: !egp.domesticBidder ? "Not applicable — foreign bidder." : v?.vatPanDoc ? `✅ PDF uploaded in Master Profile (Vault Step 1) — auto-synced. PAN/VAT: ${inp.panVatNo || "—"}` : inp.panVatNo ? `PAN/VAT on profile: ${inp.panVatNo} — upload the scanned certificate PDF in Vault Step 1.` : "Enter PAN/VAT No. in Master Profile." },
+    { id: "businessLicense", no: 5, title: "Business Registration Licence (Certificate)", requirement: "Mandatory", format: "PDF", active: true, ready: egp.businessLicenseReady && (!v || (v.licenseRenewalDoc && v.licenseValid)), vaultDoc: !!v?.licenseRenewalDoc, vaultDocName: "Renewed License & Renewal Receipt (इजाजतपत्र नवीकरण)", note: v?.licenseRenewalDoc ? (v.licenseValid ? `✅ Renewed License PDF uploaded (Vault Step 2, Stage 1) — FY ${egp.businessLicenseRenewalFY}, auto-synced.` : `⚠️ License PDF on file but EXPIRED — renew and re-upload the Renewal Receipt PDF (Vault Step 2, Stage 1).`) : `⚠️ License Renewal PDF Missing — Non-Responsive Risk. Upload Renewed License & Renewal Receipt PDF in Vault Step 2 (FY ${egp.businessLicenseRenewalFY}).` },
+    { id: "taxClearance", no: 6, title: "Tax Clearance Certificate / Tax return submission evidence / evidence of time extension", requirement: egp.domesticBidder ? "Mandatory (for domestic bidders only)" : "Mandatory (for domestic bidders only) — N/A: foreign bidder", format: "PDF", active: egp.domesticBidder, ready: egp.taxClearanceReady && (!v || (v.taxDoc && v.taxValid)), vaultDoc: !!v?.taxDoc, vaultDocName: v?.taxEvidenceLabel || "Tax Clearance Certificate (कर चुक्ता प्रमाणपत्र)", note: !egp.domesticBidder ? "Not applicable — foreign bidder." : v?.taxDoc ? (v.taxValid ? `✅ ${v.taxEvidenceLabel} PDF uploaded (Vault Step 2, Stage 2) — FY ${egp.taxClearanceFY}, auto-synced.${taxCountdown}` : `⚠️ Tax evidence PDF on file but EXPIRED — upload the final Tax Clearance Certificate PDF (Vault Step 2, Stage 2).${taxCountdown}`) : `⚠️ Tax Clearance / Return Evidence PDF Missing — Non-Responsive Risk. Upload the actual PDF in Vault Step 2, Stage 2 (FY ${egp.taxClearanceFY}).` },
+    { id: "poa", no: 7, title: "Power of Attorney of Bid Signatory", requirement: "Mandatory", format: "PDF", active: true, ready: egp.poaReady && (!v || v.signatoryDoc), vaultDoc: !!v?.signatoryDoc, vaultDocName: "Authorized Signatory Citizenship / ID & Board Resolution", note: v?.signatoryDoc ? "✅ Signatory Citizenship/ID & Board Resolution PDF uploaded in Master Profile (Vault Step 1) — auto-synced. Print Form 8, sign & stamp." : "Auto-generated printable form in Section IV (Form 8) — print, sign, stamp & upload. Also upload Signatory Citizenship/ID & Board Resolution PDF in Vault Step 1." },
     { id: "jvAgreement", no: 8, title: "Joint Venture (JV) Agreement", requirement: isJV ? "Conditional Mandatory — Mandatory in case of JV Bids Only (ACTIVE)" : "Conditional Mandatory (Mandatory in case of JV Bids Only)", format: "PDF", active: isJV, ready: egp.jvAgreementReady, note: isJV ? "JV mode active — auto-generated JV Agreement template in Section IV (Form 9), up to 3 partners." : "Auto-toggles to Mandatory when Bidding Mode = Joint Venture (JV)." },
     { id: "qualificationDocs", no: 9, title: "Qualification Documents (Profile data: financial details, contract details, etc. & Technical Proposal)", requirement: "Mandatory", format: "e-GP Profile + PDF", active: true, ready: egp.qualificationDocsReady, note: `Auto-linked to FIN-1/FIN-2/FIN-3/FIN-4/FIN-5/EXP EQC engine (AACT ${inp.aactPass ? "PASS" : "check"}, Specific Experience ${inp.expPass ? "PASS" : "check"}) & Technical Proposal.` },
     { id: "techAdditional", no: 10, title: "Additional documents specified in ITB 11.2 (i) / 12.2 (h)", requirement: egp.techAdditionalApplicable ? "Conditional Mandatory (If any) — ACTIVE per BDS" : "Conditional Mandatory (If any)", format: "PDF", active: egp.techAdditionalApplicable, ready: egp.techAdditionalReady, note: egp.techAdditionalApplicable ? (egp.techAdditionalNote || "BDS specifies extra document(s).") : "Toggle ON only if the BDS specifies extra documents." },

@@ -1,6 +1,7 @@
 import type { PartnerEqc } from "./types";
 import type { ContractorData, SiteData, PersonnelRow, EquipmentRow, BoqRow, CommissionRow, BankGuaranteeData, DeclarationData, EgpChecklistData, BidFormData, ProcurementTier, LetterheadMode, PrintMode } from "./state";
 import type { EqcSettings, PriceAdjData, PerDetail, EquDetail } from "./types";
+import type { VaultDoc } from "./docStore";
 
 export type PlanType = "trial" | "pro";
 export type TenderStatus = "draft" | "submitted" | "won" | "lost" | "cancelled";
@@ -48,11 +49,28 @@ export interface ContractorProfile {
   stampDataUrl: string | null;
   licenseRenewalFy: string;
   licenseRenewalStatus: LicenseRenewalStatus;
+  /** AD expiry of the renewed licence (YYYY-MM-DD). */
+  licenseExpiryDate: string;
+  /** Uploaded Renewed Licence & Renewal Receipt PDF/image (mandatory). */
+  licenseRenewalDoc: VaultDoc | null;
   taxClearanceFy: string;
   taxEvidenceType: TaxEvidenceType;
   taxExpiryDate: string;
+  /** Uploaded Tax Clearance / Return Evidence / IRD Time Extension PDF/image (mandatory). */
+  taxDoc: VaultDoc | null;
   auditFy: string;
   auditStatus: AuditStatus;
+  /** Uploaded Audited Balance Sheet & Income Statement PDF/image (mandatory). */
+  auditDoc: VaultDoc | null;
+  /** Latest audited figures (Stage 3) — entered alongside the audit PDF. */
+  auditAssets: string;
+  auditLiabilities: string;
+  auditNetWorth: string;
+  auditTurnoverExclVat: string;
+  /** Permanent Master Profile documents (uploaded once). */
+  companyRegDoc: VaultDoc | null;
+  vatPanDoc: VaultDoc | null;
+  signatoryDoc: VaultDoc | null;
   plan: PlanType;
   planExpiresAt: string | null;
   isActive: boolean;
@@ -128,11 +146,22 @@ export const DEFAULT_PROFILE: ContractorProfile = {
   stampDataUrl: null,
   licenseRenewalFy: "2082/83",
   licenseRenewalStatus: "Renewed",
+  licenseExpiryDate: "",
+  licenseRenewalDoc: null,
   taxClearanceFy: "2081/82",
   taxEvidenceType: "Tax Clearance Certificate",
   taxExpiryDate: "",
+  taxDoc: null,
   auditFy: "2081/82",
   auditStatus: "Audited & Updated",
+  auditDoc: null,
+  auditAssets: "",
+  auditLiabilities: "",
+  auditNetWorth: "",
+  auditTurnoverExclVat: "",
+  companyRegDoc: null,
+  vatPanDoc: null,
+  signatoryDoc: null,
   plan: "trial",
   planExpiresAt: null,
   isActive: true,
@@ -149,6 +178,10 @@ export interface ComplianceItem {
   status: "ok" | "warn" | "expired" | "missing";
   daysLeft: number | null;
   message: string;
+  /** True when the mandatory PDF/image is uploaded and previewable. */
+  hasDoc: boolean;
+  /** Exact red-flag text when the mandatory PDF is missing/expired. */
+  docWarning: string | null;
 }
 
 function daysUntil(dateStr: string): number | null {
@@ -163,39 +196,83 @@ function daysUntil(dateStr: string): number | null {
 export function computeCompliance(p: ContractorProfile): ComplianceItem[] {
   const items: ComplianceItem[] = [];
 
-  // Milestone 1 — Business License Renewal
+  // Milestone 1 — Business License Renewal (PDF mandatory for "ok")
+  const licDays = daysUntil(p.licenseExpiryDate);
+  const licHasDoc = !!p.licenseRenewalDoc;
+  const licDocWarning = licHasDoc
+    ? null
+    : "⚠️ License Renewal PDF Missing — Non-Responsive Risk";
   if (!p.licenseRenewalFy) {
-    items.push({ key: "license", label: "Business License Renewal", detail: "Not set", status: "missing", daysLeft: null, message: "Set your license renewal fiscal year in the Vault (Step 2)." });
-  } else if (p.licenseRenewalStatus === "Expired") {
-    items.push({ key: "license", label: "Business License Renewal", detail: `FY ${p.licenseRenewalFy}`, status: "expired", daysLeft: null, message: `License for FY ${p.licenseRenewalFy} is EXPIRED — renew before bidding.` });
+    items.push({ key: "license", label: "Business License Renewal", detail: "Not set", status: "missing", daysLeft: licDays, hasDoc: licHasDoc, docWarning: licDocWarning, message: "Set your license renewal fiscal year in the Vault (Step 2)." });
+  } else if (p.licenseRenewalStatus === "Expired" || (licDays !== null && licDays < 0)) {
+    items.push({ key: "license", label: "Business License Renewal", detail: `FY ${p.licenseRenewalFy}`, status: "expired", daysLeft: licDays, hasDoc: licHasDoc, docWarning: licDocWarning, message: `License for FY ${p.licenseRenewalFy} is EXPIRED — renew before bidding.` });
   } else if (p.licenseRenewalStatus === "Pending") {
-    items.push({ key: "license", label: "Business License Renewal", detail: `FY ${p.licenseRenewalFy}`, status: "warn", daysLeft: null, message: `License renewal for FY ${p.licenseRenewalFy} is PENDING — complete renewal (Shrawan/Ashoj window).` });
+    items.push({ key: "license", label: "Business License Renewal", detail: `FY ${p.licenseRenewalFy}`, status: "warn", daysLeft: licDays, hasDoc: licHasDoc, docWarning: licDocWarning, message: `License renewal for FY ${p.licenseRenewalFy} is PENDING — complete renewal (Shrawan/Ashoj window).` });
+  } else if (!licHasDoc) {
+    items.push({ key: "license", label: "Business License Renewal", detail: `FY ${p.licenseRenewalFy} — PDF missing`, status: "warn", daysLeft: licDays, hasDoc: false, docWarning: licDocWarning, message: `License marked Renewed for FY ${p.licenseRenewalFy}, but the Renewed License & Renewal Receipt PDF is not uploaded — upload it in the Vault (Step 2) before e-GP submission.` });
   } else {
-    items.push({ key: "license", label: "Business License Renewal", detail: `FY ${p.licenseRenewalFy} — Renewed`, status: "ok", daysLeft: null, message: `License renewed for FY ${p.licenseRenewalFy}.` });
+    items.push({ key: "license", label: "Business License Renewal", detail: `FY ${p.licenseRenewalFy} — Renewed ✓ PDF`, status: "ok", daysLeft: licDays, hasDoc: true, docWarning: null, message: `License renewed for FY ${p.licenseRenewalFy} with PDF on file.` });
   }
 
-  // Milestone 2 — Tax Clearance / Extension
+  // Milestone 2 — Tax Clearance / Extension (PDF mandatory for "ok")
   const taxDays = daysUntil(p.taxExpiryDate);
+  const taxHasDoc = !!p.taxDoc;
+  const isExtension = p.taxEvidenceType === "IRD Time Extension (म्याद थप)";
+  const taxDocWarning = taxHasDoc
+    ? null
+    : isExtension
+      ? "⚠️ IRD Time Extension Letter PDF Missing — Non-Responsive Risk"
+      : "⚠️ Tax Clearance / Return Evidence PDF Missing — Non-Responsive Risk";
   if (!p.taxClearanceFy && !p.taxExpiryDate) {
-    items.push({ key: "tax", label: "Tax Clearance / Extension", detail: "Not set", status: "missing", daysLeft: null, message: "Set your tax clearance FY or IRD extension expiry in the Vault (Step 2)." });
+    items.push({ key: "tax", label: "Tax Clearance / Extension", detail: "Not set", status: "missing", daysLeft: taxDays, hasDoc: taxHasDoc, docWarning: taxDocWarning, message: "Set your tax clearance FY or IRD extension expiry in the Vault (Step 2)." });
   } else if (taxDays !== null && taxDays < 0) {
-    items.push({ key: "tax", label: "Tax Clearance / Extension", detail: `${p.taxEvidenceType} · FY ${p.taxClearanceFy}`, status: "expired", daysLeft: taxDays, message: `Tax evidence EXPIRED ${Math.abs(taxDays)} day(s) ago (${p.taxExpiryDate}) — obtain fresh clearance or म्याद थप.` });
+    items.push({ key: "tax", label: "Tax Clearance / Extension", detail: `${p.taxEvidenceType} · FY ${p.taxClearanceFy}`, status: "expired", daysLeft: taxDays, hasDoc: taxHasDoc, docWarning: taxDocWarning, message: isExtension
+      ? `IRD Time Extension EXPIRED ${Math.abs(taxDays)} day(s) ago (${p.taxExpiryDate}) — upload the final Tax Clearance Certificate immediately.`
+      : `Tax evidence EXPIRED ${Math.abs(taxDays)} day(s) ago (${p.taxExpiryDate}) — obtain fresh clearance or म्याद थप.` });
   } else if (taxDays !== null && taxDays <= 30) {
-    items.push({ key: "tax", label: "Tax Clearance / Extension", detail: `${p.taxEvidenceType} · FY ${p.taxClearanceFy}`, status: "warn", daysLeft: taxDays, message: `Tax evidence expires in ${taxDays} day(s) (${p.taxExpiryDate}) — renew soon.` });
+    items.push({ key: "tax", label: "Tax Clearance / Extension", detail: `${p.taxEvidenceType} · FY ${p.taxClearanceFy}`, status: "warn", daysLeft: taxDays, hasDoc: taxHasDoc, docWarning: taxDocWarning, message: isExtension
+      ? `म्याद थप expires in ${taxDays} day(s) (${p.taxExpiryDate}) — prepare the final Tax Clearance Certificate now.`
+      : `Tax evidence expires in ${taxDays} day(s) (${p.taxExpiryDate}) — renew soon.` });
+  } else if (!taxHasDoc) {
+    items.push({ key: "tax", label: "Tax Clearance / Extension", detail: `${p.taxEvidenceType} · FY ${p.taxClearanceFy} — PDF missing`, status: "warn", daysLeft: taxDays, hasDoc: false, docWarning: taxDocWarning, message: `Tax evidence recorded for FY ${p.taxClearanceFy}, but the actual PDF/image is not uploaded — upload it in the Vault (Step 2) before e-GP submission.` });
   } else {
-    items.push({ key: "tax", label: "Tax Clearance / Extension", detail: `${p.taxEvidenceType} · FY ${p.taxClearanceFy}${taxDays !== null ? ` · ${taxDays} days left` : ""}`, status: "ok", daysLeft: taxDays, message: taxDays !== null ? `Tax evidence valid — ${taxDays} day(s) remaining.` : "Tax evidence on file." });
+    items.push({ key: "tax", label: "Tax Clearance / Extension", detail: `${p.taxEvidenceType} · FY ${p.taxClearanceFy}${taxDays !== null ? ` · ${taxDays} days left` : ""} ✓ PDF`, status: "ok", daysLeft: taxDays, hasDoc: true, docWarning: null, message: taxDays !== null ? `Tax evidence valid — ${taxDays} day(s) remaining.` : "Tax evidence PDF on file." });
   }
 
-  // Milestone 3 — Annual Audit
+  // Milestone 3 — Annual Audit (PDF mandatory for "ok")
+  const auditHasDoc = !!p.auditDoc;
+  const auditDocWarning = auditHasDoc
+    ? null
+    : "⚠️ Audited Financial Statements PDF Missing — FIN-1/FIN-2 Non-Responsive Risk";
   if (!p.auditFy) {
-    items.push({ key: "audit", label: "Annual Audit", detail: "Not set", status: "missing", daysLeft: null, message: "Set your latest audited fiscal year in the Vault (Step 2)." });
+    items.push({ key: "audit", label: "Annual Audit", detail: "Not set", status: "missing", daysLeft: null, hasDoc: auditHasDoc, docWarning: auditDocWarning, message: "Set your latest audited fiscal year in the Vault (Step 2)." });
   } else if (p.auditStatus === "Pending Audit") {
-    items.push({ key: "audit", label: "Annual Audit", detail: `FY ${p.auditFy}`, status: "warn", daysLeft: null, message: `Audit for FY ${p.auditFy} is PENDING — FIN-1/FIN-2 data may be outdated.` });
+    items.push({ key: "audit", label: "Annual Audit", detail: `FY ${p.auditFy}`, status: "warn", daysLeft: null, hasDoc: auditHasDoc, docWarning: auditDocWarning, message: `Audit for FY ${p.auditFy} is PENDING — FIN-1/FIN-2 data may be outdated.` });
+  } else if (!auditHasDoc) {
+    items.push({ key: "audit", label: "Annual Audit", detail: `FY ${p.auditFy} — PDF missing`, status: "warn", daysLeft: null, hasDoc: false, docWarning: auditDocWarning, message: `Audit marked updated for FY ${p.auditFy}, but the Audited Balance Sheet & Income Statement PDF is not uploaded — upload it in the Vault (Step 2).` });
   } else {
-    items.push({ key: "audit", label: "Annual Audit", detail: `FY ${p.auditFy} — Audited & Updated`, status: "ok", daysLeft: null, message: `Financials audited & updated through FY ${p.auditFy}.` });
+    items.push({ key: "audit", label: "Annual Audit", detail: `FY ${p.auditFy} — Audited & Updated ✓ PDF`, status: "ok", daysLeft: null, hasDoc: true, docWarning: null, message: `Financials audited & updated through FY ${p.auditFy} with PDF on file.` });
   }
 
   return items;
+}
+
+/** Exact red warnings for every mandatory vault PDF that is missing/expired. */
+export function vaultDocBlockers(p: ContractorProfile): string[] {
+  const out: string[] = [];
+  const licDays = daysUntil(p.licenseExpiryDate);
+  if (!p.licenseRenewalDoc) out.push("Upload Renewed License & Renewal Receipt PDF (इजाजतपत्र नवीकरण) — Vault Step 2, Stage 1.");
+  else if (p.licenseRenewalStatus === "Expired" || (licDays !== null && licDays < 0)) out.push("Renewed License is EXPIRED — renew and upload the fresh Renewal Receipt PDF (Vault Step 2, Stage 1).");
+  const taxDays = daysUntil(p.taxExpiryDate);
+  if (!p.taxDoc) out.push(p.taxEvidenceType === "IRD Time Extension (म्याद थप)"
+    ? "Upload IRD Time Extension Letter PDF (म्याद थप पत्र) — Vault Step 2, Stage 2."
+    : "Upload Tax Clearance Certificate / Return Evidence PDF (कर चुक्ता प्रमाणपत्र) — Vault Step 2, Stage 2.");
+  else if (taxDays !== null && taxDays < 0) out.push("Tax evidence / म्याद थप has EXPIRED — upload the final Tax Clearance Certificate PDF (Vault Step 2, Stage 2).");
+  if (!p.auditDoc) out.push("Upload Audited Balance Sheet & Income Statement PDF (FIN-1 & FIN-2) — Vault Step 2, Stage 3.");
+  if (!p.companyRegDoc) out.push("Upload Company / Firm Registration Certificate PDF (कम्पनी/फर्म दर्ता प्रमाणपत्र) — Master Profile, Vault Step 1.");
+  if (!p.vatPanDoc) out.push("Upload VAT & PAN Registration Certificate PDF (मूल्य अभिवृद्धि कर तथा प्यान दर्ता प्रमाणपत्र) — Master Profile, Vault Step 1.");
+  if (!p.signatoryDoc) out.push("Upload Authorized Signatory Citizenship / ID & Board Resolution PDF — Master Profile, Vault Step 1.");
+  return out;
 }
 
 export function planStatus(p: ContractorProfile): { expired: boolean; daysLeft: number | null; label: string } {

@@ -1,0 +1,199 @@
+import JSZip from "jszip";
+import { supabase } from "@/integrations/supabase/client";
+
+/**
+ * Master Document Vault storage layer.
+ *
+ * Authenticated users: files go to the private Supabase Storage bucket
+ * `contractor-docs` under `<userId>/<docKey>/<timestamp>-<filename>` and only
+ * the metadata (path, name, size, type, uploadedAt) is persisted on the
+ * profile row. Preview/download resolve a short-lived signed URL.
+ *
+ * Demo mode (and any storage failure): the file is kept as a data URL in
+ * localStorage so the whole flow stays usable offline / in the sandbox.
+ */
+
+export type VaultDocKey =
+  | "licenseRenewalDoc"
+  | "taxDoc"
+  | "auditDoc"
+  | "companyRegDoc"
+  | "vatPanDoc"
+  | "signatoryDoc";
+
+export interface VaultDoc {
+  /** Supabase Storage object path (empty in demo mode). */
+  path: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  uploadedAt: string;
+  /** Demo-mode fallback: full data URL kept in localStorage. */
+  dataUrl?: string;
+  /** "storage" = Supabase bucket, "local" = localStorage demo fallback. */
+  source: "storage" | "local";
+}
+
+export const DOC_BUCKET = "contractor-docs";
+const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
+const ACCEPTED = ["application/pdf", "image/jpeg", "image/png", "image/jpg"];
+
+export function validateDocFile(file: File): string | null {
+  if (!ACCEPTED.includes(file.type) && !/\.(pdf|jpe?g|png)$/i.test(file.name)) {
+    return "Only PDF, JPG or PNG files are accepted for vault documents.";
+  }
+  if (file.size > MAX_BYTES) {
+    return `File is ${(file.size / 1024 / 1024).toFixed(1)} MB — maximum allowed is 10 MB. Compress the scan and retry.`;
+  }
+  return null;
+}
+
+function readAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(reader.result as string);
+    reader.onerror = () => reject(new Error("Could not read file"));
+    reader.readAsDataURL(file);
+  });
+}
+
+function sanitize(name: string): string {
+  return name.replace(/[^a-zA-Z0-9._-]+/g, "_").slice(0, 80) || "document.pdf";
+}
+
+/**
+ * Upload a vault document. Tries Supabase Storage first (authenticated,
+ * non-demo); falls back to a localStorage data URL on any failure so demo
+ * mode and offline use keep working.
+ */
+export async function uploadVaultDoc(
+  file: File,
+  opts: { userId: string | null; isDemo: boolean; docKey: VaultDocKey },
+): Promise<VaultDoc> {
+  const err = validateDocFile(file);
+  if (err) throw new Error(err);
+  const uploadedAt = new Date().toISOString();
+
+  if (!opts.isDemo && opts.userId) {
+    try {
+      const path = `${opts.userId}/${opts.docKey}/${Date.now()}-${sanitize(file.name)}`;
+      const { error } = await supabase.storage
+        .from(DOC_BUCKET)
+        .upload(path, file, { contentType: file.type || "application/pdf", upsert: false });
+      if (error) throw error;
+      return {
+        path,
+        fileName: file.name,
+        mimeType: file.type || "application/pdf",
+        sizeBytes: file.size,
+        uploadedAt,
+        source: "storage",
+      };
+    } catch {
+      // fall through to local fallback
+    }
+  }
+
+  const dataUrl = await readAsDataUrl(file);
+  return {
+    path: "",
+    fileName: file.name,
+    mimeType: file.type || "application/pdf",
+    sizeBytes: file.size,
+    uploadedAt,
+    dataUrl,
+    source: "local",
+  };
+}
+
+/** Best-effort removal of the previous storage object (ignore failures). */
+export async function removeVaultDoc(doc: VaultDoc | null | undefined): Promise<void> {
+  if (!doc || doc.source !== "storage" || !doc.path) return;
+  try {
+    await supabase.storage.from(DOC_BUCKET).remove([doc.path]);
+  } catch {
+    /* ignore — orphaned object is harmless */
+  }
+}
+
+/** Resolve a preview/download URL for a vault document. */
+export async function resolveDocUrl(doc: VaultDoc): Promise<string> {
+  if (doc.source === "local" && doc.dataUrl) return doc.dataUrl;
+  if (doc.path) {
+    const { data, error } = await supabase.storage
+      .from(DOC_BUCKET)
+      .createSignedUrl(doc.path, 3600);
+    if (!error && data?.signedUrl) return data.signedUrl;
+  }
+  if (doc.dataUrl) return doc.dataUrl;
+  throw new Error("Document file could not be opened. Re-upload the PDF to refresh the link.");
+}
+
+export async function openDoc(doc: VaultDoc): Promise<void> {
+  const url = await resolveDocUrl(doc);
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+
+export async function fetchDocBlob(doc: VaultDoc): Promise<Blob> {
+  const url = await resolveDocUrl(doc);
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Could not download ${doc.fileName}`);
+  return res.blob();
+}
+
+export function formatDocSize(bytes: number): string {
+  if (!bytes) return "—";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+export interface PackEntry {
+  label: string;
+  doc: VaultDoc;
+}
+
+/**
+ * Download every uploaded vault PDF as one ZIP ("Tender Document Pack").
+ * Falls back to sequential individual downloads if JSZip fails.
+ */
+export async function downloadDocumentPack(
+  entries: PackEntry[],
+  packName: string,
+): Promise<{ zipped: boolean; count: number }> {
+  const present = entries.filter((e) => e.doc);
+  if (present.length === 0) throw new Error("No vault documents uploaded yet.");
+
+  try {
+    const zip = new JSZip();
+    for (const e of present) {
+      const blob = await fetchDocBlob(e.doc);
+      zip.file(e.doc.fileName || `${e.label}.pdf`, blob);
+    }
+    const blob = await zip.generateAsync({ type: "blob" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${packName}.zip`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    return { zipped: true, count: present.length };
+  } catch {
+    // Sequential fallback — browsers may block multiple downloads, but this
+    // is strictly better than failing outright.
+    for (const e of present) {
+      const blob = await fetchDocBlob(e.doc);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = e.doc.fileName || `${e.label}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+    return { zipped: false, count: present.length };
+  }
+}

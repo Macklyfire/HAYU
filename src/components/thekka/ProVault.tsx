@@ -2,7 +2,7 @@ import { useState, type ChangeEvent } from "react";
 import {
   Building2, CalendarClock, Landmark, Briefcase, Scale, Users,
   ChevronLeft, ChevronRight, CheckCircle2, AlertTriangle, XCircle, Save, Loader2,
-  Plus, Trash2, CloudUpload,
+  Plus, Trash2, CloudUpload, FolderLock, FileCheck2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import { computeCompliance } from "./proTypes";
 import { blankPartner, type PartnerEqc } from "./types";
 import { PartnerFinEditor, PartnerExpEditor, PartnerRunningEditor, PartnerLitEditor } from "./ProPartnerEditors";
 import { removeWhiteBackground, DEFAULT_PERSONNEL, DEFAULT_EQUIPMENT, type PersonnelRow, type EquipmentRow } from "./state";
+import { VaultDocUpload } from "./VaultDocUpload";
 
 interface Props {
   profile: ContractorProfile;
@@ -25,6 +26,8 @@ interface Props {
   onSave: () => Promise<void>;
   saving: boolean;
   syncState?: "idle" | "syncing" | "synced" | "error";
+  userId?: string | null;
+  isDemo?: boolean;
 }
 
 const STEPS = [
@@ -36,7 +39,7 @@ const STEPS = [
   { id: 6, label: "Personnel & Equipment", icon: Users },
 ];
 
-export function ProVault({ profile, onProfileChange, partners, onPartnersChange, onSave, saving, syncState = "idle" }: Props) {
+export function ProVault({ profile, onProfileChange, partners, onPartnersChange, onSave, saving, syncState = "idle", userId = null, isDemo = false }: Props) {
   const [step, setStep] = useState(1);
   const [uploading, setUploading] = useState<"sig" | "stamp" | null>(null);
 
@@ -184,6 +187,47 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
             {field("Signatory Designation", profile.proprietorDesignation, (v) => set({ proprietorDesignation: v }), "Managing Director")}
             {field("Letterhead Header (optional override)", profile.letterheadHeader, (v) => set({ letterheadHeader: v }), "Leave blank to auto-generate")}
             {field("Letterhead Footer (optional override)", profile.letterheadFooter, (v) => set({ letterheadFooter: v }), "Leave blank to auto-generate")}
+
+            <div className="sm:col-span-2 rounded-2xl border-2 border-[#0B1F3A]/15 bg-blue-50/50 p-4 space-y-4">
+              <div>
+                <h3 className="font-extrabold text-sm text-[#0B1F3A] flex items-center gap-2">
+                  <FolderLock className="h-4 w-4" /> Permanent Master Documents — Upload Once
+                </h3>
+                <p className="text-xs text-slate-500 mt-1">
+                  These PDFs auto-sync into the <strong>e-GP Submission Checklist (ITB 21.1 / 23.1)</strong> for every tender. Upload once — rows mark ✅ Uploaded &amp; Ready automatically.
+                </p>
+              </div>
+              <VaultDocUpload
+                label="Company / Firm Registration Certificate (कम्पनी/फर्म दर्ता प्रमाणपत्र)"
+                hint="Scanned registration certificate — e-GP Part A, Item 3."
+                doc={profile.companyRegDoc}
+                userId={userId}
+                isDemo={isDemo}
+                docKey="companyRegDoc"
+                onChange={(doc) => set({ companyRegDoc: doc })}
+                missingWarning="⚠️ Company Registration PDF Missing — e-GP Item A3 blocked"
+              />
+              <VaultDocUpload
+                label="VAT & PAN Registration Certificate (मूल्य अभिवृद्धि कर तथा प्यान दर्ता प्रमाणपत्र)"
+                hint="VAT/PAN registration certificate — e-GP Part A, Item 4 (domestic bidders)."
+                doc={profile.vatPanDoc}
+                userId={userId}
+                isDemo={isDemo}
+                docKey="vatPanDoc"
+                onChange={(doc) => set({ vatPanDoc: doc })}
+                missingWarning="⚠️ VAT & PAN Certificate PDF Missing — e-GP Item A4 blocked"
+              />
+              <VaultDocUpload
+                label="Authorized Signatory Citizenship / ID & Board Resolution"
+                hint="Citizenship/ID copy of the authorized signatory plus the Board Resolution authorizing bid signing — e-GP Part A, Item 7 (Power of Attorney)."
+                doc={profile.signatoryDoc}
+                userId={userId}
+                isDemo={isDemo}
+                docKey="signatoryDoc"
+                onChange={(doc) => set({ signatoryDoc: doc })}
+                missingWarning="⚠️ Signatory Citizenship/ID & Board Resolution PDF Missing — e-GP Item A7 blocked"
+              />
+            </div>
 
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold text-slate-600">Transparent Signature PNG</Label>

@@ -1,4 +1,5 @@
-import { ShieldAlert, EyeOff, FileCheck2, FileText, Users, Calculator, Lock, Printer, Download, Loader2, CheckCircle2, XCircle } from "lucide-react";
+import { ShieldAlert, EyeOff, FileCheck2, FileText, Users, Calculator, Lock, Printer, Download, Loader2, CheckCircle2, XCircle, Eye, Package, AlertTriangle } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -8,6 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { cn } from "@/lib/utils";
 import type { EgpChecklistData } from "./state";
 import { JV_DOC_DEFS, jvPartnerLabel, type EgpItem } from "./egp";
+import type { VaultDoc } from "./docStore";
+import { openDoc, downloadDocumentPack, type PackEntry } from "./docStore";
 
 export interface EgpTabProps {
   egp: EgpChecklistData;
@@ -32,6 +35,21 @@ export interface EgpTabProps {
   onExport: () => void;
   isPrinting: boolean;
   isExporting: boolean;
+  /** Master Vault documents auto-synced into this checklist. */
+  vaultDocs?: {
+    companyRegDoc: VaultDoc | null;
+    vatPanDoc: VaultDoc | null;
+    licenseRenewalDoc: VaultDoc | null;
+    taxDoc: VaultDoc | null;
+    signatoryDoc: VaultDoc | null;
+    auditDoc: VaultDoc | null;
+  };
+  /** Exact red warnings for missing/expired mandatory vault PDFs. */
+  vaultBlockers?: string[];
+  /** Time-extension countdown (days left; negative = expired). */
+  taxDaysLeft?: number | null;
+  isTaxExtension?: boolean;
+  packName?: string;
 }
 
 export function EgpChecklistTab(props: EgpTabProps) {
@@ -40,9 +58,51 @@ export function EgpChecklistTab(props: EgpTabProps) {
     nonResponsiveRisk, missingItems, jvMissingLabels, jvDocTotal, jvDocReady,
     jvPartnerIndices, partnerNames, partnerShares, jvShareTotal, jvShareValid,
     onPrint, onExport, isPrinting, isExporting,
+    vaultDocs, vaultBlockers = [], taxDaysLeft = null, isTaxExtension = false, packName = "Tender-Document-Pack",
   } = props;
   const setEgpReady = (field: keyof EgpChecklistData, v: boolean) => setEgp((p) => ({ ...p, [field]: v }));
   const activeCount = [...techItems, ...priceItems].filter((i) => i.active).length;
+
+  const docForItem = (id: string): VaultDoc | null => {
+    if (!vaultDocs) return null;
+    switch (id) {
+      case "firmReg": return vaultDocs.companyRegDoc;
+      case "vatPan": return vaultDocs.vatPanDoc;
+      case "businessLicense": return vaultDocs.licenseRenewalDoc;
+      case "taxClearance": return vaultDocs.taxDoc;
+      case "poa": return vaultDocs.signatoryDoc;
+      default: return null;
+    }
+  };
+
+  const handleViewDoc = async (doc: VaultDoc) => {
+    try { await openDoc(doc); }
+    catch (ex) { toast.error(ex instanceof Error ? ex.message : "Could not open document."); }
+  };
+
+  const handleDownloadPack = async () => {
+    if (!vaultDocs) return;
+    const entries: PackEntry[] = [
+      { label: "Company Registration Certificate", doc: vaultDocs.companyRegDoc as VaultDoc },
+      { label: "VAT & PAN Registration Certificate", doc: vaultDocs.vatPanDoc as VaultDoc },
+      { label: "Renewed License & Renewal Receipt", doc: vaultDocs.licenseRenewalDoc as VaultDoc },
+      { label: "Tax Clearance / Extension", doc: vaultDocs.taxDoc as VaultDoc },
+      { label: "Signatory Citizenship / ID & Board Resolution", doc: vaultDocs.signatoryDoc as VaultDoc },
+      { label: "Audited Financial Statements (FIN-1 & FIN-2)", doc: vaultDocs.auditDoc as VaultDoc },
+    ].filter((e) => e.doc);
+    if (entries.length === 0) {
+      toast.error("No vault PDFs uploaded yet — upload documents in the Master Vault (Steps 1–2) first.");
+      return;
+    }
+    try {
+      const r = await downloadDocumentPack(entries, packName);
+      toast.success(r.zipped
+        ? `Tender Document Pack downloaded — ${r.count} PDF(s) zipped. Attach alongside your generated Bidding Forms in e-GP.`
+        : `Downloaded ${r.count} PDF(s) individually (ZIP unavailable).`);
+    } catch (ex) {
+      toast.error(ex instanceof Error ? ex.message : "Pack download failed — try downloading files individually.");
+    }
+  };
 
   const reqBadge = (it: EgpItem) => {
     if (!it.active) return <Badge variant="secondary">N/A</Badge>;
@@ -58,10 +118,12 @@ export function EgpChecklistTab(props: EgpTabProps) {
     };
     const field = fieldMap[it.id];
     const checked = it.active ? it.ready : false;
+    const vaultDoc = docForItem(it.id);
+    const isVaultRow = ["firmReg", "vatPan", "businessLicense", "taxClearance", "poa"].includes(it.id);
     return (
       <div key={it.id} className={cn("flex flex-wrap items-start justify-between gap-3 rounded-xl border px-4 py-3", !it.active ? "border-slate-200 bg-slate-50 opacity-70" : it.ready ? "border-emerald-300 bg-emerald-50" : "border-red-300 bg-red-50")}>
         <div className="flex items-start gap-3 min-w-[260px] flex-1">
-          <input type="checkbox" checked={checked} disabled={!it.active} onChange={(e) => field && setEgpReady(field, e.target.checked)} className="mt-1 h-5 w-5 accent-emerald-600 shrink-0" aria-label={`${part}${it.no} ${it.title} ready`} />
+          <input type="checkbox" checked={checked} disabled={!it.active || isVaultRow} onChange={(e) => field && setEgpReady(field, e.target.checked)} className="mt-1 h-5 w-5 accent-emerald-600 shrink-0" aria-label={`${part}${it.no} ${it.title} ready`} />
           <div>
             <p className="text-sm font-semibold text-slate-900">{part}{it.no}. {it.title}</p>
             <p className="text-xs text-slate-600 mt-0.5">{it.note}</p>
@@ -69,10 +131,26 @@ export function EgpChecklistTab(props: EgpTabProps) {
               {reqBadge(it)}
               <Badge variant="outline">{it.format}</Badge>
               {it.active ? (it.ready ? <Badge variant="success">READY</Badge> : <Badge variant="destructive">MISSING</Badge>) : <Badge variant="secondary">NOT APPLICABLE</Badge>}
+              {isVaultRow && it.active && (vaultDoc
+                ? <Badge className="bg-emerald-600 text-white border-0">✅ Uploaded &amp; Ready</Badge>
+                : <Badge className="bg-red-600 text-white border-0">⚠️ Vault PDF Missing</Badge>)}
             </div>
+            {isVaultRow && it.active && !vaultDoc && (
+              <p className="text-[11px] font-bold text-red-700 mt-1.5 flex items-center gap-1">
+                <AlertTriangle className="h-3 w-3 shrink-0" />
+                Upload the actual PDF in Master Vault (Steps 1–2) — this row auto-marks ✅ only when the file is on record.
+              </p>
+            )}
           </div>
         </div>
-        {it.active && <span className="text-xs font-semibold text-slate-500 shrink-0">{it.ready ? "✓ Uploaded" : "✗ Not uploaded"}</span>}
+        <div className="flex flex-col items-end gap-1.5 shrink-0">
+          {it.active && <span className="text-xs font-semibold text-slate-500">{it.ready ? "✓ Uploaded" : "✗ Not uploaded"}</span>}
+          {isVaultRow && vaultDoc && (
+            <Button size="sm" variant="outline" className="rounded-full h-7 text-[11px] font-bold bg-white" onClick={() => handleViewDoc(vaultDoc)}>
+              <Eye className="h-3 w-3 mr-1" /> View / Download PDF
+            </Button>
+          )}
+        </div>
       </div>
     );
   };
@@ -93,6 +171,36 @@ export function EgpChecklistTab(props: EgpTabProps) {
           <p className="mt-1 font-semibold">All active mandatory documents are verified ready. You may proceed to e-GP submission — keep the Confidentiality Guard below in mind for the Technical envelope.</p>
         )}
       </div>
+
+      {vaultBlockers.length > 0 && (
+        <div className="rounded-xl border-2 border-red-600 bg-red-600 text-white px-4 py-3 text-sm leading-relaxed shadow-lg">
+          <span className="flex items-center gap-2 font-extrabold text-base">
+            <ShieldAlert className="w-5 h-5 shrink-0" /> 🚫 100% BID READY BLOCKED — Vault PDFs Required Before e-GP Submission
+          </span>
+          <ul className="mt-2 space-y-1 font-semibold list-disc pl-5">
+            {vaultBlockers.map((b, i) => <li key={i}>{b}</li>)}
+          </ul>
+          <p className="mt-2 text-xs font-medium opacity-90">Upload the actual PDF/JPG/PNG files in Master Vault Steps 1–2. Each checklist row auto-marks ✅ Uploaded &amp; Ready only when its PDF is on record and valid.</p>
+        </div>
+      )}
+
+      {isTaxExtension && taxDaysLeft !== null && (
+        <div className={cn("rounded-xl border-2 px-4 py-3 text-sm leading-relaxed", taxDaysLeft < 0 ? "border-red-600 bg-red-600 text-white shadow-lg" : taxDaysLeft <= 30 ? "border-amber-500 bg-amber-50 text-amber-950" : "border-emerald-600 bg-emerald-50 text-emerald-950")}>
+          <span className="flex items-center gap-2 font-extrabold text-base">
+            <AlertTriangle className="w-5 h-5 shrink-0" />
+            {taxDaysLeft < 0
+              ? `⏰ IRD TIME EXTENSION (म्याद थप) EXPIRED ${Math.abs(taxDaysLeft)} DAY(S) AGO — URGENT`
+              : `⏰ म्याद थप Countdown — ${taxDaysLeft} day(s) remaining`}
+          </span>
+          <p className="mt-1 font-semibold">
+            {taxDaysLeft < 0
+              ? "Your IRD Time Extension Letter has expired. Upload the final Tax Clearance Certificate PDF in Vault Step 2 (Stage 2) immediately — bidding with an expired म्याद थप risks non-responsive rejection."
+              : taxDaysLeft <= 30
+                ? "Your म्याद थप expires soon (Poush end). Prepare and upload the final Tax Clearance Certificate PDF in Vault Step 2 before it lapses."
+                : "Your म्याद थप is valid. Remember to upload the final Tax Clearance Certificate PDF in Vault Step 2 before the extension expires."}
+          </p>
+        </div>
+      )}
 
       <div className="rounded-xl border-2 border-amber-500 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-950">
         <span className="flex items-center gap-2 font-bold text-amber-800"><EyeOff className="w-5 h-5 shrink-0" /> Confidentiality Guard (ITB 11.5 / 12.5)</span>
@@ -257,6 +365,10 @@ export function EgpChecklistTab(props: EgpTabProps) {
         <CardContent className="flex flex-wrap gap-2">
           <Button onClick={onPrint} disabled={isPrinting} className="flex items-center gap-2 bg-slate-900 text-white hover:bg-slate-800 text-sm font-medium px-4 py-2">{isPrinting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Printer className="w-4 h-4" />} Print Audit Checklist</Button>
           <Button onClick={onExport} disabled={isExporting} className="flex items-center gap-2 bg-green-600 text-white hover:bg-green-700 text-sm font-medium px-4 py-2">{isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} Export Excel (incl. EQC_Gap_Summary)</Button>
+          <Button onClick={handleDownloadPack} className="flex items-center gap-2 bg-violet-600 text-white hover:bg-violet-700 text-sm font-bold px-4 py-2">
+            <Package className="w-4 h-4" /> Download Tender Document Pack (ZIP)
+          </Button>
+          <p className="w-full text-xs text-slate-500 font-medium">The pack bundles every uploaded vault PDF — Company Registration, VAT/PAN, Renewed License, Tax Clearance/Extension, Signatory ID &amp; Board Resolution, and Audited Financial Statements — to attach alongside your generated Bidding Forms in e-GP.</p>
         </CardContent>
       </Card>
     </div>
