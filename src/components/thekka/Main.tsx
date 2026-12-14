@@ -242,6 +242,27 @@ export default function ThekkaSathiMain() {
     saveLocalProfile(p);
   }, []);
 
+  // Letterhead identity edits flow back into the vault profile (debounced)
+  // so the Master Vault never shows stale identity after a workspace edit.
+  const identitySigRef = useRef<string>("");
+  useEffect(() => {
+    if (!profile || !vaultBootstrappedRef.current) return;
+    const patch = contractorToProfilePatch(contractor);
+    const sig = JSON.stringify(patch);
+    if (sig === identitySigRef.current) return;
+    identitySigRef.current = sig;
+    const timer = setTimeout(() => {
+      setProfile((prev) => {
+        if (!prev) return prev;
+        const next = { ...prev, ...patch };
+        saveLocalProfile(next);
+        return next;
+      });
+    }, 800);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contractor]);
+
   // Cloud auto-sync: debounced profile+partners push after bootstrap.
   // Skips the initial load (vaultBootstrappedRef) so login never overwrites
   // cloud data with stale local state. Demo stays local-only.
@@ -335,6 +356,10 @@ export default function ThekkaSathiMain() {
 
   const handleCreateTender = useCallback(async (contractId: string, projectName: string, employerName: string, estimatedCost: string, mode: "single" | "jv", submissionDeadline?: string | null) => {
     if (!profile || !session) return;
+    if (planStatus(profile).expired) {
+      toast.error("Pro plan expired — renew to create new tenders.");
+      return;
+    }
     const t = blankTender(profile.id || null, session.userId);
     t.contractId = contractId;
     t.projectName = projectName;
@@ -405,21 +430,22 @@ export default function ThekkaSathiMain() {
   // Auto-save active tender workspace changes (debounced).
   // Guard: only persist after the user has actually opened/created a tender
   // in this session — never overwrite a stored tender with legacy workspace
-  // state on first load.
+  // state on first load. The base tender is re-read inside the timer so a
+  // status/deadline edit made in the meantime is never clobbered.
   useEffect(() => {
     if (!session || !activeTenderId || !tenderOpenedRef.current) return;
-    const base = tenders.find((x) => x.id === activeTenderId);
-    if (!base) return;
     const timer = setTimeout(() => {
-      const updated = collectWorkspaceTender(base);
       setTenders((prev) => {
+        const base = prev.find((x) => x.id === activeTenderId);
+        if (!base) return prev;
+        const updated = collectWorkspaceTender(base);
         const next = prev.map((x) => (x.id === updated.id ? updated : x));
         saveLocalTenders(next);
+        if (!session.isDemo) {
+          upsertTender(updated).catch(() => { /* local retained */ });
+        }
         return next;
       });
-      if (!session.isDemo) {
-        upsertTender(updated).catch(() => { /* local retained */ });
-      }
     }, 1200);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -511,12 +537,20 @@ export default function ThekkaSathiMain() {
     finally { setUploadingStamp(false); e.currentTarget.value = ""; }
   };
   const handlePrint = useCallback(() => {
+    if (profile && planStatus(profile).expired) {
+      toast.error("Pro plan expired — renew to print/export. Your data is safe.");
+      return;
+    }
     setIsPrinting(true);
     setTimeout(() => { window.print(); setIsPrinting(false); }, 100);
-  }, []);
+  }, [profile]);
   const handleBack = () => { window.location.href = "/"; };
 
   const handleExportExcel = useCallback(() => {
+    if (profile && planStatus(profile).expired) {
+      toast.error("Pro plan expired — renew to print/export. Your data is safe.");
+      return;
+    }
     setIsExporting(true);
     setTimeout(() => {
       try {
@@ -538,7 +572,7 @@ export default function ThekkaSathiMain() {
         toast.error("Failed to export Excel workbook");
       } finally { setIsExporting(false); }
     }, 100);
-  }, [contractor, bidForm, partners, settings, priceAdj, boqRows, boqAdjustPct, procurementTier, isJV, estimatedCostNum, quotedBidNum, bidValidityDaysNum, bidSecurityValidityDaysNum, bidSecurityRateNum, performanceSecurityCalc, belowPct, egpBuilt]);
+  }, [contractor, bidForm, partners, settings, priceAdj, boqRows, boqAdjustPct, procurementTier, isJV, estimatedCostNum, quotedBidNum, bidValidityDaysNum, bidSecurityValidityDaysNum, bidSecurityRateNum, performanceSecurityCalc, belowPct, egpBuilt, profile]);
 
   const printCtx: PrintCtx = {
     firmEn: contractor.firmNameEn, firmNp: contractor.firmNameNp, address: contractor.address,

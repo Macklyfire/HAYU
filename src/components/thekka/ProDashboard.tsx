@@ -37,6 +37,7 @@ export function ProDashboard({
   onCreateTender, onOpenTender, onDeleteTender, onUpdateTenderMeta, onGoVault, onGoWorkspace,
 }: Props) {
   const health = complianceHealth(profile);
+  const planExpired = planStatus(profile).expired;
   const [annualOpen, setAnnualOpen] = useState(false);
   const [draft, setDraft] = useState<ContractorProfile>(profile);
   const [newContractId, setNewContractId] = useState("");
@@ -46,6 +47,7 @@ export function ProDashboard({
   const [newMode, setNewMode] = useState<"single" | "jv">("single");
   const [newDeadline, setNewDeadline] = useState("");
   const [statusFilter, setStatusFilter] = useState<TenderStatus | "all">("all");
+  const [searchQuery, setSearchQuery] = useState("");
   const [editingMetaId, setEditingMetaId] = useState<string | null>(null);
   const [metaDraft, setMetaDraft] = useState<{ deadline: string; quoted: string; note: string }>({ deadline: "", quoted: "", note: "" });
 
@@ -61,6 +63,10 @@ export function ProDashboard({
   };
 
   const handleCreate = () => {
+    if (planExpired) {
+      toast.error("Pro plan expired — renew to create new tenders.");
+      return;
+    }
     if (!newContractId.trim() || !newProject.trim() || !newEmployer.trim()) {
       toast.error("Contract ID, Project Name and Employer Name are required.");
       return;
@@ -94,7 +100,12 @@ export function ProDashboard({
     return { counts, pipelineValue, wonValue, winRate };
   }, [tenders]);
 
-  const visibleTenders = statusFilter === "all" ? tenders : tenders.filter((t) => (t.status || "draft") === statusFilter);
+  const visibleTenders = tenders.filter((t) => {
+    if (statusFilter !== "all" && (t.status || "draft") !== statusFilter) return false;
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return [t.projectName, t.contractId, t.employerName].some((f) => (f || "").toLowerCase().includes(q));
+  });
 
   const openMetaEditor = (t: TenderRecord) => {
     setEditingMetaId(t.id);
@@ -244,8 +255,8 @@ export function ProDashboard({
                 </button>
               </div>
             </div>
-            <Button className="w-full rounded-xl bg-[#0B1F3A] hover:bg-[#12305c] text-white font-bold" onClick={handleCreate}>
-              <Zap className="h-4 w-4 mr-2" /> Create &amp; Auto-Evaluate
+            <Button className="w-full rounded-xl bg-[#0B1F3A] hover:bg-[#12305c] text-white font-bold disabled:opacity-50" onClick={handleCreate} disabled={planExpired}>
+              <Zap className="h-4 w-4 mr-2" /> {planExpired ? "Plan Expired — Renew to Create" : "Create & Auto-Evaluate"}
             </Button>
             <Button variant="outline" className="w-full rounded-xl" onClick={onGoVault}>
               <FileText className="h-4 w-4 mr-2" /> Open Master Vault
@@ -260,6 +271,9 @@ export function ProDashboard({
             {statusFilter !== "all" && (
               <button className="text-xs font-semibold text-[#0B1F3A] hover:underline" onClick={() => setStatusFilter("all")}>Show all tenders</button>
             )}
+            <div className="mt-2">
+              <Input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search project, contract ID or employer…" className="rounded-xl h-9 text-sm" />
+            </div>
           </CardHeader>
           <CardContent className="space-y-2.5">
             {tenders.length === 0 && (
@@ -269,7 +283,9 @@ export function ProDashboard({
             )}
             {tenders.length > 0 && visibleTenders.length === 0 && (
               <div className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
-                No tenders with status “{TENDER_STATUS_LABELS[statusFilter as TenderStatus]}” yet.
+                {searchQuery.trim()
+                  ? `No tenders match “${searchQuery.trim()}”.`
+                  : `No tenders with status “${TENDER_STATUS_LABELS[statusFilter as TenderStatus]}” yet.`}
               </div>
             )}
             {visibleTenders.map((t) => {
@@ -551,45 +567,70 @@ function ActiveTenderReport({
       solver: !profile.taxClearanceFy ? "Obtain Tax Clearance Certificate or IRD म्याद थप up to Poush end." : undefined,
     });
 
-    // Running contracts < 5
-    const runningCount = combined.perPartner.reduce((s, c) => s + c.activeRunning, 0);
+    // Running contracts < 5 — per-partner (ELI-3 saturation is per firm)
+    const runningPass = combined.perPartner.every((c) => c.runningPass);
+    const runningDetail = combined.perPartner.map((c, i) => `P${i + 1}: ${c.activeRunning}`).join(" · ");
     out.push({
       label: "Running Contracts < 5 (ELI-3 saturation)",
-      required: "< 5 active",
-      yours: `${runningCount} active`,
-      pass: runningCount < 5,
-      solver: runningCount >= 5 ? "Complete or hand over running contracts — JV partners cannot cure the 5-contract cap." : undefined,
+      required: "< 5 active per partner",
+      yours: runningDetail || "—",
+      pass: runningPass,
+      solver: !runningPass ? "Complete or hand over running contracts — JV partners cannot cure the 5-contract cap." : undefined,
     });
 
-    // Litigation
-    const litPct = combined.perPartner.reduce((s, c) => s + c.litPct, 0);
-    const litLimit = parseMoney(settings.litThresholdPct || "50");
+    // Litigation — per-partner % of own net worth (LIT-1)
+    const litPass = combined.perPartner.every((c) => c.litPass);
+    const litDetail = combined.perPartner.map((c, i) => `P${i + 1}: ${c.litPct.toFixed(1)}%`).join(" · ");
     out.push({
       label: "Pending Litigation ≤ Limit (LIT-1)",
-      required: `≤ ${settings.litThresholdPct || "50"}% of Net Worth`,
-      yours: `${litPct.toFixed(1)}%`,
-      pass: litPct <= litLimit,
-      solver: litPct > litLimit ? "Settle pending claims or increase Net Worth via retained earnings." : undefined,
+      required: `≤ ${settings.litThresholdPct || "50"}% of Net Worth (each partner)`,
+      yours: litDetail || "—",
+      pass: litPass,
+      solver: !litPass ? "Settle pending claims or increase Net Worth via retained earnings." : undefined,
     });
 
-    // Net worth positive
-    const nw = combined.perPartner.reduce((s, c) => s + c.netWorthLatest, 0);
+    // Net worth positive — every partner (FIN-1)
+    const nwPass = combined.perPartner.every((c) => c.netWorthPass);
+    const nwDetail = combined.perPartner.map((c, i) => `P${i + 1}: ${fmt(c.netWorthLatest)}`).join(" · ");
+    const worstNw = combined.perPartner.length ? Math.min(...combined.perPartner.map((c) => c.netWorthLatest)) : 0;
     out.push({
       label: "Positive Net Worth (FIN-1)",
-      required: "> 0",
-      yours: fmt(nw),
-      pass: nw > 0,
-      surplus: nw > 0 ? nw : undefined,
-      shortfall: nw <= 0 ? Math.abs(nw) + 1 : undefined,
-      solver: nw <= 0 ? `JV partner needs Net Worth above NRs. ${fmt(Math.abs(nw) + 1)}.` : undefined,
+      required: "> 0 (each partner)",
+      yours: nwDetail || "—",
+      pass: nwPass,
+      surplus: nwPass ? worstNw : undefined,
+      shortfall: !nwPass ? Math.abs(worstNw) + 1 : undefined,
+      solver: !nwPass ? `JV partner needs Net Worth above NRs. ${fmt(Math.abs(worstNw) + 1)}.` : undefined,
     });
 
-    // AACT
-    moneyRow("10-Year Best-3 AACT (FIN-2)", combined.requiredAact, combined.combinedAact, "AACT (best-3 average turnover)");
-    // Cash flow
-    moneyRow("Cash Flow / Liquid Assets (FIN-3)", combined.requiredCashFlow, combined.combinedFin3, "liquid assets + credit line");
-    // Bid capacity
-    moneyRow("Bid Capacity = (5×A) − B (FIN-5)", combined.requiredBidCapacity, combined.combinedBidCapacity, "bid capacity (5×A − B)");
+    // AACT / Cash flow / Bid capacity — combined + each% + one% (PPMO JV rules)
+    const eachPct = parseMoney(settings.eachPartnerPct) || 25;
+    const onePct = parseMoney(settings.onePartnerPct) || 40;
+    const minOf = (vals: number[]) => (vals.length ? Math.min(...vals) : 0);
+    const maxOf = (vals: number[]) => (vals.length ? Math.max(...vals) : 0);
+    const jvRow = (label: string, required: number, combinedVal: number, perVals: number[], solverLabel: string) => {
+      const minV = minOf(perVals);
+      const maxV = maxOf(perVals);
+      const eachReq = (required * eachPct) / 100;
+      const oneReq = (required * onePct) / 100;
+      const pass = combinedVal >= required && minV >= eachReq && maxV >= oneReq;
+      const gaps: string[] = [];
+      if (combinedVal < required) gaps.push(`combined short by NRs. ${fmt(required - combinedVal)}`);
+      if (minV < eachReq) gaps.push(`each-partner (${eachPct}%) short by NRs. ${fmt(eachReq - minV)}`);
+      if (maxV < oneReq) gaps.push(`one-partner (${onePct}%) short by NRs. ${fmt(oneReq - maxV)}`);
+      out.push({
+        label,
+        required: `NRs. ${fmt(required)} · Each ${eachPct}% NRs. ${fmt(eachReq)} · One ${onePct}% NRs. ${fmt(oneReq)}`,
+        yours: `Combined NRs. ${fmt(combinedVal)} · Min NRs. ${fmt(minV)} · Max NRs. ${fmt(maxV)}`,
+        pass,
+        surplus: pass ? combinedVal - required : undefined,
+        shortfall: !pass ? Math.max(required - combinedVal, eachReq - minV, oneReq - maxV) : undefined,
+        solver: !pass ? `JV partner needs ${solverLabel} — ${gaps.join("; ")}.` : undefined,
+      });
+    };
+    jvRow("10-Year Best-3 AACT (FIN-2)", combined.requiredAact, combined.combinedAact, combined.perPartner.map((c) => c.aact), "AACT (best-3 average turnover)");
+    jvRow("Cash Flow / Liquid Assets (FIN-3)", combined.requiredCashFlow, combined.combinedFin3, combined.perPartner.map((c) => c.fin3Total), "liquid assets + credit line");
+    jvRow("Bid Capacity = (5×A) − B (FIN-5)", combined.requiredBidCapacity, combined.combinedBidCapacity, combined.perPartner.map((c) => c.bidCapacity), "bid capacity (5×A − B)");
     // Specific experience
     moneyRow("Specific Experience 40%/60% (EXP)", combined.expOneRequired, combined.maxExpEscalated, "specific experience (participation-adjusted)");
     // Complex work each partner 10%

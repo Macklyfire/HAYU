@@ -189,7 +189,14 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
               <Label className="text-xs font-semibold text-slate-600">Transparent Signature PNG</Label>
               <div className="flex items-center gap-3">
                 <Input type="file" accept="image/*" className="rounded-xl" onChange={(e) => handleImage(e, "sig")} disabled={uploading === "sig"} />
-                {profile.signatureDataUrl && <img src={profile.signatureDataUrl} alt="Signature" className="h-10 w-auto rounded bg-white border border-slate-200 p-1" />}
+                {profile.signatureDataUrl && (
+                  <span className="flex items-center gap-1.5">
+                    <img src={profile.signatureDataUrl} alt="Signature" className="h-10 w-auto rounded bg-white border border-slate-200 p-1" />
+                    <Button size="sm" variant="ghost" className="rounded-full text-red-500 hover:bg-red-50 h-8 px-2" onClick={() => set({ signatureDataUrl: null })} title="Remove signature">
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </span>
+                )}
               </div>
               {uploading === "sig" && <p className="text-xs text-slate-400 flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> Processing…</p>}
             </div>
@@ -197,7 +204,14 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
               <Label className="text-xs font-semibold text-slate-600">Company Stamp PNG</Label>
               <div className="flex items-center gap-3">
                 <Input type="file" accept="image/*" className="rounded-xl" onChange={(e) => handleImage(e, "stamp")} disabled={uploading === "stamp"} />
-                {profile.stampDataUrl && <img src={profile.stampDataUrl} alt="Stamp" className="h-10 w-auto rounded bg-white border border-slate-200 p-1" />}
+                {profile.stampDataUrl && (
+                  <span className="flex items-center gap-1.5">
+                    <img src={profile.stampDataUrl} alt="Stamp" className="h-10 w-auto rounded bg-white border border-slate-200 p-1" />
+                    <Button size="sm" variant="ghost" className="rounded-full text-red-500 hover:bg-red-50 h-8 px-2" onClick={() => set({ stampDataUrl: null })} title="Remove stamp">
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </span>
+                )}
               </div>
               {uploading === "stamp" && <p className="text-xs text-slate-400 flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> Processing…</p>}
             </div>
