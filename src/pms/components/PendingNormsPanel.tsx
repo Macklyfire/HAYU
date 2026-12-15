@@ -11,17 +11,17 @@ import {
   X,
   XCircle,
 } from "lucide-react";
-import { formatNum, type Precision } from "@/pms/lib/format";
+import { formatNum, type Precision } from "@/lib/format";
 import { useExecutionMode } from "@/pms/context/ExecutionModeContext";
-import { resolveResourceRate } from "@/pms/lib/projects";
+import { resolveResourceRate } from "@/lib/projects";
 import {
   pendingNormResources,
   pendingNormToNormItem,
   type PendingNorm,
   type PendingNormCategory,
   type PendingNormResource,
-} from "@/pms/lib/norms-types";
-import type { MasterSpecification } from "@/pms/types/masterSpecification";
+} from "@/lib/norms-types";
+import type { MasterSpecification } from "@/types/masterSpecification";
 import DecimalInput from "@/pms/components/DecimalInput";
 import "./PendingNormsPanel.css";
 

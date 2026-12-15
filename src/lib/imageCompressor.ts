@@ -11,7 +11,7 @@
 /* a compressed Base64 data URL so nothing is ever lost.               */
 /* ------------------------------------------------------------------ */
 
-import { supabase, isSupabaseConfigured } from "@/pms/lib/supabase";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 
 /** Supabase Storage bucket that holds all compressed project media. */
 export const PROJECT_MEDIA_BUCKET = "project-media";

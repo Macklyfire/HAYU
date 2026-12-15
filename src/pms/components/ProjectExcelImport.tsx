@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import * as XLSX from "xlsx";
 import { Check, Upload, X } from "lucide-react";
-import { formatMoney, safeNumber, type Precision } from "@/pms/lib/format";
+import { formatMoney, safeNumber, type Precision } from "@/lib/format";
 import {
   buildWardOptions,
   deriveStatus,
@@ -15,11 +15,11 @@ import {
   wardOptionValue,
   type ProjectRecord,
   type State,
-} from "@/pms/lib/projects";
-import { EXECUTION_MODE_LABELS, detectExecutionMode, ipcDeductionsForMode, type ExecutionMode } from "@/pms/lib/estimate";
-import { executionModeConfig } from "@/pms/lib/constants";
-import type { Language } from "@/pms/lib/translations";
-import { DEFAULT_MUNICIPALITY, fiscalYearLongFor, municipalitySlug, normalizeMunicipality, type MunicipalityProfile } from "@/pms/lib/municipality";
+} from "@/lib/projects";
+import { EXECUTION_MODE_LABELS, detectExecutionMode, ipcDeductionsForMode, type ExecutionMode } from "@/lib/estimate";
+import { executionModeConfig } from "@/lib/constants";
+import type { Language } from "@/lib/translations";
+import { DEFAULT_MUNICIPALITY, fiscalYearLongFor, municipalitySlug, normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
 
 /**
  * Excel project-list import (moved verbatim from the legacy ProjectPortfolio

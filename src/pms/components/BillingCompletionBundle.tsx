@@ -14,13 +14,13 @@ import {
   computeOfficialIpcRows,
   computeOfficialIpcSummary,
   clampPublicContributionPct,
-} from "@/pms/lib/estimate";
-import { formatMoney, formatNum, type Precision } from "@/pms/lib/format";
-import { formatDisplayProjectCode } from "@/pms/lib/projects";
-import type { LetterheadSettings } from "@/pms/lib/letterhead";
-import type { MunicipalityProfile } from "@/pms/lib/municipality";
-import type { StaffDirectory, WorkflowState } from "@/pms/lib/auth";
-import { pickPrintLabel } from "@/pms/lib/printLabels";
+} from "@/lib/estimate";
+import { formatMoney, formatNum, type Precision } from "@/lib/format";
+import { formatDisplayProjectCode } from "@/lib/projects";
+import type { LetterheadSettings } from "@/lib/letterhead";
+import type { MunicipalityProfile } from "@/lib/municipality";
+import type { StaffDirectory, WorkflowState } from "@/lib/auth";
+import { pickPrintLabel } from "@/lib/printLabels";
 import { useExecutionMode } from "@/pms/context/ExecutionModeContext";
 import OfficialLetterhead from "@/pms/components/OfficialLetterhead";
 import PrintHeaderModeToggle, { type PrintHeaderMode } from "@/pms/components/PrintHeaderModeToggle";

@@ -51,8 +51,8 @@ import {
   type PortfolioGalleryImage,
   type PortfolioProject,
 } from "@/portfolio/portfolioCms";
-import { compressAndUploadPortfolioImage } from "@/pms/lib/imageCompressor";
-import { clearPrintClasses } from "@/pms/lib/printCoordination";
+import { compressAndUploadPortfolioImage } from "@/lib/imageCompressor";
+import { clearPrintClasses } from "@/lib/printCoordination";
 import {
   PortfolioCmsDrawer,
   PortfolioCmsFab,
@@ -642,7 +642,7 @@ export default function PersonalWebsite() {
     let channel: { unsubscribe: () => void } | undefined;
     let cancelled = false;
     void (async () => {
-      const { supabase } = await import("@/pms/lib/supabase");
+      const { supabase } = await import("@/lib/supabase");
       if (!supabase || cancelled) return;
       channel = supabase
         .channel("portfolio-cms-live")

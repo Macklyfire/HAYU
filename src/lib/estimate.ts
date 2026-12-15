@@ -9,7 +9,7 @@
  *   Weight (Tonne) = (No × Length × (Dia² / 162)) / 1000
  */
 
-import { STATUTORY, EXECUTION_MODE_CONFIG, executionModeConfig } from "@/pms/lib/constants";
+import { STATUTORY, EXECUTION_MODE_CONFIG, executionModeConfig } from "@/lib/constants";
 
 export type MeasureRow = {
   id: string;

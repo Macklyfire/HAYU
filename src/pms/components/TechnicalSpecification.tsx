@@ -1,18 +1,18 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, Plus, Printer, RefreshCw, Trash2, X } from "lucide-react";
 import { useExecutionMode } from "@/pms/context/ExecutionModeContext";
-import type { LetterheadSettings } from "@/pms/lib/letterhead";
-import { normalizeMunicipality, type MunicipalityProfile } from "@/pms/lib/municipality";
-import type { StaffDirectory, WorkflowState } from "@/pms/lib/auth";
+import type { LetterheadSettings } from "@/lib/letterhead";
+import { normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
+import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import {
   buildTechnicalSpecification,
   type TechSpecField,
   type TechnicalSpecifications,
-} from "@/pms/lib/techSpec";
-import { smartSpecItemKey, type SmartSpecInput } from "@/pms/lib/smartSpec";
-import type { MasterSpecification } from "@/pms/types/masterSpecification";
-import { formatDisplayProjectCode } from "@/pms/lib/projects";
-import { setPrintTabClass } from "@/pms/lib/printCoordination";
+} from "@/lib/techSpec";
+import { smartSpecItemKey, type SmartSpecInput } from "@/lib/smartSpec";
+import type { MasterSpecification } from "@/types/masterSpecification";
+import { formatDisplayProjectCode } from "@/lib/projects";
+import { setPrintTabClass } from "@/lib/printCoordination";
 import OfficialLetterhead from "@/pms/components/OfficialLetterhead";
 import { EstimateSignatureBlock, PrintSignatureFooter } from "@/pms/components/SignatureBlocks";
 

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, Copy, Eye, Lock, Maximize2, Menu, Minimize2, Pencil, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
-import { MASTER_LOCK_TOOLTIP } from "@/pms/lib/auth";
-import { formatNum, DEFAULT_PRECISION, type Precision } from "@/pms/lib/format";
-import { supabase } from "@/pms/lib/supabase";
-import { resolveResourceRate } from "@/pms/lib/projects";
-import { useBodyScrollLock } from "@/pms/lib/bodyScrollLock";
+import { MASTER_LOCK_TOOLTIP } from "@/lib/auth";
+import { formatNum, DEFAULT_PRECISION, type Precision } from "@/lib/format";
+import { supabase } from "@/lib/supabase";
+import { resolveResourceRate } from "@/lib/projects";
+import { useBodyScrollLock } from "@/lib/bodyScrollLock";
 import { OFFICIAL_CODE_BY_REF } from "@/pms/data/norms";
 import {
   generateNormsLookup,
@@ -15,7 +15,7 @@ import {
   splitNormRef,
   type NormItem,
   type NormSource,
-} from "@/pms/lib/norms-types";
+} from "@/lib/norms-types";
 import NormsImporter from "./NormsImporter";
 import DecimalInput from "@/pms/components/DecimalInput";
 import { useExecutionMode } from "@/pms/context/ExecutionModeContext";
@@ -52,7 +52,7 @@ export default function NormsManager({ norms, rates, resourceLabel, resourceCate
   /* Bilingual UI by execution mode: pure Nepali when user_committee,
      pure English when contract. Execution mode comes from the provider
      (Index.tsx wraps the workspace).
-     Uses the existing Vite `supabase` client from @/pms/lib/supabase —
+     Uses the existing Vite `supabase` client from @/lib/supabase —
      never Next.js helpers. */
   const { mode, isUserCommittee: ne } = useExecutionMode();
   const L = (neText: string, enText: string) => (ne ? neText : enText);

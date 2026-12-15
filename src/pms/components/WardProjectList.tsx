@@ -10,7 +10,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { formatMoney, safeNumber, type Precision } from "@/pms/lib/format";
+import { formatMoney, safeNumber, type Precision } from "@/lib/format";
 import {
   buildWardOptions,
   computeProjectFinancials,
@@ -24,11 +24,11 @@ import {
   workflowStatusOf,
   type GlobalData,
   type ProjectRecord,
-} from "@/pms/lib/projects";
-import { WORKFLOW_STATUSES, workflowBadgeClass, workflowStatusLabel, type RoleId, type WorkflowStatus } from "@/pms/lib/auth";
-import { EXECUTION_MODE_LABELS } from "@/pms/lib/estimate";
-import { normalizeExecutionMode, executionModeConfig } from "@/pms/lib/constants";
-import type { Language } from "@/pms/lib/translations";
+} from "@/lib/projects";
+import { WORKFLOW_STATUSES, workflowBadgeClass, workflowStatusLabel, type RoleId, type WorkflowStatus } from "@/lib/auth";
+import { EXECUTION_MODE_LABELS } from "@/lib/estimate";
+import { normalizeExecutionMode, executionModeConfig } from "@/lib/constants";
+import type { Language } from "@/lib/translations";
 
 /**
  * Dedicated Ward-wise "Project List" view (Executive Console portal).

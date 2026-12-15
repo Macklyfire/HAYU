@@ -1,23 +1,23 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Printer, Package, Users, Cog, FileSpreadsheet, Search, ListOrdered, BadgeCheck, Calculator, BookOpen } from "lucide-react";
-import type { IpcBoqItem } from "@/pms/lib/estimate";
-import { formatNum, formatMoney, type Precision } from "@/pms/lib/format";
-import type { Language } from "@/pms/lib/translations";
+import type { IpcBoqItem } from "@/lib/estimate";
+import { formatNum, formatMoney, type Precision } from "@/lib/format";
+import type { Language } from "@/lib/translations";
 import { OFFICIAL_OVERHEAD_PCT, OFFICIAL_CORE_RATES } from "@/pms/data/rates";
 import { OFFICIAL_CODE_BY_REF } from "@/pms/data/norms";
 import { EstimateSignatureBlock, PrintSignatureFooter } from "@/pms/components/SignatureBlocks";
-import { pickPrintLabel } from "@/pms/lib/printLabels";
+import { pickPrintLabel } from "@/lib/printLabels";
 import { useExecutionMode } from "@/pms/context/ExecutionModeContext";
-import type { StaffDirectory, WorkflowState } from "@/pms/lib/auth";
-import type { LetterheadSettings } from "@/pms/lib/letterhead";
-import { municipalityNameFor, type MunicipalityProfile } from "@/pms/lib/municipality";
+import type { StaffDirectory, WorkflowState } from "@/lib/auth";
+import type { LetterheadSettings } from "@/lib/letterhead";
+import { municipalityNameFor, type MunicipalityProfile } from "@/lib/municipality";
 import type { DistrictEquipmentInputs, DorEquipmentNorm } from "@/pms/data/dorEquipment";
-import type { NormItem } from "@/pms/lib/norms-types";
+import type { NormItem } from "@/lib/norms-types";
 import OfficialLetterhead from "@/pms/components/OfficialLetterhead";
 import SpecDrawer, { SpecButton, type SpecItemRef } from "@/pms/components/SpecDrawer";
 import RateAnalysisNormSelector from "@/pms/components/RateAnalysisNormSelector";
 import DecimalInput from "@/pms/components/DecimalInput";
-import { setPrintTabClass, consumeFocusRateRow, clearFocusRateRow, requestFocusRateRow, isBundlePrintClass } from "@/pms/lib/printCoordination";
+import { setPrintTabClass, consumeFocusRateRow, clearFocusRateRow, requestFocusRateRow, isBundlePrintClass } from "@/lib/printCoordination";
 
 type ResourceRow = { key: string; label: string; unit: string; qty: number; rate: number; amount: number; unmapped?: boolean };
 

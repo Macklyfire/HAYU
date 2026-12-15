@@ -4,7 +4,7 @@ import { test, expect } from "@playwright/test";
  * Module routing smoke test — the three cleanly separated modules under
  * `src/` must each render at their route after the reorganization:
  *  - `/`            → portfolio (`src/portfolio/PersonalWebsite`)
- *  - `/pms`         → PMS (`src/pms/pages/Index`)
+ *  - `/pms`         → PMS (`src/pms/PmsApp` → `src/pms/pages/Index`)
  *  - `/thekka-sathi` → Thekka Sathi Pro (`src/thekka-sathi/ThekkaSathi`)
  */
 test("portfolio renders at /", async ({ page }) => {

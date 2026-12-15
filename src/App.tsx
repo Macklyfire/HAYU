@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import PersonalWebsite from "@/portfolio/PersonalWebsite";
 import NotFound from "@/portfolio/NotFound";
-import PmsApp from "@/pms/pages/Index";
+import PmsApp from "@/pms/PmsApp";
 import DorEquipment from "@/pms/pages/DorEquipment";
 import ThekkaSathi from "@/thekka-sathi/ThekkaSathi";
 import ErrorBoundary from "@/components/ErrorBoundary";
@@ -14,22 +14,25 @@ import { isPmsPath } from "@/lib/spaNavigate";
 const queryClient = new QueryClient();
 
 /**
- * Top-level entry router — three cleanly separated modules under `src/`:
+ * Top-level entry router — lightweight dispatch only, no business logic.
+ * Three strictly isolated modules under `src/`:
  *
  * - `/` renders the personal portfolio (`src/portfolio/`) — Sudip Hayu's
  *   public website plus the Super Admin CMS (`master_settings.portfolio_cms`).
  * - `/pms` and `/pms/*` render the Golanjor Rural Municipality PMS
  *   (`src/pms/`) — login portal, workspace, sidebar, dashboard, 9 tabs,
  *   print engine and Excel export, completely unchanged.
- * - `/thekka-sathi` renders Thekka Sathi Pro (`src/thekka-sathi/`) — the
- *   Nepal PPMO bidding portal (up to NRs. 20 Million).
+ * - `/thekka-sathi` and `/thekka-sathi/*` render Thekka Sathi Pro
+ *   (`src/thekka-sathi/`) — the Nepal PPMO bidding portal (up to NRs. 20 Million).
  * - `/dor-equipment` keeps its standalone calculator page (inside `src/pms/`).
  *
- * Switching between modules happens in-place via `navigateSpa`
- * (history.pushState + popstate), so there is no full page reload and PMS
- * state (auth session, cloud sync, workspace) is preserved. Direct visits /
- * refreshes on any route are served by the SPA rewrite in `vercel.json`,
- * so they never 404.
+ * Shared utilities stay at the top level (`src/lib/`, `src/utils/`,
+ * `src/types/`) and are imported by all three modules via `@/lib/*`,
+ * `@/utils/*` and `@/types/*`. Switching between modules happens in-place
+ * via `navigateSpa` (history.pushState + popstate), so there is no full
+ * page reload and PMS state (auth session, cloud sync, workspace) is
+ * preserved. Direct visits / refreshes on any route are served by the SPA
+ * rewrite in `vercel.json`, so they never 404.
  */
 function EntryRouter() {
   const { pathname } = useLocation();
@@ -49,6 +52,7 @@ function EntryRouter() {
 
       {/* Thekka Sathi Pro module — Nepal PPMO Bidding Portal */}
       <Route path="/thekka-sathi" element={<ThekkaSathi />} />
+      <Route path="/thekka-sathi/*" element={<ThekkaSathi />} />
 
       {/* Unknown /pms/* sub-paths still open the PMS portal; any other
           unknown path shows the friendly 404 page. */}

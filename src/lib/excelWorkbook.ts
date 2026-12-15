@@ -77,13 +77,13 @@ import {
   resolveMeasureFormulas,
   type MeasureField,
   type MeasureRefField,
-} from "@/pms/lib/estimate";
-import { normalizeLetterhead, type LetterheadSettings } from "@/pms/lib/letterhead";
-import { letterheadLinesFromMunicipality, normalizeMunicipality, type MunicipalityProfile } from "@/pms/lib/municipality";
-import { generateSmartItemDescription, smartSpecItemKey, type SmartSpecInput } from "@/pms/lib/smartSpec";
-import type { MasterSpecification } from "@/pms/types/masterSpecification";
-import { formatDisplayProjectCode } from "@/pms/lib/projects";
-import { executionModeConfig, STATUTORY } from "@/pms/lib/constants";
+} from "@/lib/estimate";
+import { normalizeLetterhead, type LetterheadSettings } from "@/lib/letterhead";
+import { letterheadLinesFromMunicipality, normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
+import { generateSmartItemDescription, smartSpecItemKey, type SmartSpecInput } from "@/lib/smartSpec";
+import type { MasterSpecification } from "@/types/masterSpecification";
+import { formatDisplayProjectCode } from "@/lib/projects";
+import { executionModeConfig, STATUTORY } from "@/lib/constants";
 
 /* ------------------------------------------------------------------ */
 /* Input shapes (structural — mirrors Index.tsx state, no page import) */

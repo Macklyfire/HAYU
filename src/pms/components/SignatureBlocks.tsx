@@ -1,16 +1,16 @@
-import type { StaffDirectory, WorkflowState } from "@/pms/lib/auth";
-import { ROLE_META } from "@/pms/lib/auth";
-import { isAutoSignMode } from "@/pms/lib/signature";
-import { DEFAULT_MUNICIPALITY, normalizeMunicipality, type MunicipalityProfile } from "@/pms/lib/municipality";
-import type { ExecutionMode } from "@/pms/lib/estimate";
-import { normalizeExecutionMode } from "@/pms/lib/constants";
+import type { StaffDirectory, WorkflowState } from "@/lib/auth";
+import { ROLE_META } from "@/lib/auth";
+import { isAutoSignMode } from "@/lib/signature";
+import { DEFAULT_MUNICIPALITY, normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
+import type { ExecutionMode } from "@/lib/estimate";
+import { normalizeExecutionMode } from "@/lib/constants";
 import {
   isUserCommitteeMode,
   officeStampLabel,
   printDateLabel,
   signatureColumnsFor,
   type SignatureKind,
-} from "@/pms/lib/printLabels";
+} from "@/lib/printLabels";
 
 type SigPerson = { name: string; designation: string; date?: string; signatureUrl?: string };
 

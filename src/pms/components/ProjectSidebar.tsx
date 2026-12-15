@@ -15,10 +15,10 @@ import {
 import {
   normalizeProjectRecord,
   type ProjectRecord,
-} from "@/pms/lib/projects";
-import { ROLE_META, isSuperAdminEmail, roleBadgeLabelNe, type RoleId, type SupabaseRole } from "@/pms/lib/auth";
-import { municipalityNameFor, normalizeMunicipality, type MunicipalityProfile } from "@/pms/lib/municipality";
-import type { Language } from "@/pms/lib/translations";
+} from "@/lib/projects";
+import { ROLE_META, isSuperAdminEmail, roleBadgeLabelNe, type RoleId, type SupabaseRole } from "@/lib/auth";
+import { municipalityNameFor, normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
+import type { Language } from "@/lib/translations";
 import { useMasterSettings } from "@/pms/context/MasterSettingsContext";
 
 /**

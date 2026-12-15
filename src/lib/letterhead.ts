@@ -1,4 +1,4 @@
-import { demoLetterheadLines } from "@/pms/lib/municipality";
+import { demoLetterheadLines } from "@/lib/municipality";
 
 /* ------------------------------------------------------------------ */
 /* Official Print Letterhead (आधिकारिक लेटरप्याड)                       */
@@ -38,7 +38,7 @@ export type LetterheadSettings = {
 /**
  * Brand-new workbooks start with the neutral demo letterhead text.
  * (Fallback default only — the Palika Profile in Settings is the live
- * source; see `letterheadLinesFromMunicipality` in `@/pms/lib/municipality`
+ * source; see `letterheadLinesFromMunicipality` in `@/lib/municipality`
  * usage in Index.tsx, which keeps these lines in sync with the profile.)
  */
 export const DEFAULT_LETTERHEAD: LetterheadSettings = {

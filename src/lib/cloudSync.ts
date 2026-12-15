@@ -13,13 +13,13 @@
 /* ------------------------------------------------------------------ */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { supabase, isSupabaseConfigured } from "@/pms/lib/supabase";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import {
   normalizeUserProfile,
   type SupabaseRole,
   type UserProfile,
-} from "@/pms/lib/auth";
-import type { GlobalData, ProjectRecord, WorkspaceState } from "@/pms/lib/projects";
+} from "@/lib/auth";
+import type { GlobalData, ProjectRecord, WorkspaceState } from "@/lib/projects";
 import {
   buildDistrictRatesPayload,
   deriveStatus,
@@ -36,10 +36,10 @@ import {
   sanitizeRatesForWrite,
   workflowStatusOf,
   type DistrictRatesPayload,
-} from "@/pms/lib/projects";
-import { safeNumber } from "@/pms/lib/format";
-import { normalizeLetterhead, type LetterheadSettings } from "@/pms/lib/letterhead";
-import { normalizeMunicipality, type MunicipalityProfile } from "@/pms/lib/municipality";
+} from "@/lib/projects";
+import { safeNumber } from "@/lib/format";
+import { normalizeLetterhead, type LetterheadSettings } from "@/lib/letterhead";
+import { normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
 import {
   normalizeDistrictEquipmentInputs,
   type DistrictEquipmentInputs,
@@ -50,11 +50,11 @@ import {
   toNormsDatabase,
   type NormItem,
   type PendingNorm,
-} from "@/pms/lib/norms-types";
+} from "@/lib/norms-types";
 import {
   normalizeMasterSpecifications,
   type MasterSpecification,
-} from "@/pms/types/masterSpecification";
+} from "@/types/masterSpecification";
 
 export { isSupabaseConfigured };
 

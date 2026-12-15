@@ -19,12 +19,12 @@
 /* ------------------------------------------------------------------ */
 
 import { useEffect, useState } from "react";
-import { supabase } from "@/pms/lib/supabase";
-import { isSuperAdminEmail } from "@/pms/lib/auth";
+import { supabase } from "@/lib/supabase";
+import { isSuperAdminEmail } from "@/lib/auth";
 import {
   PROJECT_MEDIA_BUCKET,
   blobToDataUrl,
-} from "@/pms/lib/imageCompressor";
+} from "@/lib/imageCompressor";
 
 /** Single shared master_settings row key (matches cloudSync MASTER_ID). */
 export const PORTFOLIO_CMS_ROW_ID = "global_config";

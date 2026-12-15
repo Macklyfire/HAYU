@@ -25,9 +25,9 @@
  * (see TechnicalSpecifications below). Pure helper — no React, no state.
  */
 
-import type { ExecutionMode } from "@/pms/lib/estimate";
-import { executionModeConfig } from "@/pms/lib/constants";
-import { specCategoryFor, WORK_SPECS, type SpecCategoryId } from "@/pms/lib/specs";
+import type { ExecutionMode } from "@/lib/estimate";
+import { executionModeConfig } from "@/lib/constants";
+import { specCategoryFor, WORK_SPECS, type SpecCategoryId } from "@/lib/specs";
 import {
   dryStoneKindOf,
   smartSpecCategoryOf,
@@ -35,9 +35,9 @@ import {
   splitSmartNormDesc,
   type DryStoneKind,
   type SmartSpecInput,
-} from "@/pms/lib/smartSpec";
-import type { MasterSpecification } from "@/pms/types/masterSpecification";
-import { findMasterSpec, fillSpecTemplate } from "@/pms/utils/specLookup";
+} from "@/lib/smartSpec";
+import type { MasterSpecification } from "@/types/masterSpecification";
+import { findMasterSpec, fillSpecTemplate } from "@/utils/specLookup";
 
 /* ------------------------------------------------------------------ */
 /* Persisted overrides (workspace_state.technicalSpecifications)       */

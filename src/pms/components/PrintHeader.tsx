@@ -1,11 +1,11 @@
-import type { CompletionSettings } from "@/pms/lib/estimate";
-import { EXECUTION_MODE_LABELS } from "@/pms/lib/estimate";
+import type { CompletionSettings } from "@/lib/estimate";
+import { EXECUTION_MODE_LABELS } from "@/lib/estimate";
 import OfficialLetterhead from "@/pms/components/OfficialLetterhead";
-import type { LetterheadSettings } from "@/pms/lib/letterhead";
-import { DEFAULT_MUNICIPALITY, normalizeMunicipality, type MunicipalityProfile } from "@/pms/lib/municipality";
-import { normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/pms/lib/projects";
-import { WARD_DEFAULTS } from "@/pms/lib/constants";
-import { pickPrintLabel } from "@/pms/lib/printLabels";
+import type { LetterheadSettings } from "@/lib/letterhead";
+import { DEFAULT_MUNICIPALITY, normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
+import { normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/lib/projects";
+import { WARD_DEFAULTS } from "@/lib/constants";
+import { pickPrintLabel } from "@/lib/printLabels";
 import { useExecutionMode } from "@/pms/context/ExecutionModeContext";
 
 type Props = {

@@ -7,19 +7,19 @@ import {
   type BreakdownSource,
   EXECUTION_MODE_LABELS,
   clampPublicContributionPct,
-} from "@/pms/lib/estimate";
-import { formatNum, formatMoney, type Precision } from "@/pms/lib/format";
+} from "@/lib/estimate";
+import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import { EstimateSignatureBlock, PrintSignatureFooter, WorkflowStamp } from "@/pms/components/SignatureBlocks";
 import OfficialLetterhead from "@/pms/components/OfficialLetterhead";
-import type { StaffDirectory, WorkflowState } from "@/pms/lib/auth";
-import type { LetterheadSettings } from "@/pms/lib/letterhead";
-import type { MunicipalityProfile } from "@/pms/lib/municipality";
-import { pickPrintLabel } from "@/pms/lib/printLabels";
+import type { StaffDirectory, WorkflowState } from "@/lib/auth";
+import type { LetterheadSettings } from "@/lib/letterhead";
+import type { MunicipalityProfile } from "@/lib/municipality";
+import { pickPrintLabel } from "@/lib/printLabels";
 import { useExecutionMode } from "@/pms/context/ExecutionModeContext";
-import type { Language } from "@/pms/lib/translations";
+import type { Language } from "@/lib/translations";
 import { withNormSpecBracket } from "@/pms/data/norms";
 import DecimalInput from "@/pms/components/DecimalInput";
-import type { SmartSpecInput } from "@/pms/lib/smartSpec";
+import type { SmartSpecInput } from "@/lib/smartSpec";
 
 export type CostEstimateItem = {
   rowId: string;
@@ -75,7 +75,7 @@ type Props = {
   /** Rate Analysis inputs per rowId — feeds the smart-spec generator. */
   specInputs?: Record<string, SmartSpecInput>;
   /** Shared Master Specifications library (attached to generated specs). */
-  masterSpecifications?: import("@/pms/types/masterSpecification").MasterSpecification[];
+  masterSpecifications?: import("@/types/masterSpecification").MasterSpecification[];
 };
 
 const num = (v: string): number => {

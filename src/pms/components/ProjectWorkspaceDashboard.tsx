@@ -18,13 +18,13 @@ import {
   computeCompletionItems,
   computeCompletionTotals,
   computeExecutiveSummary,
-} from "@/pms/lib/estimate";
+} from "@/lib/estimate";
 import { useExecutionMode } from "@/pms/context/ExecutionModeContext";
-import { formatNum, formatMoney, safeNumber, type Precision } from "@/pms/lib/format";
-import { workflowBadgeClass, workflowStatusLabel, type WorkflowStatus } from "@/pms/lib/auth";
-import { formatDisplayProjectCode, formatWardLabel, normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/pms/lib/projects";
-import { WARD_DEFAULTS } from "@/pms/lib/constants";
-import type { Language } from "@/pms/lib/translations";
+import { formatNum, formatMoney, safeNumber, type Precision } from "@/lib/format";
+import { workflowBadgeClass, workflowStatusLabel, type WorkflowStatus } from "@/lib/auth";
+import { formatDisplayProjectCode, formatWardLabel, normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/lib/projects";
+import { WARD_DEFAULTS } from "@/lib/constants";
+import type { Language } from "@/lib/translations";
 
 /**
  * Project Workspace Dashboard — Tab 0 of the 9-tab workspace.

@@ -1,10 +1,10 @@
-import { isLetterheadActive, normalizeLetterhead, type LetterheadSettings } from "@/pms/lib/letterhead";
+import { isLetterheadActive, normalizeLetterhead, type LetterheadSettings } from "@/lib/letterhead";
 import { useMasterSettings } from "@/pms/context/MasterSettingsContext";
 import {
   letterheadPartsFromMunicipality,
   normalizeMunicipality,
   type MunicipalityProfile,
-} from "@/pms/lib/municipality";
+} from "@/lib/municipality";
 
 type Props = {
   letterhead?: LetterheadSettings | null;

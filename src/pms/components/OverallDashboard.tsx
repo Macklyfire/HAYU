@@ -23,8 +23,8 @@ import {
   ArrowRight,
   X,
 } from "lucide-react";
-import { formatMoney, safeNumber, type Precision } from "@/pms/lib/format";
-import { normalizeExecutionMode, executionModeConfig } from "@/pms/lib/constants";
+import { formatMoney, safeNumber, type Precision } from "@/lib/format";
+import { normalizeExecutionMode, executionModeConfig } from "@/lib/constants";
 import {
   buildWardOptions,
   computeProjectFinancials,
@@ -41,13 +41,13 @@ import {
   type GlobalData,
   type ProjectRecord,
   type State,
-} from "@/pms/lib/projects";
-import { WORKFLOW_STATUSES, workflowBadgeClass, workflowStatusLabel, type RoleId, type WorkflowStatus } from "@/pms/lib/auth";
-import { EXECUTION_MODE_LABELS } from "@/pms/lib/estimate";
-import { buildSingleProjectFile, downloadJson, singleProjectFileName } from "@/pms/lib/backup";
+} from "@/lib/projects";
+import { WORKFLOW_STATUSES, workflowBadgeClass, workflowStatusLabel, type RoleId, type WorkflowStatus } from "@/lib/auth";
+import { EXECUTION_MODE_LABELS } from "@/lib/estimate";
+import { buildSingleProjectFile, downloadJson, singleProjectFileName } from "@/lib/backup";
 import ProjectExcelImport, { downloadSampleTemplate } from "@/pms/components/ProjectExcelImport";
-import { municipalitySlug, normalizeMunicipality } from "@/pms/lib/municipality";
-import type { Language } from "@/pms/lib/translations";
+import { municipalitySlug, normalizeMunicipality } from "@/lib/municipality";
+import type { Language } from "@/lib/translations";
 
 /**
  * Overall (Global) Dashboard — Executive Console landing screen.

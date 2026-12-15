@@ -4,10 +4,10 @@ import {
   nextCustomSpecId,
   normalizeMasterSpecifications,
   type MasterSpecification,
-} from "@/pms/types/masterSpecification";
-import { saveMasterSpecifications } from "@/pms/lib/cloudSync";
-import type { Language } from "@/pms/lib/translations";
-import { showError, showSuccess } from "@/pms/utils/toast";
+} from "@/types/masterSpecification";
+import { saveMasterSpecifications } from "@/lib/cloudSync";
+import type { Language } from "@/lib/translations";
+import { showError, showSuccess } from "@/utils/toast";
 import "./MasterSpecificationsManager.css";
 
 /* ------------------------------------------------------------------ */

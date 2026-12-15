@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
-import type { ExecutionMode } from "@/pms/lib/estimate";
+import type { ExecutionMode } from "@/lib/estimate";
 import { useExecutionMode } from "@/pms/context/ExecutionModeContext";
 import {
   generateSmartItemDescription,
   smartSpecItemKey,
   type SmartSpecInput,
-} from "@/pms/lib/smartSpec";
+} from "@/lib/smartSpec";
 import { withNormSpecBracket } from "@/pms/data/norms";
 import { useMasterSettings } from "@/pms/context/MasterSettingsContext";
 
@@ -107,7 +107,7 @@ export const resolveBoqDisplayDescription = (
     specInputs?: Record<string, SmartSpecInput>;
     customDescriptions?: Record<string, string>;
     manualDescriptions?: Record<string, boolean>;
-    masterSpecifications?: import("@/pms/types/masterSpecification").MasterSpecification[];
+    masterSpecifications?: import("@/types/masterSpecification").MasterSpecification[];
   },
 ): string => {
   const key = smartSpecItemKey(item);
@@ -148,7 +148,7 @@ export const regenerateAllSmartSpecs = (
   items: ItemLike[],
   mode: ExecutionMode,
   manualDescriptions?: Record<string, boolean>,
-  masterSpecifications?: import("@/pms/types/masterSpecification").MasterSpecification[],
+  masterSpecifications?: import("@/types/masterSpecification").MasterSpecification[],
   specInputs?: Record<string, SmartSpecInput>,
 ): number => {
   const inputs = specInputs ?? {};

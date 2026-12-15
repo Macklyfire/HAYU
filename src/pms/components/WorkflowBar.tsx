@@ -20,8 +20,8 @@ import {
   type RoleId,
   type StaffDirectory,
   type WorkflowState,
-} from "@/pms/lib/auth";
-import type { Language } from "@/pms/lib/translations";
+} from "@/lib/auth";
+import type { Language } from "@/lib/translations";
 
 type Props = {
   workflow: WorkflowState;

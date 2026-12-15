@@ -15,18 +15,18 @@ import {
   computeCompletionReportRows,
   addDaysToBsDate,
   boqSourceIds,
-} from "@/pms/lib/estimate";
-import { formatNum, formatMoney, type Precision } from "@/pms/lib/format";
+} from "@/lib/estimate";
+import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import PrintHeader from "@/pms/components/PrintHeader";
-import { agreementPlaceholderFor, type MunicipalityProfile } from "@/pms/lib/municipality";
+import { agreementPlaceholderFor, type MunicipalityProfile } from "@/lib/municipality";
 import { CompletionSignatureBlock, PrintSignatureFooter, WorkflowStamp } from "@/pms/components/SignatureBlocks";
-import { pickPrintLabel } from "@/pms/lib/printLabels";
-import { STATUTORY, WARD_DEFAULTS } from "@/pms/lib/constants";
+import { pickPrintLabel } from "@/lib/printLabels";
+import { STATUTORY, WARD_DEFAULTS } from "@/lib/constants";
 import { useExecutionMode } from "@/pms/context/ExecutionModeContext";
 import SpecDrawer, { SpecButton, type SpecItemRef } from "@/pms/components/SpecDrawer";
-import type { StaffDirectory, WorkflowState } from "@/pms/lib/auth";
-import type { LetterheadSettings } from "@/pms/lib/letterhead";
-import { normalizeWardLocation } from "@/pms/lib/projects";
+import type { StaffDirectory, WorkflowState } from "@/lib/auth";
+import type { LetterheadSettings } from "@/lib/letterhead";
+import { normalizeWardLocation } from "@/lib/projects";
 import DecimalInput from "@/pms/components/DecimalInput";
 
 type Props = {

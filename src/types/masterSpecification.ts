@@ -7,7 +7,7 @@
  * DOR-1800, DOR-2400, DWRI-2100, DUDBC-11). This module only defines the
  * shape + defensive normalization — persistence goes through the existing
  * `merge_master_settings` RPC (see `saveMasterSpecifications` in
- * `@/pms/lib/cloudSync`), never a full-row write.
+ * `@/lib/cloudSync`), never a full-row write.
  */
 
 export interface MasterSpecification {

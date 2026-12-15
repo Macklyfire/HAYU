@@ -46,7 +46,7 @@ import {
 import {
   compressAndUploadPortfolioImage,
   formatFileSize,
-} from "@/pms/lib/imageCompressor";
+} from "@/lib/imageCompressor";
 /* CMS styles live in PortfolioSite.css (`.pf-cms*` rules) — import here so
    the editor is styled both in the `/` drawer and the PMS Settings tab. */
 import "@/portfolio/PortfolioSite.css";

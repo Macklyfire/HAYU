@@ -6,23 +6,23 @@ import {
   normalizeProjectDetail,
   computeAocTotals,
   DEFAULT_AOC,
-} from "@/pms/lib/estimate";
-import { STATUTORY } from "@/pms/lib/constants";
+} from "@/lib/estimate";
+import { STATUTORY } from "@/lib/constants";
 import { useExecutionMode } from "@/pms/context/ExecutionModeContext";
-import { formatMoney, formatNum, type Precision } from "@/pms/lib/format";
-import { formatDisplayProjectCode } from "@/pms/lib/projects";
-import { type LetterheadSettings } from "@/pms/lib/letterhead";
-import { type MunicipalityProfile } from "@/pms/lib/municipality";
-import { specForItemDesc } from "@/pms/lib/specs";
-import type { MasterSpecification } from "@/pms/types/masterSpecification";
-import { findMasterSpec, fillSpecTemplate } from "@/pms/utils/specLookup";
+import { formatMoney, formatNum, type Precision } from "@/lib/format";
+import { formatDisplayProjectCode } from "@/lib/projects";
+import { type LetterheadSettings } from "@/lib/letterhead";
+import { type MunicipalityProfile } from "@/lib/municipality";
+import { specForItemDesc } from "@/lib/specs";
+import type { MasterSpecification } from "@/types/masterSpecification";
+import { findMasterSpec, fillSpecTemplate } from "@/utils/specLookup";
 import { normSpecCitation, stripNormSpecBracket } from "@/pms/data/norms";
 import { resolveBoqDisplayDescription } from "@/pms/components/SmartSpecCell";
-import type { SmartSpecInput } from "@/pms/lib/smartSpec";
+import type { SmartSpecInput } from "@/lib/smartSpec";
 import { PrintSignatureFooter } from "@/pms/components/SignatureBlocks";
 import OfficialLetterhead from "@/pms/components/OfficialLetterhead";
 import PrintHeaderModeToggle, { type PrintHeaderMode } from "@/pms/components/PrintHeaderModeToggle";
-import type { StaffDirectory, WorkflowState } from "@/pms/lib/auth";
+import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import "./FullEstimateBundle.css";
 
 /* =====================================================================

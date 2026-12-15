@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Calculator, Clock, Cog, Lock, Package, Plus, Search, Users, X } from "lucide-react";
-import { supabase } from "@/pms/lib/supabase";
-import { resolveResourceRate } from "@/pms/lib/projects";
-import { MASTER_LOCK_TOOLTIP } from "@/pms/lib/auth";
-import { formatNum, type Precision } from "@/pms/lib/format";
+import { supabase } from "@/lib/supabase";
+import { resolveResourceRate } from "@/lib/projects";
+import { MASTER_LOCK_TOOLTIP } from "@/lib/auth";
+import { formatNum, type Precision } from "@/lib/format";
 import { useExecutionMode } from "@/pms/context/ExecutionModeContext";
 import {
   generateNormsLookup,
@@ -14,7 +14,7 @@ import {
   type NormItem,
   type NormSource,
   type SelectedNormForRateAnalysis,
-} from "@/pms/lib/norms-types";
+} from "@/lib/norms-types";
 import {
   DOR_EQUIPMENT_NORMS,
   calculateDorEquipmentHourlyRate,
@@ -67,7 +67,7 @@ type PanelTab = "all" | "materials" | "manpower" | "equipment" | "approved";
 /**
  * Rate Analysis norm selector (DWRI 2081 / DOR 2075 / DUDBC) — Tab 3.
  *
- * - Uses the existing Vite `supabase` client from `@/pms/lib/supabase`
+ * - Uses the existing Vite `supabase` client from `@/lib/supabase`
  *   (never `@supabase/auth-helpers-nextjs` / Next.js helpers).
  * - Bilingual UI driven by the execution mode (from the provider):
  *   pure Nepali labels in User Committee mode (manual variants

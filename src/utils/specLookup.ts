@@ -16,9 +16,9 @@
  * only its own placeholders are replaced.
  */
 
-import type { MasterSpecification } from '@/pms/types/masterSpecification';
-import type { ExecutionMode } from '@/pms/lib/estimate';
-import { SPEC_ID, type SpecId } from '@/pms/lib/constants';
+import type { MasterSpecification } from '@/types/masterSpecification';
+import type { ExecutionMode } from '@/lib/estimate';
+import { SPEC_ID, type SpecId } from '@/lib/constants';
 
 export type SpecLookupContext = {
   normCode?: string;

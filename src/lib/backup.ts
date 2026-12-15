@@ -1,9 +1,9 @@
-import type { GlobalData, PortfolioData, ProjectRecord, WorkspaceState } from "@/pms/lib/projects";
-import { deriveStatus, formatDisplayProjectCode, normalizeTotalWards, workflowStatusOf, normalizeWorkspaceState, normalizeGlobalData, normalizePortfolioData, normalizeProjectRecord } from "@/pms/lib/projects";
-import { normalizeWorkflow } from "@/pms/lib/auth";
-import { ipcDeductionsForMode, type ExecutionMode } from "@/pms/lib/estimate";
-import { normalizeExecutionMode, executionModeConfig } from "@/pms/lib/constants";
-import { mergeNormItems, type NormItem } from "@/pms/lib/norms-types";
+import type { GlobalData, PortfolioData, ProjectRecord, WorkspaceState } from "@/lib/projects";
+import { deriveStatus, formatDisplayProjectCode, normalizeTotalWards, workflowStatusOf, normalizeWorkspaceState, normalizeGlobalData, normalizePortfolioData, normalizeProjectRecord } from "@/lib/projects";
+import { normalizeWorkflow } from "@/lib/auth";
+import { ipcDeductionsForMode, type ExecutionMode } from "@/lib/estimate";
+import { normalizeExecutionMode, executionModeConfig } from "@/lib/constants";
+import { mergeNormItems, type NormItem } from "@/lib/norms-types";
 
 /* ------------------------------------------------------------------ */
 /* Project Backup & Restore (.json)                                    */

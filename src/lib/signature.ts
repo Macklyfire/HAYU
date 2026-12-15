@@ -15,8 +15,8 @@
 /* public URL is stored (user_profiles.signature_url).                 */
 /* ------------------------------------------------------------------ */
 
-import { supabase, isSupabaseConfigured } from "@/pms/lib/supabase";
-import { PROJECT_MEDIA_BUCKET } from "@/pms/lib/imageCompressor";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { PROJECT_MEDIA_BUCKET } from "@/lib/imageCompressor";
 
 /** Max signature canvas width (px). */
 export const SIGNATURE_MAX_WIDTH = 300;

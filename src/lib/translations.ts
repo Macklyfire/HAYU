@@ -1,6 +1,6 @@
 export type Language = "ne" | "en";
 
-import { EXECUTION_MODE_CONFIG, type ExecutionMode } from "@/pms/lib/constants";
+import { EXECUTION_MODE_CONFIG, type ExecutionMode } from "@/lib/constants";
 
 const englishToNepali: Array<[string, string]> = [
   ["MATERIAL", "लागत अनुमान तथा सामग्री विश्लेषण प्रणाली"],

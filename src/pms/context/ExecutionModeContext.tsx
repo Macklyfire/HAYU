@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, ReactNode } from "react";
-import { EXECUTION_MODE_CONFIG, type ExecutionMode, type ExecutionModeConfig } from "@/pms/lib/constants";
-import type { WorkspaceState } from "@/pms/lib/projects";
+import { EXECUTION_MODE_CONFIG, type ExecutionMode, type ExecutionModeConfig } from "@/lib/constants";
+import type { WorkspaceState } from "@/lib/projects";
 
 type ExecutionModeContextValue = Omit<ExecutionModeConfig, "isUserCommittee"> & {
   /** Active execution mode */

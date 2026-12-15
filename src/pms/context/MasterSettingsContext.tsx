@@ -1,12 +1,12 @@
 import { createContext, useContext, useMemo, ReactNode } from "react";
-import type { GlobalData } from "@/pms/lib/projects";
-import type { MasterSpecification } from "@/pms/types/masterSpecification";
-import type { PendingNorm } from "@/pms/lib/norms-types";
-import type { LetterheadSettings } from "@/pms/lib/letterhead";
-import type { MunicipalityProfile } from "@/pms/lib/municipality";
-import type { DistrictRatesPayload } from "@/pms/lib/projects";
+import type { GlobalData } from "@/lib/projects";
+import type { MasterSpecification } from "@/types/masterSpecification";
+import type { PendingNorm } from "@/lib/norms-types";
+import type { LetterheadSettings } from "@/lib/letterhead";
+import type { MunicipalityProfile } from "@/lib/municipality";
+import type { DistrictRatesPayload } from "@/lib/projects";
 import type { DistrictEquipmentInputs } from "@/pms/data/dorEquipment";
-import { WARD_DEFAULTS } from "@/pms/lib/constants";
+import { WARD_DEFAULTS } from "@/lib/constants";
 
 interface MasterSettingsContextValue {
   /** Flat master rates map (resourceKey → NRs.) */

@@ -1,5 +1,5 @@
 import { useEffect, type Dispatch, type SetStateAction } from "react";
-import { translateTextTree, type Language } from "@/pms/lib/translations";
+import { translateTextTree, type Language } from "@/lib/translations";
 
 export function LanguageToggle({ language, setLanguage }: { language: Language; setLanguage: Dispatch<SetStateAction<Language>> }) {
   useEffect(() => {

@@ -17,9 +17,9 @@ import { LanguageToggle } from "@/pms/components/LanguageToggle";
 import SecurityCaptcha, { CAPTCHA_ERROR_MESSAGE, CAPTCHA_ERROR_MESSAGE_EN, CAPTCHA_EXPIRED_MESSAGE, CAPTCHA_EXPIRED_MESSAGE_EN, isCaptchaValid } from "@/pms/components/SecurityCaptcha";
 import TurnstileCaptcha, { isTurnstileEnabled, TURNSTILE_ERROR_MESSAGE, TURNSTILE_ERROR_MESSAGE_EN } from "@/pms/components/TurnstileCaptcha";
 import { navigateSpa } from "@/lib/spaNavigate";
-import type { Language } from "@/pms/lib/translations";
-import type { LetterheadSettings } from "@/pms/lib/letterhead";
-import { municipalityNameFor, normalizeMunicipality, officeTitleFor, type MunicipalityProfile } from "@/pms/lib/municipality";
+import type { Language } from "@/lib/translations";
+import type { LetterheadSettings } from "@/lib/letterhead";
+import { municipalityNameFor, normalizeMunicipality, officeTitleFor, type MunicipalityProfile } from "@/lib/municipality";
 import { useState, type Dispatch, type SetStateAction } from "react";
 
 /* ------------------------------------------------------------------ */

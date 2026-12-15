@@ -1,11 +1,11 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { ArrowLeft, Check, Pencil, Users, FileSignature, X } from "lucide-react";
-import { formatMoney, safeNumber, type Precision } from "@/pms/lib/format";
-import { EXECUTION_MODE_LABELS } from "@/pms/lib/estimate";
+import { formatMoney, safeNumber, type Precision } from "@/lib/format";
+import { EXECUTION_MODE_LABELS } from "@/lib/estimate";
 import { useExecutionMode } from "@/pms/context/ExecutionModeContext";
-import { formatDisplayProjectCode, parseMoney } from "@/pms/lib/projects";
+import { formatDisplayProjectCode, parseMoney } from "@/lib/projects";
 import { LanguageToggle } from "@/pms/components/LanguageToggle";
-import type { Language } from "@/pms/lib/translations";
+import type { Language } from "@/lib/translations";
 
 type Props = {
   projectName: string;

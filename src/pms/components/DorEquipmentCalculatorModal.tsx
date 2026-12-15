@@ -1,8 +1,8 @@
 import { X } from "lucide-react";
 import DorEquipmentCalculator from "@/pms/components/DorEquipmentCalculator";
 import type { DistrictEquipmentInputs, DorEquipmentNorm } from "@/pms/data/dorEquipment";
-import type { Language } from "@/pms/lib/translations";
-import type { Precision } from "@/pms/lib/format";
+import type { Language } from "@/lib/translations";
+import type { Precision } from "@/lib/format";
 
 export interface DorEquipmentCalculatorModalProps {
   open: boolean;

@@ -18,40 +18,40 @@ import {
   type ProjectDetail,
   DEFAULT_PROJECT_DETAIL,
   normalizeProjectDetail,
-} from "@/pms/lib/estimate";
-import { safeNumber, type Precision } from "@/pms/lib/format";
-import { normalizeExecutionMode, executionModeConfig, STATUTORY } from "@/pms/lib/constants";
+} from "@/lib/estimate";
+import { safeNumber, type Precision } from "@/lib/format";
+import { normalizeExecutionMode, executionModeConfig, STATUTORY } from "@/lib/constants";
 import {
   DEFAULT_WORKFLOW,
   normalizeWorkflow,
   type WorkflowState,
   type WorkflowStatus,
-} from "@/pms/lib/auth";
+} from "@/lib/auth";
 import {
   DEFAULT_LETTERHEAD,
   normalizeLetterhead,
   type LetterheadSettings,
-} from "@/pms/lib/letterhead";
+} from "@/lib/letterhead";
 import {
   demoProjectStrings,
   letterheadLinesFromMunicipality,
   normalizeMunicipality,
   type MunicipalityProfile,
-} from "@/pms/lib/municipality";
+} from "@/lib/municipality";
 import {
   normalizeDistrictEquipmentInputs,
   type DistrictEquipmentInputs,
 } from "@/pms/data/dorEquipment";
 import { enrichNormsWithOfficialCodes, withNormSpecBracket } from "@/pms/data/norms";
-import { normalizePendingNorms, type PendingNorm } from "@/pms/lib/norms-types";
+import { normalizePendingNorms, type PendingNorm } from "@/lib/norms-types";
 import {
   normalizeMasterSpecifications,
   type MasterSpecification,
-} from "@/pms/types/masterSpecification";
+} from "@/types/masterSpecification";
 import {
   normalizeTechnicalSpecifications,
   type TechnicalSpecifications,
-} from "@/pms/lib/techSpec";
+} from "@/lib/techSpec";
 
 export type { LetterheadSettings };
 export type { MunicipalityProfile };

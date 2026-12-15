@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Download, FileSpreadsheet, Lock, Upload } from "lucide-react";
 import * as XLSX from "xlsx";
-import { MASTER_LOCK_TOOLTIP } from "@/pms/lib/auth";
+import { MASTER_LOCK_TOOLTIP } from "@/lib/auth";
 
 /**
  * Admin-only Import / Update Norms (.xlsx / .json) — Demo F/Y 2083/84.

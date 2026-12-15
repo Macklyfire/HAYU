@@ -1,5 +1,5 @@
 import { createContext, useContext, type ReactNode } from "react";
-import type { CrossSectionData, PastedMeasureRow, PastedCrossSectionRow } from "@/pms/lib/estimate";
+import type { CrossSectionData, PastedMeasureRow, PastedCrossSectionRow } from "@/lib/estimate";
 
 /**
  * Typed callback bridge for EstimateSheet (AUDIT-005 remainder).

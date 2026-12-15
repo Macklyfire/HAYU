@@ -37,18 +37,18 @@ import {
   resolveMeasureFormulas,
   type MeasureField,
   type ResolvedMeasureRow,
-} from "@/pms/lib/estimate";
-import { formatNum, type Precision } from "@/pms/lib/format";
-import { translateText } from "@/pms/lib/translations";
+} from "@/lib/estimate";
+import { formatNum, type Precision } from "@/lib/format";
+import { translateText } from "@/lib/translations";
 import { OFFICIAL_CODE_BY_REF } from "@/pms/data/norms";
 import SpecDrawer, { SpecButton, type SpecItemRef } from "@/pms/components/SpecDrawer";
 import OfficialLetterhead from "@/pms/components/OfficialLetterhead";
-import type { LetterheadSettings } from "@/pms/lib/letterhead";
-import type { MunicipalityProfile } from "@/pms/lib/municipality";
-import { pickPrintLabel } from "@/pms/lib/printLabels";
+import type { LetterheadSettings } from "@/lib/letterhead";
+import type { MunicipalityProfile } from "@/lib/municipality";
+import { pickPrintLabel } from "@/lib/printLabels";
 import { PrintSignatureFooter } from "@/pms/components/SignatureBlocks";
 import DecimalInput from "@/pms/components/DecimalInput";
-import type { StaffDirectory, WorkflowState } from "@/pms/lib/auth";
+import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import { useMasterSettings } from "@/pms/context/MasterSettingsContext";
 import { useExecutionMode } from "@/pms/context/ExecutionModeContext";
 import { useEstimateSheetBridge } from "@/pms/context/EstimateSheetBridgeContext";

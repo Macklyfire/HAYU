@@ -29,9 +29,9 @@ import {
   type DistrictEquipmentInputs,
   type DorEquipmentNorm,
 } from "@/pms/data/dorEquipment";
-import { formatNum, type Precision } from "@/pms/lib/format";
-import type { Language } from "@/pms/lib/translations";
-import { MASTER_LOCK_TOOLTIP } from "@/pms/lib/auth";
+import { formatNum, type Precision } from "@/lib/format";
+import type { Language } from "@/lib/translations";
+import { MASTER_LOCK_TOOLTIP } from "@/lib/auth";
 import DecimalInput from "@/pms/components/DecimalInput";
 
 const INPUT_FIELDS: Array<{

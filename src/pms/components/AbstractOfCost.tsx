@@ -1,12 +1,12 @@
 import { FileSpreadsheet, Package, Printer, Users } from "lucide-react";
-import { type AocSettings, type AocTotals, type SummaryOfCost, AOC_HEADS, EXECUTION_MODE_LABELS, clampPublicContributionPct } from "@/pms/lib/estimate";
-import { formatNum, formatMoney, type Precision } from "@/pms/lib/format";
+import { type AocSettings, type AocTotals, type SummaryOfCost, AOC_HEADS, EXECUTION_MODE_LABELS, clampPublicContributionPct } from "@/lib/estimate";
+import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import { EstimateSignatureBlock, PrintSignatureFooter, WorkflowStamp } from "@/pms/components/SignatureBlocks";
 import OfficialLetterhead from "@/pms/components/OfficialLetterhead";
-import type { StaffDirectory, WorkflowState } from "@/pms/lib/auth";
-import type { LetterheadSettings } from "@/pms/lib/letterhead";
-import type { MunicipalityProfile } from "@/pms/lib/municipality";
-import { pickPrintLabel } from "@/pms/lib/printLabels";
+import type { StaffDirectory, WorkflowState } from "@/lib/auth";
+import type { LetterheadSettings } from "@/lib/letterhead";
+import type { MunicipalityProfile } from "@/lib/municipality";
+import { pickPrintLabel } from "@/lib/printLabels";
 import { useExecutionMode } from "@/pms/context/ExecutionModeContext";
 import DecimalInput from "@/pms/components/DecimalInput";
 

@@ -1,12 +1,12 @@
 import { useRef, useState } from "react";
 import { Camera, Trash2, ImagePlus, RefreshCw } from "lucide-react";
-import { clampContingencyPct, normalizeProjectDetail, type ProjectDetail, type SummaryOfCost } from "@/pms/lib/estimate";
+import { clampContingencyPct, normalizeProjectDetail, type ProjectDetail, type SummaryOfCost } from "@/lib/estimate";
 import { useExecutionMode } from "@/pms/context/ExecutionModeContext";
-import { formatMoney, formatNum, type Precision } from "@/pms/lib/format";
-import { buildWardOptions, formatDisplayProjectCode, normalizeTotalWards, normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/pms/lib/projects";
-import type { Language } from "@/pms/lib/translations";
-import { compressAndUploadImage, formatFileSize, dataUrlByteSize, PHOTO_MAX_DIMENSION } from "@/pms/lib/imageCompressor";
-import { agreementPlaceholderFor, type MunicipalityProfile } from "@/pms/lib/municipality";
+import { formatMoney, formatNum, type Precision } from "@/lib/format";
+import { buildWardOptions, formatDisplayProjectCode, normalizeTotalWards, normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/lib/projects";
+import type { Language } from "@/lib/translations";
+import { compressAndUploadImage, formatFileSize, dataUrlByteSize, PHOTO_MAX_DIMENSION } from "@/lib/imageCompressor";
+import { agreementPlaceholderFor, type MunicipalityProfile } from "@/lib/municipality";
 import DecimalInput from "@/pms/components/DecimalInput";
 
 type Props = {

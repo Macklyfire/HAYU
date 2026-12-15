@@ -1,21 +1,21 @@
 import { useEffect, useState } from "react";
 import { BookOpen, Printer, RefreshCw, Upload } from "lucide-react";
-import { type IpcBoqItem, consolidateBoqItems } from "@/pms/lib/estimate";
-import { formatNum, formatMoney, type Precision } from "@/pms/lib/format";
+import { type IpcBoqItem, consolidateBoqItems } from "@/lib/estimate";
+import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import SmartSpecCell, { regenerateAllSmartSpecs } from "@/pms/components/SmartSpecCell";
-import type { SmartSpecInput } from "@/pms/lib/smartSpec";
-import type { MasterSpecification } from "@/pms/types/masterSpecification";
+import type { SmartSpecInput } from "@/lib/smartSpec";
+import type { MasterSpecification } from "@/types/masterSpecification";
 import TechnicalSpecification, { TECHSPEC_FLUSH_EVENT } from "@/pms/components/TechnicalSpecification";
-import type { TechnicalSpecifications } from "@/pms/lib/techSpec";
-import type { LetterheadSettings } from "@/pms/lib/letterhead";
-import type { MunicipalityProfile } from "@/pms/lib/municipality";
-import type { StaffDirectory, WorkflowState } from "@/pms/lib/auth";
+import type { TechnicalSpecifications } from "@/lib/techSpec";
+import type { LetterheadSettings } from "@/lib/letterhead";
+import type { MunicipalityProfile } from "@/lib/municipality";
+import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import { withNormSpecBracket } from "@/pms/data/norms";
-import { formatDisplayProjectCode } from "@/pms/lib/projects";
+import { formatDisplayProjectCode } from "@/lib/projects";
 import { PrintSignatureFooter } from "@/pms/components/SignatureBlocks";
-import { pickPrintLabel } from "@/pms/lib/printLabels";
+import { pickPrintLabel } from "@/lib/printLabels";
 import { useExecutionMode } from "@/pms/context/ExecutionModeContext";
-import { consumeOpenTechspec, setTechspecOpenClass, setPrintTabClass } from "@/pms/lib/printCoordination";
+import { consumeOpenTechspec, setTechspecOpenClass, setPrintTabClass } from "@/lib/printCoordination";
 
 type Props = {
   items: IpcBoqItem[];

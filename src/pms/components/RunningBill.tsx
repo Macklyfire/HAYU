@@ -36,19 +36,19 @@ import {
   parseCellNumber,
   formatCellValue,
   formatCellValueBlank,
-} from "@/pms/lib/estimate";
-import { formatNum, formatMoney, type Precision } from "@/pms/lib/format";
+} from "@/lib/estimate";
+import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import PrintHeader from "@/pms/components/PrintHeader";
 import { IpcSignatureBlock, PrintSignatureFooter, WorkflowStamp } from "@/pms/components/SignatureBlocks";
-import { pickPrintLabel, printCurrency } from "@/pms/lib/printLabels";
+import { pickPrintLabel, printCurrency } from "@/lib/printLabels";
 import SpecDrawer, { SpecButton, type SpecItemRef } from "@/pms/components/SpecDrawer";
-import { ROLE_META, type StaffDirectory, type WorkflowState } from "@/pms/lib/auth";
-import type { CompletionSettings } from "@/pms/lib/estimate";
-import type { LetterheadSettings } from "@/pms/lib/letterhead";
-import { contractPlaceholderFor, DEFAULT_MUNICIPALITY, letterheadLinesFromMunicipality, normalizeMunicipality, type MunicipalityProfile } from "@/pms/lib/municipality";
-import { buildWardOptions, normalizeTotalWards, normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/pms/lib/projects";
+import { ROLE_META, type StaffDirectory, type WorkflowState } from "@/lib/auth";
+import type { CompletionSettings } from "@/lib/estimate";
+import type { LetterheadSettings } from "@/lib/letterhead";
+import { contractPlaceholderFor, DEFAULT_MUNICIPALITY, letterheadLinesFromMunicipality, normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
+import { buildWardOptions, normalizeTotalWards, normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/lib/projects";
 import DecimalInput from "@/pms/components/DecimalInput";
-import { STATUTORY, WARD_DEFAULTS } from "@/pms/lib/constants";
+import { STATUTORY, WARD_DEFAULTS } from "@/lib/constants";
 import { useExecutionMode } from "@/pms/context/ExecutionModeContext";
 
 type Props = {
