@@ -9,15 +9,16 @@ import { cn } from "@/lib/utils";
 import type { ContractorProfile, TenderRecord } from "./proTypes";
 import { planStatus } from "./proTypes";
 import type { TabId } from "./state";
+import { useUiLang } from "./i18n";
 
 export type ProTabId = TabId | "dashboard" | "vault" | "print-export";
 
-export const WORKSPACE_TABS: { id: ProTabId; num: string; label: string; icon: typeof Building2 }[] = [
-  { id: "letterhead", num: "1", label: "Tender & Letterhead", icon: Building2 },
-  { id: "evaluation", num: "2", label: "EQC & JV Solver", icon: Calculator },
-  { id: "forms", num: "3", label: "Section IV Forms", icon: FileText },
-  { id: "egp-checklist", num: "4", label: "e-GP Audit Checklist", icon: ShieldCheck },
-  { id: "print-export", num: "5", label: "Print & Export", icon: Printer },
+export const WORKSPACE_TABS: { id: ProTabId; num: string; label: string; labelNp: string; icon: typeof Building2 }[] = [
+  { id: "letterhead", num: "1", label: "Tender & Letterhead", labelNp: "ठेक्का र लेटरहेड", icon: Building2 },
+  { id: "evaluation", num: "2", label: "EQC & JV Solver", labelNp: "योग्यता जाँच र JV सहयोगी", icon: Calculator },
+  { id: "forms", num: "3", label: "Section IV Forms", labelNp: "Section IV फारमहरू", icon: FileText },
+  { id: "egp-checklist", num: "4", label: "e-GP Audit Checklist", labelNp: "e-GP जाँच सूची", icon: ShieldCheck },
+  { id: "print-export", num: "5", label: "Print & Export", labelNp: "छाप्ने र निकाल्ने", icon: Printer },
 ];
 
 const WORKSPACE_IDS = WORKSPACE_TABS.map((t) => t.id);
@@ -55,6 +56,8 @@ export function ProSidebar({
   onGoDashboard, onGoVault, onSelectTab, onOpenTender, onNewTender,
   onOpenAdmin, onLogout,
 }: Props) {
+  const lang = useUiLang();
+  const np = lang === "np";
   const firmName = profile?.firmNameEn?.trim() || profile?.firmNameNp?.trim() || "Your Construction Co. Pvt. Ltd.";
   const address = profile?.address?.trim() || "Address not set — update in Firm Profile";
   const panVat = profile?.panVatNo?.trim() || "";
@@ -66,14 +69,14 @@ export function ProSidebar({
 
   const plan = profile ? planStatus(profile) : null;
   const subPill = !plan
-    ? { label: "Trial Plan", cls: "bg-slate-100 text-slate-600 border-slate-200" }
+    ? { label: np ? "निःशुल्क अभ्यास योजना" : "Trial Plan", cls: "bg-slate-100 text-slate-600 border-slate-200" }
     : plan.suspended
-      ? { label: "Suspended", cls: "bg-red-600 text-white border-red-600" }
+      ? { label: np ? "बन्द गरिएको" : "Suspended", cls: "bg-red-600 text-white border-red-600" }
       : plan.expired
-        ? { label: "Pro Expired", cls: "bg-red-600 text-white border-red-600" }
+        ? { label: np ? "Pro म्याद सकियो" : "Pro Expired", cls: "bg-red-600 text-white border-red-600" }
         : profile && (profile.plan === "annual_pro" || profile.plan === "pro")
-          ? { label: "Pro Active", cls: "bg-emerald-600 text-white border-emerald-600" }
-          : { label: "Trial Active", cls: "bg-amber-500 text-white border-amber-500" };
+          ? { label: np ? "Pro सक्रिय छ" : "Pro Active", cls: "bg-emerald-600 text-white border-emerald-600" }
+          : { label: np ? "अभ्यास योजना सक्रिय" : "Trial Active", cls: "bg-amber-500 text-white border-amber-500" };
 
   const navBtn = (active: boolean) =>
     cn(
@@ -147,32 +150,32 @@ export function ProSidebar({
               onClick={() => { onGoVault(); onCloseMobile(); }}
               className="mt-3 w-full flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 px-3 py-1.5 text-[11px] font-bold text-slate-500 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 transition-colors"
             >
-              <Building2 className="h-3.5 w-3.5" /> Customize Firm Branding
+              <Building2 className="h-3.5 w-3.5" /> {np ? "फर्मको नाम/छाप मिलाउनुहोस्" : "Customize Firm Branding"}
             </button>
           )}
         </div>
 
         {/* ── Scrollable grouped navigation ────────────────────────── */}
         <div className="flex-1 overflow-y-auto px-3 pb-3">
-          {sectionLabel("Overview")}
+          {sectionLabel(np ? "मुख्य पृष्ठ" : "Overview")}
           <button
             type="button"
-            title="Executive Dashboard"
+            title={np ? "मुख्य ड्यासबोर्ड" : "Executive Dashboard"}
             onClick={() => { onGoDashboard(); onCloseMobile(); }}
             className={navBtn(proTab === "dashboard")}
           >
             <LayoutDashboard className="h-4 w-4 shrink-0" />
-            {showLabels && <span>Executive Dashboard</span>}
+            {showLabels && <span>{np ? "मुख्य ड्यासबोर्ड" : "Executive Dashboard"}</span>}
           </button>
 
-          {sectionLabel("Tender Workspace")}
+          {sectionLabel(np ? "ठेक्का कार्यक्षेत्र" : "Tender Workspace")}
 
           {/* Tender Portfolio */}
           <div className={cn("flex items-center gap-2 px-3 pt-1 pb-1", collapsed && "lg:justify-center lg:px-0")}>
             <FolderOpen className="h-4 w-4 shrink-0 text-slate-400" />
             {showLabels && (
               <>
-                <span className="text-[13px] font-semibold text-slate-700">Tender Portfolio</span>
+                <span className="text-[13px] font-semibold text-slate-700">{np ? "मेरा ठेक्काहरू" : "Tender Portfolio"}</span>
                 <Badge variant="outline" className="ml-auto rounded-full text-[10px] font-bold border-slate-200 bg-slate-50 text-slate-600">{tenders.length}</Badge>
               </>
             )}
@@ -180,7 +183,7 @@ export function ProSidebar({
           {showLabels && (
             <div className="max-h-44 overflow-y-auto space-y-0.5 px-1">
               {tenders.length === 0 && (
-                <p className="px-2 py-1.5 text-[11px] font-medium text-slate-400">No saved tenders yet.</p>
+                <p className="px-2 py-1.5 text-[11px] font-medium text-slate-400">{np ? "अहिलेसम्म ठेक्का छैन।" : "No saved tenders yet."}</p>
               )}
               {tenders.map((t) => (
                 <button
@@ -211,17 +214,17 @@ export function ProSidebar({
             )}
           >
             <Plus className="h-3.5 w-3.5 shrink-0" />
-            {showLabels && <span>+ New Tender</span>}
+            {showLabels && <span>{np ? "+ नयाँ ठेक्का" : "+ New Tender"}</span>}
           </button>
 
           {/* Active Tender Workspace sub-tabs */}
           <div className={cn("flex items-center gap-2 px-3 pt-3 pb-1", collapsed && "lg:justify-center lg:px-0")}>
             <ClipboardCheck className="h-4 w-4 shrink-0 text-slate-400" />
-            {showLabels && <span className="text-[13px] font-semibold text-slate-700">Active Tender Workspace</span>}
+            {showLabels && <span className="text-[13px] font-semibold text-slate-700">{np ? "चलिरहेको ठेक्काको काम" : "Active Tender Workspace"}</span>}
           </div>
           {showLabels && (
             <p className="px-3 pb-1 text-[11px] font-medium text-slate-400 truncate" title={activeTender?.projectName || ""}>
-              {activeTender ? `${activeTender.projectName || "Untitled Tender"} · ${activeTender.contractId}` : "No tender selected — open one from the portfolio"}
+              {activeTender ? `${activeTender.projectName || "Untitled Tender"} · ${activeTender.contractId}` : (np ? "ठेक्का छानिएको छैन — माथिबाट एउटा खोल्नुहोस्" : "No tender selected — open one from the portfolio")}
             </p>
           )}
           <div className="space-y-0.5">
@@ -232,7 +235,7 @@ export function ProSidebar({
                 <button
                   key={t.id}
                   type="button"
-                  title={`${t.num}. ${t.label}`}
+                  title={`${t.num}. ${np ? t.labelNp : t.label}`}
                   onClick={() => { onSelectTab(t.id); onCloseMobile(); }}
                   className={cn(
                     "w-full flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-[12.5px] font-semibold transition-colors",
@@ -244,7 +247,7 @@ export function ProSidebar({
                   {showLabels && (
                     <>
                       <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[10px] font-extrabold", active ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500")}>{t.num}</span>
-                      <span className="truncate">{t.label}</span>
+                      <span className="truncate">{np ? t.labelNp : t.label}</span>
                     </>
                   )}
                 </button>
@@ -252,19 +255,21 @@ export function ProSidebar({
             })}
           </div>
 
-          {sectionLabel("Company Master Data")}
+          {sectionLabel(np ? "कम्पनीको मुख्य विवरण" : "Company Master Data")}
           <button
             type="button"
-            title="Firm Profile & 3-Step Vault"
+            title={np ? "फर्म प्रोफाइल र भल्ट" : "Firm Profile & 3-Step Vault"}
             onClick={() => { onGoVault(); onCloseMobile(); }}
             className={navBtn(proTab === "vault")}
           >
             <Database className="h-4 w-4 shrink-0" />
-            {showLabels && <span>Firm Profile &amp; 3-Step Vault</span>}
+            {showLabels && <span>{np ? "फर्म प्रोफाइल र भल्ट" : "Firm Profile & 3-Step Vault"}</span>}
           </button>
           {showLabels && (
             <p className="px-3 pt-1 text-[10.5px] leading-relaxed font-medium text-slate-400">
-              License Renewal · Tax Clearance/Extension · Audited Financials · Running Contracts ELI-3 · Past Experience EXP-1/2 · Equipment &amp; Personnel
+              {np
+                ? "इजाजतपत्र नवीकरण · कर चुक्ता/म्याद थप · अडिट विवरण · चलिरहेका ठेक्का (ELI-3) · पुरानो अनुभव (EXP-1/2) · मेसिन र कर्मचारी"
+                : "License Renewal · Tax Clearance/Extension · Audited Financials · Running Contracts ELI-3 · Past Experience EXP-1/2 · Equipment & Personnel"}
             </p>
           )}
 
@@ -281,7 +286,7 @@ export function ProSidebar({
                 )}
               >
                 <Crown className="h-4 w-4 shrink-0" />
-                {showLabels && <span>SaaS Clients &amp; Subscriptions</span>}
+                {showLabels && <span>{np ? "ग्राहक र सदस्यता" : "SaaS Clients & Subscriptions"}</span>}
               </button>
             </>
           )}
@@ -314,7 +319,7 @@ export function ProSidebar({
               className={cn("flex-1 rounded-xl text-[12px] font-bold text-slate-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50", collapsed && "lg:px-0")}
             >
               <LogOut className="h-3.5 w-3.5 mr-1.5" />
-              {showLabels && <span>Sign Out</span>}
+              {showLabels && <span>{np ? "बाहिर निस्कनुहोस्" : "Sign Out"}</span>}
             </Button>
             <Button
               type="button"

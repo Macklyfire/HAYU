@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import type { TenderRecord } from "./proTypes";
 import type { PrintMode, ProcurementTier } from "./state";
 import { TIER_LABELS } from "./state";
+import type { UiLang } from "./i18n";
 
 interface Props {
   breadcrumb: string;
@@ -23,6 +24,8 @@ interface Props {
   onPrint: () => void;
   onExport: () => void;
   onOpenMobileSidebar: () => void;
+  uiLang: UiLang;
+  onUiLangChange: (lang: UiLang) => void;
 }
 
 const TIER_PILL: { id: ProcurementTier; short: string; full: string }[] = [
@@ -35,24 +38,59 @@ export function ProTopHeader({
   breadcrumb, tenders, activeTenderId, onSelectTender,
   procurementTier, onSelectTier, printMode, onPrintModeChange,
   syncState, isDemo, isLocked, isPrinting, isExporting,
-  onPrint, onExport, onOpenMobileSidebar,
+  onPrint, onExport, onOpenMobileSidebar, uiLang, onUiLangChange,
 }: Props) {
+  const np = uiLang === "np";
   const syncBadge = isDemo ? (
     <Badge variant="outline" className="rounded-full text-amber-700 border-amber-300 bg-amber-50 text-[11px] font-bold whitespace-nowrap">
-      Demo Sandbox
+      {np ? "डेमो अभ्यास" : "Demo Sandbox"}
     </Badge>
   ) : syncState === "syncing" ? (
     <Badge variant="outline" className="rounded-full text-slate-600 border-slate-300 bg-slate-50 text-[11px] font-bold whitespace-nowrap">
-      <Loader2 className="h-3 w-3 mr-1 animate-spin" /> Syncing…
+      <Loader2 className="h-3 w-3 mr-1 animate-spin" /> {np ? "सेभ हुँदैछ…" : "Syncing…"}
     </Badge>
   ) : syncState === "error" ? (
     <Badge className="rounded-full bg-red-600 text-white border-0 text-[11px] font-bold whitespace-nowrap">
-      <AlertTriangle className="h-3 w-3 mr-1" /> Sync failed — saved locally
+      <AlertTriangle className="h-3 w-3 mr-1" /> {np ? "सेभ भएन — यहीँ सुरक्षित छ" : "Sync failed — saved locally"}
     </Badge>
   ) : (
     <Badge className="rounded-full bg-emerald-600 text-white border-0 text-[11px] font-bold whitespace-nowrap">
-      <CloudUpload className="h-3 w-3 mr-1" /> Cloud Synced
+      <CloudUpload className="h-3 w-3 mr-1" /> {np ? "क्लाउडमा सेभ भयो" : "Cloud Synced"}
     </Badge>
+  );
+
+  /* Language mode toggle — screen UI only. Printable Section IV forms
+     (printForms.tsx) always stay in PPMO Official English. */
+  const langToggle = (
+    <div
+      className="flex items-center rounded-full border-2 border-indigo-300 bg-indigo-50 p-0.5 shadow-sm"
+      role="group"
+      aria-label={np ? "भाषा मोड" : "Language Mode"}
+      title={np ? "छापिने फारमहरू सधैं Official English मै छापिन्छन्" : "Printed forms always stay in Official English"}
+    >
+      <button
+        type="button"
+        onClick={() => onUiLangChange("np")}
+        aria-pressed={np}
+        className={cn(
+          "rounded-full px-3 py-1 text-[12px] font-extrabold whitespace-nowrap transition-colors",
+          np ? "bg-[#0B1F3A] text-white shadow-sm" : "text-indigo-700 hover:text-indigo-900",
+        )}
+      >
+        नेपाली सहज मोड
+      </button>
+      <button
+        type="button"
+        onClick={() => onUiLangChange("en")}
+        aria-pressed={!np}
+        className={cn(
+          "rounded-full px-3 py-1 text-[12px] font-extrabold whitespace-nowrap transition-colors",
+          !np ? "bg-[#0B1F3A] text-white shadow-sm" : "text-indigo-700 hover:text-indigo-900",
+        )}
+      >
+        English
+      </button>
+    </div>
   );
 
   return (
@@ -109,8 +147,9 @@ export function ProTopHeader({
           </div>
         </div>
 
-        {/* Right: sync + print mode + print/export */}
+        {/* Right: language mode + sync + print mode + print/export */}
         <div className="flex items-center gap-2 ml-auto">
+          <div className="hidden md:block">{langToggle}</div>
           {syncBadge}
 
           <div className="hidden sm:flex items-center rounded-full border border-slate-200 bg-slate-100 p-0.5" role="group" aria-label="Print Mode">
@@ -122,7 +161,7 @@ export function ProTopHeader({
                 printMode === "with-sign-stamp" ? "bg-[#0B1F3A] text-white shadow-sm" : "text-slate-500 hover:text-slate-900",
               )}
             >
-              With Letterhead &amp; Stamp
+              {np ? "लेटरहेड र छापसहित" : "With Letterhead & Stamp"}
             </button>
             <button
               type="button"
@@ -132,7 +171,7 @@ export function ProTopHeader({
                 printMode === "without-sign-stamp" ? "bg-[#0B1F3A] text-white shadow-sm" : "text-slate-500 hover:text-slate-900",
               )}
             >
-              Plain
+              {np ? "सादा" : "Plain"}
             </button>
           </div>
 
@@ -140,34 +179,35 @@ export function ProTopHeader({
             type="button"
             onClick={onPrint}
             disabled={isPrinting}
-            title={isLocked ? "Subscription locked — click to renew" : "Print / Save PDF"}
+            title={isLocked ? (np ? "सदस्यता बन्द छ — नवीकरण गर्न क्लिक गर्नुहोस्" : "Subscription locked — click to renew") : (np ? "छाप्नुहोस् / PDF सेभ गर्नुहोस्" : "Print / Save PDF")}
             className={cn(
               "h-8 rounded-full px-3.5 text-[12px] font-bold whitespace-nowrap",
               isLocked ? "bg-red-600 text-white hover:bg-red-700" : "bg-[#0B1F3A] text-white hover:bg-[#12305c]",
             )}
           >
             {isPrinting ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : isLocked ? <AlertTriangle className="h-3.5 w-3.5 mr-1.5" /> : <Printer className="h-3.5 w-3.5 mr-1.5" />}
-            {isLocked ? "Print Locked" : "Print / Save PDF"}
+            {isLocked ? (np ? "छाप्न बन्द छ" : "Print Locked") : (np ? "छाप्नुहोस् / PDF" : "Print / Save PDF")}
           </Button>
 
           <Button
             type="button"
             onClick={onExport}
             disabled={isExporting}
-            title={isLocked ? "Subscription locked — click to renew" : "Export .xlsx"}
+            title={isLocked ? (np ? "सदस्यता बन्द छ — नवीकरण गर्न क्लिक गर्नुहोस्" : "Subscription locked — click to renew") : (np ? "Excel फाइल निकाल्नुहोस्" : "Export .xlsx")}
             className={cn(
               "h-8 rounded-full px-3.5 text-[12px] font-bold whitespace-nowrap",
               isLocked ? "bg-red-600 text-white hover:bg-red-700" : "bg-emerald-600 text-white hover:bg-emerald-700",
             )}
           >
             {isExporting ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : isLocked ? <AlertTriangle className="h-3.5 w-3.5 mr-1.5" /> : <Download className="h-3.5 w-3.5 mr-1.5" />}
-            {isLocked ? "Export Locked" : "Export .xlsx"}
+            {isLocked ? (np ? "निकास बन्द छ" : "Export Locked") : (np ? "Excel निकाल्नुहोस्" : "Export .xlsx")}
           </Button>
         </div>
       </div>
 
-      {/* Mobile second row: tier pill + print mode (hidden on md+) */}
+      {/* Mobile second row: language mode + tier pill + print mode (hidden on md+) */}
       <div className="flex md:hidden flex-wrap items-center gap-2 px-4 pb-2.5">
+        {langToggle}
         <div className="flex items-center rounded-full border border-slate-200 bg-slate-100 p-0.5" role="group" aria-label="Procurement Tier">
           {TIER_PILL.map((t) => (
             <button
@@ -193,7 +233,7 @@ export function ProTopHeader({
               printMode === "with-sign-stamp" ? "bg-[#0B1F3A] text-white shadow-sm" : "text-slate-500 hover:text-slate-900",
             )}
           >
-            With Letterhead &amp; Stamp
+            {np ? "लेटरहेड र छापसहित" : "With Letterhead & Stamp"}
           </button>
           <button
             type="button"
@@ -203,7 +243,7 @@ export function ProTopHeader({
               printMode === "without-sign-stamp" ? "bg-[#0B1F3A] text-white shadow-sm" : "text-slate-500 hover:text-slate-900",
             )}
           >
-            Plain
+            {np ? "सादा" : "Plain"}
           </button>
         </div>
       </div>

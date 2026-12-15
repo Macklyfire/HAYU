@@ -9,6 +9,7 @@ import { parseMoney, fmt } from "./types";
 import type { PartnerEqc, EqcSettings } from "./types";
 import { calcPartner, fin5EffectiveB } from "./calc";
 import { DEFAULT_EQC_SETTINGS } from "./types";
+import { EQC_HELPERS, HelperText, useUiLang } from "./i18n";
 
 function money(v: string, onChange: (x: string) => void, label: string, ph = "0") {
   return (
@@ -37,6 +38,8 @@ interface EditorProps {
 }
 
 export function PartnerFinEditor({ partner, onChange, settings = DEFAULT_EQC_SETTINGS }: EditorProps) {
+  const lang = useUiLang();
+  const np = lang === "np";
   const bestK = Math.min(10, Math.max(1, parseInt(settings.bestK, 10) || 3));
   const calc = calcPartner(partner, settings, bestK);
   const set = (patch: Partial<PartnerEqc>) => onChange({ ...partner, ...patch });
@@ -90,7 +93,8 @@ export function PartnerFinEditor({ partner, onChange, settings = DEFAULT_EQC_SET
 
       {/* FIN-2 */}
       <div>
-        <p className="text-sm font-semibold text-slate-900 mb-1">FIN-2 — 10-Year Turnover (VAT-exclusive × NRB WPI Factor) · Best {bestK} years</p>
+        <p className="text-sm font-semibold text-slate-900 mb-1">{np ? `औसत वार्षिक कारोबार (AACT) — FIN-2 · १० वर्षको कारोबार · उत्कृष्ट ${bestK} वर्ष` : `FIN-2 — 10-Year Turnover (VAT-exclusive × NRB WPI Factor) · Best ${bestK} years`}</p>
+        <HelperText np={EQC_HELPERS.aactNp} en={EQC_HELPERS.aactEn} />
         <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
           {partner.fin2.map((y, i) => (
             <div key={i} className="rounded-lg border border-slate-200 p-2 space-y-1">
@@ -107,11 +111,15 @@ export function PartnerFinEditor({ partner, onChange, settings = DEFAULT_EQC_SET
 
       {/* FIN-3 */}
       <div>
-        <p className="text-sm font-semibold text-slate-900 mb-1">FIN-3 — Financial Resources (excl. advance payments)</p>
+        <p className="text-sm font-semibold text-slate-900 mb-1">{np ? "नगद प्रवाह / बैंक क्रेडिट (Cash Flow - FIN-3)" : "FIN-3 — Financial Resources (excl. advance payments)"}</p>
+        <div className="space-y-1.5 mb-2">
+          <HelperText np={EQC_HELPERS.liquidNp} en={EQC_HELPERS.liquidEn} />
+          <HelperText np={EQC_HELPERS.unencumberedNp} en={EQC_HELPERS.unencumberedEn} />
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {money(partner.fin3.liquidAssets, (v) => set({ fin3: { ...partner.fin3, liquidAssets: v } }), "Liquid Assets (NRs.)")}
-          {money(partner.fin3.unencumberedRealAssets, (v) => set({ fin3: { ...partner.fin3, unencumberedRealAssets: v } }), "Unencumbered Real Assets (NRs.)")}
-          {money(partner.fin3.lineOfCredit, (v) => set({ fin3: { ...partner.fin3, lineOfCredit: v } }), "Line of Credit (NRs.)")}
+          {money(partner.fin3.liquidAssets, (v) => set({ fin3: { ...partner.fin3, liquidAssets: v } }), np ? "नगद मौज्दात (Liquid Assets)" : "Liquid Assets (NRs.)")}
+          {money(partner.fin3.unencumberedRealAssets, (v) => set({ fin3: { ...partner.fin3, unencumberedRealAssets: v } }), np ? "धितो नराखिएको सम्पत्ति (Unencumbered Real Assets)" : "Unencumbered Real Assets (NRs.)")}
+          {money(partner.fin3.lineOfCredit, (v) => set({ fin3: { ...partner.fin3, lineOfCredit: v } }), np ? "बैंक ऋण सीमा (Line of Credit)" : "Line of Credit (NRs.)")}
         </div>
         <p className="text-xs mt-1">FIN-3 Total: <strong>NRs. {fmt(calc.fin3Total)}</strong></p>
       </div>
@@ -119,7 +127,7 @@ export function PartnerFinEditor({ partner, onChange, settings = DEFAULT_EQC_SET
       {/* FIN-5 */}
       <div>
         <div className="flex items-center justify-between mb-1">
-          <p className="text-sm font-semibold text-slate-900">FIN-5 — Outstanding Works (B) · effective f = 12 if f &lt; 12 or period run out</p>
+          <p className="text-sm font-semibold text-slate-900">{np ? "बोलपत्र क्षमता (Bid Capacity) — FIN-5 · बाँकी काम (B)" : "FIN-5 — Outstanding Works (B) · effective f = 12 if f < 12 or period run out"}</p>
           <Button type="button" variant="outline" size="sm" onClick={() => set({ fin5: [...partner.fin5, { contractName: "", contractor: "", employerContact: "", sharePct: "", contractAmountM: "", contractDate: "", durationMonths: "", outstandingM: "", remainingMonths: "" }] })}><Plus className="w-3 h-3 mr-1" /> Add FIN-5 Row</Button>
         </div>
         <div className="overflow-x-auto">
@@ -149,12 +157,15 @@ export function PartnerFinEditor({ partner, onChange, settings = DEFAULT_EQC_SET
           </table>
         </div>
         <p className="text-xs mt-1">B = <strong>NRs. {fmt(calc.fin5B)}</strong> · A = NRs. {fmt(calc.aValue)} · Bid Capacity = <strong>NRs. {fmt(calc.bidCapacity)}</strong> ({settings.bidCapacityFormula === "AN15-B" ? "(A×N×1.5)−B" : "(5×A)−B"})</p>
+        <HelperText np={EQC_HELPERS.bidCapacityNp} en={EQC_HELPERS.bidCapacityEn} />
       </div>
     </div>
   );
 }
 
 export function PartnerExpEditor({ partner, onChange, settings = DEFAULT_EQC_SETTINGS }: EditorProps) {
+  const lang = useUiLang();
+  const np = lang === "np";
   const bestK = Math.min(10, Math.max(1, parseInt(settings.bestK, 10) || 3));
   const calc = calcPartner(partner, settings, bestK);
   const set = (patch: Partial<PartnerEqc>) => onChange({ ...partner, ...patch });
@@ -164,7 +175,7 @@ export function PartnerExpEditor({ partner, onChange, settings = DEFAULT_EQC_SET
   return (
     <div>
       <div className="flex items-center justify-between mb-1">
-        <p className="text-sm font-semibold text-slate-900">EXP-1 / EXP-2(a)/(b) — Completed Contracts (last 10 years)</p>
+        <p className="text-sm font-semibold text-slate-900">{np ? "समान प्रकृतिको कामको अनुभव (Specific Experience - EXP-1)" : "EXP-1 / EXP-2(a)/(b) — Completed Contracts (last 10 years)"}</p>
         <Button type="button" variant="outline" size="sm" onClick={() => set({ exp: [...partner.exp, { contractName: "", employer: "", completionDate: "", totalAmountExclVat: "", participationPct: "100", escalationFactor: "1.0", keyActivity: "", requiredRate: "", achievedRate: "", status: "Completed" }] })}><Plus className="w-3 h-3 mr-1" /> Add EXP Row</Button>
       </div>
       <div className="overflow-x-auto">
@@ -202,6 +213,8 @@ export function PartnerExpEditor({ partner, onChange, settings = DEFAULT_EQC_SET
 }
 
 export function PartnerRunningEditor({ partner, onChange, settings = DEFAULT_EQC_SETTINGS }: EditorProps) {
+  const lang = useUiLang();
+  const np = lang === "np";
   const bestK = Math.min(10, Math.max(1, parseInt(settings.bestK, 10) || 3));
   const calc = calcPartner(partner, settings, bestK);
   const set = (patch: Partial<PartnerEqc>) => onChange({ ...partner, ...patch });
@@ -211,7 +224,7 @@ export function PartnerRunningEditor({ partner, onChange, settings = DEFAULT_EQC
   return (
     <div>
       <div className="flex items-center justify-between mb-1">
-        <p className="text-sm font-semibold text-slate-900">ELI-3 — Running Contracts (exclude pre-2078-12-03, Rule 117 approved, DP-funded)</p>
+        <p className="text-sm font-semibold text-slate-900">{np ? "चलिरहेका सरकारी ठेक्का (ELI-3)" : "ELI-3 — Running Contracts (exclude pre-2078-12-03, Rule 117 approved, DP-funded)"}</p>
         <Button type="button" variant="outline" size="sm" onClick={() => set({ running: [...partner.running, { officeName: "", contractId: "", sourceFund: "GoN", loaDate: "", status: "Running", takingOverDate: "", rule117Approved: false }] })}><Plus className="w-3 h-3 mr-1" /> Add Running Contract</Button>
       </div>
       <div className="overflow-x-auto">
@@ -258,6 +271,7 @@ export function PartnerRunningEditor({ partner, onChange, settings = DEFAULT_EQC
       <p className={cn("text-xs mt-1 font-semibold", calc.runningPass ? "text-emerald-700" : "text-red-700")}>
         Active GoN Running: {calc.activeRunning} — {calc.runningPass ? "PASS (< 5)" : "DISQUALIFIED (≥ 5)"}
       </p>
+      <HelperText np={EQC_HELPERS.runningNp} en={EQC_HELPERS.runningEn} />
     </div>
   );
 }

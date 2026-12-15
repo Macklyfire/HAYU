@@ -43,6 +43,8 @@ import {
   upsertTender, deleteTender as deleteTenderRemote, blankTender, defaultProfileFor,
 } from "./proStore";
 import { supabase } from "@/integrations/supabase/client";
+import { LangProvider, type UiLang } from "./i18n";
+import { VerdictBanner } from "./VerdictBanner";
 
 export default function ThekkaSathiMain() {
   const [session, setSession] = useState<ProSession | null>(() => loadLocalSession());
@@ -54,6 +56,11 @@ export default function ThekkaSathiMain() {
     try { return localStorage.getItem("thekka-pro-sidebar") === "collapsed"; } catch { return false; }
   });
   const [sidebarMobileOpen, setSidebarMobileOpen] = useState(false);
+  // UI language mode — default नेपाली सहज मोड. Screen-only: printable
+  // Section IV forms (printForms.tsx) always stay in Official English.
+  const [uiLang, setUiLang] = useState<UiLang>(() => {
+    try { return localStorage.getItem("thekka-pro-ui-lang") === "en" ? "en" : "np"; } catch { return "np"; }
+  });
   const [adminOpen, setAdminOpen] = useState(false);
   const [savingVault, setSavingVault] = useState(false);
   const [vaultSyncState, setVaultSyncState] = useState<"idle" | "syncing" | "synced" | "error">("idle");
@@ -673,6 +680,11 @@ export default function ThekkaSathiMain() {
     }, 80);
   }, []);
 
+  const handleUiLangChange = useCallback((lang: UiLang) => {
+    setUiLang(lang);
+    try { localStorage.setItem("thekka-pro-ui-lang", lang); } catch { /* ignore */ }
+  }, []);
+
   const toggleSidebarCollapsed = useCallback(() => {
     setSidebarCollapsed((prev) => {
       const next = !prev;
@@ -742,10 +754,10 @@ export default function ThekkaSathiMain() {
 
   if (!session) {
     return (
-      <>
+      <LangProvider lang={uiLang}>
         <ProAuthGate onAuthenticated={handleAuthenticated} />
         <Toaster />
-      </>
+      </LangProvider>
     );
   }
 
@@ -758,6 +770,7 @@ export default function ThekkaSathiMain() {
   const inWorkspace = WORKSPACE_TABS.some((t) => t.id === proTab) || proTab === "checklist";
 
   return (
+    <LangProvider lang={uiLang}>
     <div className="thekka-sathi min-h-screen bg-[#F8FAFC]">
       <Toaster />
       <div className="flex items-start">
@@ -798,9 +811,36 @@ export default function ThekkaSathiMain() {
             onPrint={handlePrint}
             onExport={handleExportExcel}
             onOpenMobileSidebar={() => setSidebarMobileOpen(true)}
+            uiLang={uiLang}
+            onUiLangChange={handleUiLangChange}
           />
 
           <main className="px-4 py-5 sm:px-6">
+            {/* तपाईंको ठेक्काको निचोड — plain-Nepali verdict at the top of
+                the Active Tender Workspace (screen only, never printed). */}
+            {inWorkspace && activeTender && (
+              <div className="mb-4">
+                <VerdictBanner
+                  data={{
+                    qualified: eqcAllPass,
+                    shortfallLabels: [
+                      ...(!aactPass ? ["AACT (FIN-2)"] : []),
+                      ...(!financialPass ? ["Cash Flow (FIN-3)"] : []),
+                      ...(!bidCapacityPass ? ["Bid Capacity (FIN-5)"] : []),
+                      ...(!expPass ? ["Specific Experience (EXP-1)"] : []),
+                      ...(!combined.perPartner.every((c) => c.runningPass) ? ["ELI-3 Running Contracts"] : []),
+                      ...(!combined.perPartner.every((c) => c.netWorthPass) ? ["FIN-1 Net Worth"] : []),
+                      ...(!combined.perPartner.every((c) => c.litPass) ? ["LIT-1 Litigation"] : []),
+                    ],
+                    bidSecurityAmount: parseMoney(bidForm.bidSecurityAmount) || bidSecurityCalc,
+                    bidSecurityValidityDays: bidSecurityValidityDaysNum,
+                    performanceSecurityAmount: parseMoney(bidForm.performanceSecurityAmount) || performanceSecurityCalc,
+                    belowPct,
+                  }}
+                />
+              </div>
+            )}
+
             {inWorkspace && (
               <div className="print:hidden sticky top-[104px] md:top-[57px] z-20 mb-4 -mx-1 px-1">
                 <div className="flex gap-1.5 overflow-x-auto rounded-2xl border border-slate-200 bg-white/95 backdrop-blur-md p-1.5 shadow-sm">
@@ -1108,8 +1148,9 @@ export default function ThekkaSathiMain() {
           .print-table th { background: #f0f0f0; font-weight: bold; }
           .print-table thead { display: table-header-group; }
           .print-table tr { page-break-inside: avoid; break-inside: avoid; }
-        }
-      `}</style>
-    </div>
-  );
-}
+          }
+        `}</style>
+      </div>
+      </LangProvider>
+    );
+  }

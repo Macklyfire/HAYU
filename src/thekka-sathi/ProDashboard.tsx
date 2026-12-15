@@ -20,6 +20,8 @@ import { parseMoney, fmt } from "./types";
 import { calcCombined } from "./calc";
 import { uploadVaultDoc, validateDocFile, type VaultDocKey } from "./docStore";
 import { TIER_LABELS } from "./state";
+import { useUiLang } from "./i18n";
+import { VerdictBanner } from "./VerdictBanner";
 
 interface Props {
   profile: ContractorProfile;
@@ -49,6 +51,8 @@ export function ProDashboard({
   onCreateTender, onOpenTender, onDeleteTender, onUpdateTenderMeta, onGoVault, onGoWorkspace,
   onPrintTender, userId, isDemo,
 }: Props) {
+  const lang = useUiLang();
+  const np = lang === "np";
   const health = complianceHealth(profile);
   const planExpired = isSubscriptionLocked(profile);
   const [annualOpen, setAnnualOpen] = useState(false);
@@ -116,7 +120,8 @@ export function ProDashboard({
     const runningPct = Math.min(100, Math.round((runningCount / 5) * 100));
     const runningTone = runningCount >= 5 ? "bg-red-500" : runningCount >= 4 ? "bg-amber-500" : "bg-emerald-500";
     const runningLabel = runningCount >= 5 ? "Saturated — at the 5-contract cap" : runningCount >= 4 ? "Near cap — 1 slot left" : "Eligible to bid";
-    return { runningCount, runningPct, runningTone, runningLabel, bidCapacity, aact };
+    const runningLabelNp = runningCount >= 5 ? "५ वटाको सीमा पुग्यो — नयाँ ठेक्का लिन मिल्दैन" : runningCount >= 4 ? "सीमा नजिक — १ वटा मात्र बाँकी" : "नयाँ ठेक्का लिन मिल्छ";
+    return { runningCount, runningPct, runningTone, runningLabel, runningLabelNp, bidCapacity, aact };
   }, [partners]);
 
   const pipeline = useMemo(() => {
@@ -179,11 +184,39 @@ export function ProDashboard({
   };
 
   const statusPill = (status: string) => {
-    if (status === "ok") return <Badge className="rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold">Ready</Badge>;
-    if (status === "warn") return <Badge className="rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold">Attention</Badge>;
-    if (status === "expired") return <Badge className="rounded-full bg-red-600 text-white border-0 text-[10px] font-bold">Expired</Badge>;
-    return <Badge className="rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-bold">Missing</Badge>;
+    if (status === "ok") return <Badge className="rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold">{np ? "तयार छ" : "Ready"}</Badge>;
+    if (status === "warn") return <Badge className="rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold">{np ? "ध्यान दिनुहोस्" : "Attention"}</Badge>;
+    if (status === "expired") return <Badge className="rounded-full bg-red-600 text-white border-0 text-[10px] font-bold">{np ? "म्याद सकियो" : "Expired"}</Badge>;
+    return <Badge className="rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-bold">{np ? "छैन" : "Missing"}</Badge>;
   };
+
+  /* तपाईंको ठेक्काको निचोड — verdict for the active tender (screen only). */
+  const activeTender = tenders.find((t) => t.id === activeTenderId) || null;
+  const verdict = useMemo(() => {
+    if (!activeTender) return null;
+    const q = tenderQualification(activeTender, partners, profile);
+    const est = parseMoney(activeTender.estimatedCost);
+    const quoted = parseMoney(activeTender.quotedAmount) || parseMoney(activeTender.bidForm?.quotedBidAmount);
+    const below = est > 0 && quoted > 0 ? ((est - quoted) / est) * 100 : 0;
+    const bidSecAmt = parseMoney(activeTender.bidForm?.bidSecurityAmount) || (quoted > 0 ? quoted * 0.025 : 0);
+    const bidSecDays = parseInt(activeTender.bidForm?.bidSecurityValidityDays || "", 10) || 120;
+    const perfAmt = parseMoney(activeTender.bidForm?.performanceSecurityAmount) || (quoted > 0 ? (below > 15 ? 0.05 * quoted + 0.5 * (0.85 * est - quoted) : 0.05 * quoted) : 0);
+    const shortfallLabels: string[] = [];
+    if (!q.allPass) {
+      const settings: EqcSettings = activeTender.settings;
+      const combined = calcCombined(partners, settings, est, 0);
+      if (profile.licenseRenewalStatus !== "Renewed") shortfallLabels.push("License Renewal");
+      if (!profile.taxClearanceFy) shortfallLabels.push("Tax Clearance");
+      if (!combined.perPartner.every((c) => c.runningPass)) shortfallLabels.push("ELI-3 Running Contracts");
+      if (!combined.perPartner.every((c) => c.netWorthPass)) shortfallLabels.push("FIN-1 Net Worth");
+      if (!combined.perPartner.every((c) => c.litPass)) shortfallLabels.push("LIT-1 Litigation");
+      if (combined.combinedAact < combined.requiredAact) shortfallLabels.push("AACT (FIN-2)");
+      if (combined.combinedFin3 < combined.requiredCashFlow) shortfallLabels.push("Cash Flow (FIN-3)");
+      if (combined.combinedBidCapacity < combined.requiredBidCapacity) shortfallLabels.push("Bid Capacity (FIN-5)");
+      if (combined.maxExpEscalated < combined.expOneRequired) shortfallLabels.push("Specific Experience (EXP-1)");
+    }
+    return { qualified: q.allPass, shortfallLabels, bidSecurityAmount: bidSecAmt, bidSecurityValidityDays: bidSecDays, performanceSecurityAmount: perfAmt, belowPct: below };
+  }, [activeTender, partners, profile]);
 
   return (
     <div className="space-y-5">
@@ -220,10 +253,10 @@ export function ProDashboard({
       <div className="rounded-2xl bg-white border border-slate-200 shadow-sm px-5 py-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 truncate" title={firmName}>
-            {`Welcome back, ${firmName}`}
+            {np ? `नमस्ते, ${firmName}` : `Welcome back, ${firmName}`}
           </h2>
           <p className="text-[13px] font-medium text-slate-500 mt-0.5">
-            Your company portal — vault, tenders and PPMO qualification at a glance.
+            {np ? "तपाईंको कम्पनी पोर्टल — भल्ट, ठेक्काहरू र PPMO योग्यता एकै नजरमा।" : "Your company portal — vault, tenders and PPMO qualification at a glance."}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -233,20 +266,23 @@ export function ProDashboard({
             onClick={() => setCreateOpen(true)}
             disabled={planExpired}
           >
-            <Plus className="h-4 w-4 mr-1.5" /> New Tender Calculation
+            <Plus className="h-4 w-4 mr-1.5" /> {np ? "नयाँ ठेक्का हिसाब" : "New Tender Calculation"}
           </Button>
           <Button variant="outline" className="rounded-full font-bold border-slate-300 text-slate-700 hover:bg-slate-50" onClick={openAnnual}>
-            <Zap className="h-4 w-4 mr-1.5 text-amber-500" /> 1-Click Annual Vault Update
+            <Zap className="h-4 w-4 mr-1.5 text-amber-500" /> {np ? "वार्षिक भल्ट अपडेट (१ क्लिक)" : "1-Click Annual Vault Update"}
           </Button>
         </div>
       </div>
+
+      {/* ── तपाईंको ठेक्काको निचोड (plain-Nepali verdict) ───────────── */}
+      {verdict && <VerdictBanner data={verdict} />}
 
       {/* ── 4 Executive KPI Cards ───────────────────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {/* 1. Running contracts ELI-3 */}
         <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
           <div className="flex items-center justify-between">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Running GoN Contracts (ELI-3)</p>
+            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{np ? "चलिरहेका सरकारी ठेक्का (ELI-3)" : "Running GoN Contracts (ELI-3)"}</p>
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
               <FolderOpen className="h-4 w-4" />
             </span>
@@ -255,46 +291,46 @@ export function ProDashboard({
           <div className="mt-2.5 h-2 rounded-full bg-slate-100 overflow-hidden" role="img" aria-label={`${kpis.runningCount} of 5 running contracts`}>
             <div className={cn("h-full rounded-full transition-all", kpis.runningTone)} style={{ width: `${kpis.runningPct}%` }} />
           </div>
-          <p className="mt-2 text-[12px] font-semibold text-slate-500">{kpis.runningLabel}</p>
+          <p className="mt-2 text-[12px] font-semibold text-slate-500">{np ? kpis.runningLabelNp : kpis.runningLabel}</p>
         </div>
 
         {/* 2. Available bid capacity */}
         <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
           <div className="flex items-center justify-between">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Available Bid Capacity</p>
+            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{np ? "बोलपत्र क्षमता (Bid Capacity)" : "Available Bid Capacity"}</p>
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
               <Landmark className="h-4 w-4" />
             </span>
           </div>
           <p className="mt-2 text-2xl font-extrabold text-slate-900 truncate" title={`NRs. ${fmt(kpis.bidCapacity)}`}>{`NRs. ${fmt(kpis.bidCapacity)}`}</p>
-          <p className="mt-2 text-[12px] font-semibold text-slate-500">FIN-5 · (5 × A) − B from your vault</p>
+          <p className="mt-2 text-[12px] font-semibold text-slate-500">{np ? "FIN-5 · (५ × A) − B तपाईंको भल्टबाट" : "FIN-5 · (5 × A) − B from your vault"}</p>
         </div>
 
         {/* 3. Best 3-yr turnover AACT */}
         <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
           <div className="flex items-center justify-between">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Best 3-Yr Turnover (AACT)</p>
+            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{np ? "औसत वार्षिक कारोबार (AACT)" : "Best 3-Yr Turnover (AACT)"}</p>
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
               <TrendingUp className="h-4 w-4" />
             </span>
           </div>
           <p className="mt-2 text-2xl font-extrabold text-slate-900 truncate" title={`NRs. ${fmt(kpis.aact)}`}>{`NRs. ${fmt(kpis.aact)}`}</p>
-          <p className="mt-2 text-[12px] font-semibold text-slate-500">FIN-2 · WPI-escalated best-3 average</p>
+          <p className="mt-2 text-[12px] font-semibold text-slate-500">{np ? "FIN-2 · सबैभन्दा राम्रा ३ वर्षको औसत" : "FIN-2 · WPI-escalated best-3 average"}</p>
         </div>
 
         {/* 4. Annual compliance vault */}
         <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
           <div className="flex items-center justify-between">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Annual Compliance Vault</p>
+            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{np ? "वार्षिक कागजात भल्ट" : "Annual Compliance Vault"}</p>
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
               <ShieldCheck className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-2 text-2xl font-extrabold text-slate-900">{`${health.score}% Ready`}</p>
+          <p className="mt-2 text-2xl font-extrabold text-slate-900">{np ? `${health.score}% तयार` : `${health.score}% Ready`}</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {health.items.map((item) => (
               <span key={item.key} className="inline-flex items-center gap-1">
-                <span className="text-[11px] font-bold text-slate-500">{item.key === "license" ? "License" : item.key === "tax" ? "Tax Clearance" : "Audit"}</span>
+                <span className="text-[11px] font-bold text-slate-500">{item.key === "license" ? (np ? "इजाजतपत्र" : "License") : item.key === "tax" ? (np ? "कर चुक्ता" : "Tax Clearance") : (np ? "अडिट" : "Audit")}</span>
                 {statusPill(item.status)}
               </span>
             ))}

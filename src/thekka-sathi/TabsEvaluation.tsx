@@ -11,6 +11,7 @@ import type { PartnerEqc, EqcSettings } from "./types";
 import { calcCombined } from "./calc";
 import { PartnerEditor } from "./PartnerEditors";
 import { TIER_LABELS, type ProcurementTier } from "./state";
+import { EQC_HELPERS, HelperText, useUiLang } from "./i18n";
 
 export interface EvaluationTabProps {
   procurementTier: ProcurementTier;
@@ -45,6 +46,8 @@ export function EvaluationTab(props: EvaluationTabProps) {
     bidSecurityCalc, performanceSecurityCalc, bidSecurityValidityPass, minBidSecurityValidity,
     bidSecurityValidityDaysNum, bidValidityDaysNum, bidSecurityRate, setBidSecurityRate,
   } = props;
+  const lang = useUiLang();
+  const np = lang === "np";
   const combined = calcCombined(partners, settings, estimateV, quotedBid);
   const eachPct = parseMoney(settings.eachPartnerPct) || 25;
   const onePct = parseMoney(settings.onePartnerPct) || 40;
@@ -53,13 +56,14 @@ export function EvaluationTab(props: EvaluationTabProps) {
   const minFin3 = combined.perPartner.length ? Math.min(...combined.perPartner.map((c) => c.fin3Total)) : 0;
   const minBidCap = combined.perPartner.length ? Math.min(...combined.perPartner.map((c) => c.bidCapacity)) : 0;
 
-  const gapRow = (label: string, required: number, calculated: number, pass: boolean) => {
+  const gapRow = (label: string, required: number, calculated: number, pass: boolean, helper?: { np: string; en: string }) => {
     const gap = calculated - required;
     return (
       <div key={label} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
         <div className="min-w-[240px]">
           <p className="text-sm font-semibold text-slate-900">{label}</p>
           <p className="text-xs text-slate-500">Required: NRs. {fmt(required)} · Bidder: NRs. {fmt(calculated)}</p>
+          {helper && <HelperText np={helper.np} en={helper.en} />}
         </div>
         <div className="text-right">
           <p className={cn("text-sm font-bold", gap >= 0 ? "text-emerald-700" : "text-red-700")}>
@@ -91,16 +95,16 @@ export function EvaluationTab(props: EvaluationTabProps) {
           <CardDescription>Required · Bidder Calculated · Surplus (पुग) or Shortfall (अपुग) · PASS / SHORTFALL for Combined (100%), Each Partner ({eachPct}%) and One Partner ({onePct}%).</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2">
-          {gapRow("2.3.2 AACT — Combined (100%)", combined.requiredAact, combined.combinedAact, combined.combinedAact >= combined.requiredAact)}
+          {gapRow(np ? "औसत वार्षिक कारोबार (AACT) — Combined (100%)" : "2.3.2 AACT — Combined (100%)", combined.requiredAact, combined.combinedAact, combined.combinedAact >= combined.requiredAact, { np: EQC_HELPERS.aactNp, en: EQC_HELPERS.aactEn })}
           {gapRow(`2.3.2 AACT — Each Partner (${eachPct}%)`, combined.requiredAact * eachPct / 100, minAact, minAact >= combined.requiredAact * eachPct / 100)}
           {gapRow(`2.3.2 AACT — One Partner (${onePct}%)`, combined.requiredAact * onePct / 100, combined.maxAact, combined.maxAact >= combined.requiredAact * onePct / 100)}
-          {gapRow("2.3.3 Cash Flow — Combined (100%)", combined.requiredCashFlow, combined.combinedFin3, combined.combinedFin3 >= combined.requiredCashFlow)}
+          {gapRow(np ? "नगद प्रवाह / बैंक क्रेडिट (Cash Flow - FIN-3) — Combined (100%)" : "2.3.3 Cash Flow — Combined (100%)", combined.requiredCashFlow, combined.combinedFin3, combined.combinedFin3 >= combined.requiredCashFlow, { np: EQC_HELPERS.liquidNp, en: EQC_HELPERS.liquidEn })}
           {gapRow(`2.3.3 Cash Flow — Each Partner (${eachPct}%)`, combined.requiredCashFlow * eachPct / 100, minFin3, minFin3 >= combined.requiredCashFlow * eachPct / 100)}
           {gapRow(`2.3.3 Cash Flow — One Partner (${onePct}%)`, combined.requiredCashFlow * onePct / 100, combined.maxFin3, combined.maxFin3 >= combined.requiredCashFlow * onePct / 100)}
-          {gapRow("2.3.4 Bid Capacity — Combined (100%)", combined.requiredBidCapacity, combined.combinedBidCapacity, combined.combinedBidCapacity >= combined.requiredBidCapacity)}
+          {gapRow(np ? "बोलपत्र क्षमता (Bid Capacity) — Combined (100%)" : "2.3.4 Bid Capacity — Combined (100%)", combined.requiredBidCapacity, combined.combinedBidCapacity, combined.combinedBidCapacity >= combined.requiredBidCapacity, { np: EQC_HELPERS.bidCapacityNp, en: EQC_HELPERS.bidCapacityEn })}
           {gapRow(`2.3.4 Bid Capacity — Each Partner (${eachPct}%)`, combined.requiredBidCapacity * eachPct / 100, minBidCap, minBidCap >= combined.requiredBidCapacity * eachPct / 100)}
           {gapRow(`2.3.4 Bid Capacity — One Partner (${onePct}%)`, combined.requiredBidCapacity * onePct / 100, combined.maxBidCapacity, combined.maxBidCapacity >= combined.requiredBidCapacity * onePct / 100)}
-          {gapRow(`2.4.2(a) Specific Experience — One Partner (${combined.expOnePct * 100}%)`, combined.expOneRequired, combined.maxExpEscalated, combined.maxExpEscalated >= combined.expOneRequired && combined.perPartner.every((c) => c.expRatePass))}
+          {gapRow(np ? `समान प्रकृतिको कामको अनुभव (Specific Experience - EXP-1) — One Partner (${combined.expOnePct * 100}%)` : `2.4.2(a) Specific Experience — One Partner (${combined.expOnePct * 100}%)`, combined.expOneRequired, combined.maxExpEscalated, combined.maxExpEscalated >= combined.expOneRequired && combined.perPartner.every((c) => c.expRatePass))}
           {settings.complexWork && gapRow("2.4.2(a) Specific Experience — Each Partner 10% (Complex Work)", combined.expEachRequired, combined.minExpEachEscalated, combined.minExpEachEscalated >= combined.expEachRequired)}
           {combined.perPartner.map((c, i) => (
             <div key={c.partner.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
@@ -112,6 +116,9 @@ export function EvaluationTab(props: EvaluationTabProps) {
                 {c.runningPass ? <Badge variant="success">ELI-3 PASS (&lt;5)</Badge> : <Badge variant="destructive">ELI-3 DISQUALIFIED (&gt;=5)</Badge>}
                 {c.netWorthPass ? <Badge variant="success">FIN-1 PASS (&gt;0)</Badge> : <Badge variant="destructive">FIN-1 FAIL</Badge>}
                 {c.litPass ? <Badge variant="success">LIT-1 PASS</Badge> : <Badge variant="destructive">LIT-1 FAIL</Badge>}
+              </div>
+              <div className="w-full">
+                <HelperText np={EQC_HELPERS.runningNp} en={EQC_HELPERS.runningEn} />
               </div>
             </div>
           ))}
@@ -138,10 +145,10 @@ export function EvaluationTab(props: EvaluationTabProps) {
             <div className="space-y-1"><Label>One Partner % (default 40)</Label><Input type="number" step="0.1" value={settings.onePartnerPct} onChange={(e) => setS({ onePartnerPct: e.target.value })} className="text-right" /></div>
             <div className="space-y-1"><Label>Best K Years (1–10, default 3)</Label><Input type="number" min="1" max="10" value={settings.bestK} onChange={(e) => setS({ bestK: e.target.value })} className="text-right" /></div>
             <div className="space-y-1"><Label>Contract Duration T (years, &lt;1 → 1)</Label><Input type="number" step="0.1" value={settings.durationT} onChange={(e) => setS({ durationT: e.target.value })} className="text-right" /></div>
-            <div className="space-y-1"><Label>Required AACT (blank = 1.5×V/T)</Label><Input type="text" value={settings.requiredAact} onChange={(e) => setS({ requiredAact: e.target.value.replace(/[^0-9.]/g, "") })} className="text-right" placeholder={fmt(combined.requiredAact)} /></div>
-            <div className="space-y-1"><Label>Required Cash Flow (blank = auto)</Label><Input type="text" value={settings.requiredCashFlow} onChange={(e) => setS({ requiredCashFlow: e.target.value.replace(/[^0-9.]/g, "") })} className="text-right" placeholder={fmt(combined.requiredCashFlow)} /></div>
+            <div className="space-y-1"><Label>{np ? "चाहिने औसत वार्षिक कारोबार (AACT)" : "Required AACT (blank = 1.5×V/T)"}</Label><Input type="text" value={settings.requiredAact} onChange={(e) => setS({ requiredAact: e.target.value.replace(/[^0-9.]/g, "") })} className="text-right" placeholder={fmt(combined.requiredAact)} /><HelperText np={EQC_HELPERS.aactNp} en={EQC_HELPERS.aactEn} /></div>
+            <div className="space-y-1"><Label>{np ? "चाहिने नगद प्रवाह (Cash Flow - FIN-3)" : "Required Cash Flow (blank = auto)"}</Label><Input type="text" value={settings.requiredCashFlow} onChange={(e) => setS({ requiredCashFlow: e.target.value.replace(/[^0-9.]/g, "") })} className="text-right" placeholder={fmt(combined.requiredCashFlow)} /><HelperText np={EQC_HELPERS.liquidNp} en={EQC_HELPERS.liquidEn} /></div>
             <div className="space-y-1"><Label>LIT-1 Threshold % of Net Worth (50–100)</Label><Input type="number" step="1" min="50" max="100" value={settings.litThresholdPct} onChange={(e) => setS({ litThresholdPct: e.target.value })} className="text-right" /></div>
-            <div className="space-y-1"><Label>Bid Capacity Required % of Estimate (80–100)</Label><Input type="number" step="1" min="80" max="100" value={settings.bidCapacityRequiredPct} onChange={(e) => setS({ bidCapacityRequiredPct: e.target.value })} className="text-right" /></div>
+            <div className="space-y-1"><Label>{np ? "चाहिने बोलपत्र क्षमता (Bid Capacity) % (80–100)" : "Bid Capacity Required % of Estimate (80–100)"}</Label><Input type="number" step="1" min="80" max="100" value={settings.bidCapacityRequiredPct} onChange={(e) => setS({ bidCapacityRequiredPct: e.target.value })} className="text-right" /><HelperText np={EQC_HELPERS.bidCapacityNp} en={EQC_HELPERS.bidCapacityEn} /></div>
             <div className="space-y-1"><Label>Invitation Date (FIN-5 Note 2)</Label><Input type="date" value={settings.invitationDate} onChange={(e) => setS({ invitationDate: e.target.value })} /></div>
             <div className="space-y-1"><Label>Bid Capacity Formula</Label>
               <Select value={settings.bidCapacityFormula} onValueChange={(v) => setS({ bidCapacityFormula: v })}>
