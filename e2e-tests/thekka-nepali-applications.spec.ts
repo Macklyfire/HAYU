@@ -70,16 +70,15 @@ test.describe("Thekka Sathi Nepali Applications generator", () => {
   test("salutation can switch to कार्यालय प्रमुख and amount shows Nepali words", async ({ page }) => {
     await page.locator("aside").getByRole("button", { name: /नेपाली निवेदन/ }).first().click();
 
-    // Switch salutation via the Radix select (first combobox on the tab).
-    // The trigger shows the selected label; the preview salutation line
-    // ends with a comma, so match the option by its exact label text.
-    await page.getByRole("combobox").first().click();
+    // Switch salutation via the dedicated Radix select (stable test id —
+    // the header language selector is also a combobox, so .first() is wrong).
+    await page.getByTestId("nepali-salutation-select").click();
     await page.getByRole("option", { name: "श्री कार्यालय प्रमुख ज्यू", exact: true }).click();
-    await expect(page.getByText("श्री कार्यालय प्रमुख ज्यू,").first()).toBeVisible();
+    await expect(page.getByTestId("nepali-preview-salutation")).toHaveText("श्री कार्यालय प्रमुख ज्यू,");
 
     // Bid-bond template: numeric amount auto-renders Nepali words.
-    await page.getByRole("button", { name: /धरौटी \(Bid Bond\) फुकुवा सम्बन्धमा/ }).first().click();
-    await page.getByPlaceholder("जस्तै 500000").fill("500000");
-    await expect(page.getByText(/लाख रुपैयाँ मात्र/).first()).toBeVisible();
+    await page.getByTestId("nepali-template-bid-bond-release").click();
+    await page.getByTestId("nepali-field-bondAmount").fill("500000");
+    await expect(page.getByTestId("nepali-amount-words-bondAmount")).toContainText("लाख रुपैयाँ मात्र");
   });
 });

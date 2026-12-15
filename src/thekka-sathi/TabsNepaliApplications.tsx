@@ -268,7 +268,7 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
             <div className="space-y-1">
               <Label>{np ? "सम्बोधन (Salutation)" : "Salutation"}</Label>
               <Select value={salutation} onValueChange={(v) => setSalutation(v as SalutationId)}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger data-testid="nepali-salutation-select" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -314,6 +314,7 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
                   <button
                     key={t.id}
                     type="button"
+                    data-testid={`nepali-template-${t.id}`}
                     aria-pressed={active}
                     onClick={() => selectTemplate(t.id)}
                     className={cn(
@@ -369,13 +370,14 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
                       />
                     ) : (
                       <Input
+                        data-testid={`nepali-field-${f.key}`}
                         value={fields[f.key] || ""}
                         onChange={(e) => setField(f.key, e.target.value)}
                         placeholder={f.placeholder}
                       />
                     )}
                     {f.amount && (
-                      <p className="text-[11px] font-medium text-indigo-600">
+                      <p data-testid={`nepali-amount-words-${f.key}`} className="text-[11px] font-medium text-indigo-600">
                         {np ? "शब्दमा:" : "In words:"} {amountWordsFor(fields, f.key)}
                       </p>
                     )}
@@ -473,7 +475,7 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
 
               <div className="flex items-start justify-between gap-6 mb-5">
                 <div className="font-semibold leading-relaxed">
-                  <div>{salutationLabel},</div>
+                  <div data-testid="nepali-preview-salutation">{salutationLabel},</div>
                   <div className="font-bold">{officeName.trim() || "________________"}</div>
                   {officeAddress.trim() && <div>{officeAddress.trim()}</div>}
                 </div>

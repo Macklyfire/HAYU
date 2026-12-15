@@ -17,8 +17,8 @@ import { test, expect } from "@playwright/test";
 test.describe("Thekka Sathi print bundle", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/thekka-sathi");
-    // Auth gate or app shell must appear first.
-    await expect(page.getByText(/Thekka Sathi|Login|Demo Sandbox/i).first()).toBeVisible({ timeout: 20000 });
+    // Auth gate or app shell must appear first (defaults to Nepali).
+    await expect(page.getByText(/ठेक्का साथी|Thekka Sathi|Demo Sandbox|डेमो अभ्यास/i).first()).toBeVisible({ timeout: 20000 });
   });
 
   test("tier toggle defaults: NCB 1S1E core-only, NCB 1S2E full EQC", async ({ page }) => {
@@ -79,7 +79,7 @@ test.describe("Thekka Sathi print bundle", () => {
       )
       .toBe(true);
     await page.reload();
-    await expect(page.getByText(/Thekka Sathi|Login|Demo Sandbox/i).first()).toBeVisible({ timeout: 20000 });
+    await expect(page.getByText(/ठेक्का साथी|Thekka Sathi|Demo Sandbox|डेमो अभ्यास/i).first()).toBeVisible({ timeout: 20000 });
     const demoBtn2 = page.getByRole("button", { name: /demo/i }).first();
     if (await demoBtn2.isVisible().catch(() => false)) {
       await demoBtn2.click();

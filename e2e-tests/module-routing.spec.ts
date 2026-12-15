@@ -15,15 +15,16 @@ test("portfolio renders at /", async ({ page }) => {
 
 test("PMS renders at /pms", async ({ page }) => {
   await page.goto("/pms");
-  // The PMS login portal (or its loading screen) must appear — never the
-  // portfolio or a 404. The portal defaults to Nepali, so match the
-  // bilingual loading text and the municipality branding header.
+  // The PMS login portal (or its loading screen / dashboard) must appear —
+  // never the portfolio or a 404. The portal defaults to Nepali and shows
+  // the demo municipality identity, so match the bilingual branding text.
   await expect(
-    page.getByText(/Loading Portal|आयोजना व्यवस्थापन प्रणाली|Project Management System/i).first(),
+    page.getByText(/Loading Portal|नमूना गाउँपालिका|Demo Rural Municipality|योजना व्यवस्थापन प्रणाली|आयोजना व्यवस्थापन प्रणाली|Project Management System/i).first(),
   ).toBeVisible({ timeout: 20000 });
 });
 
 test("Thekka Sathi renders at /thekka-sathi", async ({ page }) => {
   await page.goto("/thekka-sathi");
-  await expect(page.getByText(/Thekka Sathi|Login|Demo Sandbox/i).first()).toBeVisible({ timeout: 20000 });
+  // Auth gate defaults to नेपाली सहज मोड — match the Nepali brand text too.
+  await expect(page.getByText(/ठेक्का साथी|Thekka Sathi|Demo Sandbox|डेमो अभ्यास/i).first()).toBeVisible({ timeout: 20000 });
 });
