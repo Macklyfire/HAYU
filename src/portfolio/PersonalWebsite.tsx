@@ -283,6 +283,162 @@ function PmsDashboardShowcase({ className }: { className?: string }) {
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* Thekka Sathi Pro — Contractor Compliance & Bid SaaS showcase.       */
+/* High-fidelity miniature of the live contractor dashboard:           */
+/* qualification KPIs, Annual Compliance Vault pills, the PPMO e-GP    */
+/* two-envelope checklist and the Section III shortfall/surplus bar.   */
+/* ------------------------------------------------------------------ */
+
+const THEKKA_KPIS = [
+  { label: "Qualification", value: "PASS (100%)", sub: "All criteria met", tone: "emerald" },
+  { label: "Best-3 AACT", value: "रु. 8.45 Cr", sub: "Avg. annual turnover", tone: "blue" },
+  { label: "Bid Capacity", value: "रु. 24.8 Cr", sub: "Available headroom", tone: "amber" },
+] as const;
+
+const THEKKA_VAULT_PILLS = [
+  "License Renewed ✅",
+  "Tax Clearance ✅",
+  "Audit FIN-1/2 ✅",
+] as const;
+
+const THEKKA_ENVELOPE_ITEMS = [
+  { label: "Bid Security (Bid Bond)", envelope: "Envelope 1" },
+  { label: "Power of Attorney", envelope: "Envelope 1" },
+  { label: "JV Agreement (if applicable)", envelope: "Envelope 1" },
+  { label: "Financial Proposal (BOQ)", envelope: "Envelope 2" },
+  { label: "Rate Analysis & Price Schedule", envelope: "Envelope 2" },
+] as const;
+
+function ThekkaSathiMockup() {
+  return (
+    <div className="pf-thekka-dash" aria-hidden>
+      {/* Top header */}
+      <div className="pf-thekka-dash-topbar">
+        <span className="pf-thekka-dash-brand">
+          <span className="pf-thekka-dash-brand-icon">
+            <HardHat size={15} />
+          </span>
+          <span className="pf-thekka-dash-brand-text">
+            <strong>ठेक्का साथी Pro</strong>
+            <small>Contractor Compliance &amp; Bid SaaS</small>
+          </span>
+        </span>
+        <span className="pf-thekka-dash-topbar-actions">
+          <span className="pf-thekka-dash-search">
+            <Search size={13} /> Search tenders…
+          </span>
+          <span className="pf-thekka-dash-bell">
+            <Bell size={15} />
+            <i />
+          </span>
+          <span className="pf-thekka-dash-avatar">TS</span>
+        </span>
+      </div>
+
+      <div className="pf-thekka-dash-body">
+        {/* Left sidebar menu */}
+        <div className="pf-thekka-dash-side">
+          <span className="pf-thekka-dash-nav active">
+            <LayoutDashboard size={14} /> Dashboard
+          </span>
+          <span className="pf-thekka-dash-nav">
+            <FolderKanban size={14} /> Live Tenders
+          </span>
+          <span className="pf-thekka-dash-nav">
+            <ClipboardList size={14} /> Bid Builder
+          </span>
+          <span className="pf-thekka-dash-nav">
+            <ReceiptText size={14} /> Compliance Vault
+          </span>
+          <span className="pf-thekka-dash-nav">
+            <Settings size={14} /> Company Profile
+          </span>
+          <span className="pf-thekka-dash-side-foot">
+            <i /> Vault Synced
+          </span>
+        </div>
+
+        {/* Main dashboard */}
+        <div className="pf-thekka-dash-main">
+          <div className="pf-thekka-dash-title">
+            <strong>Contractor Dashboard</strong>
+            <small>ठेक्का साथी Pro · PPMO e-GP Ready</small>
+          </div>
+
+          {/* KPI cards */}
+          <div className="pf-thekka-dash-kpis">
+            {THEKKA_KPIS.map((kpi) => (
+              <div key={kpi.label} className={`pf-thekka-dash-kpi pf-thekka-dash-kpi-${kpi.tone}`}>
+                <small>{kpi.label}</small>
+                <b>{kpi.value}</b>
+                <span>{kpi.sub}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Annual Compliance Vault */}
+          <div className="pf-thekka-dash-vault-card">
+            <div className="pf-thekka-dash-vault-head">
+              <strong>Annual Compliance Vault</strong>
+              <small>F/Y 2082/083</small>
+            </div>
+            <div className="pf-thekka-dash-vault-pills">
+              {THEKKA_VAULT_PILLS.map((pill) => (
+                <span key={pill} className="pf-thekka-dash-vault-pill">
+                  {pill}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* PPMO e-GP Two-Envelope Checklist */}
+          <div className="pf-thekka-dash-check-card">
+            <div className="pf-thekka-dash-check-head">
+              <strong>PPMO e-GP Two-Envelope Checklist</strong>
+              <small>10 + 4 items</small>
+            </div>
+            <ul className="pf-thekka-dash-check-list">
+              {THEKKA_ENVELOPE_ITEMS.map((item) => (
+                <li key={item.label}>
+                  <BadgeCheck size={14} aria-hidden />
+                  <span>{item.label}</span>
+                  <em>{item.envelope}</em>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Section III Shortfall / Surplus summary */}
+          <div className="pf-thekka-dash-section3-card">
+            <div className="pf-thekka-dash-section3-head">
+              <strong>Section III — Qualification Summary</strong>
+              <small>Shortfall / Surplus</small>
+            </div>
+            <div className="pf-thekka-dash-section3-bar" role="img" aria-label="Qualification surplus bar at 100 percent">
+              <span className="pf-thekka-dash-section3-fill" />
+            </div>
+            <div className="pf-thekka-dash-section3-meta">
+              <span>
+                <i className="pf-thekka-dash-dot pf-thekka-dash-dot-ok" /> Surplus — all criteria exceeded
+              </span>
+              <b>100% PASS</b>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ThekkaSathiShowcase({ className }: { className?: string }) {
+  return (
+    <div className={className}>
+      <ThekkaSathiMockup />
+    </div>
+  );
+}
+
 /* CMS image with graceful fallback — if the URL fails to load (deleted
    Storage object, typo'd URL), render the fallback instead of a broken
    image icon. `resetKey` re-arms the error state when the src changes. */
@@ -613,6 +769,8 @@ export default function PersonalWebsite() {
   const [scrollProgress, setScrollProgress] = useState(0);
   const [statsActive, setStatsActive] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  /* Hero dual-system switcher: "pms" (Palika) or "thekka" (Contractor). */
+  const [heroSystem, setHeroSystem] = useState<"pms" | "thekka">("pms");
   /* Super Admin quick-upload state for the About profile card. */
   const [aboutPhotoUploading, setAboutPhotoUploading] = useState(false);
   /* A clicked photo that isn't in the gallery list (e.g. a CMS-uploaded
@@ -1031,6 +1189,13 @@ export default function PersonalWebsite() {
                   >
                     Launch PMS <ArrowRight size={17} aria-hidden />
                   </button>
+                  <button
+                    type="button"
+                    className="pf-btn pf-btn-outline pf-btn-thekka"
+                    onClick={() => navigateSpa("/thekka-sathi")}
+                  >
+                    Launch Thekka Sathi <ArrowRight size={17} aria-hidden />
+                  </button>
                 </div>
                 <ul className="pf-hero-creds pf-hero-anim" style={{ animationDelay: "360ms" }}>
                   {HERO_CREDENTIALS.map((cred) => (
@@ -1041,13 +1206,38 @@ export default function PersonalWebsite() {
                 </ul>
               </div>
 
-              {/* Right — macOS-style browser frame with the live PMS dashboard */}
+              {/* Right — macOS-style browser frame with a dual-system switcher:
+                  PMS (Palika) ⇄ Thekka Sathi Pro (Contractor) */}
               <div className="pf-hero-visual pf-hero-anim" style={{ animationDelay: "360ms" }}>
+                <div className="pf-hero-switcher" role="tablist" aria-label="Preview system">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={heroSystem === "pms"}
+                    className={`pf-hero-switch-tab${heroSystem === "pms" ? " active" : ""}`}
+                    onClick={() => setHeroSystem("pms")}
+                  >
+                    🏛️ PMS (Palika)
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={heroSystem === "thekka"}
+                    className={`pf-hero-switch-tab${heroSystem === "thekka" ? " active" : ""}`}
+                    onClick={() => setHeroSystem("thekka")}
+                  >
+                    🏗️ ठेक्का साथी Pro (Contractor)
+                  </button>
+                </div>
                 <button
                   type="button"
                   className="pf-browser"
-                  onClick={() => navigateSpa("/pms")}
-                  aria-label="Open the Demo Rural Municipality PMS Executive Dashboard"
+                  onClick={() => navigateSpa(heroSystem === "pms" ? "/pms" : "/thekka-sathi")}
+                  aria-label={
+                    heroSystem === "pms"
+                      ? "Open the Demo Rural Municipality PMS Executive Dashboard"
+                      : "Open Thekka Sathi Pro — Contractor Compliance & Bid SaaS"
+                  }
                 >
                   <span className="pf-browser-bar">
                     <span className="pf-browser-dots" aria-hidden>
@@ -1059,10 +1249,17 @@ export default function PersonalWebsite() {
                       <RotateCw size={13} />
                     </span>
                     <span className="pf-browser-url">
-                      <Lock size={12} aria-hidden /> demo-pms.sudiphayu.com.np
+                      <Lock size={12} aria-hidden />{" "}
+                      {heroSystem === "pms"
+                        ? "demo-pms.sudiphayu.com.np"
+                        : "thekka-sathi.sudiphayu.com.np"}
                     </span>
                   </span>
-                  <PmsDashboardShowcase className="pf-pms-dash-frame" />
+                  {heroSystem === "pms" ? (
+                    <PmsDashboardShowcase className="pf-pms-dash-frame" />
+                  ) : (
+                    <ThekkaSathiShowcase className="pf-thekka-dash-frame" />
+                  )}
                 </button>
                 <span className="pf-hero-chip pf-hero-chip-live" aria-hidden>
                   <i /> Live System
@@ -1071,7 +1268,9 @@ export default function PersonalWebsite() {
                   <BadgeCheck size={15} /> Cloud Synced · Realtime
                 </span>
                 <p className="pf-hero-visual-caption">
-                  Live preview — Demo Rural Municipality PMS Executive Dashboard
+                  {heroSystem === "pms"
+                    ? "Live preview — Demo Rural Municipality PMS Executive Dashboard"
+                    : "Live preview — Thekka Sathi Pro Contractor Compliance & Bid SaaS"}
                 </p>
               </div>
             </div>
@@ -1275,16 +1474,26 @@ export default function PersonalWebsite() {
                       <ArrowUpRight size={20} />
                     </span>
                     {isFeatured ? (
-                      <div className="pf-work-visual pf-work-visual-pms">
+                      <div
+                        className={`pf-work-visual ${
+                          project.id === "thekka-sathi"
+                            ? "pf-work-visual-thekka"
+                            : "pf-work-visual-pms"
+                        }`}
+                      >
                         <CmsImage
                           src={project.imageUrl}
                           alt={project.title}
                           resetKey={project.imageUrl}
                           fallback={
-                            <>
-                              <PmsDashboardShowcase className="pf-pms-dash-frame pf-pms-dash-frame-featured" />
-                              <PmsBoqSheetPreview />
-                            </>
+                            project.id === "thekka-sathi" ? (
+                              <ThekkaSathiShowcase className="pf-thekka-dash-frame pf-thekka-dash-frame-featured" />
+                            ) : (
+                              <>
+                                <PmsDashboardShowcase className="pf-pms-dash-frame pf-pms-dash-frame-featured" />
+                                <PmsBoqSheetPreview />
+                              </>
+                            )
                           }
                         />
                       </div>
@@ -1348,6 +1557,18 @@ export default function PersonalWebsite() {
                         <span className="pf-work-link">
                           {project.linkLabel} <ArrowUpRight size={16} aria-hidden />
                         </span>
+                      )}
+                      {project.id === "thekka-sathi" && (
+                        <button
+                          type="button"
+                          className="pf-btn pf-btn-dark pf-work-launch-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigateSpa("/thekka-sathi");
+                          }}
+                        >
+                          Launch Thekka Sathi <ArrowUpRight size={16} aria-hidden />
+                        </button>
                       )}
                     </div>
                   </article>

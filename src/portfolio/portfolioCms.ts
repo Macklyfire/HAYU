@@ -227,7 +227,21 @@ export const DEFAULT_PORTFOLIO_CMS: PortfolioCmsData = {
         "Complete municipal cost estimation, rate analysis, AoC, BoQ, running bill, A4 print & live Excel engine — the enterprise system built from 7+ years of frontline local-government engineering, live for office staff.",
       meta: "React · TypeScript · Supabase · Realtime sync",
       link: "/pms",
-      linkLabel: "Launch Live System",
+      linkLabel: "Launch PMS",
+      imageUrl: "",
+      badge: "",
+      featured: true,
+      galleryImages: [],
+    },
+    {
+      id: "thekka-sathi",
+      title: "ठेक्का साथी Pro (Contractor Bidding & Compliance SaaS)",
+      category: "Flagship System · Contractor SaaS",
+      description:
+        "PPMO e-GP two-envelope bidding suite for contractors — qualification scoring, Best-3 AACT & bid-capacity engine, annual compliance vault and Section III shortfall/surplus analysis that keeps every bid audit-ready before submission.",
+      meta: "React · TypeScript · Supabase · PPMO e-GP",
+      link: "/thekka-sathi",
+      linkLabel: "Launch Thekka Sathi",
       imageUrl: "",
       badge: "",
       featured: true,
@@ -508,6 +522,21 @@ export const normalizePortfolioCms = (raw: unknown): PortfolioCmsData => {
           };
         })
       : d.projects.map((p) => ({ ...p, galleryImages: p.galleryImages.map((g) => ({ ...g })) }));
+
+  /* Thekka Sathi Pro is a flagship system showcased alongside PMS — if a
+     previously saved CMS payload predates it, inject the default card so
+     both systems always appear in Selected Work. */
+  if (!projects.some((p) => p.id === "thekka-sathi")) {
+    const thekka = d.projects.find((p) => p.id === "thekka-sathi");
+    if (thekka) {
+      const pmsIndex = projects.findIndex((p) => p.id === "pms");
+      const insertAt = pmsIndex >= 0 ? pmsIndex + 1 : 0;
+      projects.splice(insertAt, 0, {
+        ...thekka,
+        galleryImages: thekka.galleryImages.map((g) => ({ ...g })),
+      });
+    }
+  }
 
   const gallery = normalizeGalleryImages(root.gallery, d.gallery);
 

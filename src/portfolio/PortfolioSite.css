@@ -105,6 +105,18 @@
   transform: translateY(-1px);
 }
 
+/* Thekka Sathi launch button — brass accent to distinguish the contractor system */
+.pf-btn-thekka {
+  border-color: var(--pf-brass, #c96f2e);
+  color: var(--pf-brass-dark, #a85a22);
+}
+
+.pf-btn-thekka:hover {
+  background: var(--pf-brass, #c96f2e);
+  border-color: var(--pf-brass, #c96f2e);
+  color: #fff;
+}
+
 /* ---------------- Header ---------------- */
 
 .pf-header {
@@ -239,8 +251,14 @@
 .pf-hero-split {
   display: grid;
   grid-template-columns: 1fr 1.15fr;
-  gap: clamp(2rem, 4vw, 3.5rem);
+  gap: 2rem;
   align-items: center;
+}
+
+@media (min-width: 1024px) {
+  .pf-hero-split {
+    gap: 2.5rem;
+  }
 }
 
 .pf-hero-copy {
@@ -251,6 +269,59 @@
 .pf-hero-visual {
   position: relative;
   min-width: 0;
+}
+
+/* Dual-system switcher bar (PMS ⇄ Thekka Sathi Pro) above the browser frame */
+.pf-hero-switcher {
+  display: flex;
+  gap: 0.35rem;
+  padding: 0.35rem;
+  margin-bottom: 0.85rem;
+  background: var(--pf-surface);
+  border: 1px solid var(--pf-line);
+  border-radius: 999px;
+  box-shadow: 0 8px 20px rgba(11, 59, 54, 0.08);
+}
+
+.pf-hero-switch-tab {
+  flex: 1;
+  min-width: 0;
+  padding: 0.55rem 0.8rem;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--pf-ink-soft);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.pf-hero-switch-tab:hover {
+  color: var(--pf-ink);
+  background: #eef3f0;
+}
+
+.pf-hero-switch-tab.active {
+  background: var(--pf-dark);
+  color: #f4f1e8;
+  box-shadow: 0 6px 16px rgba(11, 59, 54, 0.25);
+}
+
+.pf-hero-switch-tab:focus-visible {
+  outline: 3px solid var(--pf-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .pf-hero-switch-tab {
+    font-size: 0.72rem;
+    padding: 0.5rem 0.55rem;
+  }
 }
 
 .pf-hero-title-accent {
@@ -475,13 +546,32 @@
 }
 
 .pf-hero-title {
-  font-size: clamp(2.3rem, 4.6vw, 3.6rem);
-  line-height: 1.08;
+  font-size: 1.875rem; /* text-3xl */
+  line-height: 1.15;
   font-weight: 800;
   letter-spacing: -0.025em;
   color: var(--pf-ink);
   margin: 0 0 1.25rem;
   max-width: 34rem;
+  overflow-wrap: break-word;
+}
+
+@media (min-width: 640px) {
+  .pf-hero-title {
+    font-size: 2.25rem; /* sm:text-4xl */
+  }
+}
+
+@media (min-width: 1024px) {
+  .pf-hero-title {
+    font-size: 42px; /* lg:text-[42px] */
+  }
+}
+
+@media (min-width: 1280px) {
+  .pf-hero-title {
+    font-size: 48px; /* xl:text-[48px] */
+  }
 }
 
 .pf-hero-lead {
@@ -874,6 +964,425 @@
   box-shadow: 0 16px 36px rgba(14, 27, 24, 0.1);
   overflow: hidden;
   text-align: left;
+}
+
+/* ------------------------------------------------------------------ */
+/* Thekka Sathi Pro — Contractor Compliance & Bid SaaS showcase.       */
+/* High-fidelity miniature of the live contractor dashboard, styled    */
+/* to sit beside the PMS mockup in the hero browser frame and in the   */
+/* Selected Work featured card. Scoped under `.pf-site`.               */
+/* ------------------------------------------------------------------ */
+
+.pf-thekka-dash-frame {
+  width: 100%;
+}
+
+.pf-thekka-dash-frame-featured {
+  width: 100%;
+  max-width: 860px;
+  background: var(--pf-surface);
+  border: 1px solid var(--pf-line);
+  border-radius: 16px;
+  box-shadow: 0 16px 36px rgba(14, 27, 24, 0.1);
+  overflow: hidden;
+  text-align: left;
+}
+
+.pf-thekka-dash {
+  --tk-navy: #1b2a4a;
+  --tk-navy-2: #24365e;
+  --tk-blue: #2563eb;
+  --tk-line: #e2e8f0;
+  --tk-ink: #1e293b;
+  --tk-muted: #64748b;
+  --tk-green: #15803d;
+  --tk-green-bg: #dcfce7;
+  --tk-amber: #b45309;
+  --tk-amber-bg: #fef3c7;
+  background: #f1f5f9;
+  color: var(--tk-ink);
+  font-size: 0.8rem;
+  text-align: left;
+  overflow: hidden;
+}
+
+.pf-thekka-dash-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0.9rem;
+  background: linear-gradient(90deg, var(--tk-navy), var(--tk-navy-2));
+  color: #fff;
+}
+
+.pf-thekka-dash-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.pf-thekka-dash-brand-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.pf-thekka-dash-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  min-width: 0;
+}
+
+.pf-thekka-dash-brand-text strong {
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pf-thekka-dash-brand-text small {
+  font-size: 0.64rem;
+  font-weight: 600;
+  color: #b6c6dd;
+  white-space: nowrap;
+}
+
+.pf-thekka-dash-topbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-shrink: 0;
+}
+
+.pf-thekka-dash-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #b6c6dd;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  padding: 0.32rem 0.7rem;
+}
+
+.pf-thekka-dash-bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.pf-thekka-dash-bell i {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f59e0b;
+  border: 1.5px solid var(--tk-navy);
+}
+
+.pf-thekka-dash-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--tk-blue);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.pf-thekka-dash-body {
+  display: flex;
+  align-items: stretch;
+}
+
+.pf-thekka-dash-side {
+  width: 168px;
+  flex-shrink: 0;
+  background: var(--tk-navy);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.8rem 0.6rem;
+}
+
+.pf-thekka-dash-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #b6c6dd;
+  border-radius: 9px;
+  padding: 0.45rem 0.6rem;
+  white-space: nowrap;
+}
+
+.pf-thekka-dash-nav.active {
+  background: var(--tk-blue);
+  color: #fff;
+}
+
+.pf-thekka-dash-side-foot {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #7ee2a8;
+  padding: 0.45rem 0.6rem 0.1rem;
+}
+
+.pf-thekka-dash-side-foot i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  flex-shrink: 0;
+}
+
+.pf-thekka-dash-main {
+  flex: 1;
+  min-width: 0;
+  padding: 0.9rem 1rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.pf-thekka-dash-title strong {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--tk-ink);
+}
+
+.pf-thekka-dash-title small {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--tk-muted);
+}
+
+.pf-thekka-dash-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem;
+}
+
+.pf-thekka-dash-kpi {
+  background: #fff;
+  border: 1px solid var(--tk-line);
+  border-top: 3px solid var(--tk-blue);
+  border-radius: 12px;
+  padding: 0.6rem 0.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.pf-thekka-dash-kpi-emerald {
+  border-top-color: #10b981;
+}
+
+.pf-thekka-dash-kpi-amber {
+  border-top-color: #f59e0b;
+}
+
+.pf-thekka-dash-kpi small {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--tk-muted);
+}
+
+.pf-thekka-dash-kpi b {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--tk-ink);
+}
+
+.pf-thekka-dash-kpi span {
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: var(--tk-muted);
+}
+
+.pf-thekka-dash-vault-card,
+.pf-thekka-dash-check-card,
+.pf-thekka-dash-section3-card {
+  background: #fff;
+  border: 1px solid var(--tk-line);
+  border-radius: 12px;
+  padding: 0.7rem 0.8rem 0.8rem;
+}
+
+.pf-thekka-dash-vault-head,
+.pf-thekka-dash-check-head,
+.pf-thekka-dash-section3-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.55rem;
+}
+
+.pf-thekka-dash-vault-head strong,
+.pf-thekka-dash-check-head strong,
+.pf-thekka-dash-section3-head strong {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--tk-ink);
+}
+
+.pf-thekka-dash-vault-head small,
+.pf-thekka-dash-check-head small,
+.pf-thekka-dash-section3-head small {
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: var(--tk-muted);
+  white-space: nowrap;
+}
+
+.pf-thekka-dash-vault-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.pf-thekka-dash-vault-pill {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--tk-green);
+  background: var(--tk-green-bg);
+  border: 1px solid #bbf7d0;
+  border-radius: 999px;
+  padding: 0.22rem 0.6rem;
+  white-space: nowrap;
+}
+
+.pf-thekka-dash-check-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.pf-thekka-dash-check-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--tk-ink);
+}
+
+.pf-thekka-dash-check-list li svg {
+  color: var(--tk-green);
+  flex-shrink: 0;
+}
+
+.pf-thekka-dash-check-list li span {
+  flex: 1;
+  min-width: 0;
+}
+
+.pf-thekka-dash-check-list li em {
+  font-style: normal;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tk-amber);
+  background: var(--tk-amber-bg);
+  border: 1px solid #fde68a;
+  border-radius: 999px;
+  padding: 0.14rem 0.5rem;
+  white-space: nowrap;
+}
+
+.pf-thekka-dash-section3-bar {
+  height: 10px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.pf-thekka-dash-section3-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: #10b981;
+}
+
+.pf-thekka-dash-section3-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--tk-muted);
+}
+
+.pf-thekka-dash-section3-meta b {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--tk-green);
+  white-space: nowrap;
+}
+
+.pf-thekka-dash-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 0.35rem;
+  vertical-align: middle;
+}
+
+.pf-thekka-dash-dot-ok {
+  background: #10b981;
+}
+
+@media (max-width: 640px) {
+  .pf-thekka-dash-side {
+    display: none;
+  }
+
+  .pf-thekka-dash-search {
+    display: none;
+  }
+
+  .pf-thekka-dash-kpis {
+    grid-template-columns: 1fr;
+  }
 }
 
 .pf-work-visual-pms .pf-pms-dash-frame-featured .pf-pms-dash-img {
@@ -1340,6 +1849,19 @@
   justify-content: center;
   gap: 1.25rem;
   padding: 1.75rem 1.25rem;
+}
+
+.pf-work-visual-thekka {
+  background: var(--pf-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.75rem 1.25rem;
+}
+
+.pf-work-launch-btn {
+  margin-top: 1.1rem;
+  align-self: flex-start;
 }
 
 .pf-work-visual-photo {
@@ -2679,7 +3201,8 @@
 
 /* Work-card visuals gently zoom on hover */
 .pf-work-visual svg,
-.pf-pms-dash-frame-featured {
+.pf-pms-dash-frame-featured,
+.pf-thekka-dash-frame-featured {
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -2688,6 +3211,10 @@
 }
 
 .pf-work-card:hover .pf-pms-dash-frame-featured {
+  transform: scale(1.02);
+}
+
+.pf-work-card:hover .pf-thekka-dash-frame-featured {
   transform: scale(1.02);
 }
 
@@ -2766,14 +3293,16 @@
   .pf-work-visual svg,
   .pf-work-visual-photo img,
   .pf-browser,
-  .pf-pms-dash-frame-featured {
+  .pf-pms-dash-frame-featured,
+  .pf-thekka-dash-frame-featured {
     transition: none;
   }
 
   .pf-work-card:hover .pf-work-visual svg,
   .pf-work-card:hover .pf-work-visual-photo img,
   .pf-browser:hover,
-  .pf-work-card:hover .pf-pms-dash-frame-featured {
+  .pf-work-card:hover .pf-pms-dash-frame-featured,
+  .pf-work-card:hover .pf-thekka-dash-frame-featured {
     transform: none;
   }
 
@@ -4003,14 +4532,32 @@
 }
 
 .pf-hero-title {
-  font-size: clamp(2.5rem, 5vw, 3.9rem);
-  line-height: 1.04;
+  font-size: 1.875rem; /* text-3xl */
+  line-height: 1.15;
+}
+
+@media (min-width: 640px) {
+  .pf-hero-title {
+    font-size: 2.25rem; /* sm:text-4xl */
+  }
+}
+
+@media (min-width: 1024px) {
+  .pf-hero-title {
+    font-size: 42px; /* lg:text-[42px] */
+  }
+}
+
+@media (min-width: 1280px) {
+  .pf-hero-title {
+    font-size: 48px; /* xl:text-[48px] */
+  }
 }
 
 .pf-hero-title-accent {
   color: var(--pf-brass);
   position: relative;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .pf-hero-title-accent::after {
@@ -4648,7 +5195,7 @@
   }
 
   .pf-hero-title {
-    font-size: clamp(2.1rem, 9vw, 2.6rem);
+    font-size: 1.875rem; /* text-3xl */
   }
 }
 
