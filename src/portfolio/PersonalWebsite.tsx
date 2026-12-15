@@ -773,8 +773,8 @@ export default function PersonalWebsite() {
   const { isSuperAdmin } = useSuperAdminSession();
   const profile = cms.profile;
   /* Bottom dark ribbon: drop blank CMS lines. The track renders two
-     identical copies ([...items, ...items]) so the -50% keyframe loop
-     resets invisibly; speed is fixed by the `.animate-marquee` CSS. */
+     identical groups so the -50% keyframe loop resets invisibly; the
+     keyframes are injected inline in the ribbon markup below. */
   const marqueeItems = cms.marqueeItems.map((x) => x.trim()).filter(Boolean);
 
   /* Load live CMS content (falls back to rich defaults when unsaved). */
@@ -1295,21 +1295,44 @@ export default function PersonalWebsite() {
         </section>
 
         {/* ---------- Capability marquee (bottom dark ribbon) ---------- */}
-        {/* Clipped viewport: the wide track scrolls inside, so the ribbon
-            never overflows the page. `group` pauses the loop on hover. */}
+        {/* Keyframes are injected inline so Tailwind's purge can never
+            strip them; the track holds two identical groups so the -50%
+            loop resets invisibly. Pauses on hover. */}
+        <style>{`
+          @keyframes portfolio-ribbon-scroll {
+            0% { transform: translate3d(0, 0, 0); }
+            100% { transform: translate3d(-50%, 0, 0); }
+          }
+          .portfolio-ribbon-track {
+            display: flex;
+            width: max-content;
+            animation: portfolio-ribbon-scroll 28s linear infinite;
+            will-change: transform;
+          }
+          .portfolio-ribbon-wrapper:hover .portfolio-ribbon-track {
+            animation-play-state: paused;
+          }
+        `}</style>
         <div
-          className="pf-marquee group w-full max-w-full overflow-hidden select-none"
+          className="portfolio-ribbon-wrapper w-full max-w-full overflow-hidden bg-[#063730] text-white py-3 select-none"
           role="img"
           aria-label={`Highlights: ${marqueeItems.join(", ")}`}
         >
-          <div className="animate-marquee" aria-hidden>
-            {[...marqueeItems, ...marqueeItems].map((item, i) => (
-              <span
-                key={`${item}-${i}`}
-                className={`pf-marquee-item shrink-0 whitespace-nowrap flex items-center gap-6 px-3${i >= marqueeItems.length ? " pf-marquee-item-dup" : ""}`}
+          <div className="portfolio-ribbon-track" aria-hidden>
+            {[0, 1].map((copy) => (
+              <div
+                key={`ribbon-copy-${copy}`}
+                className="shrink-0 flex items-center gap-6 px-3 whitespace-nowrap"
               >
-                {item} <span className="pf-marquee-dot" />
-              </span>
+                {marqueeItems.map((item, i) => (
+                  <span
+                    key={`${item}-${i}`}
+                    className="pf-marquee-item flex items-center whitespace-nowrap"
+                  >
+                    {item} <span className="pf-marquee-dot" />
+                  </span>
+                ))}
+              </div>
             ))}
           </div>
         </div>
