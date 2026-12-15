@@ -53,10 +53,12 @@ export function ProAdminDrawer({ open, onOpenChange }: Props) {
   const addDays = (days: number) => new Date(Date.now() + days * 86400000).toISOString();
 
   const setPlan = async (tenant: ContractorProfile, plan: PlanType) => {
+    // Trial clears the expiry (open-ended); paid plans use the admin-chosen
+    // expiry date when set, otherwise +365 days from now.
     const expires = plan === "trial"
       ? null
       : (expiryDraft[tenant.id] ? new Date(expiryDraft[tenant.id] + "T00:00:00").toISOString() : addDays(365));
-    const status = plan === "trial" ? "active" : "active";
+    const status: SubscriptionStatus = "active";
     const { error } = await supabase
       .from("contractor_profiles")
       .update({
@@ -120,6 +122,31 @@ export function ProAdminDrawer({ open, onOpenChange }: Props) {
       return;
     }
     toast.success(`${tenant.firmNameEn || tenant.email} ${suspended ? "suspended" : "reactivated"}`);
+    load();
+  };
+
+  /** Persist the admin-edited expiry date + status dropdown in one click. */
+  const applyExpiryAndStatus = async (tenant: ContractorProfile) => {
+    const draftDate = expiryDraft[tenant.id];
+    const draftStatus = statusDraft[tenant.id] || tenant.subscriptionStatus;
+    const patch: Record<string, unknown> = {
+      subscription_status: draftStatus,
+      updated_at: new Date().toISOString(),
+    };
+    if (draftDate) {
+      const iso = new Date(draftDate + "T00:00:00").toISOString();
+      patch.subscription_expires_at = iso;
+      patch.plan_expires_at = iso;
+    }
+    const { error } = await supabase
+      .from("contractor_profiles")
+      .update(patch)
+      .eq("id", tenant.id);
+    if (error) {
+      toast.error("Failed to save expiry/status.");
+      return;
+    }
+    toast.success(`${tenant.firmNameEn || tenant.email} — expiry & status saved`);
     load();
   };
 
@@ -224,6 +251,9 @@ export function ProAdminDrawer({ open, onOpenChange }: Props) {
                   </Button>
                   <Button size="sm" variant={suspended ? "default" : "outline"} className="rounded-full text-red-600 border-red-200 hover:bg-red-50" onClick={() => setSuspended(t, !suspended)}>
                     {suspended ? "Unsuspend" : "Suspend"}
+                  </Button>
+                  <Button size="sm" className="rounded-full bg-[#0B1F3A] hover:bg-[#12305c] text-white font-bold" onClick={() => applyExpiryAndStatus(t)}>
+                    Save Expiry &amp; Status
                   </Button>
                 </div>
                 {!t.isActive && <p className="text-xs font-semibold text-red-600 flex items-center gap-1"><X className="h-3 w-3" /> Tenant is deactivated</p>}

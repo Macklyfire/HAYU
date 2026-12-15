@@ -79,6 +79,17 @@ export interface ContractorProfile {
   isActive: boolean;
   personnel: PersonnelRow[];
   equipment: EquipmentRow[];
+  /** JSON sync mirrors persisted alongside the flat columns
+   *  (letterhead_json, compliance_json, financials_json, experiences_json,
+   *  running_contracts_json, litigations_json, personnel_json, equipment_json). */
+  letterheadJson?: Record<string, unknown> | null;
+  complianceJson?: Record<string, unknown> | null;
+  financialsJson?: Record<string, unknown> | null;
+  experiencesJson?: unknown[] | null;
+  runningContractsJson?: unknown[] | null;
+  litigationsJson?: unknown[] | null;
+  personnelJson?: PersonnelRow[] | null;
+  equipmentJson?: EquipmentRow[] | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -172,6 +183,14 @@ export const DEFAULT_PROFILE: ContractorProfile = {
   isActive: true,
   personnel: [],
   equipment: [],
+  letterheadJson: null,
+  complianceJson: null,
+  financialsJson: null,
+  experiencesJson: null,
+  runningContractsJson: null,
+  litigationsJson: null,
+  personnelJson: null,
+  equipmentJson: null,
   createdAt: "",
   updatedAt: "",
 };
@@ -281,17 +300,18 @@ export function vaultDocBlockers(p: ContractorProfile): string[] {
 }
 
 export function planStatus(p: ContractorProfile): { expired: boolean; suspended: boolean; daysLeft: number | null; label: string; planLabel: string } {
+  const planLabel = p.plan === "annual_pro" ? "Annual Pro Plan" : p.plan === "pro" ? "Pro Plan" : p.plan === "basic" ? "Basic Plan" : "Trial Plan";
   // Suspended accounts are always locked regardless of plan
   if (p.subscriptionStatus === "suspended") {
-    return { expired: false, suspended: true, daysLeft: null, label: "Account Suspended — Contact Admin", planLabel: p.plan === "annual_pro" ? "Annual Pro Plan" : p.plan === "pro" ? "Pro Plan" : p.plan === "basic" ? "Basic Plan" : "Trial Plan" };
+    return { expired: false, suspended: true, daysLeft: null, label: "Account Suspended — Contact Admin", planLabel };
   }
-  const isProPlan = p.plan === "pro" || p.plan === "annual_pro";
   const expiry = p.subscriptionExpiresAt || p.planExpiresAt;
-  if (!isProPlan) return { expired: false, suspended: false, daysLeft: null, label: p.plan === "basic" ? "Basic Plan" : "Trial Plan", planLabel: p.plan === "basic" ? "Basic Plan" : "Trial Plan" };
-  if (!expiry) return { expired: false, suspended: false, daysLeft: null, label: "Annual Pro Plan", planLabel: "Annual Pro Plan" };
+  // Any plan (trial/basic/pro) with an expiry date in the past is expired.
+  // Plans without an expiry date never expire (legacy rows / open trials).
+  if (!expiry) return { expired: false, suspended: false, daysLeft: null, label: planLabel, planLabel };
   const days = Math.round((new Date(expiry).getTime() - Date.now()) / 86400000);
-  if (days < 0) return { expired: true, suspended: false, daysLeft: days, label: `Pro Plan EXPIRED ${Math.abs(days)} day(s) ago`, planLabel: "Annual Pro Plan" };
-  return { expired: false, suspended: false, daysLeft: days, label: `Annual Pro Plan — ${days} day(s) left`, planLabel: "Annual Pro Plan" };
+  if (days < 0) return { expired: true, suspended: false, daysLeft: days, label: `${planLabel} EXPIRED ${Math.abs(days)} day(s) ago`, planLabel };
+  return { expired: false, suspended: false, daysLeft: days, label: `${planLabel} — ${days} day(s) left`, planLabel };
 }
 
 /** True when print/export should be locked (expired or suspended subscription). */

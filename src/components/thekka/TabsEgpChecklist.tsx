@@ -1,4 +1,5 @@
-import { ShieldAlert, EyeOff, FileCheck2, FileText, Users, Calculator, Lock, Printer, Download, Loader2, CheckCircle2, XCircle, Eye, Package, AlertTriangle } from "lucide-react";
+import { useState } from "react";
+import { ShieldAlert, EyeOff, FileCheck2, FileText, Users, Calculator, Lock, Printer, Download, Loader2, CheckCircle2, XCircle, Eye, EyeOff as EyeOffIcon, Package, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,7 +11,7 @@ import { cn } from "@/lib/utils";
 import type { EgpChecklistData } from "./state";
 import { JV_DOC_DEFS, jvPartnerLabel, type EgpItem } from "./egp";
 import type { VaultDoc } from "./docStore";
-import { openDoc, downloadDocumentPack, type PackEntry } from "./docStore";
+import { openDoc, resolveDocUrl, downloadDocumentPack, type PackEntry } from "./docStore";
 
 export interface EgpTabProps {
   egp: EgpChecklistData;
@@ -62,6 +63,33 @@ export function EgpChecklistTab(props: EgpTabProps) {
   } = props;
   const setEgpReady = (field: keyof EgpChecklistData, v: boolean) => setEgp((p) => ({ ...p, [field]: v }));
   const activeCount = [...techItems, ...priceItems].filter((i) => i.active).length;
+
+  // Inline signed-URL previews inside the checklist rows. Keyed by item id;
+  // the URL is resolved on demand (1-hour signed URL for storage docs,
+  // data URL for demo docs) and cached for the session.
+  const [previewUrls, setPreviewUrls] = useState<Record<string, string>>({});
+  const [previewOpen, setPreviewOpen] = useState<Record<string, boolean>>({});
+  const [previewBusy, setPreviewBusy] = useState<Record<string, boolean>>({});
+
+  const togglePreview = async (itemId: string, doc: VaultDoc) => {
+    if (previewOpen[itemId]) {
+      setPreviewOpen((p) => ({ ...p, [itemId]: false }));
+      return;
+    }
+    if (!previewUrls[itemId]) {
+      setPreviewBusy((p) => ({ ...p, [itemId]: true }));
+      try {
+        const url = await resolveDocUrl(doc);
+        setPreviewUrls((p) => ({ ...p, [itemId]: url }));
+      } catch (ex) {
+        toast.error(ex instanceof Error ? ex.message : "Could not load preview.");
+        setPreviewBusy((p) => ({ ...p, [itemId]: false }));
+        return;
+      }
+      setPreviewBusy((p) => ({ ...p, [itemId]: false }));
+    }
+    setPreviewOpen((p) => ({ ...p, [itemId]: true }));
+  };
 
   const docForItem = (id: string): VaultDoc | null => {
     if (!vaultDocs) return null;
@@ -146,11 +174,32 @@ export function EgpChecklistTab(props: EgpTabProps) {
         <div className="flex flex-col items-end gap-1.5 shrink-0">
           {it.active && <span className="text-xs font-semibold text-slate-500">{it.ready ? "✓ Uploaded" : "✗ Not uploaded"}</span>}
           {isVaultRow && vaultDoc && (
-            <Button size="sm" variant="outline" className="rounded-full h-7 text-[11px] font-bold bg-white" onClick={() => handleViewDoc(vaultDoc)}>
-              <Eye className="h-3 w-3 mr-1" /> View / Download PDF
-            </Button>
+            <>
+              <Button size="sm" variant="outline" className="rounded-full h-7 text-[11px] font-bold bg-white" onClick={() => handleViewDoc(vaultDoc)}>
+                <Eye className="h-3 w-3 mr-1" /> View / Download PDF
+              </Button>
+              <Button size="sm" variant="ghost" className="rounded-full h-7 text-[11px] font-bold text-violet-700 hover:bg-violet-50" onClick={() => togglePreview(it.id, vaultDoc)} disabled={!!previewBusy[it.id]}>
+                {previewBusy[it.id] ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : previewOpen[it.id] ? <EyeOffIcon className="h-3 w-3 mr-1" /> : <Eye className="h-3 w-3 mr-1" />}
+                {previewOpen[it.id] ? "Hide Preview" : "Preview PDF"}
+              </Button>
+            </>
           )}
         </div>
+        {isVaultRow && vaultDoc && previewOpen[it.id] && previewUrls[it.id] && (
+          <div className="w-full mt-3 rounded-xl border border-violet-200 bg-white overflow-hidden">
+            <div className="flex items-center justify-between px-3 py-1.5 bg-violet-50 border-b border-violet-200">
+              <span className="text-[11px] font-bold text-violet-900 truncate">{vaultDoc.fileName}</span>
+              <span className="text-[10px] font-medium text-violet-600 shrink-0 ml-2">
+                {vaultDoc.source === "storage" ? "Signed URL · 1h" : "Demo local copy"}
+              </span>
+            </div>
+            {vaultDoc.mimeType?.startsWith("image/") ? (
+              <img src={previewUrls[it.id]} alt={vaultDoc.fileName} className="w-full max-h-[420px] object-contain bg-slate-50" />
+            ) : (
+              <iframe src={previewUrls[it.id]} title={vaultDoc.fileName} className="w-full h-[420px] bg-white" />
+            )}
+          </div>
+        )}
       </div>
     );
   };

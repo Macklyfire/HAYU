@@ -74,7 +74,9 @@ export async function uploadVaultDoc(
   const err = validateDocFile(file);
   if (err) throw new Error(err);
   const uploadedAt = new Date().toISOString();
-  const fy = opts.fiscalYear || "n/a";
+  // Fiscal years like "2082/83" contain "/" — sanitize so the object stays
+  // flat under <userId>/ (foldername[1] must equal the user id for RLS).
+  const fy = (opts.fiscalYear || "n/a").replace(/[^a-zA-Z0-9._-]+/g, "_").slice(0, 20) || "n/a";
   const safeCategory = opts.docCategory.replace(/[^a-zA-Z0-9._-]+/g, "_").slice(0, 40) || "document";
 
   if (!opts.isDemo && opts.userId) {

@@ -72,6 +72,16 @@ export function saveLocalSession(s: ProSession | null) {
   }
 }
 
+/** Strip the demo-mode data URL before persisting a storage doc to the DB. */
+function docForDb(doc: ContractorProfile["companyRegDoc"]) {
+  if (!doc) return null;
+  if (doc.source === "storage") {
+    const { dataUrl: _drop, ...rest } = doc;
+    return rest;
+  }
+  return doc;
+}
+
 function rowToProfile(r: Record<string, unknown>): ContractorProfile {
   return {
     id: (r.id as string) || "",
@@ -104,6 +114,16 @@ function rowToProfile(r: Record<string, unknown>): ContractorProfile {
     auditFy: (r.audit_fy as string) || "",
     auditStatus: (r.audit_status as ContractorProfile["auditStatus"]) || "Audited & Updated",
     auditDoc: (r.audit_doc as ContractorProfile["auditDoc"]) || null,
+    // JSON sync mirrors (letterhead_json etc.) — flat columns above win;
+    // these only fill gaps for rows written by other clients.
+    letterheadJson: (r.letterhead_json as ContractorProfile["letterheadJson"]) || null,
+    complianceJson: (r.compliance_json as ContractorProfile["complianceJson"]) || null,
+    financialsJson: (r.financials_json as ContractorProfile["financialsJson"]) || null,
+    experiencesJson: (r.experiences_json as ContractorProfile["experiencesJson"]) || null,
+    runningContractsJson: (r.running_contracts_json as ContractorProfile["runningContractsJson"]) || null,
+    litigationsJson: (r.litigations_json as ContractorProfile["litigationsJson"]) || null,
+    personnelJson: (r.personnel_json as ContractorProfile["personnelJson"]) || null,
+    equipmentJson: (r.equipment_json as ContractorProfile["equipmentJson"]) || null,
     auditAssets: (r.audit_assets as string) || "",
     auditLiabilities: (r.audit_liabilities as string) || "",
     auditNetWorth: (r.audit_net_worth as string) || "",
@@ -146,21 +166,51 @@ function profileToRow(p: ContractorProfile) {
     license_renewal_fy: p.licenseRenewalFy,
     license_renewal_status: p.licenseRenewalStatus,
     license_expiry_date: p.licenseExpiryDate || "",
-    license_renewal_doc: p.licenseRenewalDoc,
+    license_renewal_doc: docForDb(p.licenseRenewalDoc),
     tax_clearance_fy: p.taxClearanceFy,
     tax_evidence_type: p.taxEvidenceType,
     tax_expiry_date: p.taxExpiryDate || null,
-    tax_doc: p.taxDoc,
+    tax_doc: docForDb(p.taxDoc),
     audit_fy: p.auditFy,
     audit_status: p.auditStatus,
-    audit_doc: p.auditDoc,
+    audit_doc: docForDb(p.auditDoc),
+    // JSON sync mirrors — kept in step with the flat columns so any client
+    // reading letterhead_json / compliance_json / financials_json etc.
+    // sees the same vault state.
+    letterhead_json: {
+      firmNameEn: p.firmNameEn, firmNameNp: p.firmNameNp, address: p.address,
+      proprietorName: p.proprietorName, proprietorDesignation: p.proprietorDesignation,
+      phone: p.phone, emailContact: p.emailContact, panVatNo: p.panVatNo,
+      registrationNo: p.registrationNo, registrationDate: p.registrationDate,
+      licenseClass: p.licenseClass, bolpatraId: p.bolpatraId,
+      letterheadHeader: p.letterheadHeader, letterheadFooter: p.letterheadFooter,
+      signatureDataUrl: p.signatureDataUrl, stampDataUrl: p.stampDataUrl,
+    },
+    compliance_json: {
+      licenseRenewalFy: p.licenseRenewalFy, licenseRenewalStatus: p.licenseRenewalStatus,
+      licenseExpiryDate: p.licenseExpiryDate, licenseRenewalDoc: docForDb(p.licenseRenewalDoc),
+      taxClearanceFy: p.taxClearanceFy, taxEvidenceType: p.taxEvidenceType,
+      taxExpiryDate: p.taxExpiryDate, taxDoc: docForDb(p.taxDoc),
+      auditFy: p.auditFy, auditStatus: p.auditStatus, auditDoc: docForDb(p.auditDoc),
+      companyRegDoc: docForDb(p.companyRegDoc), vatPanDoc: docForDb(p.vatPanDoc),
+      signatoryDoc: docForDb(p.signatoryDoc),
+    },
+    financials_json: {
+      auditAssets: p.auditAssets, auditLiabilities: p.auditLiabilities,
+      auditNetWorth: p.auditNetWorth, auditTurnoverExclVat: p.auditTurnoverExclVat,
+    },
+    experiences_json: p.experiencesJson || [],
+    running_contracts_json: p.runningContractsJson || [],
+    litigations_json: p.litigationsJson || [],
+    personnel_json: p.personnel || [],
+    equipment_json: p.equipment || [],
     audit_assets: p.auditAssets || "",
     audit_liabilities: p.auditLiabilities || "",
     audit_net_worth: p.auditNetWorth || "",
     audit_turnover_excl_vat: p.auditTurnoverExclVat || "",
-    company_reg_doc: p.companyRegDoc,
-    vat_pan_doc: p.vatPanDoc,
-    signatory_doc: p.signatoryDoc,
+    company_reg_doc: docForDb(p.companyRegDoc),
+    vat_pan_doc: docForDb(p.vatPanDoc),
+    signatory_doc: docForDb(p.signatoryDoc),
     plan: p.plan,
     subscription_status: p.subscriptionStatus,
     subscription_expires_at: p.subscriptionExpiresAt,

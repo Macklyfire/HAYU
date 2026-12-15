@@ -86,6 +86,7 @@ export default function ThekkaSathiMain() {
   });
   const [egp, setEgp] = useState<EgpChecklistData>(DEFAULT_EGP);
   const printRef = useRef<HTMLDivElement>(null);
+  const renewalShownRef = useRef(false);
   const tenderOpenedRef = useRef(false);
   const vaultBootstrappedRef = useRef(false);
   const vaultSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -181,11 +182,14 @@ export default function ThekkaSathiMain() {
       if (cancelled) return;
       setProfile(prof);
       saveLocalProfile(prof);
-      // Subscription lock: expired or suspended → lock print/export, show modal
+      // Subscription lock: expired or suspended → lock print/export, show modal.
+      // Guarded by a ref so the modal auto-opens once per login (not on every
+      // profile refresh) and never reads stale state.
       if (!session.isDemo && prof) {
         const st = planStatus(prof);
         setSubscriptionLocked(st.expired || st.suspended);
-        if ((st.expired || st.suspended) && !renewalModalOpen) {
+        if ((st.expired || st.suspended) && !renewalShownRef.current) {
+          renewalShownRef.current = true;
           setRenewalModalOpen(true);
         }
       }
@@ -366,7 +370,11 @@ export default function ThekkaSathiMain() {
 
   const handleCreateTender = useCallback(async (contractId: string, projectName: string, employerName: string, estimatedCost: string, mode: "single" | "jv", submissionDeadline?: string | null) => {
     if (!profile || !session) return;
-    if (isLocked) {
+    // Subscription gatekeeper — computed from the live profile (not the
+    // render-scoped `isLocked` below) so this callback never reads a
+    // stale or not-yet-initialized value.
+    const st = planStatus(profile);
+    if (st.expired || st.suspended) {
       setRenewalModalOpen(true);
       return;
     }
@@ -677,6 +685,15 @@ export default function ThekkaSathiMain() {
               <p className="text-[11px] text-slate-400 font-medium">PPMO Standard Bidding Documents (Revised September 2026) · Section III EQC &amp; Section IV Forms</p>
               <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                 {planBadge}
+                {!session.isDemo && (
+                  vaultSyncState === "syncing"
+                    ? <Badge variant="outline" className="rounded-full text-slate-600 border-slate-300 bg-slate-50"><Loader2 className="h-3 w-3 mr-1 animate-spin" /> Syncing to cloud…</Badge>
+                    : vaultSyncState === "synced"
+                      ? <Badge className="rounded-full bg-emerald-600 text-white border-0"><ShieldCheck className="h-3 w-3 mr-1" /> Saved to Cloud</Badge>
+                      : vaultSyncState === "error"
+                        ? <Badge className="rounded-full bg-red-600 text-white border-0"><AlertTriangle className="h-3 w-3 mr-1" /> Cloud sync failed — saved locally</Badge>
+                        : <Badge variant="outline" className="rounded-full text-slate-500 border-slate-300 bg-slate-50">Cloud sync ready</Badge>
+                )}
                 {session.isDemo && <Badge variant="outline" className="rounded-full text-amber-700 border-amber-300 bg-amber-50">Demo Sandbox</Badge>}
                 <span className="text-[11px] text-slate-400 font-medium">{session.email}</span>
                 {session.isSuperAdmin && (
@@ -714,8 +731,8 @@ export default function ThekkaSathiMain() {
               </div>
             </div>
             <div className="flex gap-2">
-              <Button onClick={handlePrint} disabled={isPrinting || isLocked} className={cn("flex items-center gap-2 text-sm font-medium px-4 py-2", isLocked ? "bg-slate-300 text-slate-500 cursor-not-allowed" : "bg-slate-900 text-white hover:bg-slate-800")}>{isPrinting ? <Loader2 className="w-4 h-4 animate-spin" /> : isLocked ? <AlertTriangle className="w-4 h-4" /> : <Printer className="w-4 h-4" />} {isLocked ? "Print Locked" : "Print / Save PDF"}</Button>
-              <Button onClick={handleExportExcel} disabled={isExporting || isLocked} className={cn("flex items-center gap-2 text-sm font-medium px-4 py-2", isLocked ? "bg-slate-300 text-slate-500 cursor-not-allowed" : "bg-green-600 text-white hover:bg-green-700")}>{isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : isLocked ? <AlertTriangle className="w-4 h-4" /> : <Download className="w-4 h-4" />} {isLocked ? "Export Locked" : "Export Linked Excel"}</Button>
+              <Button onClick={handlePrint} disabled={isPrinting} title={isLocked ? "Subscription locked — click to renew" : undefined} className={cn("flex items-center gap-2 text-sm font-medium px-4 py-2", isLocked ? "bg-red-600 text-white hover:bg-red-700" : "bg-slate-900 text-white hover:bg-slate-800")}>{isPrinting ? <Loader2 className="w-4 h-4 animate-spin" /> : isLocked ? <AlertTriangle className="w-4 h-4" /> : <Printer className="w-4 h-4" />} {isLocked ? "Print Locked — Renew" : "Print / Save PDF"}</Button>
+              <Button onClick={handleExportExcel} disabled={isExporting} title={isLocked ? "Subscription locked — click to renew" : undefined} className={cn("flex items-center gap-2 text-sm font-medium px-4 py-2", isLocked ? "bg-red-600 text-white hover:bg-red-700" : "bg-green-600 text-white hover:bg-green-700")}>{isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : isLocked ? <AlertTriangle className="w-4 h-4" /> : <Download className="w-4 h-4" />} {isLocked ? "Export Locked — Renew" : "Export Linked Excel"}</Button>
               <Button onClick={handleBack} variant="outline" className="flex items-center gap-2 text-sm font-medium px-4 py-2"><ArrowLeft className="w-4 h-4" /> ← Back to Website</Button>
             </div>
           </div>
@@ -875,10 +892,11 @@ export default function ThekkaSathiMain() {
 
       <ProAdminDrawer open={adminOpen} onOpenChange={setAdminOpen} />
 
-      {/* Subscription Renewal Modal — shown when print/export is locked */}
-
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm" aria-hidden={!renewalModalOpen ? "true" : "false"}>
-        {renewalModalOpen && (
+      {/* Subscription Renewal Modal — shown when print/export is locked.
+          Rendered ONLY while open: an always-mounted fixed overlay would
+          intercept every click on the page behind it. */}
+      {renewalModalOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Subscription locked">
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-4 p-6 animate-in fade-in zoom-in duration-200">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 rounded-xl bg-red-100 flex items-center justify-center">
@@ -914,8 +932,8 @@ export default function ThekkaSathiMain() {
               </Button>
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       <div id="print-root" className="print-root">
         <div className="print-layout" ref={printRef}>
