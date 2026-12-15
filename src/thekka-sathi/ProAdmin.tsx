@@ -16,6 +16,10 @@ import { DailyCronCard } from "./DailyCronCard";
 import type { ContractorProfile, PlanType, SubscriptionStatus } from "./proTypes";
 import { planStatus } from "./proTypes";
 import { useUiLang } from "./i18n";
+import {
+  computeExpiryItems, buildReminderMessage, buildReminderSubject,
+  whatsappUrl, smsUrl, mailtoUrl, statusBadgeClass, statusLabel, normalizeNepaliPhone,
+} from "./expiryReminders";
 
 interface Props {
   open: boolean;
@@ -156,6 +160,15 @@ export function ProAdminDrawer({ open, onOpenChange }: Props) {
 
   const planLabel = (p: PlanType) => p === "annual_pro" ? "Annual Pro" : p === "pro" ? "Pro" : p === "basic" ? "Basic" : "Trial";
 
+  const recordReminder = async (tenant: ContractorProfile, channel: string) => {
+    const now = new Date().toISOString();
+    setTenants((prev) => prev.map((x) => (x.id === tenant.id ? { ...x, lastRemindedAt: now, lastReminderChannel: channel } : x)));
+    try {
+      await supabase.from("contractor_profiles").update({ last_reminded_at: now, last_reminder_channel: channel, updated_at: now }).eq("id", tenant.id);
+    } catch { /* local state already updated */ }
+    toast.success(np ? `${tenant.firmNameEn || tenant.email} लाई ${channel} रिमाइन्डर पठाइयो भनेर रेकर्ड भयो` : `Reminder via ${channel} recorded for ${tenant.firmNameEn || tenant.email}`);
+  };
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="w-full sm:max-w-2xl overflow-y-auto">
@@ -202,6 +215,23 @@ export function ProAdminDrawer({ open, onOpenChange }: Props) {
                     <p className="text-[11px] text-slate-400 truncate">
                       {t.lastAutoRemindedOn ? (np ? `स्वचालित इमेल अन्तिम पटक पठाइयो: ${t.lastAutoRemindedOn}` : `Auto-email last sent: ${t.lastAutoRemindedOn}`) : (np ? "स्वचालित इमेल: कहिल्यै पठाइएको छैन" : "Auto-email: never sent")}
                     </p>
+                    <p className="text-[11px] truncate">
+                      {t.lastRemindedAt ? (
+                        <span className="font-bold text-emerald-700">{np ? `✓ अन्तिम रिमाइन्डर: ${new Date(t.lastRemindedAt).toLocaleString()} (${t.lastReminderChannel || "manual"})` : `✓ Last reminded: ${new Date(t.lastRemindedAt).toLocaleString()} (${t.lastReminderChannel || "manual"})`}</span>
+                      ) : (
+                        <span className="text-slate-400">{np ? "म्यानुअल रिमाइन्डर: कहिल्यै पठाइएको छैन" : "Manual reminder: never sent"}</span>
+                      )}
+                    </p>
+                    <div className="flex flex-wrap gap-1 mt-1.5">
+                      {computeExpiryItems(t).map((it) => (
+                        <span key={it.kind} className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold", statusBadgeClass(it.status))}>
+                          {it.kind === "license" ? (np ? "इजाजतपत्र" : "License") : it.kind === "tax" ? (np ? "कर" : "Tax") : it.kind === "audit" ? (np ? "अडिट" : "Audit") : (np ? "सदस्यता" : "Subscription")}
+                          {` · ${statusLabel(it.status, np)}`}
+                          {it.daysRemaining !== null ? ` · ${it.daysRemaining < 0 ? `${Math.abs(it.daysRemaining)}d overdue` : `${it.daysRemaining}d`}` : ""}
+                          {it.expiryDate ? ` · ${it.expiryDate}` : ""}
+                        </span>
+                      ))}
+                    </div>
                   </div>
                   <Badge className={cn(
                     "rounded-full border-0 shrink-0",
@@ -264,6 +294,44 @@ export function ProAdminDrawer({ open, onOpenChange }: Props) {
                   <Button size="sm" className="rounded-full bg-[#0B1F3A] hover:bg-[#12305c] text-white font-bold" onClick={() => applyExpiryAndStatus(t)}>
                     {np ? "म्याद र स्थिति सेभ गर्नुहोस्" : "Save Expiry & Status"}
                   </Button>
+                </div>
+
+                {/* 1-click expiry reminders — WhatsApp / SMS / Email */}
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 space-y-2">
+                  <p className="text-xs font-extrabold text-emerald-900">
+                    {np ? "१-क्लिक म्याद रिमाइन्डर — ठेकेदारलाई सूचित गर्नुहोस्" : "1-Click Expiry Reminder — notify contractor"}
+                  </p>
+                  <p className="text-[11px] text-emerald-800 break-words">
+                    {t.phone ? `${np ? "फोन" : "Phone"}: ${t.phone} → ${normalizeNepaliPhone(t.phone)}` : (np ? "फोन छैन — WhatsApp/SMS उपलब्ध छैन" : "No phone — WhatsApp/SMS unavailable")}
+                    {` · ${t.emailContact || t.email}`}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    <a href={whatsappUrl(t.phone, buildReminderMessage(t))} target="_blank" rel="noreferrer" onClick={() => recordReminder(t, "whatsapp")}>
+                      <Button size="sm" className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-8 text-[11px]">
+                        💬 WhatsApp
+                      </Button>
+                    </a>
+                    <a href={smsUrl(t.phone, buildReminderMessage(t))} onClick={() => recordReminder(t, "sms")}>
+                      <Button size="sm" variant="outline" className="rounded-full bg-white font-bold h-8 text-[11px] border-emerald-300 text-emerald-700 hover:bg-emerald-50">
+                        📱 SMS
+                      </Button>
+                    </a>
+                    <a href={mailtoUrl(t.emailContact || t.email, buildReminderSubject(t), buildReminderMessage(t))} onClick={() => recordReminder(t, "email")}>
+                      <Button size="sm" variant="outline" className="rounded-full bg-white font-bold h-8 text-[11px] border-emerald-300 text-emerald-700 hover:bg-emerald-50">
+                        ✉️ Email
+                      </Button>
+                    </a>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="rounded-full bg-white font-bold h-8 text-[11px] border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                      onClick={async () => {
+                        try { await navigator.clipboard.writeText(buildReminderMessage(t)); toast.success(np ? "सन्देश कपी भयो 📋" : "Message copied 📋"); recordReminder(t, "copy"); } catch { toast.error(np ? "कपी गर्न सकिएन" : "Copy failed"); }
+                      }}
+                    >
+                      📋 Copy
+                    </Button>
+                  </div>
                 </div>
                 {!t.isActive && <p className="text-xs font-semibold text-red-600 flex items-center gap-1"><X className="h-3 w-3" /> {np ? "कम्पनी निष्क्रिय छ" : "Tenant is deactivated"}</p>}
                 {suspended && <p className="text-xs font-semibold text-red-600 flex items-center gap-1"><AlertTriangle className="h-3 w-3 mr-1" /> {np ? "सदस्यता निलम्बित — प्रिन्ट/निर्यात बन्द छ" : "Subscription suspended — print/export locked"}</p>}

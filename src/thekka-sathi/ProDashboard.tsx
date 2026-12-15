@@ -22,6 +22,7 @@ import { uploadVaultDoc, validateDocFile, type VaultDocKey } from "./docStore";
 import { TIER_LABELS } from "./state";
 import { useUiLang } from "./i18n";
 import { VerdictBanner } from "./VerdictBanner";
+import { ExpiryAlertStrip, ReminderActions } from "./ExpiryAlertStrip";
 
 interface Props {
   profile: ContractorProfile;
@@ -220,6 +221,10 @@ export function ProDashboard({
 
   return (
     <div className="space-y-5">
+      <ExpiryAlertStrip
+        profile={profile}
+        onReminded={(channel) => onProfileChange({ ...profile, lastRemindedAt: new Date().toISOString(), lastReminderChannel: channel })}
+      />
       {/* Subscription alerts (compact, high-contrast) */}
       {plan.expired && (
         <div className="rounded-2xl bg-red-600 text-white px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
@@ -403,6 +408,10 @@ export function ProDashboard({
                 </div>
               );
             })}
+            <ReminderActions
+              profile={profile}
+              onReminded={(channel) => onProfileChange({ ...profile, lastRemindedAt: new Date().toISOString(), lastReminderChannel: channel })}
+            />
           </CardContent>
         </Card>
 

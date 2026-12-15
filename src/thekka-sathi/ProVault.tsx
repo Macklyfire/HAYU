@@ -18,6 +18,7 @@ import { PartnerFinEditor, PartnerExpEditor, PartnerRunningEditor, PartnerLitEdi
 import { removeWhiteBackground, DEFAULT_PERSONNEL, DEFAULT_EQUIPMENT, type PersonnelRow, type EquipmentRow } from "./state";
 import { VaultDocUpload } from "./VaultDocUpload";
 import { useUiLang } from "./i18n";
+import { ExpiryAlertStrip, ReminderActions } from "./ExpiryAlertStrip";
 
 interface Props {
   profile: ContractorProfile;
@@ -276,6 +277,14 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
             <p className="text-sm text-slate-500">{np ? "मिति मात्र पुग्दैन — वास्तविक PDF/JPG/PNG अपलोड अनिवार्य छ। फाइलहरू तुरुन्त हेर्न र डाउनलोड गर्न मिल्छ र e-GP जाँच सूचीमा आफैं जान्छ।" : "Actual PDF/JPG/PNG uploads are mandatory — dates alone are non-responsive. Files preview & download instantly and auto-sync to the e-GP Submission Checklist."}</p>
           </CardHeader>
           <CardContent className="space-y-6">
+            <ExpiryAlertStrip
+              profile={profile}
+              onReminded={(channel) => set({ lastRemindedAt: new Date().toISOString(), lastReminderChannel: channel })}
+            />
+            <ReminderActions
+              profile={profile}
+              onReminded={(channel) => set({ lastRemindedAt: new Date().toISOString(), lastReminderChannel: channel })}
+            />
             {/* Stage 1 — License Renewal (Shrawan–Ashoj) */}
             <div className="rounded-2xl border-2 border-slate-200 p-4 bg-slate-50/60 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">

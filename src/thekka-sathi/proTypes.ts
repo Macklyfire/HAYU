@@ -78,6 +78,9 @@ export interface ContractorProfile {
   planExpiresAt: string | null;
   /** Date (YYYY-MM-DD) the daily auto-email cron last reminded this contractor. */
   lastAutoRemindedOn: string | null;
+  /** ISO timestamp of last manual WhatsApp/SMS/Email reminder (Super Admin or contractor). */
+  lastRemindedAt?: string | null;
+  lastReminderChannel?: string | null;
   isActive: boolean;
   personnel: PersonnelRow[];
   equipment: EquipmentRow[];
@@ -187,6 +190,8 @@ export const DEFAULT_PROFILE: ContractorProfile = {
   subscriptionExpiresAt: null,
   planExpiresAt: null,
   lastAutoRemindedOn: null,
+  lastRemindedAt: null,
+  lastReminderChannel: null,
   isActive: true,
   personnel: [],
   equipment: [],

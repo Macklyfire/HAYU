@@ -45,6 +45,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { LangProvider, type UiLang } from "./i18n";
 import { VerdictBanner } from "./VerdictBanner";
+import { buildVerificationRecord, registerVerification } from "./verify";
 
 export default function ThekkaSathiMain() {
   const [session, setSession] = useState<ProSession | null>(() => loadLocalSession());
@@ -71,6 +72,12 @@ export default function ThekkaSathiMain() {
   // Default: true ONLY for NCB 1S2E (> 20M); false for Sealed Quotation & NCB 1S1E.
   // Core forms (Letter of Bid, ELI-1/2/3, PER, EQU, Method, BoQ, PoA, e-GP) always print.
   const [includeFullEqc, setIncludeFullEqc] = useState<boolean>(false);
+  // QR प्रमाणीकरण toggle — default true. Persisted in localStorage and
+  // mirrored into settings JSON (showVerifyQr) so it round-trips to
+  // contractor_tenders.settings like includeFullEqc.
+  const [showVerifyQr, setShowVerifyQr] = useState<boolean>(() => {
+    try { return localStorage.getItem("thekka-pro-show-verify-qr") !== "false"; } catch { return true; }
+  });
   const [isPrinting, setIsPrinting] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [uploadingSig, setUploadingSig] = useState(false);
@@ -173,6 +180,11 @@ export default function ThekkaSathiMain() {
       const resolvedEqc = typeof savedEqc === "boolean" ? savedEqc : tier === "tierC-1s2e";
       setIncludeFullEqc(resolvedEqc);
       setSettings((prev) => ({ ...prev, includeFullEqc: resolvedEqc }));
+      // QR toggle: settings JSON wins, then localStorage, default true.
+      const savedQr = (p.settings as Record<string, unknown> | undefined)?.showVerifyQr;
+      const resolvedQr = typeof savedQr === "boolean" ? savedQr : (() => { try { return localStorage.getItem("thekka-pro-show-verify-qr") !== "false"; } catch { return true; } })();
+      setShowVerifyQr(resolvedQr);
+      setSettings((prev) => ({ ...prev, showVerifyQr: resolvedQr }));
     } catch { /* ignore */ }
   }, []);
 
@@ -199,6 +211,12 @@ export default function ThekkaSathiMain() {
     setIncludeFullEqc(v);
     setSettings((prev) => ({ ...prev, includeFullEqc: v }));
   };
+
+  const handleSetShowVerifyQr = useCallback((v: boolean) => {
+    setShowVerifyQr(v);
+    try { localStorage.setItem("thekka-pro-show-verify-qr", v ? "true" : "false"); } catch { /* ignore */ }
+    setSettings((prev) => ({ ...prev, showVerifyQr: v } as EqcSettings));
+  }, []);
 
   // ── Pro platform: session bootstrap ──────────────────────────────────────
   useEffect(() => {
@@ -406,6 +424,11 @@ export default function ThekkaSathiMain() {
     const resolvedEqc = typeof savedEqc === "boolean" ? savedEqc : t.procurementTier === "tierC-1s2e";
     setIncludeFullEqc(resolvedEqc);
     setSettings((prev) => ({ ...prev, includeFullEqc: resolvedEqc }));
+    const savedQr = (t.settings as unknown as Record<string, unknown>)?.showVerifyQr;
+    const resolvedQr = typeof savedQr === "boolean" ? savedQr : true;
+    setShowVerifyQr(resolvedQr);
+    try { localStorage.setItem("thekka-pro-show-verify-qr", resolvedQr ? "true" : "false"); } catch { /* ignore */ }
+    setSettings((prev) => ({ ...prev, showVerifyQr: resolvedQr }));
     setActiveTenderId(t.id);
   }, []);
 
@@ -416,13 +439,13 @@ export default function ThekkaSathiMain() {
     employerName: contractor.employerName,
     estimatedCost: contractor.estimatedCost,
     procurementTier,
-    settings: { ...settings, includeFullEqc },
+    settings: { ...settings, includeFullEqc, showVerifyQr },
     bidForm, priceAdj, boqRows, boqAdjustPct, commissions,
     bankGuarantee, declaration, siteData, personnel, equipment,
     perDetails, equDetails, egp, bidSecurityRate, letterheadMode, printMode,
     includeFullEqc,
     updatedAt: new Date().toISOString(),
-  }), [contractor, procurementTier, settings, includeFullEqc, bidForm, priceAdj, boqRows, boqAdjustPct, commissions, bankGuarantee, declaration, siteData, personnel, equipment, perDetails, equDetails, egp, bidSecurityRate, letterheadMode, printMode]);
+  }), [contractor, procurementTier, settings, includeFullEqc, showVerifyQr, bidForm, priceAdj, boqRows, boqAdjustPct, commissions, bankGuarantee, declaration, siteData, personnel, equipment, perDetails, equDetails, egp, bidSecurityRate, letterheadMode, printMode]);
 
   const handleCreateTender = useCallback(async (contractId: string, projectName: string, employerName: string, estimatedCost: string, mode: "single" | "jv", submissionDeadline?: string | null) => {
     if (!profile || !session) return;
@@ -650,9 +673,25 @@ export default function ThekkaSathiMain() {
       setRenewalModalOpen(true);
       return;
     }
+    // Store the verification record in the local registry so a scanned
+    // code can be cross-checked (contractor_tenders lookup happens on
+    // the public verify view when available). Built here from live state
+    // so the callback never reads a stale render-scoped record.
+    try {
+      registerVerification(buildVerificationRecord({
+        firmName: contractor.firmNameEn || contractor.firmNameNp,
+        panVat: contractor.panVatNo,
+        contractId: contractor.contractId,
+        employer: contractor.employerName,
+        quotedAmount: quotedBidNum,
+        eqcPass: eqcAllPass,
+      }));
+    } catch { /* ignore */ }
     setIsPrinting(true);
-    setTimeout(() => { window.print(); setIsPrinting(false); }, 100);
-  }, [isLocked]);
+    // 350ms gives the async SVG QR generation time to paint before the
+    // print snapshot is taken (same pattern as handlePrintTender).
+    setTimeout(() => { window.print(); setIsPrinting(false); }, 350);
+  }, [isLocked, contractor, quotedBidNum, eqcAllPass]);
 
   /* Print a specific tender from the dashboard table: open it into the
      workspace (auto-save guard keeps the stored record intact), then
@@ -667,9 +706,19 @@ export default function ThekkaSathiMain() {
     tenderOpenedRef.current = true;
     applyTenderToWorkspace(t);
     setProTab("print-export");
+    try {
+      registerVerification(buildVerificationRecord({
+        firmName: contractor.firmNameEn || contractor.firmNameNp,
+        panVat: contractor.panVatNo,
+        contractId: t.contractId,
+        employer: t.employerName,
+        quotedAmount: parseMoney(t.bidForm.quotedBidAmount),
+        eqcPass: eqcAllPass,
+      }));
+    } catch { /* ignore */ }
     setIsPrinting(true);
     setTimeout(() => { window.print(); setIsPrinting(false); }, 350);
-  }, [tenders, isLocked, applyTenderToWorkspace]);
+  }, [tenders, isLocked, applyTenderToWorkspace, contractor, eqcAllPass]);
 
   /* Sidebar "+ New Tender" shortcut: jump to the dashboard create dialog. */
   const handleSidebarNewTender = useCallback(() => {
@@ -723,6 +772,19 @@ export default function ThekkaSathiMain() {
     }, 100);
   }, [contractor, bidForm, partners, settings, priceAdj, boqRows, boqAdjustPct, procurementTier, isJV, includeFullEqc, estimatedCostNum, quotedBidNum, bidValidityDaysNum, bidSecurityValidityDaysNum, bidSecurityRateNum, performanceSecurityCalc, belowPct, egpBuilt, profile]);
 
+  /* Deterministic QR verification record for the active tender. The
+     timestamp is stable per (firm|PAN|contract|employer|quoted|EQC) so
+     re-printing the same tender yields the same code; editing any field
+     produces a fresh tamper-evident code. Registered locally on print. */
+  const verificationRecord = buildVerificationRecord({
+    firmName: contractor.firmNameEn || contractor.firmNameNp,
+    panVat: contractor.panVatNo,
+    contractId: contractor.contractId,
+    employer: contractor.employerName,
+    quotedAmount: quotedBidNum,
+    eqcPass: eqcAllPass,
+  });
+
   const printCtx: PrintCtx = {
     firmEn: contractor.firmNameEn, firmNp: contractor.firmNameNp, address: contractor.address,
     proprietor: contractor.proprietorName, designation: contractor.proprietorDesignation,
@@ -747,6 +809,9 @@ export default function ThekkaSathiMain() {
     lots: settings.lots.map((l) => ({ name: l.name, estimateV: l.estimateV, quoted: l.quoted })),
     commissions,
     methodStatement: siteData.methodStatement, mobilizationSchedule: siteData.mobilizationSchedule,
+    showVerifyQr,
+    verificationCode: verificationRecord.code,
+    verificationUrl: verificationRecord.url,
   };
 
   const letterheadComplete = !!(contractor.firmNameEn && contractor.firmNameNp && contractor.address && contractor.proprietorName && contractor.proprietorDesignation && contractor.phone && contractor.email && contractor.panVatNo && contractor.registrationNo && contractor.employerName && contractor.contractId && contractor.projectName && contractor.estimatedCost);
@@ -1007,6 +1072,9 @@ export default function ThekkaSathiMain() {
                 onLetterheadModeChange={setLetterheadMode}
                 includeFullEqc={includeFullEqc}
                 onIncludeFullEqcChange={handleSetIncludeFullEqc}
+                showVerifyQr={showVerifyQr}
+                onShowVerifyQrChange={handleSetShowVerifyQr}
+                verificationCode={verificationRecord.code}
                 isTierA={isTierA}
                 isTierB={isTierB}
                 isTierC={isTierC}
@@ -1148,6 +1216,8 @@ export default function ThekkaSathiMain() {
           .print-table th { background: #f0f0f0; font-weight: bold; }
           .print-table thead { display: table-header-group; }
           .print-table tr { page-break-inside: avoid; break-inside: avoid; }
+          .print-verify-footer { page-break-inside: avoid; break-inside: avoid; }
+          .print-verify-footer svg { width: 72px; height: 72px; display: block; }
           }
         `}</style>
       </div>

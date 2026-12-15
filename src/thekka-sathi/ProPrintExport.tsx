@@ -1,6 +1,6 @@
 import {
   AlertTriangle, CheckCircle2, ClipboardCheck, Download, FileText, Loader2, Printer,
-  ShieldCheck, XCircle,
+  QrCode, ShieldCheck, XCircle,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,11 @@ interface Props {
   onLetterheadModeChange: (mode: "letterhead" | "blank") => void;
   includeFullEqc: boolean;
   onIncludeFullEqcChange: (v: boolean) => void;
+  /** QR प्रमाणीकरण toggle — default true. */
+  showVerifyQr: boolean;
+  onShowVerifyQrChange: (v: boolean) => void;
+  /** Deterministic verification code shown in the toggle hint. */
+  verificationCode?: string;
   isTierA: boolean;
   isTierB: boolean;
   isTierC: boolean;
@@ -36,7 +41,7 @@ interface Props {
 
 export function ProPrintExport({
   printMode, onPrintModeChange, letterheadMode, onLetterheadModeChange,
-  includeFullEqc, onIncludeFullEqcChange, isTierA, isTierB, isTierC,
+  includeFullEqc, onIncludeFullEqcChange, showVerifyQr, onShowVerifyQrChange, verificationCode, isTierA, isTierB, isTierC,
   isLocked, isPrinting, isExporting, onPrint, onExport,
   egpScore, egpReady, egpTotal, egpRisk, eqcAllPass, hasSignature, hasStamp, onOpenChecklist,
 }: Props) {
@@ -114,6 +119,27 @@ export function ProPrintExport({
               {np
                 ? `${bundleHint} · पूर्ण EQC ले LIT-1, FIN-1..5 र EXP-1/2 छाप्ने प्याक र Excel मा थप्छ।`
                 : `${bundleHint} · Full EQC adds LIT-1, FIN-1..5 and EXP-1/2 to the print bundle and Excel workbook.`}
+            </p>
+          </div>
+
+          {/* QR verification toggle */}
+          <div className="space-y-2">
+            <p className="text-xs font-bold uppercase tracking-wide text-slate-400 flex items-center gap-1.5">
+              <QrCode className="h-3.5 w-3.5 text-indigo-600" />
+              {np ? "QR प्रमाणीकरण (Verification QR)" : "QR Verification"}
+            </p>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <button type="button" onClick={() => onShowVerifyQrChange(true)} className={segBtn(showVerifyQr)}>
+                {np ? "QR फुटर देखाउनुहोस् ✓" : "Show QR Footer ✓"}
+              </button>
+              <button type="button" onClick={() => onShowVerifyQrChange(false)} className={segBtn(!showVerifyQr)}>
+                {np ? "QR फुटर लुकाउनुहोस्" : "Hide QR Footer"}
+              </button>
+            </div>
+            <p className="text-[11px] font-medium text-slate-400">
+              {np
+                ? `खुला हुँदा हरेक छापिएको Section IV फारममा 72px QR कोड र प्रमाणीकरण कोड छापिन्छ — मूल्याङ्कन अधिकारीले मोबाइलले स्क्यान गरेर प्रामाणिकता जाँच्न सक्छन्।${verificationCode ? ` कोड: ${verificationCode}` : ""}`
+                : `When on, every printed Section IV form carries a 72px QR code + verification code — an evaluating officer can scan it on mobile to confirm authenticity.${verificationCode ? ` Code: ${verificationCode}` : ""}`}
             </p>
           </div>
 
@@ -199,6 +225,9 @@ export function ProPrintExport({
             </Badge>
             <Badge variant="outline" className="rounded-full text-[11px] font-bold border-slate-200 bg-slate-50 text-slate-600">
               {includeFullEqc ? (np ? "प्याक: पूर्ण EQC" : "Bundle: Full EQC") : (np ? "प्याक: मुख्य फारमहरू" : "Bundle: Core Forms")}
+            </Badge>
+            <Badge variant="outline" className={cn("rounded-full text-[11px] font-bold border-slate-200", showVerifyQr ? "bg-emerald-50 text-emerald-700" : "bg-slate-50 text-slate-600")}>
+              {showVerifyQr ? (np ? "QR प्रमाणीकरण: खुला" : "QR Verify: ON") : (np ? "QR प्रमाणीकरण: बन्द" : "QR Verify: OFF")}
             </Badge>
           </div>
         </CardContent>

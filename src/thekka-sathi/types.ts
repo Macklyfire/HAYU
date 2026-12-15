@@ -40,6 +40,9 @@ export interface EqcSettings {
    *  contractor_tenders.settings JSON (no dedicated column needed).
    *  True = include full Section III EQC forms (LIT-1, FIN-1..5, EXP-1/2). */
   includeFullEqc?: boolean;
+  /** QR प्रमाणीकरण toggle mirrored here (default true). True = print the
+   *  QR verification footer on every Section IV form. */
+  showVerifyQr?: boolean;
 }
 export interface PriceAdjData {
   nonAdjustable: string; labor: string; materials: string; equipment: string;
@@ -78,7 +81,7 @@ export const DEFAULT_EQC_SETTINGS: EqcSettings = {
   bestK: "3", requiredAact: "", durationT: "1",
   requiredCashFlow: "", litThresholdPct: "50",
   bidCapacityRequiredPct: "100", bidCapacityFormula: "5A-B",
-  invitationDate: "", multiLot: false, includeFullEqc: false,
+  invitationDate: "", multiLot: false, includeFullEqc: false, showVerifyQr: true,
   lots: [
     { id: "lot1", name: "Lot 1", estimateV: "", durationT: "1", quoted: "" },
     { id: "lot2", name: "Lot 2", estimateV: "", durationT: "1", quoted: "" },

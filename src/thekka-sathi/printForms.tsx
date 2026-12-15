@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { fmt, fmt0, amountInWords, parseMoney, stripSoftHyphens } from "./types";
 import type { PartnerEqc, EqcSettings, PriceAdjData } from "./types";
 import { calcCombined, fin5EffectiveB, fin5EffectiveF } from "./calc";
+import { QrCodeSvg } from "./QrCodeSvg";
+import { displayVerifyUrl } from "./verify";
 
 export interface PrintCtx {
   firmEn: string; firmNp: string; address: string; proprietor: string; designation: string;
@@ -42,6 +44,14 @@ export interface PrintCtx {
   lots: { name: string; estimateV: string; quoted: string }[];
   commissions: { lot: string; commissionPct: string; commissionAmount: string }[];
   methodStatement: string; mobilizationSchedule: string;
+  /** QR प्रमाणीकरण toggle (default true). When enabled, every printed
+   *  Section IV form carries a compact verification footer with a crisp
+   *  72px SVG QR code pointing to the public verify URL. */
+  showVerifyQr?: boolean;
+  /** Deterministic verification code (TS-{CONTRACT_ID}-{HASH}). */
+  verificationCode?: string;
+  /** Full verification URL encoded in the QR code. */
+  verificationUrl?: string;
 }
 
 /** Clean blank line used instead of raw [bracket] placeholders in print. */
@@ -54,6 +64,40 @@ function val(v: string | undefined | null): string {
 /** Trimmed value or "" (for optional fields that are omitted when empty). */
 function opt(v: string | undefined | null): string {
   return stripSoftHyphens((v || "").trim());
+}
+
+/** Compact QR verification footer rendered at the foot of every printed
+ *  Section IV form when the QR प्रमाणीकरण toggle is on. */
+function VerifyFooter({ ctx }: { ctx: PrintCtx }) {
+  if (!ctx.showVerifyQr || !ctx.verificationCode || !ctx.verificationUrl) return null;
+  const code = ctx.verificationCode;
+  return (
+    <div
+      className="print-verify-footer"
+      style={{
+        display: "flex", alignItems: "center", gap: "4mm",
+        border: "1.5px solid #0B1F3A", borderRadius: "3mm",
+        padding: "3mm 4mm", marginTop: "5mm", pageBreakInside: "avoid", breakInside: "avoid",
+        background: "#ffffff",
+      }}
+    >
+      <QrCodeSvg value={ctx.verificationUrl} size={72} />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <p style={{ fontWeight: "bold", fontSize: "10pt", color: "#0B1F3A", margin: 0 }}>
+          QR प्रमाणीकरण (Verification QR)
+        </p>
+        <p style={{ fontSize: "9pt", margin: "1mm 0 0 0", color: "#111827" }}>
+          {`Verify Authenticity: ${code}`}
+        </p>
+        <p style={{ fontSize: "8pt", margin: "0.5mm 0 0 0", color: "#374151", wordBreak: "break-all" }}>
+          {`Scan QR or visit ${displayVerifyUrl(code)}`}
+        </p>
+        <p style={{ fontSize: "7.5pt", margin: "0.5mm 0 0 0", color: "#6b7280" }}>
+          यो QR ले छापिएको कागजातको विवरण ठेक्का साथी Pro को मूल रेकर्डसँग मेल खान्छ भन्ने प्रमाणित गर्छ। विवरण परिवर्तन भएमा प्रमाणीकरण असफल हुन्छ।
+        </p>
+      </div>
+    </div>
+  );
 }
 
 function Page({ ctx, title, subtitle, children }: { ctx: PrintCtx; title: string; subtitle?: string; children: ReactNode }) {
@@ -82,6 +126,7 @@ function Page({ ctx, title, subtitle, children }: { ctx: PrintCtx; title: string
         <h1 className="print-title">{title}</h1>
         {subtitle && <p className="print-subtitle">{subtitle}</p>}
         {children}
+        <VerifyFooter ctx={ctx} />
         {showSign && (
           <div className="print-sign-block">
             <div className="print-sign-inner">
