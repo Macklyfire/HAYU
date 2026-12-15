@@ -27,6 +27,7 @@ import { FormsTab } from "./TabsForms";
 import { EvaluationTab } from "./TabsEvaluation";
 import { EgpChecklistTab } from "./TabsEgpChecklist";
 import { ChecklistTab } from "./TabsChecklist";
+import { NepaliApplicationsTab } from "./TabsNepaliApplications";
 import { ProAuthGate } from "./ProAuth";
 import { ProVault } from "./ProVault";
 import { ProDashboard } from "./ProDashboard";
@@ -123,6 +124,7 @@ export default function ThekkaSathiMain() {
       forms: "Section IV Forms",
       evaluation: "EQC & JV Solver",
       "egp-checklist": "e-GP Audit Checklist",
+      "nepali-applications": "नेपाली निवेदन (Applications)",
       "print-export": "Print & Export",
       checklist: "Final Checklist",
     };
@@ -1061,6 +1063,14 @@ export default function ThekkaSathiMain() {
                 taxDaysLeft={vaultGate?.taxDaysLeft ?? null}
                 isTaxExtension={profile?.taxEvidenceType === "IRD Time Extension (म्याद थप)"}
                 packName={`${(contractor.firmNameEn || "Tender").replace(/[^a-zA-Z0-9]+/g, "-")}-Document-Pack`}
+              />
+            )}
+
+            {proTab === "nepali-applications" && (
+              <NepaliApplicationsTab
+                contractor={contractor}
+                isLocked={isLocked}
+                onLockedPrint={() => setRenewalModalOpen(true)}
               />
             )}
 

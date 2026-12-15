@@ -1,6 +1,6 @@
 import {
   Building2, Calculator, ClipboardCheck, Crown, Database, FileText,
-  FolderOpen, LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen,
+  FolderOpen, Languages, LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen,
   Plus, Printer, ShieldCheck, X,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -11,14 +11,15 @@ import { planStatus } from "./proTypes";
 import type { TabId } from "./state";
 import { useUiLang } from "./i18n";
 
-export type ProTabId = TabId | "dashboard" | "vault" | "print-export";
+export type ProTabId = TabId | "dashboard" | "vault" | "print-export" | "nepali-applications";
 
 export const WORKSPACE_TABS: { id: ProTabId; num: string; label: string; labelNp: string; icon: typeof Building2 }[] = [
   { id: "letterhead", num: "1", label: "Tender & Letterhead", labelNp: "ठेक्का र लेटरहेड", icon: Building2 },
   { id: "evaluation", num: "2", label: "EQC & JV Solver", labelNp: "योग्यता जाँच र JV सहयोगी", icon: Calculator },
   { id: "forms", num: "3", label: "Section IV Forms", labelNp: "Section IV फारमहरू", icon: FileText },
   { id: "egp-checklist", num: "4", label: "e-GP Audit Checklist", labelNp: "e-GP जाँच सूची", icon: ShieldCheck },
-  { id: "print-export", num: "5", label: "Print & Export", labelNp: "छाप्ने र निकाल्ने", icon: Printer },
+  { id: "nepali-applications", num: "5", label: "नेपाली निवेदन (Applications)", labelNp: "नेपाली निवेदनहरू", icon: Languages },
+  { id: "print-export", num: "6", label: "Print & Export", labelNp: "छाप्ने र निकाल्ने", icon: Printer },
 ];
 
 const WORKSPACE_IDS = WORKSPACE_TABS.map((t) => t.id);
