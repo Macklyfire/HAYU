@@ -54,7 +54,7 @@ export function LetterheadTab(props: LetterheadTabProps) {
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
             <div>
               <Label className="font-semibold text-slate-900">Procurement Tier Selector — PPMO SBD (Revised September 2026)</Label>
-              <p className="text-xs text-slate-500 mt-1">Tier A Sealed Quotation ≤ NRs. 2M (45/75 days) · Tier B NCB 1S1E ≤ NRs. 20M (90/120 days) · Tier C NCB 1S2E &gt; NRs. 20M (90/120 days, separate Technical &amp; Price letters).</p>
+              <p className="text-xs text-slate-500 mt-1">Tier A Sealed Quotation &lt;= NRs. 2M (45/75 days) · Tier B NCB 1S1E &lt;= NRs. 20M (90/120 days) · Tier C NCB 1S2E &gt; NRs. 20M (90/120 days, separate Technical &amp; Price letters).</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <button type="button" onClick={() => selectTier("tierA-sealed")} aria-pressed={isTierA} className={cn("text-left rounded-xl border-2 p-4 transition bg-white", isTierA ? "border-emerald-600 ring-2 ring-emerald-100" : "border-slate-200 hover:border-slate-300")}>

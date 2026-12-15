@@ -75,7 +75,7 @@ export function EvaluationTab(props: EvaluationTabProps) {
     <div className="space-y-6">
       <div className={cn("rounded-xl border px-4 py-3 text-sm leading-relaxed", isTierA ? "border-emerald-200 bg-emerald-50 text-emerald-950" : isTierB ? "border-indigo-200 bg-indigo-50 text-indigo-950" : "border-violet-200 bg-violet-50 text-violet-950")}>
         <span className="font-semibold">{TIER_LABELS[procurementTier]}: </span>
-        Section III Evaluation &amp; Qualification Criteria (EQC) — per-partner engine for Single Entity &amp; JV (up to 3 partners). Rules: Combined 100% · Each Partner ≥ {eachPct}% (configurable) · One Partner ≥ {onePct}% (configurable). Normal Works: One Partner {combined.expOnePct * 100}% (40% up to NRs. 100M / 60% above 100M). Complex Works adds Each Partner 10%.
+        Section III Evaluation &amp; Qualification Criteria (EQC) — per-partner engine for Single Entity &amp; JV (up to 3 partners). Rules: Combined 100% · Each Partner &gt;= {eachPct}% (configurable) · One Partner &gt;= {onePct}% (configurable). Normal Works: One Partner {combined.expOnePct * 100}% (40% up to NRs. 100M / 60% above 100M). Complex Works adds Each Partner 10%.
       </div>
 
       {isLowBidDisqualified && (
@@ -109,7 +109,7 @@ export function EvaluationTab(props: EvaluationTabProps) {
                 <p className="text-xs text-slate-500">Active GoN Running: {c.activeRunning} · Net Worth: NRs. {fmt(c.netWorthLatest)} · Pending Litigation: {c.litPct.toFixed(2)}% of Net Worth</p>
               </div>
               <div className="flex gap-1.5 flex-wrap">
-                {c.runningPass ? <Badge variant="success">ELI-3 PASS (&lt;5)</Badge> : <Badge variant="destructive">ELI-3 DISQUALIFIED (≥5)</Badge>}
+                {c.runningPass ? <Badge variant="success">ELI-3 PASS (&lt;5)</Badge> : <Badge variant="destructive">ELI-3 DISQUALIFIED (&gt;=5)</Badge>}
                 {c.netWorthPass ? <Badge variant="success">FIN-1 PASS (&gt;0)</Badge> : <Badge variant="destructive">FIN-1 FAIL</Badge>}
                 {c.litPass ? <Badge variant="success">LIT-1 PASS</Badge> : <Badge variant="destructive">LIT-1 FAIL</Badge>}
               </div>
@@ -164,14 +164,14 @@ export function EvaluationTab(props: EvaluationTabProps) {
           <div className="bg-muted rounded-lg p-4 border border-border/50 text-sm space-y-1">
             <div className="flex justify-between"><span>Auto Required AACT = 1.5 × V / T:</span><span className="font-mono font-semibold">NRs. {fmt(estimateV > 0 ? (1.5 * estimateV) / Math.max(1, parseMoney(settings.durationT) || 1) : 0)}</span></div>
             <div className="flex justify-between"><span>Auto Required Cash Flow ({estimateV < 250000000 ? "5 months" : "3 months"}):</span><span className="font-mono font-semibold">NRs. {fmt(estimateV > 0 ? (estimateV < 250000000 ? (5 / 12) * estimateV : (3 / 12) * estimateV) : 0)}</span></div>
-            <div className="flex justify-between"><span>Specific Experience One Partner Rule:</span><span className="font-mono font-semibold">{combined.expOnePct * 100}% × Estimate = NRs. {fmt(combined.expOneRequired)} {estimateV > 100000000 ? "(>100M → 60%)" : "(≤100M → 40%)"}</span></div>
+            <div className="flex justify-between"><span>Specific Experience One Partner Rule:</span><span className="font-mono font-semibold">{combined.expOnePct * 100}% × Estimate = NRs. {fmt(combined.expOneRequired)} {estimateV > 100000000 ? "(&gt;100M → 60%)" : "(&lt;=100M → 40%)"}</span></div>
             <div className="flex justify-between"><span>Bid Capacity Required ({settings.bidCapacityRequiredPct}% of Estimate):</span><span className="font-mono font-semibold">NRs. {fmt(combined.requiredBidCapacity)}</span></div>
           </div>
           {settings.multiLot && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label className="font-semibold">Lots — Multiple Contracts Aggregator (Section III 1.2)</Label>
-                <Button type="button" variant="outline" size="sm" onClick={() => setS({ lots: [...settings.lots, { id: "lot" + (settings.lots.length + 1), name: "Lot " + (settings.lots.length + 1), estimateV: "", durationT: "1", quoted: "" }] })}><Plus className="w-3 h-3 mr-1" /> Add Lot</Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => setS({ lots: [...settings.lots, { id: `lot${settings.lots.length + 1}`, name: `Lot ${settings.lots.length + 1}`, estimateV: "", durationT: "1", quoted: "" }] })}><Plus className="w-3 h-3 mr-1" /> Add Lot</Button>
               </div>
               {settings.lots.map((lot, idx) => (
                 <div key={lot.id} className="grid grid-cols-1 md:grid-cols-5 gap-3 rounded-lg border border-slate-200 p-3">
@@ -190,7 +190,7 @@ export function EvaluationTab(props: EvaluationTabProps) {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm font-semibold text-slate-900">Per-Partner EQC Registers — FIN-1 · FIN-2 · FIN-3 · FIN-5 · EXP · ELI-3 · LIT-1 {isJV ? "(JV — up to 3 partners)" : "(Single Entity)"}</p>
-        <Button type="button" variant="outline" size="sm" disabled={partners.length >= 3} onClick={() => setPartners((p) => [...p, blankPartner("p" + (p.length + 1))])}><Plus className="w-3 h-3 mr-1" /> Add Partner (max 3)</Button>
+        <Button type="button" variant="outline" size="sm" disabled={partners.length >= 3} onClick={() => setPartners((p) => [...p, blankPartner(`p${p.length + 1}`)])}><Plus className="w-3 h-3 mr-1" /> Add Partner (max 3)</Button>
       </div>
       {partners.map((partner, idx) => (
         <PartnerEditor
@@ -222,8 +222,8 @@ export function EvaluationTab(props: EvaluationTabProps) {
             <div className="flex justify-between text-sm mb-1"><span>Bid Security (2.5%–3%):</span><span className="font-mono font-semibold">{fmt(bidSecurityCalc)} NRs.</span></div>
             <div className="flex justify-between text-sm mb-1"><span>Formula:</span><span className="font-mono text-primary">Bid Amount × Rate ÷ 100</span></div>
             <div className="flex justify-between text-sm mb-1 border-t border-border/50 pt-2"><span>Performance Security:</span><span className="font-mono font-semibold">{fmt(performanceSecurityCalc)} NRs.</span></div>
-            <div className="flex justify-between text-sm mb-1"><span>Formula:</span><span className="font-mono text-primary text-right">{belowPct > 15 ? "(0.05 × Bid) + 0.50 × ((0.85 × Estimate) − Bid)  [>15% below]" : "0.05 × BidAmount  [≤15% below estimate]"}</span></div>
-            <div className="flex justify-between text-sm mb-1"><span>Below % vs Estimate (ITB 32.2 / 35.2):</span><span className={cn("font-mono font-bold", isLowBidDisqualified ? "text-red-700" : "text-slate-900")}>{belowPct.toFixed(2)}% below{isLowBidDisqualified ? " — DISQUALIFIED (>30%)" : ""}</span></div>
+            <div className="flex justify-between text-sm mb-1"><span>Formula:</span><span className="font-mono text-primary text-right">{belowPct > 15 ? "(0.05 × Bid) + 0.50 × ((0.85 × Estimate) − Bid)  [&gt;15% below]" : "0.05 × BidAmount  [&lt;=15% below estimate]"}</span></div>
+            <div className="flex justify-between text-sm mb-1"><span>Below % vs Estimate (ITB 32.2 / 35.2):</span><span className={cn("font-mono font-bold", isLowBidDisqualified ? "text-red-700" : "text-slate-900")}>{belowPct.toFixed(2)}% below{isLowBidDisqualified ? " — DISQUALIFIED (&gt;30%)" : ""}</span></div>
             <div className="flex justify-between text-sm"><span>Bid Security Validity:</span><span className={cn("font-mono font-semibold", bidSecurityValidityPass ? "text-emerald-700" : "text-red-700")}>{bidSecurityValidityDaysNum}d vs min {minBidSecurityValidity}d ({bidValidityDaysNum}d + 30d) — {bidSecurityValidityPass ? "PASS" : "FAIL"}</span></div>
             {isLowBidDisqualified && <p className="mt-2 text-sm font-bold text-red-700 bg-red-50 border border-red-300 rounded-lg px-3 py-2">⚠ 30% BELOW ESTIMATE ALERT (ITB 32.2 / 35.2): More than 30% below estimate — liable to disqualification.</p>}
             {!bidSecurityValidityPass && bidValidityDaysNum > 0 && <p className="mt-2 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">Bid Security validity must be at least 30 days longer than Bid Validity.</p>}

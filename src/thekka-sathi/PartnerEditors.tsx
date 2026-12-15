@@ -191,7 +191,7 @@ export function PartnerEditor({
                     <td className="py-1 pr-2"><Input className="h-7 text-xs" value={r.keyActivity} onChange={(e) => setExp(i, "keyActivity", e.target.value)} placeholder="e.g. Earthwork cum/yr" /></td>
                     <td className="py-1 pr-2">{money(r.requiredRate, (v) => setExp(i, "requiredRate", v), "")}</td>
                     <td className="py-1 pr-2">{money(r.achievedRate, (v) => setExp(i, "achievedRate", v), "")}</td>
-                    <td className="py-1 pr-2">{ok ? <Badge variant="success">PASS ≥80%</Badge> : <Badge variant="destructive">FAIL &lt;80%</Badge>}</td>
+                    <td className="py-1 pr-2">{ok ? <Badge variant="success">PASS &gt;=80%</Badge> : <Badge variant="destructive">FAIL &lt;80%</Badge>}</td>
                     <td className="py-1"><Button type="button" variant="ghost" size="sm" onClick={() => set({ exp: partner.exp.filter((_, j) => j !== i) })}><Trash2 className="w-3 h-3" /></Button></td>
                   </tr>
                 );

@@ -253,7 +253,7 @@ export function FormsTab(props: FormsTabProps) {
           <Separator orientation="horizontal" />
           <div className="flex items-center justify-between">
             <Label className="font-semibold">Joint Venture (JV) Partners — ELI-2 (max 3 per BDS ITB 4.1(a))</Label>
-            <Button type="button" variant="outline" size="sm" disabled={partners.length >= 3} onClick={() => setPartners((p) => [...p, blankPartner("p" + (p.length + 1))])}><Plus className="w-3 h-3 mr-1" /> Add Partner</Button>
+            <Button type="button" variant="outline" size="sm" disabled={partners.length >= 3} onClick={() => setPartners((p) => [...p, blankPartner(`p${p.length + 1}`)])}><Plus className="w-3 h-3 mr-1" /> Add Partner</Button>
           </div>
           {partners.map((partner, idx) => (
             <div key={partner.id} className="grid grid-cols-1 md:grid-cols-4 gap-3 rounded-lg border border-slate-200 p-3">
@@ -283,7 +283,7 @@ export function FormsTab(props: FormsTabProps) {
             <div className="space-y-1"><Label>Place</Label><Input value={declaration.declarationPlace} onChange={(e) => setDeclaration((p) => ({ ...p, declarationPlace: e.target.value }))} placeholder="e.g. Kathmandu" /></div>
           </div>
           <div className={cn("rounded-lg border px-3 py-2 text-sm font-semibold", saturationPass ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-red-300 bg-red-50 text-red-900")}>
-            Saturation check (ITB 4.10 &amp; 4.11): {runningContractsNum} running contract(s) — {saturationPass ? "PASS (< 5)" : "SHORTFALL (≥ 5 — bid liable to rejection)"}
+            Saturation check (ITB 4.10 &amp; 4.11): {runningContractsNum} running contract(s) — {saturationPass ? "PASS (&lt; 5)" : "SHORTFALL (&gt;= 5 — bid liable to rejection)"}
           </div>
         </CardContent>
       </Card>
@@ -362,7 +362,7 @@ export function FormsTab(props: FormsTabProps) {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><Landmark className="w-5 h-5" /> 5. Bank Guarantee Verification (No BG Letter Template)</CardTitle>
-          <CardDescription>Commercial banks issue the Bank Guarantee on their own letterhead — Thekka Sathi does NOT generate a BG letter. Enter verification details only; validity must be ≥ Bid Validity + 30 days.</CardDescription>
+          <CardDescription>Commercial banks issue the Bank Guarantee on their own letterhead — Thekka Sathi does NOT generate a BG letter. Enter verification details only; validity must be &gt;= Bid Validity + 30 days.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -372,7 +372,7 @@ export function FormsTab(props: FormsTabProps) {
             <div className="space-y-1"><Label>Validity Date</Label><Input type="date" value={bankGuarantee.validityDate} onChange={(e) => setBankGuarantee((p) => ({ ...p, validityDate: e.target.value }))} /></div>
           </div>
           <div className="bg-muted rounded-lg p-4 border border-border/50 text-sm space-y-1">
-            <div className="flex justify-between"><span className="text-muted-foreground">Required validity:</span><span className="font-mono font-semibold">≥ Bid Validity ({bidForm.bidValidityDays}d) + 30 days = {minBidSecurityValidity} days from submission</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Required validity:</span><span className="font-mono font-semibold">&gt;= Bid Validity ({bidForm.bidValidityDays}d) + 30 days = {minBidSecurityValidity} days from submission</span></div>
             <div className="flex justify-between"><span className="text-muted-foreground">BG verification status:</span>{bgPass ? <Badge variant="success">PASS</Badge> : <Badge variant="destructive">SHORTFALL</Badge>}</div>
             {!bgValidityOk && bankGuarantee.validityDate && <p className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mt-2">BG validity date is less than Bid Validity + 30 days — obtain a fresh guarantee with longer validity.</p>}
           </div>
@@ -393,7 +393,7 @@ export function FormsTab(props: FormsTabProps) {
           <div className="bg-muted rounded-lg p-4 border border-border/50 text-sm space-y-1">
             <div className="flex justify-between"><span className="text-muted-foreground">Bid Security (calculated):</span><span className="font-mono font-medium">NRs. {fmt(bidSecurityCalc)}</span></div>
             <div className="flex justify-between"><span className="text-muted-foreground">Performance Security (calculated):</span><span className="font-mono font-medium">NRs. {fmt(performanceSecurityCalc)}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Performance Security Formula:</span><span className="font-mono text-primary text-right">{belowPct > 15 ? "(0.05 × Bid) + 0.50 × ((0.85 × Estimate) − Bid)" : "0.05 × BidAmount (≤15% below estimate)"}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Performance Security Formula:</span><span className="font-mono text-primary text-right">{belowPct > 15 ? "(0.05 × Bid) + 0.50 × ((0.85 × Estimate) − Bid)" : "0.05 × BidAmount (&lt;=15% below estimate)"}</span></div>
             <div className="flex justify-between"><span className="text-muted-foreground">Front-loading / unbalanced additional security info (ITB 26.1 / 35.5) — 8% reference:</span><span className="font-mono font-medium">NRs. {fmt(frontLoadingAdditional)} (8% of bid = NRs. {fmt(quotedBidNum * 0.08)})</span></div>
             <div className="flex justify-between border-t border-border/50 pt-2 mt-2"><span className="text-muted-foreground">Bid Security Validity Check:</span><span className={cn("font-mono font-semibold", bidSecurityValidityPass ? "text-emerald-700" : "text-red-700")}>{bidSecurityValidityDaysNum}d vs min {minBidSecurityValidity}d ({bidForm.bidValidityDays}d + 30d) — {bidSecurityValidityPass ? "PASS" : "FAIL"}</span></div>
             {!bidSecurityValidityPass && parseInt(bidForm.bidValidityDays, 10) > 0 && <p className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mt-2">Bid Security validity must be at least 30 days longer than Bid Validity (e.g. {isTierA ? "45 days Bid Validity → minimum 75 days" : "90 days Bid Validity → minimum 120 days"}).</p>}

@@ -649,7 +649,7 @@ function ComplianceBadge({ item }: { item: ReturnType<typeof computeCompliance>[
   return <Badge className="bg-slate-100 text-slate-600 border-slate-200 rounded-full">Not set</Badge>;
 }
 
-/** Live countdown for the IRD Time Extension (म्याद थप) — red when expired, amber ≤30 days. */
+/** Live countdown for the IRD Time Extension (म्याद थप) — red when expired, amber &lt;=30 days. */
 function TaxCountdownAlert({ profile }: { profile: ContractorProfile }) {
   const isExtension = profile.taxEvidenceType === "IRD Time Extension (म्याद थप)";
   if (!isExtension || !profile.taxExpiryDate) return null;

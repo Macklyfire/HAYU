@@ -223,16 +223,16 @@ export function renderAllPrintPages(ctx: PrintCtx): ReactNode {
   ctx.partners.forEach((p, pi) => {
     const calc = combined.perPartner[pi];
     pages.push(
-      <Page key={"eli3-" + pi} ctx={ctx} title={"Form ELI-3 — Running Contracts (Partner " + (pi + 1) + ")"} subtitle={(p.name || "Partner " + (pi + 1)) + " — Section III 2.1.6"}>
+      <Page key={`eli3-${pi}`} ctx={ctx} title={`Form ELI-3 — Running Contracts (Partner ${pi + 1})`} subtitle={`${p.name || `Partner ${pi + 1}`} — Section III 2.1.6`}>
         {headBlock(ctx)}
-        <Sec label="Rule:">{"Exclude contracts where (a) Notice/LoA is before 2078-12-03 BS (2022-03-17 AD), (b) PPR Rule 117 Work Acceptance Report is approved, or (c) Foreign Assistance (DP) funded. PASS if < 5 active GoN contracts; DISQUALIFIED if ≥ 5."}</Sec>
+        <Sec label="Rule:">{"Exclude contracts where (a) Notice/LoA is before 2078-12-03 BS (2022-03-17 AD), (b) PPR Rule 117 Work Acceptance Report is approved, or (c) Foreign Assistance (DP) funded. PASS if &lt; 5 active GoN contracts; DISQUALIFIED if &gt;= 5."}</Sec>
         <Tbl head={["Office Name", "Contract ID", "Source of Fund", "LoA Date", "Status", "Taking-Over Date", "Rule 117", "Counted?"]} rows={
           p.running.length ? p.running.map((r) => {
             const excluded = r.sourceFund === "DP" || r.rule117Approved || (r.loaDate !== "" && r.loaDate < "2022-03-17") || r.status === "Substantially completed";
             return [<span>{r.officeName || "—"}</span>, <span>{r.contractId || "—"}</span>, <span>{r.sourceFund}</span>, <span>{r.loaDate || "—"}</span>, <span>{r.status}</span>, <span>{r.takingOverDate || "—"}</span>, <span>{r.rule117Approved ? "Approved" : "No"}</span>, <span>{excluded ? "EXCLUDED" : "ACTIVE"}</span>];
           }) : [[<span>No running contracts declared</span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>]]
         } />
-        <Sec label="Active GoN Running Count:">{`${calc.activeRunning} — ${calc.runningPass ? "PASS (< 5)" : "DISQUALIFIED (>= 5)"}`}</Sec>
+        <Sec label="Active GoN Running Count:">{`${calc.activeRunning} — ${calc.runningPass ? "PASS (&lt; 5)" : "DISQUALIFIED (&gt;= 5)"}`}</Sec>
         <Sec label="Self-Declaration:">{`I, ${val(ctx.proprietor)}, representing ${val(ctx.firmEn)}, declare the above running contracts are true and complete. Date: ${ctx.declarationDate || "—"} · Place: ${ctx.declarationPlace || "—"}`}</Sec>
       </Page>
     );
@@ -247,7 +247,7 @@ export function renderAllPrintPages(ctx: PrintCtx): ReactNode {
     ctx.partners.forEach((p, pi) => {
       const calc = combined.perPartner[pi];
       pages.push(
-        <Page key={"lit1-" + pi} ctx={ctx} title={"Form LIT-1 — Pending Litigation (Partner " + (pi + 1) + ")"} subtitle={(p.name || "Partner " + (pi + 1)) + " — Section III 2.2.1"}>
+        <Page key={`lit1-${pi}`} ctx={ctx} title={`Form LIT-1 — Pending Litigation (Partner ${pi + 1})`} subtitle={`${p.name || `Partner ${pi + 1}`} — Section III 2.2.1`}>
           {headBlock(ctx)}
           <Sec label="Net Worth (Latest Year, FIN-1):">NRs. {fmt(calc.netWorthLatest)}</Sec>
           <Tbl head={["Case Ref", "Description", "Claim Amount (NRs.)", "Status"]} rows={
@@ -263,7 +263,7 @@ export function renderAllPrintPages(ctx: PrintCtx): ReactNode {
     ctx.partners.forEach((p, pi) => {
       const calc = combined.perPartner[pi];
       pages.push(
-        <Page key={"fin1-" + pi} ctx={ctx} title={"Form FIN-1 — Historical Financial Performance (Partner " + (pi + 1) + ")"} subtitle={(p.name || "Partner " + (pi + 1)) + " — Section III 2.3.1"}>
+        <Page key={`fin1-${pi}`} ctx={ctx} title={`Form FIN-1 — Historical Financial Performance (Partner ${pi + 1})`} subtitle={`${p.name || `Partner ${pi + 1}`} — Section III 2.3.1`}>
           {headBlock(ctx)}
           <Tbl head={["Fiscal Year", "Total Assets", "Total Liabilities", "Net Worth", "Current Assets", "Current Liabilities", "Total Revenues", "Profit After Tax"]} rows={
             p.fin1.map((y) => {
@@ -271,7 +271,7 @@ export function renderAllPrintPages(ctx: PrintCtx): ReactNode {
               return [<span>{y.fy}</span>, <span>{fmt(parseMoney(y.totalAssets))}</span>, <span>{fmt(parseMoney(y.totalLiabilities))}</span>, <span>{fmt(nw)}</span>, <span>{fmt(parseMoney(y.currentAssets))}</span>, <span>{fmt(parseMoney(y.currentLiabilities))}</span>, <span>{fmt(parseMoney(y.totalRevenues))}</span>, <span>{fmt(parseMoney(y.profitAfterTax))}</span>];
             })
           } />
-          <Sec label="Latest Year Net Worth > 0:">{`NRs. ${fmt(calc.netWorthLatest)} — ${calc.netWorthPass ? "PASS (> 0)" : "FAIL (<= 0)"}`}</Sec>
+          <Sec label="Latest Year Net Worth &gt; 0:">{`NRs. ${fmt(calc.netWorthLatest)} — ${calc.netWorthPass ? "PASS (&gt; 0)" : "FAIL (&lt;= 0)"}`}</Sec>
         </Page>
       );
     });
@@ -280,7 +280,7 @@ export function renderAllPrintPages(ctx: PrintCtx): ReactNode {
     ctx.partners.forEach((p, pi) => {
       const calc = combined.perPartner[pi];
       pages.push(
-        <Page key={"fin2-" + pi} ctx={ctx} title={"Form FIN-2 — Average Annual Construction Turnover (Partner " + (pi + 1) + ")"} subtitle={(p.name || "Partner " + (pi + 1)) + " — Section III 2.3.2 · Best " + bestK + " of last 10 years"}>
+        <Page key={`fin2-${pi}`} ctx={ctx} title={`Form FIN-2 — Average Annual Construction Turnover (Partner ${pi + 1})`} subtitle={`${p.name || `Partner ${pi + 1}`} — Section III 2.3.2 · Best ${bestK} of last 10 years`}>
           {headBlock(ctx)}
           <Tbl head={["Fiscal Year", "Turnover excl. VAT (NRs.)", "NRB WPI Factor", "Escalated Turnover (NRs.)"]} rows={
             p.fin2.map((y, yi) => [<span>{y.fy}</span>, <span>{fmt(parseMoney(y.turnover))}</span>, <span>{y.factor || "1.0"}</span>, <span>{fmt(calc.escalated[yi] || 0)}</span>])
@@ -295,7 +295,7 @@ export function renderAllPrintPages(ctx: PrintCtx): ReactNode {
     ctx.partners.forEach((p, pi) => {
       const calc = combined.perPartner[pi];
       pages.push(
-        <Page key={"fin3-" + pi} ctx={ctx} title={"Form FIN-3 — Financial Resources / Cash Flow (Partner " + (pi + 1) + ")"} subtitle={(p.name || "Partner " + (pi + 1)) + " — Section III 2.3.3"}>
+        <Page key={`fin3-${pi}`} ctx={ctx} title={`Form FIN-3 — Financial Resources / Cash Flow (Partner ${pi + 1})`} subtitle={`${p.name || `Partner ${pi + 1}`} — Section III 2.3.3`}>
           {headBlock(ctx)}
           <Tbl head={["Resource", "Amount (NRs.)"]} rows={[
             [<span>Liquid Assets</span>, <span>{fmt(parseMoney(p.fin3.liquidAssets))}</span>],
@@ -312,9 +312,9 @@ export function renderAllPrintPages(ctx: PrintCtx): ReactNode {
     ctx.partners.forEach((p, pi) => {
       const calc = combined.perPartner[pi];
       pages.push(
-        <Page key={"fin45-" + pi} ctx={ctx} title={"Forms FIN-4 & FIN-5 — Bid Capacity & Outstanding Works (Partner " + (pi + 1) + ")"} subtitle={(p.name || "Partner " + (pi + 1)) + " — Section III 2.3.4"}>
+        <Page key={`fin45-${pi}`} ctx={ctx} title={`Forms FIN-4 & FIN-5 — Bid Capacity & Outstanding Works (Partner ${pi + 1})`} subtitle={`${p.name || `Partner ${pi + 1}`} — Section III 2.3.4`}>
           {headBlock(ctx)}
-          <Sec label="FIN-5 Note 1 & Note 2:">{"If remaining months (f) < 12 or the contract period has already run out relative to the Invitation Date, effective f = 12. B = SUM((a × e / effective_f) × 12)."}</Sec>
+          <Sec label="FIN-5 Note 1 & Note 2:">{"If remaining months (f) &lt; 12 or the contract period has already run out relative to the Invitation Date, effective f = 12. B = SUM((a × e / effective_f) × 12)."}</Sec>
           <Tbl head={["Contract Name", "Contractor", "Employer Contact", "Share % (a)", "Amount M (b)", "Date (c)", "Duration (d)", "Outstanding M (e)", "Remaining (f)", "B Contribution (NRs.)"]} rows={
             p.fin5.length ? p.fin5.map((r) => {
               const effB = fin5EffectiveB(r, ctx.settings.invitationDate);
@@ -333,21 +333,21 @@ export function renderAllPrintPages(ctx: PrintCtx): ReactNode {
     ctx.partners.forEach((p, pi) => {
       const calc = combined.perPartner[pi];
       pages.push(
-        <Page key={"exp-" + pi} ctx={ctx} title={"Forms EXP-1 & EXP-2(a)/(b) — Specific Experience (Partner " + (pi + 1) + ")"} subtitle={(p.name || "Partner " + (pi + 1)) + " — Section III 2.4.1 & 2.4.2"}>
+        <Page key={`exp-${pi}`} ctx={ctx} title={`Forms EXP-1 & EXP-2(a)/(b) — Specific Experience (Partner ${pi + 1})`} subtitle={`${p.name || `Partner ${pi + 1}`} — Section III 2.4.1 & 2.4.2`}>
           {headBlock(ctx)}
-          <Sec label="Rule:">{`One Partner ≥ ${combined.expOnePct * 100}% of Estimate (40% up to NRs. 100M / 60% above 100M)${ctx.settings.complexWork ? " + Each Partner ≥ 10% (Complex Work)" : ""}. Key Activity annual production rate must be ≥ 80% of required.`}</Sec>
+          <Sec label="Rule:">{`One Partner &gt;= ${combined.expOnePct * 100}% of Estimate (40% up to NRs. 100M / 60% above 100M)${ctx.settings.complexWork ? " + Each Partner &gt;= 10% (Complex Work)" : ""}. Key Activity annual production rate must be &gt;= 80% of required.`}</Sec>
           <Tbl head={["Contract Name", "Employer", "Completion", "Total Amount excl. VAT", "Participation %", "NRB Factor", "Escalated Effective", "Key Activity / Rate"]} rows={
             p.exp.length ? p.exp.map((e) => {
               const amt = parseMoney(e.totalAmountExclVat);
               const part = parseMoney(e.participationPct) / 100 || 1;
               const esc = parseFloat(e.escalationFactor) || 1;
               const rateOk = parseMoney(e.requiredRate) <= 0 || parseMoney(e.achievedRate) >= 0.8 * parseMoney(e.requiredRate);
-              return [<span>{e.contractName || "—"}</span>, <span>{e.employer || "—"}</span>, <span>{e.completionDate || "—"}</span>, <span>{fmt(amt)}</span>, <span>{e.participationPct || "100"}</span>, <span>{e.escalationFactor || "1.0"}</span>, <span>{fmt(amt * part * esc)}</span>, <span>{e.keyActivity || "—"}: {e.achievedRate || "—"} vs {e.requiredRate || "—"} ({rateOk ? "PASS ≥80%" : "FAIL <80%"})</span>];
+              return [<span>{e.contractName || "—"}</span>, <span>{e.employer || "—"}</span>, <span>{e.completionDate || "—"}</span>, <span>{fmt(amt)}</span>, <span>{e.participationPct || "100"}</span>, <span>{e.escalationFactor || "1.0"}</span>, <span>{fmt(amt * part * esc)}</span>, <span>{e.keyActivity || "—"}: {e.achievedRate || "—"} vs {e.requiredRate || "—"} ({rateOk ? "PASS &gt;=80%" : "FAIL &lt;80%"})</span>];
             }) : [[<span>No completed contracts entered</span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>]]
           } />
           <Sec label="Best Single Contract (escalated):">NRs. {fmt(calc.expBestEscalated)} (Required One Partner: NRs. {fmt(combined.expOneRequired)})</Sec>
           {ctx.settings.complexWork && <Sec label="Each Partner 10% (Complex):">NRs. {fmt(calc.expEachBestEscalated)} (Required: NRs. {fmt(combined.expEachRequired)})</Sec>}
-          <Sec label="Production Rate Check:">{calc.expRatePass ? "PASS (all key activities ≥ 80%)" : "FAIL (some key activity < 80%)"}</Sec>
+          <Sec label="Production Rate Check:">{calc.expRatePass ? "PASS (all key activities &gt;= 80%)" : "FAIL (some key activity &lt; 80%)"}</Sec>
         </Page>
       );
     });

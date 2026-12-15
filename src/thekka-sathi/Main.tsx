@@ -1,13 +1,9 @@
 import { useState, useCallback, useEffect, useRef, type ChangeEvent } from "react";
 import {
-  ArrowLeft, Download, Printer, Loader2, Building, FileText,
-  Calculator, ClipboardCheck, ShieldAlert, LayoutDashboard, Database, Crown,
-  ShieldCheck, LogOut, AlertTriangle, Clock, Mail, Phone, Banknote,
+  Loader2, AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import { parseMoney, fmt, blankPartner, DEFAULT_EQC_SETTINGS, DEFAULT_PRICE_ADJ } from "./types";
@@ -21,7 +17,7 @@ import {
   DEFAULT_CONTRACTOR, DEFAULT_BG, DEFAULT_DECLARATION, DEFAULT_SITE,
   DEFAULT_PERSONNEL, DEFAULT_EQUIPMENT, DEFAULT_BOQ, DEFAULT_EGP,
   migrateLegacyToPartners, removeWhiteBackground,
-  type LetterheadMode, type PrintMode, type ProcurementTier, type TabId,
+  type LetterheadMode, type PrintMode, type ProcurementTier,
   type ContractorData, type BidFormData, type BankGuaranteeData, type DeclarationData,
   type SiteData, type PersonnelRow, type EquipmentRow, type BoqRow, type CommissionRow,
   type EgpChecklistData,
@@ -35,6 +31,9 @@ import { ProAuthGate } from "./ProAuth";
 import { ProVault } from "./ProVault";
 import { ProDashboard } from "./ProDashboard";
 import { ProAdminDrawer } from "./ProAdmin";
+import { ProSidebar, WORKSPACE_TABS, type ProTabId } from "./ProSidebar";
+import { ProTopHeader } from "./ProTopHeader";
+import { ProPrintExport } from "./ProPrintExport";
 import type { ContractorProfile, TenderRecord, ProSession } from "./proTypes";
 import { profileToContractor, contractorToProfilePatch, planStatus, vaultDocBlockers } from "./proTypes";
 import {
@@ -45,14 +44,16 @@ import {
 } from "./proStore";
 import { supabase } from "@/integrations/supabase/client";
 
-type ProTabId = TabId | "dashboard" | "vault";
-
 export default function ThekkaSathiMain() {
   const [session, setSession] = useState<ProSession | null>(() => loadLocalSession());
   const [profile, setProfile] = useState<ContractorProfile | null>(null);
   const [tenders, setTenders] = useState<TenderRecord[]>([]);
   const [activeTenderId, setActiveTenderId] = useState<string | null>(null);
   const [proTab, setProTab] = useState<ProTabId>("dashboard");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try { return localStorage.getItem("thekka-pro-sidebar") === "collapsed"; } catch { return false; }
+  });
+  const [sidebarMobileOpen, setSidebarMobileOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const [savingVault, setSavingVault] = useState(false);
   const [vaultSyncState, setVaultSyncState] = useState<"idle" | "syncing" | "synced" | "error">("idle");
@@ -103,12 +104,13 @@ export default function ThekkaSathiMain() {
     const firmName = (profile?.firmNameEn || profile?.firmNameNp || "").trim();
     const base = firmName ? `ठेक्का साथी Pro — ${firmName}` : "ठेक्का साथी Pro | Contractor SaaS";
     const tabLabels: Record<string, string> = {
-      dashboard: "Pro Dashboard",
-      vault: "Master Vault",
-      letterhead: "Letterhead & Tender Setup",
-      forms: "Section IV Bidding Forms",
-      evaluation: "Section III EQC Engine",
-      "egp-checklist": "e-GP Submission Checklist",
+      dashboard: "Executive Dashboard",
+      vault: "Firm Profile & 3-Step Vault",
+      letterhead: "Tender & Letterhead",
+      forms: "Section IV Forms",
+      evaluation: "EQC & JV Solver",
+      "egp-checklist": "e-GP Audit Checklist",
+      "print-export": "Print & Export",
       checklist: "Final Checklist",
     };
     const viewLabel = tabLabels[proTab] || "";
@@ -646,7 +648,40 @@ export default function ThekkaSathiMain() {
     setIsPrinting(true);
     setTimeout(() => { window.print(); setIsPrinting(false); }, 100);
   }, [isLocked]);
-  const handleBack = () => { window.location.href = "/"; };
+
+  /* Print a specific tender from the dashboard table: open it into the
+     workspace (auto-save guard keeps the stored record intact), then
+     print the Section IV pack. */
+  const handlePrintTender = useCallback((id: string) => {
+    const t = tenders.find((x) => x.id === id);
+    if (!t) return;
+    if (isLocked) {
+      setRenewalModalOpen(true);
+      return;
+    }
+    tenderOpenedRef.current = true;
+    applyTenderToWorkspace(t);
+    setProTab("print-export");
+    setIsPrinting(true);
+    setTimeout(() => { window.print(); setIsPrinting(false); }, 350);
+  }, [tenders, isLocked, applyTenderToWorkspace]);
+
+  /* Sidebar "+ New Tender" shortcut: jump to the dashboard create dialog. */
+  const handleSidebarNewTender = useCallback(() => {
+    setProTab("dashboard");
+    setTimeout(() => {
+      const btn = document.querySelector<HTMLButtonElement>("[data-new-tender-cta]");
+      if (btn) btn.click();
+    }, 80);
+  }, []);
+
+  const toggleSidebarCollapsed = useCallback(() => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try { localStorage.setItem("thekka-pro-sidebar", next ? "collapsed" : "expanded"); } catch { /* ignore */ }
+      return next;
+    });
+  }, []);
 
   const handleExportExcel = useCallback(() => {
     if (isLocked) {
@@ -716,240 +751,267 @@ export default function ThekkaSathiMain() {
     );
   }
 
-  const planBadge = profile
-    ? plan!.expired
-      ? <Badge className="bg-red-600 text-white border-0 rounded-full font-bold"><Crown className="h-3 w-3 mr-1" /> Pro Plan EXPIRED{plan!.daysLeft !== null ? ` · ${Math.abs(plan!.daysLeft)} day(s) ago` : ""}</Badge>
-      : plan!.suspended
-        ? <Badge className="bg-red-600 text-white border-0 rounded-full font-bold"><AlertTriangle className="h-3 w-3 mr-1" /> Account Suspended</Badge>
-        : plan!.daysLeft !== null
-          ? <Badge className="bg-amber-500 text-white border-0 rounded-full font-bold"><Crown className="h-3 w-3 mr-1" /> Annual Pro Plan — {plan!.daysLeft} day(s) left</Badge>
-          : <Badge className="bg-amber-500 text-white border-0 rounded-full font-bold"><Crown className="h-3 w-3 mr-1" /> Annual Pro Plan</Badge>
-    : <Badge className="bg-slate-200 text-slate-700 border-0 rounded-full font-bold">Trial Plan</Badge>;
+  const activeTender = tenders.find((t) => t.id === activeTenderId) || null;
+  const breadcrumb = proTab === "dashboard"
+    ? "Executive Dashboard"
+    : proTab === "vault"
+      ? "Firm Profile & 3-Step Vault"
+      : `${WORKSPACE_TABS.find((t) => t.id === proTab)?.label || "Active Tender Workspace"}${activeTender ? ` · ${activeTender.projectName || activeTender.contractId}` : ""}`;
+  const inWorkspace = WORKSPACE_TABS.some((t) => t.id === proTab) || proTab === "checklist";
 
   return (
-    <div className="thekka-sathi min-h-screen bg-slate-50">
+    <div className="thekka-sathi min-h-screen bg-[#F8FAFC]">
       <Toaster />
-      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 p-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#0B1F3A] text-white flex items-center justify-center text-lg font-bold">TS</div>
-            <div>
-              <h1 className="text-lg font-bold text-slate-900 tracking-normal">ठेक्का साथी <span className="text-amber-500">Pro</span> <span className="text-xs font-semibold text-slate-400">— Contractor Bid &amp; Compliance OS</span></h1>
-              <p className="text-xs text-slate-500 font-medium">{TIER_LABELS[procurementTier]}</p>
-              <p className="text-[11px] text-slate-400 font-medium">PPMO Standard Bidding Documents (Revised September 2026) · Section III EQC &amp; Section IV Forms</p>
-              <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                {planBadge}
-                {!session.isDemo && (
-                  vaultSyncState === "syncing"
-                    ? <Badge variant="outline" className="rounded-full text-slate-600 border-slate-300 bg-slate-50"><Loader2 className="h-3 w-3 mr-1 animate-spin" /> Syncing to cloud…</Badge>
-                    : vaultSyncState === "synced"
-                      ? <Badge className="rounded-full bg-emerald-600 text-white border-0"><ShieldCheck className="h-3 w-3 mr-1" /> Saved to Cloud</Badge>
-                      : vaultSyncState === "error"
-                        ? <Badge className="rounded-full bg-red-600 text-white border-0"><AlertTriangle className="h-3 w-3 mr-1" /> Cloud sync failed — saved locally</Badge>
-                        : <Badge variant="outline" className="rounded-full text-slate-500 border-slate-300 bg-slate-50">Cloud sync ready</Badge>
-                )}
-                {session.isDemo && <Badge variant="outline" className="rounded-full text-amber-700 border-amber-300 bg-amber-50">Demo Sandbox</Badge>}
-                <span className="text-[11px] text-slate-400 font-medium">{session.email}</span>
-                {session.isSuperAdmin && (
-                  <Button size="sm" variant="outline" className="h-6 rounded-full border-violet-300 text-violet-700 hover:bg-violet-50 text-[11px] font-bold px-2.5" onClick={() => setAdminOpen(true)}>
-                    <ShieldCheck className="h-3 w-3 mr-1" /> Super Admin
-                  </Button>
-                )}
-                <Button size="sm" variant="ghost" className="h-6 rounded-full text-slate-500 hover:text-red-600 text-[11px] font-semibold px-2" onClick={handleLogout}>
-                  <LogOut className="h-3 w-3 mr-1" /> Logout
-                </Button>
-              </div>
-            </div>
-          </div>
-          <div className="flex flex-col lg:flex-row gap-3 w-full lg:w-auto">
-            <div className="flex flex-col gap-1.5 bg-slate-100 rounded-xl px-3 py-2 border border-slate-200">
-              <span className="text-xs font-semibold text-slate-700">Procurement Tier (PPMO Sep 2026):</span>
-              <div className="flex flex-col sm:flex-row bg-white rounded-lg border border-slate-200 overflow-hidden">
-                <Button variant={isTierA ? "default" : "outline"} size="sm" onClick={() => selectTier("tierA-sealed")} className={cn("px-3 text-xs font-medium whitespace-nowrap", isTierA && "bg-emerald-600 hover:bg-emerald-700 text-white")}>Tier A — Sealed Quotation (≤ NRs. 2M)</Button>
-                <Button variant={isTierB ? "default" : "outline"} size="sm" onClick={() => selectTier("tierB-1s1e")} className={cn("px-3 text-xs font-medium whitespace-nowrap", isTierB && "bg-indigo-600 hover:bg-indigo-700 text-white")}>Tier B — NCB 1S1E (≤ NRs. 20M)</Button>
-                <Button variant={isTierC ? "default" : "outline"} size="sm" onClick={() => selectTier("tierC-1s2e")} className={cn("px-3 text-xs font-medium whitespace-nowrap", isTierC && "bg-violet-600 hover:bg-violet-700 text-white")}>Tier C — NCB 1S2E (&gt; NRs. 20M)</Button>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 bg-slate-100 rounded-xl px-3 py-2 border border-slate-200">
-              <span className="text-xs font-medium text-slate-600">Document Mode:</span>
-              <div className="flex bg-white rounded-lg border border-slate-200 overflow-hidden">
-                <Button variant={letterheadMode === "letterhead" ? "default" : "outline"} size="sm" onClick={() => setLetterheadMode("letterhead")} className="px-3 text-xs font-medium">With Contractor Letterhead</Button>
-                <Button variant={letterheadMode === "blank" ? "default" : "outline"} size="sm" onClick={() => setLetterheadMode("blank")} className="px-3 text-xs font-medium">Blank Pad</Button>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 bg-slate-100 rounded-xl px-3 py-2 border border-slate-200">
-              <span className="text-xs font-medium text-slate-600">Print Mode:</span>
-              <div className="flex bg-white rounded-lg border border-slate-200 overflow-hidden">
-                <Button variant={printMode === "with-sign-stamp" ? "default" : "outline"} size="sm" onClick={() => setPrintMode("with-sign-stamp")} className="px-3 text-xs font-medium">Print With Sign &amp; Stamp</Button>
-                <Button variant={printMode === "without-sign-stamp" ? "default" : "outline"} size="sm" onClick={() => setPrintMode("without-sign-stamp")} className="px-3 text-xs font-medium">Print Without Sign &amp; Stamp</Button>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 bg-slate-100 rounded-xl px-3 py-2 border border-slate-200">
-              <span className="text-xs font-medium text-slate-600">Print Bundle:</span>
-              <div className="flex bg-white rounded-lg border border-slate-200 overflow-hidden">
-                <Button variant={includeFullEqc ? "default" : "outline"} size="sm" onClick={() => handleSetIncludeFullEqc(true)} className="px-3 text-xs font-medium">Include Full EQC Forms</Button>
-                <Button variant={!includeFullEqc ? "default" : "outline"} size="sm" onClick={() => handleSetIncludeFullEqc(false)} className="px-3 text-xs font-medium">Core Forms Only</Button>
-              </div>
-              <span className="text-[11px] text-slate-500 font-medium hidden xl:inline">{isTierC ? "NCB 1S2E: full EQC on by default" : isTierA ? "Sealed Quotation: core only by default" : "NCB 1S1E: core only by default"}</span>
-            </div>
-            <div className="flex gap-2">
-              <Button onClick={handlePrint} disabled={isPrinting} title={isLocked ? "Subscription locked — click to renew" : undefined} className={cn("flex items-center gap-2 text-sm font-medium px-4 py-2", isLocked ? "bg-red-600 text-white hover:bg-red-700" : "bg-slate-900 text-white hover:bg-slate-800")}>{isPrinting ? <Loader2 className="w-4 h-4 animate-spin" /> : isLocked ? <AlertTriangle className="w-4 h-4" /> : <Printer className="w-4 h-4" />} {isLocked ? "Print Locked — Renew" : "Print / Save PDF"}</Button>
-              <Button onClick={handleExportExcel} disabled={isExporting} title={isLocked ? "Subscription locked — click to renew" : undefined} className={cn("flex items-center gap-2 text-sm font-medium px-4 py-2", isLocked ? "bg-red-600 text-white hover:bg-red-700" : "bg-green-600 text-white hover:bg-green-700")}>{isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : isLocked ? <AlertTriangle className="w-4 h-4" /> : <Download className="w-4 h-4" />} {isLocked ? "Export Locked — Renew" : "Export Linked Excel"}</Button>
-              <Button onClick={handleBack} variant="outline" className="flex items-center gap-2 text-sm font-medium px-4 py-2"><ArrowLeft className="w-4 h-4" /> ← Back to Website</Button>
-            </div>
-          </div>
-        </div>
-      </header>
+      <div className="flex items-start">
+        <ProSidebar
+          profile={profile}
+          sessionEmail={session.email}
+          tenders={tenders}
+          activeTenderId={activeTenderId}
+          proTab={proTab}
+          collapsed={sidebarCollapsed}
+          mobileOpen={sidebarMobileOpen}
+          onToggleCollapse={toggleSidebarCollapsed}
+          onCloseMobile={() => setSidebarMobileOpen(false)}
+          onGoDashboard={() => setProTab("dashboard")}
+          onGoVault={() => setProTab("vault")}
+          onSelectTab={(tab) => setProTab(tab)}
+          onOpenTender={handleOpenTender}
+          onNewTender={handleSidebarNewTender}
+          onOpenAdmin={() => setAdminOpen(true)}
+          onLogout={handleLogout}
+        />
 
-      <div className="max-w-7xl mx-auto py-6 px-4">
-        <Tabs value={proTab} onValueChange={(v) => setProTab(v as ProTabId)}>
-          <TabsList className="w-full flex-wrap h-auto">
-            <TabsTrigger value="dashboard" className="flex-1"><div className="flex items-center gap-2"><LayoutDashboard className="w-4 h-4" /> Pro Dashboard</div></TabsTrigger>
-            <TabsTrigger value="vault" className="flex-1"><div className="flex items-center gap-2"><Database className="w-4 h-4" /> Master Vault (6-Step)</div></TabsTrigger>
-            <TabsTrigger value="letterhead" className="flex-1"><div className="flex items-center gap-2"><Building className="w-4 h-4" /> Letterhead &amp; Tender Setup</div></TabsTrigger>
-            <TabsTrigger value="forms" className="w-full"><div className="flex items-center gap-2"><FileText className="w-4 h-4" /> Section IV Bidding Forms</div></TabsTrigger>
-            <TabsTrigger value="evaluation" className="w-full"><div className="flex items-center gap-2"><Calculator className="w-4 h-4" /> Section III EQC Engine &amp; Gap Analysis</div></TabsTrigger>
-            <TabsTrigger value="egp-checklist" className="w-full"><div className="flex items-center gap-2"><ShieldAlert className="w-4 h-4" /> e-GP Submission Checklist (ITB 21.1 / 23.1){egpBuilt.nonResponsiveRisk ? <Badge variant="destructive" className="ml-1">RISK</Badge> : <Badge variant="success" className="ml-1">{egpBuilt.score}%</Badge>}</div></TabsTrigger>
-            <TabsTrigger value="checklist" className="w-full"><div className="flex items-center gap-2"><ClipboardCheck className="w-4 h-4" /> Final Checklist</div></TabsTrigger>
-          </TabsList>
-          <TabsContent value="dashboard" className="mt-6">
-            {profile ? (
-              <ProDashboard
-                profile={profile}
-                onProfileChange={persistProfileLocal}
-                partners={partners}
-                tenders={tenders}
-                activeTenderId={activeTenderId}
-                onCreateTender={handleCreateTender}
-                onOpenTender={handleOpenTender}
-                onDeleteTender={handleDeleteTender}
-                onUpdateTenderMeta={handleUpdateTenderMeta}
-                onGoVault={() => setProTab("vault")}
-                onGoWorkspace={() => setProTab("letterhead")}
-              />
-            ) : (
-              <div className="flex items-center justify-center py-16 text-slate-500"><Loader2 className="h-5 w-5 animate-spin mr-2" /> Loading your vault…</div>
+        <div className="flex-1 min-w-0">
+          <ProTopHeader
+            breadcrumb={breadcrumb}
+            tenders={tenders}
+            activeTenderId={activeTenderId}
+            onSelectTender={handleOpenTender}
+            procurementTier={procurementTier}
+            onSelectTier={selectTier}
+            printMode={printMode}
+            onPrintModeChange={setPrintMode}
+            syncState={vaultSyncState}
+            isDemo={session.isDemo}
+            isLocked={isLocked}
+            isPrinting={isPrinting}
+            isExporting={isExporting}
+            onPrint={handlePrint}
+            onExport={handleExportExcel}
+            onOpenMobileSidebar={() => setSidebarMobileOpen(true)}
+          />
+
+          <main className="px-4 py-5 sm:px-6">
+            {inWorkspace && (
+              <div className="print:hidden sticky top-[57px] z-20 mb-4 -mx-1 px-1">
+                <div className="flex gap-1.5 overflow-x-auto rounded-2xl border border-slate-200 bg-white/95 backdrop-blur-md p-1.5 shadow-sm">
+                  {WORKSPACE_TABS.map((t) => {
+                    const Icon = t.icon;
+                    const active = proTab === t.id || (t.id === "print-export" && proTab === "checklist");
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setProTab(t.id)}
+                        className={cn(
+                          "flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold whitespace-nowrap transition-colors",
+                          active ? "bg-indigo-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+                        )}
+                      >
+                        <Icon className="h-3.5 w-3.5 shrink-0" />
+                        <span className="hidden sm:inline">{`${t.num}. ${t.label}`}</span>
+                        <span className="sm:hidden">{t.label}</span>
+                        {t.id === "egp-checklist" && (
+                          <span className={cn(
+                            "rounded-full px-1.5 py-0 text-[9px] font-extrabold",
+                            egpBuilt.nonResponsiveRisk ? "bg-red-600 text-white" : "bg-emerald-600 text-white",
+                          )}>
+                            {egpBuilt.nonResponsiveRisk ? "RISK" : `${egpBuilt.score}%`}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             )}
-          </TabsContent>
-          <TabsContent value="vault" className="mt-6">
-            {profile ? (
-              <ProVault
-                profile={profile}
-                onProfileChange={persistProfileLocal}
-                partners={partners}
-                onPartnersChange={(next) => { setPartners(next); saveLocalPartners(next); }}
-                onSave={handleSaveVault}
-                saving={savingVault}
-                syncState={vaultSyncState}
-                userId={session.userId}
-                isDemo={session.isDemo}
-              />
-            ) : (
-              <div className="flex items-center justify-center py-16 text-slate-500"><Loader2 className="h-5 w-5 animate-spin mr-2" /> Loading your vault…</div>
+
+            {proTab === "dashboard" && (
+              profile ? (
+                <ProDashboard
+                  profile={profile}
+                  onProfileChange={persistProfileLocal}
+                  partners={partners}
+                  tenders={tenders}
+                  activeTenderId={activeTenderId}
+                  onCreateTender={handleCreateTender}
+                  onOpenTender={handleOpenTender}
+                  onDeleteTender={handleDeleteTender}
+                  onUpdateTenderMeta={handleUpdateTenderMeta}
+                  onGoVault={() => setProTab("vault")}
+                  onGoWorkspace={() => setProTab("letterhead")}
+                  onPrintTender={handlePrintTender}
+                  userId={session.userId}
+                  isDemo={session.isDemo}
+                />
+              ) : (
+                <div className="flex items-center justify-center py-16 text-slate-500"><Loader2 className="h-5 w-5 animate-spin mr-2" /> Loading your vault…</div>
+              )
             )}
-          </TabsContent>
-          <TabsContent value="letterhead" className="mt-6">
-            <LetterheadTab
-              contractor={contractor} setContractor={setContractor}
-              procurementTier={procurementTier} selectTier={selectTier}
-              isTierA={isTierA} isTierB={isTierB} isTierC={isTierC}
-              egp={egp} setEgp={setEgp} isJV={isJV}
-              uploadingSig={uploadingSig} uploadingStamp={uploadingStamp}
-              onSignatureUpload={handleSignatureUpload} onStampUpload={handleStampUpload}
-            />
-          </TabsContent>
-          <TabsContent value="forms" className="mt-6">
-            <FormsTab
-              contractor={contractor} setContractor={setContractor}
-              procurementTier={procurementTier} isTierA={isTierA} isTierB={isTierB} isTierC={isTierC} isTwoEnvelope={isTwoEnvelope}
-              bidForm={bidForm} setBidForm={setBidForm}
-              partners={partners} setPartners={setPartners} isJV={isJV}
-              declaration={declaration} setDeclaration={setDeclaration}
-              siteData={siteData} setSiteData={setSiteData}
-              personnel={personnel} setPersonnel={setPersonnel}
-              equipment={equipment} setEquipment={setEquipment}
-              perDetails={perDetails} setPerDetails={setPerDetails}
-              equDetails={equDetails} setEquDetails={setEquDetails}
-              bankGuarantee={bankGuarantee} setBankGuarantee={setBankGuarantee}
-              boqRows={boqRows} setBoqRows={setBoqRows}
-              boqAdjustPct={boqAdjustPct} setBoqAdjustPct={setBoqAdjustPct}
-              priceAdj={priceAdj} setPriceAdj={setPriceAdj}
-              commissions={commissions} setCommissions={setCommissions}
-              egp={egp} setEgp={setEgp}
-              authorizedRepName={authorizedRepName} authorizedRepDesignation={authorizedRepDesignation}
-              belowPct={belowPct} isLowBidDisqualified={isLowBidDisqualified}
-              boqTotal={boqTotal} boqAdjustedTotal={boqAdjustedTotal}
-              performanceSecurityCalc={performanceSecurityCalc} bidSecurityCalc={bidSecurityCalc}
-              bidSecurityRate={bidSecurityRateNum} frontLoadingAdditional={frontLoadingAdditional}
-              bidSecurityValidityPass={bidSecurityValidityPass} minBidSecurityValidity={minBidSecurityValidity}
-              bidSecurityValidityDaysNum={bidSecurityValidityDaysNum}
-              bgPass={bgPass} bgValidityOk={bgValidityOk}
-              saturationPass={saturationPass} runningContractsNum={runningContractsNum}
-              jvShareTotal={jvShareTotal} jvShareValid={jvShareValid}
-              quotedBidNum={quotedBidNum} estimatedCostNum={estimatedCostNum}
-            />
-          </TabsContent>
-          <TabsContent value="evaluation" className="mt-6">
-            <EvaluationTab
-              procurementTier={procurementTier} isTierA={isTierA} isTierB={isTierB} isTierC={isTierC}
-              partners={partners} setPartners={setPartners}
-              settings={settings} setSettings={setSettings}
-              estimateV={estimatedCostNum} quotedBid={quotedBidNum}
-              belowPct={belowPct} isLowBidDisqualified={isLowBidDisqualified} isJV={isJV}
-              bidSecurityCalc={bidSecurityCalc} performanceSecurityCalc={performanceSecurityCalc}
-              bidSecurityValidityPass={bidSecurityValidityPass} minBidSecurityValidity={minBidSecurityValidity}
-              bidSecurityValidityDaysNum={bidSecurityValidityDaysNum} bidValidityDaysNum={bidValidityDaysNum}
-              bidSecurityRate={bidSecurityRate} setBidSecurityRate={setBidSecurityRate}
-            />
-          </TabsContent>
-          <TabsContent value="egp-checklist" className="mt-6">
-            <EgpChecklistTab
-              egp={egp} setEgp={setEgp} isJV={isJV}
-              techItems={egpBuilt.techItems} priceItems={egpBuilt.priceItems}
-              score={egpBuilt.score} readyForScore={egpBuilt.readyForScore} totalForScore={egpBuilt.totalForScore}
-              nonResponsiveRisk={egpBuilt.nonResponsiveRisk} missingItems={egpBuilt.missingItems}
-              jvMissingLabels={egpBuilt.jvMissingLabels} jvDocTotal={egpBuilt.jvDocTotal} jvDocReady={egpBuilt.jvDocReady}
-              jvPartnerIndices={egpBuilt.jvPartnerIndices}
-              partnerNames={partners.map((p) => p.name)} partnerShares={partners.map((p) => p.share)}
-              jvShareTotal={jvShareTotal} jvShareValid={jvShareValid}
-              onPrint={handlePrint} onExport={handleExportExcel} isPrinting={isPrinting} isExporting={isExporting}
-              vaultDocs={profile ? {
-                companyRegDoc: profile.companyRegDoc,
-                vatPanDoc: profile.vatPanDoc,
-                licenseRenewalDoc: profile.licenseRenewalDoc,
-                taxDoc: profile.taxDoc,
-                signatoryDoc: profile.signatoryDoc,
-                auditDoc: profile.auditDoc,
-              } : undefined}
-              vaultBlockers={profile ? vaultDocBlockers(profile) : []}
-              taxDaysLeft={vaultGate?.taxDaysLeft ?? null}
-              isTaxExtension={profile?.taxEvidenceType === "IRD Time Extension (म्याद थप)"}
-              packName={`${(contractor.firmNameEn || "Tender").replace(/[^a-zA-Z0-9]+/g, "-")}-Document-Pack`}
-            />
-          </TabsContent>
-          <TabsContent value="checklist" className="mt-6">
-            <ChecklistTab
-              procurementTier={procurementTier} isTierA={isTierA} isTierB={isTierB} isTierC={isTierC}
-              contractorComplete={letterheadComplete}
-              hasSignature={!!contractor.signatureDataUrl} hasStamp={!!contractor.stampDataUrl}
-              aactPass={aactPass} aact={combined.combinedAact} aactRequired={combined.requiredAact} aactGap={combined.combinedAact - combined.requiredAact} bestK={bestK}
-              expPass={expPass} expValue={combined.maxExpEscalated} expThreshold={combined.expOneRequired}
-              expRuleRef={combined.expOnePct === 0.6 ? "PPMO SBD Sep 2026 — >NRs. 100M (60%)" : "PPMO SBD Sep 2026 — up to NRs. 100M (40%)"}
-              productionRate={combined.perPartner.every((c) => c.expRatePass) ? "PASS (all key activities ≥80%)" : "FAIL (some key activity <80%)"}
-              financialPass={financialPass} financialResources={combined.combinedFin3} requiredLiquid={combined.requiredCashFlow}
-              bidCapacityPass={bidCapacityPass} bidCapacityVal={combined.combinedBidCapacity} quotedBidNum={combined.requiredBidCapacity}
-              saturationPass={saturationPass} runningContractsNum={runningContractsNum}
-              bgPass={bgPass} bgDetail={`${bankGuarantee.bankName || "—"} · ${bankGuarantee.guaranteeNo || "—"} · NRs. ${fmt(bgAmount)} · Valid to ${bankGuarantee.validityDate || "—"}`}
-              isLowBidDisqualified={isLowBidDisqualified} belowPct={belowPct}
-              bidValidityPass={bidValidityDaysNum >= (isTierA ? 45 : 90)} bidValidityDays={bidForm.bidValidityDays} tierValidityLabel={isTierA ? "45" : "90"}
-              bidSecurityValidityPass={bidSecurityValidityPass} bidSecurityValidityDaysNum={bidSecurityValidityDaysNum} minBidSecurityValidity={minBidSecurityValidity}
-              taxDocsPass={!!contractor.panVatNo && !!contractor.registrationNo}
-              egpScore={egpBuilt.score} egpReady={egpBuilt.readyForScore} egpTotal={egpBuilt.totalForScore} egpRisk={egpBuilt.nonResponsiveRisk}
-              eqcAllPass={eqcAllPass} eqcDetail={eqcDetail}
-            />
-          </TabsContent>
-        </Tabs>
-        <p className="text-xs text-slate-400 mt-4">Active tab: {proTab} · EQC: {eqcAllPass ? "ALL PASS" : "CHECK GAPS"} · e-GP: {egpBuilt.score}%</p>
+
+            {proTab === "vault" && (
+              profile ? (
+                <ProVault
+                  profile={profile}
+                  onProfileChange={persistProfileLocal}
+                  partners={partners}
+                  onPartnersChange={(next) => { setPartners(next); saveLocalPartners(next); }}
+                  onSave={handleSaveVault}
+                  saving={savingVault}
+                  syncState={vaultSyncState}
+                  userId={session.userId}
+                  isDemo={session.isDemo}
+                />
+              ) : (
+                <div className="flex items-center justify-center py-16 text-slate-500"><Loader2 className="h-5 w-5 animate-spin mr-2" /> Loading your vault…</div>
+              )
+            )}
+
+            {proTab === "letterhead" && (
+              <LetterheadTab
+                contractor={contractor} setContractor={setContractor}
+                procurementTier={procurementTier} selectTier={selectTier}
+                isTierA={isTierA} isTierB={isTierB} isTierC={isTierC}
+                egp={egp} setEgp={setEgp} isJV={isJV}
+                uploadingSig={uploadingSig} uploadingStamp={uploadingStamp}
+                onSignatureUpload={handleSignatureUpload} onStampUpload={handleStampUpload}
+              />
+            )}
+
+            {proTab === "forms" && (
+              <FormsTab
+                contractor={contractor} setContractor={setContractor}
+                procurementTier={procurementTier} isTierA={isTierA} isTierB={isTierB} isTierC={isTierC} isTwoEnvelope={isTwoEnvelope}
+                bidForm={bidForm} setBidForm={setBidForm}
+                partners={partners} setPartners={setPartners} isJV={isJV}
+                declaration={declaration} setDeclaration={setDeclaration}
+                siteData={siteData} setSiteData={setSiteData}
+                personnel={personnel} setPersonnel={setPersonnel}
+                equipment={equipment} setEquipment={setEquipment}
+                perDetails={perDetails} setPerDetails={setPerDetails}
+                equDetails={equDetails} setEquDetails={setEquDetails}
+                bankGuarantee={bankGuarantee} setBankGuarantee={setBankGuarantee}
+                boqRows={boqRows} setBoqRows={setBoqRows}
+                boqAdjustPct={boqAdjustPct} setBoqAdjustPct={setBoqAdjustPct}
+                priceAdj={priceAdj} setPriceAdj={setPriceAdj}
+                commissions={commissions} setCommissions={setCommissions}
+                egp={egp} setEgp={setEgp}
+                authorizedRepName={authorizedRepName} authorizedRepDesignation={authorizedRepDesignation}
+                belowPct={belowPct} isLowBidDisqualified={isLowBidDisqualified}
+                boqTotal={boqTotal} boqAdjustedTotal={boqAdjustedTotal}
+                performanceSecurityCalc={performanceSecurityCalc} bidSecurityCalc={bidSecurityCalc}
+                bidSecurityRate={bidSecurityRateNum} frontLoadingAdditional={frontLoadingAdditional}
+                bidSecurityValidityPass={bidSecurityValidityPass} minBidSecurityValidity={minBidSecurityValidity}
+                bidSecurityValidityDaysNum={bidSecurityValidityDaysNum}
+                bgPass={bgPass} bgValidityOk={bgValidityOk}
+                saturationPass={saturationPass} runningContractsNum={runningContractsNum}
+                jvShareTotal={jvShareTotal} jvShareValid={jvShareValid}
+                quotedBidNum={quotedBidNum} estimatedCostNum={estimatedCostNum}
+              />
+            )}
+
+            {proTab === "evaluation" && (
+              <EvaluationTab
+                procurementTier={procurementTier} isTierA={isTierA} isTierB={isTierB} isTierC={isTierC}
+                partners={partners} setPartners={setPartners}
+                settings={settings} setSettings={setSettings}
+                estimateV={estimatedCostNum} quotedBid={quotedBidNum}
+                belowPct={belowPct} isLowBidDisqualified={isLowBidDisqualified} isJV={isJV}
+                bidSecurityCalc={bidSecurityCalc} performanceSecurityCalc={performanceSecurityCalc}
+                bidSecurityValidityPass={bidSecurityValidityPass} minBidSecurityValidity={minBidSecurityValidity}
+                bidSecurityValidityDaysNum={bidSecurityValidityDaysNum} bidValidityDaysNum={bidValidityDaysNum}
+                bidSecurityRate={bidSecurityRate} setBidSecurityRate={setBidSecurityRate}
+              />
+            )}
+
+            {proTab === "egp-checklist" && (
+              <EgpChecklistTab
+                egp={egp} setEgp={setEgp} isJV={isJV}
+                techItems={egpBuilt.techItems} priceItems={egpBuilt.priceItems}
+                score={egpBuilt.score} readyForScore={egpBuilt.readyForScore} totalForScore={egpBuilt.totalForScore}
+                nonResponsiveRisk={egpBuilt.nonResponsiveRisk} missingItems={egpBuilt.missingItems}
+                jvMissingLabels={egpBuilt.jvMissingLabels} jvDocTotal={egpBuilt.jvDocTotal} jvDocReady={egpBuilt.jvDocReady}
+                jvPartnerIndices={egpBuilt.jvPartnerIndices}
+                partnerNames={partners.map((p) => p.name)} partnerShares={partners.map((p) => p.share)}
+                jvShareTotal={jvShareTotal} jvShareValid={jvShareValid}
+                onPrint={handlePrint} onExport={handleExportExcel} isPrinting={isPrinting} isExporting={isExporting}
+                vaultDocs={profile ? {
+                  companyRegDoc: profile.companyRegDoc,
+                  vatPanDoc: profile.vatPanDoc,
+                  licenseRenewalDoc: profile.licenseRenewalDoc,
+                  taxDoc: profile.taxDoc,
+                  signatoryDoc: profile.signatoryDoc,
+                  auditDoc: profile.auditDoc,
+                } : undefined}
+                vaultBlockers={profile ? vaultDocBlockers(profile) : []}
+                taxDaysLeft={vaultGate?.taxDaysLeft ?? null}
+                isTaxExtension={profile?.taxEvidenceType === "IRD Time Extension (म्याद थप)"}
+                packName={`${(contractor.firmNameEn || "Tender").replace(/[^a-zA-Z0-9]+/g, "-")}-Document-Pack`}
+              />
+            )}
+
+            {proTab === "print-export" && (
+              <ProPrintExport
+                printMode={printMode}
+                onPrintModeChange={setPrintMode}
+                letterheadMode={letterheadMode}
+                onLetterheadModeChange={setLetterheadMode}
+                includeFullEqc={includeFullEqc}
+                onIncludeFullEqcChange={handleSetIncludeFullEqc}
+                isTierA={isTierA}
+                isTierB={isTierB}
+                isTierC={isTierC}
+                isLocked={isLocked}
+                isPrinting={isPrinting}
+                isExporting={isExporting}
+                onPrint={handlePrint}
+                onExport={handleExportExcel}
+                egpScore={egpBuilt.score}
+                egpReady={egpBuilt.readyForScore}
+                egpTotal={egpBuilt.totalForScore}
+                egpRisk={egpBuilt.nonResponsiveRisk}
+                eqcAllPass={eqcAllPass}
+                hasSignature={!!contractor.signatureDataUrl}
+                hasStamp={!!contractor.stampDataUrl}
+              />
+            )}
+
+            {proTab === "checklist" && (
+              <ChecklistTab
+                procurementTier={procurementTier} isTierA={isTierA} isTierB={isTierB} isTierC={isTierC}
+                contractorComplete={letterheadComplete}
+                hasSignature={!!contractor.signatureDataUrl} hasStamp={!!contractor.stampDataUrl}
+                aactPass={aactPass} aact={combined.combinedAact} aactRequired={combined.requiredAact} aactGap={combined.combinedAact - combined.requiredAact} bestK={bestK}
+                expPass={expPass} expValue={combined.maxExpEscalated} expThreshold={combined.expOneRequired}
+                expRuleRef={combined.expOnePct === 0.6 ? "PPMO SBD Sep 2026 — >NRs. 100M (60%)" : "PPMO SBD Sep 2026 — up to NRs. 100M (40%)"}
+                productionRate={combined.perPartner.every((c) => c.expRatePass) ? "PASS (all key activities &gt;=80%)" : "FAIL (some key activity &lt;80%)"}
+                financialPass={financialPass} financialResources={combined.combinedFin3} requiredLiquid={combined.requiredCashFlow}
+                bidCapacityPass={bidCapacityPass} bidCapacityVal={combined.combinedBidCapacity} quotedBidNum={combined.requiredBidCapacity}
+                saturationPass={saturationPass} runningContractsNum={runningContractsNum}
+                bgPass={bgPass} bgDetail={`${bankGuarantee.bankName || "—"} · ${bankGuarantee.guaranteeNo || "—"} · NRs. ${fmt(bgAmount)} · Valid to ${bankGuarantee.validityDate || "—"}`}
+                isLowBidDisqualified={isLowBidDisqualified} belowPct={belowPct}
+                bidValidityPass={bidValidityDaysNum >= (isTierA ? 45 : 90)} bidValidityDays={bidForm.bidValidityDays} tierValidityLabel={isTierA ? "45" : "90"}
+                bidSecurityValidityPass={bidSecurityValidityPass} bidSecurityValidityDaysNum={bidSecurityValidityDaysNum} minBidSecurityValidity={minBidSecurityValidity}
+                taxDocsPass={!!contractor.panVatNo && !!contractor.registrationNo}
+                egpScore={egpBuilt.score} egpReady={egpBuilt.readyForScore} egpTotal={egpBuilt.totalForScore} egpRisk={egpBuilt.nonResponsiveRisk}
+                eqcAllPass={eqcAllPass} eqcDetail={eqcDetail}
+              />
+            )}
+
+            <p className="print:hidden text-xs text-slate-400 mt-5">{`Active view: ${proTab} · EQC: ${eqcAllPass ? "ALL PASS" : "CHECK GAPS"} · e-GP: ${egpBuilt.score}%`}</p>
+          </main>
+        </div>
       </div>
 
       <ProAdminDrawer open={adminOpen} onOpenChange={setAdminOpen} />
@@ -984,7 +1046,7 @@ export default function ThekkaSathiMain() {
                 className="w-full bg-[#0B1F3A] hover:bg-[#12305c] text-white font-bold text-lg py-3"
                 onClick={() => {
                   setRenewalModalOpen(false);
-                  window.location.href = "mailto:sudiphayu@gmail.com?subject=Thekka%20Sathi%20Pro%20Renewal&body=Dear%20Admin,%20I%20would%20like%20to%20renew%20my%20Annual%20Pro%20subscription.%20My%20email:%20" + encodeURIComponent(profile?.email || "");
+                  window.location.href = `mailto:sudiphayu@gmail.com?subject=Thekka%20Sathi%20Pro%20Renewal&body=Dear%20Admin,%20I%20would%20like%20to%20renew%20my%20Annual%20Pro%20subscription.%20My%20email:%20${encodeURIComponent(profile?.email || "")}`;
                 }}
               >
                 Contact Admin for Renewal
@@ -1012,6 +1074,8 @@ export default function ThekkaSathiMain() {
           .print-root, .print-root * { visibility: visible !important; }
           .print-root { display: block !important; position: absolute !important; top: 0; left: 0; width: 100%; height: auto !important; background: #fff; }
           .thekka-sathi > *:not(.print-root) { display: none !important; }
+          .thekka-sathi .print-root ~ * { display: none !important; }
+          .thekka-sathi .flex.items-start > *:not(.print-root) { display: none !important; }
           .print-layout { width: 100%; background: #fff; font-family: 'Inter', 'Noto Sans Devanagari', sans-serif; letter-spacing: normal; }
           .print-page { page-break-after: always; break-after: page; width: 100%; padding: 0; margin: 0; background: #fff; color: #000; }
           .print-page:last-child { page-break-after: auto; break-after: auto; }
