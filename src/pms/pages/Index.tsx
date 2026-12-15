@@ -564,6 +564,11 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
     Demo defaults only when no block has been saved yet. */
  const municipalityProfile: MunicipalityProfile = normalizeMunicipality(globalData.municipality);
  useEffect(()=>{document.title=documentTitleFor(municipalityProfile);},[municipalityProfile.nameNp,municipalityProfile.nameEn,municipalityProfile.appTitleNp,municipalityProfile.appTitleEn]);
+ /* Dynamic browser tab title: PMS — {municipality name} (fallback when unnamed). */
+ useEffect(()=>{
+   const municipalityName=(municipalityProfile.nameEn||municipalityProfile.nameNp||"").trim();
+   document.title=municipalityName?`PMS — ${municipalityName}`:"PMS — योजना व्यवस्थापन प्रणाली";
+ },[municipalityProfile.nameEn,municipalityProfile.nameNp]);
  const syncRegistry=(list:ProjectRecord[]):State["projects"]=>list.map(p=>{const safe=normalizeProjectRecord(p);return {id:safe.id,name:safe.projectName,location:safe.wardLocation,year:safe.fiscalYear,executionMode:safe.workspaceState.executionMode};});
  useEffect(()=>{try{localStorage.setItem("customRates",JSON.stringify(data.customRates));}catch{}},[data.customRates]);
  useEffect(()=>{try{localStorage.setItem("golanjor-language",language);}catch{}},[language]);

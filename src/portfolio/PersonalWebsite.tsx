@@ -898,6 +898,12 @@ export default function PersonalWebsite() {
     };
   }, []);
 
+  /* Dynamic browser tab title from Website CMS profile (updates live
+     when Super Admin CMS name/designation changes). */
+  useEffect(() => {
+    document.title = `${profile.name || "Sudip Hayu"} | ${profile.designation || "Sub-Engineer & Software Developer"}`;
+  }, [profile.name, profile.designation]);
+
   /* Header shadow + back-to-top visibility + scroll progress bar. */
   useEffect(() => {
     const onScroll = () => {

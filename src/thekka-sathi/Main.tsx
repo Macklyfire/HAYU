@@ -96,6 +96,13 @@ export default function ThekkaSathiMain() {
   const vaultSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const vaultSyncedSigRef = useRef<string>("");
 
+  /* Dynamic browser tab title from the logged-in contractor's firm name
+     (contractor_profiles); generic fallback when logged out or unnamed. */
+  useEffect(() => {
+    const firmName = (profile?.firmNameEn || profile?.firmNameNp || "").trim();
+    document.title = firmName ? `ठेक्का साथी Pro — ${firmName}` : "ठेक्का साथी Pro | Contractor SaaS";
+  }, [profile?.firmNameEn, profile?.firmNameNp]);
+
   useEffect(() => {
     try {
       let raw = localStorage.getItem(STORAGE_KEY_V3);
