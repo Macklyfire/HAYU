@@ -68,7 +68,6 @@ export default function ThekkaSathiMain() {
   const [isExporting, setIsExporting] = useState(false);
   const [uploadingSig, setUploadingSig] = useState(false);
   const [uploadingStamp, setUploadingStamp] = useState(false);
-  const [subscriptionLocked, setSubscriptionLocked] = useState(false);
   const [renewalModalOpen, setRenewalModalOpen] = useState(false);
   const [contractor, setContractor] = useState<ContractorData>(DEFAULT_CONTRACTOR);
   const [partners, setPartners] = useState<PartnerEqc[]>(() => [blankPartner("p1")]);
@@ -228,7 +227,6 @@ export default function ThekkaSathiMain() {
       // profile refresh) and never reads stale state.
       if (!session.isDemo && prof) {
         const st = planStatus(prof);
-        setSubscriptionLocked(st.expired || st.suspended);
         if ((st.expired || st.suspended) && !renewalShownRef.current) {
           renewalShownRef.current = true;
           setRenewalModalOpen(true);
@@ -804,7 +802,7 @@ export default function ThekkaSathiMain() {
 
           <main className="px-4 py-5 sm:px-6">
             {inWorkspace && (
-              <div className="print:hidden sticky top-[57px] z-20 mb-4 -mx-1 px-1">
+              <div className="print:hidden sticky top-[104px] md:top-[57px] z-20 mb-4 -mx-1 px-1">
                 <div className="flex gap-1.5 overflow-x-auto rounded-2xl border border-slate-200 bg-white/95 backdrop-blur-md p-1.5 shadow-sm">
                   {WORKSPACE_TABS.map((t) => {
                     const Icon = t.icon;

@@ -149,7 +149,7 @@ export function renderAllPrintPages(ctx: PrintCtx): ReactNode {
 
   /* Letter of Technical Bid / Letter of Bid — ALWAYS printed */
   pages.push(
-    <Page key="tech" ctx={ctx} title={ctx.isTwoEnvelope ? "Letter of Technical Bid" : "Letter of Bid"} subtitle={ctx.tierLabel + " — PPMO SBD Section IV"}>
+    <Page key="tech" ctx={ctx} title={ctx.isTwoEnvelope ? "Letter of Technical Bid" : "Letter of Bid"} subtitle={`${ctx.tierLabel} — PPMO SBD Section IV`}>
       {headBlock(ctx)}
       {ctx.isLowBidDisqualified && <div className="print-section" style={{ border: "2px solid #b91c1c", background: "#fef2f2", padding: "3mm" }}><p style={{ fontWeight: "bold", color: "#b91c1c" }}>30% BELOW ESTIMATE ALERT (ITB 32.2 / 35.2): Bid Disqualified from Evaluation — {ctx.belowPct.toFixed(2)}% below estimate.</p></div>}
       <Sec label="Bidder:">{bidderLine}</Sec>
@@ -172,7 +172,7 @@ export function renderAllPrintPages(ctx: PrintCtx): ReactNode {
       : [[<span>{val(ctx.projectName)}</span>, <span>NRs. {fmt(ctx.quoted)}</span>, <span>{amountInWords(String(ctx.quoted))}</span>]];
     const commRows = ctx.commissions.map((c) => [<span>{c.lot}</span>, <span>{c.commissionPct}%</span>, <span>NRs. {fmt(parseMoney(c.commissionAmount))}</span>]);
     pages.push(
-      <Page key="price" ctx={ctx} title="Letter of Price Bid" subtitle={ctx.tierLabel + " — Price Envelope Only"}>
+      <Page key="price" ctx={ctx} title="Letter of Price Bid" subtitle={`${ctx.tierLabel} — Price Envelope Only`}>
         {headBlock(ctx)}
         <Sec label="Offer:">We, the undersigned, offer to execute the above works for the sum stated below, in accordance with the Priced Bill of Quantities submitted in this Price Bid.</Sec>
         <Tbl head={["Lot / Contract", "Amount (NRs.)", "Amount in Words"]} rows={lotRows} />
@@ -360,7 +360,7 @@ export function renderAllPrintPages(ctx: PrintCtx): ReactNode {
       <Tbl head={["Role", "Name", "Qualification", "Experience (Years)", "DOB / Citizenship", "Education / Training"]} rows={
         ctx.personnel.map((r, i) => {
           const d = ctx.perDetails[String(i)];
-          return [<span>{r.role}</span>, <span>{r.name || "—"}</span>, <span>{r.qualification || "—"}</span>, <span>{r.experience || "—"}</span>, <span>{d ? `${d.dob || "—"} / ${d.citizenshipNo || "—"}` : "—"}</span>, <span>{d ? `${d.education || "—"} ${d.training ? "· " + d.training : ""}` : "—"}</span>];
+          return [<span>{r.role}</span>, <span>{r.name || "—"}</span>, <span>{r.qualification || "—"}</span>, <span>{r.experience || "—"}</span>, <span>{d ? `${d.dob || "—"} / ${d.citizenshipNo || "—"}` : "—"}</span>, <span>{d ? `${d.education || "—"}${d.training ? ` · ${d.training}` : ""}` : "—"}</span>];
         })
       } />
       {ctx.personnel.map((r, i) => {
@@ -446,7 +446,7 @@ export function renderAllPrintPages(ctx: PrintCtx): ReactNode {
 
   /* EQC Gap Summary — ALWAYS printed (summary stays even when full EQC forms are filtered out) */
   pages.push(
-    <Page key="gap" ctx={ctx} title="Qualification & Gap Analysis Summary (पुग / अपुग)" subtitle={ctx.tierLabel + " — Section III EQC · Best " + bestK + " of last 10 years"}>
+    <Page key="gap" ctx={ctx} title="Qualification & Gap Analysis Summary (पुग / अपुग)" subtitle={`${ctx.tierLabel} — Section III EQC · Best ${bestK} of last 10 years`}>
       <Tbl head={["Criterion", "Required (NRs.)", "Bidder (NRs.)", "Surplus / Shortfall", "Status"]} rows={[
         [<span>AACT Combined (100%)</span>, <span>{fmt(combined.requiredAact)}</span>, <span>{fmt(combined.combinedAact)}</span>, <span>{fmt(combined.combinedAact - combined.requiredAact)}</span>, <span>{combined.combinedAact >= combined.requiredAact ? "PASS" : "SHORTFALL"}</span>],
         [<span>AACT Each ({eachPct}%)</span>, <span>{fmt(combined.requiredAact * eachPct / 100)}</span>, <span>{fmt(combined.perPartner.length ? Math.min(...combined.perPartner.map((c) => c.aact)) : 0)}</span>, <span>{fmt((combined.perPartner.length ? Math.min(...combined.perPartner.map((c) => c.aact)) : 0) - combined.requiredAact * eachPct / 100)}</span>, <span>{(combined.perPartner.length ? Math.min(...combined.perPartner.map((c) => c.aact)) : 0) >= combined.requiredAact * eachPct / 100 ? "PASS" : "SHORTFALL"}</span>],

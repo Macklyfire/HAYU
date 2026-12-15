@@ -82,8 +82,12 @@ export function ProSidebar({
       collapsed && "lg:justify-center lg:px-0",
     );
 
+  /* Labels render on the mobile drawer (always expanded) and on desktop
+     only when not collapsed — `collapsed` is a desktop-only state. */
+  const showLabels = !collapsed || mobileOpen;
+
   const sectionLabel = (text: string) =>
-    collapsed ? null : (
+    !showLabels ? null : (
       <div className="px-3 pt-4 pb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{text}</div>
     );
 
@@ -112,7 +116,7 @@ export function ProSidebar({
             <div className="w-11 h-11 shrink-0 rounded-2xl bg-[#0B1F3A] text-white flex items-center justify-center text-sm font-extrabold tracking-wide shadow-sm">
               {monogram(firmName)}
             </div>
-            {!collapsed && (
+            {showLabels && (
               <div className="min-w-0 flex-1">
                 <p className="text-[13px] font-extrabold leading-snug text-slate-900 truncate" title={firmName}>{firmName}</p>
                 <p className="text-[11px] font-medium leading-snug text-slate-500 truncate" title={address}>{address}</p>
@@ -137,7 +141,7 @@ export function ProSidebar({
               <X className="h-4 w-4" />
             </button>
           </div>
-          {!collapsed && (
+          {showLabels && (
             <button
               type="button"
               onClick={() => { onGoVault(); onCloseMobile(); }}
@@ -158,7 +162,7 @@ export function ProSidebar({
             className={navBtn(proTab === "dashboard")}
           >
             <LayoutDashboard className="h-4 w-4 shrink-0" />
-            {!collapsed && <span>Executive Dashboard</span>}
+            {showLabels && <span>Executive Dashboard</span>}
           </button>
 
           {sectionLabel("Tender Workspace")}
@@ -166,14 +170,14 @@ export function ProSidebar({
           {/* Tender Portfolio */}
           <div className={cn("flex items-center gap-2 px-3 pt-1 pb-1", collapsed && "lg:justify-center lg:px-0")}>
             <FolderOpen className="h-4 w-4 shrink-0 text-slate-400" />
-            {!collapsed && (
+            {showLabels && (
               <>
                 <span className="text-[13px] font-semibold text-slate-700">Tender Portfolio</span>
                 <Badge variant="outline" className="ml-auto rounded-full text-[10px] font-bold border-slate-200 bg-slate-50 text-slate-600">{tenders.length}</Badge>
               </>
             )}
           </div>
-          {!collapsed && (
+          {showLabels && (
             <div className="max-h-44 overflow-y-auto space-y-0.5 px-1">
               {tenders.length === 0 && (
                 <p className="px-2 py-1.5 text-[11px] font-medium text-slate-400">No saved tenders yet.</p>
@@ -207,15 +211,15 @@ export function ProSidebar({
             )}
           >
             <Plus className="h-3.5 w-3.5 shrink-0" />
-            {!collapsed && <span>+ New Tender</span>}
+            {showLabels && <span>+ New Tender</span>}
           </button>
 
           {/* Active Tender Workspace sub-tabs */}
           <div className={cn("flex items-center gap-2 px-3 pt-3 pb-1", collapsed && "lg:justify-center lg:px-0")}>
             <ClipboardCheck className="h-4 w-4 shrink-0 text-slate-400" />
-            {!collapsed && <span className="text-[13px] font-semibold text-slate-700">Active Tender Workspace</span>}
+            {showLabels && <span className="text-[13px] font-semibold text-slate-700">Active Tender Workspace</span>}
           </div>
-          {!collapsed && (
+          {showLabels && (
             <p className="px-3 pb-1 text-[11px] font-medium text-slate-400 truncate" title={activeTender?.projectName || ""}>
               {activeTender ? `${activeTender.projectName || "Untitled Tender"} · ${activeTender.contractId}` : "No tender selected — open one from the portfolio"}
             </p>
@@ -237,7 +241,7 @@ export function ProSidebar({
                   )}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
-                  {!collapsed && (
+                  {showLabels && (
                     <>
                       <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[10px] font-extrabold", active ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500")}>{t.num}</span>
                       <span className="truncate">{t.label}</span>
@@ -256,9 +260,9 @@ export function ProSidebar({
             className={navBtn(proTab === "vault")}
           >
             <Database className="h-4 w-4 shrink-0" />
-            {!collapsed && <span>Firm Profile &amp; 3-Step Vault</span>}
+            {showLabels && <span>Firm Profile &amp; 3-Step Vault</span>}
           </button>
-          {!collapsed && (
+          {showLabels && (
             <p className="px-3 pt-1 text-[10.5px] leading-relaxed font-medium text-slate-400">
               License Renewal · Tax Clearance/Extension · Audited Financials · Running Contracts ELI-3 · Past Experience EXP-1/2 · Equipment &amp; Personnel
             </p>
@@ -277,7 +281,7 @@ export function ProSidebar({
                 )}
               >
                 <Crown className="h-4 w-4 shrink-0" />
-                {!collapsed && <span>SaaS Clients &amp; Subscriptions</span>}
+                {showLabels && <span>SaaS Clients &amp; Subscriptions</span>}
               </button>
             </>
           )}
@@ -289,14 +293,14 @@ export function ProSidebar({
             <div className="w-9 h-9 shrink-0 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-extrabold">
               {monogram(userName)}
             </div>
-            {!collapsed && (
+            {showLabels && (
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[12.5px] font-bold leading-tight text-slate-900" title={userName}>{userName}</p>
                 <p className="truncate text-[11px] font-medium leading-tight text-slate-500" title={userRole}>{userRole}</p>
               </div>
             )}
           </div>
-          {!collapsed && (
+          {showLabels && (
             <Badge className={cn("w-full justify-center rounded-full border text-[11px] font-bold py-1", subPill.cls)}>
               <Crown className="h-3 w-3 mr-1.5" /> {subPill.label}
             </Badge>
@@ -310,7 +314,7 @@ export function ProSidebar({
               className={cn("flex-1 rounded-xl text-[12px] font-bold text-slate-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50", collapsed && "lg:px-0")}
             >
               <LogOut className="h-3.5 w-3.5 mr-1.5" />
-              {!collapsed && <span>Sign Out</span>}
+              {showLabels && <span>Sign Out</span>}
             </Button>
             <Button
               type="button"
