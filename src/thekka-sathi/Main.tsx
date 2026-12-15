@@ -979,7 +979,7 @@ export default function ThekkaSathiMain() {
                 techItems={egpBuilt.techItems} priceItems={egpBuilt.priceItems}
                 score={egpBuilt.score} readyForScore={egpBuilt.readyForScore} totalForScore={egpBuilt.totalForScore}
                 nonResponsiveRisk={egpBuilt.nonResponsiveRisk} missingItems={egpBuilt.missingItems}
-                jvMissingLabels={egpBuilt.jvMissingLabels} jvDocTotal={egpBuilt.jvDocTotal} jvDocReady={egpBuilt.jvDocReady}
+                jvMissingLabels={egpBuilt.jvMissingLabels} jvMissingLabelsNp={egpBuilt.jvMissingLabelsNp} jvDocTotal={egpBuilt.jvDocTotal} jvDocReady={egpBuilt.jvDocReady}
                 jvPartnerIndices={egpBuilt.jvPartnerIndices}
                 partnerNames={partners.map((p) => p.name)} partnerShares={partners.map((p) => p.share)}
                 jvShareTotal={jvShareTotal} jvShareValid={jvShareValid}

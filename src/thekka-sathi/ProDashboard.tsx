@@ -844,47 +844,47 @@ function ActiveTenderReport({
         pass: diff >= 0,
         surplus: diff >= 0 ? diff : undefined,
         shortfall: diff < 0 ? Math.abs(diff) : undefined,
-        solver: diff < 0 ? `JV partner needs ${solverLabel} of at least NRs. ${fmt(Math.abs(diff))} to cover the exact shortfall.` : undefined,
+        solver: diff < 0 ? (np ? `JV पार्टनरले यो अपुग पूरा गर्न कम्तीमा NRs. ${fmt(Math.abs(diff))} को ${solverLabel} ल्याउनुपर्छ।` : `JV partner needs ${solverLabel} of at least NRs. ${fmt(Math.abs(diff))} to cover the exact shortfall.`) : undefined,
       });
     };
 
     // Eligibility / compliance from profile
     out.push({
-      label: "License Renewal (FY current)",
-      required: "Renewed",
-      yours: profile.licenseRenewalStatus === "Renewed" ? `Renewed · FY ${profile.licenseRenewalFy}` : profile.licenseRenewalStatus,
+      label: np ? "इजाजतपत्र नवीकरण (हालको आर्थिक वर्ष)" : "License Renewal (FY current)",
+      required: np ? "नवीकरण भएको" : "Renewed",
+      yours: profile.licenseRenewalStatus === "Renewed" ? (np ? `नवीकरण भयो · FY ${profile.licenseRenewalFy}` : `Renewed · FY ${profile.licenseRenewalFy}`) : profile.licenseRenewalStatus,
       pass: profile.licenseRenewalStatus === "Renewed",
-      solver: profile.licenseRenewalStatus !== "Renewed" ? "Renew your business license (Shrawan/Ashoj window) — JV partners cannot cure this." : undefined,
+      solver: profile.licenseRenewalStatus !== "Renewed" ? (np ? "व्यवसाय इजाजतपत्र नवीकरण गर्नुहोस् (श्रावण/आश्विन समय) — JV पार्टनरले यो मिलाउन सक्दैन।" : "Renew your business license (Shrawan/Ashoj window) — JV partners cannot cure this.") : undefined,
     });
     const taxDays = profile.taxExpiryDate ? Math.round((new Date(profile.taxExpiryDate + "T00:00:00").getTime() - new Date().setHours(0, 0, 0, 0)) / 86400000) : null;
     out.push({
-      label: "Tax Clearance / Extension (म्याद थप)",
-      required: "Valid evidence",
-      yours: `${profile.taxEvidenceType} · FY ${profile.taxClearanceFy}${taxDays !== null ? ` · ${taxDays}d left` : ""}`,
+      label: np ? "कर चुक्ता / म्याद थप" : "Tax Clearance / Extension (म्याद थप)",
+      required: np ? "मान्य प्रमाण" : "Valid evidence",
+      yours: `${profile.taxEvidenceType} · FY ${profile.taxClearanceFy}${taxDays !== null ? (np ? ` · ${taxDays} दिन बाँकी` : ` · ${taxDays}d left`) : ""}`,
       pass: !!profile.taxClearanceFy && (taxDays === null || taxDays >= 0),
-      solver: !profile.taxClearanceFy ? "Obtain Tax Clearance Certificate or IRD म्याद थप up to Poush end." : undefined,
+      solver: !profile.taxClearanceFy ? (np ? "कर चुक्ता प्रमाणपत्र लिनुहोस् वा पुस मसान्तसम्म IRD म्याद थप लिनुहोस्।" : "Obtain Tax Clearance Certificate or IRD म्याद थप up to Poush end.") : undefined,
     });
 
     // Running contracts < 5 — per-partner (ELI-3 saturation is per firm)
     const runningPass = combined.perPartner.every((c) => c.runningPass);
     const runningDetail = combined.perPartner.map((c, i) => `P${i + 1}: ${c.activeRunning}`).join(" · ");
     out.push({
-      label: "Running Contracts < 5 (ELI-3 saturation)",
-      required: "< 5 active per partner",
+      label: np ? "चलिरहेका ठेक्का ५ भन्दा कम (ELI-3)" : "Running Contracts < 5 (ELI-3 saturation)",
+      required: np ? "प्रत्येक पार्टनरसँग ५ भन्दा कम सक्रिय" : "< 5 active per partner",
       yours: runningDetail || "—",
       pass: runningPass,
-      solver: !runningPass ? "Complete or hand over running contracts — JV partners cannot cure the 5-contract cap." : undefined,
+      solver: !runningPass ? (np ? "चलिरहेका ठेक्का पूरा गर्नुहोस् वा हस्तान्तरण गर्नुहोस् — JV पार्टनरले ५ ठेक्काको सीमा मिलाउन सक्दैन।" : "Complete or hand over running contracts — JV partners cannot cure the 5-contract cap.") : undefined,
     });
 
     // Litigation — per-partner % of own net worth (LIT-1)
     const litPass = combined.perPartner.every((c) => c.litPass);
     const litDetail = combined.perPartner.map((c, i) => `P${i + 1}: ${c.litPct.toFixed(1)}%`).join(" · ");
     out.push({
-      label: "Pending Litigation ≤ Limit (LIT-1)",
-      required: `≤ ${settings.litThresholdPct || "50"}% of Net Worth (each partner)`,
+      label: np ? "बाँकी मुद्दा सीमा भित्र (LIT-1)" : "Pending Litigation ≤ Limit (LIT-1)",
+      required: np ? `प्रत्येक पार्टनरको Net Worth को ≤ ${settings.litThresholdPct || "50"}%` : `≤ ${settings.litThresholdPct || "50"}% of Net Worth (each partner)`,
       yours: litDetail || "—",
       pass: litPass,
-      solver: !litPass ? "Settle pending claims or increase Net Worth via retained earnings." : undefined,
+      solver: !litPass ? (np ? "बाँकी दाबीहरू मिलाउनुहोस् वा सञ्चित नाफाबाट Net Worth बढाउनुहोस्।" : "Settle pending claims or increase Net Worth via retained earnings.") : undefined,
     });
 
     // Net worth positive — every partner (FIN-1)
@@ -892,13 +892,13 @@ function ActiveTenderReport({
     const nwDetail = combined.perPartner.map((c, i) => `P${i + 1}: ${fmt(c.netWorthLatest)}`).join(" · ");
     const worstNw = combined.perPartner.length ? Math.min(...combined.perPartner.map((c) => c.netWorthLatest)) : 0;
     out.push({
-      label: "Positive Net Worth (FIN-1)",
-      required: "> 0 (each partner)",
+      label: np ? "सकारात्मक Net Worth (FIN-1)" : "Positive Net Worth (FIN-1)",
+      required: np ? "> 0 (प्रत्येक पार्टनर)" : "> 0 (each partner)",
       yours: nwDetail || "—",
       pass: nwPass,
       surplus: nwPass ? worstNw : undefined,
       shortfall: !nwPass ? Math.abs(worstNw) + 1 : undefined,
-      solver: !nwPass ? `JV partner needs Net Worth above NRs. ${fmt(Math.abs(worstNw) + 1)}.` : undefined,
+      solver: !nwPass ? (np ? `JV पार्टनरको Net Worth NRs. ${fmt(Math.abs(worstNw) + 1)} भन्दा माथि हुनुपर्छ।` : `JV partner needs Net Worth above NRs. ${fmt(Math.abs(worstNw) + 1)}.`) : undefined,
     });
 
     // AACT / Cash flow / Bid capacity — combined + each% + one% (PPMO JV rules)
@@ -913,59 +913,59 @@ function ActiveTenderReport({
       const oneReq = (required * onePct) / 100;
       const pass = combinedVal >= required && minV >= eachReq && maxV >= oneReq;
       const gaps: string[] = [];
-      if (combinedVal < required) gaps.push(`combined short by NRs. ${fmt(required - combinedVal)}`);
-      if (minV < eachReq) gaps.push(`each-partner (${eachPct}%) short by NRs. ${fmt(eachReq - minV)}`);
-      if (maxV < oneReq) gaps.push(`one-partner (${onePct}%) short by NRs. ${fmt(oneReq - maxV)}`);
+      if (combinedVal < required) gaps.push(np ? `जम्मा NRs. ${fmt(required - combinedVal)} अपुग` : `combined short by NRs. ${fmt(required - combinedVal)}`);
+      if (minV < eachReq) gaps.push(np ? `प्रत्येक पार्टनर (${eachPct}%) NRs. ${fmt(eachReq - minV)} अपुग` : `each-partner (${eachPct}%) short by NRs. ${fmt(eachReq - minV)}`);
+      if (maxV < oneReq) gaps.push(np ? `एक पार्टनर (${onePct}%) NRs. ${fmt(oneReq - maxV)} अपुग` : `one-partner (${onePct}%) short by NRs. ${fmt(oneReq - maxV)}`);
       out.push({
         label,
-        required: `NRs. ${fmt(required)} · Each ${eachPct}% NRs. ${fmt(eachReq)} · One ${onePct}% NRs. ${fmt(oneReq)}`,
-        yours: `Combined NRs. ${fmt(combinedVal)} · Min NRs. ${fmt(minV)} · Max NRs. ${fmt(maxV)}`,
+        required: np ? `NRs. ${fmt(required)} · प्रत्येक ${eachPct}% NRs. ${fmt(eachReq)} · एक ${onePct}% NRs. ${fmt(oneReq)}` : `NRs. ${fmt(required)} · Each ${eachPct}% NRs. ${fmt(eachReq)} · One ${onePct}% NRs. ${fmt(oneReq)}`,
+        yours: np ? `जम्मा NRs. ${fmt(combinedVal)} · न्यूनतम NRs. ${fmt(minV)} · अधिकतम NRs. ${fmt(maxV)}` : `Combined NRs. ${fmt(combinedVal)} · Min NRs. ${fmt(minV)} · Max NRs. ${fmt(maxV)}`,
         pass,
         surplus: pass ? combinedVal - required : undefined,
         shortfall: !pass ? Math.max(required - combinedVal, eachReq - minV, oneReq - maxV) : undefined,
-        solver: !pass ? `JV partner needs ${solverLabel} — ${gaps.join("; ")}.` : undefined,
+        solver: !pass ? (np ? `JV पार्टनरले ${solverLabel} ल्याउनुपर्छ — ${gaps.join("; ")}।` : `JV partner needs ${solverLabel} — ${gaps.join("; ")}.`) : undefined,
       });
     };
-    jvRow("10-Year Best-3 AACT (FIN-2)", combined.requiredAact, combined.combinedAact, combined.perPartner.map((c) => c.aact), "AACT (best-3 average turnover)");
-    jvRow("Cash Flow / Liquid Assets (FIN-3)", combined.requiredCashFlow, combined.combinedFin3, combined.perPartner.map((c) => c.fin3Total), "liquid assets + credit line");
-    jvRow("Bid Capacity = (5×A) − B (FIN-5)", combined.requiredBidCapacity, combined.combinedBidCapacity, combined.perPartner.map((c) => c.bidCapacity), "bid capacity (5×A − B)");
+    jvRow(np ? "१० वर्षको उत्कृष्ट ३ वर्षको AACT (FIN-2)" : "10-Year Best-3 AACT (FIN-2)", combined.requiredAact, combined.combinedAact, combined.perPartner.map((c) => c.aact), np ? "AACT (उत्कृष्ट ३ वर्षको औसत कारोबार)" : "AACT (best-3 average turnover)");
+    jvRow(np ? "नगद प्रवाह / तरल सम्पत्ति (FIN-3)" : "Cash Flow / Liquid Assets (FIN-3)", combined.requiredCashFlow, combined.combinedFin3, combined.perPartner.map((c) => c.fin3Total), np ? "तरल सम्पत्ति + ऋण सीमा" : "liquid assets + credit line");
+    jvRow(np ? "बोलपत्र क्षमता = (५×A) − B (FIN-5)" : "Bid Capacity = (5×A) − B (FIN-5)", combined.requiredBidCapacity, combined.combinedBidCapacity, combined.perPartner.map((c) => c.bidCapacity), np ? "बोलपत्र क्षमता (५×A − B)" : "bid capacity (5×A − B)");
     // Specific experience
-    moneyRow("Specific Experience 40%/60% (EXP)", combined.expOneRequired, combined.maxExpEscalated, "specific experience (participation-adjusted)");
+    moneyRow(np ? "विशिष्ट अनुभव ४०%/६०% (EXP)" : "Specific Experience 40%/60% (EXP)", combined.expOneRequired, combined.maxExpEscalated, np ? "विशिष्ट अनुभव (सेयर अनुसार मिलाइएको)" : "specific experience (participation-adjusted)");
     // Complex work each partner 10%
     if (settings.complexWork) {
       const eachReq = combined.expEachRequired;
       const eachBest = combined.perPartner.length ? Math.min(...combined.perPartner.map((c) => c.expEachBestEscalated)) : 0;
-      moneyRow("Complex Work — Each Partner 10%", eachReq, eachBest, "specific experience per partner");
+      moneyRow(np ? "जटिल कार्य — प्रत्येक पार्टनर १०%" : "Complex Work — Each Partner 10%", eachReq, eachBest, np ? "प्रत्येक पार्टनरको विशिष्ट अनुभव" : "specific experience per partner");
     }
     // Key activities 80%
     const ratePass = combined.perPartner.every((c) => c.expRatePass);
     out.push({
-      label: "Key Activities ≥ 80% Production Rate",
+      label: np ? "मुख्य कार्यहरू ≥ ८०% उत्पादन दर" : "Key Activities ≥ 80% Production Rate",
       required: "≥ 80%",
-      yours: ratePass ? "PASS (all ≥80%)" : "FAIL (some <80%)",
+      yours: ratePass ? (np ? "पुग्यो (सबै ≥८०%)" : "PASS (all ≥80%)") : (np ? "अपुग (केही <८०%)" : "FAIL (some <80%)"),
       pass: ratePass,
-      solver: !ratePass ? "Add a completed contract with key-activity production ≥80% in your EXP vault." : undefined,
+      solver: !ratePass ? (np ? "EXP भल्टमा मुख्य कार्य उत्पादन ≥८०% भएको सम्पन्न ठेक्का थप्नुहोस्।" : "Add a completed contract with key-activity production ≥80% in your EXP vault.") : undefined,
     });
     // Personnel & equipment (presence check)
     const hasPersonnel = tender.personnel.some((r) => r.name?.trim() || r.role?.trim());
     const hasEquipment = tender.equipment.some((r) => r.item?.trim() || r.description?.trim());
     out.push({
-      label: "Personnel & Equipment (PER/EQU)",
-      required: "Named staff + machinery",
-      yours: `${hasPersonnel ? "Staff ✓" : "Staff ✗"} · ${hasEquipment ? "Machinery ✓" : "Machinery ✗"}`,
+      label: np ? "कर्मचारी र मेसिन (PER/EQU)" : "Personnel & Equipment (PER/EQU)",
+      required: np ? "नामसहित कर्मचारी + मेसिन" : "Named staff + machinery",
+      yours: np ? `${hasPersonnel ? "कर्मचारी ✓" : "कर्मचारी ✗"} · ${hasEquipment ? "मेसिन ✓" : "मेसिन ✗"}` : `${hasPersonnel ? "Staff ✓" : "Staff ✗"} · ${hasEquipment ? "Machinery ✓" : "Machinery ✗"}`,
       pass: hasPersonnel && hasEquipment,
-      solver: !hasPersonnel || !hasEquipment ? "Complete PER-1/PER-2 and EQU in the Forms tab." : undefined,
+      solver: !hasPersonnel || !hasEquipment ? (np ? "Forms ट्याबमा PER-1/PER-2 र EQU पूरा गर्नुहोस्।" : "Complete PER-1/PER-2 and EQU in the Forms tab.") : undefined,
     });
 
     return out;
-  }, [tender, partners, profile]);
+  }, [tender, partners, profile, np]);
 
   if (!tender) {
     return (
       <Card className="rounded-2xl border-dashed border-slate-300 shadow-sm">
         <CardContent className="p-6 text-center text-sm font-medium text-slate-500">
           <ShieldCheck className="h-8 w-8 mx-auto mb-2 text-slate-300" />
-          Open a tender above to see the instant <strong>के-के पुग्यो / के-के पुगेन</strong> Qualification &amp; Shortfall Report.
+          {np ? <>माथि ठेक्का खोल्नुहोस् र तुरुन्त <strong>के-के पुग्यो / के-के पुगेन</strong> योग्यता रिपोर्ट हेर्नुहोस्।</> : <>Open a tender above to see the instant <strong>के-के पुग्यो / के-के पुगेन</strong> Qualification &amp; Shortfall Report.</>}
         </CardContent>
       </Card>
     );
@@ -1005,10 +1005,10 @@ function ActiveTenderReport({
           <table className="w-full text-sm min-w-[520px]">
             <thead className="sticky top-0">
               <tr className="bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500 border-y border-slate-200">
-                <th className="px-4 py-2.5 font-bold">PPMO Section III Criterion</th>
-                <th className="px-4 py-2.5 font-bold">Required</th>
-                <th className="px-4 py-2.5 font-bold">Your Profile Value</th>
-                <th className="px-4 py-2.5 font-bold">Result</th>
+                <th className="px-4 py-2.5 font-bold">{np ? "PPMO Section III मापदण्ड" : "PPMO Section III Criterion"}</th>
+                <th className="px-4 py-2.5 font-bold">{np ? "आवश्यक" : "Required"}</th>
+                <th className="px-4 py-2.5 font-bold">{np ? "तपाईंको विवरण" : "Your Profile Value"}</th>
+                <th className="px-4 py-2.5 font-bold">{np ? "नतिजा" : "Result"}</th>
               </tr>
             </thead>
             <tbody>
@@ -1037,13 +1037,13 @@ function ActiveTenderReport({
         {shortfalls.length > 0 && (
           <div className="p-4 bg-amber-50 border-t border-amber-200">
             <h4 className="font-bold text-sm text-amber-900 flex items-center gap-2 mb-2">
-              <Handshake className="h-4 w-4" /> JV Partner Gap Solver — exact minimums to cure each shortfall
+              <Handshake className="h-4 w-4" /> {np ? "JV पार्टनर अपुग समाधान — प्रत्येक अपुग मिलाउन चाहिने न्यूनतम रकम" : "JV Partner Gap Solver — exact minimums to cure each shortfall"}
             </h4>
             <ul className="space-y-1.5">
               {shortfalls.map((r, i) => (
                 <li key={i} className="text-sm text-amber-900 flex gap-2">
                   <span className="font-bold shrink-0">{r.label}:</span>
-                  <span>{r.solver || "See workspace Evaluation tab for details."}</span>
+                  <span>{r.solver || (np ? "विस्तारका लागि कार्यक्षेत्रको Evaluation ट्याब हेर्नुहोस्।" : "See workspace Evaluation tab for details.")}</span>
                 </li>
               ))}
             </ul>

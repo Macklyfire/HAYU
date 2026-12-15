@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import type { ContractorProfile } from "./proTypes";
+import { useUiLang } from "./i18n";
 
 interface CronRunResult {
   success?: boolean;
@@ -29,20 +30,21 @@ function daysUntil(dateStr: string | null): number | null {
   return Math.round((t - now.getTime()) / 86400000);
 }
 
-function nextTriggerLabel(t: ContractorProfile): string {
-  const candidates: { label: string; date: string | null }[] = [
-    { label: "License", date: t.licenseExpiryDate || null },
-    { label: "Tax", date: t.taxExpiryDate || null },
-    { label: "Plan", date: t.planExpiresAt || t.subscriptionExpiresAt },
+function nextTriggerLabel(t: ContractorProfile, np: boolean): string {
+  const candidates: { label: string; labelNp: string; date: string | null }[] = [
+    { label: "License", labelNp: "इजाजतपत्र", date: t.licenseExpiryDate || null },
+    { label: "Tax", labelNp: "कर", date: t.taxExpiryDate || null },
+    { label: "Plan", labelNp: "प्लान", date: t.planExpiresAt || t.subscriptionExpiresAt },
   ];
   const triggerDays = [30, 15, 7, 3, 1, 0];
   for (const c of candidates) {
     const days = daysUntil(c.date);
     if (days === null) continue;
-    if (days < 0 && days >= -7) return `${c.label} expired ${Math.abs(days)}d ago`;
-    if (triggerDays.includes(days)) return `${c.label} triggers today (${days}d)`;
+    const lbl = np ? c.labelNp : c.label;
+    if (days < 0 && days >= -7) return np ? `${lbl} ${Math.abs(days)} दिनअघि सकियो` : `${c.label} expired ${Math.abs(days)}d ago`;
+    if (triggerDays.includes(days)) return np ? `${lbl} आज ट्रिगर हुन्छ (${days} दिन)` : `${c.label} triggers today (${days}d)`;
   }
-  return "No trigger today";
+  return np ? "आज कुनै ट्रिगर छैन" : "No trigger today";
 }
 
 /**
@@ -51,12 +53,14 @@ function nextTriggerLabel(t: ContractorProfile): string {
  * Manual runs invoke the `daily-expiry-reminders` Edge Function directly.
  */
 export function DailyCronCard({ tenants, onAfterRun }: Props) {
+  const lang = useUiLang();
+  const np = lang === "np";
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<CronRunResult | null>(null);
   const [resultError, setResultError] = useState<string | null>(null);
 
   const remindedCount = tenants.filter((t) => !!t.lastAutoRemindedOn).length;
-  const triggerTodayCount = tenants.filter((t) => nextTriggerLabel(t) !== "No trigger today").length;
+  const triggerTodayCount = tenants.filter((t) => nextTriggerLabel(t, np) !== (np ? "आज कुनै ट्रिगर छैन" : "No trigger today")).length;
 
   const runNow = async () => {
     setRunning(true);
@@ -67,7 +71,7 @@ export function DailyCronCard({ tenants, onAfterRun }: Props) {
       if (error) {
         const message = error instanceof Error ? error.message : "Edge Function invocation failed.";
         setResultError(message);
-        toast.error(`Cron run failed: ${message}`);
+        toast.error(np ? `Cron चलाउन असफल: ${message}` : `Cron run failed: ${message}`);
         return;
       }
       const payload = (data || {}) as CronRunResult;
@@ -75,15 +79,15 @@ export function DailyCronCard({ tenants, onAfterRun }: Props) {
       if (payload.success === false) {
         const message = payload.error || "Cron returned success: false.";
         setResultError(message);
-        toast.error(`Cron run failed: ${message}`);
+        toast.error(np ? `Cron चलाउन असफल: ${message}` : `Cron run failed: ${message}`);
       } else {
-        toast.success(`Cron complete — checked ${payload.checked ?? 0}, reminded ${payload.reminded ?? 0}`);
+        toast.success(np ? `Cron पूरा भयो — जाँच ${payload.checked ?? 0}, सम्झाइयो ${payload.reminded ?? 0}` : `Cron complete — checked ${payload.checked ?? 0}, reminded ${payload.reminded ?? 0}`);
       }
       onAfterRun();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Unexpected error while running cron.";
       setResultError(message);
-      toast.error(`Cron run failed: ${message}`);
+      toast.error(np ? `Cron चलाउन असफल: ${message}` : `Cron run failed: ${message}`);
     } finally {
       setRunning(false);
     }
@@ -98,7 +102,7 @@ export function DailyCronCard({ tenants, onAfterRun }: Props) {
             स्वचालित दैनिक इमेल Cron (Daily Auto-Email)
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-slate-600">
-            License · Tax · Subscription expiry reminders via Resend — trigger at 30 / 15 / 7 / 3 / 1 / 0 days and up to 7 days after expiry.
+            {np ? "इजाजतपत्र · कर · सदस्यता म्याद सम्झाउने इमेल Resend बाट — ३० / १५ / ७ / ३ / १ / ० दिन र म्याद सकिएको ७ दिनसम्म ट्रिगर हुन्छ।" : "License · Tax · Subscription expiry reminders via Resend — trigger at 30 / 15 / 7 / 3 / 1 / 0 days and up to 7 days after expiry."}
           </p>
         </div>
         <Badge className="rounded-full border-0 bg-emerald-600 text-white shrink-0">
@@ -109,13 +113,13 @@ export function DailyCronCard({ tenants, onAfterRun }: Props) {
 
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="rounded-full bg-white border border-emerald-200 px-2.5 py-1 font-bold text-emerald-800">
-          {`${tenants.length} contractor(s) checked daily`}
+          {np ? `${tenants.length} ठेकेदार हरेक दिन जाँच हुन्छ` : `${tenants.length} contractor(s) checked daily`}
         </span>
         <span className="rounded-full bg-white border border-emerald-200 px-2.5 py-1 font-bold text-emerald-800">
-          {`${remindedCount} ever auto-reminded`}
+          {np ? `${remindedCount} लाई कहिल्यै स्वचालित सम्झाइयो` : `${remindedCount} ever auto-reminded`}
         </span>
         <span className="rounded-full bg-white border border-amber-200 px-2.5 py-1 font-bold text-amber-800">
-          {`${triggerTodayCount} trigger today`}
+          {np ? `${triggerTodayCount} आज ट्रिगर हुन्छ` : `${triggerTodayCount} trigger today`}
         </span>
         <span className="rounded-full bg-white border border-slate-200 px-2.5 py-1 font-mono text-[11px] text-slate-500">
           cron: 15 2 * * * UTC
@@ -124,7 +128,7 @@ export function DailyCronCard({ tenants, onAfterRun }: Props) {
 
       <div className="rounded-xl border border-emerald-100 bg-white divide-y divide-slate-100 max-h-56 overflow-y-auto">
         {tenants.length === 0 ? (
-          <p className="px-3 py-3 text-xs text-slate-500">No contractors loaded yet.</p>
+          <p className="px-3 py-3 text-xs text-slate-500">{np ? "अहिलेसम्म कुनै ठेकेदार लोड भएको छैन।" : "No contractors loaded yet."}</p>
         ) : (
           tenants.map((t) => (
             <div key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-xs">
@@ -135,13 +139,13 @@ export function DailyCronCard({ tenants, onAfterRun }: Props) {
               <span className="ml-auto flex items-center gap-1.5 shrink-0">
                 <Mail className="h-3.5 w-3.5 text-slate-400" />
                 {t.lastAutoRemindedOn ? (
-                  <span className="font-bold text-emerald-700">{`Last reminded: ${t.lastAutoRemindedOn}`}</span>
+                  <span className="font-bold text-emerald-700">{np ? `अन्तिम पटक सम्झाइयो: ${t.lastAutoRemindedOn}` : `Last reminded: ${t.lastAutoRemindedOn}`}</span>
                 ) : (
-                  <span className="font-medium text-slate-400">Never auto-reminded</span>
+                  <span className="font-medium text-slate-400">{np ? "कहिल्यै स्वचालित सम्झाइएको छैन" : "Never auto-reminded"}</span>
                 )}
                 <span className="text-slate-300">·</span>
-                <span className={nextTriggerLabel(t) === "No trigger today" ? "text-slate-400" : "font-bold text-amber-700"}>
-                  {nextTriggerLabel(t)}
+                <span className={nextTriggerLabel(t, np) === (np ? "आज कुनै ट्रिगर छैन" : "No trigger today") ? "text-slate-400" : "font-bold text-amber-700"}>
+                  {nextTriggerLabel(t, np)}
                 </span>
               </span>
             </div>
@@ -158,10 +162,10 @@ export function DailyCronCard({ tenants, onAfterRun }: Props) {
           disabled={running}
         >
           {running ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Play className="h-3.5 w-3.5 mr-1.5" />}
-          {running ? "Running cron…" : "Run Now / Test Cron"}
+          {running ? (np ? "Cron चल्दैछ…" : "Running cron…") : (np ? "अहिले चलाउनुहोस् / Cron परीक्षण" : "Run Now / Test Cron")}
         </Button>
         <span className="text-[11px] text-slate-500">
-          Invokes <span className="font-mono">daily-expiry-reminders</span> Edge Function as Super Admin.
+          {np ? <>Super Admin का रूपमा <span className="font-mono">daily-expiry-reminders</span> Edge Function चलाउँछ।</> : <>Invokes <span className="font-mono">daily-expiry-reminders</span> Edge Function as Super Admin.</>}
         </span>
       </div>
 
@@ -176,7 +180,7 @@ export function DailyCronCard({ tenants, onAfterRun }: Props) {
         <div className="rounded-xl border border-emerald-200 bg-white px-3 py-2.5 text-xs text-slate-700 space-y-1.5">
           <p className="flex items-center gap-1.5 font-bold text-emerald-800">
             <CheckCircle2 className="h-4 w-4" />
-            {`Cron result — checked: ${result.checked ?? 0} · reminded: ${result.reminded ?? 0} · details: ${(result.details || []).length}`}
+            {np ? `Cron नतिजा — जाँच: ${result.checked ?? 0} · सम्झाइयो: ${result.reminded ?? 0} · विवरण: ${(result.details || []).length}` : `Cron result — checked: ${result.checked ?? 0} · reminded: ${result.reminded ?? 0} · details: ${(result.details || []).length}`}
           </p>
           {(result.warnings || []).map((w) => (
             <p key={w} className="text-amber-700 break-words">{w}</p>

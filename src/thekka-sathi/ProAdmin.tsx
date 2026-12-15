@@ -15,6 +15,7 @@ import { fetchAllProfiles } from "./proStore";
 import { DailyCronCard } from "./DailyCronCard";
 import type { ContractorProfile, PlanType, SubscriptionStatus } from "./proTypes";
 import { planStatus } from "./proTypes";
+import { useUiLang } from "./i18n";
 
 interface Props {
   open: boolean;
@@ -22,6 +23,8 @@ interface Props {
 }
 
 export function ProAdminDrawer({ open, onOpenChange }: Props) {
+  const lang = useUiLang();
+  const np = lang === "np";
   const [tenants, setTenants] = useState<ContractorProfile[]>([]);
   const [loading, setLoading] = useState(false);
   const [expiryDraft, setExpiryDraft] = useState<Record<string, string>>({});
@@ -41,7 +44,7 @@ export function ProAdminDrawer({ open, onOpenChange }: Props) {
       setExpiryDraft(drafts);
       setStatusDraft(statuses);
     } catch {
-      toast.error("Could not load tenants.");
+      toast.error(np ? "कम्पनीहरू लोड गर्न सकिएन।" : "Could not load tenants.");
     } finally {
       setLoading(false);
     }
@@ -71,7 +74,7 @@ export function ProAdminDrawer({ open, onOpenChange }: Props) {
       })
       .eq("id", tenant.id);
     if (error) {
-      toast.error("Failed to update plan.");
+      toast.error(np ? "प्लान अपडेट गर्न असफल।" : "Failed to update plan.");
       return;
     }
     const planLabel = plan === "annual_pro" ? "Annual Pro Plan" : plan === "pro" ? "Pro Plan" : plan === "basic" ? "Basic Plan" : "Trial";
@@ -93,10 +96,10 @@ export function ProAdminDrawer({ open, onOpenChange }: Props) {
       })
       .eq("id", tenant.id);
     if (error) {
-      toast.error("Failed to extend subscription.");
+      toast.error(np ? "सदस्यता बढाउन असफल।" : "Failed to extend subscription.");
       return;
     }
-    toast.success(`${tenant.firmNameEn || tenant.email} extended by ${days} day(s)`);
+    toast.success(np ? `${tenant.firmNameEn || tenant.email} को सदस्यता ${days} दिन बढाइयो` : `${tenant.firmNameEn || tenant.email} extended by ${days} day(s)`);
     load();
   };
 
@@ -106,10 +109,10 @@ export function ProAdminDrawer({ open, onOpenChange }: Props) {
       .update({ is_active: !tenant.isActive, updated_at: new Date().toISOString() })
       .eq("id", tenant.id);
     if (error) {
-      toast.error("Failed to update status.");
+      toast.error(np ? "स्थिति अपडेट गर्न असफल।" : "Failed to update status.");
       return;
     }
-    toast.success(tenant.isActive ? "Tenant deactivated." : "Tenant reactivated.");
+    toast.success(tenant.isActive ? (np ? "कम्पनी निष्क्रिय गरियो।" : "Tenant deactivated.") : (np ? "कम्पनी पुनः सक्रिय गरियो।" : "Tenant reactivated."));
     load();
   };
 
@@ -119,10 +122,10 @@ export function ProAdminDrawer({ open, onOpenChange }: Props) {
       .update({ subscription_status: suspended ? "suspended" : "active", updated_at: new Date().toISOString() })
       .eq("id", tenant.id);
     if (error) {
-      toast.error("Failed to update subscription status.");
+      toast.error(np ? "सदस्यता स्थिति अपडेट गर्न असफल।" : "Failed to update subscription status.");
       return;
     }
-    toast.success(`${tenant.firmNameEn || tenant.email} ${suspended ? "suspended" : "reactivated"}`);
+    toast.success(np ? `${tenant.firmNameEn || tenant.email} ${suspended ? "निलम्बन गरियो" : "पुनः सक्रिय गरियो"}` : `${tenant.firmNameEn || tenant.email} ${suspended ? "suspended" : "reactivated"}`);
     load();
   };
 
@@ -144,10 +147,10 @@ export function ProAdminDrawer({ open, onOpenChange }: Props) {
       .update(patch)
       .eq("id", tenant.id);
     if (error) {
-      toast.error("Failed to save expiry/status.");
+      toast.error(np ? "म्याद/स्थिति सेभ गर्न असफल।" : "Failed to save expiry/status.");
       return;
     }
-    toast.success(`${tenant.firmNameEn || tenant.email} — expiry & status saved`);
+    toast.success(np ? `${tenant.firmNameEn || tenant.email} — म्याद र स्थिति सेभ भयो` : `${tenant.firmNameEn || tenant.email} — expiry & status saved`);
     load();
   };
 
@@ -158,18 +161,18 @@ export function ProAdminDrawer({ open, onOpenChange }: Props) {
       <SheetContent className="w-full sm:max-w-2xl overflow-y-auto">
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-[#0B1F3A]" /> Super Admin — SaaS Tenants
+            <ShieldCheck className="h-5 w-5 text-[#0B1F3A]" /> {np ? "Super Admin — SaaS कम्पनीहरू" : "Super Admin — SaaS Tenants"}
           </SheetTitle>
           <SheetDescription>
-            Platform owner only. Manage contractor companies, PAN/VAT compliance, subscriptions and account status.
+            {np ? "प्लेटफर्म मालिकका लागि मात्र। ठेकेदार कम्पनीहरू, PAN/VAT अनुपालन, सदस्यता र खाता स्थिति मिलाउनुहोस्।" : "Platform owner only. Manage contractor companies, PAN/VAT compliance, subscriptions and account status."}
           </SheetDescription>
         </SheetHeader>
 
         <div className="mt-5 space-y-4">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold text-slate-600">{tenants.length} registered contractor(s)</span>
+            <span className="text-sm font-semibold text-slate-600">{np ? `${tenants.length} दर्ता भएका ठेकेदार` : `${tenants.length} registered contractor(s)`}</span>
             <Button size="sm" variant="outline" className="rounded-full" onClick={load} disabled={loading}>
-              <RefreshCw className={loading ? "h-3.5 w-3.5 animate-spin mr-1.5" : "h-3.5 w-3.5 mr-1.5"} /> Refresh
+              <RefreshCw className={loading ? "h-3.5 w-3.5 animate-spin mr-1.5" : "h-3.5 w-3.5 mr-1.5"} /> {np ? "रिफ्रेस" : "Refresh"}
             </Button>
           </div>
 
@@ -177,7 +180,7 @@ export function ProAdminDrawer({ open, onOpenChange }: Props) {
 
           {tenants.length === 0 && !loading && (
             <div className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
-              No contractor tenants registered yet. Demo Sandbox users are stored locally on their device.
+              {np ? "अहिलेसम्म कुनै ठेकेदार कम्पनी दर्ता भएको छैन। Demo Sandbox प्रयोगकर्ताहरू आफ्नो उपकरणमा स्थानीय रूपमा सेभ हुन्छन्।" : "No contractor tenants registered yet. Demo Sandbox users are stored locally on their device."}
             </div>
           )}
 
@@ -190,14 +193,14 @@ export function ProAdminDrawer({ open, onOpenChange }: Props) {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-bold text-sm text-[#0B1F3A] flex items-center gap-1.5 truncate">
-                      <Building2 className="h-4 w-4 shrink-0" /> {t.firmNameEn || "Unnamed Company"}
+                      <Building2 className="h-4 w-4 shrink-0" /> {t.firmNameEn || (np ? "नाम नभएको कम्पनी" : "Unnamed Company")}
                     </p>
                     <p className="text-xs text-slate-500 truncate">{t.email} · Class {t.licenseClass} · PAN {t.panVatNo || "—"}</p>
                     <p className="text-xs text-slate-400 truncate">
-                      {st.planLabel} · {st.label} · {t.subscriptionStatus === "suspended" ? <span className="text-red-600 font-bold"><AlertTriangle className="h-3 w-3 mr-1 inline" /> SUSPENDED</span> : t.isActive ? "Active" : <span className="text-red-600">Inactive</span>}
+                      {st.planLabel} · {st.label} · {t.subscriptionStatus === "suspended" ? <span className="text-red-600 font-bold"><AlertTriangle className="h-3 w-3 mr-1 inline" /> {np ? "निलम्बित" : "SUSPENDED"}</span> : t.isActive ? (np ? "सक्रिय" : "Active") : <span className="text-red-600">{np ? "निष्क्रिय" : "Inactive"}</span>}
                     </p>
                     <p className="text-[11px] text-slate-400 truncate">
-                      {t.lastAutoRemindedOn ? `Auto-email last sent: ${t.lastAutoRemindedOn}` : "Auto-email: never sent"}
+                      {t.lastAutoRemindedOn ? (np ? `स्वचालित इमेल अन्तिम पटक पठाइयो: ${t.lastAutoRemindedOn}` : `Auto-email last sent: ${t.lastAutoRemindedOn}`) : (np ? "स्वचालित इमेल: कहिल्यै पठाइएको छैन" : "Auto-email: never sent")}
                     </p>
                   </div>
                   <Badge className={cn(
@@ -207,14 +210,14 @@ export function ProAdminDrawer({ open, onOpenChange }: Props) {
                       : t.plan === "basic" ? "bg-blue-500 text-white" : "bg-slate-200 text-slate-700"
                   )}>
                     {t.plan === "annual_pro" ? <><Crown className="h-3 w-3 mr-1" />ANNUAL PRO</> : t.plan === "pro" ? <><Crown className="h-3 w-3 mr-1" />PRO</> : t.plan === "basic" ? "BASIC" : "TRIAL"}
-                    {expired ? " EXPIRED" : ""}
-                    {suspended ? " SUSPENDED" : ""}
+                    {expired ? (np ? " म्याद सकियो" : " EXPIRED") : ""}
+                    {suspended ? (np ? " निलम्बित" : " SUSPENDED") : ""}
                   </Badge>
                 </div>
 
                 <div className="grid sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-slate-600">Subscription Expiry</Label>
+                    <Label className="text-xs font-semibold text-slate-600">{np ? "सदस्यता म्याद" : "Subscription Expiry"}</Label>
                     <Input
                       type="date"
                       value={expiryDraft[t.id] || ""}
@@ -223,47 +226,47 @@ export function ProAdminDrawer({ open, onOpenChange }: Props) {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-slate-600">Status</Label>
+                    <Label className="text-xs font-semibold text-slate-600">{np ? "स्थिति" : "Status"}</Label>
                     <select
                       value={statusDraft[t.id] || t.subscriptionStatus}
                       onChange={(e) => setStatusDraft({ ...statusDraft, [t.id]: e.target.value as SubscriptionStatus })}
                       className="rounded-xl h-9 text-sm border border-slate-200 bg-white px-3"
                     >
-                      <option value="active">Active</option>
-                      <option value="expired">Expired</option>
-                      <option value="suspended">Suspended</option>
+                      <option value="active">{np ? "सक्रिय" : "Active"}</option>
+                      <option value="expired">{np ? "म्याद सकियो" : "Expired"}</option>
+                      <option value="suspended">{np ? "निलम्बित" : "Suspended"}</option>
                     </select>
                   </div>
                 </div>
 
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" className="rounded-full bg-amber-500 hover:bg-amber-600 text-white font-bold" onClick={() => setPlan(t, "annual_pro")}>
-                    <Crown className="h-3.5 w-3.5 mr-1" /> Annual Pro (1 Year)
+                    <Crown className="h-3.5 w-3.5 mr-1" /> {np ? "Annual Pro (१ वर्ष)" : "Annual Pro (1 Year)"}
                   </Button>
                   <Button size="sm" className="rounded-full bg-blue-500 hover:bg-blue-600 text-white font-bold" onClick={() => setPlan(t, "basic")}>
-                    <Landmark className="h-3.5 w-3.5 mr-1" /> Basic Plan
+                    <Landmark className="h-3.5 w-3.5 mr-1" /> {np ? "Basic Plan" : "Basic Plan"}
                   </Button>
                   <Button size="sm" variant="outline" className="rounded-full" onClick={() => setPlan(t, "trial")}>
-                    Set Trial
+                    {np ? "Trial दिनुहोस्" : "Set Trial"}
                   </Button>
                   <Button size="sm" className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold" onClick={() => extendSubscription(t, 365)}>
-                    <Clock className="h-3.5 w-3.5 mr-1" /> +1 Year
+                    <Clock className="h-3.5 w-3.5 mr-1" /> {np ? "+१ वर्ष" : "+1 Year"}
                   </Button>
                   <Button size="sm" className="rounded-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold" onClick={() => extendSubscription(t, 30)}>
-                    <Clock className="h-3.5 w-3.5 mr-1" /> +30 Days
+                    <Clock className="h-3.5 w-3.5 mr-1" /> {np ? "+३० दिन" : "+30 Days"}
                   </Button>
                   <Button size="sm" variant={t.isActive ? "outline" : "default"} className="rounded-full" onClick={() => toggleActive(t)}>
-                    {t.isActive ? "Deactivate" : "Reactivate"}
+                    {t.isActive ? (np ? "निष्क्रिय गर्नुहोस्" : "Deactivate") : (np ? "पुनः सक्रिय गर्नुहोस्" : "Reactivate")}
                   </Button>
                   <Button size="sm" variant={suspended ? "default" : "outline"} className="rounded-full text-red-600 border-red-200 hover:bg-red-50" onClick={() => setSuspended(t, !suspended)}>
-                    {suspended ? "Unsuspend" : "Suspend"}
+                    {suspended ? (np ? "निलम्बन हटाउनुहोस्" : "Unsuspend") : (np ? "निलम्बन गर्नुहोस्" : "Suspend")}
                   </Button>
                   <Button size="sm" className="rounded-full bg-[#0B1F3A] hover:bg-[#12305c] text-white font-bold" onClick={() => applyExpiryAndStatus(t)}>
-                    Save Expiry &amp; Status
+                    {np ? "म्याद र स्थिति सेभ गर्नुहोस्" : "Save Expiry & Status"}
                   </Button>
                 </div>
-                {!t.isActive && <p className="text-xs font-semibold text-red-600 flex items-center gap-1"><X className="h-3 w-3" /> Tenant is deactivated</p>}
-                {suspended && <p className="text-xs font-semibold text-red-600 flex items-center gap-1"><AlertTriangle className="h-3 w-3 mr-1" /> Subscription suspended — print/export locked</p>}
+                {!t.isActive && <p className="text-xs font-semibold text-red-600 flex items-center gap-1"><X className="h-3 w-3" /> {np ? "कम्पनी निष्क्रिय छ" : "Tenant is deactivated"}</p>}
+                {suspended && <p className="text-xs font-semibold text-red-600 flex items-center gap-1"><AlertTriangle className="h-3 w-3 mr-1" /> {np ? "सदस्यता निलम्बित — प्रिन्ट/निर्यात बन्द छ" : "Subscription suspended — print/export locked"}</p>}
               </div>
             );
           })}
