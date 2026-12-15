@@ -59,6 +59,10 @@ export default function ThekkaSathiMain() {
   const [letterheadMode, setLetterheadMode] = useState<LetterheadMode>("letterhead");
   const [printMode, setPrintMode] = useState<PrintMode>("with-sign-stamp");
   const [procurementTier, setProcurementTier] = useState<ProcurementTier>("tierB-1s1e");
+  // Full Section III EQC forms (LIT-1, FIN-1..5, EXP-1/2) in the print bundle.
+  // Default: true ONLY for NCB 1S2E (> 20M); false for Sealed Quotation & NCB 1S1E.
+  // Core forms (Letter of Bid, ELI-1/2/3, PER, EQU, Method, BoQ, PoA, e-GP) always print.
+  const [includeFullEqc, setIncludeFullEqc] = useState<boolean>(false);
   const [isPrinting, setIsPrinting] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [uploadingSig, setUploadingSig] = useState(false);
@@ -151,6 +155,8 @@ export default function ThekkaSathiMain() {
     setProcurementTier(tier);
     const d = TIER_DEFAULTS[tier];
     setBidForm((prev) => ({ ...prev, bidValidityDays: d.bidValidity, bidSecurityValidityDays: d.securityValidity }));
+    // Tier-aware EQC bundle default: full EQC forms only for NCB 1S2E (> 20M).
+    setIncludeFullEqc(tier === "tierC-1s2e");
   };
 
   // ── Pro platform: session bootstrap ──────────────────────────────────────
@@ -640,7 +646,10 @@ export default function ThekkaSathiMain() {
     boqRows, boqAdjustPct, authorizedRepName, authorizedRepDesignation,
     poaPlace: egp.poaPlace, poaDate: egp.poaDate, jvAgreementDate: egp.jvAgreementDate, jvAgreementPlace: egp.jvAgreementPlace,
     declarationDate: declaration.declarationDate, declarationPlace: declaration.declarationPlace,
+    // Contractor's OWN signature/stamp only (contractor_profiles via profileToContractor).
+    // Never PMS user_profiles — thekka-sathi print must not leak PMS signatories.
     letterheadMode, printMode, signatureDataUrl: contractor.signatureDataUrl, stampDataUrl: contractor.stampDataUrl,
+    procurementTier, includeFullEqc,
     egpScore: egpBuilt.score, egpReady: egpBuilt.readyForScore, egpTotal: egpBuilt.totalForScore, egpRisk: egpBuilt.nonResponsiveRisk,
     egpTechItems: egpBuilt.techItems, egpPriceItems: egpBuilt.priceItems, jvPartnerDocs: egp.jvPartnerDocs,
     belowPct, isLowBidDisqualified, performanceSecurityCalc, bidSecurityCalc, bidSecurityRate: bidSecurityRateNum,
@@ -680,7 +689,7 @@ export default function ThekkaSathiMain() {
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#0B1F3A] text-white flex items-center justify-center text-lg font-bold">TS</div>
             <div>
-              <h1 className="text-lg font-bold text-slate-900 tracking-tight">ठेक्का साथी <span className="text-amber-500">Pro</span> <span className="text-xs font-semibold text-slate-400">— Contractor Bid &amp; Compliance OS</span></h1>
+              <h1 className="text-lg font-bold text-slate-900 tracking-normal">ठेक्का साथी <span className="text-amber-500">Pro</span> <span className="text-xs font-semibold text-slate-400">— Contractor Bid &amp; Compliance OS</span></h1>
               <p className="text-xs text-slate-500 font-medium">{TIER_LABELS[procurementTier]}</p>
               <p className="text-[11px] text-slate-400 font-medium">PPMO Standard Bidding Documents (Revised September 2026) · Section III EQC &amp; Section IV Forms</p>
               <div className="flex items-center gap-2 mt-1.5 flex-wrap">
@@ -729,6 +738,14 @@ export default function ThekkaSathiMain() {
                 <Button variant={printMode === "with-sign-stamp" ? "default" : "outline"} size="sm" onClick={() => setPrintMode("with-sign-stamp")} className="px-3 text-xs font-medium">Print With Sign &amp; Stamp</Button>
                 <Button variant={printMode === "without-sign-stamp" ? "default" : "outline"} size="sm" onClick={() => setPrintMode("without-sign-stamp")} className="px-3 text-xs font-medium">Print Without Sign &amp; Stamp</Button>
               </div>
+            </div>
+            <div className="flex items-center gap-2 bg-slate-100 rounded-xl px-3 py-2 border border-slate-200">
+              <span className="text-xs font-medium text-slate-600">Print Bundle:</span>
+              <div className="flex bg-white rounded-lg border border-slate-200 overflow-hidden">
+                <Button variant={includeFullEqc ? "default" : "outline"} size="sm" onClick={() => setIncludeFullEqc(true)} className="px-3 text-xs font-medium">Include Full EQC Forms</Button>
+                <Button variant={!includeFullEqc ? "default" : "outline"} size="sm" onClick={() => setIncludeFullEqc(false)} className="px-3 text-xs font-medium">Core Forms Only</Button>
+              </div>
+              <span className="text-[11px] text-slate-500 font-medium hidden xl:inline">{isTierC ? "NCB 1S2E: full EQC on by default" : isTierA ? "Sealed Quotation: core only by default" : "NCB 1S1E: core only by default"}</span>
             </div>
             <div className="flex gap-2">
               <Button onClick={handlePrint} disabled={isPrinting} title={isLocked ? "Subscription locked — click to renew" : undefined} className={cn("flex items-center gap-2 text-sm font-medium px-4 py-2", isLocked ? "bg-red-600 text-white hover:bg-red-700" : "bg-slate-900 text-white hover:bg-slate-800")}>{isPrinting ? <Loader2 className="w-4 h-4 animate-spin" /> : isLocked ? <AlertTriangle className="w-4 h-4" /> : <Printer className="w-4 h-4" />} {isLocked ? "Print Locked — Renew" : "Print / Save PDF"}</Button>
@@ -944,38 +961,44 @@ export default function ThekkaSathiMain() {
       <style>{`
         .print-root { display: none; }
         @media print {
-          @page { size: A4; margin: 12mm; }
+          @page { size: A4 portrait; margin: 12mm 14mm; }
           html, body { background: #fff !important; height: auto !important; }
           body * { visibility: hidden !important; }
           .print-root, .print-root * { visibility: visible !important; }
           .print-root { display: block !important; position: absolute !important; top: 0; left: 0; width: 100%; height: auto !important; background: #fff; }
           .thekka-sathi > *:not(.print-root) { display: none !important; }
-          .print-layout { width: 100%; background: #fff; }
+          .print-layout { width: 100%; background: #fff; font-family: 'Inter', 'Noto Sans Devanagari', sans-serif; letter-spacing: normal; }
           .print-page { page-break-after: always; break-after: page; width: 100%; padding: 0; margin: 0; background: #fff; color: #000; }
           .print-page:last-child { page-break-after: auto; break-after: auto; }
-          .print-header { border-bottom: 2px solid #000; padding-bottom: 6mm; margin-bottom: 6mm; }
-          .print-letterhead { text-align: center; margin-bottom: 4mm; }
-          .print-firm-name { font-size: 16pt; font-weight: bold; }
-          .print-firm-name-np { font-size: 13pt; font-weight: bold; color: #444; }
-          .print-firm-address { font-size: 9pt; color: #666; }
-          .print-firm-contact { font-size: 8pt; color: #666; margin-top: 2mm; }
-          .print-content { font-size: 10pt; line-height: 1.5; }
-          .print-title { font-size: 15pt; font-weight: bold; text-align: center; margin-bottom: 2mm; }
-          .print-subtitle { text-align: center; font-size: 9pt; color: #666; margin-bottom: 6mm; }
-          .print-section { margin-bottom: 4mm; }
+          .print-header { border-bottom: 2px solid #000; padding-bottom: 3mm; margin-bottom: 3mm; }
+          .print-letterhead { text-align: center; margin-bottom: 2mm; }
+          .print-firm-name { font-size: 15pt; font-weight: bold; letter-spacing: normal; }
+          .print-firm-name-np { font-size: 12pt; font-weight: bold; color: #444; letter-spacing: normal; }
+          .print-firm-address { font-size: 9pt; color: #666; letter-spacing: normal; }
+          .print-firm-contact { font-size: 8pt; color: #666; margin-top: 1mm; }
+          .print-content { font-size: 10pt; line-height: 1.4; letter-spacing: normal; }
+          .print-title { font-size: 14pt; font-weight: bold; text-align: center; margin-bottom: 1mm; }
+          .print-subtitle { text-align: center; font-size: 8.5pt; color: #666; margin-bottom: 3mm; }
+          .print-section { margin-bottom: 2mm; page-break-inside: avoid; break-inside: avoid; }
           .print-label { font-weight: bold; color: #333; }
-          .print-value { margin-left: 6mm; text-align: justify; }
-          .print-sign-block { margin-top: 8mm; }
-          .print-sig-img { height: 10mm; margin-right: 4mm; }
-          .print-stamp-img { height: 12mm; margin-left: 4mm; }
-          .print-sig-placeholder { height: 10mm; width: 40mm; border-bottom: 1px solid #000; display: inline-block; margin-right: 4mm; }
-          .print-stamp-placeholder { height: 12mm; width: 30mm; border: 1px solid #000; display: inline-block; margin-left: 4mm; }
-          .print-sig-label { font-size: 8pt; margin-top: 2mm; }
+          .print-value { margin-left: 4mm; text-align: justify; letter-spacing: normal; }
+          .print-head-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1mm 6mm; margin-bottom: 3mm; font-size: 10pt; }
+          .print-head-wide { grid-column: 1 / -1; }
+          .print-sign-block { margin-top: 5mm; page-break-inside: avoid; break-inside: avoid; }
+          .print-sign-inner { display: flex; justify-content: flex-end; align-items: flex-end; gap: 6mm; }
+          .print-sign-col { width: 62mm; text-align: left; }
+          .print-sig-img { height: 9mm; max-width: 55mm; object-fit: contain; display: block; }
+          .print-stamp-img { height: 11mm; max-width: 32mm; object-fit: contain; }
+          .print-sig-placeholder { height: 9mm; width: 100%; }
+          .print-sig-rule { border-bottom: 1px solid #000; margin-top: 1mm; }
+          .print-sig-label { font-size: 9pt; margin-top: 1.5mm; line-height: 1.35; letter-spacing: normal; }
+          .print-sig-name { font-weight: bold; }
           .print-declaration { font-style: italic; }
-          .print-table { width: 100%; margin-top: 4mm; }
-          .print-table table { width: 100%; border-collapse: collapse; font-size: 9pt; }
-          .print-table th, .print-table td { border: 1px solid #000; padding: 2mm; text-align: left; }
+          .print-table { width: 100%; margin-top: 2mm; }
+          .print-table table { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
+          .print-table th, .print-table td { border: 1px solid #000; padding: 1.2mm 1.5mm; text-align: left; letter-spacing: normal; }
           .print-table th { background: #f0f0f0; font-weight: bold; }
+          .print-table tr { page-break-inside: avoid; break-inside: avoid; }
         }
       `}</style>
     </div>

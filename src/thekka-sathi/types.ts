@@ -93,9 +93,12 @@ export function fmt(n: number): string {
 export function fmt0(n: number): string {
   return Math.round(n).toLocaleString("en-NP");
 }
+export function stripSoftHyphens(s: string): string {
+  return (s || "").replace(/\u00AD/g, "");
+}
 export function amountInWords(amount: string): string {
   const n = parseFloat((amount || "").replace(/,/g, ""));
-  if (isNaN(n)) return "रुपैयाँ शून्य";
+  if (isNaN(n)) return "शून्य रुपैयाँ मात्र";
   let whole = Math.floor(n);
   let paisa = Math.round((n - whole) * 100);
   if (paisa === 100) { whole += 1; paisa = 0; }
@@ -118,5 +121,6 @@ export function amountInWords(amount: string): string {
   if (!result) result = "शून्य";
   result += " रुपैयाँ";
   if (paisa > 0) result += " र " + toNepali(paisa) + " पैसा";
-  return result;
+  result += " मात्र";
+  return stripSoftHyphens(result);
 }

@@ -131,7 +131,7 @@ export function FormsTab(props: FormsTabProps) {
             <div className="bg-primary/5 border border-primary/10 rounded-lg p-4">
               <h4 className="text-sm font-semibold text-primary mb-2">Letter of Bid (Auto-Populated Preview)</h4>
               <div className="text-sm text-muted-foreground space-y-2">
-                <p>To: <strong>{contractor.employerName || "[Employer Name]"}</strong><br />Contract Identification No.: <strong>{contractor.contractId || "[Contract ID]"}</strong><br />Name of Contract / Project: <strong>{contractor.projectName || "[Project Name]"}</strong></p>
+                <p>To: <strong>{contractor.employerName || "________________________"}</strong><br />Contract Identification No.: <strong>{contractor.contractId || "________________________"}</strong><br />Name of Contract / Project: <strong>{contractor.projectName || "________________________"}</strong></p>
                 <p>Dear Sir/Madam,</p>
                 <p>Having examined the Bidding Documents including Addenda, we, the undersigned, offer to execute and complete the works for the above contract in conformity with the Bidding Documents for the sum of <strong>NRs. {fmt(quotedBidNum)}</strong> ({amountInWords(bidForm.quotedBidAmount)}), or such other sums as may be determined in accordance with the Contract.</p>
                 <p>We undertake, if our Bid is accepted, to commence execution of the works not later than the date specified in the Letter of Acceptance and to complete the whole works within the Intended Completion Period stated in the Bidding Documents.</p>
@@ -159,7 +159,7 @@ export function FormsTab(props: FormsTabProps) {
               <div className="bg-primary/5 border border-primary/10 rounded-lg p-4">
                 <h4 className="text-sm font-semibold text-primary mb-2">Letter of Technical Bid (Auto-Populated Preview — No Price)</h4>
                 <div className="text-sm text-muted-foreground space-y-2">
-                  <p>To: <strong>{contractor.employerName || "[Employer Name]"}</strong><br />Contract Identification No.: <strong>{contractor.contractId || "[Contract ID]"}</strong><br />Name of Contract / Project: <strong>{contractor.projectName || "[Project Name]"}</strong></p>
+                  <p>To: <strong>{contractor.employerName || "________________________"}</strong><br />Contract Identification No.: <strong>{contractor.contractId || "________________________"}</strong><br />Name of Contract / Project: <strong>{contractor.projectName || "________________________"}</strong></p>
                   <p>Dear Sir/Madam,</p>
                   <p>Having examined the Bidding Documents, we, the undersigned, submit our <strong>Technical Bid</strong> for the above works. This Technical Bid contains no price information whatsoever, in accordance with the Two-Envelope (1S2E) procedure.</p>
                   <p>We undertake to execute and complete the works in conformity with the Bidding Documents if our Bid is accepted, within the Intended Completion Period.</p>
@@ -201,7 +201,7 @@ export function FormsTab(props: FormsTabProps) {
               <div className="bg-primary/5 border border-primary/10 rounded-lg p-4">
                 <h4 className="text-sm font-semibold text-primary mb-2">Letter of Price Bid (Auto-Populated Preview)</h4>
                 <div className="text-sm text-muted-foreground space-y-2">
-                  <p>To: <strong>{contractor.employerName || "[Employer Name]"}</strong><br />Contract Identification No.: <strong>{contractor.contractId || "[Contract ID]"}</strong><br />Name of Contract / Project: <strong>{contractor.projectName || "[Project Name]"}</strong></p>
+                  <p>To: <strong>{contractor.employerName || "________________________"}</strong><br />Contract Identification No.: <strong>{contractor.contractId || "________________________"}</strong><br />Name of Contract / Project: <strong>{contractor.projectName || "________________________"}</strong></p>
                   <p>Dear Sir/Madam,</p>
                   <p>We, the undersigned, offer to execute the above works for the sum of <strong>NRs. {fmt(quotedBidNum)}</strong> ({amountInWords(bidForm.quotedBidAmount)}), in accordance with the Priced Bill of Quantities submitted in this Price Bid.</p>
                   <p>We agree to abide by this Bid for <strong>{bidForm.bidValidityDays} days</strong> from the date fixed for Bid submission. Until a formal Contract is executed, this Bid together with your written acceptance shall constitute a binding Contract.</p>
@@ -274,8 +274,8 @@ export function FormsTab(props: FormsTabProps) {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="bg-muted/50 rounded-lg p-4 border border-border/50">
-            <p className="text-sm text-muted-foreground italic">"म, {contractor.proprietorName || "[Name]"}, {contractor.firmNameEn || "[Firm]"} को प्रतिनिधि, यो घोषणा गर्दछु कि मेरो फर्म कालोसूचीमा परेको छैन, यो बोलपत्रमा कुनै स्वार्थ टकराव छैन, र मेरो फर्मसँग ५ भन्दा कम चालु खुला प्रतिस्पर्धात्मक निर्माण सम्झौताहरू छन् (मिति २०७८/१२/०३ पछि, नियम ११७ अन्तर्गत सम्पन्न र विदेशी वित्तपोषित कार्यहरू बाहेक)।"</p>
-            <p className="text-sm text-muted-foreground mt-2">"I, {contractor.proprietorName || "[Name]"}, representing {contractor.firmNameEn || "[Firm]"}, hereby declare that my firm is not blacklisted, has no conflict of interest in this bid, and has fewer than 5 running open-competitive construction contracts (post-2078/12/03, excluding Rule 117 completed &amp; foreign-funded works) as per ITB 4.10 &amp; 4.11."</p>
+            <p className="text-sm text-muted-foreground italic">"म, {contractor.proprietorName || "________________________"}, {contractor.firmNameEn || "________________________"} को प्रतिनिधि, यो घोषणा गर्दछु कि मेरो फर्म कालोसूचीमा परेको छैन, यो बोलपत्रमा कुनै स्वार्थ टकराव छैन, र मेरो फर्मसँग ५ भन्दा कम चालु खुला प्रतिस्पर्धात्मक निर्माण सम्झौताहरू छन् (मिति २०७८/१२/०३ पछि, नियम ११७ अन्तर्गत सम्पन्न र विदेशी वित्तपोषित कार्यहरू बाहेक)।"</p>
+            <p className="text-sm text-muted-foreground mt-2">"I, {contractor.proprietorName || "________________________"}, representing {contractor.firmNameEn || "________________________"}, hereby declare that my firm is not blacklisted, has no conflict of interest in this bid, and has fewer than 5 running open-competitive construction contracts (post-2078/12/03, excluding Rule 117 completed &amp; foreign-funded works) as per ITB 4.10 &amp; 4.11."</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-1"><Label>Running Open-Competitive Contracts (count)</Label><Input type="number" value={declaration.runningContracts} onChange={(e) => setDeclaration((p) => ({ ...p, runningContracts: e.target.value }))} placeholder="0" /></div>
@@ -454,11 +454,11 @@ export function FormsTab(props: FormsTabProps) {
             <h4 className="text-sm font-semibold text-primary mb-2">Power of Attorney (Auto-Populated Preview)</h4>
             <div className="text-sm text-muted-foreground space-y-2">
               <p><strong>POWER OF ATTORNEY</strong></p>
-              <p>We, <strong>{contractor.firmNameEn || "[Firm / Company Name]"}</strong> ({contractor.firmNameNp || "[फर्मको नाम]"}), having its registered office at <strong>{contractor.address || "[Address]"}</strong>, Registration No. <strong>{contractor.registrationNo || "[Reg. No.]"}</strong> and PAN/VAT No. <strong>{contractor.panVatNo || "[PAN/VAT]"}</strong>, do hereby appoint and authorize <strong>{authorizedRepName || "[Authorized Representative]"}</strong>, {authorizedRepDesignation || "[Designation]"}, as our true and lawful attorney-in-fact.</p>
-              <p>The Authorized Representative is hereby granted full authority to sign, submit, modify, withdraw and execute, on our behalf, the Bid and all related documents for <strong>Contract Identification No. {contractor.contractId || "[Contract ID]"}</strong> — <strong>{contractor.projectName || "[Name of Contract / Project]"}</strong> — including the Letter of Technical Bid, Letter of Price Bid, Bill of Quantities, Bid Security and all Section IV forms, and to do all acts necessary in connection therewith.</p>
+              <p>We, <strong>{contractor.firmNameEn || "________________________"}</strong> ({contractor.firmNameNp || "________________________"}), having its registered office at <strong>{contractor.address || "________________________"}</strong>, Registration No. <strong>{contractor.registrationNo || "________________________"}</strong> and PAN/VAT No. <strong>{contractor.panVatNo || "________________________"}</strong>, do hereby appoint and authorize <strong>{authorizedRepName || "________________________"}</strong>, {authorizedRepDesignation || "________________________"}, as our true and lawful attorney-in-fact.</p>
+              <p>The Authorized Representative is hereby granted full authority to sign, submit, modify, withdraw and execute, on our behalf, the Bid and all related documents for <strong>Contract Identification No. {contractor.contractId || "________________________"}</strong> — <strong>{contractor.projectName || "________________________"}</strong> — including the Letter of Technical Bid, Letter of Price Bid, Bill of Quantities, Bid Security and all Section IV forms, and to do all acts necessary in connection therewith.</p>
               <p>This Power of Attorney shall remain valid for the bid validity period of <strong>{bidForm.bidValidityDays} days</strong> from the date of bid submission and, if our Bid is accepted, until execution of the Contract.</p>
-              <p>Executed at <strong>{egp.poaPlace || "[Place]"}</strong> on <strong>{egp.poaDate || "[Date]"}</strong>.</p>
-              <p>For: {contractor.firmNameEn || "[Firm Name]"} · Signatory: {contractor.proprietorName || "[Name]"}, {contractor.proprietorDesignation || "[Designation]"}</p>
+              <p>Executed at <strong>{egp.poaPlace || "________________________"}</strong> on <strong>{egp.poaDate || "________________________"}</strong>.</p>
+              <p>For: {contractor.firmNameEn || "________________________"} · Signatory: {contractor.proprietorName || "________________________"}, {contractor.proprietorDesignation || "________________________"}</p>
             </div>
           </div>
           <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
@@ -485,17 +485,17 @@ export function FormsTab(props: FormsTabProps) {
             <div className="bg-primary/5 border border-primary/10 rounded-lg p-4">
               <h4 className="text-sm font-semibold text-primary mb-2">Joint Venture Agreement (Auto-Populated Preview)</h4>
               <div className="text-sm text-muted-foreground space-y-2">
-                <p><strong>JOINT VENTURE AGREEMENT</strong> — made at <strong>{egp.jvAgreementPlace || "[Place]"}</strong> on <strong>{egp.jvAgreementDate || "[Date]"}</strong>, for <strong>Contract Identification No. {contractor.contractId || "[Contract ID]"}</strong> — <strong>{contractor.projectName || "[Name of Contract / Project]"}</strong>.</p>
+                <p><strong>JOINT VENTURE AGREEMENT</strong> — made at <strong>{egp.jvAgreementPlace || "________________________"}</strong> on <strong>{egp.jvAgreementDate || "________________________"}</strong>, for <strong>Contract Identification No. {contractor.contractId || "________________________"}</strong> — <strong>{contractor.projectName || "________________________"}</strong>.</p>
                 <p><strong>Parties &amp; Shares:</strong></p>
                 <ul className="list-disc pl-5 space-y-1">
                   {partners.map((p, i) => (
-                    <li key={p.id}><strong>{i === 0 ? "Lead Partner" : `Partner ${i + 1}`}:</strong> {p.name.trim() || "[Partner name — enter in ELI-2]"} — {p.share || "—"}% share{i === 0 ? " — designated Lead Partner" : ""}</li>
+                    <li key={p.id}><strong>{i === 0 ? "Lead Partner" : `Partner ${i + 1}`}:</strong> {p.name.trim() || "________________________"} — {p.share || "—"}% share{i === 0 ? " — designated Lead Partner" : ""}</li>
                   ))}
                 </ul>
-                <p><strong>Lead Partner:</strong> {partners[0]?.name.trim() || "[Lead Partner]"} is designated as the Lead Partner and is authorized to act on behalf of the Joint Venture, including signing and submitting the Bid and receiving instructions and payments on behalf of all partners.</p>
+                <p><strong>Lead Partner:</strong> {partners[0]?.name.trim() || "________________________"} is designated as the Lead Partner and is authorized to act on behalf of the Joint Venture, including signing and submitting the Bid and receiving instructions and payments on behalf of all partners.</p>
                 <p><strong>Joint &amp; Several Liability (ITB 4.1):</strong> All partners shall be jointly and severally liable for the execution of the Contract in accordance with the Contract terms. The JV shall submit a copy of this Agreement with the Bid, and the Agreement shall be legally binding on all partners.</p>
                 <p><strong>Shares:</strong> The participation shares above sum to {jvShareTotal.toFixed(1)}%{jvShareValid ? " (100%)" : " — MUST sum to 100% before submission"}. No partner shall assign its share without the prior written consent of the Employer.</p>
-                <p><strong>Authorized Representative:</strong> {authorizedRepName || "[Authorized Representative]"}, {authorizedRepDesignation || "[Designation]"}, is authorized to sign, submit, modify and execute the Bid and Contract documents on behalf of the Joint Venture.</p>
+                <p><strong>Authorized Representative:</strong> {authorizedRepName || "________________________"}, {authorizedRepDesignation || "________________________"}, is authorized to sign, submit, modify and execute the Bid and Contract documents on behalf of the Joint Venture.</p>
               </div>
             </div>
             <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
