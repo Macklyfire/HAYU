@@ -33,7 +33,7 @@ export function ProAuthGate({ onAuthenticated }: Props) {
 
   const handleLogin = async () => {
     if (!email.trim() || !password) {
-      toast.error("Enter email and password.");
+      toast.error(np ? "इमेल र पासवर्ड हाल्नुहोस्।" : "Enter email and password.");
       return;
     }
     setBusy(true);
@@ -41,9 +41,9 @@ export function ProAuthGate({ onAuthenticated }: Props) {
       const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (error) throw error;
       finish(data.user?.id ?? null, email.trim(), false);
-      toast.success("Welcome back to ठेक्का साथी Pro!");
+      toast.success(np ? "ठेक्का साथी Pro मा फेरि स्वागत छ!" : "Welcome back to ठेक्का साथी Pro!");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Login failed. Try again or use Demo Sandbox.");
+      toast.error(e instanceof Error ? e.message : (np ? "लगइन असफल। फेरि प्रयास गर्नुहोस् वा Demo Sandbox प्रयोग गर्नुहोस्।" : "Login failed. Try again or use Demo Sandbox."));
     } finally {
       setBusy(false);
     }
@@ -51,11 +51,11 @@ export function ProAuthGate({ onAuthenticated }: Props) {
 
   const handleRegister = async () => {
     if (!email.trim() || !password) {
-      toast.error("Enter email and password.");
+      toast.error(np ? "इमेल र पासवर्ड हाल्नुहोस्।" : "Enter email and password.");
       return;
     }
     if (password.length < 6) {
-      toast.error("Password must be at least 6 characters.");
+      toast.error(np ? "पासवर्ड कम्तीमा ६ अक्षरको हुनुपर्छ।" : "Password must be at least 6 characters.");
       return;
     }
     setBusy(true);
@@ -72,13 +72,13 @@ export function ProAuthGate({ onAuthenticated }: Props) {
       if (error) throw error;
       if (data.session) {
         finish(data.user?.id ?? null, email.trim(), false);
-        toast.success("Account created — welcome to ठेक्का साथी Pro!");
+        toast.success(np ? "खाता बन्यो — ठेक्का साथी Pro मा स्वागत छ!" : "Account created — welcome to ठेक्का साथी Pro!");
       } else {
-        toast.success("Registration successful! Check your email to confirm, then log in.");
+        toast.success(np ? "दर्ता सफल भयो! पुष्टि गर्न इमेल हेर्नुहोस्, त्यसपछि लगइन गर्नुहोस्।" : "Registration successful! Check your email to confirm, then log in.");
         setMode("login");
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Registration failed.");
+      toast.error(e instanceof Error ? e.message : (np ? "दर्ता असफल भयो।" : "Registration failed."));
     } finally {
       setBusy(false);
     }
@@ -86,7 +86,7 @@ export function ProAuthGate({ onAuthenticated }: Props) {
 
   const handleDemo = () => {
     finish(null, "demo@thekka-sathi.local", true);
-    toast.success("Demo Sandbox active — your data is saved locally on this device.");
+    toast.success(np ? "Demo Sandbox सक्रिय छ — तपाईंको डाटा यसै डिभाइसमा सुरक्षित हुन्छ।" : "Demo Sandbox active — your data is saved locally on this device.");
   };
 
   return (

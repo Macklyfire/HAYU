@@ -361,12 +361,12 @@ export default function ThekkaSathiMain() {
         setProfile(saved);
         saveLocalProfile(saved);
         await syncPartners(saved.id, session.userId, partners);
-        toast.success("Vault synced to cloud ☁️");
+        toast.success(uiLang === "np" ? "भल्ट क्लाउडमा सिङ्क भयो ☁️" : "Vault synced to cloud ☁️");
       } else {
-        toast.success("Vault saved locally (Demo Sandbox) 💾");
+        toast.success(uiLang === "np" ? "भल्ट स्थानीय रूपमा सेभ भयो (Demo Sandbox) 💾" : "Vault saved locally (Demo Sandbox) 💾");
       }
     } catch {
-      toast.error("Cloud sync failed — data kept locally. Check connection and retry.");
+      toast.error(uiLang === "np" ? "क्लाउड सिङ्क असफल — डाटा स्थानीय रूपमा राखिएको छ। जडान जाँचेर फेरि प्रयास गर्नुहोस्।" : "Cloud sync failed — data kept locally. Check connection and retry.");
     } finally {
       setSavingVault(false);
     }
@@ -477,8 +477,8 @@ export default function ThekkaSathiMain() {
     tenderOpenedRef.current = true;
     applyTenderToWorkspace(t);
     setProTab("letterhead");
-    toast.success(`Tender opened — vault data auto-synced: ${t.projectName}`);
-  }, [tenders, applyTenderToWorkspace]);
+    toast.success(uiLang === "np" ? `ठेक्का खोलियो — भल्ट डाटा आफैं सिङ्क भयो: ${t.projectName}` : `Tender opened — vault data auto-synced: ${t.projectName}`);
+  }, [tenders, applyTenderToWorkspace, uiLang]);
 
   const handleUpdateTenderMeta = useCallback(async (id: string, patch: Partial<TenderRecord>) => {
     const next = tenders.map((x) => (x.id === id ? { ...x, ...patch, updatedAt: new Date().toISOString() } : x));
@@ -498,8 +498,8 @@ export default function ThekkaSathiMain() {
     if (session && !session.isDemo) {
       try { await deleteTenderRemote(id); } catch { /* ignore */ }
     }
-    toast.success("Tender deleted.");
-  }, [tenders, activeTenderId, session]);
+    toast.success(uiLang === "np" ? "ठेक्का मेटाइयो।" : "Tender deleted.");
+  }, [tenders, activeTenderId, session, uiLang]);
 
   // Auto-save active tender workspace changes (debounced).
   // Guard: only persist after the user has actually opened/created a tender
@@ -628,8 +628,8 @@ export default function ThekkaSathiMain() {
     try {
       const result = await removeWhiteBackground(file);
       setContractor((prev) => ({ ...prev, signatureDataUrl: result.dataUrl }));
-      toast.success(`Signature uploaded (${result.sizeKB} KB)`);
-    } catch { toast.error("Failed to process signature image"); }
+      toast.success(uiLang === "np" ? `सही अपलोड भयो (${result.sizeKB} KB)` : `Signature uploaded (${result.sizeKB} KB)`);
+    } catch { toast.error(uiLang === "np" ? "सहीको तस्बिर प्रशोधन गर्न असफल भयो" : "Failed to process signature image"); }
     finally { setUploadingSig(false); e.currentTarget.value = ""; }
   };
   const handleStampUpload = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -638,8 +638,8 @@ export default function ThekkaSathiMain() {
     try {
       const result = await removeWhiteBackground(file);
       setContractor((prev) => ({ ...prev, stampDataUrl: result.dataUrl }));
-      toast.success(`Company stamp uploaded (${result.sizeKB} KB)`);
-    } catch { toast.error("Failed to process stamp image"); }
+      toast.success(uiLang === "np" ? `कम्पनी छाप अपलोड भयो (${result.sizeKB} KB)` : `Company stamp uploaded (${result.sizeKB} KB)`);
+    } catch { toast.error(uiLang === "np" ? "छापको तस्बिर प्रशोधन गर्न असफल भयो" : "Failed to process stamp image"); }
     finally { setUploadingStamp(false); e.currentTarget.value = ""; }
   };
   const plan = profile ? planStatus(profile) : null;
@@ -715,10 +715,10 @@ export default function ThekkaSathiMain() {
           egpScore: egpBuilt.score, egpReady: egpBuilt.readyForScore, egpTotal: egpBuilt.totalForScore, egpRisk: egpBuilt.nonResponsiveRisk,
         });
         toast.success(includeFullEqc
-          ? "Linked Excel exported — EQC_Gap_Summary, FIN1_FIN2_10Yr, FIN3_FIN4_FIN5_B, EXP_Running_LIT, Quoted_BoQ, Price_Adjustment (live formulas, fullCalcOnLoad)"
-          : "Linked Excel exported (Core Forms Only) — EQC_Gap_Summary, Quoted_BoQ, Price_Adjustment (live formulas, fullCalcOnLoad)");
+          ? (uiLang === "np" ? "लिङ्क गरिएको Excel निर्यात भयो — EQC_Gap_Summary, FIN1_FIN2_10Yr, FIN3_FIN4_FIN5_B, EXP_Running_LIT, Quoted_BoQ, Price_Adjustment (लाइभ सूत्रहरू, fullCalcOnLoad)" : "Linked Excel exported — EQC_Gap_Summary, FIN1_FIN2_10Yr, FIN3_FIN4_FIN5_B, EXP_Running_LIT, Quoted_BoQ, Price_Adjustment (live formulas, fullCalcOnLoad)")
+          : (uiLang === "np" ? "लिङ्क गरिएको Excel निर्यात भयो (मुख्य फारमहरू मात्र) — EQC_Gap_Summary, Quoted_BoQ, Price_Adjustment (लाइभ सूत्रहरू, fullCalcOnLoad)" : "Linked Excel exported (Core Forms Only) — EQC_Gap_Summary, Quoted_BoQ, Price_Adjustment (live formulas, fullCalcOnLoad)"));
       } catch {
-        toast.error("Failed to export Excel workbook");
+        toast.error(uiLang === "np" ? "Excel वर्कबुक निर्यात गर्न असफल भयो" : "Failed to export Excel workbook");
       } finally { setIsExporting(false); }
     }, 100);
   }, [contractor, bidForm, partners, settings, priceAdj, boqRows, boqAdjustPct, procurementTier, isJV, includeFullEqc, estimatedCostNum, quotedBidNum, bidValidityDaysNum, bidSecurityValidityDaysNum, bidSecurityRateNum, performanceSecurityCalc, belowPct, egpBuilt, profile]);

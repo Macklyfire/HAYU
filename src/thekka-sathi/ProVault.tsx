@@ -57,9 +57,9 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
       const result = await removeWhiteBackground(file);
       if (kind === "sig") set({ signatureDataUrl: result.dataUrl });
       else set({ stampDataUrl: result.dataUrl });
-      toast.success(kind === "sig" ? "Signature saved to vault." : "Stamp saved to vault.");
+      toast.success(kind === "sig" ? (np ? "सही भल्टमा सेभ भयो।" : "Signature saved to vault.") : (np ? "छाप भल्टमा सेभ भयो।" : "Stamp saved to vault."));
     } catch {
-      toast.error("Could not process image. Try a PNG with transparent/white background.");
+      toast.error(np ? "तस्बिर प्रशोधन गर्न सकिएन। पारदर्शी/सेतो पृष्ठभूमिको PNG प्रयास गर्नुहोस्।" : "Could not process image. Try a PNG with transparent/white background.");
     } finally {
       setUploading(null);
       e.target.value = "";
@@ -74,20 +74,20 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
 
   const addPartner = () => {
     if (partners.length >= 3) {
-      toast.error("Maximum 3 partners (PPMO JV limit).");
+      toast.error(np ? "अधिकतम ३ पार्टनर (PPMO JV सीमा)।" : "Maximum 3 partners (PPMO JV limit).");
       return;
     }
     onPartnersChange([...partners, blankPartner(`p${partners.length + 1}`)]);
-    toast.success("JV partner added — fill their FIN/EXP/Running/Litigation in Steps 3–5.");
+    toast.success(np ? "JV पार्टनर थपियो — चरण ३–५ मा उहाँको FIN/EXP/Running/Litigation भर्नुहोस्।" : "JV partner added — fill their FIN/EXP/Running/Litigation in Steps 3–5.");
   };
 
   const removePartner = (idx: number) => {
     if (partners.length <= 1) {
-      toast.error("Your company (Partner 1) cannot be removed.");
+      toast.error(np ? "तपाईंको कम्पनी (पार्टनर १) हटाउन मिल्दैन।" : "Your company (Partner 1) cannot be removed.");
       return;
     }
     onPartnersChange(partners.filter((_, i) => i !== idx));
-    toast.success("Partner removed from vault.");
+    toast.success(np ? "पार्टनर भल्टबाट हटाइयो।" : "Partner removed from vault.");
   };
 
   const shareTotal = partners.reduce((s, p) => s + (parseFloat((p.share || "").replace(/,/g, "")) || 0), 0);
@@ -242,13 +242,13 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
                 {profile.signatureDataUrl && (
                   <span className="flex items-center gap-1.5">
                     <img src={profile.signatureDataUrl} alt="Signature" className="h-10 w-auto rounded bg-white border border-slate-200 p-1" />
-                    <Button size="sm" variant="ghost" className="rounded-full text-red-500 hover:bg-red-50 h-8 px-2" onClick={() => set({ signatureDataUrl: null })} title="Remove signature">
+                    <Button size="sm" variant="ghost" className="rounded-full text-red-500 hover:bg-red-50 h-8 px-2" onClick={() => set({ signatureDataUrl: null })} title={np ? "सही हटाउनुहोस्" : "Remove signature"}>
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </span>
                 )}
               </div>
-              {uploading === "sig" && <p className="text-xs text-slate-400 flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> Processing…</p>}
+              {uploading === "sig" && <p className="text-xs text-slate-400 flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> {np ? "प्रशोधन हुँदैछ…" : "Processing…"}</p>}
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold text-slate-600">{np ? "कम्पनी छाप PNG" : "Company Stamp PNG"}</Label>
@@ -257,13 +257,13 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
                 {profile.stampDataUrl && (
                   <span className="flex items-center gap-1.5">
                     <img src={profile.stampDataUrl} alt="Stamp" className="h-10 w-auto rounded bg-white border border-slate-200 p-1" />
-                    <Button size="sm" variant="ghost" className="rounded-full text-red-500 hover:bg-red-50 h-8 px-2" onClick={() => set({ stampDataUrl: null })} title="Remove stamp">
+                    <Button size="sm" variant="ghost" className="rounded-full text-red-500 hover:bg-red-50 h-8 px-2" onClick={() => set({ stampDataUrl: null })} title={np ? "छाप हटाउनुहोस्" : "Remove stamp"}>
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </span>
                 )}
               </div>
-              {uploading === "stamp" && <p className="text-xs text-slate-400 flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> Processing…</p>}
+              {uploading === "stamp" && <p className="text-xs text-slate-400 flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> {np ? "प्रशोधन हुँदैछ…" : "Processing…"}</p>}
             </div>
           </CardContent>
         </Card>
@@ -293,7 +293,7 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
                         key={s}
                         onClick={() => {
                           if (s === "Renewed" && !profile.licenseRenewalDoc) {
-                            toast.error("⚠️ Upload the Renewed License & Renewal Receipt PDF first — marking Renewed without the actual PDF is a non-responsive risk.");
+                            toast.error(np ? "⚠️ पहिले नवीकरण गरिएको इजाजतपत्र र नवीकरण रसिदको PDF अपलोड गर्नुहोस् — वास्तविक PDF बिना 'नवीकरण भयो' चिन्ह लगाउनु Non-Responsive जोखिम हो।" : "⚠️ Upload the Renewed License & Renewal Receipt PDF first — marking Renewed without the actual PDF is a non-responsive risk.");
                             return;
                           }
                           set({ licenseRenewalStatus: s });
@@ -516,20 +516,20 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
               {personnelRows.map((r, i) => (
                 <div key={i} className="grid sm:grid-cols-5 gap-2 rounded-2xl border border-slate-200 p-3 bg-slate-50/60">
                   <div className="space-y-1">
-                    <Label className="text-[11px] font-semibold text-slate-500">Role</Label>
-                    <Input value={r.role} onChange={(e) => updatePersonnel(i, { role: e.target.value })} placeholder="Site Engineer" className="rounded-xl h-9 text-sm" />
+                    <Label className="text-[11px] font-semibold text-slate-500">{np ? "भूमिका" : "Role"}</Label>
+                    <Input value={r.role} onChange={(e) => updatePersonnel(i, { role: e.target.value })} placeholder={np ? "साइट इन्जिनियर" : "Site Engineer"} className="rounded-xl h-9 text-sm" />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-[11px] font-semibold text-slate-500">Name</Label>
-                    <Input value={r.name} onChange={(e) => updatePersonnel(i, { name: e.target.value })} placeholder="Full name" className="rounded-xl h-9 text-sm" />
+                    <Label className="text-[11px] font-semibold text-slate-500">{np ? "नाम" : "Name"}</Label>
+                    <Input value={r.name} onChange={(e) => updatePersonnel(i, { name: e.target.value })} placeholder={np ? "पूरा नाम" : "Full name"} className="rounded-xl h-9 text-sm" />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-[11px] font-semibold text-slate-500">Qualification</Label>
-                    <Input value={r.qualification} onChange={(e) => updatePersonnel(i, { qualification: e.target.value })} placeholder="BE Civil, NEC Reg." className="rounded-xl h-9 text-sm" />
+                    <Label className="text-[11px] font-semibold text-slate-500">{np ? "योग्यता" : "Qualification"}</Label>
+                    <Input value={r.qualification} onChange={(e) => updatePersonnel(i, { qualification: e.target.value })} placeholder={np ? "BE Civil, NEC दर्ता" : "BE Civil, NEC Reg."} className="rounded-xl h-9 text-sm" />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-[11px] font-semibold text-slate-500">Experience</Label>
-                    <Input value={r.experience} onChange={(e) => updatePersonnel(i, { experience: e.target.value })} placeholder="8 years" className="rounded-xl h-9 text-sm" />
+                    <Label className="text-[11px] font-semibold text-slate-500">{np ? "अनुभव" : "Experience"}</Label>
+                    <Input value={r.experience} onChange={(e) => updatePersonnel(i, { experience: e.target.value })} placeholder={np ? "८ वर्ष" : "8 years"} className="rounded-xl h-9 text-sm" />
                   </div>
                   <div className="flex items-end">
                     <Button size="sm" variant="ghost" className="rounded-full text-red-500 hover:bg-red-50 h-9" onClick={() => removePersonnel(i)} disabled={personnelRows.length <= 1}>
@@ -539,7 +539,7 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
                 </div>
               ))}
               <Button size="sm" variant="outline" className="rounded-full" onClick={addPersonnel}>
-                <Plus className="h-4 w-4 mr-1" /> Add Personnel
+                <Plus className="h-4 w-4 mr-1" /> {np ? "कर्मचारी थप्नुहोस्" : "Add Personnel"}
               </Button>
             </CardContent>
           </Card>
@@ -553,19 +553,19 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
               {equipmentRows.map((r, i) => (
                 <div key={i} className="grid sm:grid-cols-5 gap-2 rounded-2xl border border-slate-200 p-3 bg-slate-50/60">
                   <div className="space-y-1">
-                    <Label className="text-[11px] font-semibold text-slate-500">Item</Label>
-                    <Input value={r.item} onChange={(e) => updateEquipment(i, { item: e.target.value })} placeholder="Excavator" className="rounded-xl h-9 text-sm" />
+                    <Label className="text-[11px] font-semibold text-slate-500">{np ? "मेसिन" : "Item"}</Label>
+                    <Input value={r.item} onChange={(e) => updateEquipment(i, { item: e.target.value })} placeholder={np ? "एक्साभेटर" : "Excavator"} className="rounded-xl h-9 text-sm" />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-[11px] font-semibold text-slate-500">Description</Label>
-                    <Input value={r.description} onChange={(e) => updateEquipment(i, { description: e.target.value })} placeholder="Model / year" className="rounded-xl h-9 text-sm" />
+                    <Label className="text-[11px] font-semibold text-slate-500">{np ? "विवरण" : "Description"}</Label>
+                    <Input value={r.description} onChange={(e) => updateEquipment(i, { description: e.target.value })} placeholder={np ? "मोडेल / वर्ष" : "Model / year"} className="rounded-xl h-9 text-sm" />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-[11px] font-semibold text-slate-500">Capacity</Label>
-                    <Input value={r.capacity} onChange={(e) => updateEquipment(i, { capacity: e.target.value })} placeholder="1.2 cum" className="rounded-xl h-9 text-sm" />
+                    <Label className="text-[11px] font-semibold text-slate-500">{np ? "क्षमता" : "Capacity"}</Label>
+                    <Input value={r.capacity} onChange={(e) => updateEquipment(i, { capacity: e.target.value })} placeholder={np ? "१.२ cum" : "1.2 cum"} className="rounded-xl h-9 text-sm" />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-[11px] font-semibold text-slate-500">Quantity</Label>
+                    <Label className="text-[11px] font-semibold text-slate-500">{np ? "सङ्ख्या" : "Quantity"}</Label>
                     <Input value={r.quantity} onChange={(e) => updateEquipment(i, { quantity: e.target.value })} placeholder="2" className="rounded-xl h-9 text-sm" />
                   </div>
                   <div className="flex items-end">
@@ -576,10 +576,10 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
                 </div>
               ))}
               <Button size="sm" variant="outline" className="rounded-full" onClick={addEquipment}>
-                <Plus className="h-4 w-4 mr-1" /> Add Equipment
+                <Plus className="h-4 w-4 mr-1" /> {np ? "मेसिन थप्नुहोस्" : "Add Equipment"}
               </Button>
               <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 text-sm text-amber-900">
-                Tip: Per-tender tweaks still live in the <strong>Forms</strong> tab (PER-1/PER-2/EQU) — the vault is your standing master list that seeds every new tender.
+                {np ? <>सुझाव: ठेक्का अनुसारको परिवर्तन <strong>Forms</strong> ट्याबमा (PER-1/PER-2/EQU) हुन्छ — भल्ट भनेको हरेक नयाँ ठेक्का सुरु गर्ने स्थायी मुख्य सूची हो।</> : <>Tip: Per-tender tweaks still live in the <strong>Forms</strong> tab (PER-1/PER-2/EQU) — the vault is your standing master list that seeds every new tender.</>}
               </div>
             </CardContent>
           </Card>

@@ -86,7 +86,7 @@ export function EgpChecklistTab(props: EgpTabProps) {
         const url = await resolveDocUrl(doc);
         setPreviewUrls((p) => ({ ...p, [itemId]: url }));
       } catch (ex) {
-        toast.error(ex instanceof Error ? ex.message : "Could not load preview.");
+        toast.error(ex instanceof Error ? ex.message : (np ? "पूर्वावलोकन लोड गर्न सकिएन।" : "Could not load preview."));
         setPreviewBusy((p) => ({ ...p, [itemId]: false }));
         return;
       }
@@ -109,7 +109,7 @@ export function EgpChecklistTab(props: EgpTabProps) {
 
   const handleViewDoc = async (doc: VaultDoc) => {
     try { await openDoc(doc); }
-    catch (ex) { toast.error(ex instanceof Error ? ex.message : "Could not open document."); }
+    catch (ex) { toast.error(ex instanceof Error ? ex.message : (np ? "कागजात खोल्न सकिएन।" : "Could not open document.")); }
   };
 
   const handleDownloadPack = async () => {
@@ -123,16 +123,16 @@ export function EgpChecklistTab(props: EgpTabProps) {
       { label: "Audited Financial Statements (FIN-1 & FIN-2)", doc: vaultDocs.auditDoc as VaultDoc },
     ].filter((e) => e.doc);
     if (entries.length === 0) {
-      toast.error("No vault PDFs uploaded yet — upload documents in the Master Vault (Steps 1–2) first.");
+      toast.error(np ? "अहिलेसम्म भल्टमा कुनै PDF अपलोड भएको छैन — पहिले Master Vault (चरण १–२) मा कागजात अपलोड गर्नुहोस्।" : "No vault PDFs uploaded yet — upload documents in the Master Vault (Steps 1–2) first.");
       return;
     }
     try {
       const r = await downloadDocumentPack(entries, packName);
       toast.success(r.zipped
-        ? `Tender Document Pack downloaded — ${r.count} PDF(s) zipped. Attach alongside your generated Bidding Forms in e-GP.`
-        : `Downloaded ${r.count} PDF(s) individually (ZIP unavailable).`);
+        ? (np ? `Tender Document Pack डाउनलोड भयो — ${r.count} PDF ZIP मा। e-GP मा तयार गरिएको Bidding Forms सँगै संलग्न गर्नुहोस्।` : `Tender Document Pack downloaded — ${r.count} PDF(s) zipped. Attach alongside your generated Bidding Forms in e-GP.`)
+        : (np ? `${r.count} PDF छुट्टाछुट्टै डाउनलोड भयो (ZIP उपलब्ध छैन)।` : `Downloaded ${r.count} PDF(s) individually (ZIP unavailable).`));
     } catch (ex) {
-      toast.error(ex instanceof Error ? ex.message : "Pack download failed — try downloading files individually.");
+      toast.error(ex instanceof Error ? ex.message : (np ? "Pack डाउनलोड असफल — फाइलहरू छुट्टाछुट्टै डाउनलोड गर्नुहोस्।" : "Pack download failed — try downloading files individually."));
     }
   };
 
@@ -395,7 +395,7 @@ export function EgpChecklistTab(props: EgpTabProps) {
                 <input type="checkbox" checked={egp.techAdditionalApplicable} onChange={(e) => setEgp((p) => ({ ...p, techAdditionalApplicable: e.target.checked }))} className="h-4 w-4 accent-violet-600" />
                 {np ? "Technical Bid — ITB 11.2 (i) / 12.2 (h) लागू हुन्छ" : "Technical Bid — ITB 11.2 (i) / 12.2 (h) applies"}
               </label>
-              <Input value={egp.techAdditionalNote} onChange={(e) => setEgp((p) => ({ ...p, techAdditionalNote: e.target.value }))} placeholder="e.g. Manufacturer Authorization, Site Visit Certificate, Self-Declaration" disabled={!egp.techAdditionalApplicable} />
+              <Input value={egp.techAdditionalNote} onChange={(e) => setEgp((p) => ({ ...p, techAdditionalNote: e.target.value }))} placeholder={np ? "जस्तै Manufacturer Authorization, Site Visit Certificate, Self-Declaration" : "e.g. Manufacturer Authorization, Site Visit Certificate, Self-Declaration"} disabled={!egp.techAdditionalApplicable} />
               <p className="text-xs text-slate-500">{np ? "उदाहरण: Manufacturer Authorization · Site Visit Certificate · Self-Declaration।" : "Examples: Manufacturer Authorization · Site Visit Certificate · Self-Declaration."}</p>
             </div>
             <div className="space-y-2 rounded-lg border border-slate-200 p-3">
@@ -403,7 +403,7 @@ export function EgpChecklistTab(props: EgpTabProps) {
                 <input type="checkbox" checked={egp.priceAdditionalApplicable} onChange={(e) => setEgp((p) => ({ ...p, priceAdditionalApplicable: e.target.checked }))} className="h-4 w-4 accent-violet-600" />
                 {np ? "Price Bid — ITB 11.3 (e) / 12.3 (c) लागू हुन्छ" : "Price Bid — ITB 11.3 (e) / 12.3 (c) applies"}
               </label>
-              <Input value={egp.priceAdditionalNote} onChange={(e) => setEgp((p) => ({ ...p, priceAdditionalNote: e.target.value }))} placeholder="Describe extra price-bid document(s) specified in BDS" disabled={!egp.priceAdditionalApplicable} />
+              <Input value={egp.priceAdditionalNote} onChange={(e) => setEgp((p) => ({ ...p, priceAdditionalNote: e.target.value }))} placeholder={np ? "BDS ले मागेको थप Price Bid कागजात लेख्नुहोस्" : "Describe extra price-bid document(s) specified in BDS"} disabled={!egp.priceAdditionalApplicable} />
               <p className="text-xs text-slate-500">{np ? "BDS ले Price Bid मा मागेको थप कागजात लेख्नुहोस्।" : "Describe any extra document(s) the BDS requires in the Price Bid."}</p>
             </div>
           </div>

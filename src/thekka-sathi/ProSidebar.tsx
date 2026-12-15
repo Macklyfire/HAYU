@@ -206,7 +206,7 @@ export function ProSidebar({
           )}
           <button
             type="button"
-            title="New Tender"
+            title={np ? "नयाँ ठेक्का" : "New Tender"}
             onClick={() => { onNewTender(); onCloseMobile(); }}
             className={cn(
               "mt-1.5 w-full flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-emerald-300 bg-emerald-50 px-3 py-2 text-[12px] font-bold text-emerald-700 hover:bg-emerald-100 transition-colors",
@@ -278,7 +278,7 @@ export function ProSidebar({
               {sectionLabel("Super Admin")}
               <button
                 type="button"
-                title="SaaS Clients & Subscriptions"
+                title={np ? "ग्राहक र सदस्यता" : "SaaS Clients & Subscriptions"}
                 onClick={() => { onOpenAdmin(); onCloseMobile(); }}
                 className={cn(
                   "w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-semibold transition-colors text-violet-700 hover:bg-violet-50",
@@ -315,7 +315,7 @@ export function ProSidebar({
               type="button"
               variant="outline"
               onClick={onLogout}
-              title="Sign Out"
+              title={np ? "बाहिर निस्कनुहोस्" : "Sign Out"}
               className={cn("flex-1 rounded-xl text-[12px] font-bold text-slate-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50", collapsed && "lg:px-0")}
             >
               <LogOut className="h-3.5 w-3.5 mr-1.5" />
@@ -325,7 +325,7 @@ export function ProSidebar({
               type="button"
               variant="ghost"
               onClick={onToggleCollapse}
-              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={collapsed ? (np ? "साइडबार खोल्नुहोस्" : "Expand sidebar") : (np ? "साइडबार बन्द गर्नुहोस्" : "Collapse sidebar")}
               className="hidden lg:inline-flex rounded-xl px-2 text-slate-500 hover:bg-slate-100"
             >
               {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
@@ -334,7 +334,7 @@ export function ProSidebar({
               type="button"
               variant="ghost"
               onClick={onCloseMobile}
-              title="Close menu"
+              title={np ? "मेनु बन्द गर्नुहोस्" : "Close menu"}
               className="lg:hidden rounded-xl px-2 text-slate-500 hover:bg-slate-100"
             >
               <Menu className="h-4 w-4" />

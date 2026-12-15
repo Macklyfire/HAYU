@@ -103,7 +103,7 @@ export function ProTopHeader({
             variant="ghost"
             size="sm"
             onClick={onOpenMobileSidebar}
-            aria-label="Open sidebar"
+            aria-label={uiLang === "np" ? "साइडबार खोल्नुहोस्" : "Open sidebar"}
             className="lg:hidden rounded-xl px-2 text-slate-600 hover:bg-slate-100 shrink-0"
           >
             <Menu className="h-5 w-5" />
@@ -117,8 +117,8 @@ export function ProTopHeader({
           <select
             value={activeTenderId || ""}
             onChange={(e) => { if (e.target.value) onSelectTender(e.target.value); }}
-            aria-label="Active tender"
-            title="Active tender"
+            aria-label={uiLang === "np" ? "चलिरहेको ठेक्का" : "Active tender"}
+            title={uiLang === "np" ? "चलिरहेको ठेक्का" : "Active tender"}
             className="h-8 max-w-[190px] rounded-full border border-slate-200 bg-slate-50 px-2.5 text-[12px] font-bold text-slate-700 outline-none focus:border-indigo-300 focus:bg-white"
           >
             {tenders.length === 0 && <option value="">{uiLang === "np" ? "अहिलेसम्म ठेक्का छैन" : "No tenders yet"}</option>}

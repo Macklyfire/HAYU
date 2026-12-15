@@ -78,16 +78,16 @@ export function ProDashboard({
   const saveAnnual = () => {
     onProfileChange(draft);
     setAnnualOpen(false);
-    toast.success("Annual compliance updated — dashboard refreshed!");
+    toast.success(np ? "वार्षिक अनुपालन अपडेट भयो — ड्यासबोर्ड रिफ्रेस भयो!" : "Annual compliance updated — dashboard refreshed!");
   };
 
   const handleCreate = () => {
     if (planExpired) {
-      toast.error("Pro plan expired — renew to create new tenders.");
+      toast.error(np ? "Pro योजना सकियो — नयाँ ठेक्का बनाउन नवीकरण गर्नुहोस्।" : "Pro plan expired — renew to create new tenders.");
       return;
     }
     if (!newContractId.trim() || !newProject.trim() || !newEmployer.trim()) {
-      toast.error("Contract ID, Project Name and Employer Name are required.");
+      toast.error(np ? "Contract ID, Project Name र Employer Name अनिवार्य छन्।" : "Contract ID, Project Name and Employer Name are required.");
       return;
     }
     onCreateTender(newContractId.trim(), newProject.trim(), newEmployer.trim(), newEstimate.trim(), newMode, newDeadline || null);
@@ -97,7 +97,7 @@ export function ProDashboard({
     setNewEstimate("");
     setNewDeadline("");
     setCreateOpen(false);
-    toast.success("Tender created — Master Profile auto-synced!");
+    toast.success(np ? "ठेक्का बन्यो — Master Profile आफैं सिङ्क भयो!" : "Tender created — Master Profile auto-synced!");
   };
 
   const plan = planStatus(profile);
@@ -159,7 +159,7 @@ export function ProDashboard({
       resultNote: metaDraft.note.trim(),
     });
     setEditingMetaId(null);
-    toast.success("Tender updated.");
+    toast.success(np ? "ठेक्का अपडेट भयो।" : "Tender updated.");
   };
 
   /* Direct PDF upload from the compliance tracker (same docStore pipeline
@@ -175,9 +175,9 @@ export function ProDashboard({
     try {
       const doc = await uploadVaultDoc(file, { userId, isDemo, docKey, docCategory, fiscalYear });
       onProfileChange({ ...profile, [docKey]: doc });
-      toast.success(doc.source === "storage" ? "PDF uploaded to secure vault ☁️" : "PDF saved locally (Demo Sandbox) 💾");
+      toast.success(doc.source === "storage" ? (np ? "PDF सुरक्षित भल्टमा अपलोड भयो ☁️" : "PDF uploaded to secure vault ☁️") : (np ? "PDF स्थानीय रूपमा सेभ भयो (Demo Sandbox) 💾" : "PDF saved locally (Demo Sandbox) 💾"));
     } catch (ex) {
-      toast.error(ex instanceof Error ? ex.message : "Upload failed — try a smaller PDF/JPG/PNG.");
+      toast.error(ex instanceof Error ? ex.message : (np ? "अपलोड असफल — सानो PDF/JPG/PNG प्रयास गर्नुहोस्।" : "Upload failed — try a smaller PDF/JPG/PNG."));
     } finally {
       setUploadingKey(null);
     }
@@ -583,22 +583,22 @@ export function ProDashboard({
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide mr-1">{np ? "स्थिति:" : "Status:"}</span>
                               {st !== "submitted" && st !== "won" && (
-                                <button className="rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold px-3 py-1 flex items-center gap-1" onClick={() => { onUpdateTenderMeta(t.id, { status: "submitted" }); toast.success("Marked as Submitted."); }}>
+                                <button className="rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold px-3 py-1 flex items-center gap-1" onClick={() => { onUpdateTenderMeta(t.id, { status: "submitted" }); toast.success(np ? "पेस भयो भनेर चिन्ह लगाइयो।" : "Marked as Submitted."); }}>
                                   <Send className="h-3 w-3" /> {np ? "पेस भयो भनेर चिन्ह लगाउनुहोस्" : "Mark Submitted"}
                                 </button>
                               )}
                               {st !== "won" && (
-                                <button className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-3 py-1 flex items-center gap-1" onClick={() => { onUpdateTenderMeta(t.id, { status: "won" }); toast.success("Congratulations — tender WON! 🏆"); }}>
+                                <button className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-3 py-1 flex items-center gap-1" onClick={() => { onUpdateTenderMeta(t.id, { status: "won" }); toast.success(np ? "बधाई छ — ठेक्का जितियो! 🏆" : "Congratulations — tender WON! 🏆"); }}>
                                   <Trophy className="h-3 w-3" /> {np ? "जितियो भनेर चिन्ह लगाउनुहोस्" : "Mark Won"}
                                 </button>
                               )}
                               {st !== "lost" && (
-                                <button className="rounded-full bg-white border border-red-200 text-red-600 hover:bg-red-50 text-[11px] font-bold px-3 py-1" onClick={() => { onUpdateTenderMeta(t.id, { status: "lost" }); toast.success("Marked as Lost."); }}>
+                                <button className="rounded-full bg-white border border-red-200 text-red-600 hover:bg-red-50 text-[11px] font-bold px-3 py-1" onClick={() => { onUpdateTenderMeta(t.id, { status: "lost" }); toast.success(np ? "हारियो भनेर चिन्ह लगाइयो।" : "Marked as Lost."); }}>
                                   {np ? "हारियो भनेर चिन्ह लगाउनुहोस्" : "Mark Lost"}
                                 </button>
                               )}
                               {st !== "draft" && (
-                                <button className="rounded-full bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 text-[11px] font-bold px-3 py-1" onClick={() => { onUpdateTenderMeta(t.id, { status: "draft" }); toast.success("Moved back to Draft."); }}>
+                                <button className="rounded-full bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 text-[11px] font-bold px-3 py-1" onClick={() => { onUpdateTenderMeta(t.id, { status: "draft" }); toast.success(np ? "तयारीमा फर्काइयो।" : "Moved back to Draft."); }}>
                                   {np ? "तयारीमा फर्काउनुहोस्" : "Back to Draft"}
                                 </button>
                               )}
@@ -614,11 +614,11 @@ export function ProDashboard({
                                 </div>
                                 <div className="space-y-1">
                                   <Label className="text-[11px] font-semibold text-slate-500">{np ? "कबोल रकम (NRs.)" : "Quoted Amount (NRs.)"}</Label>
-                                  <Input value={metaDraft.quoted} onChange={(e) => setMetaDraft({ ...metaDraft, quoted: e.target.value })} placeholder="e.g. 42000000" className="rounded-xl h-9 text-sm" />
+                                  <Input value={metaDraft.quoted} onChange={(e) => setMetaDraft({ ...metaDraft, quoted: e.target.value })} placeholder={np ? "जस्तै 42000000" : "e.g. 42000000"} className="rounded-xl h-9 text-sm" />
                                 </div>
                                 <div className="space-y-1">
                                   <Label className="text-[11px] font-semibold text-slate-500">{np ? "नतिजा नोट" : "Result Note"}</Label>
-                                  <Input value={metaDraft.note} onChange={(e) => setMetaDraft({ ...metaDraft, note: e.target.value })} placeholder="e.g. L1 — waiting LoA" className="rounded-xl h-9 text-sm" />
+                                  <Input value={metaDraft.note} onChange={(e) => setMetaDraft({ ...metaDraft, note: e.target.value })} placeholder={np ? "जस्तै L1 — LoA पर्खिरहेको" : "e.g. L1 — waiting LoA"} className="rounded-xl h-9 text-sm" />
                                 </div>
                                 <div className="sm:col-span-3 flex justify-end gap-2">
                                   <Button size="sm" variant="outline" className="rounded-full" onClick={() => setEditingMetaId(null)}>{np ? "रद्द गर्नुहोस्" : "Cancel"}</Button>
@@ -648,20 +648,20 @@ export function ProDashboard({
           <div className="space-y-3 py-1">
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold text-slate-600">{np ? "Contract ID *" : "Contract ID *"}</Label>
-              <Input value={newContractId} onChange={(e) => setNewContractId(e.target.value)} placeholder="e.g. NCB/Works/2082-01" className="rounded-xl" />
+              <Input value={newContractId} onChange={(e) => setNewContractId(e.target.value)} placeholder={np ? "जस्तै NCB/Works/2082-01" : "e.g. NCB/Works/2082-01"} className="rounded-xl" />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold text-slate-600">{np ? "प्रोजेक्टको नाम *" : "Project Name *"}</Label>
-              <Input value={newProject} onChange={(e) => setNewProject(e.target.value)} placeholder="e.g. Road Improvement, Pokhara" className="rounded-xl" />
+              <Input value={newProject} onChange={(e) => setNewProject(e.target.value)} placeholder={np ? "जस्तै Road Improvement, Pokhara" : "e.g. Road Improvement, Pokhara"} className="rounded-xl" />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold text-slate-600">{np ? "रोजगारदाताको नाम *" : "Employer Name *"}</Label>
-              <Input value={newEmployer} onChange={(e) => setNewEmployer(e.target.value)} placeholder="e.g. Department of Roads" className="rounded-xl" />
+              <Input value={newEmployer} onChange={(e) => setNewEmployer(e.target.value)} placeholder={np ? "जस्तै Department of Roads" : "e.g. Department of Roads"} className="rounded-xl" />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label className="text-xs font-semibold text-slate-600">{np ? "अनुमानित लागत (NRs.)" : "Estimated Cost (NRs.)"}</Label>
-                <Input value={newEstimate} onChange={(e) => setNewEstimate(e.target.value)} placeholder="e.g. 45000000" className="rounded-xl" />
+                <Input value={newEstimate} onChange={(e) => setNewEstimate(e.target.value)} placeholder={np ? "जस्तै 45000000" : "e.g. 45000000"} className="rounded-xl" />
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs font-semibold text-slate-600">{np ? "पेस गर्ने अन्तिम म्याद (AD)" : "Submission Deadline (AD)"}</Label>

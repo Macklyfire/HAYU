@@ -118,7 +118,7 @@ export function VaultDocUpload({ label, hint, doc, userId, isDemo, docKey, docCa
           <Button size="sm" variant="outline" className="rounded-full h-7 text-[11px] font-bold bg-white" onClick={() => inputRef.current?.click()} disabled={busy}>
             <Replace className="h-3 w-3 mr-1" /> {np ? "फाइल बदल्नुहोस्" : "Replace File"}
           </Button>
-          <Button size="sm" variant="ghost" className="rounded-full h-7 text-red-500 hover:bg-red-50 px-2" onClick={handleRemove} disabled={busy} title="Remove document">
+          <Button size="sm" variant="ghost" className="rounded-full h-7 text-red-500 hover:bg-red-50 px-2" onClick={handleRemove} disabled={busy} title={np ? "कागजात हटाउनुहोस्" : "Remove document"}>
             <Trash2 className="h-3.5 w-3.5" />
           </Button>
         </div>

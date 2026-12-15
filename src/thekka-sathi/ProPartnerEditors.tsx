@@ -196,7 +196,7 @@ export function PartnerExpEditor({ partner, onChange, settings = DEFAULT_EQC_SET
                   <td className="py-1 pr-2">{money(r.totalAmountExclVat, (v) => setExp(i, "totalAmountExclVat", v), "")}</td>
                   <td className="py-1 pr-2">{money(r.participationPct, (v) => setExp(i, "participationPct", v), "")}</td>
                   <td className="py-1 pr-2"><Input type="number" step="0.01" className="h-7 text-xs text-right" value={r.escalationFactor} onChange={(e) => setExp(i, "escalationFactor", e.target.value)} /></td>
-                  <td className="py-1 pr-2"><Input className="h-7 text-xs" value={r.keyActivity} onChange={(e) => setExp(i, "keyActivity", e.target.value)} placeholder="e.g. Earthwork cum/yr" /></td>
+                  <td className="py-1 pr-2"><Input className="h-7 text-xs" value={r.keyActivity} onChange={(e) => setExp(i, "keyActivity", e.target.value)} placeholder={np ? "जस्तै माटो काम cum/वर्ष" : "e.g. Earthwork cum/yr"} /></td>
                   <td className="py-1 pr-2">{money(r.requiredRate, (v) => setExp(i, "requiredRate", v), "")}</td>
                   <td className="py-1 pr-2">{money(r.achievedRate, (v) => setExp(i, "achievedRate", v), "")}</td>
                   <td className="py-1 pr-2">{ok ? <Badge variant="success">{np ? "पुग्यो >=८०%" : "PASS >=80%"}</Badge> : <Badge variant="destructive">{np ? "अपुग <८०%" : "FAIL <80%"}</Badge>}</td>

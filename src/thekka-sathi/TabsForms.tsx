@@ -122,7 +122,7 @@ export function FormsTab(props: FormsTabProps) {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1"><Label>{np ? "कबोल रकम (NRs.)" : "Quoted Bid Amount (NRs.)"}</Label><Input type="text" value={bidForm.quotedBidAmount} onChange={(e) => setB({ quotedBidAmount: e.target.value.replace(/[^0-9.]/g, "") })} className="text-right font-mono" placeholder="e.g. 15000000" /></div>
+              <div className="space-y-1"><Label>{np ? "कबोल रकम (NRs.)" : "Quoted Bid Amount (NRs.)"}</Label><Input type="text" value={bidForm.quotedBidAmount} onChange={(e) => setB({ quotedBidAmount: e.target.value.replace(/[^0-9.]/g, "") })} className="text-right font-mono" placeholder={np ? "जस्तै 15000000" : "e.g. 15000000"} /></div>
               <div className="space-y-1"><Label>{np ? `बोलपत्र म्याद (दिन) — ${isTierA ? "पूर्वनिर्धारित 45" : "पूर्वनिर्धारित 90"}` : `Bid Validity (days) — ${isTierA ? "default 45" : "default 90"}`}</Label><Input type="number" value={bidForm.bidValidityDays} onChange={(e) => setB({ bidValidityDays: e.target.value })} placeholder={isTierA ? "45" : "90"} /></div>
             </div>
             <div className="bg-muted rounded-lg p-4 border border-border/50">
@@ -179,7 +179,7 @@ export function FormsTab(props: FormsTabProps) {
               <CardDescription>{np ? "Price खामका लागि मात्र। कबोल रकम अङ्क र अक्षरमा, PPMO September 2026 को घोषणासहित। एउटा/धेरै लट र कमिसन तालिका मिल्छ।" : "Price envelope only. Auto-calculated bid price in figures & words with PPMO September 2026 declarations. Supports single / multiple lots & commissions table."}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="space-y-1"><Label>{np ? "कबोल रकम (NRs.) — Price खामका लागि मात्र" : "Quoted Bid Amount (NRs.) — Price Envelope Only"}</Label><Input type="text" value={bidForm.quotedBidAmount} onChange={(e) => setB({ quotedBidAmount: e.target.value.replace(/[^0-9.]/g, "") })} className="text-right font-mono" placeholder="e.g. 25000000" /></div>
+              <div className="space-y-1"><Label>{np ? "कबोल रकम (NRs.) — Price खामका लागि मात्र" : "Quoted Bid Amount (NRs.) — Price Envelope Only"}</Label><Input type="text" value={bidForm.quotedBidAmount} onChange={(e) => setB({ quotedBidAmount: e.target.value.replace(/[^0-9.]/g, "") })} className="text-right font-mono" placeholder={np ? "जस्तै 25000000" : "e.g. 25000000"} /></div>
               <div className="bg-muted rounded-lg p-4 border border-border/50">
                 <div className="flex justify-between text-sm mb-1"><span className="text-muted-foreground">{np ? "कबोल रकम (अङ्कमा):" : "Quoted Amount (Figures):"}</span><span className="font-mono font-medium">NRs. {fmt(quotedBidNum)}</span></div>
                 <div className="flex justify-between text-sm"><span className="text-muted-foreground">{np ? "कबोल रकम (अक्षरमा):" : "Quoted Amount (Words):"}</span><span className="font-mono font-medium text-primary">{amountInWords(bidForm.quotedBidAmount)}</span></div>
@@ -193,7 +193,7 @@ export function FormsTab(props: FormsTabProps) {
                 </div>
                 {commissions.map((c, idx) => (
                   <div key={idx} className="grid grid-cols-1 md:grid-cols-4 gap-3 rounded-lg border border-slate-200 p-3 mb-2">
-                    <div className="space-y-1"><Label>{np ? "लट (Lot)" : "Lot"}</Label><Input value={c.lot} onChange={(e) => setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, lot: e.target.value } : x))} placeholder="Lot 1 / Single" /></div>
+                    <div className="space-y-1"><Label>{np ? "लट (Lot)" : "Lot"}</Label><Input value={c.lot} onChange={(e) => setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, lot: e.target.value } : x))} placeholder={np ? "लट १ / एकल" : "Lot 1 / Single"} /></div>
                     <div className="space-y-1"><Label>{np ? "कमिसन %" : "Commission %"}</Label><Input type="number" step="0.01" value={c.commissionPct} onChange={(e) => setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, commissionPct: e.target.value } : x))} className="text-right" placeholder="0" /></div>
                     <div className="space-y-1"><Label>{np ? "कमिसन रकम (NRs.)" : "Commission Amount (NRs.)"}</Label><Input type="text" value={c.commissionAmount} onChange={(e) => setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, commissionAmount: e.target.value.replace(/[^0-9.]/g, "") } : x))} className="text-right" placeholder="0" /></div>
                     <div className="flex items-end"><Button type="button" variant="outline" size="sm" onClick={() => setCommissions((prev) => prev.filter((_, i) => i !== idx))}><Trash2 className="w-3 h-3 mr-1" /> {np ? "हटाउनुहोस्" : "Remove"}</Button></div>
@@ -229,9 +229,9 @@ export function FormsTab(props: FormsTabProps) {
             <div className="space-y-1"><Label>{np ? "मेसिन (Equipment) (d)" : "Equipment (d)"}</Label><Input type="number" step="0.01" value={priceAdj.equipment} onChange={(e) => setPriceAdj((p) => ({ ...p, equipment: e.target.value }))} className="text-right" placeholder="0.00" /></div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-1"><Label>{np ? "ज्यालाको विवरण / लागत तत्व" : "Labor Description / Cost Element"}</Label><Input value={priceAdj.laborDesc} onChange={(e) => setPriceAdj((p) => ({ ...p, laborDesc: e.target.value }))} placeholder="e.g. Skilled & unskilled labor" /></div>
-            <div className="space-y-1"><Label>{np ? "सामग्रीको विवरण" : "Materials Description"}</Label><Input value={priceAdj.materialsDesc} onChange={(e) => setPriceAdj((p) => ({ ...p, materialsDesc: e.target.value }))} placeholder="e.g. Cement, steel, aggregates" /></div>
-            <div className="space-y-1"><Label>{np ? "मेसिनको विवरण" : "Equipment Description"}</Label><Input value={priceAdj.equipmentDesc} onChange={(e) => setPriceAdj((p) => ({ ...p, equipmentDesc: e.target.value }))} placeholder="e.g. Plant & equipment hire" /></div>
+            <div className="space-y-1"><Label>{np ? "ज्यालाको विवरण / लागत तत्व" : "Labor Description / Cost Element"}</Label><Input value={priceAdj.laborDesc} onChange={(e) => setPriceAdj((p) => ({ ...p, laborDesc: e.target.value }))} placeholder={np ? "जस्तै दक्ष र अदक्ष ज्याला" : "e.g. Skilled & unskilled labor"} /></div>
+            <div className="space-y-1"><Label>{np ? "सामग्रीको विवरण" : "Materials Description"}</Label><Input value={priceAdj.materialsDesc} onChange={(e) => setPriceAdj((p) => ({ ...p, materialsDesc: e.target.value }))} placeholder={np ? "जस्तै सिमेन्ट, स्टिल, गिट्टी" : "e.g. Cement, steel, aggregates"} /></div>
+            <div className="space-y-1"><Label>{np ? "मेसिनको विवरण" : "Equipment Description"}</Label><Input value={priceAdj.equipmentDesc} onChange={(e) => setPriceAdj((p) => ({ ...p, equipmentDesc: e.target.value }))} placeholder={np ? "जस्तै प्लान्ट र मेसिन भाडा" : "e.g. Plant & equipment hire"} /></div>
           </div>
           <div className={cn("rounded-lg border px-3 py-2 text-sm font-semibold", paPass ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-red-300 bg-red-50 text-red-900")}>
             {np ? `जम्मा (a+b+c+d) = ${paTotal.toFixed(4)} — ${paPass ? "पुग्यो (= 1.00)" : "अपुग — 1.00 हुनुपर्छ (Non-Adjustable 0.15 + ज्याला + सामग्री + मेसिन)"}` : `TOTAL (a+b+c+d) = ${paTotal.toFixed(4)} — ${paPass ? "PASS (= 1.00)" : "FAIL — must sum to 1.00 (Non-Adjustable 0.15 + Labor + Materials + Equipment)"}`}
@@ -260,9 +260,9 @@ export function FormsTab(props: FormsTabProps) {
           </div>
           {partners.map((partner, idx) => (
             <div key={partner.id} className="grid grid-cols-1 md:grid-cols-4 gap-3 rounded-lg border border-slate-200 p-3">
-              <div className="space-y-1"><Label>{np ? `पार्टनर ${idx + 1} को नाम` : `Partner ${idx + 1} Name`}</Label><Input value={partner.name} onChange={(e) => setPartners((prev) => prev.map((x, i) => i === idx ? { ...x, name: e.target.value } : x))} placeholder="JV partner firm name" /></div>
-              <div className="space-y-1"><Label>{np ? "सेयर %" : "Share %"}</Label><Input type="number" value={partner.share} onChange={(e) => setPartners((prev) => prev.map((x, i) => i === idx ? { ...x, share: e.target.value } : x))} placeholder="e.g. 40" className="text-right" /></div>
-              <div className="space-y-1"><Label>{np ? "पद" : "Designation"}</Label><Input value={idx === 0 ? "Lead Partner" : "Partner"} disabled className="bg-slate-50" /></div>
+              <div className="space-y-1"><Label>{np ? `पार्टनर ${idx + 1} को नाम` : `Partner ${idx + 1} Name`}</Label><Input value={partner.name} onChange={(e) => setPartners((prev) => prev.map((x, i) => i === idx ? { ...x, name: e.target.value } : x))} placeholder={np ? "JV पार्टनर फर्मको नाम" : "JV partner firm name"} /></div>
+              <div className="space-y-1"><Label>{np ? "सेयर %" : "Share %"}</Label><Input type="number" value={partner.share} onChange={(e) => setPartners((prev) => prev.map((x, i) => i === idx ? { ...x, share: e.target.value } : x))} placeholder={np ? "जस्तै 40" : "e.g. 40"} className="text-right" /></div>
+              <div className="space-y-1"><Label>{np ? "पद" : "Designation"}</Label><Input value={idx === 0 ? (np ? "मुख्य पार्टनर" : "Lead Partner") : (np ? "पार्टनर" : "Partner")} disabled className="bg-slate-50" /></div>
               <div className="flex items-end"><Button type="button" variant="outline" size="sm" disabled={partners.length <= 1} onClick={() => setPartners((prev) => prev.filter((_, i) => i !== idx))}><Trash2 className="w-3 h-3 mr-1" /> {np ? "हटाउनुहोस्" : "Remove"}</Button></div>
             </div>
           ))}
@@ -283,7 +283,7 @@ export function FormsTab(props: FormsTabProps) {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-1"><Label>{np ? "चलिरहेका खुला प्रतिस्पर्धात्मक ठेक्का (सङ्ख्या)" : "Running Open-Competitive Contracts (count)"}</Label><Input type="number" value={declaration.runningContracts} onChange={(e) => setDeclaration((p) => ({ ...p, runningContracts: e.target.value }))} placeholder="0" /></div>
             <div className="space-y-1"><Label>{np ? "घोषणा मिति" : "Declaration Date"}</Label><Input type="date" value={declaration.declarationDate} onChange={(e) => setDeclaration((p) => ({ ...p, declarationDate: e.target.value }))} /></div>
-            <div className="space-y-1"><Label>{np ? "स्थान" : "Place"}</Label><Input value={declaration.declarationPlace} onChange={(e) => setDeclaration((p) => ({ ...p, declarationPlace: e.target.value }))} placeholder="e.g. Kathmandu" /></div>
+            <div className="space-y-1"><Label>{np ? "स्थान" : "Place"}</Label><Input value={declaration.declarationPlace} onChange={(e) => setDeclaration((p) => ({ ...p, declarationPlace: e.target.value }))} placeholder={np ? "जस्तै काठमाडौं" : "e.g. Kathmandu"} /></div>
           </div>
           <div className={cn("rounded-lg border px-3 py-2 text-sm font-semibold", saturationPass ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-red-300 bg-red-50 text-red-900")}>
             {np ? `चलिरहेका ठेक्का जाँच (ITB 4.10 र 4.11): ${runningContractsNum} वटा चलिरहेको ठेक्का — ${saturationPass ? "पुग्यो (< ५)" : "अपुग (≥ ५ — बोलपत्र रद्ध हुन सक्छ)"}` : `Saturation check (ITB 4.10 & 4.11): ${runningContractsNum} running contract(s) — ${saturationPass ? "PASS (< 5)" : "SHORTFALL (≥ 5 — bid liable to rejection)"}`}
@@ -299,8 +299,8 @@ export function FormsTab(props: FormsTabProps) {
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-xs text-muted-foreground">{np ? "रोजगारदाता: " : "Employer: "}<strong>{contractor.employerName || "________________________"}</strong> · Contract ID: <strong>{contractor.contractId || "________________________"}</strong> · {np ? "प्रोजेक्ट: " : "Project: "}<strong>{contractor.projectName || "________________________"}</strong></p>
-            <div className="space-y-1"><Label>{np ? "कार्यविधि (Method Statement)" : "Method Statement"}</Label><Textarea value={siteData.methodStatement} onChange={(e) => setSiteData((p) => ({ ...p, methodStatement: e.target.value }))} placeholder="Describe construction methodology, sequencing, quality control and safety measures..." rows={4} /></div>
-            <div className="space-y-1"><Label>{np ? "परिचालन तालिका (Mobilization Schedule)" : "Mobilization Schedule"}</Label><Textarea value={siteData.mobilizationSchedule} onChange={(e) => setSiteData((p) => ({ ...p, mobilizationSchedule: e.target.value }))} placeholder="Mobilization timeline: site office, equipment arrival, manpower deployment by week/month..." rows={4} /></div>
+            <div className="space-y-1"><Label>{np ? "कार्यविधि (Method Statement)" : "Method Statement"}</Label><Textarea value={siteData.methodStatement} onChange={(e) => setSiteData((p) => ({ ...p, methodStatement: e.target.value }))} placeholder={np ? "निर्माण कार्यविधि, क्रम, गुणस्तर नियन्त्रण र सुरक्षा उपायहरू लेख्नुहोस्..." : "Describe construction methodology, sequencing, quality control and safety measures..."} rows={4} /></div>
+            <div className="space-y-1"><Label>{np ? "परिचालन तालिका (Mobilization Schedule)" : "Mobilization Schedule"}</Label><Textarea value={siteData.mobilizationSchedule} onChange={(e) => setSiteData((p) => ({ ...p, mobilizationSchedule: e.target.value }))} placeholder={np ? "परिचालन तालिका: साइट कार्यालय, मेसिन आगमन, जनशक्ति परिचालन हप्ता/महिना अनुसार..." : "Mobilization timeline: site office, equipment arrival, manpower deployment by week/month..."} rows={4} /></div>
             <div>
               <Label className="font-semibold">{np ? "मुख्य कर्मचारीहरू — PER-1 र PER-2 बायोडाटा" : "Key Personnel — PER-1 & PER-2 Resumes"}</Label>
               <div className="overflow-x-auto mt-2">
@@ -312,8 +312,8 @@ export function FormsTab(props: FormsTabProps) {
                       return (
                         <tr key={idx} className="border-b border-border/50">
                           <td className="py-2 pr-2"><Input className="h-8 text-sm" value={row.role} onChange={(e) => setPersonnel((prev) => prev.map((x, i) => i === idx ? { ...x, role: e.target.value } : x))} /></td>
-                          <td className="py-2 pr-2"><Input className="h-8 text-sm" value={row.name} onChange={(e) => setPersonnel((prev) => prev.map((x, i) => i === idx ? { ...x, name: e.target.value } : x))} placeholder="Name" /></td>
-                          <td className="py-2 pr-2"><Input className="h-8 text-sm" value={row.qualification} onChange={(e) => setPersonnel((prev) => prev.map((x, i) => i === idx ? { ...x, qualification: e.target.value } : x))} placeholder="e.g. Diploma Civil" /></td>
+                          <td className="py-2 pr-2"><Input className="h-8 text-sm" value={row.name} onChange={(e) => setPersonnel((prev) => prev.map((x, i) => i === idx ? { ...x, name: e.target.value } : x))} placeholder={np ? "नाम" : "Name"} /></td>
+                          <td className="py-2 pr-2"><Input className="h-8 text-sm" value={row.qualification} onChange={(e) => setPersonnel((prev) => prev.map((x, i) => i === idx ? { ...x, qualification: e.target.value } : x))} placeholder={np ? "जस्तै Diploma Civil" : "e.g. Diploma Civil"} /></td>
                           <td className="py-2 pr-2"><Input className="h-8 text-sm text-right" type="number" value={row.experience} onChange={(e) => setPersonnel((prev) => prev.map((x, i) => i === idx ? { ...x, experience: e.target.value } : x))} placeholder="0" /></td>
                           <td className="py-2 pr-2"><Input type="date" className="h-8 text-sm" value={d.dob} onChange={(e) => setPer(idx, "dob", e.target.value)} /></td>
                           <td className="py-2 pr-2"><Input className="h-8 text-sm" value={d.citizenshipNo} onChange={(e) => setPer(idx, "citizenshipNo", e.target.value)} /></td>
@@ -342,10 +342,10 @@ export function FormsTab(props: FormsTabProps) {
                       return (
                         <tr key={idx} className="border-b border-border/50">
                           <td className="py-2 pr-2"><Input className="h-8 text-sm" value={row.item} onChange={(e) => setEquipment((prev) => prev.map((x, i) => i === idx ? { ...x, item: e.target.value } : x))} /></td>
-                          <td className="py-2 pr-2"><Input className="h-8 text-sm" value={row.description} onChange={(e) => setEquipment((prev) => prev.map((x, i) => i === idx ? { ...x, description: e.target.value } : x))} placeholder="Model / make" /></td>
-                          <td className="py-2 pr-2"><Input className="h-8 text-sm" value={row.capacity} onChange={(e) => setEquipment((prev) => prev.map((x, i) => i === idx ? { ...x, capacity: e.target.value } : x))} placeholder="e.g. 10 cum" /></td>
+                          <td className="py-2 pr-2"><Input className="h-8 text-sm" value={row.description} onChange={(e) => setEquipment((prev) => prev.map((x, i) => i === idx ? { ...x, description: e.target.value } : x))} placeholder={np ? "मोडेल / ब्रान्ड" : "Model / make"} /></td>
+                          <td className="py-2 pr-2"><Input className="h-8 text-sm" value={row.capacity} onChange={(e) => setEquipment((prev) => prev.map((x, i) => i === idx ? { ...x, capacity: e.target.value } : x))} placeholder={np ? "जस्तै 10 cum" : "e.g. 10 cum"} /></td>
                           <td className="py-2 pr-2"><Input className="h-8 text-sm text-right" type="number" value={row.quantity} onChange={(e) => setEquipment((prev) => prev.map((x, i) => i === idx ? { ...x, quantity: e.target.value } : x))} placeholder="0" /></td>
-                          <td className="py-2 pr-2"><Input className="h-8 text-sm" value={d.ownership} onChange={(e) => setEqu(idx, "ownership", e.target.value)} placeholder="Owned / Leased" /></td>
+                          <td className="py-2 pr-2"><Input className="h-8 text-sm" value={d.ownership} onChange={(e) => setEqu(idx, "ownership", e.target.value)} placeholder={np ? "आफ्नो / भाडाको" : "Owned / Leased"} /></td>
                           <td className="py-2 pr-2"><Input className="h-8 text-sm" value={d.makeModel} onChange={(e) => setEqu(idx, "makeModel", e.target.value)} /></td>
                           <td className="py-2 pr-2"><Input className="h-8 text-sm" value={d.year} onChange={(e) => setEqu(idx, "year", e.target.value)} /></td>
                           <td className="py-2 pr-2"><Input className="h-8 text-sm" value={d.location} onChange={(e) => setEqu(idx, "location", e.target.value)} /></td>
@@ -369,8 +369,8 @@ export function FormsTab(props: FormsTabProps) {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="space-y-1"><Label>{np ? "बैंकको नाम" : "Bank Name"}</Label><Input value={bankGuarantee.bankName} onChange={(e) => setBankGuarantee((p) => ({ ...p, bankName: e.target.value }))} placeholder="e.g. Nepal Bank Ltd." /></div>
-            <div className="space-y-1"><Label>{np ? "ग्यारेन्टी नम्बर" : "Guarantee No."}</Label><Input value={bankGuarantee.guaranteeNo} onChange={(e) => setBankGuarantee((p) => ({ ...p, guaranteeNo: e.target.value }))} placeholder="BG number" /></div>
+            <div className="space-y-1"><Label>{np ? "बैंकको नाम" : "Bank Name"}</Label><Input value={bankGuarantee.bankName} onChange={(e) => setBankGuarantee((p) => ({ ...p, bankName: e.target.value }))} placeholder={np ? "जस्तै Nepal Bank Ltd." : "e.g. Nepal Bank Ltd."} /></div>
+            <div className="space-y-1"><Label>{np ? "ग्यारेन्टी नम्बर" : "Guarantee No."}</Label><Input value={bankGuarantee.guaranteeNo} onChange={(e) => setBankGuarantee((p) => ({ ...p, guaranteeNo: e.target.value }))} placeholder={np ? "BG नम्बर" : "BG number"} /></div>
             <div className="space-y-1"><Label>{np ? "रकम (NRs.)" : "Amount (NRs.)"}</Label><Input type="text" value={bankGuarantee.amount} onChange={(e) => setBankGuarantee((p) => ({ ...p, amount: e.target.value.replace(/[^0-9.]/g, "") }))} className="text-right" placeholder="0" /></div>
             <div className="space-y-1"><Label>{np ? "म्याद सकिने मिति" : "Validity Date"}</Label><Input type="date" value={bankGuarantee.validityDate} onChange={(e) => setBankGuarantee((p) => ({ ...p, validityDate: e.target.value }))} /></div>
           </div>
@@ -389,9 +389,9 @@ export function FormsTab(props: FormsTabProps) {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-1"><Label>{np ? "बोलपत्र धरौटी रकम (NRs.)" : "Bid Security Amount (NRs.)"}</Label><Input type="text" value={bidForm.bidSecurityAmount} onChange={(e) => setB({ bidSecurityAmount: e.target.value.replace(/[^0-9.]/g, "") })} className="text-right font-mono" placeholder="e.g. 375000" /></div>
+            <div className="space-y-1"><Label>{np ? "बोलपत्र धरौटी रकम (NRs.)" : "Bid Security Amount (NRs.)"}</Label><Input type="text" value={bidForm.bidSecurityAmount} onChange={(e) => setB({ bidSecurityAmount: e.target.value.replace(/[^0-9.]/g, "") })} className="text-right font-mono" placeholder={np ? "जस्तै 375000" : "e.g. 375000"} /></div>
             <div className="space-y-1"><Label>{np ? `बोलपत्र धरौटी म्याद (दिन) — ${isTierA ? "पूर्वनिर्धारित 75" : "पूर्वनिर्धारित 120"}` : `Bid Security Validity (days) — ${isTierA ? "default 75" : "default 120"}`}</Label><Input type="number" value={bidForm.bidSecurityValidityDays} onChange={(e) => setB({ bidSecurityValidityDays: e.target.value })} placeholder={isTierA ? "75" : "120"} /></div>
-            <div className="space-y-1"><Label>{np ? "कार्यसम्पादन धरौटी रकम (NRs.)" : "Performance Security Amount (NRs.)"}</Label><Input type="text" value={bidForm.performanceSecurityAmount} onChange={(e) => setB({ performanceSecurityAmount: e.target.value.replace(/[^0-9.]/g, "") })} className="text-right font-mono" placeholder="e.g. 750000" /></div>
+            <div className="space-y-1"><Label>{np ? "कार्यसम्पादन धरौटी रकम (NRs.)" : "Performance Security Amount (NRs.)"}</Label><Input type="text" value={bidForm.performanceSecurityAmount} onChange={(e) => setB({ performanceSecurityAmount: e.target.value.replace(/[^0-9.]/g, "") })} className="text-right font-mono" placeholder={np ? "जस्तै 750000" : "e.g. 750000"} /></div>
           </div>
           <div className="bg-muted rounded-lg p-4 border border-border/50 text-sm space-y-1">
             <div className="flex justify-between"><span className="text-muted-foreground">{np ? "बोलपत्र धरौटी (गणना गरिएको):" : "Bid Security (calculated):"}</span><span className="font-mono font-medium">NRs. {fmt(bidSecurityCalc)}</span></div>
@@ -410,7 +410,7 @@ export function FormsTab(props: FormsTabProps) {
           <CardDescription>{np ? "तल/माथि % सिमुलेटर, अनुमानभन्दा ३०% तल भए कानुनी अयोग्यता चेतावनी (ITB 32.2 / 35.2) र कार्यसम्पादन धरौटी क्यालकुलेटरसहित।" : "Below/Above % simulator with automatic 30% Below Estimate Legal Disqualification Alert (ITB 32.2 / 35.2) and Performance Security Calculator."}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="space-y-1"><Label>{np ? "तल/माथि % मिलाउने (जस्तै ५% तलका लागि -5, ५% माथिका लागि +5)" : "Below / Above % Adjuster (e.g. -5 for 5% below, +5 for 5% above)"}</Label><Input type="number" step="0.1" value={boqAdjustPct} onChange={(e) => setBoqAdjustPct(e.target.value)} placeholder="e.g. -5" className="text-right" /></div>
+          <div className="space-y-1"><Label>{np ? "तल/माथि % मिलाउने (जस्तै ५% तलका लागि -5, ५% माथिका लागि +5)" : "Below / Above % Adjuster (e.g. -5 for 5% below, +5 for 5% above)"}</Label><Input type="number" step="0.1" value={boqAdjustPct} onChange={(e) => setBoqAdjustPct(e.target.value)} placeholder={np ? "जस्तै -5" : "e.g. -5"} className="text-right" /></div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm border-collapse">
               <thead><tr className="text-left text-muted-foreground border-b border-border"><th className="pb-2">{np ? "आइटम नं." : "Item No."}</th><th className="pb-2">{np ? "विवरण" : "Description"}</th><th className="pb-2">{np ? "एकाइ" : "Unit"}</th><th className="pb-2 text-right">{np ? "परिमाण" : "Quantity"}</th><th className="pb-2 text-right">{np ? "दररेट (NRs.)" : "Rate (NRs.)"}</th><th className="pb-2 text-right">{np ? "रकम (NRs.)" : "Amount (NRs.)"}</th><th className="pb-2"></th></tr></thead>
@@ -448,9 +448,9 @@ export function FormsTab(props: FormsTabProps) {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="space-y-1"><Label>{np ? "अधिकृत प्रतिनिधिको नाम (बदल्न चाहेमा)" : "Authorized Representative Name (override)"}</Label><Input value={egp.authorizedRepName} onChange={(e) => setEgp((p) => ({ ...p, authorizedRepName: e.target.value }))} placeholder={contractor.proprietorName || "Defaults to Proprietor / Signatory"} /></div>
-            <div className="space-y-1"><Label>{np ? "पद (बदल्न चाहेमा)" : "Designation (override)"}</Label><Input value={egp.authorizedRepDesignation} onChange={(e) => setEgp((p) => ({ ...p, authorizedRepDesignation: e.target.value }))} placeholder={contractor.proprietorDesignation || "Defaults to profile designation"} /></div>
-            <div className="space-y-1"><Label>{np ? "सम्झौता भएको स्थान" : "Place of Execution"}</Label><Input value={egp.poaPlace} onChange={(e) => setEgp((p) => ({ ...p, poaPlace: e.target.value }))} placeholder="e.g. Kathmandu" /></div>
+            <div className="space-y-1"><Label>{np ? "अधिकृत प्रतिनिधिको नाम (बदल्न चाहेमा)" : "Authorized Representative Name (override)"}</Label><Input value={egp.authorizedRepName} onChange={(e) => setEgp((p) => ({ ...p, authorizedRepName: e.target.value }))} placeholder={contractor.proprietorName || (np ? "डिफल्ट: प्रोप्राइटर / सही गर्ने व्यक्ति" : "Defaults to Proprietor / Signatory")} /></div>
+            <div className="space-y-1"><Label>{np ? "पद (बदल्न चाहेमा)" : "Designation (override)"}</Label><Input value={egp.authorizedRepDesignation} onChange={(e) => setEgp((p) => ({ ...p, authorizedRepDesignation: e.target.value }))} placeholder={contractor.proprietorDesignation || (np ? "डिफल्ट: प्रोफाइलको पद" : "Defaults to profile designation")} /></div>
+            <div className="space-y-1"><Label>{np ? "सम्झौता भएको स्थान" : "Place of Execution"}</Label><Input value={egp.poaPlace} onChange={(e) => setEgp((p) => ({ ...p, poaPlace: e.target.value }))} placeholder={np ? "जस्तै काठमाडौं" : "e.g. Kathmandu"} /></div>
             <div className="space-y-1"><Label>{np ? "PoA को मिति" : "Date of PoA"}</Label><Input type="date" value={egp.poaDate} onChange={(e) => setEgp((p) => ({ ...p, poaDate: e.target.value }))} /></div>
           </div>
           <div className="bg-primary/5 border border-primary/10 rounded-lg p-4">
@@ -480,7 +480,7 @@ export function FormsTab(props: FormsTabProps) {
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1"><Label>{np ? "JV सम्झौताको मिति" : "JV Agreement Date"}</Label><Input type="date" value={egp.jvAgreementDate} onChange={(e) => setEgp((p) => ({ ...p, jvAgreementDate: e.target.value }))} /></div>
-              <div className="space-y-1"><Label>{np ? "सम्झौता भएको स्थान" : "Place of Execution"}</Label><Input value={egp.jvAgreementPlace} onChange={(e) => setEgp((p) => ({ ...p, jvAgreementPlace: e.target.value }))} placeholder="e.g. Kathmandu" /></div>
+              <div className="space-y-1"><Label>{np ? "सम्झौता भएको स्थान" : "Place of Execution"}</Label><Input value={egp.jvAgreementPlace} onChange={(e) => setEgp((p) => ({ ...p, jvAgreementPlace: e.target.value }))} placeholder={np ? "जस्तै काठमाडौं" : "e.g. Kathmandu"} /></div>
             </div>
             <div className={cn("rounded-lg border px-3 py-2 text-sm font-semibold", jvShareValid ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-red-300 bg-red-50 text-red-900")}>
               {np ? `JV सेयर जम्मा: ${jvShareTotal.toFixed(1)}% — ${jvShareValid ? "पुग्यो (१००% हुन्छ)" : "अपुग — पेस गर्नुअघि पार्टनर सेयर १००% हुनुपर्छ"}` : `JV share total: ${jvShareTotal.toFixed(1)}% — ${jvShareValid ? "PASS (sums to 100%)" : "FAIL — partner shares must sum to 100% before submission"}`}
