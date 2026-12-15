@@ -28,7 +28,7 @@ import {
   normalizeDistrictEquipmentInputs,
   type DistrictEquipmentInputs,
   type DorEquipmentNorm,
-} from "@/pms/data/dorEquipment";
+} from "@/lib/data/dorEquipment";
 import { formatNum, type Precision } from "@/lib/format";
 import type { Language } from "@/lib/translations";
 import { MASTER_LOCK_TOOLTIP } from "@/lib/auth";

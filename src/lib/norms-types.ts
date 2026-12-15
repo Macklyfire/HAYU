@@ -5,7 +5,7 @@
  * This module is the single source of truth for the `NormItem` shape used
  * by NormsManager and RateAnalysisNormSelector. It is structurally
  * compatible with the existing workbook `Norm` type in
- * `src/pages/Index.tsx` / `src/lib/projects.ts` (id, sheet, desc, unit,
+ * `src/pms/pages/Index.tsx` / `src/lib/projects.ts` (id, sheet, desc, unit,
  * resources, nrmId, dorCode, nameNe, ucRate, contractorRate) — the extra
  * fields below are all optional, so existing saved norms, cloud rows and
  * backups keep working unchanged.

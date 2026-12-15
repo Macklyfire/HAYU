@@ -4,7 +4,7 @@
  *
  * Canonical source for the core material & labour rates below. The full
  * legacy rate registry (equipment hire, finishing, electrical, sanitary…)
- * still lives in `src/pages/Index.tsx` (`defaultRates`); this module holds
+ * still lives in `src/pms/pages/Index.tsx` (`defaultRates`); this module holds
  * the OFFICIAL FY 2083/84 core rates and is applied on top of it, so the
  * values here always win for the keys listed.
  *

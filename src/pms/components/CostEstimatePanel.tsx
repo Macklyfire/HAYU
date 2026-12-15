@@ -17,7 +17,7 @@ import type { MunicipalityProfile } from "@/lib/municipality";
 import { pickPrintLabel } from "@/lib/printLabels";
 import { useExecutionMode } from "@/pms/context/ExecutionModeContext";
 import type { Language } from "@/lib/translations";
-import { withNormSpecBracket } from "@/pms/data/norms";
+import { withNormSpecBracket } from "@/lib/data/norms";
 import DecimalInput from "@/pms/components/DecimalInput";
 import type { SmartSpecInput } from "@/lib/smartSpec";
 

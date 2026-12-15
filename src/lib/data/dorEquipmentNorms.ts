@@ -2,7 +2,7 @@
  * DoR 48 Plant & Machinery norms — canonical import path.
  *
  * The full dataset + official formula implementation lives in
- * `src/data/dorEquipment.ts` (already wired into the estimator, cloud
+ * `src/lib/data/dorEquipment.ts` (already wired into the estimator, cloud
  * sync and the standalone /dor-equipment page). This module re-exports
  * it under the `dorEquipmentNorms` name so new code (and Claude's
  * original snippet) can import from one stable path without duplicating
@@ -21,10 +21,10 @@ export {
   DEFAULT_DISTRICT_INPUTS,
   calculateDorEquipmentHourlyRate,
   normalizeDistrictEquipmentInputs,
-} from "@/pms/data/dorEquipment";
+} from "@/lib/data/dorEquipment";
 
 export type {
   DorEquipmentNorm,
   DistrictEquipmentInputs,
   CalculatedEquipmentRate,
-} from "@/pms/data/dorEquipment";
+} from "@/lib/data/dorEquipment";

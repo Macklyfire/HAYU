@@ -3,15 +3,15 @@ import { Printer, Package, Users, Cog, FileSpreadsheet, Search, ListOrdered, Bad
 import type { IpcBoqItem } from "@/lib/estimate";
 import { formatNum, formatMoney, type Precision } from "@/lib/format";
 import type { Language } from "@/lib/translations";
-import { OFFICIAL_OVERHEAD_PCT, OFFICIAL_CORE_RATES } from "@/pms/data/rates";
-import { OFFICIAL_CODE_BY_REF } from "@/pms/data/norms";
+import { OFFICIAL_OVERHEAD_PCT, OFFICIAL_CORE_RATES } from "@/lib/data/rates";
+import { OFFICIAL_CODE_BY_REF } from "@/lib/data/norms";
 import { EstimateSignatureBlock, PrintSignatureFooter } from "@/pms/components/SignatureBlocks";
 import { pickPrintLabel } from "@/lib/printLabels";
 import { useExecutionMode } from "@/pms/context/ExecutionModeContext";
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import { municipalityNameFor, type MunicipalityProfile } from "@/lib/municipality";
-import type { DistrictEquipmentInputs, DorEquipmentNorm } from "@/pms/data/dorEquipment";
+import type { DistrictEquipmentInputs, DorEquipmentNorm } from "@/lib/data/dorEquipment";
 import type { NormItem } from "@/lib/norms-types";
 import OfficialLetterhead from "@/pms/components/OfficialLetterhead";
 import SpecDrawer, { SpecButton, type SpecItemRef } from "@/pms/components/SpecDrawer";

@@ -11,7 +11,7 @@
  *   - Nepali / English work name
  *
  * The full coefficient library (132 norms) still lives in
- * `src/pages/Index.tsx` (`N`); this module is the canonical code registry
+ * `src/pms/pages/Index.tsx` (`N`); this module is the canonical code registry
  * applied on top of it via `enrichNormsWithOfficialCodes`.
  */
 

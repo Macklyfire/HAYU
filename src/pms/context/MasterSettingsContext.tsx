@@ -5,7 +5,7 @@ import type { PendingNorm } from "@/lib/norms-types";
 import type { LetterheadSettings } from "@/lib/letterhead";
 import type { MunicipalityProfile } from "@/lib/municipality";
 import type { DistrictRatesPayload } from "@/lib/projects";
-import type { DistrictEquipmentInputs } from "@/pms/data/dorEquipment";
+import type { DistrictEquipmentInputs } from "@/lib/data/dorEquipment";
 import { WARD_DEFAULTS } from "@/lib/constants";
 
 interface MasterSettingsContextValue {

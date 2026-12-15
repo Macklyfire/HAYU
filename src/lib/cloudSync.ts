@@ -43,7 +43,7 @@ import { normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipal
 import {
   normalizeDistrictEquipmentInputs,
   type DistrictEquipmentInputs,
-} from "@/pms/data/dorEquipment";
+} from "@/lib/data/dorEquipment";
 import {
   normalizePendingNorms,
   pendingNormToNormItem,

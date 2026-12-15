@@ -36,7 +36,7 @@
 ## 🟠 HIGH FINDINGS
 
 ### AUDIT-002: Hardcoded Statutory Percentages (20+ occurrences)
-**Category:** calculation | **Location:** `src/lib/estimate.ts`, `src/components/RunningBill.tsx`, `src/components/FullEstimateBundle.tsx`
+**Category:** calculation | **Location:** `src/lib/estimate.ts`, `src/pms/components/RunningBill.tsx`, `src/pms/components/FullEstimateBundle.tsx`
 
 | Percentage | Hardcoded Values | Files/Lines |
 |------------|------------------|-------------|
@@ -73,7 +73,7 @@
 ---
 
 ### AUDIT-004: Execution Mode Branching Scattered (20+ occurrences)
-**Category:** execution-mode | **Location:** `src/lib/estimate.ts` (15×), `src/components/RunningBill.tsx` (20×), `src/components/EstimateSheet.tsx`, `src/components/FullEstimateBundle.tsx`
+**Category:** execution-mode | **Location:** `src/lib/estimate.ts` (15×), `src/pms/components/RunningBill.tsx` (20×), `src/pms/components/EstimateSheet.tsx`, `src/pms/components/FullEstimateBundle.tsx`
 
 | Pattern | Count | Issue |
 |---------|-------|-------|
@@ -88,7 +88,7 @@
 ---
 
 ### AUDIT-005: DOM Dataset Coupling (Architecture Violation)
-**Category:** ui | **Location:** `src/components/EstimateSheet.tsx`, `src/components/ProjectSidebar.tsx`
+**Category:** ui | **Location:** `src/pms/components/EstimateSheet.tsx`, `src/pms/components/ProjectSidebar.tsx`
 
 | Component | Reads From | Purpose |
 |-----------|------------|---------|
@@ -127,7 +127,7 @@
 ---
 
 ### AUDIT-007: Hardcoded Ward Default (7)
-**Category:** data-integrity | **Location:** `src/components/RunningBill.tsx:555`
+**Category:** data-integrity | **Location:** `src/pms/components/RunningBill.tsx:555`
 
 ```typescript
 normalizeTotalWards(totalWards ?? 7)
@@ -140,7 +140,7 @@ normalizeTotalWards(totalWards ?? 7)
 ---
 
 ### AUDIT-008: Body Stamp for Pending Norms Count
-**Category:** ui | **Location:** `src/components/ProjectSidebar.tsx:104`
+**Category:** ui | **Location:** `src/pms/components/ProjectSidebar.tsx:104`
 
 ```typescript
 document.body?.dataset.pendingNormsCount
@@ -186,11 +186,11 @@ document.body?.dataset.pendingNormsCount
 | `src/lib/auth.ts` | Use constant for super admin email |
 | `src/lib/cloudSync.ts` | Verify RPC exists; remove deprecated fallback |
 | `src/utils/specLookup.ts` | Use SPEC_ID enum |
-| `src/components/RunningBill.tsx` | Use constants; remove ward fallback |
-| `src/components/EstimateSheet.tsx` | Remove DOM dataset reads; use context |
-| `src/components/ProjectSidebar.tsx` | Remove body stamp; use context |
-| `src/components/FullEstimateBundle.tsx` | Use constants; dedupe financial calc |
-| `src/context/` | **NEW** — `MasterSettingsContext.tsx`, `ExecutionModeContext.tsx` |
+| `src/pms/components/RunningBill.tsx` | Use constants; remove ward fallback |
+| `src/pms/components/EstimateSheet.tsx` | Remove DOM dataset reads; use context |
+| `src/pms/components/ProjectSidebar.tsx` | Remove body stamp; use context |
+| `src/pms/components/FullEstimateBundle.tsx` | Use constants; dedupe financial calc |
+| `src/pms/context/` | **NEW** — `MasterSettingsContext.tsx`, `ExecutionModeContext.tsx` |
 
 ---
 

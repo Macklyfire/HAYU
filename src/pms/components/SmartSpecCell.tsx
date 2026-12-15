@@ -7,7 +7,7 @@ import {
   smartSpecItemKey,
   type SmartSpecInput,
 } from "@/lib/smartSpec";
-import { withNormSpecBracket } from "@/pms/data/norms";
+import { withNormSpecBracket } from "@/lib/data/norms";
 import { useMasterSettings } from "@/pms/context/MasterSettingsContext";
 
 /**

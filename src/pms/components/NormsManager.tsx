@@ -5,7 +5,7 @@ import { formatNum, DEFAULT_PRECISION, type Precision } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import { resolveResourceRate } from "@/lib/projects";
 import { useBodyScrollLock } from "@/lib/bodyScrollLock";
-import { OFFICIAL_CODE_BY_REF } from "@/pms/data/norms";
+import { OFFICIAL_CODE_BY_REF } from "@/lib/data/norms";
 import {
   generateNormsLookup,
   normSectionOf,

@@ -17,7 +17,7 @@
 /* a customized profile in Settings always wins over these defaults.   */
 /* ------------------------------------------------------------------ */
 
-import { FISCAL_YEAR_LABEL } from "@/pms/data/rates";
+import { FISCAL_YEAR_LABEL } from "@/lib/data/rates";
 
 export type MunicipalityType =
   | "rural_municipality"

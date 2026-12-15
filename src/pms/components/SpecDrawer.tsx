@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { BookOpen, X, Printer, Ruler, ShieldCheck, FileText } from "lucide-react";
 import { specForItemDesc, type WorkSpec } from "@/lib/specs";
-import { normSpecCitation } from "@/pms/data/norms";
+import { normSpecCitation } from "@/lib/data/norms";
 import { useBodyScrollLock } from "@/lib/bodyScrollLock";
 
 export type SpecItemRef = {

@@ -40,7 +40,7 @@ import {
 } from "@/lib/estimate";
 import { formatNum, type Precision } from "@/lib/format";
 import { translateText } from "@/lib/translations";
-import { OFFICIAL_CODE_BY_REF } from "@/pms/data/norms";
+import { OFFICIAL_CODE_BY_REF } from "@/lib/data/norms";
 import SpecDrawer, { SpecButton, type SpecItemRef } from "@/pms/components/SpecDrawer";
 import OfficialLetterhead from "@/pms/components/OfficialLetterhead";
 import type { LetterheadSettings } from "@/lib/letterhead";

@@ -41,8 +41,8 @@ import {
 import {
   normalizeDistrictEquipmentInputs,
   type DistrictEquipmentInputs,
-} from "@/pms/data/dorEquipment";
-import { enrichNormsWithOfficialCodes, withNormSpecBracket } from "@/pms/data/norms";
+} from "@/lib/data/dorEquipment";
+import { enrichNormsWithOfficialCodes, withNormSpecBracket } from "@/lib/data/norms";
 import { normalizePendingNorms, type PendingNorm } from "@/lib/norms-types";
 import {
   normalizeMasterSpecifications,
@@ -57,7 +57,7 @@ export type { LetterheadSettings };
 export type { MunicipalityProfile };
 
 /* ------------------------------------------------------------------ */
-/* Shared types (mirrored from Index.tsx so the portfolio layer can   */
+/* Shared types (mirrored from src/pms/pages/Index.tsx so the portfolio layer can   */
 /* compute financials without importing the page component).          */
 /* ------------------------------------------------------------------ */
 

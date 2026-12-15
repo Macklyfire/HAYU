@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
 import DorEquipmentCalculator from "@/pms/components/DorEquipmentCalculator";
-import type { DistrictEquipmentInputs, DorEquipmentNorm } from "@/pms/data/dorEquipment";
+import type { DistrictEquipmentInputs, DorEquipmentNorm } from "@/lib/data/dorEquipment";
 import type { Language } from "@/lib/translations";
 import type { Precision } from "@/lib/format";
 
@@ -25,7 +25,7 @@ export interface DorEquipmentCalculatorModalProps {
 /**
  * Modal wrapper around the DoR 48 Plant & Machinery Hourly Rate
  * Calculator. Uses the official DoR formulas implemented in
- * `src/data/dorEquipment.ts`:
+ * `src/lib/data/dorEquipment.ts`:
  *   Fuel Cost = Fuel Demand × Rate / 1.13
  *   Crew/hr   = 30 × Daily Rate / (8 × 26)
  * District inputs (diesel, heating oil, electricity, crew daily rates)

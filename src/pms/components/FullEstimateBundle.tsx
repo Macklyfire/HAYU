@@ -16,7 +16,7 @@ import { type MunicipalityProfile } from "@/lib/municipality";
 import { specForItemDesc } from "@/lib/specs";
 import type { MasterSpecification } from "@/types/masterSpecification";
 import { findMasterSpec, fillSpecTemplate } from "@/utils/specLookup";
-import { normSpecCitation, stripNormSpecBracket } from "@/pms/data/norms";
+import { normSpecCitation, stripNormSpecBracket } from "@/lib/data/norms";
 import { resolveBoqDisplayDescription } from "@/pms/components/SmartSpecCell";
 import type { SmartSpecInput } from "@/lib/smartSpec";
 import { PrintSignatureFooter } from "@/pms/components/SignatureBlocks";

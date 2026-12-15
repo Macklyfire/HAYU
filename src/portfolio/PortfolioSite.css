@@ -3,7 +3,7 @@
 /* Clean, modern, high-contrast minimalist: white ground, near-black   */
 /* ink, one deep-teal accent. Scoped under `.pf-site` so it never      */
 /* collides with the PMS stylesheets. The `.pf-notfound*` rules at     */
-/* the end are shared with src/pages/NotFound.tsx — keep them.         */
+/* the end are shared with src/portfolio/NotFound.tsx — keep them.         */
 /* ------------------------------------------------------------------ */
 
 .pf-site {

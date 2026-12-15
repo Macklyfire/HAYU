@@ -56,12 +56,12 @@ import { navigateSpa } from "@/lib/spaNavigate";
 import SecurityCaptcha, { CAPTCHA_ERROR_MESSAGE, CAPTCHA_ERROR_MESSAGE_EN, CAPTCHA_EXPIRED_MESSAGE, CAPTCHA_EXPIRED_MESSAGE_EN, isCaptchaValid } from "@/pms/components/SecurityCaptcha";
 import TurnstileCaptcha, { isTurnstileEnabled, TURNSTILE_ERROR_MESSAGE, TURNSTILE_ERROR_MESSAGE_EN } from "@/pms/components/TurnstileCaptcha";
 import { buildFullBackup, buildSingleProjectFile, downloadJson, fullBackupFileName, singleProjectFileName, parseBackupText, applyBackup, type ParsedBackup, type RestoreMode } from "@/lib/backup";
-import { OFFICIAL_CORE_RATES, OFFICIAL_RATE_LABELS, OFFICIAL_LOCAL_RATE_KEYS } from "@/pms/data/rates";
+import { OFFICIAL_CORE_RATES, OFFICIAL_RATE_LABELS, OFFICIAL_LOCAL_RATE_KEYS } from "@/lib/data/rates";
 import DorEquipmentCalculatorModal from "@/pms/components/DorEquipmentCalculatorModal";
 import RateAnalysisNormSelector from "@/pms/components/RateAnalysisNormSelector";
-import { normalizeDistrictEquipmentInputs, type DorEquipmentNorm, type DistrictEquipmentInputs } from "@/pms/data/dorEquipment";
+import { normalizeDistrictEquipmentInputs, type DorEquipmentNorm, type DistrictEquipmentInputs } from "@/lib/data/dorEquipment";
 import "@/pms/DorEquipment.css";
-import { enrichNormsWithOfficialCodes, ADDITIONAL_DUDBC_DOR_NORMS, OFFICIAL_CODE_BY_REF, splitNormDescription, withNormSpecBracket } from "@/pms/data/norms";
+import { enrichNormsWithOfficialCodes, ADDITIONAL_DUDBC_DOR_NORMS, OFFICIAL_CODE_BY_REF, splitNormDescription, withNormSpecBracket } from "@/lib/data/norms";
 import { mergeNormItems, extractMasterNormItems, mergeAllNormSources, normalizeNormDescKey, normalizePendingNorms, pendingNormToNormItem, countPendingVerification, type NormItem, type PendingNorm } from "@/lib/norms-types";
 import PendingNormsPanel, { type PendingNormResourceOption } from "@/pms/components/PendingNormsPanel";
 import MasterSpecificationsManager from "@/pms/components/MasterSpecificationsManager";
@@ -107,7 +107,7 @@ Object.assign(materialInfo,{granite_16mm_sqm:["Granite 16mm Polished","Sqm"],mar
 Object.assign(defaultRates,{hdpe_20mm_rm:0,hdpe_25mm_rm:0,hdpe_32mm_rm:0,hdpe_40mm_rm:0,hdpe_50mm_rm:0,hdpe_63mm_rm:0,hdpe_75mm_rm:0,hdpe_90mm_rm:0,hdpe_110mm_rm:1783.9,hdpe_125mm_rm:1783.9,gi_pipe_15mm_rm:0,gi_pipe_20mm_rm:0,gi_pipe_25mm_rm:0,gi_pipe_32mm_rm:0,gi_pipe_40mm_rm:0,gi_pipe_50mm_rm:0,gi_pipe_65mm_rm:0,gi_pipe_80mm_rm:0,gi_pipe_100mm_rm:0,gi_pipe_125mm_rm:0,barbed_wire_12g_rm:0,cseb_block_no:0});
 Object.assign(materialInfo,{hdpe_20mm_rm:["HDPE Pipe 20mm","Rm"],hdpe_25mm_rm:["HDPE Pipe 25mm","Rm"],hdpe_32mm_rm:["HDPE Pipe 32mm","Rm"],hdpe_40mm_rm:["HDPE Pipe 40mm","Rm"],hdpe_50mm_rm:["HDPE Pipe 50mm","Rm"],hdpe_63mm_rm:["HDPE Pipe 63mm","Rm"],hdpe_75mm_rm:["HDPE Pipe 75mm","Rm"],hdpe_90mm_rm:["HDPE Pipe 90mm","Rm"],hdpe_110mm_rm:["HDPE Pipe 110mm","Rm"],hdpe_125mm_rm:["HDPE Pipe 125mm","Rm"],gi_pipe_15mm_rm:["GI Pipe 15mm","Rm"],gi_pipe_20mm_rm:["GI Pipe 20mm","Rm"],gi_pipe_25mm_rm:["GI Pipe 25mm","Rm"],gi_pipe_32mm_rm:["GI Pipe 32mm","Rm"],gi_pipe_40mm_rm:["GI Pipe 40mm","Rm"],gi_pipe_50mm_rm:["GI Pipe 50mm","Rm"],gi_pipe_65mm_rm:["GI Pipe 65mm","Rm"],gi_pipe_80mm_rm:["GI Pipe 80mm","Rm"],gi_pipe_100mm_rm:["GI Pipe 100mm","Rm"],gi_pipe_125mm_rm:["GI Pipe 125mm","Rm"],barbed_wire_12g_rm:["GI Barbed Wire 12 Gauge","Rm"],cseb_block_no:["CSEB Interlocking Earth Block","No"]});
 const LABOUR_LABELS: Record<string,[string,string]> = { skilled_md:["दक्ष, सिपालु कामदार","Skilled Labour"], semiskilled_md:["अर्ध-दक्ष श्रमिक","Semi-Skilled Labour"], unskilled_md:["अदक्ष कामदार","Unskilled Labour"] };
-// Demo F/Y 2083/84 official core rates (src/data/rates.ts) always win over legacy defaults.
+// Demo F/Y 2083/84 official core rates (src/lib/data/rates.ts) always win over legacy defaults.
 Object.assign(defaultRates, OFFICIAL_CORE_RATES);
 Object.assign(materialInfo, Object.fromEntries(Object.entries(OFFICIAL_RATE_LABELS).map(([k,v])=>[k,[v.en,v.unit] as [string,string]])));
 // VAT classification defaults: local natural materials & labour are VAT-exempt; manufactured/commercial items & equipment hire are VAT-applicable.
@@ -225,11 +225,11 @@ const supplementaryRaw: [1|2,string,string,string,Res][] = [
 [2,"Norms 29.20","Landslide Clearance with Loader & Tipper (Machine)","Cum",{skilled_md:.002,unskilled_md:.006,loader_hr:.012,tipper_hr:.02}]
 ];
 supplementaryRaw.forEach(n=>N.push({sheet:n[0],id:String(N.length+1),desc:`Norms ${n[1]} — ${n[2]}`,unit:n[3],resources:n[4]}));
-// DUDBC H/J finishing & DOR 2800/2900 bio-engineering/maintenance norms (src/data/norms.ts) — appended with sequential ids so they appear in search, the norms picker and rate analysis.
+// DUDBC H/J finishing & DOR 2800/2900 bio-engineering/maintenance norms (src/lib/data/norms.ts) — appended with sequential ids so they appear in search, the norms picker and rate analysis.
 ADDITIONAL_DUDBC_DOR_NORMS.forEach(n=>N.push({sheet:n.sheet,id:String(N.length+1),desc:`Norms ${n.ref} — ${n.name}`,unit:n.unit,resources:n.resources}));
 // F/Y 2083/084 Approved Rate Summary — Water Supply (DWSSM/DWRI), False Ceiling, Fencing & CSEB items.
 // Pipe supply rates are entered in Master Rates (default 0 = labour-only until the Admin sets them);
-// the official UC / Contractor rates live in the Rate Summary Schedule (src/data/norms.ts).
+// the official UC / Contractor rates live in the Rate Summary Schedule (src/lib/data/norms.ts).
 const fy208384Raw: [1|2,string,string,string,Res][] = [
 [1,"DWSSM 17-2","HDPE Pipe Laying & Jointing 20/25mm","Rm",{hdpe_20mm_rm:1.05,skilled_md:.02,unskilled_md:.02}],
 [1,"DWSSM 17-2 (I)","HDPE Pipe Laying & Jointing 32mm","Rm",{hdpe_32mm_rm:1.05,skilled_md:.02,unskilled_md:.02}],

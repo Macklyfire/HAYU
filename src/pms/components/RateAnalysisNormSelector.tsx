@@ -21,7 +21,7 @@ import {
   normalizeDistrictEquipmentInputs,
   type DistrictEquipmentInputs,
   type DorEquipmentNorm,
-} from "@/pms/data/dorEquipmentNorms";
+} from "@/lib/data/dorEquipmentNorms";
 import DorEquipmentCalculatorModal from "@/pms/components/DorEquipmentCalculatorModal";
 import "./RateAnalysisNormSelector.css";
 
