@@ -3166,17 +3166,25 @@
   padding: 1.05rem 0;
 }
 
-.pf-marquee-track {
-  display: flex;
-  align-items: center;
-  white-space: nowrap;
-  width: max-content;
-  max-width: none;
-  animation: pf-marquee-scroll 30s linear infinite;
+/* Seamless infinite marquee: the track holds two identical copies of
+   the items, so translating by -50% loops back to an identical frame
+   with zero jump. Pauses on hover via the wrapper's `group` class. */
+@keyframes marquee-scroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
 }
 
-.pf-marquee:hover .pf-marquee-track,
-.pf-marquee-paused .pf-marquee-track {
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 32s linear infinite;
+}
+
+.group:hover .animate-marquee {
   animation-play-state: paused;
 }
 
@@ -3201,6 +3209,7 @@
   flex-shrink: 0;
 }
 
+/* Legacy alias kept for any other consumer of the old keyframe name. */
 @keyframes pf-marquee-scroll {
   from {
     transform: translateX(0);
@@ -3299,7 +3308,7 @@
 
   /* Reduced motion: stop the loop but keep every highlight visible by
      letting the track wrap inside the clipped ribbon. */
-  .pf-marquee-track {
+  .animate-marquee {
     animation: none;
     flex-wrap: wrap;
     width: 100%;

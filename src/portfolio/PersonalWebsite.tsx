@@ -772,12 +772,10 @@ export default function PersonalWebsite() {
   const [cmsEditorOpen, setCmsEditorOpen] = useState(false);
   const { isSuperAdmin } = useSuperAdminSession();
   const profile = cms.profile;
-  /* Bottom dark ribbon: drop blank CMS lines and scale the scroll speed
-     to the item count so the loop pace stays constant as labels change. */
+  /* Bottom dark ribbon: drop blank CMS lines. The track renders two
+     identical copies ([...items, ...items]) so the -50% keyframe loop
+     resets invisibly; speed is fixed by the `.animate-marquee` CSS. */
   const marqueeItems = cms.marqueeItems.map((x) => x.trim()).filter(Boolean);
-  const marqueeDuration = `${Math.max(18, marqueeItems.length * 3.4)}s`;
-  const marqueeRef = useRef<HTMLDivElement>(null);
-  const [marqueeVisible, setMarqueeVisible] = useState(false);
 
   /* Load live CMS content (falls back to rich defaults when unsaved). */
   useEffect(() => {
@@ -850,21 +848,6 @@ export default function PersonalWebsite() {
       statsObserver?.disconnect();
     };
   }, [cms, statsActive]);
-
-  /* Pause the ribbon loop while it is off-screen (saves CPU/battery);
-     resumes automatically when it scrolls back into view. */
-  useEffect(() => {
-    const el = marqueeRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) setMarqueeVisible(entry.isIntersecting);
-      },
-      { threshold: 0.05 },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
 
   /* Highlight the nav link for the section currently in view. */
   useEffect(() => {
@@ -1312,26 +1295,19 @@ export default function PersonalWebsite() {
         </section>
 
         {/* ---------- Capability marquee (bottom dark ribbon) ---------- */}
+        {/* Clipped viewport: the wide track scrolls inside, so the ribbon
+            never overflows the page. `group` pauses the loop on hover. */}
         <div
-          ref={marqueeRef}
-          className={`pf-marquee w-full max-w-full overflow-hidden${marqueeVisible ? "" : " pf-marquee-paused"}`}
+          className="pf-marquee group w-full max-w-full overflow-hidden select-none"
           role="img"
           aria-label={`Highlights: ${marqueeItems.join(", ")}`}
         >
-          <div
-            className="pf-marquee-track flex items-center whitespace-nowrap"
-            style={{ animationDuration: marqueeDuration }}
-            aria-hidden
-          >
-            {marqueeItems.map((item, i) => (
-              <span key={`a-${i}`} className="pf-marquee-item flex items-center whitespace-nowrap">
-                {item} <span className="pf-marquee-dot" />
-              </span>
-            ))}
-            {/* Duplicate set for the seamless -50% loop; hidden when motion
-                is reduced so highlights are not shown twice. */}
-            {marqueeItems.map((item, i) => (
-              <span key={`b-${i}`} className="pf-marquee-item pf-marquee-item-dup flex items-center whitespace-nowrap">
+          <div className="animate-marquee" aria-hidden>
+            {[...marqueeItems, ...marqueeItems].map((item, i) => (
+              <span
+                key={`${item}-${i}`}
+                className={`pf-marquee-item shrink-0 whitespace-nowrap flex items-center gap-6 px-3${i >= marqueeItems.length ? " pf-marquee-item-dup" : ""}`}
+              >
                 {item} <span className="pf-marquee-dot" />
               </span>
             ))}
