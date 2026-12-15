@@ -2247,6 +2247,8 @@ export type OfficialIpcSummary = {
   grandTotal: number;
   /** TDS @ 1.5% on Civil Work Sub-Total B (NRs.). */
   tds: number;
+  /** VAT Deduction @ 30% of VAT Amount (FCGO withholding) (NRs.). */
+  vatDeduction: number;
   /** Retention Money @ 5% of Civil Work Sub-Total B (NRs.). */
   retention: number;
   /** Mobilization Advance Deduction (NRs., editable on the bill). */
@@ -2363,6 +2365,7 @@ export const computeOfficialIpcSummary = (args: {
   const retentionPct = Number.isFinite(Number(bill?.retentionPct)) ? Number(bill!.retentionPct) : 0;
   const tdsPct = Number.isFinite(Number(bill?.tdsPct)) ? Number(bill!.tdsPct) : 0;
   const tds = (partB * tdsPct) / 100;
+  const vatDeduction = vat * 0.3;
   const retention = (partB * retentionPct) / 100;
   /* Mobilization Advance Deduction: the explicit Tab 7 field wins when set;
      otherwise fall back to the legacy mobAdvanceRecovery field (same NRs. value). */
@@ -2370,7 +2373,7 @@ export const computeOfficialIpcSummary = (args: {
     ? num(bill.mobilizationAdvanceDeduction)
     : num(bill?.mobAdvanceRecovery);
   const otherDeductions = num(bill?.otherDeductions);
-  const totalDeductions = retention + tds + mobAdvance + otherDeductions;
+  const totalDeductions = retention + tds + vatDeduction + mobAdvance + otherDeductions;
   const netPayable = grandTotal - totalDeductions;
   const agreementTotal = rows.reduce((s, r) => s + num(r?.boqAmount), 0);
   const uptoGross = rows.reduce((s, r) => s + num(r?.uptoAmount), 0);
@@ -2381,6 +2384,7 @@ export const computeOfficialIpcSummary = (args: {
     civilWithVat,
     grandTotal,
     tds,
+    vatDeduction,
     retention,
     mobAdvance,
     otherDeductions,

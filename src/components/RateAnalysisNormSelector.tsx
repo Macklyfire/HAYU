@@ -36,6 +36,9 @@ export interface RateAnalysisNormSelectorProps {
   precision?: Precision;
   /** True only for engineer_admin — gates saving DoR district inputs. */
   isAdmin?: boolean;
+  /** Execution mode passed by the caller (the selector also reads the
+      provider context; kept for API compatibility). */
+  executionMode?: string;
   /** Saved district inputs (master_settings.rates.dor_equipment_inputs). */
   dorEquipmentInputs?: DistrictEquipmentInputs;
   /** Persist district inputs (engineer_admin only) without overwriting existing rates. */

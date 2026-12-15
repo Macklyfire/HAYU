@@ -2,14 +2,14 @@ import { createContext, useContext, useMemo, ReactNode } from "react";
 import { EXECUTION_MODE_CONFIG, type ExecutionMode, type ExecutionModeConfig } from "@/lib/constants";
 import type { WorkspaceState } from "@/lib/projects";
 
-interface ExecutionModeContextValue extends ExecutionModeConfig {
+type ExecutionModeContextValue = Omit<ExecutionModeConfig, "isUserCommittee"> & {
   /** Active execution mode */
   mode: ExecutionMode;
   /** True when User Committee mode */
   isUserCommittee: boolean;
   /** True when Contract mode */
   isContract: boolean;
-}
+};
 
 const ExecutionModeContext = createContext<ExecutionModeContextValue | null>(null);
 
