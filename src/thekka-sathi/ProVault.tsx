@@ -160,12 +160,12 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
             <p className="text-sm text-slate-500">{np ? "एकपटक भर्नुहोस् — सबै ठेक्काका पत्र, फारम र Excel मा आफैं भरिन्छ।" : "Entered once. Auto-fills every tender letter, form and Excel sheet."}</p>
           </CardHeader>
           <CardContent className="grid sm:grid-cols-2 gap-4">
-            {field("Legal Name (English)", profile.firmNameEn, (v) => set({ firmNameEn: v }), "Himal Construction Pvt. Ltd.")}
-            {field("Legal Name (Nepali)", profile.firmNameNp, (v) => set({ firmNameNp: v }), "हिमाल कन्स्ट्रक्सन प्रा.लि.")}
-            {field("Registration No.", profile.registrationNo, (v) => set({ registrationNo: v }), "123456/075/076")}
-            {field("Registration Date (BS)", profile.registrationDate, (v) => set({ registrationDate: v }), "2075-04-12")}
+            {field(np ? "कानुनी नाम (अङ्ग्रेजी)" : "Legal Name (English)", profile.firmNameEn, (v) => set({ firmNameEn: v }), "Himal Construction Pvt. Ltd.")}
+            {field(np ? "कानुनी नाम (नेपाली)" : "Legal Name (Nepali)", profile.firmNameNp, (v) => set({ firmNameNp: v }), "हिमाल कन्स्ट्रक्सन प्रा.लि.")}
+            {field(np ? "दर्ता नं." : "Registration No.", profile.registrationNo, (v) => set({ registrationNo: v }), "123456/075/076")}
+            {field(np ? "दर्ता मिति (BS)" : "Registration Date (BS)", profile.registrationDate, (v) => set({ registrationDate: v }), "2075-04-12")}
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-slate-600">Construction License Class</Label>
+              <Label className="text-xs font-semibold text-slate-600">{np ? "निर्माण इजाजतपत्र वर्ग" : "Construction License Class"}</Label>
               <div className="flex gap-2">
                 {["A", "B", "C", "D"].map((c) => (
                   <button
@@ -182,14 +182,14 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
               </div>
             </div>
             {field("PAN / VAT No.", profile.panVatNo, (v) => set({ panVatNo: v }), "600123456")}
-            {field("Office Address", profile.address, (v) => set({ address: v }), "Baneshwor, Kathmandu")}
-            {field("Phone", profile.phone, (v) => set({ phone: v }), "01-4471234")}
-            {field("Contact Email", profile.emailContact, (v) => set({ emailContact: v }), "info@company.com.np")}
-            {field("Bolpatra e-GP ID", profile.bolpatraId, (v) => set({ bolpatraId: v }), "e.g. 12345")}
-            {field("Authorized Signatory Name", profile.proprietorName, (v) => set({ proprietorName: v }), "Ram Bahadur Thapa")}
-            {field("Signatory Designation", profile.proprietorDesignation, (v) => set({ proprietorDesignation: v }), "Managing Director")}
-            {field("Letterhead Header (optional override)", profile.letterheadHeader, (v) => set({ letterheadHeader: v }), "Leave blank to auto-generate")}
-            {field("Letterhead Footer (optional override)", profile.letterheadFooter, (v) => set({ letterheadFooter: v }), "Leave blank to auto-generate")}
+            {field(np ? "कार्यालय ठेगाना" : "Office Address", profile.address, (v) => set({ address: v }), "Baneshwor, Kathmandu")}
+            {field(np ? "फोन" : "Phone", profile.phone, (v) => set({ phone: v }), "01-4471234")}
+            {field(np ? "सम्पर्क इमेल" : "Contact Email", profile.emailContact, (v) => set({ emailContact: v }), "info@company.com.np")}
+            {field(np ? "बोलपत्र e-GP ID" : "Bolpatra e-GP ID", profile.bolpatraId, (v) => set({ bolpatraId: v }), "e.g. 12345")}
+            {field(np ? "अधिकृत हस्ताक्षरकर्ताको नाम" : "Authorized Signatory Name", profile.proprietorName, (v) => set({ proprietorName: v }), "Ram Bahadur Thapa")}
+            {field(np ? "हस्ताक्षरकर्ताको पद" : "Signatory Designation", profile.proprietorDesignation, (v) => set({ proprietorDesignation: v }), "Managing Director")}
+            {field(np ? "लेटरहेड हेडर (वैकल्पिक)" : "Letterhead Header (optional override)", profile.letterheadHeader, (v) => set({ letterheadHeader: v }), "Leave blank to auto-generate")}
+            {field(np ? "लेटरहेड फुटर (वैकल्पिक)" : "Letterhead Footer (optional override)", profile.letterheadFooter, (v) => set({ letterheadFooter: v }), "Leave blank to auto-generate")}
 
             <div className="sm:col-span-2 rounded-2xl border-2 border-[#0B1F3A]/15 bg-blue-50/50 p-4 space-y-4">
               <div>
@@ -236,7 +236,7 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-slate-600">Transparent Signature PNG</Label>
+              <Label className="text-xs font-semibold text-slate-600">{np ? "पारदर्शी हस्ताक्षर PNG" : "Transparent Signature PNG"}</Label>
               <div className="flex items-center gap-3">
                 <Input type="file" accept="image/*" className="rounded-xl" onChange={(e) => handleImage(e, "sig")} disabled={uploading === "sig"} />
                 {profile.signatureDataUrl && (
@@ -251,7 +251,7 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
               {uploading === "sig" && <p className="text-xs text-slate-400 flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> Processing…</p>}
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-slate-600">Company Stamp PNG</Label>
+              <Label className="text-xs font-semibold text-slate-600">{np ? "कम्पनी छाप PNG" : "Company Stamp PNG"}</Label>
               <div className="flex items-center gap-3">
                 <Input type="file" accept="image/*" className="rounded-xl" onChange={(e) => handleImage(e, "stamp")} disabled={uploading === "stamp"} />
                 {profile.stampDataUrl && (
@@ -283,10 +283,10 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
                 <ComplianceBadge item={compliance[0]} />
               </div>
               <div className="grid sm:grid-cols-3 gap-4">
-                {field("Renewal Fiscal Year", profile.licenseRenewalFy, (v) => set({ licenseRenewalFy: v }), "2082/83")}
-                {field("License Expiry Date (AD)", profile.licenseExpiryDate, (v) => set({ licenseExpiryDate: v }), "2027-07-15", "date")}
+                {field(np ? "नवीकरण आर्थिक वर्ष" : "Renewal Fiscal Year", profile.licenseRenewalFy, (v) => set({ licenseRenewalFy: v }), "2082/83")}
+                {field(np ? "इजाजतपत्र म्याद सकिने मिति (AD)" : "License Expiry Date (AD)", profile.licenseExpiryDate, (v) => set({ licenseExpiryDate: v }), "2027-07-15", "date")}
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-600">Renewal Status</Label>
+                  <Label className="text-xs font-semibold text-slate-600">{np ? "नवीकरण स्थिति" : "Renewal Status"}</Label>
                   <div className="flex gap-2">
                     {(["Renewed", "Pending", "Expired"] as LicenseRenewalStatus[]).map((s) => (
                       <button
@@ -336,9 +336,9 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
               </div>
               <TaxCountdownAlert profile={profile} />
               <div className="grid sm:grid-cols-3 gap-4">
-                {field("Tax Clearance FY", profile.taxClearanceFy, (v) => set({ taxClearanceFy: v }), "2081/82")}
+                {field(np ? "कर चुक्ता आर्थिक वर्ष" : "Tax Clearance FY", profile.taxClearanceFy, (v) => set({ taxClearanceFy: v }), "2081/82")}
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-600">Evidence Type</Label>
+                  <Label className="text-xs font-semibold text-slate-600">{np ? "प्रमाणको प्रकार" : "Evidence Type"}</Label>
                   <select
                     value={profile.taxEvidenceType}
                     onChange={(e) => set({ taxEvidenceType: e.target.value as TaxEvidenceType })}
@@ -349,7 +349,7 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
                     <option value="IRD Time Extension (म्याद थप)">IRD Time Extension Letter (म्याद थप पत्र — पौष मसान्तसम्म)</option>
                   </select>
                 </div>
-                {field("Expiry Date (AD)", profile.taxExpiryDate, (v) => set({ taxExpiryDate: v }), "2026-01-14", "date")}
+                {field(np ? "म्याद सकिने मिति (AD)" : "Expiry Date (AD)", profile.taxExpiryDate, (v) => set({ taxExpiryDate: v }), "2026-01-14", "date")}
               </div>
               <VaultDocUpload
                 label={profile.taxEvidenceType === "IRD Time Extension (म्याद थप)" ? "IRD Time Extension Letter PDF (म्याद थप पत्र)" : "Tax Clearance / Return Evidence PDF (कर चुक्ता प्रमाणपत्र)"}
@@ -375,9 +375,9 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
                 <ComplianceBadge item={compliance[2]} />
               </div>
               <div className="grid sm:grid-cols-2 gap-4">
-                {field("Latest Audited FY", profile.auditFy, (v) => set({ auditFy: v }), "2081/82")}
+                {field(np ? "पछिल्लो अडिट भएको आर्थिक वर्ष" : "Latest Audited FY", profile.auditFy, (v) => set({ auditFy: v }), "2081/82")}
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-600">Audit Status</Label>
+                  <Label className="text-xs font-semibold text-slate-600">{np ? "अडिट स्थिति" : "Audit Status"}</Label>
                   <div className="flex gap-2">
                     {(["Audited & Updated", "Pending Audit"] as AuditStatus[]).map((s) => (
                       <button
@@ -397,10 +397,10 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
                 </div>
               </div>
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {field("Total Assets (NRs.)", profile.auditAssets, (v) => set({ auditAssets: v }), "e.g. 85000000")}
-                {field("Total Liabilities (NRs.)", profile.auditLiabilities, (v) => set({ auditLiabilities: v }), "e.g. 32000000")}
-                {field("Net Worth (NRs.)", profile.auditNetWorth, (v) => set({ auditNetWorth: v }), "e.g. 53000000")}
-                {field("Construction Turnover excl. VAT (NRs.)", profile.auditTurnoverExclVat, (v) => set({ auditTurnoverExclVat: v }), "e.g. 120000000")}
+                {field(np ? "जम्मा सम्पत्ति (रु.)" : "Total Assets (NRs.)", profile.auditAssets, (v) => set({ auditAssets: v }), "e.g. 85000000")}
+                {field(np ? "जम्मा दायित्व (रु.)" : "Total Liabilities (NRs.)", profile.auditLiabilities, (v) => set({ auditLiabilities: v }), "e.g. 32000000")}
+                {field(np ? "खुद सम्पत्ति (रु.)" : "Net Worth (NRs.)", profile.auditNetWorth, (v) => set({ auditNetWorth: v }), "e.g. 53000000")}
+                {field(np ? "VAT बाहेक निर्माण कारोबार (रु.)" : "Construction Turnover excl. VAT (NRs.)", profile.auditTurnoverExclVat, (v) => set({ auditTurnoverExclVat: v }), "e.g. 120000000")}
               </div>
               <VaultDocUpload
                 label="Audited Balance Sheet & Income Statement PDF (FIN-1 / FIN-2)"
@@ -443,7 +443,7 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
               </CardContent>
             </Card>
           ))}
-          {partners.length === 0 && <p className="text-sm text-slate-500">No partners yet — add a partner from the Evaluation tab.</p>}
+          {partners.length === 0 && <p className="text-sm text-slate-500">{np ? "अहिलेसम्म पार्टनर छैन — मूल्याङ्कन ट्याबबाट पार्टनर थप्नुहोस्।" : "No partners yet — add a partner from the Evaluation tab."}</p>}
         </div>
       )}
 

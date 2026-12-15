@@ -707,7 +707,7 @@ export function ProDashboard({
               <p className="font-bold text-sm text-[#0B1F3A]">{np ? "१ · इजाजतपत्र नवीकरण" : "1 · License Renewal"}</p>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-600">Fiscal Year</Label>
+                  <Label className="text-xs font-semibold text-slate-600">{np ? "आर्थिक वर्ष" : "Fiscal Year"}</Label>
                   <Input value={draft.licenseRenewalFy} onChange={(e) => setDraft({ ...draft, licenseRenewalFy: e.target.value })} placeholder="2082/83" className="rounded-xl" />
                 </div>
                 <div className="space-y-1.5">
@@ -717,11 +717,11 @@ export function ProDashboard({
                   </select>
                 </div>
                 <div className="space-y-1.5 col-span-2">
-                  <Label className="text-xs font-semibold text-slate-600">License Expiry Date (AD)</Label>
+                  <Label className="text-xs font-semibold text-slate-600">{np ? "इजाजतपत्र म्याद सकिने मिति (AD)" : "License Expiry Date (AD)"}</Label>
                   <Input type="date" value={draft.licenseExpiryDate} onChange={(e) => setDraft({ ...draft, licenseExpiryDate: e.target.value })} className="rounded-xl" />
                 </div>
               </div>
-              <p className="text-[11px] text-slate-400">Upload the Renewed License &amp; Renewal Receipt PDF in Vault Step 2 (Stage 1) — the tracker only turns green when the actual PDF is on file.</p>
+              <p className="text-[11px] text-slate-400">{np ? "नवीकरण भएको इजाजतपत्र र नवीकरण रसिद PDF भल्ट चरण २ (Stage 1) मा अपलोड गर्नुहोस् — वास्तविक PDF भएपछि मात्र ट्र्याकर हरियो हुन्छ।" : "Upload the Renewed License & Renewal Receipt PDF in Vault Step 2 (Stage 1) — the tracker only turns green when the actual PDF is on file."}</p>
             </div>
             <div className="rounded-2xl border border-slate-200 p-3.5 space-y-3">
               <p className="font-bold text-sm text-[#0B1F3A]">{np ? "२ · कर चुक्ता / म्याद थप" : "2 · Tax Clearance / Extension"}</p>
@@ -739,7 +739,7 @@ export function ProDashboard({
                   </select>
                 </div>
                 <div className="space-y-1.5 col-span-2">
-                  <Label className="text-xs font-semibold text-slate-600">Expiry Date (AD)</Label>
+                  <Label className="text-xs font-semibold text-slate-600">{np ? "म्याद सकिने मिति (AD)" : "Expiry Date (AD)"}</Label>
                   <Input type="date" value={draft.taxExpiryDate} onChange={(e) => setDraft({ ...draft, taxExpiryDate: e.target.value })} className="rounded-xl" />
                 </div>
               </div>
@@ -748,7 +748,7 @@ export function ProDashboard({
               <p className="font-bold text-sm text-[#0B1F3A]">{np ? "३ · वार्षिक अडिट" : "3 · Annual Audit"}</p>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-600">Latest Audited FY</Label>
+                  <Label className="text-xs font-semibold text-slate-600">{np ? "पछिल्लो अडिट भएको आर्थिक वर्ष" : "Latest Audited FY"}</Label>
                   <Input value={draft.auditFy} onChange={(e) => setDraft({ ...draft, auditFy: e.target.value })} placeholder="2081/82" className="rounded-xl" />
                 </div>
                 <div className="space-y-1.5">

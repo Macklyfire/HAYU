@@ -59,12 +59,12 @@ export function ChecklistTab(props: ChecklistTabProps) {
   return (
     <div className="space-y-4">
       <div className={cn("rounded-xl border px-4 py-3 text-sm leading-relaxed", isTierA ? "border-emerald-200 bg-emerald-50 text-emerald-950" : isTierB ? "border-indigo-200 bg-indigo-50 text-indigo-950" : "border-violet-200 bg-violet-50 text-violet-950")}>
-        <span className="font-semibold">{TIER_LABELS[procurementTier]}:</span> PPMO Standard Bidding Documents (Revised September 2026) — Section III EQC engine, Section IV forms, Bank Guarantee verification and formula-linked Excel are included in Print and Export.
+        <span className="font-semibold">{TIER_LABELS[procurementTier]}:</span> {np ? "PPMO Standard Bidding Documents (Revised September 2026) — धारा III EQC इन्जिन, धारा IV फारमहरू, बैंक ग्यारेन्टी जाँच र सूत्र-जोडिएको Excel Print र Export मा समावेश छन्।" : "PPMO Standard Bidding Documents (Revised September 2026) — Section III EQC engine, Section IV forms, Bank Guarantee verification and formula-linked Excel are included in Print and Export."}
       </div>
       {isLowBidDisqualified && (
         <div className="rounded-xl border-2 border-red-600 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-950">
-          <span className="flex items-center gap-2 font-bold text-red-700"><AlertTriangle className="w-5 h-5 shrink-0" /> 30% BELOW ESTIMATE — LEGAL DISQUALIFICATION ALERT (ITB 32.2 / 35.2)</span>
-          <p className="mt-1 font-semibold">Quoted bid is {belowPct.toFixed(2)}% below the Approved Estimated Cost — more than 30% below estimate (ITB 32.2 / 35.2).</p>
+          <span className="flex items-center gap-2 font-bold text-red-700"><AlertTriangle className="w-5 h-5 shrink-0" /> {np ? "अनुमानित लागतभन्दा ३०% तल — कानुनी अयोग्यता चेतावनी (ITB 32.2 / 35.2)" : "30% BELOW ESTIMATE — LEGAL DISQUALIFICATION ALERT (ITB 32.2 / 35.2)"}</span>
+          <p className="mt-1 font-semibold">{np ? <>तपाईंको कबोल रकम स्वीकृत अनुमानित लागतभन्दा {belowPct.toFixed(2)}% तल छ — ३०% भन्दा बढी तल (ITB 32.2 / 35.2)।</> : <>Quoted bid is {belowPct.toFixed(2)}% below the Approved Estimated Cost — more than 30% below estimate (ITB 32.2 / 35.2).</>}</p>
         </div>
       )}
       <div className="flex items-center justify-between mb-2">

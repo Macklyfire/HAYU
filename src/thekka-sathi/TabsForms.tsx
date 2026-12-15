@@ -132,7 +132,7 @@ export function FormsTab(props: FormsTabProps) {
               {isLowBidDisqualified && <p className="mt-2 text-sm font-bold text-red-700 bg-red-50 border border-red-300 rounded-lg px-3 py-2">{np ? "⚠ अनुमानभन्दा ३०% तल चेतावनी (ITB 32.2 / 35.2): यो बोलपत्र स्वीकृत अनुमानित लागतभन्दा ३०% भन्दा बढी तल छ र अयोग्य हुन सक्छ।" : "⚠ 30% BELOW ESTIMATE ALERT (ITB 32.2 / 35.2): This bid is more than 30% below the Approved Estimated Cost and is liable to disqualification."}</p>}
             </div>
             <div className="bg-primary/5 border border-primary/10 rounded-lg p-4">
-              <h4 className="text-sm font-semibold text-primary mb-2">Letter of Bid (Auto-Populated Preview)</h4>
+              <h4 className="text-sm font-semibold text-primary mb-2">{np ? "बोलपत्र पत्र (Letter of Bid) — आफैं भरिने पूर्वावलोकन" : "Letter of Bid (Auto-Populated Preview)"}</h4>
               <div className="text-sm text-muted-foreground space-y-2">
                 <p>To: <strong>{contractor.employerName || "________________________"}</strong><br />Contract Identification No.: <strong>{contractor.contractId || "________________________"}</strong><br />Name of Contract / Project: <strong>{contractor.projectName || "________________________"}</strong></p>
                 <p>Dear Sir/Madam,</p>
