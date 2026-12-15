@@ -43,7 +43,7 @@ test("vault Step 2 requires actual PDFs and blocks e-GP bid-ready until uploaded
   await expect(page.getByText(/Tax Clearance \/ Return Evidence PDF Missing/i).first()).toBeVisible();
 
   // e-GP checklist: bid-ready stays blocked while vault PDFs are missing.
-  await page.getByText(/e-GP Submission Checklist/).click();
+  await page.getByRole("tab", { name: /e-GP Submission Checklist/ }).click();
   await expect(page.getByText(/100% BID READY BLOCKED/i)).toBeVisible();
   await expect(page.getByText(/Vault PDF Missing/i).first()).toBeVisible();
 });
