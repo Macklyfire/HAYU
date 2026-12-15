@@ -1032,9 +1032,9 @@ export default function ThekkaSathiMain() {
           .print-sign-block { margin-top: 5mm; page-break-inside: avoid; break-inside: avoid; }
           .print-sign-inner { display: flex; justify-content: flex-end; align-items: flex-end; gap: 6mm; }
           .print-sign-col { width: 62mm; text-align: left; }
-          .print-sig-img { height: 9mm; max-width: 55mm; object-fit: contain; display: block; }
-          .print-stamp-img { height: 11mm; max-width: 32mm; object-fit: contain; }
-          .print-sig-placeholder { height: 9mm; width: 100%; }
+          .print-sig-img { height: 12mm; max-width: 55mm; object-fit: contain; display: block; }
+          .print-stamp-img { height: 14mm; max-width: 32mm; object-fit: contain; }
+          .print-sig-placeholder { height: 12mm; width: 100%; }
           .print-sig-rule { border-bottom: 1px solid #000; margin-top: 1mm; }
           .print-sig-label { font-size: 9pt; margin-top: 1.5mm; line-height: 1.35; letter-spacing: normal; }
           .print-sig-name { font-weight: bold; }
@@ -1043,6 +1043,7 @@ export default function ThekkaSathiMain() {
           .print-table table { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
           .print-table th, .print-table td { border: 1px solid #000; padding: 1.2mm 1.5mm; text-align: left; letter-spacing: normal; }
           .print-table th { background: #f0f0f0; font-weight: bold; }
+          .print-table thead { display: table-header-group; }
           .print-table tr { page-break-inside: avoid; break-inside: avoid; }
         }
       `}</style>
