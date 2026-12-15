@@ -564,11 +564,19 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
     Demo defaults only when no block has been saved yet. */
  const municipalityProfile: MunicipalityProfile = normalizeMunicipality(globalData.municipality);
  useEffect(()=>{document.title=documentTitleFor(municipalityProfile);},[municipalityProfile.nameNp,municipalityProfile.nameEn,municipalityProfile.appTitleNp,municipalityProfile.appTitleEn]);
- /* Dynamic browser tab title: PMS — {municipality name} (fallback when unnamed). */
+ /* Dynamic browser tab title: PMS — {municipality name} · {view/tab}
+    (fallback when unnamed). Portal views and workspace tabs are
+    contextual; the open project name is appended inside a project. */
  useEffect(()=>{
    const municipalityName=(municipalityProfile.nameEn||municipalityProfile.nameNp||"").trim();
-   document.title=municipalityName?`PMS — ${municipalityName}`:"PMS — योजना व्यवस्थापन प्रणाली";
- },[municipalityProfile.nameEn,municipalityProfile.nameNp]);
+   const base=municipalityName?`PMS — ${municipalityName}`:"PMS — योजना व्यवस्थापन प्रणाली";
+   const labels=workspaceTabLabels(executionMode);
+   const viewLabel=!activeProject
+     ?(portalView==="project-list"?(language==="ne"?"आयोजना सूची":"Project List"):(language==="ne"?"समग्र ड्यासबोर्ड":"Overall Dashboard"))
+     :(labels[tab]||"");
+   const projectName=(activeProject?.projectName||data.project.name||"").trim();
+   document.title=viewLabel?(projectName?`${base} · ${viewLabel} · ${projectName}`:`${base} · ${viewLabel}`):base;
+ },[municipalityProfile.nameEn,municipalityProfile.nameNp,activeProject?.id,activeProject?.projectName,data.project.name,portalView,tab,executionMode,language]);
  const syncRegistry=(list:ProjectRecord[]):State["projects"]=>list.map(p=>{const safe=normalizeProjectRecord(p);return {id:safe.id,name:safe.projectName,location:safe.wardLocation,year:safe.fiscalYear,executionMode:safe.workspaceState.executionMode};});
  useEffect(()=>{try{localStorage.setItem("customRates",JSON.stringify(data.customRates));}catch{}},[data.customRates]);
  useEffect(()=>{try{localStorage.setItem("golanjor-language",language);}catch{}},[language]);

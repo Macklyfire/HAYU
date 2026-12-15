@@ -97,11 +97,23 @@ export default function ThekkaSathiMain() {
   const vaultSyncedSigRef = useRef<string>("");
 
   /* Dynamic browser tab title from the logged-in contractor's firm name
-     (contractor_profiles); generic fallback when logged out or unnamed. */
+     (contractor_profiles) + active Pro tab; generic fallback when
+     logged out or unnamed. */
   useEffect(() => {
     const firmName = (profile?.firmNameEn || profile?.firmNameNp || "").trim();
-    document.title = firmName ? `ठेक्का साथी Pro — ${firmName}` : "ठेक्का साथी Pro | Contractor SaaS";
-  }, [profile?.firmNameEn, profile?.firmNameNp]);
+    const base = firmName ? `ठेक्का साथी Pro — ${firmName}` : "ठेक्का साथी Pro | Contractor SaaS";
+    const tabLabels: Record<string, string> = {
+      dashboard: "Pro Dashboard",
+      vault: "Master Vault",
+      letterhead: "Letterhead & Tender Setup",
+      forms: "Section IV Bidding Forms",
+      evaluation: "Section III EQC Engine",
+      "egp-checklist": "e-GP Submission Checklist",
+      checklist: "Final Checklist",
+    };
+    const viewLabel = tabLabels[proTab] || "";
+    document.title = viewLabel ? `${base} · ${viewLabel}` : base;
+  }, [profile?.firmNameEn, profile?.firmNameNp, proTab]);
 
   useEffect(() => {
     try {
