@@ -135,6 +135,7 @@ function rowToProfile(r: Record<string, unknown>): ContractorProfile {
     subscriptionStatus: (r.subscription_status as ContractorProfile["subscriptionStatus"]) || "active",
     subscriptionExpiresAt: (r.subscription_expires_at as string) || null,
     planExpiresAt: (r.plan_expires_at as string) || null,
+    lastAutoRemindedOn: (r.last_auto_reminded_on as string) || null,
     isActive: r.is_active !== false,
     personnel: (r.personnel as ContractorProfile["personnel"]) || [],
     equipment: (r.equipment as ContractorProfile["equipment"]) || [],

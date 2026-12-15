@@ -995,7 +995,7 @@ export default function ThekkaSathiMain() {
                 aactPass={aactPass} aact={combined.combinedAact} aactRequired={combined.requiredAact} aactGap={combined.combinedAact - combined.requiredAact} bestK={bestK}
                 expPass={expPass} expValue={combined.maxExpEscalated} expThreshold={combined.expOneRequired}
                 expRuleRef={combined.expOnePct === 0.6 ? "PPMO SBD Sep 2026 — >NRs. 100M (60%)" : "PPMO SBD Sep 2026 — up to NRs. 100M (40%)"}
-                productionRate={combined.perPartner.every((c) => c.expRatePass) ? "PASS (all key activities &gt;=80%)" : "FAIL (some key activity &lt;80%)"}
+                productionRate={combined.perPartner.every((c) => c.expRatePass) ? "PASS (all key activities ≥80%)" : "FAIL (some key activity <80%)"}
                 financialPass={financialPass} financialResources={combined.combinedFin3} requiredLiquid={combined.requiredCashFlow}
                 bidCapacityPass={bidCapacityPass} bidCapacityVal={combined.combinedBidCapacity} quotedBidNum={combined.requiredBidCapacity}
                 saturationPass={saturationPass} runningContractsNum={runningContractsNum}

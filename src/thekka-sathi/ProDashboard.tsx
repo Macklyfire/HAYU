@@ -1,4 +1,4 @@
-import { useMemo, useState, type ChangeEvent } from "react";
+import { Fragment, useMemo, useState, type ChangeEvent } from "react";
 import {
   AlertTriangle, Ban, CalendarClock, CheckCircle2, ChevronRight, Clock,
   FileEdit, FileText, FolderOpen, Handshake, Landmark, Plus, Printer,
@@ -39,9 +39,9 @@ interface Props {
 }
 
 const TIER_SHORT: Record<string, string> = {
-  "tierA-sealed": "SQ &lt;= 2M",
-  "tierB-1s1e": "NCB 1S1E &lt;= 20M",
-  "tierC-1s2e": "NCB 1S2E &gt; 20M",
+  "tierA-sealed": "SQ ≤ 2M",
+  "tierB-1s1e": "NCB 1S1E ≤ 20M",
+  "tierC-1s2e": "NCB 1S2E > 20M",
 };
 
 export function ProDashboard({
@@ -467,9 +467,8 @@ export function ProDashboard({
                     const st = (t.status || "draft") as TenderStatus;
                     const isEditing = editingMetaId === t.id;
                     return (
-                      <>
+                      <Fragment key={t.id}>
                         <tr
-                          key={t.id}
                           className={cn(
                             "border-b border-slate-100 transition-colors",
                             t.id === activeTenderId ? "bg-indigo-50/60" : "bg-white hover:bg-slate-50",
@@ -593,7 +592,7 @@ export function ProDashboard({
                             )}
                           </td>
                         </tr>
-                      </>
+                      </Fragment>
                     );
                   })}
                 </tbody>
@@ -833,7 +832,7 @@ function ActiveTenderReport({
     const runningDetail = combined.perPartner.map((c, i) => `P${i + 1}: ${c.activeRunning}`).join(" · ");
     out.push({
       label: "Running Contracts < 5 (ELI-3 saturation)",
-      required: "&lt; 5 active per partner",
+      required: "< 5 active per partner",
       yours: runningDetail || "—",
       pass: runningPass,
       solver: !runningPass ? "Complete or hand over running contracts — JV partners cannot cure the 5-contract cap." : undefined,
@@ -843,8 +842,8 @@ function ActiveTenderReport({
     const litPass = combined.perPartner.every((c) => c.litPass);
     const litDetail = combined.perPartner.map((c, i) => `P${i + 1}: ${c.litPct.toFixed(1)}%`).join(" · ");
     out.push({
-      label: "Pending Litigation &lt;= Limit (LIT-1)",
-      required: `&lt;= ${settings.litThresholdPct || "50"}% of Net Worth (each partner)`,
+      label: "Pending Litigation ≤ Limit (LIT-1)",
+      required: `≤ ${settings.litThresholdPct || "50"}% of Net Worth (each partner)`,
       yours: litDetail || "—",
       pass: litPass,
       solver: !litPass ? "Settle pending claims or increase Net Worth via retained earnings." : undefined,
@@ -856,7 +855,7 @@ function ActiveTenderReport({
     const worstNw = combined.perPartner.length ? Math.min(...combined.perPartner.map((c) => c.netWorthLatest)) : 0;
     out.push({
       label: "Positive Net Worth (FIN-1)",
-      required: "&gt; 0 (each partner)",
+      required: "> 0 (each partner)",
       yours: nwDetail || "—",
       pass: nwPass,
       surplus: nwPass ? worstNw : undefined,
@@ -903,11 +902,11 @@ function ActiveTenderReport({
     // Key activities 80%
     const ratePass = combined.perPartner.every((c) => c.expRatePass);
     out.push({
-      label: "Key Activities &gt;= 80% Production Rate",
-      required: "&gt;= 80%",
-      yours: ratePass ? "PASS (all &gt;=80%)" : "FAIL (some &lt;80%)",
+      label: "Key Activities ≥ 80% Production Rate",
+      required: "≥ 80%",
+      yours: ratePass ? "PASS (all ≥80%)" : "FAIL (some <80%)",
       pass: ratePass,
-      solver: !ratePass ? "Add a completed contract with key-activity production &gt;=80% in your EXP vault." : undefined,
+      solver: !ratePass ? "Add a completed contract with key-activity production ≥80% in your EXP vault." : undefined,
     });
     // Personnel & equipment (presence check)
     const hasPersonnel = tender.personnel.some((r) => r.name?.trim() || r.role?.trim());

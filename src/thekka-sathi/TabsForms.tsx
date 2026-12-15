@@ -283,7 +283,7 @@ export function FormsTab(props: FormsTabProps) {
             <div className="space-y-1"><Label>Place</Label><Input value={declaration.declarationPlace} onChange={(e) => setDeclaration((p) => ({ ...p, declarationPlace: e.target.value }))} placeholder="e.g. Kathmandu" /></div>
           </div>
           <div className={cn("rounded-lg border px-3 py-2 text-sm font-semibold", saturationPass ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-red-300 bg-red-50 text-red-900")}>
-            Saturation check (ITB 4.10 &amp; 4.11): {runningContractsNum} running contract(s) — {saturationPass ? "PASS (&lt; 5)" : "SHORTFALL (&gt;= 5 — bid liable to rejection)"}
+            Saturation check (ITB 4.10 &amp; 4.11): {runningContractsNum} running contract(s) — {saturationPass ? "PASS (< 5)" : "SHORTFALL (≥ 5 — bid liable to rejection)"}
           </div>
         </CardContent>
       </Card>
@@ -393,7 +393,7 @@ export function FormsTab(props: FormsTabProps) {
           <div className="bg-muted rounded-lg p-4 border border-border/50 text-sm space-y-1">
             <div className="flex justify-between"><span className="text-muted-foreground">Bid Security (calculated):</span><span className="font-mono font-medium">NRs. {fmt(bidSecurityCalc)}</span></div>
             <div className="flex justify-between"><span className="text-muted-foreground">Performance Security (calculated):</span><span className="font-mono font-medium">NRs. {fmt(performanceSecurityCalc)}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Performance Security Formula:</span><span className="font-mono text-primary text-right">{belowPct > 15 ? "(0.05 × Bid) + 0.50 × ((0.85 × Estimate) − Bid)" : "0.05 × BidAmount (&lt;=15% below estimate)"}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Performance Security Formula:</span><span className="font-mono text-primary text-right">{belowPct > 15 ? "(0.05 × Bid) + 0.50 × ((0.85 × Estimate) − Bid)" : "0.05 × BidAmount (≤15% below estimate)"}</span></div>
             <div className="flex justify-between"><span className="text-muted-foreground">Front-loading / unbalanced additional security info (ITB 26.1 / 35.5) — 8% reference:</span><span className="font-mono font-medium">NRs. {fmt(frontLoadingAdditional)} (8% of bid = NRs. {fmt(quotedBidNum * 0.08)})</span></div>
             <div className="flex justify-between border-t border-border/50 pt-2 mt-2"><span className="text-muted-foreground">Bid Security Validity Check:</span><span className={cn("font-mono font-semibold", bidSecurityValidityPass ? "text-emerald-700" : "text-red-700")}>{bidSecurityValidityDaysNum}d vs min {minBidSecurityValidity}d ({bidForm.bidValidityDays}d + 30d) — {bidSecurityValidityPass ? "PASS" : "FAIL"}</span></div>
             {!bidSecurityValidityPass && parseInt(bidForm.bidValidityDays, 10) > 0 && <p className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mt-2">Bid Security validity must be at least 30 days longer than Bid Validity (e.g. {isTierA ? "45 days Bid Validity → minimum 75 days" : "90 days Bid Validity → minimum 120 days"}).</p>}

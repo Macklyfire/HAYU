@@ -1,0 +1,27 @@
+# Daily expiry reminders for Thekka Sathi Pro.
+# Runs every day at 02:15 UTC = 08:00 AM Nepal Time (NPT, UTC+5:45).
+# Invokes the Supabase Edge Function `daily-expiry-reminders` with the
+# service-role key. Required repository secrets:
+#   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+name: Daily Expiry Reminders
+
+on:
+  schedule:
+    - cron: "15 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  daily-reminders:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Invoke daily-expiry-reminders Edge Function
+        run: |
+          curl --fail-with-body -sS -X POST "${{ secrets.SUPABASE_URL }}/functions/v1/daily-expiry-reminders" \
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" \
+            -H "apikey: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" \
+            -H "Content-Type: application/json" \
+            -d '{}' \
+            -w "\nHTTP %{http_code}\n"

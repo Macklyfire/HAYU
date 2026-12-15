@@ -76,6 +76,8 @@ export interface ContractorProfile {
   subscriptionStatus: SubscriptionStatus;
   subscriptionExpiresAt: string | null;
   planExpiresAt: string | null;
+  /** Date (YYYY-MM-DD) the daily auto-email cron last reminded this contractor. */
+  lastAutoRemindedOn: string | null;
   isActive: boolean;
   personnel: PersonnelRow[];
   equipment: EquipmentRow[];
@@ -184,6 +186,7 @@ export const DEFAULT_PROFILE: ContractorProfile = {
   subscriptionStatus: "active",
   subscriptionExpiresAt: null,
   planExpiresAt: null,
+  lastAutoRemindedOn: null,
   isActive: true,
   personnel: [],
   equipment: [],

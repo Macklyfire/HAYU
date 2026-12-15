@@ -26,9 +26,9 @@ interface Props {
 }
 
 const TIER_PILL: { id: ProcurementTier; short: string; full: string }[] = [
-  { id: "tierA-sealed", short: "SQ &lt;= 2M", full: TIER_LABELS["tierA-sealed"] },
-  { id: "tierB-1s1e", short: "NCB 1S1E &lt;= 20M", full: TIER_LABELS["tierB-1s1e"] },
-  { id: "tierC-1s2e", short: "NCB 1S2E &gt; 20M", full: TIER_LABELS["tierC-1s2e"] },
+  { id: "tierA-sealed", short: "SQ ≤ 2M", full: TIER_LABELS["tierA-sealed"] },
+  { id: "tierB-1s1e", short: "NCB 1S1E ≤ 20M", full: TIER_LABELS["tierB-1s1e"] },
+  { id: "tierC-1s2e", short: "NCB 1S2E > 20M", full: TIER_LABELS["tierC-1s2e"] },
 ];
 
 export function ProTopHeader({

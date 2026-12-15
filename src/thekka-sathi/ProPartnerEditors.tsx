@@ -256,7 +256,7 @@ export function PartnerRunningEditor({ partner, onChange, settings = DEFAULT_EQC
         </table>
       </div>
       <p className={cn("text-xs mt-1 font-semibold", calc.runningPass ? "text-emerald-700" : "text-red-700")}>
-        Active GoN Running: {calc.activeRunning} — {calc.runningPass ? "PASS (&lt; 5)" : "DISQUALIFIED (&gt;= 5)"}
+        Active GoN Running: {calc.activeRunning} — {calc.runningPass ? "PASS (< 5)" : "DISQUALIFIED (≥ 5)"}
       </p>
     </div>
   );

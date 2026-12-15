@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchAllProfiles } from "./proStore";
+import { DailyCronCard } from "./DailyCronCard";
 import type { ContractorProfile, PlanType, SubscriptionStatus } from "./proTypes";
 import { planStatus } from "./proTypes";
 
@@ -172,6 +173,8 @@ export function ProAdminDrawer({ open, onOpenChange }: Props) {
             </Button>
           </div>
 
+          <DailyCronCard tenants={tenants} onAfterRun={load} />
+
           {tenants.length === 0 && !loading && (
             <div className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
               No contractor tenants registered yet. Demo Sandbox users are stored locally on their device.
@@ -192,6 +195,9 @@ export function ProAdminDrawer({ open, onOpenChange }: Props) {
                     <p className="text-xs text-slate-500 truncate">{t.email} · Class {t.licenseClass} · PAN {t.panVatNo || "—"}</p>
                     <p className="text-xs text-slate-400 truncate">
                       {st.planLabel} · {st.label} · {t.subscriptionStatus === "suspended" ? <span className="text-red-600 font-bold"><AlertTriangle className="h-3 w-3 mr-1 inline" /> SUSPENDED</span> : t.isActive ? "Active" : <span className="text-red-600">Inactive</span>}
+                    </p>
+                    <p className="text-[11px] text-slate-400 truncate">
+                      {t.lastAutoRemindedOn ? `Auto-email last sent: ${t.lastAutoRemindedOn}` : "Auto-email: never sent"}
                     </p>
                   </div>
                   <Badge className={cn(
