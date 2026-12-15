@@ -3,31 +3,33 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
-import Index from "./pages/Index";
-import PersonalWebsite from "./components/PersonalWebsite";
-import DorEquipment from "./pages/DorEquipment";
-import ThekkaSathi from "./components/ThekkaSathi";
-import NotFound from "./pages/NotFound";
-import ErrorBoundary from "./components/ErrorBoundary";
+import PersonalWebsite from "@/portfolio/PersonalWebsite";
+import NotFound from "@/portfolio/NotFound";
+import PmsApp from "@/pms/pages/Index";
+import DorEquipment from "@/pms/pages/DorEquipment";
+import ThekkaSathi from "@/thekka-sathi/ThekkaSathi";
+import ErrorBoundary from "@/components/ErrorBoundary";
 import { isPmsPath } from "@/lib/spaNavigate";
 
 const queryClient = new QueryClient();
 
 /**
- * Top-level entry router.
+ * Top-level entry router — three cleanly separated modules under `src/`:
  *
- * - `/` (and anything that is not `/pms` or `/pms/*`) renders the personal
- *   portfolio for Sudip Hayu.
- * - `/pms` and `/pms/*` render the ENTIRE existing Project Management
- *   System (`src/pages/Index.tsx`) completely unchanged — login portal,
- *   workspace, sidebar, dashboard, 9 tabs, print engine and Excel export.
- * - `/dor-equipment` keeps its standalone calculator page.
+ * - `/` renders the personal portfolio (`src/portfolio/`) — Sudip Hayu's
+ *   public website plus the Super Admin CMS (`master_settings.portfolio_cms`).
+ * - `/pms` and `/pms/*` render the Golanjor Rural Municipality PMS
+ *   (`src/pms/`) — login portal, workspace, sidebar, dashboard, 9 tabs,
+ *   print engine and Excel export, completely unchanged.
+ * - `/thekka-sathi` renders Thekka Sathi Pro (`src/thekka-sathi/`) — the
+ *   Nepal PPMO bidding portal (up to NRs. 20 Million).
+ * - `/dor-equipment` keeps its standalone calculator page (inside `src/pms/`).
  *
- * Switching between the portfolio and the PMS happens in-place via
- * `navigateSpa` (history.pushState + popstate), so there is no full page
- * reload and PMS state (auth session, cloud sync, workspace) is preserved.
- * Direct visits / refreshes on `/pms` are served by the SPA rewrite in
- * `vercel.json`, so they never 404.
+ * Switching between modules happens in-place via `navigateSpa`
+ * (history.pushState + popstate), so there is no full page reload and PMS
+ * state (auth session, cloud sync, workspace) is preserved. Direct visits /
+ * refreshes on any route are served by the SPA rewrite in `vercel.json`,
+ * so they never 404.
  */
 function EntryRouter() {
   const { pathname } = useLocation();
@@ -35,22 +37,22 @@ function EntryRouter() {
 
   return (
     <Routes>
-      {/* PMS portal — the existing system, mounted at /pms and /pms/* */}
-      <Route path="/pms" element={<Index />} />
-      <Route path="/pms/*" element={<Index />} />
+      {/* Portfolio module — personal website + Super Admin CMS at the root */}
+      <Route path="/" element={<PersonalWebsite />} />
 
-      {/* Standalone DoR equipment calculator (unchanged) */}
+      {/* PMS module — Golanjor Rural Municipality PMS at /pms and /pms/* */}
+      <Route path="/pms" element={<PmsApp />} />
+      <Route path="/pms/*" element={<PmsApp />} />
+
+      {/* Standalone DoR equipment calculator (inside the PMS module) */}
       <Route path="/dor-equipment" element={<DorEquipment />} />
 
-      {/* Thekka Sathi — Nepal PPMO Bidding Portal (up to NRs. 20 Million) */}
+      {/* Thekka Sathi Pro module — Nepal PPMO Bidding Portal */}
       <Route path="/thekka-sathi" element={<ThekkaSathi />} />
-
-      {/* Personal portfolio website at the root */}
-      <Route path="/" element={<PersonalWebsite />} />
 
       {/* Unknown /pms/* sub-paths still open the PMS portal; any other
           unknown path shows the friendly 404 page. */}
-      <Route path="*" element={inPms ? <Index /> : <NotFound />} />
+      <Route path="*" element={inPms ? <PmsApp /> : <NotFound />} />
     </Routes>
   );
 }

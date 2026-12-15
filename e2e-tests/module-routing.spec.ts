@@ -1,0 +1,29 @@
+import { test, expect } from "@playwright/test";
+
+/**
+ * Module routing smoke test — the three cleanly separated modules under
+ * `src/` must each render at their route after the reorganization:
+ *  - `/`            → portfolio (`src/portfolio/PersonalWebsite`)
+ *  - `/pms`         → PMS (`src/pms/pages/Index`)
+ *  - `/thekka-sathi` → Thekka Sathi Pro (`src/thekka-sathi/ThekkaSathi`)
+ */
+test("portfolio renders at /", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: /PMS/i }).first()).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole("button", { name: /Thekka Sathi/i }).first()).toBeVisible();
+});
+
+test("PMS renders at /pms", async ({ page }) => {
+  await page.goto("/pms");
+  // The PMS login portal (or its loading screen) must appear — never the
+  // portfolio or a 404. The portal defaults to Nepali, so match the
+  // bilingual loading text and the municipality branding header.
+  await expect(
+    page.getByText(/Loading Portal|आयोजना व्यवस्थापन प्रणाली|Project Management System/i).first(),
+  ).toBeVisible({ timeout: 20000 });
+});
+
+test("Thekka Sathi renders at /thekka-sathi", async ({ page }) => {
+  await page.goto("/thekka-sathi");
+  await expect(page.getByText(/Thekka Sathi|Login|Demo Sandbox/i).first()).toBeVisible({ timeout: 20000 });
+});
