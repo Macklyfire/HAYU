@@ -36,18 +36,25 @@ test("e-GP checklist shows inline PDF preview for uploaded vault documents", asy
   await licenseInput.setInputFiles({ name: "renewed-license.pdf", mimeType: "application/pdf", buffer: pdfBuffer });
   await expect(page.getByText("✅ Uploaded & Ready").first()).toBeVisible();
 
-  // e-GP checklist: the license row now offers an inline preview.
+  // e-GP checklist: other vault PDFs are still missing, but the license row
+  // auto-synced the upload and now offers an inline preview.
   await page.getByRole("tab", { name: /e-GP Submission Checklist/ }).click();
-  await expect(page.getByText(/Vault PDF Missing/i).first()).toBeVisible(); // other PDFs still missing
+  await expect(page.getByText(/Vault PDF Missing/i).first()).toBeVisible();
+  await expect(page.getByText("✅ Uploaded & Ready").first()).toBeVisible();
 
-  const previewBtn = page.getByRole("button", { name: /Preview PDF/i }).first();
+  const previewBtn = page.getByTestId("egp-preview-businessLicense");
   await expect(previewBtn).toBeVisible();
+  // Center the button in the viewport before clicking — the row sits far
+  // below the fold and a plain auto-scroll can leave it covered by the
+  // sticky app header, which makes Playwright's click hang on actionability.
+  await previewBtn.evaluate((el) => el.scrollIntoView({ block: "center" }));
   await previewBtn.click();
 
   // The preview opens inline: the toggle flips to "Hide Preview" and the
-  // document frame (titled with the file name) is mounted in the row.
-  // (Asserting the toggle rather than iframe visibility — headless Edge
-  // may never paint the built-in PDF viewer, which would false-timeout.)
-  await expect(page.getByRole("button", { name: /Hide Preview/i }).first()).toBeVisible();
+  // preview panel (with the document frame titled by file name) is mounted.
+  // (Asserting the toggle/panel rather than iframe visibility — headless
+  // Edge may never paint the built-in PDF viewer, which would false-timeout.)
+  await expect(previewBtn).toHaveText(/Hide Preview/i);
+  await expect(page.getByTestId("egp-preview-panel-businessLicense")).toBeVisible();
   await expect(page.locator('iframe[title="renewed-license.pdf"]')).toHaveCount(1);
 });

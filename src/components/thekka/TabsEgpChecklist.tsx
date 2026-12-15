@@ -178,7 +178,7 @@ export function EgpChecklistTab(props: EgpTabProps) {
               <Button size="sm" variant="outline" className="rounded-full h-7 text-[11px] font-bold bg-white" onClick={() => handleViewDoc(vaultDoc)}>
                 <Eye className="h-3 w-3 mr-1" /> View / Download PDF
               </Button>
-              <Button size="sm" variant="ghost" className="rounded-full h-7 text-[11px] font-bold text-violet-700 hover:bg-violet-50" onClick={() => togglePreview(it.id, vaultDoc)} disabled={!!previewBusy[it.id]}>
+              <Button size="sm" variant="ghost" data-testid={`egp-preview-${it.id}`} className="rounded-full h-7 text-[11px] font-bold text-violet-700 hover:bg-violet-50" onClick={() => togglePreview(it.id, vaultDoc)} disabled={!!previewBusy[it.id]}>
                 {previewBusy[it.id] ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : previewOpen[it.id] ? <EyeOffIcon className="h-3 w-3 mr-1" /> : <Eye className="h-3 w-3 mr-1" />}
                 {previewOpen[it.id] ? "Hide Preview" : "Preview PDF"}
               </Button>
@@ -186,7 +186,7 @@ export function EgpChecklistTab(props: EgpTabProps) {
           )}
         </div>
         {isVaultRow && vaultDoc && previewOpen[it.id] && previewUrls[it.id] && (
-          <div className="w-full mt-3 rounded-xl border border-violet-200 bg-white overflow-hidden">
+          <div data-testid={`egp-preview-panel-${it.id}`} className="w-full mt-3 rounded-xl border border-violet-200 bg-white overflow-hidden">
             <div className="flex items-center justify-between px-3 py-1.5 bg-violet-50 border-b border-violet-200">
               <span className="text-[11px] font-bold text-violet-900 truncate">{vaultDoc.fileName}</span>
               <span className="text-[10px] font-medium text-violet-600 shrink-0 ml-2">
