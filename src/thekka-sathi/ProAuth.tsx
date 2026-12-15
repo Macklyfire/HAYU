@@ -95,7 +95,7 @@ export function ProAuthGate({ onAuthenticated }: Props) {
         <div className="text-center mb-6">
           <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 rounded-full px-4 py-1.5 mb-4">
             <ShieldCheck className="h-4 w-4 text-emerald-300" />
-            <span className="text-xs font-semibold tracking-wide text-emerald-200">CONTRACTOR BID &amp; COMPLIANCE OS</span>
+            <span className="text-xs font-semibold tracking-wide text-emerald-200">{np ? "ठेकेदार बोलपत्र र अनुपालन प्रणाली" : "CONTRACTOR BID & COMPLIANCE OS"}</span>
           </div>
           <h1 className="text-3xl font-extrabold text-white">ठेक्का साथी <span className="text-amber-400">Pro</span></h1>
           <p className="text-sm text-slate-300 mt-2">

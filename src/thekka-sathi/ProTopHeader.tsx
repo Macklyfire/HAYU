@@ -121,7 +121,7 @@ export function ProTopHeader({
             title="Active tender"
             className="h-8 max-w-[190px] rounded-full border border-slate-200 bg-slate-50 px-2.5 text-[12px] font-bold text-slate-700 outline-none focus:border-indigo-300 focus:bg-white"
           >
-            {tenders.length === 0 && <option value="">No tenders yet</option>}
+            {tenders.length === 0 && <option value="">{uiLang === "np" ? "अहिलेसम्म ठेक्का छैन" : "No tenders yet"}</option>}
             {tenders.map((t) => (
               <option key={t.id} value={t.id}>
                 {`${t.contractId || "Tender"} — ${t.projectName || "Untitled"}`}

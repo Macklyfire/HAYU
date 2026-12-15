@@ -1065,19 +1065,19 @@ export default function ThekkaSathiMain() {
               <div className="w-10 h-10 rounded-xl bg-red-100 flex items-center justify-center">
                 <AlertTriangle className="h-5 w-5 text-red-600" />
               </div>
-              <h2 className="text-xl font-bold text-slate-900">Subscription Locked</h2>
+              <h2 className="text-xl font-bold text-slate-900">{uiLang === "np" ? "सदस्यता बन्द छ" : "Subscription Locked"}</h2>
             </div>
             <p className="text-slate-600 mb-6">
               {profile && planStatus(profile).suspended
-                ? "Your account has been suspended by the Super Admin. Please contact support to reactivate."
-                : "Your Annual Pro Plan has expired. Renew to unlock PDF printing, Excel export, and cloud sync."}
+                ? (uiLang === "np" ? "तपाईंको खाता Super Admin ले निलम्बन गरेको छ। पुनः सक्रिय गर्न सहयोग टोलीलाई सम्पर्क गर्नुहोस्।" : "Your account has been suspended by the Super Admin. Please contact support to reactivate.")
+                : (uiLang === "np" ? "तपाईंको वार्षिक Pro योजना सकिएको छ। PDF प्रिन्ट, Excel निर्यात र क्लाउड सिङ्क खोल्न नवीकरण गर्नुहोस्।" : "Your Annual Pro Plan has expired. Renew to unlock PDF printing, Excel export, and cloud sync.")}
             </p>
             <div className="space-y-3 mb-6">
               <div className="p-3 rounded-xl bg-amber-50 border border-amber-200">
-                <p className="text-xs font-bold text-amber-900 mb-1">Renew Annual Subscription</p>
-                <p className="text-xs text-amber-700">Contact Admin: <span className="font-mono text-amber-800">sudiphayu@gmail.com</span></p>
-                <p className="text-xs text-amber-700">Payment: eSewa · Khalti · Bank Transfer</p>
-                <p className="text-xs text-amber-700">Bank: Nabil Bank · A/C: 0123456789 · SWIFT: NARBNPKA</p>
+                <p className="text-xs font-bold text-amber-900 mb-1">{uiLang === "np" ? "वार्षिक सदस्यता नवीकरण गर्नुहोस्" : "Renew Annual Subscription"}</p>
+                <p className="text-xs text-amber-700">{uiLang === "np" ? "एडमिनलाई सम्पर्क गर्नुहोस्:" : "Contact Admin:"} <span className="font-mono text-amber-800">sudiphayu@gmail.com</span></p>
+                <p className="text-xs text-amber-700">{uiLang === "np" ? "भुक्तानी: eSewa · Khalti · बैंक ट्रान्सफर" : "Payment: eSewa · Khalti · Bank Transfer"}</p>
+                <p className="text-xs text-amber-700">{uiLang === "np" ? "बैंक: Nabil Bank · खाता: 0123456789 · SWIFT: NARBNPKA" : "Bank: Nabil Bank · A/C: 0123456789 · SWIFT: NARBNPKA"}</p>
               </div>
             </div>
             <div className="flex flex-col gap-3">
@@ -1088,10 +1088,10 @@ export default function ThekkaSathiMain() {
                   window.location.href = `mailto:sudiphayu@gmail.com?subject=Thekka%20Sathi%20Pro%20Renewal&body=Dear%20Admin,%20I%20would%20like%20to%20renew%20my%20Annual%20Pro%20subscription.%20My%20email:%20${encodeURIComponent(profile?.email || "")}`;
                 }}
               >
-                Contact Admin for Renewal
+                {uiLang === "np" ? "नवीकरणका लागि एडमिनलाई सम्पर्क गर्नुहोस्" : "Contact Admin for Renewal"}
               </Button>
               <Button variant="outline" className="w-full text-slate-600 font-semibold" onClick={() => setRenewalModalOpen(false)}>
-                Not Now — Keep Data Read-Only
+                {uiLang === "np" ? "अहिले होइन — डाटा हेर्न मात्र राख्नुहोस्" : "Not Now — Keep Data Read-Only"}
               </Button>
             </div>
           </div>
