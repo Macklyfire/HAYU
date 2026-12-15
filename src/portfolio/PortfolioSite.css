@@ -3175,7 +3175,8 @@
   animation: pf-marquee-scroll 30s linear infinite;
 }
 
-.pf-marquee:hover .pf-marquee-track {
+.pf-marquee:hover .pf-marquee-track,
+.pf-marquee-paused .pf-marquee-track {
   animation-play-state: paused;
 }
 
@@ -3296,8 +3297,22 @@
     transition: none;
   }
 
+  /* Reduced motion: stop the loop but keep every highlight visible by
+     letting the track wrap inside the clipped ribbon. */
   .pf-marquee-track {
     animation: none;
+    flex-wrap: wrap;
+    width: 100%;
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .pf-marquee-item {
+    white-space: normal;
+  }
+
+  .pf-marquee-item-dup {
+    display: none;
   }
 
   .pf-work-visual svg,
@@ -4918,6 +4933,10 @@
   background: var(--pf-dark);
   border-block: 1px solid var(--pf-dark);
   padding: 0.95rem 0;
+  /* Soft edge fade so items melt into the dark ribbon instead of
+     clipping hard at the viewport edges. */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
 }
 
 .pf-marquee-item {

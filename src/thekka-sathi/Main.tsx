@@ -140,10 +140,12 @@ export default function ThekkaSathiMain() {
       if (tier === "tierA-sealed" || tier === "tierC-1s2e" || tier === "tierB-1s1e") setProcurementTier(tier);
       // Print bundle toggle: persisted in settings JSON (round-trips to
       // contractor_tenders.settings). Fall back to the tier default for
-      // workspaces saved before this toggle existed.
+      // workspaces saved before this toggle existed, and sync the resolved
+      // value back into settings so it persists on the next save.
       const savedEqc = (p.settings as Record<string, unknown> | undefined)?.includeFullEqc;
-      if (typeof savedEqc === "boolean") setIncludeFullEqc(savedEqc);
-      else setIncludeFullEqc(tier === "tierC-1s2e");
+      const resolvedEqc = typeof savedEqc === "boolean" ? savedEqc : tier === "tierC-1s2e";
+      setIncludeFullEqc(resolvedEqc);
+      setSettings((prev) => ({ ...prev, includeFullEqc: resolvedEqc }));
     } catch { /* ignore */ }
   }, []);
 
@@ -372,8 +374,12 @@ export default function ThekkaSathiMain() {
     setProcurementTier(t.procurementTier);
     // Restore the saved print-bundle toggle (settings JSON mirror), falling
     // back to the tier default for tenders saved before the toggle existed.
+    // setSettings above already applied t.settings; sync the resolved value
+    // so the fallback persists on the next auto-save.
     const savedEqc = (t.settings as unknown as Record<string, unknown>)?.includeFullEqc;
-    setIncludeFullEqc(typeof savedEqc === "boolean" ? savedEqc : t.procurementTier === "tierC-1s2e");
+    const resolvedEqc = typeof savedEqc === "boolean" ? savedEqc : t.procurementTier === "tierC-1s2e";
+    setIncludeFullEqc(resolvedEqc);
+    setSettings((prev) => ({ ...prev, includeFullEqc: resolvedEqc }));
     setActiveTenderId(t.id);
   }, []);
 

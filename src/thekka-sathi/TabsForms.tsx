@@ -295,7 +295,7 @@ export function FormsTab(props: FormsTabProps) {
             <CardDescription>For NCB works (Tier B 1S1E &amp; Tier C 1S2E). Auto-headed with Employer, Contract ID and Project Name.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <p className="text-xs text-muted-foreground">Employer: <strong>{contractor.employerName || "—"}</strong> · Contract ID: <strong>{contractor.contractId || "—"}</strong> · Project: <strong>{contractor.projectName || "—"}</strong></p>
+            <p className="text-xs text-muted-foreground">Employer: <strong>{contractor.employerName || "________________________"}</strong> · Contract ID: <strong>{contractor.contractId || "________________________"}</strong> · Project: <strong>{contractor.projectName || "________________________"}</strong></p>
             <div className="space-y-1"><Label>Method Statement</Label><Textarea value={siteData.methodStatement} onChange={(e) => setSiteData((p) => ({ ...p, methodStatement: e.target.value }))} placeholder="Describe construction methodology, sequencing, quality control and safety measures..." rows={4} /></div>
             <div className="space-y-1"><Label>Mobilization Schedule</Label><Textarea value={siteData.mobilizationSchedule} onChange={(e) => setSiteData((p) => ({ ...p, mobilizationSchedule: e.target.value }))} placeholder="Mobilization timeline: site office, equipment arrival, manpower deployment by week/month..." rows={4} /></div>
             <div>

@@ -292,7 +292,16 @@ function rowToTender(r: Record<string, unknown>): TenderRecord {
     estimatedCost: (r.estimated_cost as string) || "",
     procurementTier: (r.procurement_tier as TenderRecord["procurementTier"]) || "tierB-1s1e",
     biddingMode: (r.bidding_mode as TenderRecord["biddingMode"]) || "single",
-    settings: { ...DEFAULT_EQC_SETTINGS, ...((r.settings as EqcSettings) || {}) },
+    // NOTE: DEFAULT_EQC_SETTINGS.includeFullEqc (false) must NOT mask the
+    // "never saved" state — legacy NCB 1S2E tenders need the tier-default
+    // fallback (full EQC). So: defaults first, then raw settings, then
+    // explicitly restore the raw includeFullEqc (possibly undefined).
+    settings: (() => {
+      const rawSettings = (r.settings as EqcSettings) || {};
+      const merged: EqcSettings = { ...DEFAULT_EQC_SETTINGS, ...rawSettings };
+      if (!("includeFullEqc" in rawSettings)) delete merged.includeFullEqc;
+      return merged;
+    })(),
     bidForm: (r.bid_form as TenderRecord["bidForm"]) || { quotedBidAmount: "", bidValidityDays: "90", bidSecurityAmount: "", bidSecurityValidityDays: "120", performanceSecurityAmount: "" },
     priceAdj: { ...DEFAULT_PRICE_ADJ, ...((r.price_adj as PriceAdjData) || {}) },
     boqRows: (r.boq_rows as TenderRecord["boqRows"]) || DEFAULT_BOQ,

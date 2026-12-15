@@ -772,6 +772,12 @@ export default function PersonalWebsite() {
   const [cmsEditorOpen, setCmsEditorOpen] = useState(false);
   const { isSuperAdmin } = useSuperAdminSession();
   const profile = cms.profile;
+  /* Bottom dark ribbon: drop blank CMS lines and scale the scroll speed
+     to the item count so the loop pace stays constant as labels change. */
+  const marqueeItems = cms.marqueeItems.map((x) => x.trim()).filter(Boolean);
+  const marqueeDuration = `${Math.max(18, marqueeItems.length * 3.4)}s`;
+  const marqueeRef = useRef<HTMLDivElement>(null);
+  const [marqueeVisible, setMarqueeVisible] = useState(false);
 
   /* Load live CMS content (falls back to rich defaults when unsaved). */
   useEffect(() => {
@@ -844,6 +850,21 @@ export default function PersonalWebsite() {
       statsObserver?.disconnect();
     };
   }, [cms, statsActive]);
+
+  /* Pause the ribbon loop while it is off-screen (saves CPU/battery);
+     resumes automatically when it scrolls back into view. */
+  useEffect(() => {
+    const el = marqueeRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) setMarqueeVisible(entry.isIntersecting);
+      },
+      { threshold: 0.05 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   /* Highlight the nav link for the section currently in view. */
   useEffect(() => {
@@ -1285,10 +1306,26 @@ export default function PersonalWebsite() {
         </section>
 
         {/* ---------- Capability marquee (bottom dark ribbon) ---------- */}
-        <div className="pf-marquee w-full max-w-full overflow-hidden" aria-hidden>
-          <div className="pf-marquee-track flex items-center whitespace-nowrap">
-            {[...cms.marqueeItems, ...cms.marqueeItems].map((item, i) => (
-              <span key={i} className="pf-marquee-item flex items-center whitespace-nowrap">
+        <div
+          ref={marqueeRef}
+          className={`pf-marquee w-full max-w-full overflow-hidden${marqueeVisible ? "" : " pf-marquee-paused"}`}
+          role="img"
+          aria-label={`Highlights: ${marqueeItems.join(", ")}`}
+        >
+          <div
+            className="pf-marquee-track flex items-center whitespace-nowrap"
+            style={{ animationDuration: marqueeDuration }}
+            aria-hidden
+          >
+            {marqueeItems.map((item, i) => (
+              <span key={`a-${i}`} className="pf-marquee-item flex items-center whitespace-nowrap">
+                {item} <span className="pf-marquee-dot" />
+              </span>
+            ))}
+            {/* Duplicate set for the seamless -50% loop; hidden when motion
+                is reduced so highlights are not shown twice. */}
+            {marqueeItems.map((item, i) => (
+              <span key={`b-${i}`} className="pf-marquee-item pf-marquee-item-dup flex items-center whitespace-nowrap">
                 {item} <span className="pf-marquee-dot" />
               </span>
             ))}

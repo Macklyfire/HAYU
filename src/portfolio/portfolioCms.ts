@@ -595,8 +595,12 @@ export const normalizePortfolioCms = (raw: unknown): PortfolioCmsData => {
 
   /* Bottom dark ribbon highlights — previously saved payloads predate
      this field, so they fall back to the updated defaults (Civil/PMS +
-     Thekka Sathi Pro) instead of keeping the old hardcoded labels. */
-  const marqueeItems = strList(root.marqueeItems, [...d.marqueeItems]);
+     Thekka Sathi Pro) instead of keeping the old hardcoded labels.
+     Blank lines from the CMS textarea are dropped so the loop never
+     renders empty gaps. */
+  const marqueeItems = strList(root.marqueeItems, [...d.marqueeItems])
+    .map((x) => x.trim())
+    .filter(Boolean);
 
   return { profile, marqueeItems, projects, gallery, services, timeline, faqs };
 };

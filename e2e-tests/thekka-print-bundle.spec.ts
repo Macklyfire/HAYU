@@ -60,7 +60,24 @@ test.describe("Thekka Sathi print bundle", () => {
 
     // Manually enable full EQC on the default NCB 1S1E tier, then reload.
     await fullEqc.click();
-    await page.waitForTimeout(400);
+    // The toggle must be persisted into the workspace settings JSON
+    // (localStorage key thekka_sathi_data_v3_section34 → settings.includeFullEqc).
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(() => {
+            try {
+              const raw = localStorage.getItem("thekka_sathi_data_v3_section34");
+              if (!raw) return null;
+              const parsed = JSON.parse(raw) as { settings?: { includeFullEqc?: unknown } };
+              return parsed.settings?.includeFullEqc ?? null;
+            } catch {
+              return null;
+            }
+          }),
+        { timeout: 8000, intervals: [250, 500, 1000] },
+      )
+      .toBe(true);
     await page.reload();
     await expect(page.getByText(/Thekka Sathi|Login|Demo Sandbox/i).first()).toBeVisible({ timeout: 20000 });
     const demoBtn2 = page.getByRole("button", { name: /demo/i }).first();
