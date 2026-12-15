@@ -67,6 +67,25 @@ test("hero switcher toggles between PMS and Thekka Sathi Pro previews", async ({
   await expect(page).toHaveURL(/\/thekka-sathi/, { timeout: 20000 });
 });
 
+test("footer and contact CTA link to both systems", async ({ page }) => {
+  await page.goto("/");
+
+  // Footer links — both systems sit side by side.
+  const footer = page.locator(".pf-footer");
+  await expect(footer.getByRole("button", { name: /PMS Portal/i })).toBeVisible({ timeout: 20000 });
+  await expect(footer.getByRole("button", { name: /Thekka Sathi Pro/i })).toBeVisible();
+
+  // Contact CTA banner — "Open Thekka Sathi" next to "Open PMS".
+  await page.locator("#contact").scrollIntoViewIfNeeded();
+  await expect(page.getByRole("button", { name: /Open PMS/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Open Thekka Sathi/i })).toBeVisible();
+
+  // FAQ intro — "Try Thekka Sathi Pro" next to "Try the live PMS".
+  await page.getByRole("heading", { name: /Frequently asked questions/i }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole("button", { name: /Try the live PMS/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Try Thekka Sathi Pro/i })).toBeVisible();
+});
+
 test("selected work showcases both PMS and Thekka Sathi Pro", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("heading", { name: /Turning field experience into real outcomes/i }).scrollIntoViewIfNeeded();

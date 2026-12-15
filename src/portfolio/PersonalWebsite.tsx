@@ -1716,6 +1716,13 @@ export default function PersonalWebsite() {
                 >
                   Try the live PMS <ArrowUpRight size={16} aria-hidden />
                 </button>
+                <button
+                  type="button"
+                  className="pf-btn pf-btn-outline pf-btn-thekka"
+                  onClick={() => navigateSpa("/thekka-sathi")}
+                >
+                  Try Thekka Sathi Pro <ArrowUpRight size={16} aria-hidden />
+                </button>
               </div>
             </div>
             <div className="pf-faq-list">
@@ -1800,6 +1807,13 @@ export default function PersonalWebsite() {
                     onClick={() => navigateSpa("/pms")}
                   >
                     Open PMS <ArrowUpRight size={16} aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    className="pf-btn pf-btn-ghost-light"
+                    onClick={() => navigateSpa("/thekka-sathi")}
+                  >
+                    Open Thekka Sathi <ArrowUpRight size={16} aria-hidden />
                   </button>
                 </div>
               </div>
@@ -1928,6 +1942,9 @@ export default function PersonalWebsite() {
             ))}
             <button type="button" onClick={() => navigateSpa("/pms")}>
               PMS Portal
+            </button>
+            <button type="button" onClick={() => navigateSpa("/thekka-sathi")}>
+              Thekka Sathi Pro
             </button>
           </nav>
           <p className="pf-footer-copy">
