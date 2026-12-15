@@ -1,5 +1,5 @@
 import {
-  AlertTriangle, CheckCircle2, Download, FileText, Loader2, Printer,
+  AlertTriangle, CheckCircle2, ClipboardCheck, Download, FileText, Loader2, Printer,
   ShieldCheck, XCircle,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -30,13 +30,14 @@ interface Props {
   eqcAllPass: boolean;
   hasSignature: boolean;
   hasStamp: boolean;
+  onOpenChecklist: () => void;
 }
 
 export function ProPrintExport({
   printMode, onPrintModeChange, letterheadMode, onLetterheadModeChange,
   includeFullEqc, onIncludeFullEqcChange, isTierA, isTierB, isTierC,
   isLocked, isPrinting, isExporting, onPrint, onExport,
-  egpScore, egpReady, egpTotal, egpRisk, eqcAllPass, hasSignature, hasStamp,
+  egpScore, egpReady, egpTotal, egpRisk, eqcAllPass, hasSignature, hasStamp, onOpenChecklist,
 }: Props) {
   const bundleHint = isTierC
     ? "NCB 1S2E: full EQC on by default"
@@ -172,6 +173,13 @@ export function ProPrintExport({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onOpenChecklist}
+              className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100 transition-colors"
+            >
+              <ClipboardCheck className="h-3.5 w-3.5" /> Open Full Pre-Submission Checklist
+            </button>
             <Badge variant="outline" className="rounded-full text-[11px] font-bold border-slate-200 bg-slate-50 text-slate-600">
               {`EQC: ${eqcAllPass ? "ALL PASS" : "CHECK GAPS"}`}
             </Badge>

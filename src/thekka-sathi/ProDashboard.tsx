@@ -1,9 +1,9 @@
 import { Fragment, useMemo, useState, type ChangeEvent } from "react";
 import {
   AlertTriangle, Ban, CalendarClock, CheckCircle2, ChevronRight, Clock,
-  FileEdit, FileText, FolderOpen, Handshake, Landmark, Plus, Printer,
+  FileEdit, FolderOpen, Handshake, Landmark, Plus, Printer,
   Search, Send, ShieldCheck, Trash2, TrendingDown, TrendingUp, Trophy,
-  Upload, XCircle, Zap,
+  Upload, Zap,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";

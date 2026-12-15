@@ -982,6 +982,7 @@ export default function ThekkaSathiMain() {
                 eqcAllPass={eqcAllPass}
                 hasSignature={!!contractor.signatureDataUrl}
                 hasStamp={!!contractor.stampDataUrl}
+                onOpenChecklist={() => setProTab("checklist")}
               />
             )}
 
