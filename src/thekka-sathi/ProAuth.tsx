@@ -7,12 +7,15 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { SUPER_ADMIN_EMAIL, type ProSession } from "./proTypes";
+import { useUiLang } from "./i18n";
 
 interface Props {
   onAuthenticated: (session: ProSession) => void;
 }
 
 export function ProAuthGate({ onAuthenticated }: Props) {
+  const lang = useUiLang();
+  const np = lang === "np";
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -96,7 +99,9 @@ export function ProAuthGate({ onAuthenticated }: Props) {
           </div>
           <h1 className="text-3xl font-extrabold text-white">ठेक्का साथी <span className="text-amber-400">Pro</span></h1>
           <p className="text-sm text-slate-300 mt-2">
-            One-time Company Master Vault → instant Tender Qualification &amp; Shortfall Detection for every PPMO bid.
+            {np
+              ? "कम्पनीको मुख्य भल्ट एकपटक भर्नुहोस् → हरेक PPMO ठेक्कामा तुरुन्त योग्यता जाँच र अपुग विवरण।"
+              : "One-time Company Master Vault → instant Tender Qualification & Shortfall Detection for every PPMO bid."}
           </p>
         </div>
 
@@ -104,12 +109,12 @@ export function ProAuthGate({ onAuthenticated }: Props) {
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-lg">
               <Building2 className="h-5 w-5 text-[#0B1F3A]" />
-              {mode === "login" ? "Contractor Login" : "Contractor Registration"}
+              {mode === "login" ? (np ? "ठेकेदार लगइन" : "Contractor Login") : (np ? "ठेकेदार दर्ता" : "Contractor Registration")}
             </CardTitle>
             <CardDescription>
               {mode === "login"
-                ? "Sign in to your company vault and tenders."
-                : "Create your contractor account — your vault syncs to the cloud."}
+                ? (np ? "तपाईंको कम्पनी भल्ट र ठेक्काहरूमा लगइन गर्नुहोस्।" : "Sign in to your company vault and tenders.")
+                : (np ? "तपाईंको ठेकेदार खाता बनाउनुहोस् — भल्ट क्लाउडमा सेभ हुन्छ।" : "Create your contractor account — your vault syncs to the cloud.")}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -162,7 +167,7 @@ export function ProAuthGate({ onAuthenticated }: Props) {
               disabled={busy}
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : mode === "login" ? <Lock className="h-4 w-4 mr-2" /> : <UserPlus className="h-4 w-4 mr-2" />}
-              {mode === "login" ? "Login to Workspace" : "Create Account"}
+              {mode === "login" ? (np ? "कार्यक्षेत्रमा लगइन गर्नुहोस्" : "Login to Workspace") : (np ? "खाता बनाउनुहोस्" : "Create Account")}
             </Button>
 
             <div className="flex items-center gap-3">
@@ -178,17 +183,17 @@ export function ProAuthGate({ onAuthenticated }: Props) {
               disabled={busy}
             >
               <PlayCircle className="h-4 w-4 mr-2 text-amber-600" />
-              Enter Demo Sandbox (No Signup)
+              {np ? "डेमो अभ्यास हेर्नुहोस् (दर्ता नगरी)" : "Enter Demo Sandbox (No Signup)"}
             </Button>
 
             <p className="text-center text-sm text-slate-500">
               {mode === "login" ? (
-                <>New contractor?{" "}
-                  <button className="font-semibold text-[#0B1F3A] hover:underline" onClick={() => setMode("register")}>Register your company</button>
+                <>{np ? "नयाँ ठेकेदार हुनुहुन्छ?" : "New contractor?"}{" "}
+                  <button className="font-semibold text-[#0B1F3A] hover:underline" onClick={() => setMode("register")}>{np ? "कम्पनी दर्ता गर्नुहोस्" : "Register your company"}</button>
                 </>
               ) : (
-                <>Already registered?{" "}
-                  <button className="font-semibold text-[#0B1F3A] hover:underline" onClick={() => setMode("login")}>Login</button>
+                <>{np ? "पहिले नै दर्ता हुनुहुन्छ?" : "Already registered?"}{" "}
+                  <button className="font-semibold text-[#0B1F3A] hover:underline" onClick={() => setMode("login")}>{np ? "लगइन गर्नुहोस्" : "Login"}</button>
                 </>
               )}
             </p>
@@ -199,7 +204,7 @@ export function ProAuthGate({ onAuthenticated }: Props) {
           className="mt-4 mx-auto flex items-center gap-1.5 text-sm text-slate-300 hover:text-white"
           onClick={() => { window.location.href = "/"; }}
         >
-          <ArrowLeft className="h-4 w-4" /> Back to Personal Website
+          <ArrowLeft className="h-4 w-4" /> {np ? "व्यक्तिगत वेबसाइटमा फर्कनुहोस्" : "Back to Personal Website"}
         </button>
       </div>
     </div>

@@ -17,6 +17,7 @@ import { blankPartner, type PartnerEqc } from "./types";
 import { PartnerFinEditor, PartnerExpEditor, PartnerRunningEditor, PartnerLitEditor } from "./ProPartnerEditors";
 import { removeWhiteBackground, DEFAULT_PERSONNEL, DEFAULT_EQUIPMENT, type PersonnelRow, type EquipmentRow } from "./state";
 import { VaultDocUpload } from "./VaultDocUpload";
+import { useUiLang } from "./i18n";
 
 interface Props {
   profile: ContractorProfile;
@@ -31,15 +32,17 @@ interface Props {
 }
 
 const STEPS = [
-  { id: 1, label: "Identity & Letterhead", icon: Building2 },
-  { id: 2, label: "Annual Compliance Locker", icon: CalendarClock },
-  { id: 3, label: "Financial Vault (FIN)", icon: Landmark },
-  { id: 4, label: "Experience Vault (EXP)", icon: Briefcase },
-  { id: 5, label: "Running & Litigation", icon: Scale },
-  { id: 6, label: "Personnel & Equipment", icon: Users },
+  { id: 1, label: "Identity & Letterhead", labelNp: "पहिचान र लेटरहेड", icon: Building2 },
+  { id: 2, label: "Annual Compliance Locker", labelNp: "वार्षिक कागजात भल्ट", icon: CalendarClock },
+  { id: 3, label: "Financial Vault (FIN)", labelNp: "आर्थिक विवरण (FIN)", icon: Landmark },
+  { id: 4, label: "Experience Vault (EXP)", labelNp: "अनुभव विवरण (EXP)", icon: Briefcase },
+  { id: 5, label: "Running & Litigation", labelNp: "चलिरहेका ठेक्का र मुद्दा", icon: Scale },
+  { id: 6, label: "Personnel & Equipment", labelNp: "कर्मचारी र मेसिन", icon: Users },
 ];
 
 export function ProVault({ profile, onProfileChange, partners, onPartnersChange, onSave, saving, syncState = "idle", userId = null, isDemo = false }: Props) {
+  const lang = useUiLang();
+  const np = lang === "np";
   const [step, setStep] = useState(1);
   const [uploading, setUploading] = useState<"sig" | "stamp" | null>(null);
 
@@ -130,22 +133,22 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
               )}
             >
               <Icon className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{s.id}. {s.label}</span>
+              <span className="hidden sm:inline">{s.id}. {np ? s.labelNp : s.label}</span>
               <span className="sm:hidden">{s.id}</span>
             </button>
           );
         })}
         <div className="ml-auto flex items-center gap-2">
-          {syncState === "syncing" && <span className="text-xs font-semibold text-slate-500 flex items-center gap-1"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Auto-syncing…</span>}
-          {syncState === "synced" && <span className="text-xs font-semibold text-emerald-600 flex items-center gap-1"><CloudUpload className="h-3.5 w-3.5" /> Synced to cloud</span>}
-          {syncState === "error" && <span className="text-xs font-semibold text-red-600">Sync failed — saved locally</span>}
+          {syncState === "syncing" && <span className="text-xs font-semibold text-slate-500 flex items-center gap-1"><Loader2 className="h-3.5 w-3.5 animate-spin" /> {np ? "सेभ हुँदैछ…" : "Auto-syncing…"}</span>}
+          {syncState === "synced" && <span className="text-xs font-semibold text-emerald-600 flex items-center gap-1"><CloudUpload className="h-3.5 w-3.5" /> {np ? "क्लाउडमा सेभ भयो" : "Synced to cloud"}</span>}
+          {syncState === "error" && <span className="text-xs font-semibold text-red-600">{np ? "सेभ भएन — यहीँ सुरक्षित छ" : "Sync failed — saved locally"}</span>}
           <Button
             className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
             onClick={async () => { await onSave(); }}
             disabled={saving}
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
-            Save Vault
+            {np ? "भल्ट सेभ गर्नुहोस्" : "Save Vault"}
           </Button>
         </div>
       </div>
@@ -153,8 +156,8 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
       {step === 1 && (
         <Card className="rounded-3xl border-slate-200 shadow-sm">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Building2 className="h-5 w-5 text-[#0B1F3A]" /> Step 1 — Company Identity &amp; Letterhead</CardTitle>
-            <p className="text-sm text-slate-500">Entered once. Auto-fills every tender letter, form and Excel sheet.</p>
+            <CardTitle className="flex items-center gap-2"><Building2 className="h-5 w-5 text-[#0B1F3A]" /> {np ? "चरण १ — कम्पनीको पहिचान र लेटरहेड" : "Step 1 — Company Identity & Letterhead"}</CardTitle>
+            <p className="text-sm text-slate-500">{np ? "एकपटक भर्नुहोस् — सबै ठेक्काका पत्र, फारम र Excel मा आफैं भरिन्छ।" : "Entered once. Auto-fills every tender letter, form and Excel sheet."}</p>
           </CardHeader>
           <CardContent className="grid sm:grid-cols-2 gap-4">
             {field("Legal Name (English)", profile.firmNameEn, (v) => set({ firmNameEn: v }), "Himal Construction Pvt. Ltd.")}
@@ -269,8 +272,8 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
       {step === 2 && (
         <Card className="rounded-3xl border-slate-200 shadow-sm">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><CalendarClock className="h-5 w-5 text-[#0B1F3A]" /> Step 2 — Annual Compliance Locker (3-Stage)</CardTitle>
-            <p className="text-sm text-slate-500">Actual PDF/JPG/PNG uploads are mandatory — dates alone are non-responsive. Files preview &amp; download instantly and auto-sync to the e-GP Submission Checklist.</p>
+            <CardTitle className="flex items-center gap-2"><CalendarClock className="h-5 w-5 text-[#0B1F3A]" /> {np ? "चरण २ — वार्षिक कागजात भल्ट (३ चरण)" : "Step 2 — Annual Compliance Locker (3-Stage)"}</CardTitle>
+            <p className="text-sm text-slate-500">{np ? "मिति मात्र पुग्दैन — वास्तविक PDF/JPG/PNG अपलोड अनिवार्य छ। फाइलहरू तुरुन्त हेर्न र डाउनलोड गर्न मिल्छ र e-GP जाँच सूचीमा आफैं जान्छ।" : "Actual PDF/JPG/PNG uploads are mandatory — dates alone are non-responsive. Files preview & download instantly and auto-sync to the e-GP Submission Checklist."}</p>
           </CardHeader>
           <CardContent className="space-y-6">
             {/* Stage 1 — License Renewal (Shrawan–Ashoj) */}
@@ -432,7 +435,7 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
               <CardHeader className="pb-2">
                 <CardTitle className="text-base flex items-center gap-2">
                   <Landmark className="h-4 w-4 text-[#0B1F3A]" />
-                  {i === 0 ? "Your Company" : `JV Partner ${i + 1}`} — 10-Year Financial Vault (FIN-1 / FIN-2 / FIN-3)
+                  {i === 0 ? (np ? "तपाईंको कम्पनी" : "Your Company") : `${np ? "JV पार्टनर" : "JV Partner"} ${i + 1}`} — {np ? "१० वर्षको आर्थिक विवरण (FIN-1 / FIN-2 / FIN-3)" : "10-Year Financial Vault (FIN-1 / FIN-2 / FIN-3)"}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -457,7 +460,7 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
               <CardHeader className="pb-2">
                 <CardTitle className="text-base flex items-center gap-2">
                   <Briefcase className="h-4 w-4 text-[#0B1F3A]" />
-                  {i === 0 ? "Your Company" : `JV Partner ${i + 1}`} — Experience Vault (EXP-1 / EXP-2)
+                  {i === 0 ? (np ? "तपाईंको कम्पनी" : "Your Company") : `${np ? "JV पार्टनर" : "JV Partner"} ${i + 1}`} — {np ? "अनुभव विवरण (EXP-1 / EXP-2)" : "Experience Vault (EXP-1 / EXP-2)"}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -482,7 +485,7 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
                 <CardHeader className="pb-2">
                   <CardTitle className="text-base flex items-center gap-2">
                     <Scale className="h-4 w-4 text-[#0B1F3A]" />
-                    {i === 0 ? "Your Company" : `JV Partner ${i + 1}`} — Running Contracts (ELI-3)
+                    {i === 0 ? (np ? "तपाईंको कम्पनी" : "Your Company") : `${np ? "JV पार्टनर" : "JV Partner"} ${i + 1}`} — {np ? "चलिरहेका सरकारी ठेक्का (ELI-3)" : "Running Contracts (ELI-3)"}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -491,7 +494,7 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
               </Card>
               <Card className="rounded-3xl border-slate-200 shadow-sm">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-base">Pending Litigation (LIT-1)</CardTitle>
+                  <CardTitle className="text-base">{np ? "बाँकी मुद्दा (LIT-1)" : "Pending Litigation (LIT-1)"}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <PartnerLitEditor partner={p} onChange={(next) => updatePartner(i, next)} />
@@ -506,8 +509,8 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
         <div className="space-y-4">
           <Card className="rounded-3xl border-slate-200 shadow-sm">
             <CardHeader className="pb-2">
-              <CardTitle className="flex items-center gap-2 text-base"><Users className="h-5 w-5 text-[#0B1F3A]" /> Step 6 — Key Personnel (PER-1 / PER-2)</CardTitle>
-              <p className="text-sm text-slate-500">Your standing staff roster. Every new tender auto-fills PER-1/PER-2 from here — edit per-tender only when the bid needs different people.</p>
+              <CardTitle className="flex items-center gap-2 text-base"><Users className="h-5 w-5 text-[#0B1F3A]" /> {np ? "चरण ६ — मुख्य कर्मचारी (PER-1 / PER-2)" : "Step 6 — Key Personnel (PER-1 / PER-2)"}</CardTitle>
+              <p className="text-sm text-slate-500">{np ? "तपाईंको स्थायी कर्मचारी सूची। हरेक नयाँ ठेक्कामा PER-1/PER-2 यहीँबाट आफैं भरिन्छ — फरक मान्छे चाहिएमा मात्र ठेक्का अनुसार बदल्नुहोस्।" : "Your standing staff roster. Every new tender auto-fills PER-1/PER-2 from here — edit per-tender only when the bid needs different people."}</p>
             </CardHeader>
             <CardContent className="space-y-3">
               {personnelRows.map((r, i) => (
@@ -543,8 +546,8 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
 
           <Card className="rounded-3xl border-slate-200 shadow-sm">
             <CardHeader className="pb-2">
-              <CardTitle className="flex items-center gap-2 text-base"><Briefcase className="h-5 w-5 text-[#0B1F3A]" /> Equipment Fleet (EQU)</CardTitle>
-              <p className="text-sm text-slate-500">Owned/leased machinery standing list. Auto-fills EQU in every new tender.</p>
+              <CardTitle className="flex items-center gap-2 text-base"><Briefcase className="h-5 w-5 text-[#0B1F3A]" /> {np ? "मेसिनरी सूची (EQU)" : "Equipment Fleet (EQU)"}</CardTitle>
+              <p className="text-sm text-slate-500">{np ? "आफ्नो/भाडाको मेसिनको स्थायी सूची। हरेक नयाँ ठेक्कामा EQU यहीँबाट आफैं भरिन्छ।" : "Owned/leased machinery standing list. Auto-fills EQU in every new tender."}</p>
             </CardHeader>
             <CardContent className="space-y-3">
               {equipmentRows.map((r, i) => (
@@ -586,11 +589,11 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
       {/* Nav */}
       <div className="flex items-center justify-between">
         <Button variant="outline" className="rounded-full" onClick={() => setStep(Math.max(1, step - 1))} disabled={step === 1}>
-          <ChevronLeft className="h-4 w-4 mr-1" /> Previous
+          <ChevronLeft className="h-4 w-4 mr-1" /> {np ? "अघिल्लो" : "Previous"}
         </Button>
-        <span className="text-xs font-semibold text-slate-400">Step {step} of 6</span>
+        <span className="text-xs font-semibold text-slate-400">{np ? `चरण ${step} / ६` : `Step ${step} of 6`}</span>
         <Button className="rounded-full bg-[#0B1F3A] hover:bg-[#12305c] text-white" onClick={() => setStep(Math.min(6, step + 1))} disabled={step === 6}>
-          Next <ChevronRight className="h-4 w-4 ml-1" />
+          {np ? "अर्को" : "Next"} <ChevronRight className="h-4 w-4 ml-1" />
         </Button>
       </div>
     </div>
@@ -598,17 +601,19 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
 }
 
 function PartnerManagerBar({ count, shareTotal, onAdd, onRemove }: { count: number; shareTotal: number; onAdd: () => void; onRemove: (idx: number) => void }) {
+  const lang = useUiLang();
+  const np = lang === "np";
   const shareOk = count <= 1 || Math.abs(shareTotal - 100) < 0.01;
   return (
     <Card className="rounded-3xl border-slate-200 shadow-sm">
       <CardContent className="py-4">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex-1 min-w-[200px]">
-            <p className="font-bold text-sm text-[#0B1F3A]">JV Partners — {count} of 3</p>
+            <p className="font-bold text-sm text-[#0B1F3A]">{np ? `JV पार्टनर — ${count} / ३` : `JV Partners — ${count} of 3`}</p>
             <p className="text-xs text-slate-500 mt-0.5">
               {count === 1
-                ? "Single entity. Add a partner here to bid as a JV (max 3, PPMO)."
-                : `Combined share: ${shareTotal}% ${shareOk ? "✓ = 100%" : "⚠ must total 100%"}`}
+                ? (np ? "एक्लै फर्म। JV मा भाग लिन यहाँ पार्टनर थप्नुहोस् (PPMO अनुसार बढीमा ३)।" : "Single entity. Add a partner here to bid as a JV (max 3, PPMO).")
+                : np ? `जम्मा सेयर: ${shareTotal}% ${shareOk ? "✓ = १००%" : "⚠ १००% हुनुपर्छ"}` : `Combined share: ${shareTotal}% ${shareOk ? "✓ = 100%" : "⚠ must total 100%"}`}
             </p>
           </div>
           {count > 1 && (
@@ -630,11 +635,11 @@ function PartnerManagerBar({ count, shareTotal, onAdd, onRemove }: { count: numb
             </div>
           )}
           <Button size="sm" variant="outline" className="rounded-full" onClick={onAdd} disabled={count >= 3}>
-            <Plus className="h-4 w-4 mr-1" /> Add JV Partner
+            <Plus className="h-4 w-4 mr-1" /> {np ? "JV पार्टनर थप्नुहोस्" : "Add JV Partner"}
           </Button>
         </div>
         {count > 1 && !shareOk && (
-          <p className="text-xs font-semibold text-red-600 mt-2">⚠ JV shares must total exactly 100% — currently {shareTotal}%. Fix shares in the Evaluation tab.</p>
+          <p className="text-xs font-semibold text-red-600 mt-2">{np ? `⚠ JV सेयर जम्मा ठ्याक्कै १००% हुनुपर्छ — अहिले ${shareTotal}% छ। योग्यता जाँच ट्याबमा सेयर मिलाउनुहोस्।` : `⚠ JV shares must total exactly 100% — currently ${shareTotal}%. Fix shares in the Evaluation tab.`}</p>
         )}
       </CardContent>
     </Card>
@@ -642,15 +647,19 @@ function PartnerManagerBar({ count, shareTotal, onAdd, onRemove }: { count: numb
 }
 
 function ComplianceBadge({ item }: { item: ReturnType<typeof computeCompliance>[number] | undefined }) {
+  const lang = useUiLang();
+  const np = lang === "np";
   if (!item) return null;
   if (item.status === "ok") return <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 rounded-full"><CheckCircle2 className="h-3 w-3 mr-1" />{item.detail}</Badge>;
   if (item.status === "warn") return <Badge className="bg-amber-100 text-amber-800 border-amber-200 rounded-full"><AlertTriangle className="h-3 w-3 mr-1" />{item.detail}</Badge>;
-  if (item.status === "expired") return <Badge className="bg-red-100 text-red-800 border-red-200 rounded-full"><XCircle className="h-3 w-3 mr-1" />EXPIRED</Badge>;
-  return <Badge className="bg-slate-100 text-slate-600 border-slate-200 rounded-full">Not set</Badge>;
+  if (item.status === "expired") return <Badge className="bg-red-100 text-red-800 border-red-200 rounded-full"><XCircle className="h-3 w-3 mr-1" />{np ? "म्याद सकियो" : "EXPIRED"}</Badge>;
+  return <Badge className="bg-slate-100 text-slate-600 border-slate-200 rounded-full">{np ? "भरेको छैन" : "Not set"}</Badge>;
 }
 
 /** Live countdown for the IRD Time Extension (म्याद थप) — red when expired, amber &lt;=30 days. */
 function TaxCountdownAlert({ profile }: { profile: ContractorProfile }) {
+  const lang = useUiLang();
+  const np = lang === "np";
   const isExtension = profile.taxEvidenceType === "IRD Time Extension (म्याद थप)";
   if (!isExtension || !profile.taxExpiryDate) return null;
   const days = Math.round((new Date(profile.taxExpiryDate + "T00:00:00").getTime() - new Date(new Date().toDateString()).getTime()) / 86400000);
@@ -659,7 +668,7 @@ function TaxCountdownAlert({ profile }: { profile: ContractorProfile }) {
     return (
       <div className="rounded-xl border-2 border-red-600 bg-red-600 text-white px-3.5 py-2.5 text-xs font-bold flex items-center gap-2 shadow">
         <AlertTriangle className="h-4 w-4 shrink-0" />
-        <span>⏰ IRD TIME EXTENSION (म्याद थप) EXPIRED {Math.abs(days)} day(s) ago ({profile.taxExpiryDate}) — upload the final Tax Clearance Certificate PDF immediately.</span>
+        <span>{np ? `⏰ म्याद थप (IRD Time Extension) सकियो — ${Math.abs(days)} दिन भयो (${profile.taxExpiryDate}) — अन्तिम कर चुक्ता प्रमाणपत्रको PDF तुरुन्त अपलोड गर्नुहोस्।` : `⏰ IRD TIME EXTENSION (म्याद थप) EXPIRED ${Math.abs(days)} day(s) ago (${profile.taxExpiryDate}) — upload the final Tax Clearance Certificate PDF immediately.`}</span>
       </div>
     );
   }
@@ -667,14 +676,14 @@ function TaxCountdownAlert({ profile }: { profile: ContractorProfile }) {
     return (
       <div className="rounded-xl border-2 border-amber-500 bg-amber-50 text-amber-950 px-3.5 py-2.5 text-xs font-bold flex items-center gap-2">
         <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
-        <span>⏰ म्याद थप expires in {days} day(s) ({profile.taxExpiryDate}) — prepare the final Tax Clearance Certificate PDF now.</span>
+        <span>{np ? `⏰ म्याद थप सकिन ${days} दिन बाँकी (${profile.taxExpiryDate}) — अन्तिम कर चुक्ता प्रमाणपत्रको PDF अहिलेदेखि तयार राख्नुहोस्।` : `⏰ म्याद थप expires in ${days} day(s) (${profile.taxExpiryDate}) — prepare the final Tax Clearance Certificate PDF now.`}</span>
       </div>
     );
   }
   return (
     <div className="rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 px-3.5 py-2.5 text-xs font-bold flex items-center gap-2">
       <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-      <span>⏰ म्याद थप valid — {days} day(s) remaining until {profile.taxExpiryDate} (Poush end).</span>
+      <span>{np ? `⏰ म्याद थप मान्य छ — ${profile.taxExpiryDate} (पौष मसान्त) सम्म ${days} दिन बाँकी।` : `⏰ म्याद थप valid — ${days} day(s) remaining until ${profile.taxExpiryDate} (Poush end).`}</span>
     </div>
   );
 }

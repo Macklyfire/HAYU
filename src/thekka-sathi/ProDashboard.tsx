@@ -344,9 +344,9 @@ export function ProDashboard({
         <Card className="rounded-2xl border-slate-200 shadow-sm">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base text-slate-900">
-              <CalendarClock className="h-5 w-5 text-indigo-600" /> Annual 3-Milestone Compliance Tracker
+              <CalendarClock className="h-5 w-5 text-indigo-600" /> {np ? "वार्षिक ३ चरणको कागजात ट्र्याकर" : "Annual 3-Milestone Compliance Tracker"}
             </CardTitle>
-            <p className="text-xs font-medium text-slate-500">Updated only 3× a year — Shrawan (license), Ashoj/Poush (tax), post-audit (financials).</p>
+            <p className="text-xs font-medium text-slate-500">{np ? "वर्षमा ३ पटक मात्र अपडेट — श्रावण (इजाजतपत्र), आश्विन/पौष (कर), अडिटपछि (आर्थिक विवरण)।" : "Updated only 3× a year — Shrawan (license), Ashoj/Poush (tax), post-audit (financials)."}</p>
           </CardHeader>
           <CardContent className="space-y-3">
             {health.items.map((item, idx) => {
@@ -359,7 +359,7 @@ export function ProDashboard({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-[13px] font-bold text-slate-800 flex items-center gap-2">
                       <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#0B1F3A] text-white text-[11px] font-extrabold">{idx + 1}</span>
-                      {item.key === "license" ? "Business License Renewal" : item.key === "tax" ? "Tax Clearance / IRD Extension" : "Audited Financial Statements"}
+                      {item.key === "license" ? (np ? "व्यवसाय इजाजतपत्र नवीकरण" : "Business License Renewal") : item.key === "tax" ? (np ? "कर चुक्ता / म्याद थप" : "Tax Clearance / IRD Extension") : (np ? "अडिट गरिएको आर्थिक विवरण" : "Audited Financial Statements")}
                     </p>
                     {statusPill(item.status)}
                   </div>
@@ -372,14 +372,14 @@ export function ProDashboard({
                   )}
                   {item.hasDoc && (
                     <p className="mt-2 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1 flex items-center gap-1.5">
-                      <CheckCircle2 className="h-3 w-3 shrink-0" /> PDF uploaded &amp; previewable in Vault
+                      <CheckCircle2 className="h-3 w-3 shrink-0" /> {np ? "PDF अपलोड भयो — भल्टमा हेर्न मिल्छ" : "PDF uploaded & previewable in Vault"}
                     </p>
                   )}
                   <div className="mt-2.5 flex flex-wrap items-center gap-2">
                     {item.daysLeft !== null && (
                       <Badge className={cn("rounded-full border-0 text-[11px] font-bold", item.daysLeft < 0 ? "bg-red-600 text-white" : item.daysLeft <= 30 ? "bg-amber-500 text-white" : "bg-emerald-600 text-white")}>
                         <Clock className="h-3 w-3 mr-1" />
-                        {item.daysLeft < 0 ? `${Math.abs(item.daysLeft)} days overdue` : `${item.daysLeft} days remaining`}
+                        {item.daysLeft < 0 ? (np ? `${Math.abs(item.daysLeft)} दिन ढिलो भयो` : `${Math.abs(item.daysLeft)} days overdue`) : (np ? `${item.daysLeft} दिन बाँकी` : `${item.daysLeft} days remaining`)}
                       </Badge>
                     )}
                     <label className={cn(
@@ -387,7 +387,7 @@ export function ProDashboard({
                       busy ? "bg-slate-200 text-slate-500" : "bg-[#0B1F3A] text-white hover:bg-[#12305c]",
                     )}>
                       <Upload className="h-3.5 w-3.5" />
-                      {busy ? "Uploading…" : item.hasDoc ? "Replace PDF" : "Upload PDF"}
+                      {busy ? (np ? "अपलोड हुँदैछ…" : "Uploading…") : item.hasDoc ? (np ? "PDF बदल्नुहोस्" : "Replace PDF") : (np ? "PDF अपलोड गर्नुहोस्" : "Upload PDF")}
                       <input
                         type="file"
                         accept="application/pdf,image/jpeg,image/png,image/jpg,.pdf,.jpg,.jpeg,.png"
@@ -397,7 +397,7 @@ export function ProDashboard({
                       />
                     </label>
                     <Button size="sm" variant="ghost" className="rounded-full h-7 text-[11px] font-bold text-indigo-700 hover:bg-indigo-50 px-2.5" onClick={onGoVault}>
-                      Open in Vault <ChevronRight className="h-3 w-3 ml-0.5" />
+                      {np ? "भल्टमा खोल्नुहोस्" : "Open in Vault"} <ChevronRight className="h-3 w-3 ml-0.5" />
                     </Button>
                   </div>
                 </div>
@@ -419,29 +419,29 @@ export function ProDashboard({
       {/* ── Pipeline strip (status filters) ─────────────────────────── */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <button onClick={() => setStatusFilter("all")} className={cn("rounded-2xl border bg-white p-3.5 text-left shadow-sm transition-all", statusFilter === "all" ? "border-[#0B1F3A] ring-1 ring-[#0B1F3A]/20" : "border-slate-200 hover:border-slate-300")}>
-          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide">All Tenders</p>
+          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide">{np ? "सबै ठेक्काहरू" : "All Tenders"}</p>
           <p className="text-xl font-extrabold text-slate-900 mt-1">{tenders.length}</p>
-          <p className="text-[11px] font-medium text-slate-500 mt-0.5">{`Pipeline NRs. ${fmt(pipeline.pipelineValue)}`}</p>
+          <p className="text-[11px] font-medium text-slate-500 mt-0.5">{np ? `पाइपलाइन NRs. ${fmt(pipeline.pipelineValue)}` : `Pipeline NRs. ${fmt(pipeline.pipelineValue)}`}</p>
         </button>
         <button onClick={() => setStatusFilter("draft")} className={cn("rounded-2xl border bg-white p-3.5 text-left shadow-sm transition-all", statusFilter === "draft" ? "border-slate-500 ring-1 ring-slate-400/30" : "border-slate-200 hover:border-slate-300")}>
-          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide flex items-center gap-1"><FileEdit className="h-3.5 w-3.5" /> Draft</p>
+          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide flex items-center gap-1"><FileEdit className="h-3.5 w-3.5" /> {np ? "तयारीमा" : "Draft"}</p>
           <p className="text-xl font-extrabold text-slate-700 mt-1">{pipeline.counts.draft}</p>
-          <p className="text-[11px] font-medium text-slate-500 mt-0.5">In preparation</p>
+          <p className="text-[11px] font-medium text-slate-500 mt-0.5">{np ? "तयारी हुँदैछ" : "In preparation"}</p>
         </button>
         <button onClick={() => setStatusFilter("submitted")} className={cn("rounded-2xl border bg-white p-3.5 text-left shadow-sm transition-all", statusFilter === "submitted" ? "border-indigo-500 ring-1 ring-indigo-400/30" : "border-slate-200 hover:border-slate-300")}>
-          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide flex items-center gap-1"><Send className="h-3.5 w-3.5" /> Submitted</p>
+          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide flex items-center gap-1"><Send className="h-3.5 w-3.5" /> {np ? "पेस भयो" : "Submitted"}</p>
           <p className="text-xl font-extrabold text-indigo-700 mt-1">{pipeline.counts.submitted}</p>
-          <p className="text-[11px] font-medium text-slate-500 mt-0.5">Awaiting result</p>
+          <p className="text-[11px] font-medium text-slate-500 mt-0.5">{np ? "नतिजा कुर्दै" : "Awaiting result"}</p>
         </button>
         <button onClick={() => setStatusFilter("won")} className={cn("rounded-2xl border bg-white p-3.5 text-left shadow-sm transition-all", statusFilter === "won" ? "border-emerald-500 ring-1 ring-emerald-400/30" : "border-slate-200 hover:border-slate-300")}>
-          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide flex items-center gap-1"><Trophy className="h-3.5 w-3.5" /> Won</p>
+          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide flex items-center gap-1"><Trophy className="h-3.5 w-3.5" /> {np ? "जितियो" : "Won"}</p>
           <p className="text-xl font-extrabold text-emerald-700 mt-1">{pipeline.counts.won}</p>
-          <p className="text-[11px] font-medium text-slate-500 mt-0.5">{`NRs. ${fmt(pipeline.wonValue)}${pipeline.winRate !== null ? ` · ${pipeline.winRate}% win rate` : ""}`}</p>
+          <p className="text-[11px] font-medium text-slate-500 mt-0.5">{np ? `NRs. ${fmt(pipeline.wonValue)}${pipeline.winRate !== null ? ` · ${pipeline.winRate}% जित दर` : ""}` : `NRs. ${fmt(pipeline.wonValue)}${pipeline.winRate !== null ? ` · ${pipeline.winRate}% win rate` : ""}`}</p>
         </button>
         <button onClick={() => setStatusFilter("lost")} className={cn("rounded-2xl border bg-white p-3.5 text-left shadow-sm transition-all", statusFilter === "lost" ? "border-red-400 ring-1 ring-red-300/40" : "border-slate-200 hover:border-slate-300")}>
-          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide flex items-center gap-1"><Ban className="h-3.5 w-3.5" /> Lost / Cancelled</p>
+          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide flex items-center gap-1"><Ban className="h-3.5 w-3.5" /> {np ? "हारियो / रद्द" : "Lost / Cancelled"}</p>
           <p className="text-xl font-extrabold text-red-600 mt-1">{pipeline.counts.lost + pipeline.counts.cancelled}</p>
-          <p className="text-[11px] font-medium text-slate-500 mt-0.5">{`${pipeline.counts.lost} lost · ${pipeline.counts.cancelled} cancelled`}</p>
+          <p className="text-[11px] font-medium text-slate-500 mt-0.5">{np ? `${pipeline.counts.lost} हारियो · ${pipeline.counts.cancelled} रद्द` : `${pipeline.counts.lost} lost · ${pipeline.counts.cancelled} cancelled`}</p>
         </button>
       </div>
 
@@ -451,29 +451,29 @@ export function ProDashboard({
           <div className="flex flex-wrap items-center gap-3">
             <CardTitle className="flex items-center gap-2 text-base text-slate-900 mr-auto">
               <FolderOpen className="h-5 w-5 text-indigo-600" />
-              {`My Tenders (${visibleTenders.length}${statusFilter !== "all" ? ` of ${tenders.length}` : ""})`}
+              {np ? `मेरा ठेक्काहरू (${visibleTenders.length}${statusFilter !== "all" ? ` / ${tenders.length}` : ""})` : `My Tenders (${visibleTenders.length}${statusFilter !== "all" ? ` of ${tenders.length}` : ""})`}
             </CardTitle>
             <div className="relative w-full sm:w-72">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search project, contract ID or employer…"
+                placeholder={np ? "प्रोजेक्ट, Contract ID वा रोजगारदाता खोज्नुहोस्…" : "Search project, contract ID or employer…"}
                 className="rounded-full h-9 text-sm pl-9"
               />
             </div>
             <Button size="sm" className="rounded-full bg-[#0B1F3A] hover:bg-[#12305c] text-white font-bold" onClick={() => setCreateOpen(true)} disabled={planExpired}>
-              <Plus className="h-3.5 w-3.5 mr-1" /> New Tender
+              <Plus className="h-3.5 w-3.5 mr-1" /> {np ? "नयाँ ठेक्का" : "New Tender"}
             </Button>
           </div>
           {statusFilter !== "all" && (
-            <button className="text-xs font-semibold text-indigo-700 hover:underline w-fit" onClick={() => setStatusFilter("all")}>Show all tenders</button>
+            <button className="text-xs font-semibold text-indigo-700 hover:underline w-fit" onClick={() => setStatusFilter("all")}>{np ? "सबै ठेक्काहरू देखाउनुहोस्" : "Show all tenders"}</button>
           )}
         </CardHeader>
         <CardContent className="p-0">
           {tenders.length === 0 && (
             <div className="m-4 rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm font-medium text-slate-500">
-              No tenders yet. Create your first tender — qualification is evaluated instantly from your vault.
+              {np ? "अहिलेसम्म ठेक्का छैन। पहिलो ठेक्का बनाउनुहोस् — योग्यता तपाईंको भल्टबाट तुरुन्त जाँच हुन्छ।" : "No tenders yet. Create your first tender — qualification is evaluated instantly from your vault."}
             </div>
           )}
           {tenders.length > 0 && visibleTenders.length === 0 && (
@@ -488,12 +488,12 @@ export function ProDashboard({
               <table className="w-full text-sm min-w-[760px]">
                 <thead>
                   <tr className="bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500 border-y border-slate-200">
-                    <th className="px-4 py-2.5 font-bold">Contract ID</th>
-                    <th className="px-4 py-2.5 font-bold">Employer</th>
-                    <th className="px-4 py-2.5 font-bold text-right">Estimate (NRs.)</th>
-                    <th className="px-4 py-2.5 font-bold">Tier</th>
-                    <th className="px-4 py-2.5 font-bold">Qualification Status</th>
-                    <th className="px-4 py-2.5 font-bold text-right">Actions</th>
+                    <th className="px-4 py-2.5 font-bold">{np ? "Contract ID" : "Contract ID"}</th>
+                    <th className="px-4 py-2.5 font-bold">{np ? "रोजगारदाता" : "Employer"}</th>
+                    <th className="px-4 py-2.5 font-bold text-right">{np ? "अनुमानित लागत (NRs.)" : "Estimate (NRs.)"}</th>
+                    <th className="px-4 py-2.5 font-bold">{np ? "स्तर (Tier)" : "Tier"}</th>
+                    <th className="px-4 py-2.5 font-bold">{np ? "योग्यता स्थिति" : "Qualification Status"}</th>
+                    <th className="px-4 py-2.5 font-bold text-right">{np ? "कार्यहरू" : "Actions"}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -513,7 +513,7 @@ export function ProDashboard({
                           <td className="px-4 py-3 align-top">
                             <p className="font-bold text-slate-900 truncate max-w-[220px]" title={t.projectName || "Untitled Tender"}>{t.projectName || "Untitled Tender"}</p>
                             <p className="text-[11px] font-semibold text-slate-400 truncate max-w-[220px]">{t.contractId}</p>
-                            {t.id === activeTenderId && <Badge className="mt-1 rounded-full bg-[#0B1F3A] text-white text-[9px] font-bold">ACTIVE</Badge>}
+                            {t.id === activeTenderId && <Badge className="mt-1 rounded-full bg-[#0B1F3A] text-white text-[9px] font-bold">{np ? "चलिरहेको" : "ACTIVE"}</Badge>}
                           </td>
                           <td className="px-4 py-3 align-top text-slate-600 font-medium max-w-[200px]">
                             <span className="block truncate" title={t.employerName}>{t.employerName}</span>
@@ -522,7 +522,7 @@ export function ProDashboard({
                           <td className="px-4 py-3 align-top text-right font-bold text-slate-800 whitespace-nowrap">
                             {t.estimatedCost ? fmt(parseMoney(t.estimatedCost)) : "—"}
                             {t.quotedAmount ? (
-                              <span className="block text-[11px] font-semibold text-slate-400">{`Quoted ${fmt(parseMoney(t.quotedAmount))}`}</span>
+                              <span className="block text-[11px] font-semibold text-slate-400">{np ? `कबोल ${fmt(parseMoney(t.quotedAmount))}` : `Quoted ${fmt(parseMoney(t.quotedAmount))}`}</span>
                             ) : null}
                           </td>
                           <td className="px-4 py-3 align-top whitespace-nowrap">
@@ -530,15 +530,15 @@ export function ProDashboard({
                               {TIER_SHORT[t.procurementTier] || TIER_LABELS[t.procurementTier]}
                             </Badge>
                             <Badge variant="outline" className="ml-1 rounded-full text-[10px] font-bold border-slate-200 bg-white text-slate-500">
-                              {t.biddingMode === "jv" ? "JV" : "Single"}
+                              {t.biddingMode === "jv" ? "JV" : (np ? "एक्लै" : "Single")}
                             </Badge>
                           </td>
                           <td className="px-4 py-3 align-top">
                             <div className="flex flex-wrap items-center gap-1.5">
                               {q.allPass ? (
-                                <Badge className="rounded-full bg-emerald-600 text-white border-0 text-[10px] font-bold">✓ QUALIFIED</Badge>
+                                <Badge className="rounded-full bg-emerald-600 text-white border-0 text-[10px] font-bold">{np ? "✓ योग्य छ" : "✓ QUALIFIED"}</Badge>
                               ) : (
-                                <Badge className="rounded-full bg-red-100 text-red-700 border border-red-200 text-[10px] font-bold">{`${q.passCount}/${q.total} · ${q.total - q.passCount} अपुग`}</Badge>
+                                <Badge className="rounded-full bg-red-100 text-red-700 border border-red-200 text-[10px] font-bold">{np ? `${q.passCount}/${q.total} · ${q.total - q.passCount} अपुग` : `${q.passCount}/${q.total} · ${q.total - q.passCount} short`}</Badge>
                               )}
                               <Badge className={cn("rounded-full border-0 text-[10px] font-bold",
                                 st === "won" ? "bg-emerald-600 text-white" :
@@ -561,18 +561,18 @@ export function ProDashboard({
                           <td className="px-4 py-3 align-top">
                             <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
                               <Button size="sm" className="rounded-full bg-[#0B1F3A] hover:bg-[#12305c] text-white font-bold h-8" onClick={() => onOpenTender(t.id)}>
-                                Open Workspace <ChevronRight className="h-3.5 w-3.5 ml-0.5" />
+                                {np ? "कार्यक्षेत्र खोल्नुहोस्" : "Open Workspace"} <ChevronRight className="h-3.5 w-3.5 ml-0.5" />
                               </Button>
                               <Button
                                 size="sm"
                                 variant="outline"
-                                title="Print this tender"
+                                title={np ? "यो ठेक्का छाप्नुहोस्" : "Print this tender"}
                                 className="rounded-full h-8 px-2.5 font-bold text-slate-600"
                                 onClick={() => onPrintTender(t.id)}
                               >
-                                <Printer className="h-3.5 w-3.5 mr-1" /> Print
+                                <Printer className="h-3.5 w-3.5 mr-1" /> {np ? "छाप्नुहोस्" : "Print"}
                               </Button>
-                              <Button size="sm" variant="ghost" title="Delete tender" className="rounded-full h-8 px-2 text-red-500 hover:bg-red-50" onClick={() => onDeleteTender(t.id)}>
+                              <Button size="sm" variant="ghost" title={np ? "ठेक्का मेट्नुहोस्" : "Delete tender"} className="rounded-full h-8 px-2 text-red-500 hover:bg-red-50" onClick={() => onDeleteTender(t.id)}>
                                 <Trash2 className="h-4 w-4" />
                               </Button>
                             </div>
@@ -581,48 +581,48 @@ export function ProDashboard({
                         <tr key={`${t.id}-actions`} className={cn("border-b border-slate-100", t.id === activeTenderId ? "bg-indigo-50/60" : "bg-white")}>
                           <td colSpan={6} className="px-4 pb-3 pt-0">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide mr-1">Status:</span>
+                              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide mr-1">{np ? "स्थिति:" : "Status:"}</span>
                               {st !== "submitted" && st !== "won" && (
                                 <button className="rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold px-3 py-1 flex items-center gap-1" onClick={() => { onUpdateTenderMeta(t.id, { status: "submitted" }); toast.success("Marked as Submitted."); }}>
-                                  <Send className="h-3 w-3" /> Mark Submitted
+                                  <Send className="h-3 w-3" /> {np ? "पेस भयो भनेर चिन्ह लगाउनुहोस्" : "Mark Submitted"}
                                 </button>
                               )}
                               {st !== "won" && (
                                 <button className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-3 py-1 flex items-center gap-1" onClick={() => { onUpdateTenderMeta(t.id, { status: "won" }); toast.success("Congratulations — tender WON! 🏆"); }}>
-                                  <Trophy className="h-3 w-3" /> Mark Won
+                                  <Trophy className="h-3 w-3" /> {np ? "जितियो भनेर चिन्ह लगाउनुहोस्" : "Mark Won"}
                                 </button>
                               )}
                               {st !== "lost" && (
                                 <button className="rounded-full bg-white border border-red-200 text-red-600 hover:bg-red-50 text-[11px] font-bold px-3 py-1" onClick={() => { onUpdateTenderMeta(t.id, { status: "lost" }); toast.success("Marked as Lost."); }}>
-                                  Mark Lost
+                                  {np ? "हारियो भनेर चिन्ह लगाउनुहोस्" : "Mark Lost"}
                                 </button>
                               )}
                               {st !== "draft" && (
                                 <button className="rounded-full bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 text-[11px] font-bold px-3 py-1" onClick={() => { onUpdateTenderMeta(t.id, { status: "draft" }); toast.success("Moved back to Draft."); }}>
-                                  Back to Draft
+                                  {np ? "तयारीमा फर्काउनुहोस्" : "Back to Draft"}
                                 </button>
                               )}
                               <button className="rounded-full bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 text-[11px] font-bold px-3 py-1 ml-auto" onClick={() => (isEditing ? setEditingMetaId(null) : openMetaEditor(t))}>
-                                {isEditing ? "Close" : "Deadline / Quote / Note"}
+                                {isEditing ? (np ? "बन्द गर्नुहोस्" : "Close") : (np ? "म्याद / कबोल / नोट" : "Deadline / Quote / Note")}
                               </button>
                             </div>
                             {isEditing && (
                               <div className="mt-2.5 rounded-2xl bg-slate-50 border border-slate-200 p-3 grid sm:grid-cols-3 gap-2.5">
                                 <div className="space-y-1">
-                                  <Label className="text-[11px] font-semibold text-slate-500">Submission Deadline</Label>
+                                  <Label className="text-[11px] font-semibold text-slate-500">{np ? "पेस गर्ने अन्तिम म्याद" : "Submission Deadline"}</Label>
                                   <Input type="date" value={metaDraft.deadline} onChange={(e) => setMetaDraft({ ...metaDraft, deadline: e.target.value })} className="rounded-xl h-9 text-sm" />
                                 </div>
                                 <div className="space-y-1">
-                                  <Label className="text-[11px] font-semibold text-slate-500">Quoted Amount (NRs.)</Label>
+                                  <Label className="text-[11px] font-semibold text-slate-500">{np ? "कबोल रकम (NRs.)" : "Quoted Amount (NRs.)"}</Label>
                                   <Input value={metaDraft.quoted} onChange={(e) => setMetaDraft({ ...metaDraft, quoted: e.target.value })} placeholder="e.g. 42000000" className="rounded-xl h-9 text-sm" />
                                 </div>
                                 <div className="space-y-1">
-                                  <Label className="text-[11px] font-semibold text-slate-500">Result Note</Label>
+                                  <Label className="text-[11px] font-semibold text-slate-500">{np ? "नतिजा नोट" : "Result Note"}</Label>
                                   <Input value={metaDraft.note} onChange={(e) => setMetaDraft({ ...metaDraft, note: e.target.value })} placeholder="e.g. L1 — waiting LoA" className="rounded-xl h-9 text-sm" />
                                 </div>
                                 <div className="sm:col-span-3 flex justify-end gap-2">
-                                  <Button size="sm" variant="outline" className="rounded-full" onClick={() => setEditingMetaId(null)}>Cancel</Button>
-                                  <Button size="sm" className="rounded-full bg-[#0B1F3A] hover:bg-[#12305c] text-white font-bold" onClick={() => saveMeta(t)}>Save</Button>
+                                  <Button size="sm" variant="outline" className="rounded-full" onClick={() => setEditingMetaId(null)}>{np ? "रद्द गर्नुहोस्" : "Cancel"}</Button>
+                                  <Button size="sm" className="rounded-full bg-[#0B1F3A] hover:bg-[#12305c] text-white font-bold" onClick={() => saveMeta(t)}>{np ? "सेभ गर्नुहोस्" : "Save"}</Button>
                                 </div>
                               </div>
                             )}
@@ -642,54 +642,54 @@ export function ProDashboard({
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="rounded-3xl max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><Plus className="h-5 w-5 text-[#0B1F3A]" /> New Tender — Auto-Sync from Vault</DialogTitle>
-            <DialogDescription>Enter just 3 fields. Your Master Profile (FIN, EXP, ELI-3, LIT-1) pulls in instantly.</DialogDescription>
+            <DialogTitle className="flex items-center gap-2"><Plus className="h-5 w-5 text-[#0B1F3A]" /> {np ? "नयाँ ठेक्का — भल्टबाट आफैं भरिन्छ" : "New Tender — Auto-Sync from Vault"}</DialogTitle>
+            <DialogDescription>{np ? "३ वटा मात्र भर्नुहोस्। तपाईंको मुख्य विवरण (FIN, EXP, ELI-3, LIT-1) तुरुन्त आउँछ।" : "Enter just 3 fields. Your Master Profile (FIN, EXP, ELI-3, LIT-1) pulls in instantly."}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-1">
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-slate-600">Contract ID *</Label>
+              <Label className="text-xs font-semibold text-slate-600">{np ? "Contract ID *" : "Contract ID *"}</Label>
               <Input value={newContractId} onChange={(e) => setNewContractId(e.target.value)} placeholder="e.g. NCB/Works/2082-01" className="rounded-xl" />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-slate-600">Project Name *</Label>
+              <Label className="text-xs font-semibold text-slate-600">{np ? "प्रोजेक्टको नाम *" : "Project Name *"}</Label>
               <Input value={newProject} onChange={(e) => setNewProject(e.target.value)} placeholder="e.g. Road Improvement, Pokhara" className="rounded-xl" />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-slate-600">Employer Name *</Label>
+              <Label className="text-xs font-semibold text-slate-600">{np ? "रोजगारदाताको नाम *" : "Employer Name *"}</Label>
               <Input value={newEmployer} onChange={(e) => setNewEmployer(e.target.value)} placeholder="e.g. Department of Roads" className="rounded-xl" />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-600">Estimated Cost (NRs.)</Label>
+                <Label className="text-xs font-semibold text-slate-600">{np ? "अनुमानित लागत (NRs.)" : "Estimated Cost (NRs.)"}</Label>
                 <Input value={newEstimate} onChange={(e) => setNewEstimate(e.target.value)} placeholder="e.g. 45000000" className="rounded-xl" />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-600">Submission Deadline (AD)</Label>
+                <Label className="text-xs font-semibold text-slate-600">{np ? "पेस गर्ने अन्तिम म्याद (AD)" : "Submission Deadline (AD)"}</Label>
                 <Input type="date" value={newDeadline} onChange={(e) => setNewDeadline(e.target.value)} className="rounded-xl" />
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-slate-600">Bidding Mode</Label>
+              <Label className="text-xs font-semibold text-slate-600">{np ? "भाग लिने तरिका" : "Bidding Mode"}</Label>
               <div className="flex gap-2">
                 <button
                   onClick={() => setNewMode("single")}
                   className={cn("flex-1 rounded-xl border py-2 text-xs font-bold", newMode === "single" ? "bg-[#0B1F3A] text-white border-[#0B1F3A]" : "bg-white text-slate-600 border-slate-200")}
                 >
-                  Single Entity
+                  {np ? "एक्लै फर्म" : "Single Entity"}
                 </button>
                 <button
                   onClick={() => setNewMode("jv")}
                   className={cn("flex-1 rounded-xl border py-2 text-xs font-bold flex items-center justify-center gap-1", newMode === "jv" ? "bg-[#0B1F3A] text-white border-[#0B1F3A]" : "bg-white text-slate-600 border-slate-200")}
                 >
-                  <Handshake className="h-3.5 w-3.5" /> JV (up to 3)
+                  <Handshake className="h-3.5 w-3.5" /> {np ? "JV (बढीमा ३)" : "JV (up to 3)"}
                 </button>
               </div>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" className="rounded-full" onClick={() => setCreateOpen(false)}>Cancel</Button>
+            <Button variant="outline" className="rounded-full" onClick={() => setCreateOpen(false)}>{np ? "रद्द गर्नुहोस्" : "Cancel"}</Button>
             <Button className="rounded-full bg-[#0B1F3A] hover:bg-[#12305c] text-white font-bold disabled:opacity-50" onClick={handleCreate} disabled={planExpired}>
-              <Zap className="h-4 w-4 mr-2" /> {planExpired ? "Plan Expired — Renew to Create" : "Create & Auto-Evaluate"}
+              <Zap className="h-4 w-4 mr-2" /> {planExpired ? (np ? "योजना सकियो — नवीकरण गर्नुहोस्" : "Plan Expired — Renew to Create") : (np ? "बनाउनुहोस् र योग्यता जाँच्नुहोस्" : "Create & Auto-Evaluate")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -699,12 +699,12 @@ export function ProDashboard({
       <Dialog open={annualOpen} onOpenChange={setAnnualOpen}>
         <DialogContent className="rounded-3xl max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><CalendarClock className="h-5 w-5 text-[#0B1F3A]" /> 1-Click Annual Update</DialogTitle>
-            <DialogDescription>Touch this only 3 times a year — Shrawan (license), Ashoj/Poush (tax), post-audit (financials).</DialogDescription>
+            <DialogTitle className="flex items-center gap-2"><CalendarClock className="h-5 w-5 text-[#0B1F3A]" /> {np ? "वार्षिक भल्ट अपडेट (१ क्लिक)" : "1-Click Annual Update"}</DialogTitle>
+            <DialogDescription>{np ? "वर्षमा ३ पटक मात्र छुनुहोस् — श्रावण (इजाजतपत्र), आश्विन/पौष (कर), अडिटपछि (आर्थिक विवरण)।" : "Touch this only 3 times a year — Shrawan (license), Ashoj/Poush (tax), post-audit (financials)."}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="rounded-2xl border border-slate-200 p-3.5 space-y-3">
-              <p className="font-bold text-sm text-[#0B1F3A]">1 · License Renewal</p>
+              <p className="font-bold text-sm text-[#0B1F3A]">{np ? "१ · इजाजतपत्र नवीकरण" : "1 · License Renewal"}</p>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label className="text-xs font-semibold text-slate-600">Fiscal Year</Label>
@@ -724,7 +724,7 @@ export function ProDashboard({
               <p className="text-[11px] text-slate-400">Upload the Renewed License &amp; Renewal Receipt PDF in Vault Step 2 (Stage 1) — the tracker only turns green when the actual PDF is on file.</p>
             </div>
             <div className="rounded-2xl border border-slate-200 p-3.5 space-y-3">
-              <p className="font-bold text-sm text-[#0B1F3A]">2 · Tax Clearance / Extension</p>
+              <p className="font-bold text-sm text-[#0B1F3A]">{np ? "२ · कर चुक्ता / म्याद थप" : "2 · Tax Clearance / Extension"}</p>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label className="text-xs font-semibold text-slate-600">FY</Label>
@@ -745,7 +745,7 @@ export function ProDashboard({
               </div>
             </div>
             <div className="rounded-2xl border border-slate-200 p-3.5 space-y-3">
-              <p className="font-bold text-sm text-[#0B1F3A]">3 · Annual Audit</p>
+              <p className="font-bold text-sm text-[#0B1F3A]">{np ? "३ · वार्षिक अडिट" : "3 · Annual Audit"}</p>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label className="text-xs font-semibold text-slate-600">Latest Audited FY</Label>
@@ -761,9 +761,9 @@ export function ProDashboard({
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" className="rounded-full" onClick={() => setAnnualOpen(false)}>Cancel</Button>
+            <Button variant="outline" className="rounded-full" onClick={() => setAnnualOpen(false)}>{np ? "रद्द गर्नुहोस्" : "Cancel"}</Button>
             <Button className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold" onClick={saveAnnual}>
-              <CheckCircle2 className="h-4 w-4 mr-1.5" /> Update Compliance
+              <CheckCircle2 className="h-4 w-4 mr-1.5" /> {np ? "कागजात अपडेट गर्नुहोस्" : "Update Compliance"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -824,6 +824,8 @@ function ActiveTenderReport({
   activeTenderId: string | null;
   onGoWorkspace: () => void;
 }) {
+  const lang = useUiLang();
+  const np = lang === "np";
   const tender = tenders.find((t) => t.id === activeTenderId) || null;
 
   const rows = useMemo<Row[]>(() => {
@@ -978,17 +980,17 @@ function ActiveTenderReport({
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-base text-slate-900">
           <ShieldCheck className="h-5 w-5 text-emerald-600" />
-          Active Tender Qualification Readiness
+          {np ? "चलिरहेको ठेक्काको योग्यता रिपोर्ट" : "Active Tender Qualification Readiness"}
         </CardTitle>
         <p className="text-xs font-medium text-slate-500 truncate" title={`${tender.projectName} · ${tender.contractId} · ${tender.employerName}`}>
-          {`${tender.projectName} · ${tender.contractId} · ${tender.employerName} — auto-evaluated from your Master Vault`}
+          {np ? `${tender.projectName} · ${tender.contractId} · ${tender.employerName} — तपाईंको मुख्य भल्टबाट आफैं जाँच गरिएको` : `${tender.projectName} · ${tender.contractId} · ${tender.employerName} — auto-evaluated from your Master Vault`}
         </p>
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <Badge className={cn("rounded-full border-0 font-bold", shortfalls.length === 0 ? "bg-emerald-600 text-white" : "bg-red-600 text-white")}>
-            {shortfalls.length === 0 ? `FULLY QUALIFIED (${passCount}/${rows.length})` : `${passCount}/${rows.length} PASS — ${shortfalls.length} SHORTFALL(S)`}
+            {shortfalls.length === 0 ? (np ? `पूर्ण योग्य (${passCount}/${rows.length})` : `FULLY QUALIFIED (${passCount}/${rows.length})`) : (np ? `${passCount}/${rows.length} पुग्यो — ${shortfalls.length} अपुग` : `${passCount}/${rows.length} PASS — ${shortfalls.length} SHORTFALL(S)`)}
           </Badge>
           <Button size="sm" variant="outline" className="rounded-full font-bold border-slate-300 text-slate-700 hover:bg-slate-50" onClick={onGoWorkspace}>
-            Open Full Workspace <ChevronRight className="h-3.5 w-3.5 ml-1" />
+            {np ? "पूर्ण कार्यक्षेत्र खोल्नुहोस्" : "Open Full Workspace"} <ChevronRight className="h-3.5 w-3.5 ml-1" />
           </Button>
         </div>
         <div className="mt-2 h-2 rounded-full bg-slate-100 overflow-hidden" role="img" aria-label={`${readinessPct}% qualification readiness`}>

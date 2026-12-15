@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { fmt } from "./types";
 import { TIER_LABELS, type ProcurementTier } from "./state";
+import { useUiLang } from "./i18n";
 
 export interface ChecklistTabProps {
   procurementTier: ProcurementTier;
@@ -34,6 +35,8 @@ export function ChecklistTab(props: ChecklistTabProps) {
     bidValidityPass, bidValidityDays, tierValidityLabel, bidSecurityValidityPass, bidSecurityValidityDaysNum,
     minBidSecurityValidity, taxDocsPass, egpScore, egpReady, egpTotal, egpRisk, eqcAllPass, eqcDetail,
   } = props;
+  const lang = useUiLang();
+  const np = lang === "np";
   const items = [
     { id: "letterhead", label: "Contractor Letterhead & Master Profile Complete", detail: "Firm name, address, proprietor/signatory, PAN/VAT, registration, employer, Contract ID & project", pass: contractorComplete },
     { id: "signature", label: "Signature & Stamp Uploaded", detail: "Transparent PNG signature and company stamp in master profile", pass: hasSignature && hasStamp },
@@ -52,7 +55,7 @@ export function ChecklistTab(props: ChecklistTabProps) {
   ];
   const allPass = items.every((i) => i.pass);
   const statusBadge = (pass: boolean) =>
-    pass ? <Badge variant="success">PASS</Badge> : <Badge variant="destructive">SHORTFALL</Badge>;
+    pass ? <Badge variant="success">{np ? "पुग्यो" : "PASS"}</Badge> : <Badge variant="destructive">{np ? "अपुग" : "SHORTFALL"}</Badge>;
   return (
     <div className="space-y-4">
       <div className={cn("rounded-xl border px-4 py-3 text-sm leading-relaxed", isTierA ? "border-emerald-200 bg-emerald-50 text-emerald-950" : isTierB ? "border-indigo-200 bg-indigo-50 text-indigo-950" : "border-violet-200 bg-violet-50 text-violet-950")}>
@@ -65,8 +68,8 @@ export function ChecklistTab(props: ChecklistTabProps) {
         </div>
       )}
       <div className="flex items-center justify-between mb-2">
-        <h3 className="text-lg font-semibold">Final Pre-Submission Readiness</h3>
-        <Badge variant={allPass ? "success" : "destructive"} className="px-3 py-1.5">{allPass ? "READY FOR e-GP SUBMISSION" : "NOT READY — FIX ITEMS BELOW"}</Badge>
+        <h3 className="text-lg font-semibold">{np ? "पेस गर्नुअघिको अन्तिम जाँच" : "Final Pre-Submission Readiness"}</h3>
+        <Badge variant={allPass ? "success" : "destructive"} className="px-3 py-1.5">{allPass ? (np ? "e-GP मा पेस गर्न तयार" : "READY FOR e-GP SUBMISSION") : (np ? "तयार छैन — तलका अपुग कुराहरू मिलाउनुहोस्" : "NOT READY — FIX ITEMS BELOW")}</Badge>
       </div>
       <div className="space-y-2">
         {items.map((item) => (
@@ -80,10 +83,10 @@ export function ChecklistTab(props: ChecklistTabProps) {
         ))}
       </div>
       {!allPass && (
-        <Card className="border-amber-300 bg-amber-50"><CardHeader><CardTitle>Action Required</CardTitle><CardDescription>Complete all failing items above before submitting through e-GP. Ensure "Print With Sign &amp; Stamp" is enabled and signature/stamp are uploaded.</CardDescription></CardHeader></Card>
+        <Card className="border-amber-300 bg-amber-50"><CardHeader><CardTitle>{np ? "यो गर्न बाँकी छ" : "Action Required"}</CardTitle><CardDescription>{np ? "e-GP मा पेस गर्नुअघि माथिका अपुग सबै कुराहरू मिलाउनुहोस्। \"लेटरहेड र छापसहित\" छाप्ने तरिका खुला छ र सही/छाप अपलोड भएको सुनिश्चित गर्नुहोस्।" : "Complete all failing items above before submitting through e-GP. Ensure \"Print With Sign & Stamp\" is enabled and signature/stamp are uploaded."}</CardDescription></CardHeader></Card>
       )}
       {allPass && (
-        <Card className="border-emerald-300 bg-emerald-50"><CardHeader><CardTitle>All Clear ✓</CardTitle><CardDescription>All PPMO Sep 2026 checks pass — letterhead, Section IV forms, EQC gap analysis, saturation, BG verification and validity. You may now print and submit via e-GP.</CardDescription></CardHeader></Card>
+        <Card className="border-emerald-300 bg-emerald-50"><CardHeader><CardTitle>{np ? "सबै तयार छ ✓" : "All Clear ✓"}</CardTitle><CardDescription>{np ? "PPMO Sep 2026 का सबै जाँच पास भए — लेटरहेड, Section IV फारमहरू, योग्यता जाँच, चलिरहेका ठेक्का, बैंक ग्यारेन्टी र म्याद। अब छापेर e-GP मा पेस गर्नुहोस्।" : "All PPMO Sep 2026 checks pass — letterhead, Section IV forms, EQC gap analysis, saturation, BG verification and validity. You may now print and submit via e-GP."}</CardDescription></CardHeader></Card>
       )}
     </div>
   );
