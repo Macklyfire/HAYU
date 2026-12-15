@@ -23,6 +23,9 @@
   color: var(--pf-ink);
   font-family: "Inter", "Noto Sans Devanagari", system-ui, sans-serif;
   min-height: 100vh;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -3151,9 +3154,13 @@
   box-shadow: 0 10px 30px rgba(14, 27, 24, 0.08);
 }
 
-/* Capability marquee */
+/* Capability marquee — clipped strictly to the viewport width so the
+   scrolling track can never create a horizontal scrollbar. */
 .pf-marquee {
+  width: 100%;
+  max-width: 100%;
   overflow: hidden;
+  overflow-x: hidden;
   border-block: 1px solid var(--pf-line);
   background: var(--pf-bg);
   padding: 1.05rem 0;
@@ -3161,7 +3168,10 @@
 
 .pf-marquee-track {
   display: flex;
+  align-items: center;
+  white-space: nowrap;
   width: max-content;
+  max-width: none;
   animation: pf-marquee-scroll 30s linear infinite;
 }
 
@@ -4901,6 +4911,10 @@
 /* ---------------- Marquee ---------------- */
 
 .pf-marquee {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-x: hidden;
   background: var(--pf-dark);
   border-block: 1px solid var(--pf-dark);
   padding: 0.95rem 0;

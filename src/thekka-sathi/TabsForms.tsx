@@ -139,7 +139,7 @@ export function FormsTab(props: FormsTabProps) {
                 <p>Until a formal Contract is prepared and executed, this Bid, together with your written acceptance thereof, shall constitute a binding Contract between us.</p>
                 <p>We understand that you are not bound to accept the lowest evaluated Bid or any Bid you may receive.</p>
                 <p>We confirm that we are not blacklisted, have no conflict of interest, and declare fewer than 5 running open-competitive construction contracts as per ITB 4.10 &amp; 4.11 (see Self-Declaration form below).</p>
-                <p>Firm: {contractor.firmNameEn} ({contractor.firmNameNp}) | Proprietor/Signatory: {contractor.proprietorName}, {contractor.proprietorDesignation} | PAN/VAT: {contractor.panVatNo} | Reg. No.: {contractor.registrationNo}</p>
+                <p>Firm: {contractor.firmNameEn || "________________________"}{contractor.firmNameNp ? ` (${contractor.firmNameNp})` : ""} | Proprietor/Signatory: {contractor.proprietorName || "________________________"}{contractor.proprietorDesignation ? `, ${contractor.proprietorDesignation}` : ""}{contractor.panVatNo ? ` | PAN/VAT: ${contractor.panVatNo}` : ""}{contractor.registrationNo ? ` | Reg. No.: ${contractor.registrationNo}` : ""}</p>
               </div>
             </div>
           </CardContent>
@@ -165,7 +165,7 @@ export function FormsTab(props: FormsTabProps) {
                   <p>We undertake to execute and complete the works in conformity with the Bidding Documents if our Bid is accepted, within the Intended Completion Period.</p>
                   <p>We agree to abide by this Bid for <strong>{bidForm.bidValidityDays} days</strong> from the date fixed for Bid submission.</p>
                   <p>We confirm we are not blacklisted, have no conflict of interest, and declare fewer than 5 running open-competitive construction contracts as per ITB 4.10 &amp; 4.11.</p>
-                  <p>Firm: {contractor.firmNameEn} ({contractor.firmNameNp}) | Proprietor/Signatory: {contractor.proprietorName}, {contractor.proprietorDesignation} | PAN/VAT: {contractor.panVatNo} | Reg. No.: {contractor.registrationNo}</p>
+                  <p>Firm: {contractor.firmNameEn || "________________________"}{contractor.firmNameNp ? ` (${contractor.firmNameNp})` : ""} | Proprietor/Signatory: {contractor.proprietorName || "________________________"}{contractor.proprietorDesignation ? `, ${contractor.proprietorDesignation}` : ""}{contractor.panVatNo ? ` | PAN/VAT: ${contractor.panVatNo}` : ""}{contractor.registrationNo ? ` | Reg. No.: ${contractor.registrationNo}` : ""}</p>
                 </div>
               </div>
             </CardContent>
@@ -205,7 +205,7 @@ export function FormsTab(props: FormsTabProps) {
                   <p>Dear Sir/Madam,</p>
                   <p>We, the undersigned, offer to execute the above works for the sum of <strong>NRs. {fmt(quotedBidNum)}</strong> ({amountInWords(bidForm.quotedBidAmount)}), in accordance with the Priced Bill of Quantities submitted in this Price Bid.</p>
                   <p>We agree to abide by this Bid for <strong>{bidForm.bidValidityDays} days</strong> from the date fixed for Bid submission. Until a formal Contract is executed, this Bid together with your written acceptance shall constitute a binding Contract.</p>
-                  <p>Firm: {contractor.firmNameEn} ({contractor.firmNameNp}) | Proprietor/Signatory: {contractor.proprietorName}, {contractor.proprietorDesignation} | PAN/VAT: {contractor.panVatNo}</p>
+                  <p>Firm: {contractor.firmNameEn || "________________________"}{contractor.firmNameNp ? ` (${contractor.firmNameNp})` : ""} | Proprietor/Signatory: {contractor.proprietorName || "________________________"}{contractor.proprietorDesignation ? `, ${contractor.proprietorDesignation}` : ""}{contractor.panVatNo ? ` | PAN/VAT: ${contractor.panVatNo}` : ""}</p>
                 </div>
               </div>
             </CardContent>
@@ -489,7 +489,7 @@ export function FormsTab(props: FormsTabProps) {
                 <p><strong>Parties &amp; Shares:</strong></p>
                 <ul className="list-disc pl-5 space-y-1">
                   {partners.map((p, i) => (
-                    <li key={p.id}><strong>{i === 0 ? "Lead Partner" : `Partner ${i + 1}`}:</strong> {p.name.trim() || "________________________"} — {p.share || "—"}% share{i === 0 ? " — designated Lead Partner" : ""}</li>
+                    <li key={p.id}><strong>{i === 0 ? "Lead Partner" : `Partner ${i + 1}`}:</strong> {p.name.trim() || "________________________"} — {p.share || "________________________"}% share{i === 0 ? " — designated Lead Partner" : ""}</li>
                   ))}
                 </ul>
                 <p><strong>Lead Partner:</strong> {partners[0]?.name.trim() || "________________________"} is designated as the Lead Partner and is authorized to act on behalf of the Joint Venture, including signing and submitting the Bid and receiving instructions and payments on behalf of all partners.</p>

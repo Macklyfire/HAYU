@@ -36,6 +36,10 @@ export interface EqcSettings {
   requiredCashFlow: string; litThresholdPct: string;
   bidCapacityRequiredPct: string; bidCapacityFormula: string;
   invitationDate: string; multiLot: boolean; lots: LotRow[];
+  /** Print/Excel bundle toggle mirrored here so it persists inside the
+   *  contractor_tenders.settings JSON (no dedicated column needed).
+   *  True = include full Section III EQC forms (LIT-1, FIN-1..5, EXP-1/2). */
+  includeFullEqc?: boolean;
 }
 export interface PriceAdjData {
   nonAdjustable: string; labor: string; materials: string; equipment: string;
@@ -74,7 +78,7 @@ export const DEFAULT_EQC_SETTINGS: EqcSettings = {
   bestK: "3", requiredAact: "", durationT: "1",
   requiredCashFlow: "", litThresholdPct: "50",
   bidCapacityRequiredPct: "100", bidCapacityFormula: "5A-B",
-  invitationDate: "", multiLot: false,
+  invitationDate: "", multiLot: false, includeFullEqc: false,
   lots: [
     { id: "lot1", name: "Lot 1", estimateV: "", durationT: "1", quoted: "" },
     { id: "lot2", name: "Lot 2", estimateV: "", durationT: "1", quoted: "" },

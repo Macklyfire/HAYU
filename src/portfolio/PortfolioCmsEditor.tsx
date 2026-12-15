@@ -552,6 +552,22 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
             <Field label="Hero overline">
               <input value={p.overline} onChange={(e) => patchProfile({ overline: e.target.value })} placeholder="CIVIL ENGINEERING / LOCAL GOVERNMENT / GOVTECH" />
             </Field>
+            <Field
+              label="Bottom dark ribbon highlights (marquee)"
+              hint="One highlight per line — shown in the scrolling dark ribbon under the hero. Defaults cover Civil/PMS work and Thekka Sathi Pro."
+            >
+              <textarea
+                rows={5}
+                value={draft.marqueeItems.join("\n")}
+                onChange={(e) =>
+                  setDraft((d) => ({
+                    ...d,
+                    marqueeItems: e.target.value.split("\n").map((x) => x.trim()),
+                  }))
+                }
+                placeholder={"COST ESTIMATION\nTHEKKA SATHI PRO"}
+              />
+            </Field>
             <Field label="Hero bio">
               <textarea rows={4} value={p.bio} onChange={(e) => patchProfile({ bio: e.target.value })} />
             </Field>

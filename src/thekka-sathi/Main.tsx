@@ -138,6 +138,12 @@ export default function ThekkaSathiMain() {
       setPrintMode((p.printMode as PrintMode) || "with-sign-stamp");
       const tier = p.procurementTier as string;
       if (tier === "tierA-sealed" || tier === "tierC-1s2e" || tier === "tierB-1s1e") setProcurementTier(tier);
+      // Print bundle toggle: persisted in settings JSON (round-trips to
+      // contractor_tenders.settings). Fall back to the tier default for
+      // workspaces saved before this toggle existed.
+      const savedEqc = (p.settings as Record<string, unknown> | undefined)?.includeFullEqc;
+      if (typeof savedEqc === "boolean") setIncludeFullEqc(savedEqc);
+      else setIncludeFullEqc(tier === "tierC-1s2e");
     } catch { /* ignore */ }
   }, []);
 
@@ -157,6 +163,12 @@ export default function ThekkaSathiMain() {
     setBidForm((prev) => ({ ...prev, bidValidityDays: d.bidValidity, bidSecurityValidityDays: d.securityValidity }));
     // Tier-aware EQC bundle default: full EQC forms only for NCB 1S2E (> 20M).
     setIncludeFullEqc(tier === "tierC-1s2e");
+    setSettings((prev) => ({ ...prev, includeFullEqc: tier === "tierC-1s2e" }));
+  };
+
+  const handleSetIncludeFullEqc = (v: boolean) => {
+    setIncludeFullEqc(v);
+    setSettings((prev) => ({ ...prev, includeFullEqc: v }));
   };
 
   // ── Pro platform: session bootstrap ──────────────────────────────────────
@@ -358,6 +370,10 @@ export default function ThekkaSathiMain() {
     setLetterheadMode(t.letterheadMode);
     setPrintMode(t.printMode);
     setProcurementTier(t.procurementTier);
+    // Restore the saved print-bundle toggle (settings JSON mirror), falling
+    // back to the tier default for tenders saved before the toggle existed.
+    const savedEqc = (t.settings as unknown as Record<string, unknown>)?.includeFullEqc;
+    setIncludeFullEqc(typeof savedEqc === "boolean" ? savedEqc : t.procurementTier === "tierC-1s2e");
     setActiveTenderId(t.id);
   }, []);
 
@@ -368,11 +384,13 @@ export default function ThekkaSathiMain() {
     employerName: contractor.employerName,
     estimatedCost: contractor.estimatedCost,
     procurementTier,
-    settings, bidForm, priceAdj, boqRows, boqAdjustPct, commissions,
+    settings: { ...settings, includeFullEqc },
+    bidForm, priceAdj, boqRows, boqAdjustPct, commissions,
     bankGuarantee, declaration, siteData, personnel, equipment,
     perDetails, equDetails, egp, bidSecurityRate, letterheadMode, printMode,
+    includeFullEqc,
     updatedAt: new Date().toISOString(),
-  }), [contractor, procurementTier, settings, bidForm, priceAdj, boqRows, boqAdjustPct, commissions, bankGuarantee, declaration, siteData, personnel, equipment, perDetails, equDetails, egp, bidSecurityRate, letterheadMode, printMode]);
+  }), [contractor, procurementTier, settings, includeFullEqc, bidForm, priceAdj, boqRows, boqAdjustPct, commissions, bankGuarantee, declaration, siteData, personnel, equipment, perDetails, equDetails, egp, bidSecurityRate, letterheadMode, printMode]);
 
   const handleCreateTender = useCallback(async (contractId: string, projectName: string, employerName: string, estimatedCost: string, mode: "single" | "jv", submissionDeadline?: string | null) => {
     if (!profile || !session) return;
@@ -622,16 +640,18 @@ export default function ThekkaSathiMain() {
           bidValidity: bidValidityDaysNum, bidSecurityValidity: bidSecurityValidityDaysNum,
           bidSecurityAmount: parseMoney(bidForm.bidSecurityAmount), bidSecurityRate: bidSecurityRateNum,
           performanceSecurity: performanceSecurityCalc, belowPct,
-          tierLabel: TIER_LABELS[procurementTier], isJV,
+          tierLabel: TIER_LABELS[procurementTier], isJV, includeFullEqc,
           partners, settings, boqRows, boqAdjustPct, priceAdj,
           egpScore: egpBuilt.score, egpReady: egpBuilt.readyForScore, egpTotal: egpBuilt.totalForScore, egpRisk: egpBuilt.nonResponsiveRisk,
         });
-        toast.success("Linked Excel exported — EQC_Gap_Summary, FIN1_FIN2_10Yr, FIN3_FIN4_FIN5_B, EXP_Running_LIT, Quoted_BoQ, Price_Adjustment (live formulas, fullCalcOnLoad)");
+        toast.success(includeFullEqc
+          ? "Linked Excel exported — EQC_Gap_Summary, FIN1_FIN2_10Yr, FIN3_FIN4_FIN5_B, EXP_Running_LIT, Quoted_BoQ, Price_Adjustment (live formulas, fullCalcOnLoad)"
+          : "Linked Excel exported (Core Forms Only) — EQC_Gap_Summary, Quoted_BoQ, Price_Adjustment (live formulas, fullCalcOnLoad)");
       } catch {
         toast.error("Failed to export Excel workbook");
       } finally { setIsExporting(false); }
     }, 100);
-  }, [contractor, bidForm, partners, settings, priceAdj, boqRows, boqAdjustPct, procurementTier, isJV, estimatedCostNum, quotedBidNum, bidValidityDaysNum, bidSecurityValidityDaysNum, bidSecurityRateNum, performanceSecurityCalc, belowPct, egpBuilt, profile]);
+  }, [contractor, bidForm, partners, settings, priceAdj, boqRows, boqAdjustPct, procurementTier, isJV, includeFullEqc, estimatedCostNum, quotedBidNum, bidValidityDaysNum, bidSecurityValidityDaysNum, bidSecurityRateNum, performanceSecurityCalc, belowPct, egpBuilt, profile]);
 
   const printCtx: PrintCtx = {
     firmEn: contractor.firmNameEn, firmNp: contractor.firmNameNp, address: contractor.address,
@@ -742,8 +762,8 @@ export default function ThekkaSathiMain() {
             <div className="flex items-center gap-2 bg-slate-100 rounded-xl px-3 py-2 border border-slate-200">
               <span className="text-xs font-medium text-slate-600">Print Bundle:</span>
               <div className="flex bg-white rounded-lg border border-slate-200 overflow-hidden">
-                <Button variant={includeFullEqc ? "default" : "outline"} size="sm" onClick={() => setIncludeFullEqc(true)} className="px-3 text-xs font-medium">Include Full EQC Forms</Button>
-                <Button variant={!includeFullEqc ? "default" : "outline"} size="sm" onClick={() => setIncludeFullEqc(false)} className="px-3 text-xs font-medium">Core Forms Only</Button>
+                <Button variant={includeFullEqc ? "default" : "outline"} size="sm" onClick={() => handleSetIncludeFullEqc(true)} className="px-3 text-xs font-medium">Include Full EQC Forms</Button>
+                <Button variant={!includeFullEqc ? "default" : "outline"} size="sm" onClick={() => handleSetIncludeFullEqc(false)} className="px-3 text-xs font-medium">Core Forms Only</Button>
               </div>
               <span className="text-[11px] text-slate-500 font-medium hidden xl:inline">{isTierC ? "NCB 1S2E: full EQC on by default" : isTierA ? "Sealed Quotation: core only by default" : "NCB 1S1E: core only by default"}</span>
             </div>

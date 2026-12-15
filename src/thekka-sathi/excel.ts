@@ -9,6 +9,8 @@ interface ExcelCtx {
   estimate: number; quoted: number; bidValidity: number; bidSecurityValidity: number;
   bidSecurityAmount: number; bidSecurityRate: number; performanceSecurity: number;
   belowPct: number; tierLabel: string; isJV: boolean;
+  /** Same bundle toggle as print: full EQC detail sheets only when true. */
+  includeFullEqc?: boolean;
   partners: PartnerEqc[]; settings: EqcSettings;
   boqRows: { no: string; desc: string; unit: string; qty: string; rate: string }[];
   boqAdjustPct: string; priceAdj: PriceAdjData;
@@ -19,6 +21,7 @@ type Cell = string | number | { t: string; f: string };
 
 export function exportThekkaExcel(ctx: ExcelCtx): void {
   const wb = XLSX.utils.book_new();
+  const includeFullEqc = ctx.includeFullEqc ?? ctx.settings.includeFullEqc ?? false;
   const combined = calcCombined(ctx.partners, ctx.settings, ctx.estimate, ctx.quoted);
   const eachPct = (parseMoney(ctx.settings.eachPartnerPct) || 25) / 100;
   const onePct = (parseMoney(ctx.settings.onePartnerPct) || 40) / 100;
@@ -39,15 +42,16 @@ export function exportThekkaExcel(ctx: ExcelCtx): void {
     ["Contract Identification No.", ctx.contractId, "", "", "", ""],
     ["Name of Contract / Project", ctx.projectName, "", "", "", ""],
     ["Procurement Tier", ctx.tierLabel, "", "", "", ""],
+    ["Print Bundle", includeFullEqc ? "Full EQC Forms (LIT-1, FIN-1..5, EXP-1/2 included)" : "Core Forms Only (full EQC detail sheets excluded)", "", "", "", ""],
     ["Bidding Mode", ctx.isJV ? "Joint Venture (up to 3 partners)" : "Single Entity", "", "", "", ""],
     ["Estimated Cost V (NRs.)", ctx.estimate, "", "", "", ""],
     ["Quoted Bid Amount (NRs.)", ctx.quoted, "", "", "", ""],
     ["Bid Validity (days)", ctx.bidValidity, "", "", "", ""],
     ["Bid Security Validity (days)", ctx.bidSecurityValidity, "", "", "", ""],
-    ["Min Bid Security Validity = Bid Validity + 30", "", { t: "n", f: "B16+30" }, "", '=IF(B17>=C18,"PASS","FAIL")', ""],
-    ["Below % vs Estimate (ITB 32.2/35.2)", "", { t: "n", f: "IF(B14=0,0,(B14-B15)/B14*100)" }, 30, '=IF(C19>30,"DISQUALIFIED — >30% below","OK")', ""],
-    ["Performance Security (NRs.)", "", { t: "n", f: "IF(C19<=15,0.05*B15,0.05*B15+0.5*((0.85*B14)-B15))" }, "", "", ""],
-    ["Bid Security Calc (NRs.)", "", { t: "n", f: "B15*" + ctx.bidSecurityRate + "/100" }, "", "", ""],
+    ["Min Bid Security Validity = Bid Validity + 30", "", { t: "n", f: "B17+30" }, "", '=IF(B18>=C19,"PASS","FAIL")', ""],
+    ["Below % vs Estimate (ITB 32.2/35.2)", "", { t: "n", f: "IF(B15=0,0,(B15-B16)/B15*100)" }, 30, '=IF(C20>30,"DISQUALIFIED — >30% below","OK")', ""],
+    ["Performance Security (NRs.)", "", { t: "n", f: "IF(C20<=15,0.05*B16,0.05*B16+0.5*((0.85*B15)-B16))" }, "", "", ""],
+    ["Bid Security Calc (NRs.)", "", { t: "n", f: "B16*" + ctx.bidSecurityRate + "/100" }, "", "", ""],
     ["", "", "", "", "", ""],
     ["Criterion (Section III)", "Required (NRs.)", "Bidder Calculated (NRs.)", "Surplus पुग / Shortfall अपुग (NRs.)", "Status", "Rule"],
   ];
@@ -65,7 +69,7 @@ export function exportThekkaExcel(ctx: ExcelCtx): void {
     ["2.4.2(a) Specific Experience — Each Partner 10% (Complex)", combined.expEachRequired, combined.minExpEachEscalated, "EXP-2(a)"],
     ["Bank Guarantee Amount (verification)", (ctx.quoted * ctx.bidSecurityRate) / 100, ctx.bidSecurityAmount, "Form 5 — actual BG vs required bid security (quoted x rate%)"],
   ];
-  let r = 24;
+  let r = 25;
   gapRows.forEach(([label, req, act, rule]) => {
     s1.push([label, req, act, { t: "n", f: "C" + r + "-B" + r }, '=IF(C' + r + '>=B' + r + ',"PASS","SHORTFALL")', rule]);
     r++;
@@ -104,7 +108,8 @@ export function exportThekkaExcel(ctx: ExcelCtx): void {
   ws1["!cols"] = [{ wch: 52 }, { wch: 20 }, { wch: 22 }, { wch: 26 }, { wch: 18 }, { wch: 12 }];
   XLSX.utils.book_append_sheet(wb, ws1, "EQC_Gap_Summary");
 
-  /* ── Sheet 2: FIN1_FIN2_10Yr ── */
+  /* ── Sheet 2: FIN1_FIN2_10Yr (full EQC only) ── */
+  if (includeFullEqc) {
   const s2: Cell[][] = [
     ["FIN-1 & FIN-2 — Historical Financial Performance & 10-Year Turnover (per partner)", "", "", "", "", "", "", ""],
     ["Best K years (FIN-2)", bestK, "", "", "", "", "", ""],
@@ -142,7 +147,7 @@ export function exportThekkaExcel(ctx: ExcelCtx): void {
   ws2["!cols"] = [{ wch: 34 }, { wch: 18 }, { wch: 20 }, { wch: 24 }, { wch: 16 }, { wch: 18 }, { wch: 18 }, { wch: 18 }];
   XLSX.utils.book_append_sheet(wb, ws2, "FIN1_FIN2_10Yr");
 
-  /* ── Sheet 3: FIN3_FIN4_FIN5_B ── */
+  /* ── Sheet 3: FIN3_FIN4_FIN5_B (full EQC only) ── */
   const s3: Cell[][] = [
     ["FIN-3 Financial Resources, FIN-4 Bid Capacity & FIN-5 Outstanding Works (B)", "", "", "", "", "", "", "", "", ""],
     ["Bid Capacity Formula", ctx.settings.bidCapacityFormula === "AN15-B" ? "(A x N x 1.5) - B" : "(5 x A) - B", "", "", "", "", "", "", "", ""],
@@ -183,7 +188,7 @@ export function exportThekkaExcel(ctx: ExcelCtx): void {
   ws3["!cols"] = [{ wch: 30 }, { wch: 18 }, { wch: 18 }, { wch: 12 }, { wch: 16 }, { wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 12 }, { wch: 22 }, { wch: 22 }];
   XLSX.utils.book_append_sheet(wb, ws3, "FIN3_FIN4_FIN5_B");
 
-  /* ── Sheet 4: EXP_Running_LIT ── */
+  /* ── Sheet 4: EXP_Running_LIT (full EQC only) ── */
   const s4: Cell[][] = [
     ["EXP-1/EXP-2 Experience, ELI-3 Running Contracts & LIT-1 Litigation (per partner)", "", "", "", "", "", "", ""],
     ["", "", "", "", "", "", "", ""],
@@ -220,6 +225,7 @@ export function exportThekkaExcel(ctx: ExcelCtx): void {
   const ws4 = XLSX.utils.aoa_to_sheet(s4);
   ws4["!cols"] = [{ wch: 28 }, { wch: 20 }, { wch: 16 }, { wch: 18 }, { wch: 14 }, { wch: 12 }, { wch: 22 }, { wch: 26 }];
   XLSX.utils.book_append_sheet(wb, ws4, "EXP_Running_LIT");
+  } // end includeFullEqc — core sheets (gap summary, BoQ, price adjustment) always export
 
   /* ── Sheet 5: Quoted_BoQ ── */
   const s5: Cell[][] = [

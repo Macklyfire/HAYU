@@ -121,6 +121,10 @@ export interface TenderRecord {
   bidSecurityRate: string;
   letterheadMode: LetterheadMode;
   printMode: PrintMode;
+  /** Print bundle: include full Section III EQC forms (LIT-1, FIN-1..5,
+   *  EXP-1/2). Default true only for NCB 1S2E (> 20M). Optional for
+   *  backward compatibility with tenders saved before this field existed. */
+  includeFullEqc?: boolean;
   submissionDeadline: string | null;
   status: TenderStatus;
   quotedAmount: string;

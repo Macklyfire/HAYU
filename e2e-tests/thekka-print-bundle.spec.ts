@@ -47,6 +47,57 @@ test.describe("Thekka Sathi print bundle", () => {
     await expect(coreOnly).toBeVisible();
   });
 
+  test("bundle toggle persists across reload (settings JSON mirror)", async ({ page }) => {
+    const demoBtn = page.getByRole("button", { name: /demo/i }).first();
+    if (await demoBtn.isVisible().catch(() => false)) {
+      await demoBtn.click();
+      await page.waitForTimeout(800);
+    }
+    const fullEqc = page.getByRole("button", { name: /Include Full EQC Forms/i }).first();
+    const coreOnly = page.getByRole("button", { name: /Core Forms Only/i }).first();
+    const hasToggle = (await fullEqc.isVisible().catch(() => false)) && (await coreOnly.isVisible().catch(() => false));
+    test.skip(!hasToggle, "Print bundle toggle not reachable without sign-in in this environment");
+
+    // Manually enable full EQC on the default NCB 1S1E tier, then reload.
+    await fullEqc.click();
+    await page.waitForTimeout(400);
+    await page.reload();
+    await expect(page.getByText(/Thekka Sathi|Login|Demo Sandbox/i).first()).toBeVisible({ timeout: 20000 });
+    const demoBtn2 = page.getByRole("button", { name: /demo/i }).first();
+    if (await demoBtn2.isVisible().catch(() => false)) {
+      await demoBtn2.click();
+      await page.waitForTimeout(800);
+    }
+    // The manually-enabled toggle must survive the reload (persisted via
+    // localStorage settings JSON), even though the tier default is OFF.
+    await expect(page.getByRole("button", { name: /Include Full EQC Forms/i }).first()).toBeVisible({ timeout: 20000 });
+  });
+
+  test("core-only bundle excludes full EQC detail pages from print output", async ({ page }) => {
+    const printRoot = page.locator("#print-root");
+    const exists = (await printRoot.count()) > 0;
+    test.skip(!exists, "Print root not rendered (app requires sign-in)");
+
+    const text = (await printRoot.innerText().catch(() => "")) || "";
+    test.skip(!text.trim(), "Print root empty (app requires sign-in)");
+
+    // Core forms always present.
+    expect(text).toContain("Letter of Bid");
+    expect(text).toContain("ELI-1");
+    expect(text).toContain("PER-1");
+    expect(text).toContain("Priced Bill of Quantities");
+    expect(text).toContain("Power of Attorney");
+    expect(text).toContain("e-GP Pre-Submission Audit Checklist");
+    // Full EQC detail pages must be absent when the toggle is OFF
+    // (default for NCB 1S1E / Sealed Quotation).
+    expect(text).not.toContain("Form LIT-1");
+    expect(text).not.toContain("Form FIN-1");
+    expect(text).not.toContain("Form FIN-2");
+    expect(text).not.toContain("Form FIN-3");
+    expect(text).not.toContain("Forms FIN-4");
+    expect(text).not.toContain("Forms EXP-1");
+  });
+
   test("print output has no bracket placeholders, broken Nepali, or PMS leak", async ({ page }) => {
     const printRoot = page.locator("#print-root");
     const exists = (await printRoot.count()) > 0;

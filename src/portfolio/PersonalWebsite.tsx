@@ -96,19 +96,8 @@ const STACK = [
   "Tailwind CSS",
 ] as const;
 
-const MARQUEE_ITEMS = [
-  "Cost Estimation",
-  "Rate Analysis",
-  "Civil Engineering Design",
-  "Surveying & Quantity Estimation",
-  "GovTech Software",
-  "Running Bills",
-  "Site Supervision",
-  "DUDBC · DoR · DWSSM Norms",
-] as const;
-
-/* Content (services / timeline / FAQs) is CMS-driven — see
-   `src/lib/portfolioCms.ts` defaults + `master_settings.portfolio_cms`. */
+/* Content (marquee ribbon / services / timeline / FAQs) is CMS-driven —
+   see `src/portfolio/portfolioCms.ts` defaults + `master_settings.portfolio_cms`. */
 
 /* ------------------------------------------------------------------ */
 /* Demo Rural Municipality PMS — Executive Dashboard showcase.         */
@@ -1024,7 +1013,7 @@ export default function PersonalWebsite() {
   };
 
   return (
-    <div className="pf-site" ref={siteRef}>
+    <div className="pf-site w-full max-w-full overflow-x-hidden" ref={siteRef}>
       {/* Scroll progress */}
       <div className="pf-scroll-progress" aria-hidden>
         <span style={{ transform: `scaleX(${scrollProgress})` }} />
@@ -1295,11 +1284,11 @@ export default function PersonalWebsite() {
           </div>
         </section>
 
-        {/* ---------- Capability marquee ---------- */}
-        <div className="pf-marquee" aria-hidden>
-          <div className="pf-marquee-track">
-            {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, i) => (
-              <span key={i} className="pf-marquee-item">
+        {/* ---------- Capability marquee (bottom dark ribbon) ---------- */}
+        <div className="pf-marquee w-full max-w-full overflow-hidden" aria-hidden>
+          <div className="pf-marquee-track flex items-center whitespace-nowrap">
+            {[...cms.marqueeItems, ...cms.marqueeItems].map((item, i) => (
+              <span key={i} className="pf-marquee-item flex items-center whitespace-nowrap">
                 {item} <span className="pf-marquee-dot" />
               </span>
             ))}

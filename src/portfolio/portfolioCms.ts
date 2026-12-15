@@ -91,6 +91,8 @@ export type PortfolioProfile = {
 
 export type PortfolioCmsData = {
   profile: PortfolioProfile;
+  /** Bottom dark capability ribbon (marquee) highlights, in loop order. */
+  marqueeItems: string[];
   projects: PortfolioProject[];
   /** The 10 real site photos in the Field Engineering gallery strip. */
   gallery: PortfolioGalleryImage[];
@@ -218,6 +220,17 @@ export const DEFAULT_PORTFOLIO_CMS: PortfolioCmsData = {
       { value: 24, suffix: "", label: "Master Specifications Integrated" },
     ],
   },
+  marqueeItems: [
+    "COST ESTIMATION",
+    "RATE ANALYSIS",
+    "THEKKA SATHI PRO",
+    "PPMO SBD & E-GP COMPLIANCE",
+    "BID CAPACITY & EQC ENGINE",
+    "JV PARTNER GAP SOLVER",
+    "GOVTECH SOFTWARE",
+    "RUNNING BILLS & IPC",
+    "DUDBC • DOR • DWSSM NORMS",
+  ],
   projects: [
     {
       id: "pms",
@@ -580,7 +593,12 @@ export const normalizePortfolioCms = (raw: unknown): PortfolioCmsData => {
         })
       : d.faqs.map((f) => ({ ...f }));
 
-  return { profile, projects, gallery, services, timeline, faqs };
+  /* Bottom dark ribbon highlights — previously saved payloads predate
+     this field, so they fall back to the updated defaults (Civil/PMS +
+     Thekka Sathi Pro) instead of keeping the old hardcoded labels. */
+  const marqueeItems = strList(root.marqueeItems, [...d.marqueeItems]);
+
+  return { profile, marqueeItems, projects, gallery, services, timeline, faqs };
 };
 
 /* ------------------------------------------------------------------ */
