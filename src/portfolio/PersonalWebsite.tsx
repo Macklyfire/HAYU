@@ -1286,7 +1286,7 @@ export default function PersonalWebsite() {
                     className="pf-btn pf-btn-outline pf-btn-thekka"
                     onClick={() => navigateSpa("/thekka-sathi")}
                   >
-                    Launch Thekka Sathi <ArrowRight size={17} aria-hidden />
+                    Launch ठेक्का साथी Pro <ArrowRight size={17} aria-hidden />
                   </button>
                 </div>
                 <ul className="pf-hero-creds pf-hero-anim" style={{ animationDelay: "360ms" }}>
@@ -1908,9 +1908,10 @@ export default function PersonalWebsite() {
                 <h2>Let&apos;s build together</h2>
                 <p>
                   For local government infrastructure work, civil
-                  engineering design, surveying and quantity estimation, or
-                  custom GovTech software for your office — send a message
-                  or email directly.
+                  engineering design, surveying and quantity estimation,
+                  custom GovTech software for your office, or ठेक्का साथी Pro
+                  for your contracting company — send a message or email
+                  directly.
                 </p>
                 <ul className="pf-contact-details">
                   <li>
@@ -1941,7 +1942,7 @@ export default function PersonalWebsite() {
                     className="pf-btn pf-btn-ghost-light"
                     onClick={() => navigateSpa("/thekka-sathi")}
                   >
-                    Open Thekka Sathi <ArrowUpRight size={16} aria-hidden />
+                    Open ठेक्का साथी Pro <ArrowUpRight size={16} aria-hidden />
                   </button>
                 </div>
               </div>
@@ -2072,7 +2073,7 @@ export default function PersonalWebsite() {
               PMS Portal
             </button>
             <button type="button" onClick={() => navigateSpa("/thekka-sathi")}>
-              Thekka Sathi Pro
+              ठेक्का साथी Pro
             </button>
           </nav>
           <p className="pf-footer-copy">

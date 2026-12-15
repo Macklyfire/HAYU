@@ -201,7 +201,7 @@ export const DEFAULT_PORTFOLIO_CMS: PortfolioCmsData = {
   profile: {
     name: "Sudip Hayu",
     designation: "Sub-Engineer & Software Developer",
-    tagline: "Sub-Engineer & GovTech Developer",
+    tagline: "Sub-Engineer & GovTech + ConTech Developer",
     overline: "CIVIL ENGINEERING / LOCAL GOVERNMENT / GOVTECH",
     bio: "I'm Sudip Hayu — 7+ years in Local Government (स्थानीय तह) in Nepal, Diploma in Civil Engineering (Nepal Polytechnic Institute) and Bachelor's in Civil Engineering (Purbanchal University, 4th Year Running). I build the municipal infrastructure — and the enterprise software that plans, estimates, bills and wins it: the योजना व्यवस्थापन प्रणाली (PMS) for rural municipalities, and ठेक्का साथी Pro, the contractor B2B SaaS for Nepali construction companies.",
     aboutText1:
@@ -218,18 +218,21 @@ export const DEFAULT_PORTFOLIO_CMS: PortfolioCmsData = {
       { value: 100, suffix: "+", label: "Infrastructure Projects Estimated" },
       { value: 751, suffix: "+", label: "Official Norms Digitized" },
       { value: 24, suffix: "", label: "Master Specifications Integrated" },
+      { value: 2, suffix: "", label: "Flagship Systems — PMS & ठेक्का साथी Pro" },
     ],
   },
   marqueeItems: [
     "COST ESTIMATION",
     "RATE ANALYSIS",
-    "THEKKA SATHI PRO",
+    "योजना व्यवस्थापन प्रणाली (PMS)",
+    "ठेक्का साथी Pro (THEKKA SATHI PRO)",
     "PPMO SBD & E-GP COMPLIANCE",
     "BID CAPACITY & EQC ENGINE",
     "JV PARTNER GAP SOLVER",
-    "GOVTECH SOFTWARE",
+    "GOVTECH + CONTECH SOFTWARE",
     "RUNNING BILLS & IPC",
     "DUDBC • DOR • DWSSM NORMS",
+    "नेपाली सहज मोड",
   ],
   projects: [
     {
@@ -558,6 +561,18 @@ export const normalizePortfolioCms = (raw: unknown): PortfolioCmsData => {
   const OLD_BIO =
     "I'm Sudip Hayu — 7+ years in Local Government (स्थानीय तह) in Nepal, Diploma in Civil Engineering (Nepal Polytechnic Institute) and Bachelor's in Civil Engineering (Purbanchal University, 4th Year Running). I build the municipal infrastructure — and the enterprise software, the योजना व्यवस्थापन प्रणाली (PMS), that plans, estimates and bills it.";
   if (profile.bio === OLD_BIO) profile.bio = d.profile.bio;
+  if (profile.tagline === "Sub-Engineer & GovTech Developer") {
+    profile.tagline = d.profile.tagline;
+  }
+  /* Fifth stat — the dual flagship count — appended to saved payloads
+     that predate it (only when the 4-stat default shape is intact). */
+  if (
+    profile.stats.length === 4 &&
+    profile.stats[2]?.label === "Official Norms Digitized" &&
+    !profile.stats.some((s) => s.label.includes("ठेक्का साथी"))
+  ) {
+    profile.stats.push({ ...d.profile.stats[4] });
+  }
   const OLD_ABOUT_TEXT_2 =
     "That real-world local government engineering experience is exactly why he architected and built the योजना व्यवस्थापन प्रणाली (Project Management System - PMS): to digitize and streamline municipal project workflows. Alongside field engineering, he designs and builds the digital tools his office relies on — secure multi-role systems with real-time cloud synchronization, non-destructive master-data merging, and print-perfect government documents. The PMS on this site is one of those systems — built, maintained and used in production.";
   if (profile.aboutText2 === OLD_ABOUT_TEXT_2) profile.aboutText2 = d.profile.aboutText2;
@@ -675,8 +690,14 @@ export const normalizePortfolioCms = (raw: unknown): PortfolioCmsData => {
   const marqueeItems = strList(root.marqueeItems, [...d.marqueeItems])
     .map((x) => x.trim())
     .filter(Boolean);
+  /* Marquee upgrade: saved ribbons that predate the dual-system items
+     get the current defaults so both PMS and ठेक्का साथी Pro scroll by. */
+  const marqueeNeedsUpgrade =
+    !marqueeItems.some((x) => x.includes("ठेक्का साथी")) ||
+    !marqueeItems.some((x) => x.includes("योजना व्यवस्थापन"));
+  const marqueeFinal = marqueeNeedsUpgrade ? [...d.marqueeItems] : marqueeItems;
 
-  return { profile, marqueeItems, projects, gallery, services, timeline, faqs };
+  return { profile, marqueeItems: marqueeFinal, projects, gallery, services, timeline, faqs };
 };
 
 /* ------------------------------------------------------------------ */
