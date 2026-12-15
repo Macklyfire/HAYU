@@ -62,24 +62,27 @@ function sanitize(name: string): string {
 }
 
 /**
- * Upload a vault document. Tries Supabase Storage first (authenticated,
- * non-demo); falls back to a localStorage data URL on any failure so demo
- * mode and offline use keep working.
+ * Upload a vault document to the private `contractor-docs` bucket.
+ * Path format: `${userId}/${docCategory}_${fiscalYear}_${Date.now()}.pdf`
+ * Tries Supabase Storage first (authenticated, non-demo); falls back to a
+ * localStorage data URL on any failure so demo mode and offline use keep working.
  */
 export async function uploadVaultDoc(
   file: File,
-  opts: { userId: string | null; isDemo: boolean; docKey: VaultDocKey },
+  opts: { userId: string | null; isDemo: boolean; docKey: VaultDocKey; docCategory: string; fiscalYear?: string },
 ): Promise<VaultDoc> {
   const err = validateDocFile(file);
   if (err) throw new Error(err);
   const uploadedAt = new Date().toISOString();
+  const fy = opts.fiscalYear || "n/a";
+  const safeCategory = opts.docCategory.replace(/[^a-zA-Z0-9._-]+/g, "_").slice(0, 40) || "document";
 
   if (!opts.isDemo && opts.userId) {
     try {
-      const path = `${opts.userId}/${opts.docKey}/${Date.now()}-${sanitize(file.name)}`;
+      const path = `${opts.userId}/${safeCategory}_${fy}_${Date.now()}.pdf`;
       const { error } = await supabase.storage
         .from(DOC_BUCKET)
-        .upload(path, file, { contentType: file.type || "application/pdf", upsert: false });
+        .upload(path, file, { contentType: file.type || "application/pdf", upsert: true });
       if (error) throw error;
       return {
         path,

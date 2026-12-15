@@ -1,13 +1,19 @@
 import { useEffect, useState } from "react";
-import { ShieldCheck, RefreshCw, Crown, Clock, Building2, X } from "lucide-react";
+import {
+  ShieldCheck, RefreshCw, Crown, Clock, Building2, X, AlertTriangle,
+  Mail, Phone, Banknote, Landmark,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchAllProfiles } from "./proStore";
-import type { ContractorProfile, PlanType } from "./proTypes";
+import type { ContractorProfile, PlanType, SubscriptionStatus } from "./proTypes";
+import { planStatus } from "./proTypes";
 
 interface Props {
   open: boolean;
@@ -18,6 +24,7 @@ export function ProAdminDrawer({ open, onOpenChange }: Props) {
   const [tenants, setTenants] = useState<ContractorProfile[]>([]);
   const [loading, setLoading] = useState(false);
   const [expiryDraft, setExpiryDraft] = useState<Record<string, string>>({});
+  const [statusDraft, setStatusDraft] = useState<Record<string, SubscriptionStatus>>({});
 
   const load = async () => {
     setLoading(true);
@@ -25,8 +32,13 @@ export function ProAdminDrawer({ open, onOpenChange }: Props) {
       const rows = await fetchAllProfiles();
       setTenants(rows);
       const drafts: Record<string, string> = {};
-      rows.forEach((r) => { drafts[r.id] = r.planExpiresAt ? r.planExpiresAt.slice(0, 10) : ""; });
+      const statuses: Record<string, SubscriptionStatus> = {};
+      rows.forEach((r) => {
+        drafts[r.id] = r.subscriptionExpiresAt ? r.subscriptionExpiresAt.slice(0, 10) : "";
+        statuses[r.id] = r.subscriptionStatus;
+      });
       setExpiryDraft(drafts);
+      setStatusDraft(statuses);
     } catch {
       toast.error("Could not load tenants.");
     } finally {
@@ -38,19 +50,50 @@ export function ProAdminDrawer({ open, onOpenChange }: Props) {
     if (open) load();
   }, [open]);
 
+  const addDays = (days: number) => new Date(Date.now() + days * 86400000).toISOString();
+
   const setPlan = async (tenant: ContractorProfile, plan: PlanType) => {
-    const expires = plan === "pro"
-      ? (expiryDraft[tenant.id] ? new Date(expiryDraft[tenant.id] + "T00:00:00").toISOString() : new Date(Date.now() + 365 * 86400000).toISOString())
-      : null;
+    const expires = plan === "trial"
+      ? null
+      : (expiryDraft[tenant.id] ? new Date(expiryDraft[tenant.id] + "T00:00:00").toISOString() : addDays(365));
+    const status = plan === "trial" ? "active" : "active";
     const { error } = await supabase
       .from("contractor_profiles")
-      .update({ plan, plan_expires_at: expires, updated_at: new Date().toISOString() })
+      .update({
+        plan,
+        subscription_status: status,
+        subscription_expires_at: expires,
+        plan_expires_at: expires,
+        updated_at: new Date().toISOString(),
+      })
       .eq("id", tenant.id);
     if (error) {
       toast.error("Failed to update plan.");
       return;
     }
-    toast.success(`${tenant.firmNameEn || tenant.email} → ${plan === "pro" ? "Annual Pro Plan activated" : "Trial"}`);
+    const planLabel = plan === "annual_pro" ? "Annual Pro Plan" : plan === "pro" ? "Pro Plan" : plan === "basic" ? "Basic Plan" : "Trial";
+    toast.success(`${tenant.firmNameEn || tenant.email} → ${planLabel}`);
+    load();
+  };
+
+  const extendSubscription = async (tenant: ContractorProfile, days: number) => {
+    const base = tenant.subscriptionExpiresAt || tenant.planExpiresAt || new Date().toISOString();
+    const current = new Date(base).getTime() > Date.now() ? new Date(base) : new Date();
+    const newExpires = new Date(current.getTime() + days * 86400000).toISOString();
+    const { error } = await supabase
+      .from("contractor_profiles")
+      .update({
+        subscription_expires_at: newExpires,
+        plan_expires_at: newExpires,
+        subscription_status: "active",
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", tenant.id);
+    if (error) {
+      toast.error("Failed to extend subscription.");
+      return;
+    }
+    toast.success(`${tenant.firmNameEn || tenant.email} extended by ${days} day(s)`);
     load();
   };
 
@@ -67,19 +110,34 @@ export function ProAdminDrawer({ open, onOpenChange }: Props) {
     load();
   };
 
+  const setSuspended = async (tenant: ContractorProfile, suspended: boolean) => {
+    const { error } = await supabase
+      .from("contractor_profiles")
+      .update({ subscription_status: suspended ? "suspended" : "active", updated_at: new Date().toISOString() })
+      .eq("id", tenant.id);
+    if (error) {
+      toast.error("Failed to update subscription status.");
+      return;
+    }
+    toast.success(`${tenant.firmNameEn || tenant.email} ${suspended ? "suspended" : "reactivated"}`);
+    load();
+  };
+
+  const planLabel = (p: PlanType) => p === "annual_pro" ? "Annual Pro" : p === "pro" ? "Pro" : p === "basic" ? "Basic" : "Trial";
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full sm:max-w-xl overflow-y-auto">
+      <SheetContent className="w-full sm:max-w-2xl overflow-y-auto">
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-[#0B1F3A]" /> Super Admin — Tenant Manager
+            <ShieldCheck className="h-5 w-5 text-[#0B1F3A]" /> Super Admin — SaaS Tenants
           </SheetTitle>
           <SheetDescription>
-            Platform owner only. Manage registered contractor companies, subscription expiry and plan activation.
+            Platform owner only. Manage contractor companies, PAN/VAT compliance, subscriptions and account status.
           </SheetDescription>
         </SheetHeader>
 
-        <div className="mt-5 space-y-3">
+        <div className="mt-5 space-y-4">
           <div className="flex items-center justify-between">
             <span className="text-sm font-semibold text-slate-600">{tenants.length} registered contractor(s)</span>
             <Button size="sm" variant="outline" className="rounded-full" onClick={load} disabled={loading}>
@@ -94,7 +152,9 @@ export function ProAdminDrawer({ open, onOpenChange }: Props) {
           )}
 
           {tenants.map((t) => {
-            const expired = t.plan === "pro" && t.planExpiresAt && new Date(t.planExpiresAt).getTime() < Date.now();
+            const st = planStatus(t);
+            const expired = st.expired;
+            const suspended = st.suspended;
             return (
               <div key={t.id} className="rounded-2xl border border-slate-200 p-4 space-y-3 bg-white shadow-sm">
                 <div className="flex items-start justify-between gap-2">
@@ -103,35 +163,71 @@ export function ProAdminDrawer({ open, onOpenChange }: Props) {
                       <Building2 className="h-4 w-4 shrink-0" /> {t.firmNameEn || "Unnamed Company"}
                     </p>
                     <p className="text-xs text-slate-500 truncate">{t.email} · Class {t.licenseClass} · PAN {t.panVatNo || "—"}</p>
+                    <p className="text-xs text-slate-400 truncate">
+                      {st.planLabel} · {st.label} · {t.subscriptionStatus === "suspended" ? <span className="text-red-600 font-bold"><AlertTriangle className="h-3 w-3 mr-1 inline" /> SUSPENDED</span> : t.isActive ? "Active" : <span className="text-red-600">Inactive</span>}
+                    </p>
                   </div>
-                  <Badge className={t.plan === "pro" ? "bg-amber-500 text-white border-0 rounded-full shrink-0" : "bg-slate-200 text-slate-700 border-0 rounded-full shrink-0"}>
-                    {t.plan === "pro" ? <><Crown className="h-3 w-3 mr-1" />PRO{expired ? " EXPIRED" : ""}</> : "TRIAL"}
+                  <Badge className={cn(
+                    "rounded-full border-0 shrink-0",
+                    t.plan === "annual_pro" || t.plan === "pro"
+                      ? expired || suspended ? "bg-red-600 text-white" : "bg-amber-500 text-white"
+                      : t.plan === "basic" ? "bg-blue-500 text-white" : "bg-slate-200 text-slate-700"
+                  )}>
+                    {t.plan === "annual_pro" ? <><Crown className="h-3 w-3 mr-1" />ANNUAL PRO</> : t.plan === "pro" ? <><Crown className="h-3 w-3 mr-1" />PRO</> : t.plan === "basic" ? "BASIC" : "TRIAL"}
+                    {expired ? " EXPIRED" : ""}
+                    {suspended ? " SUSPENDED" : ""}
                   </Badge>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <Clock className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                  <Input
-                    type="date"
-                    value={expiryDraft[t.id] || ""}
-                    onChange={(e) => setExpiryDraft({ ...expiryDraft, [t.id]: e.target.value })}
-                    className="rounded-xl h-9 text-sm"
-                  />
-                  <span className="text-xs text-slate-400 shrink-0">expiry</span>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-slate-600">Subscription Expiry</Label>
+                    <Input
+                      type="date"
+                      value={expiryDraft[t.id] || ""}
+                      onChange={(e) => setExpiryDraft({ ...expiryDraft, [t.id]: e.target.value })}
+                      className="rounded-xl h-9 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-slate-600">Status</Label>
+                    <select
+                      value={statusDraft[t.id] || t.subscriptionStatus}
+                      onChange={(e) => setStatusDraft({ ...statusDraft, [t.id]: e.target.value as SubscriptionStatus })}
+                      className="rounded-xl h-9 text-sm border border-slate-200 bg-white px-3"
+                    >
+                      <option value="active">Active</option>
+                      <option value="expired">Expired</option>
+                      <option value="suspended">Suspended</option>
+                    </select>
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap gap-2">
-                  <Button size="sm" className="rounded-full bg-amber-500 hover:bg-amber-600 text-white font-bold" onClick={() => setPlan(t, "pro")}>
-                    <Crown className="h-3.5 w-3.5 mr-1" /> Activate Pro (1 Year)
+                  <Button size="sm" className="rounded-full bg-amber-500 hover:bg-amber-600 text-white font-bold" onClick={() => setPlan(t, "annual_pro")}>
+                    <Crown className="h-3.5 w-3.5 mr-1" /> Annual Pro (1 Year)
+                  </Button>
+                  <Button size="sm" className="rounded-full bg-blue-500 hover:bg-blue-600 text-white font-bold" onClick={() => setPlan(t, "basic")}>
+                    <Landmark className="h-3.5 w-3.5 mr-1" /> Basic Plan
                   </Button>
                   <Button size="sm" variant="outline" className="rounded-full" onClick={() => setPlan(t, "trial")}>
                     Set Trial
                   </Button>
+                  <Button size="sm" className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold" onClick={() => extendSubscription(t, 365)}>
+                    <Clock className="h-3.5 w-3.5 mr-1" /> +1 Year
+                  </Button>
+                  <Button size="sm" className="rounded-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold" onClick={() => extendSubscription(t, 30)}>
+                    <Clock className="h-3.5 w-3.5 mr-1" /> +30 Days
+                  </Button>
                   <Button size="sm" variant={t.isActive ? "outline" : "default"} className="rounded-full" onClick={() => toggleActive(t)}>
                     {t.isActive ? "Deactivate" : "Reactivate"}
                   </Button>
+                  <Button size="sm" variant={suspended ? "default" : "outline"} className="rounded-full text-red-600 border-red-200 hover:bg-red-50" onClick={() => setSuspended(t, !suspended)}>
+                    {suspended ? "Unsuspend" : "Suspend"}
+                  </Button>
                 </div>
                 {!t.isActive && <p className="text-xs font-semibold text-red-600 flex items-center gap-1"><X className="h-3 w-3" /> Tenant is deactivated</p>}
+                {suspended && <p className="text-xs font-semibold text-red-600 flex items-center gap-1"><AlertTriangle className="h-3 w-3 mr-1" /> Subscription suspended — print/export locked</p>}
               </div>
             );
           })}

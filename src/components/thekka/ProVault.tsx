@@ -204,6 +204,7 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
                 userId={userId}
                 isDemo={isDemo}
                 docKey="companyRegDoc"
+                docCategory="company_registration"
                 onChange={(doc) => set({ companyRegDoc: doc })}
                 missingWarning="⚠️ Company Registration PDF Missing — e-GP Item A3 blocked"
               />
@@ -214,6 +215,7 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
                 userId={userId}
                 isDemo={isDemo}
                 docKey="vatPanDoc"
+                docCategory="vat_pan"
                 onChange={(doc) => set({ vatPanDoc: doc })}
                 missingWarning="⚠️ VAT & PAN Certificate PDF Missing — e-GP Item A4 blocked"
               />
@@ -224,6 +226,7 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
                 userId={userId}
                 isDemo={isDemo}
                 docKey="signatoryDoc"
+                docCategory="signatory_id"
                 onChange={(doc) => set({ signatoryDoc: doc })}
                 missingWarning="⚠️ Signatory Citizenship/ID & Board Resolution PDF Missing — e-GP Item A7 blocked"
               />
@@ -312,6 +315,8 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
                 userId={userId}
                 isDemo={isDemo}
                 docKey="licenseRenewalDoc"
+                docCategory="license_renewal"
+                fiscalYear={profile.licenseRenewalFy || undefined}
                 onChange={(doc) => set({ licenseRenewalDoc: doc })}
                 missingWarning="⚠️ License Renewal PDF Missing — Non-Responsive Risk"
               />
@@ -350,6 +355,8 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
                 userId={userId}
                 isDemo={isDemo}
                 docKey="taxDoc"
+                docCategory="tax_clearance"
+                fiscalYear={profile.taxClearanceFy || undefined}
                 onChange={(doc) => set({ taxDoc: doc })}
                 missingWarning={profile.taxEvidenceType === "IRD Time Extension (म्याद थप)" ? "⚠️ IRD Time Extension Letter PDF Missing — Non-Responsive Risk" : "⚠️ Tax Clearance / Return Evidence PDF Missing — Non-Responsive Risk"}
               />
@@ -399,6 +406,8 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
                 userId={userId}
                 isDemo={isDemo}
                 docKey="auditDoc"
+                docCategory="audited_balance_sheet"
+                fiscalYear={profile.auditFy || undefined}
                 onChange={(doc) => set({ auditDoc: doc })}
                 missingWarning="⚠️ Audited Financial Statements PDF Missing — FIN-1/FIN-2 Non-Responsive Risk"
               />

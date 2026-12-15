@@ -13,7 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import type { ContractorProfile, TenderRecord, LicenseRenewalStatus, TaxEvidenceType, AuditStatus, TenderStatus } from "./proTypes";
-import { complianceHealth, planStatus, tenderDeadlineInfo, TENDER_STATUS_LABELS } from "./proTypes";
+import { complianceHealth, planStatus, isSubscriptionLocked, tenderDeadlineInfo, TENDER_STATUS_LABELS } from "./proTypes";
 import type { PartnerEqc, EqcSettings } from "./types";
 import { parseMoney, fmt } from "./types";
 import { calcCombined } from "./calc";
@@ -37,7 +37,7 @@ export function ProDashboard({
   onCreateTender, onOpenTender, onDeleteTender, onUpdateTenderMeta, onGoVault, onGoWorkspace,
 }: Props) {
   const health = complianceHealth(profile);
-  const planExpired = planStatus(profile).expired;
+  const planExpired = isSubscriptionLocked(profile);
   const [annualOpen, setAnnualOpen] = useState(false);
   const [draft, setDraft] = useState<ContractorProfile>(profile);
   const [newContractId, setNewContractId] = useState("");
@@ -129,6 +129,15 @@ export function ProDashboard({
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-5 w-5 shrink-0" />
             <p className="text-sm font-bold">Your Annual Pro Plan has EXPIRED — renew to keep cloud sync, unlimited tenders and print/export. Your vault data is safe and read-only until renewal.</p>
+          </div>
+          <Badge className="bg-white text-red-700 border-0 rounded-full font-bold">{plan.label}</Badge>
+        </div>
+      )}
+      {plan.suspended && (
+        <div className="rounded-3xl bg-red-600 text-white p-4 shadow-lg flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-5 w-5 shrink-0" />
+            <p className="text-sm font-bold">Your account has been SUSPENDED by the Super Admin — contact support to reactivate. Print/export is locked.</p>
           </div>
           <Badge className="bg-white text-red-700 border-0 rounded-full font-bold">{plan.label}</Badge>
         </div>

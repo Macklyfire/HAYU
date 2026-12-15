@@ -17,13 +17,17 @@ interface Props {
   userId: string | null;
   isDemo: boolean;
   docKey: VaultDocKey;
+  /** Storage category name used in the object path (e.g. "company_registration"). */
+  docCategory: string;
+  /** Relevant fiscal year for the object path (optional, e.g. "2082/83"). */
+  fiscalYear?: string;
   onChange: (doc: VaultDoc | null) => void;
   /** When true, a missing file renders the red non-responsive warning. */
   mandatory?: boolean;
   missingWarning?: string;
 }
 
-export function VaultDocUpload({ label, hint, doc, userId, isDemo, docKey, onChange, mandatory = true, missingWarning }: Props) {
+export function VaultDocUpload({ label, hint, doc, userId, isDemo, docKey, docCategory, fiscalYear, onChange, mandatory = true, missingWarning }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -38,7 +42,7 @@ export function VaultDocUpload({ label, hint, doc, userId, isDemo, docKey, onCha
     if (err) { toast.error(err); return; }
     setBusy(true);
     try {
-      const next = await uploadVaultDoc(file, { userId, isDemo, docKey });
+      const next = await uploadVaultDoc(file, { userId, isDemo, docKey, docCategory, fiscalYear });
       if (doc) await removeVaultDoc(doc);
       onChange(next);
       toast.success(

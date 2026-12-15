@@ -3,7 +3,8 @@ import type { ContractorData, SiteData, PersonnelRow, EquipmentRow, BoqRow, Comm
 import type { EqcSettings, PriceAdjData, PerDetail, EquDetail } from "./types";
 import type { VaultDoc } from "./docStore";
 
-export type PlanType = "trial" | "pro";
+export type PlanType = "trial" | "basic" | "pro" | "annual_pro";
+export type SubscriptionStatus = "active" | "expired" | "suspended";
 export type TenderStatus = "draft" | "submitted" | "won" | "lost" | "cancelled";
 
 export const TENDER_STATUS_LABELS: Record<TenderStatus, string> = {
@@ -72,6 +73,8 @@ export interface ContractorProfile {
   vatPanDoc: VaultDoc | null;
   signatoryDoc: VaultDoc | null;
   plan: PlanType;
+  subscriptionStatus: SubscriptionStatus;
+  subscriptionExpiresAt: string | null;
   planExpiresAt: string | null;
   isActive: boolean;
   personnel: PersonnelRow[];
@@ -163,6 +166,8 @@ export const DEFAULT_PROFILE: ContractorProfile = {
   vatPanDoc: null,
   signatoryDoc: null,
   plan: "trial",
+  subscriptionStatus: "active",
+  subscriptionExpiresAt: null,
   planExpiresAt: null,
   isActive: true,
   personnel: [],
@@ -275,12 +280,24 @@ export function vaultDocBlockers(p: ContractorProfile): string[] {
   return out;
 }
 
-export function planStatus(p: ContractorProfile): { expired: boolean; daysLeft: number | null; label: string } {
-  if (p.plan !== "pro") return { expired: false, daysLeft: null, label: "Trial Plan" };
-  if (!p.planExpiresAt) return { expired: false, daysLeft: null, label: "Annual Pro Plan" };
-  const days = Math.round((new Date(p.planExpiresAt).getTime() - Date.now()) / 86400000);
-  if (days < 0) return { expired: true, daysLeft: days, label: `Pro Plan EXPIRED ${Math.abs(days)} day(s) ago` };
-  return { expired: false, daysLeft: days, label: `Annual Pro Plan · ${days} day(s) left` };
+export function planStatus(p: ContractorProfile): { expired: boolean; suspended: boolean; daysLeft: number | null; label: string; planLabel: string } {
+  // Suspended accounts are always locked regardless of plan
+  if (p.subscriptionStatus === "suspended") {
+    return { expired: false, suspended: true, daysLeft: null, label: "Account Suspended — Contact Admin", planLabel: p.plan === "annual_pro" ? "Annual Pro Plan" : p.plan === "pro" ? "Pro Plan" : p.plan === "basic" ? "Basic Plan" : "Trial Plan" };
+  }
+  const isProPlan = p.plan === "pro" || p.plan === "annual_pro";
+  const expiry = p.subscriptionExpiresAt || p.planExpiresAt;
+  if (!isProPlan) return { expired: false, suspended: false, daysLeft: null, label: p.plan === "basic" ? "Basic Plan" : "Trial Plan", planLabel: p.plan === "basic" ? "Basic Plan" : "Trial Plan" };
+  if (!expiry) return { expired: false, suspended: false, daysLeft: null, label: "Annual Pro Plan", planLabel: "Annual Pro Plan" };
+  const days = Math.round((new Date(expiry).getTime() - Date.now()) / 86400000);
+  if (days < 0) return { expired: true, suspended: false, daysLeft: days, label: `Pro Plan EXPIRED ${Math.abs(days)} day(s) ago`, planLabel: "Annual Pro Plan" };
+  return { expired: false, suspended: false, daysLeft: days, label: `Annual Pro Plan — ${days} day(s) left`, planLabel: "Annual Pro Plan" };
+}
+
+/** True when print/export should be locked (expired or suspended subscription). */
+export function isSubscriptionLocked(p: ContractorProfile): boolean {
+  const st = planStatus(p);
+  return st.expired || st.suspended;
 }
 
 export function complianceHealth(p: ContractorProfile): { score: number; items: ComplianceItem[]; worst: ComplianceItem["status"] } {

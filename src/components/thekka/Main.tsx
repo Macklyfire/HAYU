@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect, useRef, type ChangeEvent } from "reac
 import {
   ArrowLeft, Download, Printer, Loader2, Building, FileText,
   Calculator, ClipboardCheck, ShieldAlert, LayoutDashboard, Database, Crown,
-  ShieldCheck, LogOut,
+  ShieldCheck, LogOut, AlertTriangle, Clock, Mail, Phone, Banknote,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -63,6 +63,8 @@ export default function ThekkaSathiMain() {
   const [isExporting, setIsExporting] = useState(false);
   const [uploadingSig, setUploadingSig] = useState(false);
   const [uploadingStamp, setUploadingStamp] = useState(false);
+  const [subscriptionLocked, setSubscriptionLocked] = useState(false);
+  const [renewalModalOpen, setRenewalModalOpen] = useState(false);
   const [contractor, setContractor] = useState<ContractorData>(DEFAULT_CONTRACTOR);
   const [partners, setPartners] = useState<PartnerEqc[]>(() => [blankPartner("p1")]);
   const [settings, setSettings] = useState<EqcSettings>(DEFAULT_EQC_SETTINGS);
@@ -179,6 +181,14 @@ export default function ThekkaSathiMain() {
       if (cancelled) return;
       setProfile(prof);
       saveLocalProfile(prof);
+      // Subscription lock: expired or suspended → lock print/export, show modal
+      if (!session.isDemo && prof) {
+        const st = planStatus(prof);
+        setSubscriptionLocked(st.expired || st.suspended);
+        if ((st.expired || st.suspended) && !renewalModalOpen) {
+          setRenewalModalOpen(true);
+        }
+      }
       // Profile → workspace identity merge: vault identity wins over legacy
       // workspace contractor fields so letterhead/forms never show stale data.
       setContractor((prev) => {
@@ -356,8 +366,8 @@ export default function ThekkaSathiMain() {
 
   const handleCreateTender = useCallback(async (contractId: string, projectName: string, employerName: string, estimatedCost: string, mode: "single" | "jv", submissionDeadline?: string | null) => {
     if (!profile || !session) return;
-    if (planStatus(profile).expired) {
-      toast.error("Pro plan expired — renew to create new tenders.");
+    if (isLocked) {
+      setRenewalModalOpen(true);
       return;
     }
     const t = blankTender(profile.id || null, session.userId);
@@ -568,19 +578,22 @@ export default function ThekkaSathiMain() {
     } catch { toast.error("Failed to process stamp image"); }
     finally { setUploadingStamp(false); e.currentTarget.value = ""; }
   };
+  const plan = profile ? planStatus(profile) : null;
+  const isLocked = plan ? (plan.expired || plan.suspended) : false;
+
   const handlePrint = useCallback(() => {
-    if (profile && planStatus(profile).expired) {
-      toast.error("Pro plan expired — renew to print/export. Your data is safe.");
+    if (isLocked) {
+      setRenewalModalOpen(true);
       return;
     }
     setIsPrinting(true);
     setTimeout(() => { window.print(); setIsPrinting(false); }, 100);
-  }, [profile]);
+  }, [isLocked]);
   const handleBack = () => { window.location.href = "/"; };
 
   const handleExportExcel = useCallback(() => {
-    if (profile && planStatus(profile).expired) {
-      toast.error("Pro plan expired — renew to print/export. Your data is safe.");
+    if (isLocked) {
+      setRenewalModalOpen(true);
       return;
     }
     setIsExporting(true);
@@ -641,11 +654,14 @@ export default function ThekkaSathiMain() {
     );
   }
 
-  const plan = profile ? planStatus(profile) : null;
-  const planBadge = profile?.plan === "pro"
-    ? plan?.expired
-      ? <Badge className="bg-red-600 text-white border-0 rounded-full font-bold"><Crown className="h-3 w-3 mr-1" /> Pro Plan EXPIRED{profile.planExpiresAt ? ` · ${profile.planExpiresAt.slice(0, 10)}` : ""}</Badge>
-      : <Badge className="bg-amber-500 text-white border-0 rounded-full font-bold"><Crown className="h-3 w-3 mr-1" /> Annual Pro Plan{profile.planExpiresAt ? ` · till ${profile.planExpiresAt.slice(0, 10)}` : ""}</Badge>
+  const planBadge = profile
+    ? plan!.expired
+      ? <Badge className="bg-red-600 text-white border-0 rounded-full font-bold"><Crown className="h-3 w-3 mr-1" /> Pro Plan EXPIRED{plan!.daysLeft !== null ? ` · ${Math.abs(plan!.daysLeft)} day(s) ago` : ""}</Badge>
+      : plan!.suspended
+        ? <Badge className="bg-red-600 text-white border-0 rounded-full font-bold"><AlertTriangle className="h-3 w-3 mr-1" /> Account Suspended</Badge>
+        : plan!.daysLeft !== null
+          ? <Badge className="bg-amber-500 text-white border-0 rounded-full font-bold"><Crown className="h-3 w-3 mr-1" /> Annual Pro Plan — {plan!.daysLeft} day(s) left</Badge>
+          : <Badge className="bg-amber-500 text-white border-0 rounded-full font-bold"><Crown className="h-3 w-3 mr-1" /> Annual Pro Plan</Badge>
     : <Badge className="bg-slate-200 text-slate-700 border-0 rounded-full font-bold">Trial Plan</Badge>;
 
   return (
@@ -698,8 +714,8 @@ export default function ThekkaSathiMain() {
               </div>
             </div>
             <div className="flex gap-2">
-              <Button onClick={handlePrint} disabled={isPrinting} className="flex items-center gap-2 bg-slate-900 text-white hover:bg-slate-800 text-sm font-medium px-4 py-2">{isPrinting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Printer className="w-4 h-4" />} Print / Save PDF</Button>
-              <Button onClick={handleExportExcel} disabled={isExporting} className="flex items-center gap-2 bg-green-600 text-white hover:bg-green-700 text-sm font-medium px-4 py-2">{isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} Export Linked Excel</Button>
+              <Button onClick={handlePrint} disabled={isPrinting || isLocked} className={cn("flex items-center gap-2 text-sm font-medium px-4 py-2", isLocked ? "bg-slate-300 text-slate-500 cursor-not-allowed" : "bg-slate-900 text-white hover:bg-slate-800")}>{isPrinting ? <Loader2 className="w-4 h-4 animate-spin" /> : isLocked ? <AlertTriangle className="w-4 h-4" /> : <Printer className="w-4 h-4" />} {isLocked ? "Print Locked" : "Print / Save PDF"}</Button>
+              <Button onClick={handleExportExcel} disabled={isExporting || isLocked} className={cn("flex items-center gap-2 text-sm font-medium px-4 py-2", isLocked ? "bg-slate-300 text-slate-500 cursor-not-allowed" : "bg-green-600 text-white hover:bg-green-700")}>{isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : isLocked ? <AlertTriangle className="w-4 h-4" /> : <Download className="w-4 h-4" />} {isLocked ? "Export Locked" : "Export Linked Excel"}</Button>
               <Button onClick={handleBack} variant="outline" className="flex items-center gap-2 text-sm font-medium px-4 py-2"><ArrowLeft className="w-4 h-4" /> ← Back to Website</Button>
             </div>
           </div>
@@ -858,6 +874,48 @@ export default function ThekkaSathiMain() {
       </div>
 
       <ProAdminDrawer open={adminOpen} onOpenChange={setAdminOpen} />
+
+      {/* Subscription Renewal Modal — shown when print/export is locked */}
+
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm" aria-hidden={!renewalModalOpen ? "true" : "false"}>
+        {renewalModalOpen && (
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-4 p-6 animate-in fade-in zoom-in duration-200">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-xl bg-red-100 flex items-center justify-center">
+                <AlertTriangle className="h-5 w-5 text-red-600" />
+              </div>
+              <h2 className="text-xl font-bold text-slate-900">Subscription Locked</h2>
+            </div>
+            <p className="text-slate-600 mb-6">
+              {profile && planStatus(profile).suspended
+                ? "Your account has been suspended by the Super Admin. Please contact support to reactivate."
+                : "Your Annual Pro Plan has expired. Renew to unlock PDF printing, Excel export, and cloud sync."}
+            </p>
+            <div className="space-y-3 mb-6">
+              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200">
+                <p className="text-xs font-bold text-amber-900 mb-1">Renew Annual Subscription</p>
+                <p className="text-xs text-amber-700">Contact Admin: <span className="font-mono text-amber-800">sudiphayu@gmail.com</span></p>
+                <p className="text-xs text-amber-700">Payment: eSewa · Khalti · Bank Transfer</p>
+                <p className="text-xs text-amber-700">Bank: Nabil Bank · A/C: 0123456789 · SWIFT: NARBNPKA</p>
+              </div>
+            </div>
+            <div className="flex flex-col gap-3">
+              <Button
+                className="w-full bg-[#0B1F3A] hover:bg-[#12305c] text-white font-bold text-lg py-3"
+                onClick={() => {
+                  setRenewalModalOpen(false);
+                  window.location.href = "mailto:sudiphayu@gmail.com?subject=Thekka%20Sathi%20Pro%20Renewal&body=Dear%20Admin,%20I%20would%20like%20to%20renew%20my%20Annual%20Pro%20subscription.%20My%20email:%20" + encodeURIComponent(profile?.email || "");
+                }}
+              >
+                Contact Admin for Renewal
+              </Button>
+              <Button variant="outline" className="w-full text-slate-600 font-semibold" onClick={() => setRenewalModalOpen(false)}>
+                Not Now — Keep Data Read-Only
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
 
       <div id="print-root" className="print-root">
         <div className="print-layout" ref={printRef}>
