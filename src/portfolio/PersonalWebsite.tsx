@@ -428,6 +428,99 @@ function ThekkaSathiShowcase({ className }: { className?: string }) {
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* Flagship Software Showcase — PMS vs ठेक्का साथी Pro, side by side.   */
+/* Two equal cards (grid-cols-1 md:grid-cols-2 gap-6) with the live    */
+/* dashboard mockups, key highlights and launch actions.               */
+/* ------------------------------------------------------------------ */
+
+const PMS_FLAGSHIP_HIGHLIGHTS = [
+  "751+ Digitized Norms (DUDBC/DoR/DWSSM)",
+  "24 Master Specifications",
+  "Isolated User Committee & Contract Modes",
+  "Running Bills (IPC)",
+  "Hybrid Auto E-Sign",
+  "Live Formula .xlsx Export",
+] as const;
+
+const THEKKA_FLAGSHIP_HIGHLIGHTS = [
+  "PPMO SBD (Sept 2026) & 2083 Rules EQC Engine",
+  "Bid Capacity (5×A)-B & JV Partner Gap Solver",
+  "Annual 3-Milestone Compliance Vault with Mobile Camera Scanner",
+  "Bilingual नेपाली सहज मोड + Voice Guide",
+  "Auto-Populated Section IV Print Forms",
+] as const;
+
+function FlagshipShowcase() {
+  return (
+    <section className="pf-flagship" aria-label="Flagship software showcase">
+      <div className="pf-container">
+        <div data-reveal>
+          <p className="pf-eyebrow">Flagship Software</p>
+          <h2 className="pf-section-title">Two systems. One engineering brain.</h2>
+          <p className="pf-section-lead">
+            Municipal GovTech for local governments — and a commercial ConTech
+            B2B SaaS for the contractors who build for them. Both designed,
+            built and maintained by Sudip Hayu.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Card 1 — PMS */}
+          <article className="pf-flagship-card pf-flagship-card-pms" data-reveal>
+            <div className="pf-flagship-visual">
+              <PmsDashboardShowcase className="pf-pms-dash-frame pf-flagship-dash" />
+            </div>
+            <div className="pf-flagship-body">
+              <p className="pf-flagship-tag">Municipal GovTech · For Rural Municipalities &amp; Local Governments</p>
+              <h3>योजना व्यवस्थापन प्रणाली (PMS)</h3>
+              <ul className="pf-flagship-list">
+                {PMS_FLAGSHIP_HIGHLIGHTS.map((highlight) => (
+                  <li key={highlight}>
+                    <BadgeCheck size={16} aria-hidden /> {highlight}
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                className="pf-btn pf-btn-dark pf-flagship-btn"
+                onClick={() => navigateSpa("/pms")}
+              >
+                Launch PMS <ArrowRight size={17} aria-hidden />
+              </button>
+            </div>
+          </article>
+
+          {/* Card 2 — Thekka Sathi Pro */}
+          <article className="pf-flagship-card pf-flagship-card-thekka" data-reveal style={{ transitionDelay: "120ms" }}>
+            <div className="pf-flagship-visual">
+              <ThekkaSathiShowcase className="pf-thekka-dash-frame pf-flagship-dash" />
+            </div>
+            <div className="pf-flagship-body">
+              <p className="pf-flagship-tag">Contractor B2B SaaS · For Nepali Construction Contractors</p>
+              <h3>ठेक्का साथी Pro (Thekka Sathi Pro)</h3>
+              <ul className="pf-flagship-list">
+                {THEKKA_FLAGSHIP_HIGHLIGHTS.map((highlight) => (
+                  <li key={highlight}>
+                    <BadgeCheck size={16} aria-hidden /> {highlight}
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                className="pf-btn pf-btn-dark pf-flagship-btn pf-flagship-btn-thekka"
+                onClick={() => navigateSpa("/thekka-sathi")}
+              >
+                Launch ठेक्का साथी Pro <ArrowRight size={17} aria-hidden />
+              </button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /* CMS image with graceful fallback — if the URL fails to load (deleted
    Storage object, typo'd URL), render the fallback instead of a broken
    image icon. `resetKey` re-arms the error state when the src changes. */
@@ -1360,13 +1453,16 @@ export default function PersonalWebsite() {
                   ))}
                 </ul>
                 <p className="pf-norms-note">
-                  The same stack powers the live PMS — open it above to see it
-                  running in production.
+                  The same stack powers the live PMS and ठेक्का साथी Pro —
+                  open them below to see both running in production.
                 </p>
               </div>
             </div>
           </div>
         </section>
+
+        {/* ---------- Flagship Software Showcase (PMS vs ठेक्का साथी Pro) ---------- */}
+        <FlagshipShowcase />
 
         {/* ---------- About ---------- */}
         <section id="about" className="pf-section">
@@ -1457,6 +1553,7 @@ export default function PersonalWebsite() {
               </div>
               <ul className="pf-about-points">
                 <li>Enterprise GovTech software — योजना व्यवस्थापन प्रणाली (PMS)</li>
+                <li>Commercial ConTech B2B SaaS — ठेक्का साथी Pro (Thekka Sathi Pro)</li>
               </ul>
             </div>
           </div>
@@ -1598,7 +1695,7 @@ export default function PersonalWebsite() {
                             navigateSpa("/thekka-sathi");
                           }}
                         >
-                          Launch Thekka Sathi <ArrowUpRight size={16} aria-hidden />
+                          Launch ठेक्का साथी Pro <ArrowUpRight size={16} aria-hidden />
                         </button>
                       )}
                     </div>
@@ -2074,11 +2171,12 @@ export default function PersonalWebsite() {
                     <h4>Software &amp; GovTech Systems</h4>
                     <ul>
                       <li>React, TypeScript &amp; Tailwind CSS</li>
-                      <li>Supabase — PostgreSQL, RLS &amp; RPC</li>
+                      <li>Supabase — PostgreSQL, Multi-Tenant RLS &amp; RPC</li>
                       <li>Multi-Role RBAC Workflows &amp; Approvals</li>
                       <li>Realtime Cloud Sync &amp; Non-Destructive Merging</li>
                       <li>Linked Excel &amp; A4 Print Engines</li>
                       <li>Enterprise GovTech — योजना व्यवस्थापन प्रणाली (PMS)</li>
+                      <li>ConTech B2B SaaS — ठेक्का साथी Pro (PPMO Rule Engine)</li>
                     </ul>
                   </div>
                 </div>
@@ -2135,6 +2233,58 @@ export default function PersonalWebsite() {
                       PostgreSQL with RLS-guarded RPC writes.
                     </li>
                   </ul>
+                </div>
+                <div className="pf-cv-role">
+                  <div className="pf-cv-role-head">
+                    <strong>
+                      Architect &amp; Lead Developer — ठेक्का साथी Pro (Thekka Sathi Pro)
+                    </strong>
+                    <span>ConTech B2B SaaS</span>
+                  </div>
+                  <ul className="pf-cv-justify">
+                    <li>
+                      Designed and built ठेक्का साथी Pro, a commercial ConTech B2B
+                      SaaS for Nepali construction contractors — a PPMO procurement
+                      math/rule engine implementing SBD (Sept 2026) &amp; 2083 Rules
+                      EQC, bid capacity (5×A)-B with a JV partner gap solver, and
+                      Section III shortfall/surplus qualification analysis.
+                    </li>
+                    <li>
+                      Annual 3-milestone compliance vault with mobile camera
+                      scanner, bilingual नेपाली सहज मोड + voice guide contractor UX,
+                      and auto-populated Section IV print forms — secured with
+                      Supabase multi-tenant RLS.
+                    </li>
+                  </ul>
+                </div>
+              </section>
+
+              <section>
+                <h3>Key Software Projects</h3>
+                <div className="pf-cv-role">
+                  <div className="pf-cv-role-head">
+                    <strong>योजना व्यवस्थापन प्रणाली (PMS — Municipal GovTech)</strong>
+                    <span>/pms</span>
+                  </div>
+                  <p className="pf-cv-justify">
+                    Municipal GovTech for Rural Municipalities &amp; Local Governments:
+                    751+ digitized DUDBC/DoR/DWSSM norms, 24 master specifications,
+                    isolated User Committee &amp; Contract modes, IPC running bills,
+                    hybrid auto e-sign and live-formula .xlsx export.
+                  </p>
+                </div>
+                <div className="pf-cv-role">
+                  <div className="pf-cv-role-head">
+                    <strong>ठेक्का साथी Pro (Thekka Sathi Pro — Contractor B2B SaaS)</strong>
+                    <span>/thekka-sathi</span>
+                  </div>
+                  <p className="pf-cv-justify">
+                    Contractor B2B SaaS for Nepali construction contractors: PPMO SBD
+                    (Sept 2026) &amp; 2083 Rules EQC engine, bid capacity (5×A)-B &amp;
+                    JV partner gap solver, annual 3-milestone compliance vault with
+                    mobile camera scanner, bilingual नेपाली सहज मोड + voice guide, and
+                    auto-populated Section IV print forms.
+                  </p>
                 </div>
               </section>
 

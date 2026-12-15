@@ -203,11 +203,11 @@ export const DEFAULT_PORTFOLIO_CMS: PortfolioCmsData = {
     designation: "Sub-Engineer & Software Developer",
     tagline: "Sub-Engineer & GovTech Developer",
     overline: "CIVIL ENGINEERING / LOCAL GOVERNMENT / GOVTECH",
-    bio: "I'm Sudip Hayu — 7+ years in Local Government (स्थानीय तह) in Nepal, Diploma in Civil Engineering (Nepal Polytechnic Institute) and Bachelor's in Civil Engineering (Purbanchal University, 4th Year Running). I build the municipal infrastructure — and the enterprise software, the योजना व्यवस्थापन प्रणाली (PMS), that plans, estimates and bills it.",
+    bio: "I'm Sudip Hayu — 7+ years in Local Government (स्थानीय तह) in Nepal, Diploma in Civil Engineering (Nepal Polytechnic Institute) and Bachelor's in Civil Engineering (Purbanchal University, 4th Year Running). I build the municipal infrastructure — and the enterprise software that plans, estimates, bills and wins it: the योजना व्यवस्थापन प्रणाली (PMS) for rural municipalities, and ठेक्का साथी Pro, the contractor B2B SaaS for Nepali construction companies.",
     aboutText1:
       "Sudip Hayu is a Sub-Engineer & Software Developer based in Nepal, with 7+ years of hands-on experience working as a Sub-Engineer in local government (स्थानीय तह). With a Diploma in Civil Engineering from Nepal Polytechnic Institute (NPI) and a Bachelor's in Civil Engineering (BE Civil, 4th year running) at Purbanchal University, his work spans the full life of a public project — civil engineering design, surveying and quantity estimation for rural roads, buildings, culverts and retaining structures, quantity & cost estimation against DUDBC / DoR / DWSSM norms, rate analysis, running bills, site supervision, and completion reporting for local governments.",
     aboutText2:
-      "That real-world local government engineering experience is exactly why he architected and built the योजना व्यवस्थापन प्रणाली (Project Management System - PMS): to digitize and streamline municipal project workflows. Alongside field engineering, he designs and builds the digital tools his office relies on — secure multi-role systems with real-time cloud synchronization, non-destructive master-data merging, and print-perfect government documents. The PMS on this site is one of those systems — built, maintained and used in production.",
+      "That real-world local government engineering experience is exactly why he architected and built the योजना व्यवस्थापन प्रणाली (Project Management System - PMS): to digitize and streamline municipal project workflows. Alongside field engineering, he designs and builds the digital tools his office relies on — secure multi-role systems with real-time cloud synchronization, non-destructive master-data merging, and print-perfect government documents. Alongside the PMS, he built ठेक्का साथी Pro — a commercial ConTech B2B SaaS for Nepali contractors with a PPMO procurement rule engine, bid-capacity math, an annual compliance vault and bilingual नेपाली सहज मोड UX. Both systems on this site are built, maintained and used in production.",
     email: "sudiphayu@gmail.com",
     location: "Nepal",
     website: "sudiphayu.com.np",
@@ -234,11 +234,11 @@ export const DEFAULT_PORTFOLIO_CMS: PortfolioCmsData = {
   projects: [
     {
       id: "pms",
-      title: "योजना व्यवस्थापन प्रणाली (Project Management System - PMS)",
-      category: "Flagship System · GovTech",
+      title: "योजना व्यवस्थापन प्रणाली (PMS — Municipal GovTech)",
+      category: "Flagship System · Municipal GovTech",
       description:
-        "Complete municipal cost estimation, rate analysis, AoC, BoQ, running bill, A4 print & live Excel engine — the enterprise system built from 7+ years of frontline local-government engineering, live for office staff.",
-      meta: "React · TypeScript · Supabase · Realtime sync",
+        "Complete municipal GovTech for Rural Municipalities & Local Governments — 751+ digitized DUDBC/DoR/DWSSM norms, 24 master specifications, isolated User Committee & Contract modes, IPC running bills, hybrid auto e-sign and live-formula .xlsx export, built from 7+ years of frontline local-government engineering.",
+      meta: "React · TypeScript · Supabase · 751+ Norms · IPC · E-Sign · .xlsx",
       link: "/pms",
       linkLabel: "Launch PMS",
       imageUrl: "",
@@ -248,13 +248,13 @@ export const DEFAULT_PORTFOLIO_CMS: PortfolioCmsData = {
     },
     {
       id: "thekka-sathi",
-      title: "ठेक्का साथी Pro (Contractor Bidding & Compliance SaaS)",
-      category: "Flagship System · Contractor SaaS",
+      title: "ठेक्का साथी Pro (Thekka Sathi Pro — Contractor B2B SaaS)",
+      category: "Flagship System · Contractor B2B SaaS",
       description:
-        "PPMO e-GP two-envelope bidding suite for contractors — qualification scoring, Best-3 AACT & bid-capacity engine, annual compliance vault and Section III shortfall/surplus analysis that keeps every bid audit-ready before submission.",
-      meta: "React · TypeScript · Supabase · PPMO e-GP",
+        "Commercial ConTech B2B SaaS for Nepali construction contractors — PPMO SBD (Sept 2026) & 2083 Rules EQC engine, bid capacity (5×A)-B with JV partner gap solver, annual 3-milestone compliance vault with mobile camera scanner, bilingual नेपाली सहज मोड + voice guide, and auto-populated Section IV print forms that keep every e-GP bid audit-ready.",
+      meta: "React · TypeScript · Supabase · PPMO SBD · EQC · Bid Capacity (5×A)-B",
       link: "/thekka-sathi",
-      linkLabel: "Launch Thekka Sathi",
+      linkLabel: "Launch ठेक्का साथी Pro",
       imageUrl: "",
       badge: "",
       featured: true,
@@ -351,9 +351,9 @@ export const DEFAULT_PORTFOLIO_CMS: PortfolioCmsData = {
     },
     {
       num: "02.",
-      title: "GovTech & Web Applications",
-      text: "Production government web systems with React, TypeScript and Supabase — role-based access, realtime cloud sync, print-ready official documents and linked Excel workbooks.",
-      points: ["Multi-role systems & approvals", "Realtime cloud sync", "A4 print & Excel export"],
+      title: "GovTech & ConTech Web Applications",
+      text: "Production government and contractor web systems with React, TypeScript and Supabase — role-based access, realtime cloud sync, print-ready official documents and linked Excel workbooks. Flagship builds: the योजना व्यवस्थापन प्रणाली (PMS) for municipalities and ठेक्का साथी Pro, a ConTech B2B SaaS with a PPMO procurement rule engine and bilingual Nepali/English contractor UX.",
+      points: ["Multi-role systems & approvals", "Realtime cloud sync", "A4 print & Excel export", "PPMO EQC & bid-capacity engine"],
     },
     {
       num: "03.",
@@ -388,10 +388,10 @@ export const DEFAULT_PORTFOLIO_CMS: PortfolioCmsData = {
       text: "7+ years of hands-on experience as a Sub-Engineer in local government (स्थानीय तह) in Nepal — municipal infrastructure planning, surveying, quantity & cost estimation, rate analysis, running bills and site supervision of roads, buildings, drainage and water-supply works, prepared to DUDBC / DoR / DWSSM norms and district rate schedules.",
     },
     {
-      period: "GovTech Software Development",
-      title: "Designer & Developer — योजना व्यवस्थापन प्रणाली (PMS)",
-      org: "Enterprise GovTech systems",
-      text: "That frontline local-government engineering experience is exactly why he architected and built the योजना व्यवस्थापन प्रणाली (Project Management System - PMS) — to digitize and streamline municipal project workflows: 9-tab estimating workspace, RBAC workflow approvals, debounced realtime cloud sync, A4 print engine and SheetJS Excel export, used in production by municipal offices.",
+      period: "GovTech & ConTech Software Development",
+      title: "Designer & Developer — PMS & ठेक्का साथी Pro",
+      org: "Municipal PMS engineering · ConTech B2B SaaS architecture",
+      text: "That frontline local-government engineering experience is exactly why he architected and built the योजना व्यवस्थापन प्रणाली (PMS) — to digitize and streamline municipal project workflows: 9-tab estimating workspace, RBAC workflow approvals, debounced realtime cloud sync, A4 print engine and SheetJS Excel export, used in production by municipal offices. Alongside Municipal PMS engineering, he designed and built ठेक्का साथी Pro — a commercial ConTech B2B SaaS for Nepali contractors with a PPMO procurement math/rule engine (SBD Sept 2026 & 2083 Rules EQC, bid capacity (5×A)-B, JV partner gap solver), bilingual Nepali/English contractor UX (नेपाली सहज मोड + voice guide), an annual compliance vault with mobile camera scanner, and Supabase multi-tenant RLS security.",
     },
   ],
   faqs: [
@@ -401,11 +401,11 @@ export const DEFAULT_PORTFOLIO_CMS: PortfolioCmsData = {
     },
     {
       q: "Can the PMS be demonstrated or deployed for our municipality?",
-      a: "Yes — the योजना व्यवस्थापन प्रणाली (Project Management System - PMS) on this website is the live system. Open the PMS portal to explore the executive dashboard, 9-tab estimating workspace, master rates & norms, workflow approvals, A4 print engine and Excel export. For a guided demo or deployment for your municipality or office, get in touch by email and we can arrange a walkthrough.",
+      a: "Yes — the योजना व्यवस्थापन प्रणाली (PMS) on this website is the live system. Open the PMS portal to explore the executive dashboard, 9-tab estimating workspace, 751+ digitized DUDBC/DoR/DWSSM norms, 24 master specifications, isolated User Committee & Contract modes, IPC running bills, hybrid auto e-sign, A4 print engine and live-formula .xlsx export. For a guided demo or deployment for your municipality or office, get in touch by email and we can arrange a walkthrough.",
     },
     {
-      q: "Do you build custom web applications for local governments?",
-      a: "Yes. Alongside field engineering, I design and build enterprise GovTech web systems with React, TypeScript and Supabase — secure multi-role access (Sub-Engineer · Engineer · CAO), realtime cloud synchronisation, non-destructive master-data merging, and print-perfect government documents with linked Excel workbooks.",
+      q: "Do you build custom web applications for local governments and contractors?",
+      a: "Yes. Alongside field engineering, I design and build enterprise GovTech and ConTech web systems with React, TypeScript and Supabase — secure multi-role access (Sub-Engineer · Engineer · CAO), realtime cloud synchronisation, non-destructive master-data merging, and print-perfect government documents with linked Excel workbooks. For contractors, ठेक्का साथी Pro adds a PPMO SBD (Sept 2026) & 2083 Rules EQC engine, bid-capacity (5×A)-B math with a JV partner gap solver, an annual compliance vault and bilingual नेपाली सहज मोड UX.",
     },
     {
       q: "What civil engineering design and surveying work do you offer?",
@@ -551,6 +551,43 @@ export const normalizePortfolioCms = (raw: unknown): PortfolioCmsData => {
     }
   }
 
+  /* Flagship upgrades for previously saved payloads: untouched old
+     defaults (and stale PMS/Thekka card copy) are upgraded in place to
+     the current defaults so both systems always feature ठेक्का साथी Pro
+     alongside PMS — custom Super Admin edits are preserved. */
+  const OLD_BIO =
+    "I'm Sudip Hayu — 7+ years in Local Government (स्थानीय तह) in Nepal, Diploma in Civil Engineering (Nepal Polytechnic Institute) and Bachelor's in Civil Engineering (Purbanchal University, 4th Year Running). I build the municipal infrastructure — and the enterprise software, the योजना व्यवस्थापन प्रणाली (PMS), that plans, estimates and bills it.";
+  if (profile.bio === OLD_BIO) profile.bio = d.profile.bio;
+  const OLD_ABOUT_TEXT_2 =
+    "That real-world local government engineering experience is exactly why he architected and built the योजना व्यवस्थापन प्रणाली (Project Management System - PMS): to digitize and streamline municipal project workflows. Alongside field engineering, he designs and builds the digital tools his office relies on — secure multi-role systems with real-time cloud synchronization, non-destructive master-data merging, and print-perfect government documents. The PMS on this site is one of those systems — built, maintained and used in production.";
+  if (profile.aboutText2 === OLD_ABOUT_TEXT_2) profile.aboutText2 = d.profile.aboutText2;
+
+  const pmsDefault = d.projects.find((p) => p.id === "pms");
+  const pmsProject = projects.find((p) => p.id === "pms");
+  if (pmsDefault && pmsProject && !pmsProject.description.includes("751+")) {
+    pmsProject.title = pmsDefault.title;
+    pmsProject.category = pmsDefault.category;
+    pmsProject.description = pmsDefault.description;
+    pmsProject.meta = pmsDefault.meta;
+    pmsProject.link = pmsDefault.link;
+    pmsProject.linkLabel = pmsDefault.linkLabel;
+  }
+  const thekkaDefault = d.projects.find((p) => p.id === "thekka-sathi");
+  const thekkaProject = projects.find((p) => p.id === "thekka-sathi");
+  if (
+    thekkaDefault &&
+    thekkaProject &&
+    (!thekkaProject.description.includes("PPMO SBD") ||
+      thekkaProject.linkLabel === "Launch Thekka Sathi")
+  ) {
+    thekkaProject.title = thekkaDefault.title;
+    thekkaProject.category = thekkaDefault.category;
+    thekkaProject.description = thekkaDefault.description;
+    thekkaProject.meta = thekkaDefault.meta;
+    thekkaProject.link = thekkaDefault.link;
+    thekkaProject.linkLabel = thekkaDefault.linkLabel;
+  }
+
   const gallery = normalizeGalleryImages(root.gallery, d.gallery);
 
   const servicesRaw = Array.isArray(root.services) ? root.services : [];
@@ -592,6 +629,43 @@ export const normalizePortfolioCms = (raw: unknown): PortfolioCmsData => {
           return { q: str(o.q, fb.q), a: str(o.a, fb.a) };
         })
       : d.faqs.map((f) => ({ ...f }));
+
+  /* Designer & Developer / Experience upgrade: a saved timeline that
+     predates ठेक्का साथी Pro gets the combined PMS + ठेक्का साथी Pro
+     entry (period preserved); if the entry is missing entirely, the
+     default is appended so Experience always features both systems. */
+  const designerDefault = d.timeline.find((t) => t.title.includes("Designer & Developer"));
+  const designerItem = timeline.find((t) => t.title.includes("Designer & Developer"));
+  if (designerDefault && designerItem && !designerItem.text.includes("ठेक्का साथी")) {
+    designerItem.title = designerDefault.title;
+    designerItem.org = designerDefault.org;
+    designerItem.text = designerDefault.text;
+  } else if (designerDefault && !designerItem) {
+    timeline.push({ ...designerDefault });
+  }
+
+  /* GovTech service upgrade (02.) — add the ConTech/ठेक्का साथी Pro angle. */
+  const govtechDefault = d.services.find((s) => s.num === "02.");
+  const govtechService = services.find((s) => s.num === "02." || s.title.includes("GovTech"));
+  if (govtechDefault && govtechService && !govtechService.text.includes("ठेक्का साथी")) {
+    govtechService.title = govtechDefault.title;
+    govtechService.text = govtechDefault.text;
+    govtechService.points = [...govtechDefault.points];
+  }
+
+  /* FAQ upgrades — PMS demo answer gains the 751+ norms detail and the
+     custom-apps answer gains the ठेक्का साथी Pro ConTech angle. */
+  const pmsFaqDefault = d.faqs.find((f) => f.q.includes("Can the PMS be demonstrated"));
+  const pmsFaq = faqs.find((f) => f.q.includes("Can the PMS be demonstrated"));
+  if (pmsFaqDefault && pmsFaq && !pmsFaq.a.includes("751+")) {
+    pmsFaq.a = pmsFaqDefault.a;
+  }
+  const customFaqDefault = d.faqs.find((f) => f.q.includes("custom web applications"));
+  const customFaq = faqs.find((f) => f.q.includes("custom web applications"));
+  if (customFaqDefault && customFaq && !customFaq.a.includes("ठेक्का साथी")) {
+    customFaq.q = customFaqDefault.q;
+    customFaq.a = customFaqDefault.a;
+  }
 
   /* Bottom dark ribbon highlights — previously saved payloads predate
      this field, so they fall back to the updated defaults (Civil/PMS +
