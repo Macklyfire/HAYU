@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import {
   AlertTriangle, ArrowRight, BadgeCheck, Building2, CalendarClock,
   FileCheck2, Landmark, ShieldAlert, ShieldCheck, Wallet, Printer,
-  Download,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -43,7 +42,7 @@ export function VerifyView({ code, data }: { code: string; data: string | null }
         if (!error && rpcData) {
           setOfficialRecord(rpcData);
           // Build a printable HTML snapshot from the registered document.
-          const html = buildSnapshotHtml(rpcData);
+          const html = buildSnapshotHtml(rpcData, verdict?.code || code);
           if (!cancelled) setSnapshotHtml(html);
         }
       } catch {
@@ -321,7 +320,7 @@ export function VerifyView({ code, data }: { code: string; data: string | null }
  * Build a clean, printable A4 HTML snapshot from the registered verified_documents
  * record. Includes the firm/contract metadata and a snapshot_json payload summary.
  */
-function buildSnapshotHtml(rec: Record<string, unknown>): string {
+function buildSnapshotHtml(rec: Record<string, unknown>, code: string): string {
   const snapshot = (rec.snapshot_json as Record<string, unknown> | null) || {};
   const fmtMoney = (v: unknown): string => {
     const n = typeof v === "number" ? v : typeof v === "string" ? parseFloat(v.replace(/,/g, "")) || 0 : 0;
