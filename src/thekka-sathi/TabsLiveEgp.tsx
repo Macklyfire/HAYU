@@ -304,24 +304,24 @@ export function LiveEgpTab({ profileId, userId, isDemo, onCreateBidDocs }: Props
           </a>
 
           <a
-            href={BOLPATRA_EGP_URL}
+            href={BOLPATRA_NOTICES_URL}
             target="_blank"
             rel="noopener noreferrer"
-            data-testid="bolpatra-egp-card"
+            data-testid="bolpatra-notices-card"
             className="group flex items-start gap-3.5 rounded-2xl border border-amber-200 bg-amber-50/60 p-4 transition-all hover:-translate-y-0.5 hover:border-amber-400 hover:bg-amber-50 hover:shadow-md sm:col-span-2 lg:col-span-1"
           >
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-500 text-white shadow-sm">
-              <Send className="h-5 w-5" />
+              <Megaphone className="h-5 w-5" />
             </span>
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-1.5 text-[15px] font-extrabold text-slate-900">
-                {bi(lang, "बोलपत्र पेश गर्नुहोस् (Login)", "Bidder Login")}
+                {bi(lang, "प्रकाशित सूचनाहरू", "Published Notices")}
                 <ExternalLink className="h-3.5 w-3.5 text-amber-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </span>
               <span className="mt-0.5 block text-[12.5px] leading-snug text-slate-600">
-                {bi(lang, "नेपाल e-GP पोर्टलमा लगइन गरी तयार बोलपत्र पेस गर्नुहोस्।", "Sign in to the Nepal e-GP portal and submit your prepared bid.")}
+                {bi(lang, "Bolpatra मा प्रकाशित सबै सूचनाहरू — नयाँ IFB, संशोधन र म्याद विस्तारहरू।", "All notices published on Bolpatra — new IFBs, corrigenda and deadline extensions.")}
               </span>
-              <span className="mt-1.5 block truncate font-mono text-[11px] font-semibold text-amber-600">bolpatra.gov.np/egp</span>
+              <span className="mt-1.5 block truncate font-mono text-[11px] font-semibold text-amber-600">bolpatra.gov.np/notices</span>
             </span>
           </a>
         </div>
