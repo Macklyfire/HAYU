@@ -1011,7 +1011,7 @@ function ActiveTenderReport({
         </CardHeader>
         <CardContent className="p-0">
           <div className="overflow-x-auto max-h-[420px] overflow-y-auto">
-            <table className="w-full text-sm min-w-[520px]">
+                    <table className="w-full text-sm min-w-[640px]">
               <thead className="sticky top-0">
                 <tr className="bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500 border-y border-slate-200">
                   <th className="px-4 py-2.5 font-bold break-words leading-relaxed">{np ? "PPMO Section III मापदण्ड" : "PPMO Section III Criterion"}</th>
