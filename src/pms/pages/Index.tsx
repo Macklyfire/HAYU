@@ -50,7 +50,7 @@ import { fetchPortfolioCms, normalizePortfolioCms, type PortfolioCmsData } from 
 import OfficialLetterhead from "@/pms/components/OfficialLetterhead";
 import PrintHeaderModeToggle, { readStoredPrintHeaderMode, storePrintHeaderMode, type PrintHeaderMode } from "@/pms/components/PrintHeaderModeToggle";
 import SignModeToggle, { readStoredSignMode, storeSignMode, type SignMode } from "@/pms/components/SignModeToggle";
-import { uploadUserSignature, removeUserSignature, SIGNATURE_ACCEPT } from "@/lib/signature";
+import { uploadUserSignature, removeUserSignature, convertLegacyBase64Signature, SIGNATURE_ACCEPT } from "@/lib/signature";
 import GovernmentLoginPortal, { PortalLoadingScreen } from "@/pms/components/GovernmentLoginPortal";
 import { navigateSpa } from "@/lib/spaNavigate";
 import SecurityCaptcha, { CAPTCHA_ERROR_MESSAGE, CAPTCHA_ERROR_MESSAGE_EN, CAPTCHA_EXPIRED_MESSAGE, CAPTCHA_EXPIRED_MESSAGE_EN, isCaptchaValid } from "@/pms/components/SecurityCaptcha";

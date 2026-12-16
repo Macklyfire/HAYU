@@ -111,6 +111,7 @@ export default function ProjectSidebar({
   const handleHome = () => {
     onGoHome();
     onCloseMobile?.();
+    window.scrollTo(0, 0);
   };
   const handleProjectList = () => {
     onOpenProjectList?.();
@@ -160,8 +161,23 @@ export default function ProjectSidebar({
         className={`project-sidebar print:hidden ${mobileOpen ? "open" : ""} ${collapsed ? "ec-collapsed" : ""}`}
         aria-label={L("योजना सूची", "Project list")}
       >
-        {/* Municipality identity */}
-        <div className="ec-muni">
+        {/* Municipality identity — clickable header to navigate to Executive Dashboard */}
+        <button
+          type="button"
+          className="ec-muni w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-slate-900"
+          onClick={handleHome}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              handleHome();
+            }
+          }}
+          role="button"
+          tabIndex={0}
+          title={L("कार्यकारी ड्यासबोर्डमा जानुहोस्", "Go to Executive Dashboard")}
+          aria-label={L("कार्यकारी ड्यासबोर्डमा जानुहोस्", "Go to Executive Dashboard")}
+          style={{ cursor: "pointer" }}
+        >
           <span className="ec-muni-mark">
             {logoSrc ? <img src={logoSrc} alt="" /> : <Building2 size={20} />}
           </span>
@@ -178,11 +194,14 @@ export default function ProjectSidebar({
             className="icon-btn md:hidden"
             style={{ marginLeft: "auto" }}
             aria-label={L("बन्द गर्नुहोस्", "Close")}
-            onClick={onCloseMobile}
+            onClick={(e) => {
+              e.stopPropagation();
+              onCloseMobile?.();
+            }}
           >
             <X size={17} />
           </button>
-        </div>
+        </button>
 
         <div className="ec-side-scroll">
           {/* Overview */}
