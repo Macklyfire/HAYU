@@ -85,26 +85,28 @@ export function VerifyView({ code, data }: { code: string; data: string | null }
   const officialQuoted = official?.quoted_amount ? Number(official.quoted_amount) : quotedNum;
   const officialTimestamp = official?.created_at ?? payload?.t ?? null;
 
+  const getString = (val: unknown): string => (typeof val === "string" ? val : String(val ?? "—"));
+
   const displayRows: Array<{ icon: typeof Building2; label: string; value: string }> = [
     {
       icon: Building2,
       label: "Firm Name (फर्म)",
-      value: official?.firm_name_en || payload?.f || "—",
+      value: getString(official?.firm_name_en ?? payload?.f),
     },
     {
       icon: Landmark,
       label: "Contract ID (करार नं.)",
-      value: official?.contract_id || payload?.c || "—",
+      value: getString(official?.contract_id ?? payload?.c),
     },
     {
       icon: Building2,
       label: "Procuring Entity (नियोक्ता)",
-      value: official?.procuring_entity || payload?.e || "—",
+      value: getString(official?.procuring_entity ?? payload?.e),
     },
     {
       icon: CalendarClock,
       label: "Project Name (परियोजना नाम)",
-      value: official?.project_title || "—",
+      value: getString(official?.project_title),
     },
     {
       icon: Wallet,
@@ -114,17 +116,17 @@ export function VerifyView({ code, data }: { code: string; data: string | null }
     {
       icon: FileCheck2,
       label: "PAN / VAT (प्यान)",
-      value: official?.pan_vat || payload?.p || "—",
+      value: getString(official?.pan_vat ?? payload?.p),
     },
     {
       icon: Wallet,
       label: "Reg. No. (दर्ता नं.)",
-      value: official?.reg_no || "—",
+      value: getString(official?.reg_no),
     },
     {
       icon: CalendarClock,
       label: "Registered Timestamp (दर्ता मिति)",
-      value: officialTimestamp ? new Date(officialTimestamp).toLocaleString("en-NP", {
+      value: officialTimestamp ? new Date(String(officialTimestamp)).toLocaleString("en-NP", {
         year: "numeric", month: "short", day: "numeric",
         hour: "2-digit", minute: "2-digit",
       }) : "—",

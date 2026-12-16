@@ -1,4 +1,4 @@
-import { FileText, User, ClipboardCheck, Layout, Landmark, Shield, Calculator, Signature, Users, Plus, Trash2, AlertTriangle } from "lucide-react";
+import { FileText, User, ClipboardCheck, Layout, Landmark, Shield, Calculator, Signature, Users, Plus, Trash2, AlertTriangle, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
