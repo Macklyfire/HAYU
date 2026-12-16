@@ -69,9 +69,7 @@ const NAV_SECTIONS = [
     label: { np: "मेरो कम्पनी विवरण", en: "My Company Vault" },
     labelFull: { np: "कम्पनी प्रोफाइल, कर चुक्ता, इजाजतपत्र, अनुभव, कर्मचारी र मेसिन", en: "Company Profile, Tax Clearance, License, Experience, Personnel & Equipment" },
     icon: Database,
-    tabs: [
-      { id: "vault", label: { np: "फर्म प्रोफाइल र भल्ट", en: "Firm Profile & Vault" }, icon: Database },
-    ],
+    tabs: [],
   },
 ];
 
@@ -189,52 +187,45 @@ export function ProSidebar({
         )}
       >
         {/* ── Brand Header (clickable → Dashboard) ─────────────────── */}
-        <button
-          type="button"
-          onClick={onGoDashboard}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              onGoDashboard();
-            }
-          }}
-          role="button"
-          tabIndex={0}
-          title="Go to Main Dashboard"
-          className={cn(
-            "w-full flex items-start gap-3 px-4 py-4 border-b border-slate-100 cursor-pointer transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B1F3A] focus-visible:ring-offset-2",
-            collapsed && "lg:px-2 lg:justify-center",
-          )}
-          style={{ textAlign: collapsed ? "center" : "left" }}
-        >
-          <div className="w-11 h-11 shrink-0 rounded-2xl bg-[#0B1F3A] text-white flex items-center justify-center text-sm font-extrabold tracking-wide shadow-sm">
-            {monogram(firmName)}
-          </div>
-          {showLabels && (
-            <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-extrabold leading-snug text-slate-900 truncate" title={firmName}>{firmName}</p>
-              <p className="text-[11px] font-medium leading-snug text-slate-500 truncate" title={address}>{address}</p>
-              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                <Badge variant="outline" className={cn("rounded-full text-[10px] font-bold px-2 py-0", panVat ? "border-indigo-200 bg-indigo-50 text-indigo-700" : "border-amber-200 bg-amber-50 text-amber-700")}>
-                  {panVat ? `PAN/VAT ${panVat}` : "PAN/VAT not set"}
-                </Badge>
-                {profile?.licenseClass && (
-                  <Badge variant="outline" className="rounded-full text-[10px] font-bold px-2 py-0 border-slate-200 bg-slate-50 text-slate-600">
-                    {`Class ${profile.licenseClass}`}
-                  </Badge>
-                )}
-              </div>
-            </div>
-          )}
+        <div className={cn("border-b border-slate-100 px-4 py-4", collapsed && "lg:px-2")}>
           <button
             type="button"
-            aria-label="Close sidebar"
-            onClick={(e) => { e.stopPropagation(); onCloseMobile(); }}
-            className="lg:hidden shrink-0 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+            onClick={onGoDashboard}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onGoDashboard();
+              }
+            }}
+            role="button"
+            tabIndex={0}
+            title="Go to Main Dashboard"
+            className={cn(
+              "w-full flex items-start gap-3 cursor-pointer transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B1F3A] focus-visible:ring-offset-2 rounded-xl",
+              collapsed && "lg:justify-center lg:px-0",
+            )}
+            style={{ textAlign: collapsed ? "center" : "left" }}
           >
-            <X className="h-4 w-4" />
+            <div className="w-11 h-11 shrink-0 rounded-2xl bg-[#0B1F3A] text-white flex items-center justify-center text-sm font-extrabold tracking-wide shadow-sm">
+              {monogram(firmName)}
+            </div>
+            {showLabels && (
+              <div className="min-w-0 flex-1">
+                <p className="text-[13px] font-extrabold leading-snug text-slate-900 truncate" title={firmName}>{firmName}</p>
+                <p className="text-[11px] font-medium leading-snug text-slate-500 truncate" title={address}>{address}</p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  <Badge variant="outline" className={cn("rounded-full text-[10px] font-bold px-2 py-0", panVat ? "border-indigo-200 bg-indigo-50 text-indigo-700" : "border-amber-200 bg-amber-50 text-amber-700")}>
+                    {panVat ? `PAN/VAT ${panVat}` : "PAN/VAT not set"}
+                  </Badge>
+                  {profile?.licenseClass && (
+                    <Badge variant="outline" className="rounded-full text-[10px] font-bold px-2 py-0 border-slate-200 bg-slate-50 text-slate-600">
+                      {`Class ${profile.licenseClass}`}
+                    </Badge>
+                  )}
+                </div>
+              </div>
+            )}
           </button>
-        </button>
           {showLabels && (
             <button
               type="button"
@@ -244,6 +235,14 @@ export function ProSidebar({
               <Building2 className="h-3.5 w-3.5" /> {np ? "फर्मको नाम/छाप मिलाउनुहोस्" : "Customize Firm Branding"}
             </button>
           )}
+          <button
+            type="button"
+            aria-label="Close sidebar"
+            onClick={onCloseMobile}
+            className="lg:hidden absolute right-4 top-4 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
 
         {/* ── Scrollable Grouped Navigation ───────────────────────── */}
@@ -259,7 +258,18 @@ export function ProSidebar({
                           <button
                             type="button"
                             title={np ? section.labelFull.np : section.labelFull.en}
-                            onClick={isClickableSection ? () => { onSelectTab(section.id === "overview" ? "dashboard" : "live-egp"); onCloseMobile(); } : undefined}
+                            onClick={isClickableSection
+                              ? () => {
+                                  if (section.id === "overview") {
+                                    onSelectTab("dashboard");
+                                  } else if (section.id === "find-tenders") {
+                                    onSelectTab("live-egp");
+                                  } else if (section.id === "company-vault") {
+                                    onGoVault();
+                                  }
+                                  onCloseMobile();
+                                }
+                              : undefined}
                             className={cn(
                               "flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-colors",
                               collapsed && "lg:justify-center lg:px-0",
