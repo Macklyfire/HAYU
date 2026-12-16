@@ -283,137 +283,137 @@ export function ProDashboard({
       {verdict && <VerdictBanner data={verdict} />}
 
       {/* ── 4 Executive KPI Cards ───────────────────────────────────── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {/* 1. Running contracts ELI-3 */}
-        <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
-          <div className="flex items-center justify-between">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{np ? "चलिरहेका सरकारी ठेक्का (ELI-3)" : "Running GoN Contracts (ELI-3)"}</p>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <FolderOpen className="h-4 w-4" />
-            </span>
-          </div>
-          <p className="mt-2 text-2xl font-extrabold text-slate-900">{`${kpis.runningCount} / 5`}</p>
-          <div className="mt-2.5 h-2 rounded-full bg-slate-100 overflow-hidden" role="img" aria-label={`${kpis.runningCount} of 5 running contracts`}>
-            <div className={cn("h-full rounded-full transition-all", kpis.runningTone)} style={{ width: `${kpis.runningPct}%` }} />
-          </div>
-          <p className="mt-2 text-[12px] font-semibold text-slate-500">{np ? kpis.runningLabelNp : kpis.runningLabel}</p>
-        </div>
-
-        {/* 2. Available bid capacity */}
-        <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
-          <div className="flex items-center justify-between">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{np ? "बोलपत्र क्षमता (Bid Capacity)" : "Available Bid Capacity"}</p>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-              <Landmark className="h-4 w-4" />
-            </span>
-          </div>
-          <p className="mt-2 text-2xl font-extrabold text-slate-900 truncate" title={`NRs. ${fmt(kpis.bidCapacity)}`}>{`NRs. ${fmt(kpis.bidCapacity)}`}</p>
-          <p className="mt-2 text-[12px] font-semibold text-slate-500">{np ? "FIN-5 · (५ × A) − B तपाईंको भल्टबाट" : "FIN-5 · (5 × A) − B from your vault"}</p>
-        </div>
-
-        {/* 3. Best 3-yr turnover AACT */}
-        <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
-          <div className="flex items-center justify-between">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{np ? "औसत वार्षिक कारोबार (AACT)" : "Best 3-Yr Turnover (AACT)"}</p>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-              <TrendingUp className="h-4 w-4" />
-            </span>
-          </div>
-          <p className="mt-2 text-2xl font-extrabold text-slate-900 truncate" title={`NRs. ${fmt(kpis.aact)}`}>{`NRs. ${fmt(kpis.aact)}`}</p>
-          <p className="mt-2 text-[12px] font-semibold text-slate-500">{np ? "FIN-2 · सबैभन्दा राम्रा ३ वर्षको औसत" : "FIN-2 · WPI-escalated best-3 average"}</p>
-        </div>
-
-        {/* 4. Annual compliance vault */}
-        <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
-          <div className="flex items-center justify-between">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{np ? "वार्षिक कागजात भल्ट" : "Annual Compliance Vault"}</p>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
-              <ShieldCheck className="h-4 w-4" />
-            </span>
-          </div>
-          <p className="mt-2 text-2xl font-extrabold text-slate-900">{np ? `${health.score}% तयार` : `${health.score}% Ready`}</p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {health.items.map((item) => (
-              <span key={item.key} className="inline-flex items-center gap-1">
-                <span className="text-[11px] font-bold text-slate-500">{item.key === "license" ? (np ? "इजाजतपत्र" : "License") : item.key === "tax" ? (np ? "कर चुक्ता" : "Tax Clearance") : (np ? "अडिट" : "Audit")}</span>
-                {statusPill(item.status)}
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+              {/* 1. Running contracts ELI-3 */}
+              <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400 break-words leading-relaxed">{np ? "चलिरहेका सरकारी ठेक्का (ELI-3)" : "Running GoN Contracts (ELI-3)"}</p>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                    <FolderOpen className="h-4 w-4" />
+                  </span>
+                </div>
+                <p className="mt-2 text-2xl font-extrabold text-slate-900">{`${kpis.runningCount} / 5`}</p>
+                <div className="mt-2.5 h-2 rounded-full bg-slate-100 overflow-hidden" role="img" aria-label={`${kpis.runningCount} of 5 running contracts`}>
+                  <div className={cn("h-full rounded-full transition-all", kpis.runningTone)} style={{ width: `${kpis.runningPct}%` }} />
+                </div>
+                <p className="mt-2 text-[12px] font-semibold text-slate-500 break-words leading-relaxed">{np ? kpis.runningLabelNp : kpis.runningLabel}</p>
+              </div>
+      
+              {/* 2. Available bid capacity */}
+              <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400 break-words leading-relaxed">{np ? "बोलपत्र क्षमता (Bid Capacity)" : "Available Bid Capacity"}</p>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                    <Landmark className="h-4 w-4" />
+                  </span>
+                </div>
+                <p className="mt-2 text-2xl font-extrabold text-slate-900 truncate" title={`NRs. ${fmt(kpis.bidCapacity)}`}>{`NRs. ${fmt(kpis.bidCapacity)}`}</p>
+                <p className="mt-2 text-[12px] font-semibold text-slate-500 break-words leading-relaxed">{np ? "FIN-5 · (५ × A) − B तपाईंको भल्टबाट" : "FIN-5 · (5 × A) − B from your vault"}</p>
+              </div>
+      
+              {/* 3. Best 3-yr turnover AACT */}
+              <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400 break-words leading-relaxed">{np ? "औसत वार्षिक कारोबार (AACT)" : "Best 3-Yr Turnover (AACT)"}</p>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                    <TrendingUp className="h-4 w-4" />
+                  </span>
+                </div>
+                <p className="mt-2 text-2xl font-extrabold text-slate-900 truncate" title={`NRs. ${fmt(kpis.aact)}`}>{`NRs. ${fmt(kpis.aact)}`}</p>
+                <p className="mt-2 text-[12px] font-semibold text-slate-500 break-words leading-relaxed">{np ? "FIN-2 · सबैभन्दा राम्रा ३ वर्षको औसत" : "FIN-2 · WPI-escalated best-3 average"}</p>
+              </div>
+      
+              {/* 4. Annual compliance vault */}
+              <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400 break-words leading-relaxed">{np ? "वार्षिक कागजात भल्ट" : "Annual Compliance Vault"}</p>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+                    <ShieldCheck className="h-4 w-4" />
+                  </span>
+                </div>
+                <p className="mt-2 text-2xl font-extrabold text-slate-900">{np ? `${health.score}% तयार` : `${health.score}% Ready`}</p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {health.items.map((item) => (
+                    <span key={item.key} className="inline-flex items-center gap-1">
+                      <span className="text-[11px] font-bold text-slate-500 break-words leading-relaxed">{item.key === "license" ? (np ? "इजाजतपत्र" : "License") : item.key === "tax" ? (np ? "कर चुक्ता" : "Tax Clearance") : (np ? "अडिट" : "Audit")}</span>
+                      {statusPill(item.status)}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
 
       {/* ── Middle Row: Compliance Tracker + Qualification Readiness ── */}
-      <div className="grid lg:grid-cols-2 gap-5 items-start">
-        {/* Left: Annual 3-Milestone Compliance Tracker */}
-        <Card className="rounded-2xl border-slate-200 shadow-sm">
-          <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-base text-slate-900">
-              <CalendarClock className="h-5 w-5 text-indigo-600" /> {np ? "वार्षिक ३ चरणको कागजात ट्र्याकर" : "Annual 3-Milestone Compliance Tracker"}
-            </CardTitle>
-            <p className="text-xs font-medium text-slate-500">{np ? "वर्षमा ३ पटक मात्र अपडेट — श्रावण (इजाजतपत्र), आश्विन/पौष (कर), अडिटपछि (आर्थिक विवरण)।" : "Updated only 3× a year — Shrawan (license), Ashoj/Poush (tax), post-audit (financials)."}</p>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {health.items.map((item, idx) => {
-              const docKey: VaultDocKey = item.key === "license" ? "licenseRenewalDoc" : item.key === "tax" ? "taxDoc" : "auditDoc";
-              const docCategory = item.key === "license" ? "license_renewal" : item.key === "tax" ? "tax_clearance" : "audited_balance_sheet";
-              const fy = item.key === "license" ? profile.licenseRenewalFy : item.key === "tax" ? profile.taxClearanceFy : profile.auditFy;
-              const busy = uploadingKey === docKey;
-              return (
-                <div key={item.key} className="rounded-2xl border border-slate-200 bg-slate-50/60 p-3.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-[13px] font-bold text-slate-800 flex items-center gap-2">
-                      <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#0B1F3A] text-white text-[11px] font-extrabold">{idx + 1}</span>
-                      {item.key === "license" ? (np ? "व्यवसाय इजाजतपत्र नवीकरण" : "Business License Renewal") : item.key === "tax" ? (np ? "कर चुक्ता / म्याद थप" : "Tax Clearance / IRD Extension") : (np ? "अडिट गरिएको आर्थिक विवरण" : "Audited Financial Statements")}
-                    </p>
-                    {statusPill(item.status)}
-                  </div>
-                  <p className="mt-1.5 text-[12px] font-medium text-slate-500">{item.detail}</p>
-                  <p className="mt-0.5 text-[12px] font-medium text-slate-600">{item.message}</p>
-                  {item.docWarning && (
-                    <p className="mt-2 text-[11px] font-bold text-red-700 bg-red-50 border border-red-200 rounded-lg px-2 py-1 flex items-center gap-1.5">
-                      <AlertTriangle className="h-3 w-3 shrink-0" /> {item.docWarning}
-                    </p>
-                  )}
-                  {item.hasDoc && (
-                    <p className="mt-2 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1 flex items-center gap-1.5">
-                      <CheckCircle2 className="h-3 w-3 shrink-0" /> {np ? "PDF अपलोड भयो — भल्टमा हेर्न मिल्छ" : "PDF uploaded & previewable in Vault"}
-                    </p>
-                  )}
-                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                    {item.daysLeft !== null && (
-                      <Badge className={cn("rounded-full border-0 text-[11px] font-bold", item.daysLeft < 0 ? "bg-red-600 text-white" : item.daysLeft <= 30 ? "bg-amber-500 text-white" : "bg-emerald-600 text-white")}>
-                        <Clock className="h-3 w-3 mr-1" />
-                        {item.daysLeft < 0 ? (np ? `${Math.abs(item.daysLeft)} दिन ढिलो भयो` : `${Math.abs(item.daysLeft)} days overdue`) : (np ? `${item.daysLeft} दिन बाँकी` : `${item.daysLeft} days remaining`)}
-                      </Badge>
-                    )}
-                    <label className={cn(
-                      "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold cursor-pointer transition-colors",
-                      busy ? "bg-slate-200 text-slate-500" : "bg-[#0B1F3A] text-white hover:bg-[#12305c]",
-                    )}>
-                      <Upload className="h-3.5 w-3.5" />
-                      {busy ? (np ? "अपलोड हुँदैछ…" : "Uploading…") : item.hasDoc ? (np ? "PDF बदल्नुहोस्" : "Replace PDF") : (np ? "PDF अपलोड गर्नुहोस्" : "Upload PDF")}
-                      <input
-                        type="file"
-                        accept="application/pdf,image/jpeg,image/png,image/jpg,.pdf,.jpg,.jpeg,.png"
-                        className="hidden"
-                        disabled={busy}
-                        onChange={(e) => handleQuickUpload(e, docKey, docCategory, fy || undefined)}
-                      />
-                    </label>
-                    <Button size="sm" variant="ghost" className="rounded-full h-7 text-[11px] font-bold text-indigo-700 hover:bg-indigo-50 px-2.5" onClick={onGoVault}>
-                      {np ? "भल्टमा खोल्नुहोस्" : "Open in Vault"} <ChevronRight className="h-3 w-3 ml-0.5" />
-                    </Button>
-                  </div>
-                </div>
-              );
-            })}
-            <ReminderActions
-              profile={profile}
-              onReminded={(channel) => onProfileChange({ ...profile, lastRemindedAt: new Date().toISOString(), lastReminderChannel: channel })}
-            />
-          </CardContent>
-        </Card>
+            <div className="grid lg:grid-cols-2 gap-5 items-start">
+              {/* Left: Annual 3-Milestone Compliance Tracker */}
+              <Card className="rounded-2xl border-slate-200 shadow-sm">
+                <CardHeader className="pb-3">
+                  <CardTitle className="flex items-center gap-2 text-base text-slate-900 break-words leading-relaxed">
+                    <CalendarClock className="h-5 w-5 text-indigo-600" /> {np ? "वार्षिक ३ चरणको कागजात ट्र्याकर" : "Annual 3-Milestone Compliance Tracker"}
+                  </CardTitle>
+                  <p className="text-xs font-medium text-slate-500">{np ? "वर्षमा ३ पटक मात्र अपडेट — श्रावण (इजाजतपत्र), आश्विन/पौष (कर), अडिटपछि (आर्थिक विवरण)।" : "Updated only 3× a year — Shrawan (license), Ashoj/Poush (tax), post-audit (financials)."}</p>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {health.items.map((item, idx) => {
+                    const docKey: VaultDocKey = item.key === "license" ? "licenseRenewalDoc" : item.key === "tax" ? "taxDoc" : "auditDoc";
+                    const docCategory = item.key === "license" ? "license_renewal" : item.key === "tax" ? "tax_clearance" : "audited_balance_sheet";
+                    const fy = item.key === "license" ? profile.licenseRenewalFy : item.key === "tax" ? profile.taxClearanceFy : profile.auditFy;
+                    const busy = uploadingKey === docKey;
+                    return (
+                      <div key={item.key} className="rounded-2xl border border-slate-200 bg-slate-50/60 p-3.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-[13px] font-bold text-slate-800 flex items-center gap-2 break-words leading-relaxed">
+                            <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#0B1F3A] text-white text-[11px] font-extrabold">{idx + 1}</span>
+                            {item.key === "license" ? (np ? "व्यवसाय इजाजतपत्र नवीकरण" : "Business License Renewal") : item.key === "tax" ? (np ? "कर चुक्ता / म्याद थप" : "Tax Clearance / IRD Extension") : (np ? "अडिट गरिएको आर्थिक विवरण" : "Audited Financial Statements")}
+                          </p>
+                          {statusPill(item.status)}
+                        </div>
+                        <p className="mt-1.5 text-[12px] font-medium text-slate-500 break-words leading-relaxed">{item.detail}</p>
+                        <p className="mt-0.5 text-[12px] font-medium text-slate-600 break-words leading-relaxed">{item.message}</p>
+                        {item.docWarning && (
+                          <p className="mt-2 text-[11px] font-bold text-red-700 bg-red-50 border border-red-200 rounded-lg px-2 py-1 flex items-center gap-1.5 break-words leading-relaxed">
+                            <AlertTriangle className="h-3 w-3 shrink-0" /> {item.docWarning}
+                          </p>
+                        )}
+                        {item.hasDoc && (
+                          <p className="mt-2 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1 flex items-center gap-1.5 break-words leading-relaxed">
+                            <CheckCircle2 className="h-3 w-3 shrink-0" /> {np ? "PDF अपलोड भयो — भल्टमा हेर्न मिल्छ" : "PDF uploaded & previewable in Vault"}
+                          </p>
+                        )}
+                        <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                          {item.daysLeft !== null && (
+                            <Badge className={cn("rounded-full border-0 text-[11px] font-bold", item.daysLeft < 0 ? "bg-red-600 text-white" : item.daysLeft <= 30 ? "bg-amber-500 text-white" : "bg-emerald-600 text-white")}>
+                              <Clock className="h-3 w-3 mr-1" />
+                              {item.daysLeft < 0 ? (np ? `${Math.abs(item.daysLeft)} दिन ढिलो भयो` : `${Math.abs(item.daysLeft)} days overdue`) : (np ? `${item.daysLeft} दिन बाँकी` : `${item.daysLeft} days remaining`)}
+                            </Badge>
+                          )}
+                          <label className={cn(
+                            "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold cursor-pointer transition-colors",
+                            busy ? "bg-slate-200 text-slate-500" : "bg-[#0B1F3A] text-white hover:bg-[#12305c]",
+                          )}>
+                            <Upload className="h-3.5 w-3.5" />
+                            {busy ? (np ? "अपलोड हुँदैछ…" : "Uploading…") : item.hasDoc ? (np ? "PDF बदल्नुहोस्" : "Replace PDF") : (np ? "PDF अपलोड गर्नुहोस्" : "Upload PDF")}
+                            <input
+                              type="file"
+                              accept="application/pdf,image/jpeg,image/png,image/jpg,.pdf,.jpg,.jpeg,.png"
+                              className="hidden"
+                              disabled={busy}
+                              onChange={(e) => handleQuickUpload(e, docKey, docCategory, fy || undefined)}
+                            />
+                          </label>
+                          <Button size="sm" variant="ghost" className="rounded-full h-7 text-[11px] font-bold text-indigo-700 hover:bg-indigo-50 px-2.5" onClick={onGoVault}>
+                            {np ? "भल्टमा खोल्नुहोस्" : "Open in Vault"} <ChevronRight className="h-3 w-3 ml-0.5" />
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  <ReminderActions
+                    profile={profile}
+                    onReminded={(channel) => onProfileChange({ ...profile, lastRemindedAt: new Date().toISOString(), lastReminderChannel: channel })}
+                  />
+                </CardContent>
+              </Card>
 
         {/* Right: Active Tender Qualification Readiness */}
         <ActiveTenderReport
@@ -426,7 +426,7 @@ export function ProDashboard({
       </div>
 
       {/* ── Pipeline strip (status filters) ─────────────────────────── */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <button onClick={() => setStatusFilter("all")} className={cn("rounded-2xl border bg-white p-3.5 text-left shadow-sm transition-all", statusFilter === "all" ? "border-[#0B1F3A] ring-1 ring-[#0B1F3A]/20" : "border-slate-200 hover:border-slate-300")}>
           <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide">{np ? "सबै ठेक्काहरू" : "All Tenders"}</p>
           <p className="text-xl font-extrabold text-slate-900 mt-1">{tenders.length}</p>

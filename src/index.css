@@ -2,6 +2,134 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ================================================================== */
+/* Global Print Stylesheet — Clean, module-agnostic print layout       */
+/* ================================================================== */
+@media print {
+  /* Page setup */
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  /* Reset root layout to prevent clipping/blank pages */
+  html,
+  body,
+  #root {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  /* Hide UI chrome that should not appear in print */
+  .no-print,
+  nav,
+  aside,
+  header.app-header,
+  header.pf-header,
+  .topbar,
+  .sidebar,
+  .project-sidebar,
+  .project-sidebar-scrim,
+  .sidebar-open-btn,
+  .pf-cv-toolbar,
+  .pf-cms-fab,
+  .pf-cms-backdrop,
+  .pf-cms-drawer,
+  .pf-back-top,
+  .pf-scroll-progress,
+  .pf-lightbox-backdrop,
+  .pf-lightbox-nav,
+  .pf-marquee,
+  .aoc-quick-actions,
+  .cloud-status,
+  .cloud-status-wrap,
+  .cloud-sync-now,
+  .admin-pill,
+  .locked-banner,
+  .login-modal,
+  .tabs,
+  .hero-tools {
+    display: none !important;
+  }
+
+  /* Ensure printable content areas are fully visible */
+  .printable,
+  .pf-cv-sheet,
+  .pf-cv-sheet *,
+  .gov-portal-with-sidebar,
+  .gov-workspace-with-sidebar,
+  .gov-portal-main,
+  .gov-workspace-main,
+  .workspace-print-area,
+  .billing-bundle-print,
+  .estimate-bundle-print,
+  .norms-print-area,
+  .signature-block,
+  .print-signature-footer,
+  main,
+  .main-content,
+  [data-printable="true"] {
+    display: block !important;
+    visibility: visible !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    overflow: visible !important;
+    height: auto !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  /* Preserve table borders and structure in print */
+  table {
+    border-collapse: collapse !important;
+    width: 100% !important;
+    page-break-inside: auto !important;
+  }
+  th,
+  td {
+    border: 1px solid #000 !important;
+    padding: 4px 8px !important;
+  }
+
+  /* Avoid breaking signature blocks, role blocks, competency rows */
+  .signature-block,
+  .pf-cv-role,
+  .pf-cv-edu-row,
+  .pf-cv-competency,
+  .print-signature-footer {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* Avoid breaking section headings */
+  .pf-cv-sheet h3,
+  .pf-cv-sheet h4,
+  h2,
+  h3 {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+
+  /* Ensure images don't break across pages */
+  img {
+    max-width: 100% !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* Color adjust for backgrounds if needed */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
 @layer base {
   :root {
     --background: 45 40% 98%;
