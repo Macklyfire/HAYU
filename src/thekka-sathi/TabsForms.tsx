@@ -198,13 +198,13 @@ export function FormsTab(props: FormsTabProps) {
                   <Button type="button" variant="outline" size="sm" onClick={() => setCommissions((p) => [...p, { lot: "", commissionPct: "", commissionAmount: "" }])}><Plus className="w-3 h-3 mr-1" /> {np ? "कमिसन पङ्क्ति थप्नुहोस्" : "Add Commission Row"}</Button>
                 </div>
                 {commissions.map((c, idx) => (
-                                  <div key={idx} className="grid grid-cols-1 md:grid-cols-4 gap-5 rounded-lg border border-slate-200 p-3 mb-2">
-                    <div className="space-y-1"><Label>{np ? "लट (Lot)" : "Lot"}</Label><Input value={c.lot} onChange={(e) => setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, lot: e.target.value } : x))} placeholder={np ? "लट १ / एकल" : "Lot 1 / Single"} /></div>
-                    <div className="space-y-1"><Label>{np ? "कमिसन %" : "Commission %"}</Label><Input type="number" step="0.01" value={c.commissionPct} onChange={(e) => setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, commissionPct: e.target.value } : x))} className="text-right" placeholder="0" /></div>
-                    <div className="space-y-1"><Label>{np ? "कमिसन रकम (NRs.)" : "Commission Amount (NRs.)"}</Label><Input type="text" value={c.commissionAmount} onChange={(e) => setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, commissionAmount: e.target.value.replace(/[^0-9.]/g, "") } : x))} className="text-right" placeholder="0" /></div>
-                    <div className="flex items-end"><Button type="button" variant="outline" size="sm" onClick={() => setCommissions((prev) => prev.filter((_, i) => i !== idx))}><Trash2 className="w-3 h-3 mr-1" /> {np ? "हटाउनुहोस्" : "Remove"}</Button></div>
-                  </div>
-                ))}
+                                                  <div key={idx} className="grid grid-cols-1 md:grid-cols-4 gap-5 rounded-lg border border-slate-200 p-3 mb-2">
+                                    <div className="space-y-1"><Label className="break-words leading-relaxed">{np ? "लट (Lot)" : "Lot"}</Label><Input value={c.lot} onChange={(e) => setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, lot: e.target.value } : x))} placeholder={np ? "लट १ / एकल" : "Lot 1 / Single"} /></div>
+                                    <div className="space-y-1"><Label className="break-words leading-relaxed">{np ? "कमिसन %" : "Commission %"}</Label><Input type="number" step="0.01" value={c.commissionPct} onChange={(e) => setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, commissionPct: e.target.value } : x))} className="text-right" placeholder="0" /></div>
+                                    <div className="space-y-1"><Label className="break-words leading-relaxed">{np ? "कमिसन रकम (NRs.)" : "Commission Amount (NRs.)"}</Label><Input type="text" value={c.commissionAmount} onChange={(e) => setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, commissionAmount: e.target.value.replace(/[^0-9.]/g, "") } : x))} className="text-right" placeholder="0" /></div>
+                                    <div className="flex items-end"><Button type="button" variant="outline" size="sm" onClick={() => setCommissions((prev) => prev.filter((_, i) => i !== idx))}><Trash2 className="w-3 h-3 mr-1" /> {np ? "हटाउनुहोस्" : "Remove"}</Button></div>
+                                  </div>
+                                ))}
                 {commissions.length === 0 && <p className="text-xs text-slate-500">{np ? "कमिसन घोषणा गरिएको छैन। यो बोलपत्रसँग सम्बन्धित कमिसन तिर्नुपर्ने भए मात्र पङ्क्ति थप्नुहोस्।" : "No commissions declared. Add rows only if commissions are payable in connection with this Bid."}</p>}
               </div>
               <div className="bg-primary/5 border border-primary/10 rounded-lg p-4">
