@@ -62,6 +62,13 @@ export function saveLocalTrackedTenders(list: TrackedTender[]): void {
   lsSet(list);
 }
 
+function normalizeStatus(raw: unknown): TrackedTenderStatus {
+  const s = String(raw ?? "").toLowerCase();
+  if (s === "bid_security_ready" || s.includes("security")) return "bid_security_ready";
+  if (s === "submitted" || s.includes("submit")) return "submitted";
+  return "preparing";
+}
+
 function rowToTracked(r: Record<string, unknown>): TrackedTender {
   return {
     id: (r.id as string) || "",
@@ -71,10 +78,10 @@ function rowToTracked(r: Record<string, unknown>): TrackedTender {
     projectTitle: (r.project_title as string) || "",
     procuringEntity: (r.procuring_entity as string) || "",
     submissionDeadline: (r.submission_deadline as string) || null,
-    status: ((r.status as TrackedTenderStatus) || "preparing"),
+    status: normalizeStatus(r.status),
     notes: (r.notes as string) || "",
     createdAt: (r.created_at as string) || "",
-    updatedAt: (r.updated_at as string) || "",
+    updatedAt: (r.updated_at as string) || (r.created_at as string) || "",
   };
 }
 

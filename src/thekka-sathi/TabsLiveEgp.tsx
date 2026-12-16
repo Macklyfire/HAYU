@@ -93,7 +93,6 @@ interface Props {
 
 export function LiveEgpTab({ profileId, userId, isDemo }: Props) {
   const lang = useUiLang();
-  const np = lang === "np";
   const [items, setItems] = useState<TrackedTender[]>([]);
   const [loading, setLoading] = useState(true);
   const [syncState, setSyncState] = useState<"synced" | "local" | "syncing" | "error">(isDemo ? "local" : "synced");
