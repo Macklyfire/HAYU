@@ -10,17 +10,23 @@ import { test, expect } from "@playwright/test";
  */
 test("vault Step 2 requires actual PDFs and blocks e-GP bid-ready until uploaded", async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
+  // The app defaults to नेपाली सहज मोड; pin English UI so the English
+  // labels asserted below match (persisted key read by Main.tsx).
+  await page.addInitScript(() => {
+    try { localStorage.setItem("thekka-pro-ui-lang", "en"); } catch { /* ignore */ }
+  });
   await page.goto("/thekka-sathi");
   await page.waitForLoadState("networkidle").catch(() => { /* SPA may keep sockets open */ });
 
   // Auth gate → Demo Sandbox (skip if harness already signed in).
-  const demoBtn = page.getByRole("button", { name: /Enter Demo Sandbox/i });
+  const demoBtn = page.getByRole("button", { name: /Enter Demo Sandbox|डेमो अभ्यास/i }).first();
   if (await demoBtn.isVisible().catch(() => false)) {
     await demoBtn.click();
   }
 
-  // Workspace tabs are Radix TabsTriggers — match by visible text.
-  await page.getByText(/Master Vault \(6-Step\)/).click({ timeout: 15000 });
+  // Sidebar vault entry (redesigned) → vault opens on Step 1; Step 2 is the
+  // Annual Compliance Locker.
+  await page.getByRole("button", { name: /Firm Profile & 3-Step Vault/i }).click({ timeout: 15000 });
   await page.getByText(/Annual Compliance Locker/).first().click();
 
   // Stage 1: missing-PDF warning is visible before upload.
@@ -43,7 +49,8 @@ test("vault Step 2 requires actual PDFs and blocks e-GP bid-ready until uploaded
   await expect(page.getByText(/Tax Clearance \/ Return Evidence PDF Missing/i).first()).toBeVisible();
 
   // e-GP checklist: bid-ready stays blocked while vault PDFs are missing.
-  await page.getByRole("tab", { name: /e-GP Submission Checklist/ }).click();
+  // The e-GP checklist is a sidebar workspace button (not a Radix tab).
+  await page.getByRole("button", { name: /e-GP Audit Checklist/i }).first().click();
   await expect(page.getByText(/100% BID READY BLOCKED/i)).toBeVisible();
   await expect(page.getByText(/Vault PDF Missing/i).first()).toBeVisible();
 });

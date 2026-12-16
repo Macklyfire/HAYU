@@ -82,6 +82,9 @@ async function seedAndLogin(page: Page, profile: Record<string, unknown>) {
   await page.addInitScript((p) => {
     try {
       localStorage.setItem("thekka_pro_profile", JSON.stringify(p));
+      // The app defaults to नेपाली सहज मोड; pin English UI so the English
+      // labels asserted below match (persisted key read by Main.tsx).
+      localStorage.setItem("thekka-pro-ui-lang", "en");
     } catch { /* ignore */ }
   }, profile);
 
@@ -117,9 +120,9 @@ test("expired subscription locks print/export behind the renewal modal", async (
   await expect(dialog).toHaveCount(0);
 
   // 3. Header shows the expired badge and locked Print/Export buttons.
-  await expect(page.getByText(/Pro Plan EXPIRED/i).first()).toBeVisible();
-  const printBtn = page.getByRole("button", { name: /Print Locked — Renew/i });
-  const exportBtn = page.getByRole("button", { name: /Export Locked — Renew/i });
+  await expect(page.getByText(/Pro Expired/i).first()).toBeVisible();
+  const printBtn = page.getByRole("button", { name: /Print Locked/i });
+  const exportBtn = page.getByRole("button", { name: /Export Locked/i });
   await expect(printBtn).toBeVisible();
   await expect(exportBtn).toBeVisible();
 
@@ -131,7 +134,7 @@ test("expired subscription locks print/export behind the renewal modal", async (
   await expect(page.getByRole("dialog", { name: /Subscription locked/i })).toHaveCount(0);
 
   // Workspace navigation still works while locked (data stays readable).
-  await page.getByText(/Master Vault \(6-Step\)/).click();
+  await page.getByRole("button", { name: /Firm Profile & 3-Step Vault/i }).click();
   await expect(page.getByText(/Annual Compliance Locker/).first()).toBeVisible();
 
   // A regular contractor must never see the Super Admin tenant-management
@@ -161,11 +164,11 @@ test("suspended account locks print/export with the suspended notice", async ({ 
   await expect(dialog).toHaveCount(0);
 
   // Header shows the suspended badge and locked buttons.
-  await expect(page.getByText(/Account Suspended/i).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: /Print Locked — Renew/i })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Export Locked — Renew/i })).toBeVisible();
+  await expect(page.getByText(/Suspended/i).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /Print Locked/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Export Locked/i })).toBeVisible();
 
   // Locked Print button re-opens the modal.
-  await page.getByRole("button", { name: /Print Locked — Renew/i }).click();
+  await page.getByRole("button", { name: /Print Locked/i }).click();
   await expect(page.getByRole("dialog", { name: /Subscription locked/i })).toBeVisible();
 });
