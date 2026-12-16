@@ -453,10 +453,10 @@ function FormEXP1({ ctx, combined }: { ctx: PrintCtx; combined: ReturnType<typeo
           })
         } />
         <p className="print-value tracking-normal" style={{ marginTop: "2mm", fontSize: "9pt" }}>
-          Best Single Contract (escalated): NRs. {fmt(combined.maxExpEscalated)} (Required One Partner: NRs. {fmt(combined.expOneRequired)})<br />
-                    {ctx.settings.complexWork && `Each Partner 10% (Complex): NRs. ${fmt(combined.minExpEachEscalated)} (Required: NRs. ${fmt(combined.expEachRequired)})`<br />}
-                    Production Rate Check: {combined.perPartner.every((c) => c.expRatePass) ? "PASS (all key activities ≥ 80%)" : "FAIL (some key activity < 80%)"}
-        </p>
+                  Best Single Contract (escalated): NRs. {fmt(combined.maxExpEscalated)} (Required One Partner: NRs. {fmt(combined.expOneRequired)})<br />
+                  {ctx.settings.complexWork && <>Each Partner 10% (Complex): NRs. {fmt(combined.minExpEachEscalated)} (Required: NRs. {fmt(combined.expEachRequired)})<br /></>}
+                  Production Rate Check: {combined.perPartner.every((c) => c.expRatePass) ? "PASS (all key activities ≥ 80%)" : "FAIL (some key activity < 80%)"}
+                </p>
       </div>
     </Page>
   );
