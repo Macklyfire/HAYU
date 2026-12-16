@@ -356,6 +356,8 @@ export function profileToContractor(p: ContractorProfile): ContractorData {
     estimatedCost: "",
     signatureDataUrl: p.signatureDataUrl,
     stampDataUrl: p.stampDataUrl,
+    letterheadHeader: "",
+    letterheadFooter: "",
   };
 }
 
