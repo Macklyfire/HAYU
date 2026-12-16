@@ -251,7 +251,7 @@ export function ProSidebar({
           {NAV_SECTIONS.map((section) => {
                       const SectionIcon = section.icon;
                       const isSectionActive = section.tabs.some((t) => t.id === proTab) || (section.id === "overview" && proTab === "dashboard") || (section.id === "find-tenders" && proTab === "live-egp");
-                      const isClickableSection = section.id === "overview" || section.id === "find-tenders";
+                      const isClickableSection = section.id === "overview" || section.id === "find-tenders" || section.id === "company-vault";
           
                       return (
                         <div key={section.id} className="space-y-1">
