@@ -4,7 +4,6 @@ import react from "@vitejs/plugin-react-swc";
 import { VitePWA } from "vite-plugin-pwa";
 import { deflateSync } from "node:zlib";
 import path from "path";
-import { pathToFileURL } from "node:url";
 
 /**
  * Thekka Sathi Pro PWA icons — generated at build time (no binary assets
@@ -165,6 +164,45 @@ function thekkaPwaIcons(): Plugin {
   };
 }
 
+/**
+ * Bolpatra Link Auto-Fetch — dev-server mirror of the Vercel Serverless
+ * Function at `api/fetch-bolpatra.ts`. In production Vercel serves
+ * `/api/fetch-bolpatra` from that file directly; this middleware only runs
+ * under `vite dev` so the Bid Tracker "Auto-Fill" button also works in the
+ * local preview. It lazily imports the same handler module (no duplicated
+ * parsing logic) and never touches `/`, `/pms` or `/thekka-sathi` routes.
+ */
+function bolpatraApiDev(): Plugin {
+  return {
+    name: "bolpatra-api-dev",
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        const pathname = (req.url || "").split("?")[0];
+        if (pathname !== "/api/fetch-bolpatra") {
+          next();
+          return;
+        }
+        try {
+          if (typeof server.ssrLoadModule !== "function") throw new Error("ssrLoadModule unavailable");
+          const mod = await server.ssrLoadModule(path.join(__dirname, "api/fetch-bolpatra.ts"));
+          await mod.default(req, res);
+        } catch (err) {
+          console.error("[bolpatra-api-dev] handler failed", err);
+          if (!res.headersSent) {
+            res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+          }
+          res.end(
+            JSON.stringify({
+              success: false,
+              message: "Could not auto-extract from this page",
+            }),
+          );
+        }
+      });
+    },
+  };
+}
+
 export default defineConfig(() => ({
   server: {
     host: "::",
@@ -174,6 +212,7 @@ export default defineConfig(() => ({
     dyadComponentTagger(),
     react(),
     thekkaPwaIcons(),
+    bolpatraApiDev(),
     // ── Thekka Sathi Pro PWA (scoped to /thekka-sathi ONLY) ──────────────
     // The generated service worker is emitted as /thekka-sw.js and is
     // registered manually (injectRegister: false) from ThekkaSathi.tsx with

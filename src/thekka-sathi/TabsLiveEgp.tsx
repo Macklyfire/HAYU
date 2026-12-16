@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   AlarmClock, CalendarClock, CheckCircle2, ClipboardList, CloudUpload, ExternalLink,
-  FileEdit, FilePlus2, FolderOpen, HardDrive, Lightbulb, Loader2, Megaphone, Plus, Radio, Search, Send, ShieldCheck, Trash2, Users,
+  FileEdit, FilePlus2, FolderOpen, HardDrive, Lightbulb, Link2, Loader2, Megaphone, Plus, Radio, Search, Send, ShieldCheck, Sparkles, Trash2, Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +24,17 @@ import {
 const BOLPATRA_PROJECTS_URL = "https://bolpatra.gov.np/projects";
 const BOLPATRA_EGP_URL = "https://bolpatra.gov.np/egp";
 const BOLPATRA_NOTICES_URL = "https://bolpatra.gov.np/notices";
+
+/** Bolpatra Link Auto-Fetch — Vercel Serverless Function (api/fetch-bolpatra.ts). */
+const BOLPATRA_AUTOFILL_ENDPOINT = "/api/fetch-bolpatra";
+const BOLPATRA_PROJECT_URL_PREFIX = "https://bolpatra.gov.np/projects/";
+
+interface BolpatraAutoFillData {
+  contract_id?: string | null;
+  project_title?: string | null;
+  procuring_entity?: string | null;
+  submission_deadline?: string | null;
+}
 
 const STATUS_OPTIONS: { value: TrackedTenderStatus; icon: typeof FileEdit; selectCls: string; badgeCls: string }[] = [
   { value: "preparing", icon: FileEdit, selectCls: "border-amber-300 bg-amber-50 text-amber-800", badgeCls: "bg-amber-100 text-amber-800 border-amber-200" },
@@ -104,6 +115,9 @@ export function LiveEgpTab({ profileId, userId, isDemo, onCreateBidDocs }: Props
   const [syncState, setSyncState] = useState<"synced" | "local" | "syncing" | "error">(isDemo ? "local" : "synced");
   const [form, setForm] = useState({ contractId: "", projectTitle: "", procuringEntity: "", procurementType: "NCB" as ProcurementType, submissionDeadline: "", status: "preparing" as TrackedTenderStatus, notes: "" });
   const [adding, setAdding] = useState(false);
+  const [bolpatraUrl, setBolpatraUrl] = useState("");
+  const [autoFilling, setAutoFilling] = useState(false);
+  const [autoFillNote, setAutoFillNote] = useState<{ tone: "success" | "warn"; text: string } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -147,6 +161,133 @@ export function LiveEgpTab({ profileId, userId, isDemo, onCreateBidDocs }: Props
     }
   };
 
+  /**
+   * Bolpatra Link Auto-Fetch: POST the pasted project URL to the serverless
+   * route (/api/fetch-bolpatra) and pour whatever it extracted into the
+   * form below — the contractor reviews, tops up anything missing, then
+   * clicks "+ Track Tender". Partial or failed extraction never blocks
+   * manual entry; it just leaves a subtle note.
+   */
+  const handleAutoFill = async () => {
+    const url = bolpatraUrl.trim();
+    if (!url.startsWith(BOLPATRA_PROJECT_URL_PREFIX)) {
+      setAutoFillNote({
+        tone: "warn",
+        text: bi(lang, "कृपया Bolpatra project URL टाँस्नुहोस् (https://bolpatra.gov.np/projects/… बाट सुरु हुने)।", "Please paste a Bolpatra project URL (starting with https://bolpatra.gov.np/projects/…)."),
+      });
+      return;
+    }
+    setAutoFilling(true);
+    setAutoFillNote(null);
+    try {
+      const res = await fetch(BOLPATRA_AUTOFILL_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url }),
+      });
+      const payload = (await res.json().catch(() => null)) as
+        | { success?: boolean; message?: string; data?: BolpatraAutoFillData }
+        | null;
+
+      if (!payload?.success || !payload.data) {
+        setAutoFillNote({
+          tone: "warn",
+          text: bi(
+            lang,
+            "यो पेजबाट स्वतः निकाल्न सकिएन — तलका खाली ठाउँहरू आफैं भर्नुहोस्।",
+            "Could not auto-extract from this page — please fill the remaining fields manually below.",
+          ),
+        });
+        toast.warning(
+          bi(
+            lang,
+            "Auto-Fill असफल — तलका खाली ठाउँहरू आफैं भर्नुहोस्।",
+            "Auto-Fill couldn't read this page — please fill the remaining fields manually.",
+          ),
+        );
+        return;
+      }
+
+      const data = payload.data;
+      const filled: string[] = [];
+      const nextForm = { ...form };
+      if (data.contract_id) { nextForm.contractId = data.contract_id; filled.push(bi(lang, "Contract ID", "Contract ID")); }
+      if (data.project_title) { nextForm.projectTitle = data.project_title; filled.push(bi(lang, "Project Title", "Project Title")); }
+      if (data.procuring_entity) { nextForm.procuringEntity = data.procuring_entity; filled.push(bi(lang, "Procuring Entity", "Procuring Entity")); }
+      if (data.submission_deadline) { nextForm.submissionDeadline = data.submission_deadline; filled.push(bi(lang, "Deadline", "Deadline")); }
+      setForm(nextForm);
+
+      const totalFields = 4;
+      if (filled.length === 0) {
+        setAutoFillNote({
+          tone: "warn",
+          text: bi(
+            lang,
+            "यो पेजबाट केही निकाल्न सकिएन — तलका खाली ठाउँहरू आफैं भर्नुहोस्।",
+            "Nothing could be auto-extracted from this page — please fill the fields manually below.",
+          ),
+        });
+        toast.warning(
+          bi(
+            lang,
+            "Auto-Fill ले केही भेट्टाएन — तलका खाली ठाउँहरू आफैं भर्नुहोस्।",
+            "Auto-Fill found nothing on this page — please fill the fields manually.",
+          ),
+        );
+      } else if (filled.length < totalFields) {
+        setAutoFillNote({
+          tone: "warn",
+          text: bi(
+            lang,
+            `आंशिक Auto-Fill: ${filled.join(", ")} भेटियो — बाँकी खाली ठाउँहरू आफैं भर्नुहोस्।`,
+            `Partial auto-fill: found ${filled.join(", ")} — please fill the remaining fields manually.`,
+          ),
+        });
+        toast.success(
+          bi(
+            lang,
+            `Auto-Fill: ${filled.join(", ")} भरियो — बाँकी आफैं भर्नुहोस्।`,
+            `Auto-Fill filled ${filled.join(", ")} — please complete the rest.`,
+          ),
+        );
+      } else {
+        setAutoFillNote({
+          tone: "success",
+          text: bi(
+            lang,
+            "Auto-Fill पूरा भयो — तलका विवरणहरू जाँच गरेर \"+ Track Tender\" थिच्नुहोस्।",
+            "Auto-Fill complete — review the details below and click \"+ Track Tender\".",
+          ),
+        });
+        toast.success(
+          bi(
+            lang,
+            "Bolpatra बाट सबै विवरण Auto-Fill भयो — जाँच गरेर Track Tender थिच्नुहोस्।",
+            "Auto-Filled from Bolpatra — review below, then click Track Tender.",
+          ),
+        );
+      }
+    } catch {
+      setAutoFillNote({
+        tone: "warn",
+        text: bi(
+          lang,
+          "Auto-Fill असफल भयो (नेटवर्क/सर्भर) — तलका खाली ठाउँहरू आफैं भर्नुहोस्।",
+          "Auto-Fill failed (network/server) — please fill the fields manually below.",
+        ),
+      });
+      toast.warning(
+        bi(
+          lang,
+          "Auto-Fill असफल — तलका खाली ठाउँहरू आफैं भर्नुहोस्।",
+          "Auto-Fill failed — please fill the fields manually below.",
+        ),
+      );
+    } finally {
+      setAutoFilling(false);
+    }
+  };
+
   const handleAdd = async (e: FormEvent) => {
     e.preventDefault();
     if (!form.contractId.trim() || !form.projectTitle.trim()) {
@@ -164,6 +305,8 @@ export function LiveEgpTab({ profileId, userId, isDemo, onCreateBidDocs }: Props
     t.notes = form.notes.trim();
     persist([t, ...items]);
     setForm({ contractId: "", projectTitle: "", procuringEntity: "", procurementType: "NCB", submissionDeadline: "", status: "preparing", notes: "" });
+    setBolpatraUrl("");
+    setAutoFillNote(null);
     await syncOne(t);
     setAdding(false);
     toast.success(bi(lang, "ठेक्का ट्र्याकरमा थपियो — म्याद नजिकिँदै जाँदा रङ बदलिन्छ।", "Tender added to tracker — the badge turns red as the deadline nears."));
@@ -369,6 +512,68 @@ export function LiveEgpTab({ profileId, userId, isDemo, onCreateBidDocs }: Props
           <p className="text-[12px] font-bold text-indigo-900">
             {bi(lang, "+ नयाँ ठेक्का ट्र्याक गर्नुहोस्", "+ Track New Tender")}
           </p>
+
+          {/* ── Bolpatra Link Auto-Fetch ─────────────────────────────── */}
+          <div data-testid="bolpatra-autofill-bar" className="mt-3 rounded-2xl border border-indigo-200 bg-white p-3 shadow-sm">
+            <label htmlFor="tt-bolpatra-url" className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-indigo-700">
+              <Link2 className="h-3.5 w-3.5" />
+              {bi(lang, "Bolpatra Project URL टाँस्नुहोस् (Auto-Fill)", "Paste Bolpatra Project URL (Auto-Fill)")}
+            </label>
+            <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
+              <input
+                id="tt-bolpatra-url"
+                data-testid="bolpatra-url-input"
+                type="url"
+                inputMode="url"
+                value={bolpatraUrl}
+                onChange={(e) => { setBolpatraUrl(e.target.value); setAutoFillNote(null); }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void handleAutoFill();
+                  }
+                }}
+                placeholder="https://bolpatra.gov.np/projects/..."
+                disabled={autoFilling}
+                className={cn(inputCls, "font-mono text-[12.5px]")}
+              />
+              <Button
+                type="button"
+                data-testid="bolpatra-autofill-btn"
+                onClick={() => void handleAutoFill()}
+                disabled={autoFilling}
+                className="shrink-0 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold"
+              >
+                {autoFilling
+                  ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                  : <Sparkles className="h-4 w-4 mr-1.5" />}
+                {autoFilling
+                  ? bi(lang, "पढ्दैछ…", "Fetching…")
+                  : bi(lang, "Auto-Fill", "Auto-Fill")}
+              </Button>
+            </div>
+            <p className="mt-1.5 text-[11px] leading-snug text-slate-400">
+              {bi(
+                lang,
+                "Bolpatra project पेजको लिङ्क टाँस्नुहोस् — Contract ID, शीर्षक, कार्यालय र म्याद तलको फारममा आफैं भरिन्छ।",
+                "Paste a Bolpatra project page link — Contract ID, title, office and deadline fill in below automatically.",
+              )}
+            </p>
+            {autoFillNote && (
+              <p
+                data-testid="bolpatra-autofill-note"
+                role="status"
+                className={cn(
+                  "mt-2 rounded-xl px-3 py-2 text-[12px] font-semibold leading-snug",
+                  autoFillNote.tone === "success"
+                    ? "border border-emerald-200 bg-emerald-50 text-emerald-800"
+                    : "border border-amber-200 bg-amber-50 text-amber-800",
+                )}
+              >
+                {autoFillNote.text}
+              </p>
+            )}
+          </div>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <label htmlFor="tt-contract-id" className={labelCls}>{bi(lang, "Contract ID *", "Contract ID *")}</label>

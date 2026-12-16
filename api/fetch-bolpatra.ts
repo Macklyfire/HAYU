@@ -333,8 +333,8 @@ export function extractBolpatraData(html: string, sourceUrl: string): BolpatraEx
 
   const procuringEntity =
     fromJson("procuring_entity") ||
-    metaContent(html, "og:site_name") ||
-    fromLabels("procuring_entity");
+    fromLabels("procuring_entity") ||
+    metaContent(html, "og:site_name");
 
   const deadlineRaw =
     fromJson("submission_deadline") || fromLabels("submission_deadline") || deadlineFromText(visibleText);
