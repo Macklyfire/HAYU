@@ -8,6 +8,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import { parseMoney, fmt, blankPartner, DEFAULT_EQC_SETTINGS, DEFAULT_PRICE_ADJ } from "./types";
 import type { PartnerEqc, EqcSettings, PriceAdjData, PerDetail, EquDetail } from "./types";
+import { normalizePartners } from "./partnerUtils";
 import { calcCombined } from "./calc";
 import { exportThekkaExcel } from "./excel";
 import { renderAllPrintPages, type PrintCtx } from "./printForms";
@@ -154,7 +155,7 @@ export default function ThekkaSathiMain() {
       const p = JSON.parse(raw) as Record<string, unknown>;
       if (p.contractor) setContractor((prev) => ({ ...prev, ...(p.contractor as ContractorData) }));
       if (isV3) {
-        if (Array.isArray(p.partners) && p.partners.length) setPartners(p.partners as PartnerEqc[]);
+        if (Array.isArray(p.partners) && p.partners.length) setPartners(normalizePartners(p.partners as PartnerEqc[]));
         if (p.settings) setSettings((prev) => ({ ...prev, ...(p.settings as EqcSettings) }));
         if (p.priceAdj) setPriceAdj((prev) => ({ ...prev, ...(p.priceAdj as PriceAdjData) }));
         if (Array.isArray(p.commissions)) setCommissions(p.commissions as CommissionRow[]);
@@ -162,7 +163,7 @@ export default function ThekkaSathiMain() {
         if (p.equDetails) setEquDetails(p.equDetails as Record<string, EquDetail>);
         if (typeof p.bidSecurityRate === "string") setBidSecurityRate(p.bidSecurityRate);
       } else {
-        setPartners(migrateLegacyToPartners(p));
+        setPartners(normalizePartners(migrateLegacyToPartners(p)));
         const turnover = (p.turnover || {}) as Record<string, string>;
         if (turnover.bestK) setSettings((prev) => ({ ...prev, bestK: turnover.bestK }));
         if (turnover.requiredMinimum) setSettings((prev) => ({ ...prev, requiredAact: turnover.requiredMinimum }));
@@ -311,7 +312,7 @@ export default function ThekkaSathiMain() {
       }
       if (!vaultPartners) vaultPartners = loadLocalPartners();
       if (vaultPartners && vaultPartners.length && !cancelled) {
-        setPartners(vaultPartners);
+        setPartners(normalizePartners(vaultPartners));
       }
 
       // Tenders
@@ -391,7 +392,8 @@ export default function ThekkaSathiMain() {
   // cloud data with stale local state. Demo stays local-only.
   useEffect(() => {
     if (!session || session.isDemo || !profile || !vaultBootstrappedRef.current || isTypingRef.current) return;
-    const sig = JSON.stringify({ p: profile, pt: partners });
+    const normalizedPartners = normalizePartners(partners);
+    const sig = JSON.stringify({ p: profile, pt: normalizedPartners });
     if (sig === vaultSyncedSigRef.current) return;
     if (vaultSyncTimerRef.current) clearTimeout(vaultSyncTimerRef.current);
     setVaultSyncState("syncing");
@@ -402,8 +404,8 @@ export default function ThekkaSathiMain() {
           setProfile(saved);
           saveLocalProfile(saved);
         }
-        await syncPartners(saved.id, session.userId, partners);
-        vaultSyncedSigRef.current = JSON.stringify({ p: saved, pt: partners });
+        await syncPartners(saved.id, session.userId, normalizedPartners);
+        vaultSyncedSigRef.current = JSON.stringify({ p: saved, pt: normalizedPartners });
         setVaultSyncState("synced");
       } catch {
         setVaultSyncState("error");
@@ -417,15 +419,16 @@ export default function ThekkaSathiMain() {
 
   const handleSaveVault = useCallback(async () => {
     if (!profile || !session) return;
+    const normalizedPartners = normalizePartners(partners);
     setSavingVault(true);
     try {
       saveLocalProfile(profile);
-      saveLocalPartners(partners);
+      saveLocalPartners(normalizedPartners);
       if (!session.isDemo) {
         const saved = await upsertProfile(profile);
         setProfile(saved);
         saveLocalProfile(saved);
-        await syncPartners(saved.id, session.userId, partners);
+        await syncPartners(saved.id, session.userId, normalizedPartners);
         toast.success(uiLang === "np" ? "भल्ट क्लाउडमा सिङ्क भयो ☁️" : "Vault synced to cloud ☁️");
       } else {
         toast.success(uiLang === "np" ? "भल्ट स्थानीय रूपमा सेभ भयो (Demo Sandbox) 💾" : "Vault saved locally (Demo Sandbox) 💾");
@@ -523,7 +526,7 @@ export default function ThekkaSathiMain() {
     }));
     setEgp((prev) => ({ ...prev, biddingMode: mode }));
     if (mode === "jv" && partners.length < 2) {
-      setPartners((prev) => [...prev, blankPartner(`p${prev.length + 1}`)]);
+      setPartners((prev) => normalizePartners([...prev, blankPartner(`p${prev.length + 1}`)]));
     }
     const next = [t, ...tenders];
     setTenders(next);
@@ -1045,7 +1048,7 @@ export default function ThekkaSathiMain() {
                   flushProfileSave={flushProfileSave}
                   isTypingRef={isTypingRef}
                   partners={partners}
-                  onPartnersChange={(next) => { setPartners(next); saveLocalPartners(next); }}
+                  onPartnersChange={(next) => { const normalized = normalizePartners(next); setPartners(normalized); saveLocalPartners(normalized); }}
                   onSave={handleSaveVault}
                   saving={savingVault}
                   syncState={vaultSyncState}

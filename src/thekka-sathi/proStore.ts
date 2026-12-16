@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { ContractorProfile, TenderRecord, ProSession } from "./proTypes";
 import { DEFAULT_PROFILE, partnerToRow, rowToPartner } from "./proTypes";
+import { normalizePartners } from "./partnerUtils";
 import type { PartnerEqc, EqcSettings, PriceAdjData } from "./types";
 import { DEFAULT_EQC_SETTINGS, DEFAULT_PRICE_ADJ } from "./types";
 import {
@@ -39,7 +40,8 @@ export function saveLocalProfile(p: ContractorProfile) {
 }
 
 export function loadLocalPartners(): PartnerEqc[] | null {
-  return lsGet<PartnerEqc[]>(LS_PARTNERS);
+  const partners = lsGet<PartnerEqc[]>(LS_PARTNERS);
+  return partners ? normalizePartners(partners) : null;
 }
 
 export function saveLocalPartners(partners: PartnerEqc[]) {
@@ -275,13 +277,14 @@ export async function fetchPartners(profileId: string): Promise<PartnerEqc[]> {
     .eq("profile_id", profileId)
     .order("sort_order", { ascending: true });
   if (error || !data) return [];
-  return (data as Record<string, unknown>[]).map(rowToPartner);
+  return normalizePartners((data as Record<string, unknown>[]).map(rowToPartner));
 }
 
 export async function syncPartners(profileId: string, userId: string | null, partners: PartnerEqc[]): Promise<void> {
+  const normalized = normalizePartners(partners);
   await supabase.from("contractor_partners").delete().eq("profile_id", profileId);
-  if (partners.length === 0) return;
-  const rows = partners.map((p, i) => partnerToRow(p, profileId, userId, i));
+  if (normalized.length === 0) return;
+  const rows = normalized.map((p, i) => partnerToRow(p, profileId, userId, i));
   const { error } = await supabase.from("contractor_partners").insert(rows);
   if (error) throw error;
 }
