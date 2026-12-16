@@ -446,6 +446,7 @@
   font-weight: 600;
   color: var(--pf-muted);
   text-align: center;
+  line-height: 1.8; /* leading-relaxed for Devanagari matras */
 }
 
 /* macOS-style browser frame (hero) */
@@ -2622,7 +2623,7 @@
 
 .pf-cta-copy > p:not(.pf-eyebrow) {
   font-size: 1.02rem;
-  line-height: 1.7;
+  line-height: 1.8; /* leading-relaxed for Devanagari matras */
   color: #c3d2cb;
   margin: 0 0 1.6rem;
   max-width: 30rem;
@@ -3431,6 +3432,7 @@
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--pf-ink-soft);
+  line-height: 1.8; /* leading-relaxed for Devanagari matras */
 }
 
 .pf-marquee-dot {
