@@ -27,6 +27,15 @@ const BOLPATRA_DASHBOARD_URL = "https://bolpatra.gov.np/dashboard";
 
 const BOLPATRA_PROJECT_URL_PREFIX = "https://bolpatra.gov.np/projects/";
 
+const BOLPATRA_AUTOFILL_ENDPOINT = "/api/fetch-bolpatra";
+
+interface BolpatraAutoFillData {
+  contract_id?: string;
+  project_title?: string;
+  procuring_entity?: string;
+  submission_deadline?: string;
+}
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const NEPALI_DIGITS: Record<string, string> = {
@@ -256,6 +265,7 @@ export function LiveEgpTab({ profileId, userId, isDemo, onCreateBidDocs }: Props
   const [form, setForm] = useState({ contractId: "", projectTitle: "", procuringEntity: "", procurementType: "NCB" as ProcurementType, submissionDeadline: "", status: "preparing" as TrackedTenderStatus, notes: "" });
   const [adding, setAdding] = useState(false);
   const [bolpatraText, setBolpatraText] = useState("");
+  const [bolpatraUrl, setBolpatraUrl] = useState("");
   const [autoFilling, setAutoFilling] = useState(false);
   const [autoFillNote, setAutoFillNote] = useState<{ tone: "success" | "warn"; text: string } | null>(null);
 

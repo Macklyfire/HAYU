@@ -254,7 +254,7 @@ export function ProTopHeader({
                     <div className="border-t border-slate-100 my-1" />
                     <button
                       type="button"
-                      onClick={() => { onLetterheadModeChange(letterheadMode === "letterhead" ? "plain" : "letterhead"); setMoreOpen(false); }}
+                      onClick={() => { onLetterheadModeChange(letterheadMode === "letterhead" ? "blank" : "letterhead"); setMoreOpen(false); }}
                       className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium text-slate-700 hover:bg-slate-50 text-left transition-colors"
                     >
                       <FileText className="h-4 w-4" />

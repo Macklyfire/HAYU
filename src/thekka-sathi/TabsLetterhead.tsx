@@ -28,7 +28,7 @@ export interface LetterheadTabProps {
   isTypingRef: { current: boolean };
 }
 
-const TIER_PILL: { id: ProcurementTier; short: string; full: string; color: string; bg: string; text: string; desc: string; descNp: string }[] = [
+const TIER_PILL: { id: ProcurementTier; short: string; full: string; color: string; bg: string; text: string; border: string; desc: string; descNp: string }[] = [
   { id: "tierA-sealed", short: "Tier A — Sealed Quotation", full: TIER_LABELS["tierA-sealed"], color: "emerald", bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200", desc: "Up to NRs. 2M · Bid Validity 45 days · Bid Security 75 days (45+30)", descNp: "NRs. २० लाखसम्म · बोलपत्र म्याद ४५ दिन · धरौटी म्याद ७५ दिन (४५+३०)" },
   { id: "tierB-1s1e", short: "Tier B — NCB 1S1E", full: TIER_LABELS["tierB-1s1e"], color: "indigo", bg: "bg-indigo-50", text: "text-indigo-700", border: "border-indigo-200", desc: "Up to NRs. 20M — Single Envelope · Bid Validity 90 days · Bid Security 120 days (90+30)", descNp: "NRs. २ करोडसम्म — एउटै खाम · बोलपत्र म्याद ९० दिन · धरौटी म्याद १२० दिन (९०+३०)" },
   { id: "tierC-1s2e", short: "Tier C — NCB 1S2E", full: TIER_LABELS["tierC-1s2e"], color: "violet", bg: "bg-violet-50", text: "text-violet-700", border: "border-violet-200", desc: "Above NRs. 20M — Two Envelope · Bid Validity 90 days · Bid Security 120 days (90+30)", descNp: "NRs. २ करोडभन्दा माथि — दुई खाम · बोलपत्र म्याद ९० दिन · धरौटी म्याद १२० दिन (९०+३०)" },
@@ -52,18 +52,18 @@ export function LetterheadTab(props: LetterheadTabProps) {
   );
 
   const selectField = (label: string, value: string, onChange: (v: string) => void, options: { value: string; label: string }[], helperNp?: string, helperEn?: string) => (
-    <div className="space-y-1.5">
-      <Label className="text-sm font-semibold text-slate-700">{label}</Label>
-      <Select value={value} onValueChange={onChange} onFocus={onInputFocus} onBlur={onInputBlur}>
-        <SelectTrigger className="rounded-xl h-10"><SelectValue placeholder={np ? "छान्नुहोस्" : "Select"} /></SelectTrigger>
-        <SelectContent>{options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
-      </Select>
-      {(helperNp || helperEn) && <HelperText np={helperNp || ""} en={helperEn || ""} />}
-    </div>
-  );
+      <div className="space-y-1.5">
+        <Label className="text-sm font-semibold text-slate-700">{label}</Label>
+        <Select value={value} onValueChange={onChange}>
+          <SelectTrigger className="rounded-xl h-10"><SelectValue placeholder={np ? "छान्नुहोस्" : "Select"} /></SelectTrigger>
+          <SelectContent>{options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
+        </Select>
+        {(helperNp || helperEn) && <HelperText np={helperNp || ""} en={helperEn || ""} />}
+      </div>
+    );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 p-6">
       {/* ── Company Master Profile ───────────────────────────────── */}
       <Card className="rounded-2xl border-slate-200 shadow-sm">
         <CardHeader className="pb-4">
@@ -210,7 +210,7 @@ export function LetterheadTab(props: LetterheadTabProps) {
           <CardDescription className="text-base">{np ? "यी विकल्पहरूले e-GP जाँच सूची (ITB 21.1 / 23.1) मा अनिवार्य कागजातहरू आफैं खुला/बन्द गर्छन्।" : "These toggles auto-activate conditional-mandatory documents in the e-GP Submission Checklist (ITB 21.1 / 23.1)."}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5 p-6 pt-0">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             <div className="space-y-1.5">
               <Label className="text-sm font-semibold text-slate-700">{np ? "भाग लिने तरिका" : "Bidding Mode"}</Label>
               <div className="flex bg-slate-100 rounded-xl border border-slate-200 overflow-hidden">
@@ -236,7 +236,7 @@ export function LetterheadTab(props: LetterheadTabProps) {
               <HelperText np="खुला गरेपछि मूल्य समायोजन तालिका Price Bid मा अनिवार्य हुन्छ।" en="When enabled, the Price Adjustment Table becomes Conditional Mandatory in the Price Bid." />
             </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {selectField(
               np ? "व्यवसाय दर्ता इजाजतपत्र — नवीकरण आर्थिक वर्ष" : "Business Registration Licence — Renewal FY",
               egp.businessLicenseRenewalFY, (v) => setEgp((p) => ({ ...p, businessLicenseRenewalFY: v })),

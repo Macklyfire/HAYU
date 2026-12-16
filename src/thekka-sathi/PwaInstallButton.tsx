@@ -27,7 +27,7 @@ export function PwaInstallButton({
   const np = uiLang === "np";
   const { deferredPrompt, installed, promptInstall } = usePwaInstallPrompt();
   const [busy, setBusy] = useState(false);
-  const handleClickRef = useRef<() => Promise<void>>();
+    const handleClickRef = useRef<() => Promise<void> | null>(null);
 
   const handleClick = async () => {
     if (installed) {
