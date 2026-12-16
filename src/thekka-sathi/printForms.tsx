@@ -286,7 +286,7 @@ function FormLetterOfPriceBid({ ctx, bidderLine }: { ctx: PrintCtx; bidderLine: 
           [<span>None</span>, <span>—</span>, <span>—</span>, <span>0</span>],
         ]} />
       </Sec>
-      <Sec label="Below % vs Estimate (ITB 32.2/35.2):">{ctx.belowPct.toFixed(2)}% below {ctx.isLowBidDisqualified ? "— DISQUALIFIED (>30%)" : ""}</Sec>
+      <Sec label="Below % vs Estimate (ITB 32.2/35.2):">{ctx.belowPct.toFixed(2)}% below {ctx.isLowBidDisqualified ? {"— DISQUALIFIED (>30%)"} : ""}</Sec>
       <div className="print-section">
         <p className="print-label">Signature Block:</p>
         <div className="print-value tracking-normal" style={{ whiteSpace: "pre-line", lineHeight: 1.8 }}>
@@ -376,7 +376,7 @@ function FormELI3({ ctx, combined }: { ctx: PrintCtx; combined: ReturnType<typeo
           ** Status: Ongoing / Substantially Completed / Completed.<br />
           *** Taking-Over Certificate date (if applicable).<br />
           Footnote (2078-12-03 B.S / Rule 117): Contracts where (i) LoA date is before 2078-12-03 B.S (2022-03-17 A.D), (ii) Rule 117 Work Acceptance Report is approved, or (iii) Foreign Assistance (DP) funded are EXCLUDED from the count.<br />
-          Active GoN Running Count: {calc.activeRunning} — {calc.runningPass ? "PASS (< 5)" : "DISQUALIFIED (≥ 5)"}
+          Active GoN Running Count: {calc.activeRunning} — {calc.runningPass ? {"PASS (< 5)"} : "DISQUALIFIED (≥ 5)"}
         </p>
       </div>
     </Page>
@@ -446,7 +446,7 @@ function FormEXP1({ ctx, combined }: { ctx: PrintCtx; combined: ReturnType<typeo
                     <span>{e.participationPct || "100"}</span>,
                     <span>{e.escalationFactor || "1.0"}</span>,
                     <span>{fmt(amt * part * esc)}</span>,
-                    <span>{e.keyActivity || "—"}: {e.achievedRate || "—"} vs {e.requiredRate || "—"} ({rateOk ? "PASS ≥80%" : "FAIL <80%"})</span>,
+                    <span>{e.keyActivity || "—"}: {e.achievedRate || "—"} vs {e.requiredRate || "—"} ({rateOk ? "PASS ≥80%" : {"FAIL <80%"}})</span>,
                   ];
                 })
               : [[<span>No completed contracts entered</span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>];
@@ -455,7 +455,7 @@ function FormEXP1({ ctx, combined }: { ctx: PrintCtx; combined: ReturnType<typeo
         <p className="print-value tracking-normal" style={{ marginTop: "2mm", fontSize: "9pt" }}>
           Best Single Contract (escalated): NRs. {fmt(combined.maxExpEscalated)} (Required One Partner: NRs. {fmt(combined.expOneRequired)})<br />
           {ctx.settings.complexWork && `Each Partner 10% (Complex): NRs. ${fmt(combined.minExpEachEscalated)} (Required: NRs. ${fmt(combined.expEachRequired)})`<br />}
-          Production Rate Check: {combined.perPartner.every((c) => c.expRatePass) ? "PASS (all key activities ≥ 80%)" : "FAIL (some key activity < 80%)"}
+          Production Rate Check: {combined.perPartner.every((c) => c.expRatePass) ? "PASS (all key activities ≥ 80%)" : {"FAIL (some key activity < 80%)"}}
         </p>
       </div>
     </Page>
@@ -489,7 +489,7 @@ function FormEXP2a({ ctx, combined }: { ctx: PrintCtx; combined: ReturnType<type
                     <span>{fmt(amt)}</span>,
                     <span>{e.participationPct || "100"}</span>,
                     <span>{fmt(amt * part * esc)}</span>,
-                    <span>{e.keyActivity || "—"}: {e.achievedRate || "—"} vs {e.requiredRate || "—"} ({rateOk ? "PASS ≥80%" : "FAIL <80%"})</span>,
+                    <span>{e.keyActivity || "—"}: {e.achievedRate || "—"} vs {e.requiredRate || "—"} ({rateOk ? "PASS ≥80%" : {"FAIL <80%"}})</span>,
                   ];
                 })
               : [[<span>{p.name.trim() || `Partner ${pi + 1}`}</span>, <span>No contracts</span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>];
@@ -522,7 +522,7 @@ function FormEXP2b({ ctx, combined }: { ctx: PrintCtx; combined: ReturnType<type
                     <span>{e.keyActivity || "—"}</span>,
                     <span>{req > 0 ? fmt(req) : "—"}</span>,
                     <span>{ach > 0 ? fmt(ach) : "—"}</span>,
-                    <span>{rateOk ? "PASS (≥80%)" : "FAIL (<80%)"}</span>,
+                    <span>{rateOk ? "PASS (≥80%)" : {"FAIL (<80%)"}}</span>,
                   ];
                 })
               : [[<span>{p.name.trim() || `Partner ${pi + 1}`}</span>, <span>No data</span>, <span></span>, <span></span>, <span></span>];
@@ -629,7 +629,7 @@ function FormBoQ({ ctx }: { ctx: PrintCtx }) {
         [<span><strong>Total BoQ Amount</strong></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span><strong>{fmt(boqTotal)}</strong></span>],
         [<span><strong>Adjusted Total ({boqAdj}%)</strong></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span><strong>{fmt(boqAdjusted)}</strong></span>],
       ]} />
-      <Sec label="Below % vs Estimate (ITB 32.2/35.2):">{ctx.belowPct.toFixed(2)}% below {ctx.isLowBidDisqualified ? "— DISQUALIFIED (>30%)" : ""}</Sec>
+      <Sec label="Below % vs Estimate (ITB 32.2/35.2):">{ctx.belowPct.toFixed(2)}% below {ctx.isLowBidDisqualified ? {"— DISQUALIFIED (>30%)"} : ""}</Sec>
       <Sec label="Performance Security:">NRs. {fmt(performanceSecurityDisplay)}</Sec>
       <Sec label="Bid Security:">NRs. {fmt(bidSecurityDisplay)} ({ctx.bidSecurityRate}% of bid) · Front-loading additional: NRs. {fmt(ctx.frontLoadingAdditional)}</Sec>
     </Page>
