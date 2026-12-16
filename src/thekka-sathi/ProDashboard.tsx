@@ -285,7 +285,7 @@ export function ProDashboard({
       {/* ── 4 Executive KPI Cards ───────────────────────────────────── */}
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
               {/* 1. Running contracts ELI-3 */}
-              <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
+              <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 border-t-4 border-blue-500">
                 <div className="flex items-center justify-between">
                   <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400 break-words leading-relaxed">{np ? "चलिरहेका सरकारी ठेक्का (ELI-3)" : "Running GoN Contracts (ELI-3)"}</p>
                   <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
@@ -300,7 +300,7 @@ export function ProDashboard({
               </div>
       
               {/* 2. Available bid capacity */}
-              <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
+              <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 border-t-4 border-indigo-500">
                 <div className="flex items-center justify-between">
                   <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400 break-words leading-relaxed">{np ? "बोलपत्र क्षमता (Bid Capacity)" : "Available Bid Capacity"}</p>
                   <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
@@ -312,7 +312,7 @@ export function ProDashboard({
               </div>
       
               {/* 3. Best 3-yr turnover AACT */}
-              <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
+              <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 border-t-4 border-amber-500">
                 <div className="flex items-center justify-between">
                   <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400 break-words leading-relaxed">{np ? "औसत वार्षिक कारोबार (AACT)" : "Best 3-Yr Turnover (AACT)"}</p>
                   <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
@@ -324,7 +324,7 @@ export function ProDashboard({
               </div>
       
               {/* 4. Annual compliance vault */}
-              <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
+              <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 border-t-4 border-emerald-500">
                 <div className="flex items-center justify-between">
                   <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400 break-words leading-relaxed">{np ? "वार्षिक कागजात भल्ट" : "Annual Compliance Vault"}</p>
                   <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-50 text-violet-600">

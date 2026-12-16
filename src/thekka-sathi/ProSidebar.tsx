@@ -67,7 +67,7 @@ const NAV_SECTIONS = [
   {
     id: "compliance-vault",
     label: { np: "अनुपालन भल्ट", en: "Compliance Vault" },
-    labelFull: { np: "३ चरणको म्याद ट्र्याकर, PDF/क्यामेरा अपलोड र नवीकरण म्यादहरू", en: "3-Milestone Deadline Tracker, PDF/Camera Uploads & Renewal Dates" },
+    labelFull: { np: "३-माइलस्टोन वार्षिक कागजात", en: "3-Milestone Annual Docs" },
     icon: FolderLock,
     tabs: [],
   },
@@ -511,7 +511,7 @@ export function ProSidebar({
               variant="outline"
               onClick={onLogout}
               title={np ? "बाहिर निस्कनुहोस्" : "Sign Out"}
-              className={cn("flex-1 rounded-xl text-[12px] font-bold text-slate-300 hover:text-red-400 hover:border-red-900 hover:bg-red-900/20", collapsed && "lg:px-0")}
+              className={cn("flex-1 rounded-xl text-[12px] font-bold bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white border border-slate-700", collapsed && "lg:px-0")}
             >
               <LogOut className="h-3.5 w-3.5 mr-1.5" />
               {showLabels && <span>{np ? "बाहिर निस्कनुहोस्" : "Sign Out"}</span>}
