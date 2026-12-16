@@ -14,6 +14,10 @@ export interface ContractorData {
   employerName: string; contractId: string; projectName: string; estimatedCost: string;
   signatureDoc: VaultDoc | null; stampDoc: VaultDoc | null; logoDoc: VaultDoc | null;
   letterheadHeader: string; letterheadFooter: string;
+  /** @deprecated Use signatureDoc via resolveDocUrl() for printing. */
+  signatureDataUrl?: string | null;
+  /** @deprecated Use stampDoc via resolveDocUrl() for printing. */
+  stampDataUrl?: string | null;
 }
 export interface BidFormData {
   quotedBidAmount: string; bidValidityDays: string;
@@ -78,6 +82,7 @@ export const DEFAULT_CONTRACTOR: ContractorData = {
   phone: "", email: "", panVatNo: "", registrationNo: "", employerName: "", contractId: "",
   projectName: "", estimatedCost: "", signatureDoc: null, stampDoc: null, logoDoc: null,
   letterheadHeader: "", letterheadFooter: "",
+  signatureDataUrl: null, stampDataUrl: null,
 };
 export const DEFAULT_BG: BankGuaranteeData = { bankName: "", guaranteeNo: "", amount: "", validityDate: "" };
 export const DEFAULT_DECLARATION: DeclarationData = { runningContracts: "0", declarationDate: "", declarationPlace: "" };
