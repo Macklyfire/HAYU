@@ -8,6 +8,7 @@ import NotFound from "@/portfolio/NotFound";
 import PmsApp from "@/pms/PmsApp";
 import DorEquipment from "@/pms/pages/DorEquipment";
 import ThekkaSathi from "@/thekka-sathi/ThekkaSathi";
+import EvaluationApp from "@/evaluation/EvaluationApp";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { isPmsPath } from "@/lib/spaNavigate";
 
@@ -15,7 +16,7 @@ const queryClient = new QueryClient();
 
 /**
  * Top-level entry router — lightweight dispatch only, no business logic.
- * Three strictly isolated modules under `src/`:
+ * Four strictly isolated modules under `src/`:
  *
  * - `/` renders the personal portfolio (`src/portfolio/`) — Sudip Hayu's
  *   public website plus the Super Admin CMS (`master_settings.portfolio_cms`).
@@ -24,6 +25,8 @@ const queryClient = new QueryClient();
  *   print engine and Excel export, completely unchanged.
  * - `/thekka-sathi` and `/thekka-sathi/*` render Thekka Sathi Pro
  *   (`src/thekka-sathi/`) — the Nepal PPMO bidding portal (up to NRs. 20 Million).
+ * - `/evaluation` and `/evaluation/*` render the Bid & Technical Evaluation
+ *   System (`src/evaluation/`) — single-envelope bid evaluation workspace.
  * - `/dor-equipment` keeps its standalone calculator page (inside `src/pms/`).
  *
  * Shared utilities stay at the top level (`src/lib/`, `src/utils/`,
@@ -52,9 +55,13 @@ function EntryRouter() {
       <Route path="/thekka-sathi" element={<ThekkaSathi />} />
       <Route path="/thekka-sathi/*" element={<ThekkaSathi />} />
 
+      {/* Bid & Technical Evaluation System module */}
+      <Route path="/evaluation" element={<EvaluationApp />} />
+      <Route path="/evaluation/*" element={<EvaluationApp />} />
+
       {/* Portfolio module — personal website + Super Admin CMS at the root.
-          Must be LAST among the specific routes so /pms and /thekka-sathi
-          are matched first. */}
+          Must be LAST among the specific routes so /pms, /thekka-sathi and
+          /evaluation are matched first. */}
       <Route path="/" element={<PersonalWebsite />} />
 
       {/* Unknown /pms/* sub-paths still open the PMS portal; any other

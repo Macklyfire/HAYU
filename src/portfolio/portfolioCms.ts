@@ -226,6 +226,7 @@ export const DEFAULT_PORTFOLIO_CMS: PortfolioCmsData = {
     "RATE ANALYSIS",
     "योजना व्यवस्थापन प्रणाली (PMS)",
     "ठेक्का साथी Pro (THEKKA SATHI PRO)",
+    "BID & TECHNICAL EVALUATION SYSTEM",
     "PPMO SBD & E-GP COMPLIANCE",
     "BID CAPACITY & EQC ENGINE",
     "JV PARTNER GAP SOLVER",
@@ -258,6 +259,20 @@ export const DEFAULT_PORTFOLIO_CMS: PortfolioCmsData = {
       meta: "React · TypeScript · Supabase · PPMO SBD · EQC · Bid Capacity (5×A)-B",
       link: "/thekka-sathi",
       linkLabel: "Launch ठेक्का साथी Pro",
+      imageUrl: "",
+      badge: "",
+      featured: true,
+      galleryImages: [],
+    },
+    {
+      id: "bid-evaluation",
+      title: "Bid & Technical Evaluation System (सार्वजनिक खरिद मूल्याङ्कन प्रणाली)",
+      category: "Flagship System · Bid Evaluation",
+      description:
+        "Single-envelope bid evaluation workspace for public procurement — legal & completeness examination, BOQ import from Excel, bidder-wise rate comparison with discount handling, lowest-bidder determination and print-ready evaluation reports & letters, all saved locally in the browser.",
+      meta: "React · TypeScript · XLSX BOQ Import · Legal & Completeness Checks · Print Reports",
+      link: "/evaluation",
+      linkLabel: "Launch Bid Evaluation System",
       imageUrl: "",
       badge: "",
       featured: true,
@@ -554,6 +569,20 @@ export const normalizePortfolioCms = (raw: unknown): PortfolioCmsData => {
     }
   }
 
+  /* Bid & Technical Evaluation System — same injection pattern: saved
+     payloads that predate it gain the default card after Thekka Sathi. */
+  if (!projects.some((p) => p.id === "bid-evaluation")) {
+    const evaluation = d.projects.find((p) => p.id === "bid-evaluation");
+    if (evaluation) {
+      const thekkaIndex = projects.findIndex((p) => p.id === "thekka-sathi");
+      const insertAt = thekkaIndex >= 0 ? thekkaIndex + 1 : projects.length;
+      projects.splice(insertAt, 0, {
+        ...evaluation,
+        galleryImages: evaluation.galleryImages.map((g) => ({ ...g })),
+      });
+    }
+  }
+
   /* Flagship upgrades for previously saved payloads: untouched old
      defaults (and stale PMS/Thekka card copy) are upgraded in place to
      the current defaults so both systems always feature ठेक्का साथी Pro
@@ -694,7 +723,8 @@ export const normalizePortfolioCms = (raw: unknown): PortfolioCmsData => {
      get the current defaults so both PMS and ठेक्का साथी Pro scroll by. */
   const marqueeNeedsUpgrade =
     !marqueeItems.some((x) => x.includes("ठेक्का साथी")) ||
-    !marqueeItems.some((x) => x.includes("योजना व्यवस्थापन"));
+    !marqueeItems.some((x) => x.includes("योजना व्यवस्थापन")) ||
+    !marqueeItems.some((x) => x.includes("EVALUATION"));
   const marqueeFinal = marqueeNeedsUpgrade ? [...d.marqueeItems] : marqueeItems;
 
   return { profile, marqueeItems: marqueeFinal, projects, gallery, services, timeline, faqs };

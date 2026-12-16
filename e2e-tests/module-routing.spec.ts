@@ -1,11 +1,12 @@
 import { test, expect } from "@playwright/test";
 
 /**
- * Module routing smoke test — the three cleanly separated modules under
+ * Module routing smoke test — the four cleanly separated modules under
  * `src/` must each render at their route after the reorganization:
  *  - `/`            → portfolio (`src/portfolio/PersonalWebsite`)
  *  - `/pms`         → PMS (`src/pms/PmsApp` → `src/pms/pages/Index`)
  *  - `/thekka-sathi` → Thekka Sathi Pro (`src/thekka-sathi/ThekkaSathi`)
+ *  - `/evaluation`  → Bid & Technical Evaluation (`src/evaluation/EvaluationApp`)
  */
 test("portfolio renders at /", async ({ page }) => {
   await page.goto("/");
@@ -27,4 +28,10 @@ test("Thekka Sathi renders at /thekka-sathi", async ({ page }) => {
   await page.goto("/thekka-sathi");
   // Auth gate defaults to नेपाली सहज मोड — match the Nepali brand text too.
   await expect(page.getByText(/ठेक्का साथी|Thekka Sathi|Demo Sandbox|डेमो अभ्यास/i).first()).toBeVisible({ timeout: 20000 });
+});
+
+test("Bid Evaluation renders at /evaluation", async ({ page }) => {
+  await page.goto("/evaluation");
+  await expect(page.getByText(/सार्वजनिक खरिद मूल्याङ्कन प्रणाली/i).first()).toBeVisible({ timeout: 20000 });
+  await expect(page.getByText(/Public Procurement Bid Evaluation/i).first()).toBeVisible();
 });

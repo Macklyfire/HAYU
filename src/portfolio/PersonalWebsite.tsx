@@ -13,6 +13,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ClipboardCheck,
   ClipboardList,
   Code2,
   Download,
@@ -428,6 +429,63 @@ function ThekkaSathiShowcase({ className }: { className?: string }) {
   );
 }
 
+const EVALUATION_ROWS = [
+  { name: "Bidder A", legal: "Pass", complete: "Pass", amount: "रु. 48,50,000" },
+  { name: "Bidder B", legal: "Pass", complete: "Pass", amount: "रु. 47,20,000" },
+  { name: "Bidder C", legal: "Fail", complete: "—", amount: "रु. 46,80,000" },
+] as const;
+
+function EvaluationMockup() {
+  return (
+    <div className="pf-eval-dash" aria-hidden>
+      <div className="pf-eval-dash-topbar">
+        <span className="pf-eval-dash-brand">
+          <span className="pf-eval-dash-brand-icon">
+            <ClipboardCheck size={15} />
+          </span>
+          <span className="pf-eval-dash-brand-text">
+            <strong>सार्वजनिक खरिद मूल्याङ्कन प्रणाली</strong>
+            <small>Bid &amp; Technical Evaluation · Single Envelope</small>
+          </span>
+        </span>
+        <span className="pf-eval-dash-badge">L1 · Lowest Bidder</span>
+      </div>
+      <div className="pf-eval-dash-body">
+        <div className="pf-eval-dash-table">
+          <div className="pf-eval-dash-row pf-eval-dash-row-head">
+            <span>Bidder</span>
+            <span>Legal</span>
+            <span>Completeness</span>
+            <span>Evaluated Amount</span>
+          </div>
+          {EVALUATION_ROWS.map((row) => (
+            <div key={row.name} className="pf-eval-dash-row">
+              <span>{row.name}</span>
+              <span className={row.legal === "Pass" ? "pf-eval-pass" : "pf-eval-fail"}>{row.legal}</span>
+              <span className={row.complete === "Pass" ? "pf-eval-pass" : "pf-eval-fail"}>{row.complete}</span>
+              <span>{row.amount}</span>
+            </div>
+          ))}
+        </div>
+        <div className="pf-eval-dash-foot">
+          <span>
+            <i className="pf-eval-dot pf-eval-dot-ok" /> Legal examination gates completeness
+          </span>
+          <b>BOQ · XLSX Import</b>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function EvaluationShowcase({ className }: { className?: string }) {
+  return (
+    <div className={className}>
+      <EvaluationMockup />
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /* Flagship Software Showcase — PMS vs ठेक्का साथी Pro, side by side.   */
 /* Two equal cards (grid-cols-1 md:grid-cols-2 gap-6) with the live    */
@@ -451,17 +509,26 @@ const THEKKA_FLAGSHIP_HIGHLIGHTS = [
   "Auto-Populated Section IV Print Forms",
 ] as const;
 
+const EVALUATION_FLAGSHIP_HIGHLIGHTS = [
+  "Legal & Completeness Examination (Single Envelope)",
+  "BOQ Import from Excel (.xlsx) with Rate Comparison",
+  "Discount Handling & Lowest-Bidder Determination",
+  "Print-Ready Evaluation Reports & Letters",
+  "Local Browser Storage — No Server Needed",
+] as const;
+
 function FlagshipShowcase() {
   return (
     <section className="pf-flagship" aria-label="Flagship software showcase">
       <div className="pf-container">
         <div data-reveal>
           <p className="pf-eyebrow">Flagship Software</p>
-          <h2 className="pf-section-title">Two systems. One engineering brain.</h2>
+          <h2 className="pf-section-title">Three systems. One engineering brain.</h2>
           <p className="pf-section-lead">
-            Municipal GovTech for local governments — and a commercial ConTech
-            B2B SaaS for the contractors who build for them. Both designed,
-            built and maintained by Sudip Hayu.
+            Municipal GovTech for local governments, a commercial ConTech
+            B2B SaaS for the contractors who build for them — and the bid
+            evaluation workspace that scores their bids. All designed, built
+            and maintained by Sudip Hayu.
           </p>
         </div>
 
@@ -512,6 +579,31 @@ function FlagshipShowcase() {
                 onClick={() => navigateSpa("/thekka-sathi")}
               >
                 Launch ठेक्का साथी Pro <ArrowRight size={17} aria-hidden />
+              </button>
+            </div>
+          </article>
+
+          {/* Card 3 — Bid & Technical Evaluation System */}
+          <article className="pf-flagship-card pf-flagship-card-evaluation" data-reveal style={{ transitionDelay: "240ms" }}>
+            <div className="pf-flagship-visual">
+              <EvaluationShowcase className="pf-eval-dash-frame pf-flagship-dash" />
+            </div>
+            <div className="pf-flagship-body">
+              <p className="pf-flagship-tag">Public Procurement · For Evaluation Committees &amp; Offices</p>
+              <h3>Bid &amp; Technical Evaluation System</h3>
+              <ul className="pf-flagship-list">
+                {EVALUATION_FLAGSHIP_HIGHLIGHTS.map((highlight) => (
+                  <li key={highlight}>
+                    <BadgeCheck size={16} aria-hidden /> {highlight}
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                className="pf-btn pf-btn-dark pf-flagship-btn"
+                onClick={() => navigateSpa("/evaluation")}
+              >
+                Launch Bid Evaluation System <ArrowRight size={17} aria-hidden />
               </button>
             </div>
           </article>
@@ -1174,6 +1266,14 @@ export default function PersonalWebsite() {
             </button>
             <button
               type="button"
+              className="pf-btn pf-btn-outline pf-btn-sm"
+              onClick={() => navigateSpa("/evaluation")}
+              title="Open the Bid & Technical Evaluation System"
+            >
+              Bid Evaluation
+            </button>
+            <button
+              type="button"
               className="pf-btn pf-btn-outline pf-btn-sm pf-talk-btn"
               onClick={() => goToSection("#contact")}
             >
@@ -1227,6 +1327,16 @@ export default function PersonalWebsite() {
                 }}
               >
                 Thekka Sathi
+              </button>
+              <button
+                type="button"
+                className="pf-btn pf-btn-outline pf-btn-sm"
+                onClick={() => {
+                  setMenuOpen(false);
+                  navigateSpa("/evaluation");
+                }}
+              >
+                Bid Evaluation
               </button>
               <button
                 type="button"
@@ -1287,6 +1397,13 @@ export default function PersonalWebsite() {
                     onClick={() => navigateSpa("/thekka-sathi")}
                   >
                     Launch ठेक्का साथी Pro <ArrowRight size={17} aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    className="pf-btn pf-btn-outline"
+                    onClick={() => navigateSpa("/evaluation")}
+                  >
+                    Launch Bid Evaluation <ArrowRight size={17} aria-hidden />
                   </button>
                 </div>
                 <ul className="pf-hero-creds pf-hero-anim" style={{ animationDelay: "360ms" }}>
@@ -1603,28 +1720,32 @@ export default function PersonalWebsite() {
                     </span>
                     {isFeatured ? (
                       <div
-                        className={`pf-work-visual ${
-                          project.id === "thekka-sathi"
-                            ? "pf-work-visual-thekka"
+                      className={`pf-work-visual ${
+                        project.id === "thekka-sathi"
+                          ? "pf-work-visual-thekka"
+                          : project.id === "bid-evaluation"
+                            ? "pf-work-visual-evaluation"
                             : "pf-work-visual-pms"
-                        }`}
-                      >
-                        <CmsImage
-                          src={project.imageUrl}
-                          alt={project.title}
-                          resetKey={project.imageUrl}
-                          fallback={
-                            project.id === "thekka-sathi" ? (
-                              <ThekkaSathiShowcase className="pf-thekka-dash-frame pf-thekka-dash-frame-featured" />
-                            ) : (
-                              <>
-                                <PmsDashboardShowcase className="pf-pms-dash-frame pf-pms-dash-frame-featured" />
-                                <PmsBoqSheetPreview />
-                              </>
-                            )
-                          }
-                        />
-                      </div>
+                      }`}
+                    >
+                      <CmsImage
+                        src={project.imageUrl}
+                        alt={project.title}
+                        resetKey={project.imageUrl}
+                        fallback={
+                          project.id === "thekka-sathi" ? (
+                            <ThekkaSathiShowcase className="pf-thekka-dash-frame pf-thekka-dash-frame-featured" />
+                          ) : project.id === "bid-evaluation" ? (
+                            <EvaluationShowcase className="pf-eval-dash-frame pf-eval-dash-frame-featured" />
+                          ) : (
+                            <>
+                              <PmsDashboardShowcase className="pf-pms-dash-frame pf-pms-dash-frame-featured" />
+                              <PmsBoqSheetPreview />
+                            </>
+                          )
+                        }
+                      />
+                    </div>
                     ) : (
                       <div className="pf-work-visual pf-work-visual-photo">
                         <button
@@ -1696,6 +1817,18 @@ export default function PersonalWebsite() {
                           }}
                         >
                           Launch ठेक्का साथी Pro <ArrowUpRight size={16} aria-hidden />
+                        </button>
+                      )}
+                      {project.id === "bid-evaluation" && (
+                        <button
+                          type="button"
+                          className="pf-btn pf-btn-dark pf-work-launch-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigateSpa("/evaluation");
+                          }}
+                        >
+                          Launch Bid Evaluation System <ArrowUpRight size={16} aria-hidden />
                         </button>
                       )}
                     </div>
@@ -1851,6 +1984,13 @@ export default function PersonalWebsite() {
                 >
                   Try Thekka Sathi Pro <ArrowUpRight size={16} aria-hidden />
                 </button>
+                <button
+                  type="button"
+                  className="pf-btn pf-btn-outline"
+                  onClick={() => navigateSpa("/evaluation")}
+                >
+                  Try Bid Evaluation <ArrowUpRight size={16} aria-hidden />
+                </button>
               </div>
             </div>
             <div className="pf-faq-list">
@@ -1943,6 +2083,13 @@ export default function PersonalWebsite() {
                     onClick={() => navigateSpa("/thekka-sathi")}
                   >
                     Open ठेक्का साथी Pro <ArrowUpRight size={16} aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    className="pf-btn pf-btn-ghost-light"
+                    onClick={() => navigateSpa("/evaluation")}
+                  >
+                    Open Bid Evaluation <ArrowUpRight size={16} aria-hidden />
                   </button>
                 </div>
               </div>
@@ -2074,6 +2221,9 @@ export default function PersonalWebsite() {
             </button>
             <button type="button" onClick={() => navigateSpa("/thekka-sathi")}>
               ठेक्का साथी Pro
+            </button>
+            <button type="button" onClick={() => navigateSpa("/evaluation")}>
+              Bid Evaluation System
             </button>
           </nav>
           <p className="pf-footer-copy">
@@ -2285,6 +2435,18 @@ export default function PersonalWebsite() {
                     JV partner gap solver, annual 3-milestone compliance vault with
                     mobile camera scanner, bilingual नेपाली सहज मोड + voice guide, and
                     auto-populated Section IV print forms.
+                  </p>
+                </div>
+                <div className="pf-cv-role">
+                  <div className="pf-cv-role-head">
+                    <strong>Bid &amp; Technical Evaluation System (सार्वजनिक खरिद मूल्याङ्कन प्रणाली)</strong>
+                    <span>/evaluation</span>
+                  </div>
+                  <p className="pf-cv-justify">
+                    Single-envelope bid evaluation workspace for public procurement:
+                    legal &amp; completeness examination, BOQ import from Excel,
+                    bidder-wise rate comparison with discount handling, lowest-bidder
+                    determination and print-ready evaluation reports &amp; letters.
                   </p>
                 </div>
               </section>

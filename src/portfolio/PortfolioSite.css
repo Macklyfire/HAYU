@@ -991,6 +991,170 @@
   text-align: left;
 }
 
+/* Bid & Technical Evaluation mockup — teal/navy palette matching the
+   live /evaluation workspace header (#123c52 / teal-500). */
+.pf-eval-dash {
+  --ev-navy: #123c52;
+  --ev-navy-2: #1a4d68;
+  --ev-teal: #0f766e;
+  --ev-teal-soft: #ccfbf1;
+  --ev-line: #e2e8f0;
+  --ev-ink: #1e293b;
+  --ev-muted: #64748b;
+  --ev-green: #15803d;
+  --ev-green-bg: #dcfce7;
+  --ev-red: #be123c;
+  --ev-red-bg: #ffe4e6;
+  background: #f3f7f8;
+  color: var(--ev-ink);
+  font-size: 0.8rem;
+  text-align: left;
+  overflow: hidden;
+}
+
+.pf-eval-dash-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0.9rem;
+  background: var(--ev-navy);
+  color: #fff;
+}
+
+.pf-eval-dash-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.pf-eval-dash-brand-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: rgba(20, 184, 166, 0.22);
+  color: #99f6e4;
+  flex-shrink: 0;
+}
+
+.pf-eval-dash-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  min-width: 0;
+}
+
+.pf-eval-dash-brand-text strong {
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pf-eval-dash-brand-text small {
+  font-size: 0.64rem;
+  font-weight: 600;
+  color: #b6c6dd;
+  white-space: nowrap;
+}
+
+.pf-eval-dash-badge {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 0.28rem 0.6rem;
+  border-radius: 999px;
+  background: var(--ev-teal-soft);
+  color: var(--ev-teal);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.pf-eval-dash-body {
+  padding: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.pf-eval-dash-table {
+  background: #fff;
+  border: 1px solid var(--ev-line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.pf-eval-dash-row {
+  display: grid;
+  grid-template-columns: 1.1fr 0.7fr 1fr 1.2fr;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.55rem 0.8rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--ev-ink);
+  border-bottom: 1px solid var(--ev-line);
+}
+
+.pf-eval-dash-row:last-child {
+  border-bottom: none;
+}
+
+.pf-eval-dash-row-head {
+  background: #eef4f6;
+  color: var(--ev-muted);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.pf-eval-pass {
+  color: var(--ev-green);
+  font-weight: 700;
+}
+
+.pf-eval-fail {
+  color: var(--ev-red);
+  font-weight: 700;
+}
+
+.pf-eval-dash-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--ev-muted);
+}
+
+.pf-eval-dash-foot span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.pf-eval-dash-foot b {
+  color: var(--ev-teal);
+  white-space: nowrap;
+}
+
+.pf-eval-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.pf-eval-dot-ok {
+  background: var(--ev-green);
+}
+
 .pf-thekka-dash {
   --tk-navy: #1b2a4a;
   --tk-navy-2: #24365e;
@@ -1855,6 +2019,14 @@
 }
 
 .pf-work-visual-thekka {
+  background: var(--pf-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.75rem 1.25rem;
+}
+
+.pf-work-visual-evaluation {
   background: var(--pf-soft);
   display: flex;
   align-items: center;
@@ -5285,6 +5457,18 @@
 
 .pf-flagship-card-thekka {
   border-top: 4px solid var(--pf-brass);
+}
+
+.pf-flagship-card-evaluation {
+  border-top: 4px solid #0f766e;
+}
+
+.pf-flagship-card-evaluation .pf-flagship-tag {
+  color: #0f766e;
+}
+
+.pf-flagship-card-evaluation .pf-flagship-list li svg {
+  color: #0f766e;
 }
 
 .pf-flagship-visual {
