@@ -1,9 +1,9 @@
 /* ------------------------------------------------------------------ */
 /* Global navigation layout: Project Sidebar + Overall Dashboard      */
 /*                                                                     */
-/* Desktop (md+): sidebar is a sticky 320px column, always visible.   */
-/* Mobile (<768px): sidebar becomes a fixed off-canvas drawer with a  */
-/* scrim; it opens from the topbar "Projects" button.                 */
+/* Desktop (lg+): sidebar is a sticky 320px column, always visible.   */
+/* Mobile/Tablet (<1024px): sidebar becomes a fixed off-canvas drawer */
+/* with a scrim; it opens from the topbar "Projects" button.          */
 /* Print: sidebar + drawer chrome are hidden (print:hidden + here).   */
 /* ------------------------------------------------------------------ */
 
@@ -19,7 +19,7 @@
   display: none;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .project-sidebar {
     width: 320px;
     flex: 0 0 320px;
@@ -31,7 +31,7 @@
   }
 }
 
-@media (max-width: 767.98px) {
+@media (max-width: 1023.98px) {
   .project-sidebar {
     position: fixed;
     top: 0;
@@ -114,7 +114,7 @@
   display: none;
 }
 
-@media (max-width: 767.98px) {
+@media (max-width: 1023.98px) {
   .sidebar-open-btn {
     display: inline-flex;
   }

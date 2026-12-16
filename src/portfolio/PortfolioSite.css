@@ -203,30 +203,45 @@
 .pf-mobile-nav {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  padding: 0.75rem 1.25rem 1.1rem;
+  gap: 0;
+  padding: 1rem 1.25rem 1.25rem;
   border-top: 1px solid var(--pf-line);
   background: var(--pf-bg);
+  overflow-y: auto;
+  max-height: calc(100vh - 68px);
 }
 
 .pf-mobile-nav a {
   color: var(--pf-ink-soft);
   text-decoration: none;
   font-weight: 600;
-  font-size: 0.98rem;
-  padding: 0.6rem 0.25rem;
+  font-size: 1rem;
+  padding: 0.85rem 0.5rem;
   border-bottom: 1px solid var(--pf-line);
+  line-height: 1.4;
 }
 
 .pf-mobile-nav a.active {
   color: var(--pf-accent-dark);
+  background: rgba(15, 118, 110, 0.06);
+  border-radius: 8px;
+  margin: 0 -0.5rem;
+  padding-left: 1rem;
+  padding-right: 1rem;
 }
 
 .pf-mobile-actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  margin-top: 0.9rem;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--pf-line);
+}
+
+.pf-mobile-actions .pf-btn {
+  width: 100%;
+  justify-content: center;
 }
 
 /* ---------------- Hero ---------------- */
@@ -549,14 +564,15 @@
 }
 
 .pf-hero-title {
-  font-size: 1.875rem; /* text-3xl */
-  line-height: 1.15;
+  font-size: 1.5rem; /* text-2xl */
+  line-height: 1.2; /* leading-tight */
   font-weight: 800;
   letter-spacing: -0.025em;
   color: var(--pf-ink);
   margin: 0 0 1.25rem;
   max-width: 34rem;
   overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 @media (min-width: 640px) {
@@ -567,19 +583,19 @@
 
 @media (min-width: 1024px) {
   .pf-hero-title {
-    font-size: 42px; /* lg:text-[42px] */
+    font-size: 3rem; /* lg:text-5xl */
   }
 }
 
 @media (min-width: 1280px) {
   .pf-hero-title {
-    font-size: 48px; /* xl:text-[48px] */
+    font-size: 3.5rem; /* xl:text-6xl */
   }
 }
 
 .pf-hero-lead {
   font-size: 1.08rem;
-  line-height: 1.7;
+  line-height: 1.8; /* leading-relaxed for Devanagari matras */
   color: var(--pf-ink-soft);
   margin: 0 0 2rem;
   max-width: 36rem;
@@ -1666,7 +1682,7 @@
 
 .pf-section-lead {
   font-size: 1.05rem;
-  line-height: 1.65;
+  line-height: 1.8; /* leading-relaxed for Devanagari matras */
   color: var(--pf-ink-soft);
   margin: 0 0 2.25rem;
   max-width: 38rem;
@@ -1891,6 +1907,7 @@
   text-align: justify;
   text-justify: inter-word;
   hyphens: auto;
+  line-height: 1.8; /* leading-relaxed for Devanagari matras */
 }
 
 .pf-about-points {
@@ -1925,8 +1942,20 @@
 
 .pf-work-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .pf-work-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .pf-work-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }
 
 .pf-work-card {
@@ -2195,6 +2224,7 @@
   text-align: justify;
   text-justify: inter-word;
   hyphens: auto;
+  line-height: 1.8; /* leading-relaxed for Devanagari matras */
 }
 
 .pf-work-meta {
@@ -2295,6 +2325,7 @@
   text-align: justify;
   text-justify: inter-word;
   hyphens: auto;
+  line-height: 1.8; /* leading-relaxed for Devanagari matras */
 }
 
 .pf-service-points {
@@ -2440,6 +2471,7 @@
   text-align: justify;
   text-justify: inter-word;
   hyphens: auto;
+  line-height: 1.8; /* leading-relaxed for Devanagari matras */
 }
 
 /* ---------------- FAQ ---------------- */
@@ -2458,7 +2490,7 @@
 
 .pf-faq-intro-text {
   font-size: 1.02rem;
-  line-height: 1.7;
+  line-height: 1.8; /* leading-relaxed for Devanagari matras */
   color: var(--pf-ink-soft);
   margin: 0 0 1.6rem;
   max-width: 26rem;
@@ -2528,7 +2560,7 @@
 
 .pf-faq-panel p {
   font-size: 0.97rem;
-  line-height: 1.7;
+  line-height: 1.8; /* leading-relaxed for Devanagari matras */
   color: var(--pf-ink-soft);
   margin: 0;
   text-align: justify;
@@ -3336,6 +3368,14 @@
   border-block: 1px solid var(--pf-line);
   background: var(--pf-bg);
   padding: 1.05rem 0;
+}
+
+/* Marquee ribbon wrapper (used inline in PersonalWebsite.tsx) — strict overflow containment */
+.portfolio-ribbon-wrapper {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-x: hidden;
 }
 
 /* Seamless infinite marquee: the track holds two identical copies of

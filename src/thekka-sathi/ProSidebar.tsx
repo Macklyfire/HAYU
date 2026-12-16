@@ -400,22 +400,6 @@ export function ProSidebar({
 
                   {section.id === "company-vault" && (
                     <>
-                      {section.tabs.map((tab) => {
-                        const Icon = tab.icon;
-                        const active = proTab === tab.id;
-                        return (
-                          <button
-                            key={tab.id}
-                            type="button"
-                            title={np ? tab.label.np : tab.label.en}
-                            onClick={() => { onSelectTab(tab.id); onCloseMobile(); }}
-                            className={navBtn(active)}
-                          >
-                            <Icon className="h-5 w-5 shrink-0" />
-                            {showLabels && <span>{np ? tab.label.np : tab.label.en}</span>}
-                          </button>
-                        );
-                      })}
                       {/* Vault step hints */}
                       {showLabels && (
                         <p className="px-3 pt-2 text-[10.5px] leading-relaxed font-medium text-slate-400">

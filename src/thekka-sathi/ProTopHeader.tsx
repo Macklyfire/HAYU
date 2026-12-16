@@ -119,71 +119,71 @@ export function ProTopHeader({
   const [moreOpen, setMoreOpen] = useState(false);
 
   return (
-    <header className="print:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200">
-      <div className="flex items-center justify-between h-16 px-4 md:px-6">
-        {/* Left: Mobile menu + Active Tender Selector */ }
-        <div className="flex items-center gap-3 min-w-0 flex-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onOpenMobileSidebar}
-            aria-label={uiLang === "np" ? "मेनु खोल्नुहोस्" : "Open menu"}
-            className="lg:hidden rounded-xl p-2 text-slate-600 hover:bg-slate-100 shrink-0"
-          >
-            <Menu className="h-5 w-5" />
-          </Button>
-
-          {/* Active Tender Selector - clearly labeled */ }
-                    <div className="relative hidden sm:block">
-                      <label htmlFor="active-tender-select" className="sr-only">{np ? "चलिरहेको ठेक्का" : "Active Tender"}</label>
-                      <span className="absolute -top-2 left-2 text-[10px] font-bold uppercase tracking-wide text-slate-400 whitespace-nowrap">
-                        {np ? "चलिरहेको ठेक्का:" : "Active Tender:"}
-                      </span>
-                      <div className="relative">
-                        <select
-                          id="active-tender-select"
-                          value={activeTenderId || ""}
-                          onChange={(e) => { if (e.target.value) onSelectTender(e.target.value); }}
-                          aria-label={np ? "चलिरहेको ठेक्का छान्नुहोस्" : "Select active tender"}
-                          className="h-9 w-[220px] md:w-[260px] rounded-full border border-slate-200 bg-white px-3 py-0 pl-8 pr-8 text-[12px] font-semibold text-slate-700 outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200 appearance-none"
-                        >
-                          {tenders.length === 0 && <option value="">{np ? "अहिलेसम्म ठेक्का छैन" : "No tenders yet"}</option>}
-                          {tenders.map((t) => (
-                            <option key={t.id} value={t.id}>
-                              {t.contractId ? `${t.contractId} — ${t.projectName || "Untitled"}` : t.projectName || "Untitled"}
-                            </option>
-                          ))}
-                        </select>
-                        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                      </div>
-                    </div>
-        </div>
-
-        {/* Right: Language + Sync + Primary Action + More Menu */ }
-        <div className="flex items-center gap-2">
-          {/* Language Toggle */ }
-          <div className="hidden sm:block">{langToggle}</div>
-
-          {/* Sync Status */ }
-          <div className="hidden sm:flex">{syncIndicator}</div>
-
-          {/* Primary Action (Print/PDF) */ }
-          {primaryAction}
-
-          {/* More Menu (⋯) - secondary actions */ }
-          <div className="relative">
+      <header className="print:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200">
+        <div className="flex items-center justify-between h-16 px-4 md:px-6 flex-wrap gap-2 md:flex-nowrap md:h-16">
+          {/* Left: Mobile menu + Active Tender Selector */ }
+          <div className="flex items-center gap-3 min-w-0 flex-1 md:flex-nowrap">
             <Button
               type="button"
               variant="ghost"
-              size="icon"
-              onClick={() => setMoreOpen(!moreOpen)}
-              aria-expanded={moreOpen}
-              aria-haspopup="true"
-              className="h-9 w-9 rounded-full text-slate-500 hover:text-slate-700 hover:bg-slate-100"
+              size="sm"
+              onClick={onOpenMobileSidebar}
+              aria-label={uiLang === "np" ? "मेनु खोल्नुहोस्" : "Open menu"}
+              className="lg:hidden rounded-xl p-2 text-slate-600 hover:bg-slate-100 shrink-0"
             >
-              <MoreHorizontal className="h-5 w-5" />
+              <Menu className="h-5 w-5" />
             </Button>
+  
+            {/* Active Tender Selector - clearly labeled */ }
+                      <div className="relative hidden sm:block min-w-0 flex-1">
+                        <label htmlFor="active-tender-select" className="sr-only">{np ? "चलिरहेको ठेक्का" : "Active Tender"}</label>
+                        <span className="absolute -top-2 left-2 text-[10px] font-bold uppercase tracking-wide text-slate-400 whitespace-nowrap">
+                          {np ? "चलिरहेको ठेक्का:" : "Active Tender:"}
+                        </span>
+                        <div className="relative min-w-0">
+                          <select
+                            id="active-tender-select"
+                            value={activeTenderId || ""}
+                            onChange={(e) => { if (e.target.value) onSelectTender(e.target.value); }}
+                            aria-label={np ? "चलिरहेको ठेक्का छान्नुहोस्" : "Select active tender"}
+                            className="h-9 w-full max-w-[260px] rounded-full border border-slate-200 bg-white px-3 py-0 pl-8 pr-8 text-[12px] font-semibold text-slate-700 outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200 appearance-none truncate"
+                          >
+                            {tenders.length === 0 && <option value="">{np ? "अहिलेसम्म ठेक्का छैन" : "No tenders yet"}</option>}
+                            {tenders.map((t) => (
+                              <option key={t.id} value={t.id}>
+                                {t.contractId ? `${t.contractId} — ${t.projectName || "Untitled"}` : t.projectName || "Untitled"}
+                              </option>
+                            ))}
+                          </select>
+                          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                        </div>
+                      </div>
+          </div>
+  
+          {/* Right: Language + Sync + Primary Action + More Menu */ }
+          <div className="flex items-center gap-2 flex-wrap md:flex-nowrap">
+            {/* Language Toggle */ }
+            <div className="hidden sm:block">{langToggle}</div>
+  
+            {/* Sync Status */ }
+            <div className="hidden sm:flex">{syncIndicator}</div>
+  
+            {/* Primary Action (Print/PDF) */ }
+            {primaryAction}
+  
+            {/* More Menu (⋯) - secondary actions */ }
+            <div className="relative">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setMoreOpen(!moreOpen)}
+                aria-expanded={moreOpen}
+                aria-haspopup="true"
+                className="h-9 w-9 rounded-full text-slate-500 hover:text-slate-700 hover:bg-slate-100 shrink-0"
+              >
+                <MoreHorizontal className="h-5 w-5" />
+              </Button>
 
             {moreOpen && (
               <>
@@ -281,27 +281,25 @@ export function ProTopHeader({
       </div>
 
       {/* Mobile second row: language + sync + tier (hidden on md+) */ }
-      <div className="flex md:hidden flex-wrap items-center gap-2 px-4 pb-3 border-t border-slate-100">
-        {langToggle}
-        {syncIndicator}
-        <div className="flex-1" />
-        <div className="flex items-center rounded-full border border-slate-200 bg-slate-100 p-0.5" role="group" aria-label="Procurement Tier">
-          {TIER_PILL.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              title={t.full}
-              onClick={() => onSelectTier(t.id)}
-              className={cn(
-                "rounded-full px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition-colors",
-                procurementTier === t.id ? "bg-[#0B1F3A] text-white shadow-sm" : "text-slate-500 hover:text-slate-900",
-              )}
-            >
-              {t.short}
-            </button>
-          ))}
-        </div>
-      </div>
+            <div className="flex md:hidden flex-wrap items-center gap-2 px-4 pb-3 border-t border-slate-100 min-w-0">
+              <div className="flex items-center gap-2 flex-1 min-w-0">{langToggle}{syncIndicator}</div>
+              <div className="flex items-center rounded-full border border-slate-200 bg-slate-100 p-0.5 shrink-0" role="group" aria-label="Procurement Tier">
+                {TIER_PILL.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    title={t.full}
+                    onClick={() => onSelectTier(t.id)}
+                    className={cn(
+                      "rounded-full px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition-colors",
+                      procurementTier === t.id ? "bg-[#0B1F3A] text-white shadow-sm" : "text-slate-500 hover:text-slate-900",
+                    )}
+                  >
+                    {t.short}
+                  </button>
+                ))}
+              </div>
+            </div>
     </header>
   );
 }
