@@ -75,3 +75,48 @@ test("BOQ import: sample template download and smart CSV upload", async ({ page 
   await expect(page.getByText(/Imported 3 BOQ items successfully/i)).toBeVisible({ timeout: 20000 });
   await expect(page.locator('input[value="Test excavation item XYZ"]')).toBeVisible();
 });
+
+test("rate comparison numeric inputs have no sticky leading zero", async ({ page }) => {
+  await page.goto("/evaluation");
+
+  // Step 3 — Rate Comparison Chart (sample data loads by default).
+  await page.getByRole("button", { name: /Rate Comparison Chart/i }).click();
+  await expect(page.getByText(/Official PE Rate/i).first()).toBeVisible({ timeout: 20000 });
+
+  // Quantity / Official PE Rate cells: clearing shows placeholder "0"
+  // (visually empty, no stuck 0), and typing replaces cleanly — no "01500".
+  const qtyInput = page.locator('input[type="number"].w-20').first();
+  await expect(qtyInput).toBeVisible();
+  await qtyInput.fill("");
+  await expect(qtyInput).toHaveValue("");
+  await expect(qtyInput).toHaveAttribute("placeholder", "0");
+  await qtyInput.fill("1500");
+  await expect(qtyInput).toHaveValue("1500");
+
+  const rateInput = page.locator('input[type="number"].w-24').first();
+  await rateInput.fill("");
+  await expect(rateInput).toHaveValue("");
+  await expect(rateInput).toHaveAttribute("placeholder", "0");
+  await rateInput.fill("1800");
+  await expect(rateInput).toHaveValue("1800");
+
+  // Bidder rate cells (aria-label "Quoted rate"): same empty-on-zero behavior.
+  // Section A cells are read-only (fixed to Official PE Rate), so target the
+  // first editable Section B bidder rate.
+  const bidderRate = page.locator('input[aria-label="Quoted rate"]:not([readonly])').first();
+  await expect(bidderRate).toBeVisible();
+  await bidderRate.fill("");
+  await expect(bidderRate).toHaveValue("");
+  await expect(bidderRate).toHaveAttribute("placeholder", "0");
+  await bidderRate.fill("14500");
+  await expect(bidderRate).toHaveValue("14500");
+
+  // Discount input: same empty-on-zero behavior.
+  const discountInput = page.locator('input[type="number"].w-28').first();
+  await expect(discountInput).toBeVisible();
+  await discountInput.fill("");
+  await expect(discountInput).toHaveValue("");
+  await expect(discountInput).toHaveAttribute("placeholder", "0");
+  await discountInput.fill("25000");
+  await expect(discountInput).toHaveValue("25000");
+});
