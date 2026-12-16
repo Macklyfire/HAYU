@@ -46,8 +46,16 @@ export interface ContractorProfile {
   bolpatraId: string;
   letterheadHeader: string;
   letterheadFooter: string;
+  /** @deprecated Use signatureDoc.path + resolveDocUrl() instead. Kept for backward compat during migration. */
   signatureDataUrl: string | null;
+  /** @deprecated Use stampDoc.path + resolveDocUrl() instead. Kept for backward compat during migration. */
   stampDataUrl: string | null;
+  /** Company logo stored in contractor-docs bucket. */
+  logoDoc: VaultDoc | null;
+  /** Authorized signature stored in contractor-docs bucket. */
+  signatureDoc: VaultDoc | null;
+  /** Company stamp stored in contractor-docs bucket. */
+  stampDoc: VaultDoc | null;
   licenseRenewalFy: string;
   licenseRenewalStatus: LicenseRenewalStatus;
   /** AD expiry of the renewed licence (YYYY-MM-DD). */
@@ -167,6 +175,9 @@ export const DEFAULT_PROFILE: ContractorProfile = {
   letterheadFooter: "",
   signatureDataUrl: null,
   stampDataUrl: null,
+  logoDoc: null,
+  signatureDoc: null,
+  stampDoc: null,
   licenseRenewalFy: "2082/83",
   licenseRenewalStatus: "Renewed",
   licenseExpiryDate: "",
@@ -354,7 +365,9 @@ export function profileToContractor(p: ContractorProfile): ContractorData {
     contractId: "",
     projectName: "",
     estimatedCost: "",
+    /** @deprecated Use signatureDoc via resolveDocUrl() for printing. */
     signatureDataUrl: p.signatureDataUrl,
+    /** @deprecated Use stampDoc via resolveDocUrl() for printing. */
     stampDataUrl: p.stampDataUrl,
     letterheadHeader: "",
     letterheadFooter: "",
@@ -375,6 +388,51 @@ export function contractorToProfilePatch(c: ContractorData): Partial<ContractorP
     signatureDataUrl: c.signatureDataUrl,
     stampDataUrl: c.stampDataUrl,
   };
+}
+
+/** Helper to get the latest available signature URL (Storage > legacy dataUrl). */
+export async function getSignatureUrl(
+  p: ContractorProfile,
+  resolveDocUrl: (doc: VaultDoc) => Promise<string>,
+): Promise<string | null> {
+  if (p.signatureDoc?.path) {
+    try {
+      return await resolveDocUrl(p.signatureDoc);
+    } catch {
+      /* fall through to legacy */
+    }
+  }
+  return p.signatureDataUrl ?? null;
+}
+
+/** Helper to get the latest available stamp URL (Storage > legacy dataUrl). */
+export async function getStampUrl(
+  p: ContractorProfile,
+  resolveDocUrl: (doc: VaultDoc) => Promise<string>,
+): Promise<string | null> {
+  if (p.stampDoc?.path) {
+    try {
+      return await resolveDocUrl(p.stampDoc);
+    } catch {
+      /* fall through to legacy */
+    }
+  }
+  return p.stampDataUrl ?? null;
+}
+
+/** Helper to get the latest available logo URL (Storage > legacy dataUrl). */
+export async function getLogoUrl(
+  p: ContractorProfile,
+  resolveDocUrl: (doc: VaultDoc) => Promise<string>,
+): Promise<string | null> {
+  if (p.logoDoc?.path) {
+    try {
+      return await resolveDocUrl(p.logoDoc);
+    } catch {
+      /* fall through to legacy */
+    }
+  }
+  return null;
 }
 
 export function partnerToRow(p: PartnerEqc, profileId: string | null, userId: string | null, sortOrder: number) {

@@ -16,7 +16,7 @@ import { computeCompliance } from "./proTypes";
 import { blankPartner, type PartnerEqc } from "./types";
 import { PartnerFinEditor, PartnerExpEditor, PartnerRunningEditor, PartnerLitEditor } from "./ProPartnerEditors";
 import { removeWhiteBackground, DEFAULT_PERSONNEL, DEFAULT_EQUIPMENT, type PersonnelRow, type EquipmentRow } from "./state";
-import { VaultDocUpload } from "./VaultDocUpload";
+import { VaultDocUpload, uploadSignature, uploadStamp, removeVaultDoc, type VaultDoc } from "./docStore";
 import { useUiLang, HelperText, EQC_HELPERS } from "./i18n";
 import { ExpiryAlertStrip, ReminderActions } from "./ExpiryAlertStrip";
 
@@ -59,12 +59,27 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
     if (!file) return;
     setUploading(kind);
     try {
-      const result = await removeWhiteBackground(file);
-      if (kind === "sig") set({ signatureDataUrl: result.dataUrl });
-      else set({ stampDataUrl: result.dataUrl });
-      toast.success(kind === "sig" ? (np ? "सही भल्टमा सेभ भयो।" : "Signature saved to vault.") : (np ? "छाप भल्टमा सेभ भयो।" : "Stamp saved to vault."));
+      // First remove white background
+      const processed = await removeWhiteBackground(file);
+      // Convert dataUrl back to File for upload
+      const res = await fetch(processed.dataUrl);
+      const blob = await res.blob();
+      const fileToUpload = new File([blob], `${kind}-${Date.now()}.png`, { type: "image/png" });
+      // Upload to contractor-docs bucket
+      const doc = kind === "sig"
+        ? await uploadSignature(fileToUpload, { userId, isDemo })
+        : await uploadStamp(fileToUpload, { userId, isDemo });
+      // Remove old document if exists
+      if (kind === "sig" && profile.signatureDoc) await removeVaultDoc(profile.signatureDoc);
+      if (kind === "stamp" && profile.stampDoc) await removeVaultDoc(profile.stampDoc);
+      // Update profile with new VaultDoc
+      if (kind === "sig") set({ signatureDoc: doc, signatureDataUrl: null });
+      else set({ stampDoc: doc, stampDataUrl: null });
+      toast.success(kind === "sig"
+        ? (np ? "सही भल्टमा अपलोड भयो ☁️" : "Signature uploaded to vault ☁️")
+        : (np ? "छाप भल्टमा अपलोड भयो ☁️" : "Stamp uploaded to vault ☁️"));
     } catch {
-      toast.error(np ? "तस्बिर प्रशोधन गर्न सकिएन। पारदर्शी/सेतो पृष्ठभूमिको PNG प्रयास गर्नुहोस्।" : "Could not process image. Try a PNG with transparent/white background.");
+      toast.error(np ? "तस्बिर प्रशोधन वा अपलोड गर्न सकिएन। पारदर्शी/सेतो पृष्ठभूमिको PNG प्रयास गर्नुहोस्।" : "Could not process or upload image. Try a PNG with transparent/white background.");
     } finally {
       setUploading(null);
       e.target.value = "";
@@ -255,7 +270,30 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
               <Label className="text-sm font-semibold text-slate-700 flex items-center gap-2">{np ? "पारदर्शी हस्ताक्षर PNG" : "Transparent Signature PNG"}</Label>
               <div className="flex items-center gap-3">
                 <Input type="file" accept="image/*" className="rounded-xl h-10" onChange={(e) => handleImage(e, "sig")} disabled={uploading === "sig"} />
-                {profile.signatureDataUrl && (
+                {profile.signatureDoc && (
+                  <span className="flex items-center gap-1.5">
+                    <img
+                      src={profile.signatureDoc.source === "local" && profile.signatureDoc.dataUrl
+                        ? profile.signatureDoc.dataUrl
+                        : profile.signatureDataUrl || "/placeholder-signature.png"}
+                      alt="Signature"
+                      className="h-12 w-auto rounded bg-white border border-slate-200 p-1"
+                    />
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="rounded-full text-red-500 hover:bg-red-50 h-9 px-2"
+                      onClick={async () => {
+                        if (profile.signatureDoc) await removeVaultDoc(profile.signatureDoc);
+                        set({ signatureDoc: null, signatureDataUrl: null });
+                      }}
+                      title={np ? "सही हटाउनुहोस्" : "Remove signature"}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </span>
+                )}
+                {profile.signatureDataUrl && !profile.signatureDoc && (
                   <span className="flex items-center gap-1.5">
                     <img src={profile.signatureDataUrl} alt="Signature" className="h-12 w-auto rounded bg-white border border-slate-200 p-1" />
                     <Button size="sm" variant="ghost" className="rounded-full text-red-500 hover:bg-red-50 h-9 px-2" onClick={() => set({ signatureDataUrl: null })} title={np ? "सही हटाउनुहोस्" : "Remove signature"}><Trash2 className="h-3.5 w-3.5" /></Button>
@@ -269,7 +307,30 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
               <Label className="text-sm font-semibold text-slate-700 flex items-center gap-2">{np ? "कम्पनी छाप PNG" : "Company Stamp PNG"}</Label>
               <div className="flex items-center gap-3">
                 <Input type="file" accept="image/*" className="rounded-xl h-10" onChange={(e) => handleImage(e, "stamp")} disabled={uploading === "stamp"} />
-                {profile.stampDataUrl && (
+                {profile.stampDoc && (
+                  <span className="flex items-center gap-1.5">
+                    <img
+                      src={profile.stampDoc.source === "local" && profile.stampDoc.dataUrl
+                        ? profile.stampDoc.dataUrl
+                        : profile.stampDataUrl || "/placeholder-stamp.png"}
+                      alt="Stamp"
+                      className="h-12 w-auto rounded bg-white border border-slate-200 p-1"
+                    />
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="rounded-full text-red-500 hover:bg-red-50 h-9 px-2"
+                      onClick={async () => {
+                        if (profile.stampDoc) await removeVaultDoc(profile.stampDoc);
+                        set({ stampDoc: null, stampDataUrl: null });
+                      }}
+                      title={np ? "छाप हटाउनुहोस्" : "Remove stamp"}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </span>
+                )}
+                {profile.stampDataUrl && !profile.stampDoc && (
                   <span className="flex items-center gap-1.5">
                     <img src={profile.stampDataUrl} alt="Stamp" className="h-12 w-auto rounded bg-white border border-slate-200 p-1" />
                     <Button size="sm" variant="ghost" className="rounded-full text-red-500 hover:bg-red-50 h-9 px-2" onClick={() => set({ stampDataUrl: null })} title={np ? "छाप हटाउनुहोस्" : "Remove stamp"}><Trash2 className="h-3.5 w-3.5" /></Button>

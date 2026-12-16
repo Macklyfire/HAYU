@@ -19,7 +19,10 @@ export type VaultDocKey =
   | "auditDoc"
   | "companyRegDoc"
   | "vatPanDoc"
-  | "signatoryDoc";
+  | "signatoryDoc"
+  | "logo"
+  | "signature"
+  | "stamp";
 
 export interface VaultDoc {
   /** Supabase Storage object path (empty in demo mode). */
@@ -37,6 +40,59 @@ export interface VaultDoc {
 export const DOC_BUCKET = "contractor-docs";
 const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
 const ACCEPTED = ["application/pdf", "image/jpeg", "image/png", "image/jpg"];
+
+/**
+ * Compress an image file client-side via Canvas before upload.
+ * maxWidth: 1400px, JPEG quality: 0.82
+ * Returns a Blob ready for direct Storage upload.
+ */
+export async function compressImageForUpload(file: File): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        reject(new Error("Canvas context unavailable"));
+        return;
+      }
+      const maxWidth = 1400;
+      let { width, height } = img;
+      if (width > maxWidth) {
+        const scale = maxWidth / width;
+        width = Math.round(width * scale);
+        height = Math.round(height * scale);
+      }
+      canvas.width = width;
+      canvas.height = height;
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            reject(new Error("Failed to create compressed blob"));
+            return;
+          }
+          resolve(blob);
+        },
+        "image/jpeg",
+        0.82,
+      );
+    };
+    img.onerror = () => reject(new Error("Failed to load image for compression"));
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+/**
+ * Get file extension from mime type or file name.
+ */
+function getFileExt(file: File, fallback = "bin"): string {
+  const fromType = file.type.split("/")[1];
+  if (fromType && ["jpeg", "jpg", "png", "pdf"].includes(fromType)) return fromType;
+  const fromName = file.name.split(".").pop()?.toLowerCase();
+  if (fromName && ["jpeg", "jpg", "png", "pdf"].includes(fromName)) return fromName;
+  return fallback;
+}
 
 export function validateDocFile(file: File): string | null {
   if (!ACCEPTED.includes(file.type) && !/\.(pdf|jpe?g|png)$/i.test(file.name)) {
@@ -63,7 +119,9 @@ function sanitize(name: string): string {
 
 /**
  * Upload a vault document to the private `contractor-docs` bucket.
- * Path format: `${userId}/${docCategory}_${fiscalYear}_${Date.now()}.pdf`
+ * Path format: `${userId}/${docCategory}_${fiscalYear}_${Date.now()}.${ext}`
+ * - Images (image/*): compressed client-side (maxWidth: 1400px, JPEG quality 0.82) before upload
+ * - PDFs: uploaded as-is
  * Tries Supabase Storage first (authenticated, non-demo); falls back to a
  * localStorage data URL on any failure so demo mode and offline use keep working.
  */
@@ -78,19 +136,24 @@ export async function uploadVaultDoc(
   // flat under <userId>/ (foldername[1] must equal the user id for RLS).
   const fy = (opts.fiscalYear || "n/a").replace(/[^a-zA-Z0-9._-]+/g, "_").slice(0, 20) || "n/a";
   const safeCategory = opts.docCategory.replace(/[^a-zA-Z0-9._-]+/g, "_").slice(0, 40) || "document";
+  const isImage = file.type.startsWith("image/");
+  const ext = getFileExt(file, isImage ? "jpg" : "pdf");
 
   if (!opts.isDemo && opts.userId) {
     try {
-      const path = `${opts.userId}/${safeCategory}_${fy}_${Date.now()}.pdf`;
+      // Compress images before upload
+      const fileToUpload = isImage ? await compressImageForUpload(file) : file;
+      const contentType = isImage ? "image/jpeg" : file.type || "application/pdf";
+      const path = `${opts.userId}/${safeCategory}_${fy}_${Date.now()}.${ext}`;
       const { error } = await supabase.storage
         .from(DOC_BUCKET)
-        .upload(path, file, { contentType: file.type || "application/pdf", upsert: true });
+        .upload(path, fileToUpload, { contentType, upsert: true });
       if (error) throw error;
       return {
         path,
         fileName: file.name,
-        mimeType: file.type || "application/pdf",
-        sizeBytes: file.size,
+        mimeType: contentType,
+        sizeBytes: fileToUpload.size,
         uploadedAt,
         source: "storage",
       };
@@ -99,6 +162,7 @@ export async function uploadVaultDoc(
     }
   }
 
+  // Demo/fallback: store as data URL locally
   const dataUrl = await readAsDataUrl(file);
   return {
     path: "",
@@ -109,6 +173,53 @@ export async function uploadVaultDoc(
     dataUrl,
     source: "local",
   };
+}
+
+/**
+ * Upload logo image to contractor-docs bucket.
+ * Compresses to maxWidth: 1400px, JPEG quality 0.82.
+ */
+export async function uploadLogo(
+  file: File,
+  opts: { userId: string | null; isDemo: boolean },
+): Promise<VaultDoc> {
+  return uploadVaultDoc(file, {
+    ...opts,
+    docKey: "logo",
+    docCategory: "logo",
+  });
+}
+
+/**
+ * Upload signature image to contractor-docs bucket.
+ * Compresses to maxWidth: 1400px, JPEG quality 0.82.
+ * White background removal is handled by the caller (removeWhiteBackground).
+ */
+export async function uploadSignature(
+  file: File,
+  opts: { userId: string | null; isDemo: boolean },
+): Promise<VaultDoc> {
+  return uploadVaultDoc(file, {
+    ...opts,
+    docKey: "signature",
+    docCategory: "signature",
+  });
+}
+
+/**
+ * Upload stamp image to contractor-docs bucket.
+ * Compresses to maxWidth: 1400px, JPEG quality 0.82.
+ * White background removal is handled by the caller (removeWhiteBackground).
+ */
+export async function uploadStamp(
+  file: File,
+  opts: { userId: string | null; isDemo: boolean },
+): Promise<VaultDoc> {
+  return uploadVaultDoc(file, {
+    ...opts,
+    docKey: "stamp",
+    docCategory: "stamp",
+  });
 }
 
 /** Best-effort removal of the previous storage object (ignore failures). */
