@@ -153,9 +153,9 @@ export function exportThekkaExcel(ctx: ExcelCtx): void {
   const ws2 = XLSX.utils.aoa_to_sheet(s2);
   ws2["!cols"] = [{ wch: 34 }, { wch: 18 }, { wch: 20 }, { wch: 24 }, { wch: 16 }, { wch: 18 }, { wch: 18 }, { wch: 18 }];
   XLSX.utils.book_append_sheet(wb, ws2, "FIN1_FIN2_10Yr");
-
-  /* ── Sheet 3: FIN3_FIN4_FIN5_B (full EQC only) ── */
-  const s3: Cell[][] = [
+  
+    /* ── Sheet 3: FIN3_FIN4_FIN5_B (full EQC only) ── */
+    const s3: Cell[][] = [
     ["FIN-3 Financial Resources, FIN-4 Bid Capacity & FIN-5 Outstanding Works (B)", "", "", "", "", "", "", "", "", ""],
     ["Bid Capacity Formula", ctx.settings.bidCapacityFormula === "AN15-B" ? "(A x N x 1.5) - B" : "(5 x A) - B", "", "", "", "", "", "", "", ""],
     ["Required Bid Capacity (NRs.)", combined.requiredBidCapacity, "", "", "", "", "", "", "", ""],
@@ -194,8 +194,9 @@ export function exportThekkaExcel(ctx: ExcelCtx): void {
   const ws3 = XLSX.utils.aoa_to_sheet(s3);
   ws3["!cols"] = [{ wch: 30 }, { wch: 18 }, { wch: 18 }, { wch: 12 }, { wch: 16 }, { wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 12 }, { wch: 22 }, { wch: 22 }];
   XLSX.utils.book_append_sheet(wb, ws3, "FIN3_FIN4_FIN5_B");
-
-  /* ── Sheet 4: EXP_Running_LIT (full EQC + Experience Required) ── */
+    } // end includeFullEqc — Sheets 2 & 3 only when full EQC bundle enabled
+  
+    /* ── Sheet 4: EXP_Running_LIT (full EQC + Experience Required) ── */
   if (includeFullEqc && experienceRequired) {
   const s4: Cell[][] = [
     ["EXP-1/EXP-2 Experience, ELI-3 Running Contracts & LIT-1 Litigation (per partner)", "", "", "", "", "", "", ""],
