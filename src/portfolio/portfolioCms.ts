@@ -765,8 +765,7 @@ export type SavePortfolioCmsResult = {
  * Persist portfolio content via the `merge_master_settings` RPC with
  * `p_key: 'portfolio_cms'` — the RPC shallow-merges ONLY that column, so
  * rates / norms / specifications / pending_norms / totalWards /
- * municipality are never touched. If the RPC is unavailable, falls back
- * to a single-column UPDATE of `portfolio_cms` only (same guarantee).
+ * municipality are never touched.
  * Super Admin only (enforced server-side by the RPC guard + RLS).
  */
 export const savePortfolioCms = async (
@@ -780,16 +779,9 @@ export const savePortfolioCms = async (
       p_value: normalized,
     });
     if (!error) return { ok: true, data: normalized };
-    /* Single-column fallback — updates ONLY portfolio_cms. */
-    const { error: fallbackError } = await supabase
-      .from("master_settings")
-      .update({ portfolio_cms: normalized })
-      .eq("id", PORTFOLIO_CMS_ROW_ID);
-    if (!fallbackError) return { ok: true, data: normalized };
     return {
       ok: false,
       error:
-        fallbackError.message ||
         error.message ||
         "Could not save website content. Please sign in as Super Admin and try again.",
     };
