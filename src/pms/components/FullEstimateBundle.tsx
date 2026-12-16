@@ -734,7 +734,7 @@ export default function FullEstimateBundle(props: BundleProps) {
     ) : null;
 
   return (
-    <div id="full-estimate-bundle-print">
+    <div id="full-estimate-bundle-print" className="print:block print:w-full print:m-0">
       {/* Blank-pad top spacer (print-only, blank_pad mode): reserves the
           38mm band occupied by the physical pre-printed letterhead so
           the first bundle page starts cleanly below it. Screen-hidden;

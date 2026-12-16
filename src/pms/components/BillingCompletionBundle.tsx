@@ -778,7 +778,7 @@ export default function BillingCompletionBundle(props: BillingBundleProps) {
   const ctx = makeCtx(props, execMode, hookVatMode, isUC, cur);
   const has = (id: BillingSectionId) => props.sections.includes(id);
   return (
-    <div id="billing-completion-bundle-print">
+    <div id="billing-completion-bundle-print" className="print:block print:w-full print:m-0">
       {has("ipc") && BillingIpcSection(props, ctx)}
       {has("payment") && BillingPaymentSection(props, ctx)}
       {has("completion") && BillingCompletionSection(props, ctx)}

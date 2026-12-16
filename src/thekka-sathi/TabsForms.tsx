@@ -418,7 +418,7 @@ export function FormsTab(props: FormsTabProps) {
               <CardContent className="space-y-5 p-6">
                 <div className="space-y-1"><Label>{np ? "तल/माथि % मिलाउने (जस्तै ५% तलका लागि -5, ५% माथिका लागि +5)" : "Below / Above % Adjuster (e.g. -5 for 5% below, +5 for 5% above)"}</Label><Input type="number" step="0.1" value={boqAdjustPct} onChange={(e) => setBoqAdjustPct(e.target.value)} placeholder={np ? "जस्तै -5" : "e.g. -5"} className="text-right" /></div>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm border-collapse">
+            <table className="w-full text-sm border-collapse min-w-[640px]">
               <thead><tr className="text-left text-muted-foreground border-b border-border"><th className="pb-2 break-words leading-relaxed">{np ? "आइटम नं." : "Item No."}</th><th className="pb-2 break-words leading-relaxed">{np ? "विवरण" : "Description"}</th><th className="pb-2 break-words leading-relaxed">{np ? "एकाइ" : "Unit"}</th><th className="pb-2 text-right break-words leading-relaxed">{np ? "परिमाण" : "Quantity"}</th><th className="pb-2 text-right break-words leading-relaxed">{np ? "दररेट (NRs.)" : "Rate (NRs.)"}</th><th className="pb-2 text-right break-words leading-relaxed">{np ? "रकम (NRs.)" : "Amount (NRs.)"}</th><th className="pb-2 break-words leading-relaxed"></th></tr></thead>
               <tbody>
                 {boqRows.map((row, idx) => (
