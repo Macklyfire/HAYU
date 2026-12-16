@@ -525,7 +525,7 @@ function FormEXP2b({ ctx, combined }: { ctx: PrintCtx; combined: ReturnType<type
                                       <span>{rateOk ? "PASS (≥80%)" : "FAIL (<80%)"}</span>,
                                     ];
                 })
-              : [[<span>{p.name.trim() || `Partner ${pi + 1}`}</span>, <span>No data</span>, <span></span>, <span></span>, <span></span>];
+              : [[<span>{p.name.trim() || `Partner ${pi + 1}`}</span>, <span>No data</span>, <span></span>, <span></span>, <span></span>]];
           })
         } />
       </div>
