@@ -235,7 +235,7 @@ export function SystemHealthCard({ np }: { np: boolean }) {
       <CardHeader className="flex flex-row items-center justify-between p-4 space-y-0 pb-2">
         <CardTitle className="text-sm font-bold text-[#0B1F3A] flex items-center gap-2">
           <ShieldAlert className="h-4 w-4 text-[#0B1F3A]" />
-          {np ? "系統 स्वास्थ्य र फिचर सेल्फ-चेक" : "System Health & Feature Self-Check"}
+          {np ? "सिस्टम स्वास्थ्य र फिचर सेल्फ-चेक" : "System Health & Feature Self-Check"}
         </CardTitle>
         <Button
           size="sm"
@@ -245,13 +245,13 @@ export function SystemHealthCard({ np }: { np: boolean }) {
           className="rounded-full h-8 px-3 text-xs font-bold text-[#0B1F3A] border-[#0B1F3A]/40 hover:border-[#0B1F3A]"
         >
           {running ? <RefreshCw className="h-3.5 w-3.5 animate-spin mr-1.5" /> : <Play className="h-3.5 w-3.5 mr-1.5" />}
-          {np ? "पूरक系統 जाँच गर्नुहोस्" : "Run Full System Check"}
+          {np ? "पूर्ण जाँच गर्नुहोस्" : "Run Full System Check"}
         </Button>
       </CardHeader>
       <CardContent className="p-4 space-y-2">
         <CardDescription className="text-[11px] text-slate-500">
           {np
-            ? "स्वचालित लाइब जाँचहरू चलाउनुहोस् — प्रत्येक मद्दतको लागि हरी PASS वा रातो FAIL बजहरू देखिन्छन्।"
+            ? "स्वचालित लाइभ जाँचहरू चलाउनुहोस् — प्रत्येक मद्दतको लागि हरी PASS वा रातो FAIL बजहरू देखिन्छन्।"
             : "Runs live automated checks — each item shows a green PASS or red FAIL badge with the exact error message."}
         </CardDescription>
         <div className="space-y-1.5">
