@@ -582,6 +582,7 @@ function PartnerManagerBar({ count, shareTotal, onAdd, onRemove }: { count: numb
   const lang = useUiLang();
   const np = lang === "np";
   const shareOk = count <= 1 || Math.abs(shareTotal - 100) < 0.01;
+  const atMax = count >= 3;
   return (
     <Card className="rounded-2xl border-slate-200 shadow-sm">
       <CardContent className="py-4">
@@ -606,7 +607,23 @@ function PartnerManagerBar({ count, shareTotal, onAdd, onRemove }: { count: numb
               ))}
             </div>
           )}
-          <Button size="sm" variant="outline" className="rounded-full" onClick={onAdd} disabled={count >= 3}><Plus className="h-4 w-4 mr-1" /> {np ? "JV पार्टनर थप्नुहोस्" : "Add JV Partner"}</Button>
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              className="rounded-full"
+              onClick={onAdd}
+              disabled={atMax}
+              title={atMax ? (np ? "अधिकतम ३ JV पार्टनर अनुमत (PPMO नियम)" : "Maximum 3 JV Partners allowed per PPMO rules") : undefined}
+            >
+              <Plus className="h-4 w-4 mr-1" /> {np ? "JV पार्टनर थप्नुहोस्" : "Add JV Partner"}
+            </Button>
+            {atMax && (
+              <span className="text-xs font-semibold text-red-600 whitespace-nowrap">
+                {np ? "अधिकतम ३ JV पार्टनर अनुमत (PPMO नियम)" : "Maximum 3 JV Partners allowed per PPMO rules"}
+              </span>
+            )}
+          </div>
         </div>
         {count > 1 && !shareOk && <p className="text-xs font-semibold text-red-600 mt-2">{np ? `⚠ JV सेयर जम्मा ठ्याक्कै १००% हुनुपर्छ — अहिले ${shareTotal}% छ। योग्यता जाँच ट्याबमा सेयर मिलाउनुहोस्।` : `⚠ JV shares must total exactly 100% — currently ${shareTotal}%. Fix shares in the Evaluation tab.`}</p>}
       </CardContent>

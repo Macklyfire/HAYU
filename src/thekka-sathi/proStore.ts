@@ -103,8 +103,10 @@ function rowToProfile(r: Record<string, unknown>): ContractorProfile {
     bolpatraId: (r.bolpatra_id as string) || "",
     letterheadHeader: (r.letterhead_header as string) || "",
     letterheadFooter: (r.letterhead_footer as string) || "",
-    signatureDataUrl: (r.signature_data_url as string) || null,
-    stampDataUrl: (r.stamp_data_url as string) || null,
+    // signatureDataUrl and stampDataUrl are stored ONLY locally (localStorage/Zustand)
+    // for offline PDF generation. They are NOT persisted to the database.
+    signatureDataUrl: null,
+    stampDataUrl: null,
     licenseRenewalFy: (r.license_renewal_fy as string) || "",
     licenseRenewalStatus: (r.license_renewal_status as ContractorProfile["licenseRenewalStatus"]) || "Renewed",
     licenseExpiryDate: (r.license_expiry_date as string) || "",
@@ -166,8 +168,10 @@ function profileToRow(p: ContractorProfile) {
     bolpatra_id: p.bolpatraId,
     letterhead_header: p.letterheadHeader,
     letterhead_footer: p.letterheadFooter,
-    signature_data_url: p.signatureDataUrl,
-    stamp_data_url: p.stampDataUrl,
+    // signatureDataUrl and stampDataUrl are stored ONLY locally (localStorage/Zustand)
+    // for offline PDF generation. They are NOT persisted to the database.
+    // signature_data_url: p.signatureDataUrl,
+    // stamp_data_url: p.stampDataUrl,
     license_renewal_fy: p.licenseRenewalFy,
     license_renewal_status: p.licenseRenewalStatus,
     license_expiry_date: p.licenseExpiryDate || "",
@@ -189,7 +193,8 @@ function profileToRow(p: ContractorProfile) {
       registrationNo: p.registrationNo, registrationDate: p.registrationDate,
       licenseClass: p.licenseClass, bolpatraId: p.bolpatraId,
       letterheadHeader: p.letterheadHeader, letterheadFooter: p.letterheadFooter,
-      signatureDataUrl: p.signatureDataUrl, stampDataUrl: p.stampDataUrl,
+      // signatureDataUrl and stampDataUrl are NOT stored in the database.
+      // They remain in local state (Zustand + localStorage) for offline PDF generation.
     },
     compliance_json: {
       licenseRenewalFy: p.licenseRenewalFy, licenseRenewalStatus: p.licenseRenewalStatus,

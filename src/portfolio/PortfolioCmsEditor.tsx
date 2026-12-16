@@ -245,7 +245,7 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
   /* ---------------- uploads ---------------- */
 
   /* Every photo goes through the same browser pipeline: Canvas resize
-     (max 1400px) + JPEG/WebP compression (~120–180 KB) → direct upload to
+     (max 1600px) + JPEG/WebP compression (~150–220 KB at quality 0.85) → direct upload to
      the `project-media` bucket under `portfolio/`. The returned public
      URL is patched into the draft instantly (spinner + preview), then
      persisted on Save via the merge RPC. */
@@ -436,137 +436,143 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
   };
 
   const onCvUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      e.currentTarget.value = "";
-      if (!file) return;
-      if (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) {
-        toast.error("Please choose a PDF file for the CV.");
-        return;
-      }
-      if (file.size > 10 * 1024 * 1024) {
-        toast.error("CV PDF is too large — max 10 MB.");
-        return;
-      }
-      setUploading("cv");
-      setUploadStatus(`CV PDF — uploading ${formatFileSize(file.size)}…`);
-      try {
-        const url = await uploadPortfolioPdf(file);
-        patchProfile({ cvUrl: url });
-        toast.success("CV PDF uploaded — press Save, then the Download CV button serves it.");
-      } catch (err) {
-        toast.error(err instanceof Error ? err.message : "CV upload failed.");
-      } finally {
-        setUploading(null);
-        setUploadStatus(null);
-      }
-    };
-  
-    /* ---------- Base64 → Storage migration ---------- */
-  
-    /** Detect if a URL is a Base64 data URL. */
-    const isBase64Url = (url: string): boolean => typeof url === "string" && url.startsWith("data:image/");
-  
-    /** Convert a Base64 data URL to a Blob. */
-    const base64ToBlob = async (dataUrl: string): Promise<Blob> => {
-      const response = await fetch(dataUrl);
-      return response.blob();
-    };
-  
-    /** Migrate a single Base64 image to Supabase Storage. */
-    const migrateBase64Image = async (dataUrl: string, baseName: string): Promise<string> => {
-      const blob = await base64ToBlob(dataUrl);
-      // Re-compress the blob to apply our portfolio compression settings
-      const compressedBlob = await compressImage(
-        new File([blob], "image.webp", { type: blob.type || "image/webp" }),
-        PORTFOLIO_IMAGE_MAX_WIDTH,
-        PORTFOLIO_IMAGE_QUALITY,
-        PORTFOLIO_IMAGE_MAX_BYTES
-      );
-      const publicUrl = await uploadToProjectMedia(compressedBlob, "portfolio", baseName);
-      if (!publicUrl) throw new Error("Upload to Storage failed");
-      return publicUrl;
-    };
-  
-    /** Scan all image fields in the draft for Base64 URLs and migrate them. */
-    const migrateAllBase64Images = async (): Promise<{ migratedData: PortfolioCmsData; migratedCount: number }> => {
-      if (!supabase) throw new Error("Supabase is not configured");
-      const { data: sessionData } = await supabase.auth.getSession();
-      if (!sessionData?.session?.user) throw new Error("Not authenticated");
-  
-      let migratedData = clone(draft);
-      let migratedCount = 0;
-  
-      // Migrate profile photo
-      if (isBase64Url(migratedData.profile.photoUrl)) {
-        const newUrl = await migrateBase64Image(migratedData.profile.photoUrl, "profile-photo");
-        migratedData = { ...migratedData, profile: { ...migratedData.profile, photoUrl: newUrl } };
-        migratedCount++;
-      }
-  
-      // Migrate project cover images and gallery thumbnails
-      migratedData = {
-        ...migratedData,
-        projects: migratedData.projects.map((project) => {
+    const file = e.target.files?.[0];
+    e.currentTarget.value = "";
+    if (!file) return;
+    if (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) {
+      toast.error("Please choose a PDF file for the CV.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("CV PDF is too large — max 10 MB.");
+      return;
+    }
+    setUploading("cv");
+    setUploadStatus(`CV PDF — uploading ${formatFileSize(file.size)}…`);
+    try {
+      const url = await uploadPortfolioPdf(file);
+      patchProfile({ cvUrl: url });
+      toast.success("CV PDF uploaded — press Save, then the Download CV button serves it.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "CV upload failed.");
+    } finally {
+      setUploading(null);
+      setUploadStatus(null);
+    }
+  };
+
+  /* ---------- Base64 → Storage migration ---------- */
+
+  /** Detect if a URL is a Base64 data URL. */
+  const isBase64Url = (url: string): boolean => typeof url === "string" && url.startsWith("data:image/");
+
+  /** Convert a Base64 data URL to a Blob. */
+  const base64ToBlob = async (dataUrl: string): Promise<Blob> => {
+    const response = await fetch(dataUrl);
+    return response.blob();
+  };
+
+  /** Migrate a single Base64 image to Supabase Storage. */
+  const migrateBase64Image = async (dataUrl: string, baseName: string): Promise<string> => {
+    const blob = await base64ToBlob(dataUrl);
+    // Re-compress the blob to apply our portfolio compression settings
+    const compressedBlob = await compressImage(
+      new File([blob], "image.webp", { type: blob.type || "image/webp" }),
+      PORTFOLIO_IMAGE_MAX_WIDTH,
+      PORTFOLIO_IMAGE_QUALITY,
+      PORTFOLIO_IMAGE_MAX_BYTES
+    );
+    const publicUrl = await uploadToProjectMedia(compressedBlob, "portfolio", baseName);
+    if (!publicUrl) throw new Error("Upload to Storage failed");
+    return publicUrl;
+  };
+
+  /** Scan all image fields in the draft for Base64 URLs and migrate them. */
+  const migrateAllBase64Images = async (): Promise<{ migratedData: PortfolioCmsData; migratedCount: number }> => {
+    if (!supabase) throw new Error("Supabase is not configured");
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (!sessionData?.session?.user) throw new Error("Not authenticated");
+
+    let migratedData = clone(draft);
+    let migratedCount = 0;
+
+    // Migrate profile photo
+    if (isBase64Url(migratedData.profile.photoUrl)) {
+      const newUrl = await migrateBase64Image(migratedData.profile.photoUrl, "profile-photo");
+      migratedData = { ...migratedData, profile: { ...migratedData.profile, photoUrl: newUrl } };
+      migratedCount++;
+    }
+
+    // Migrate project cover images and gallery thumbnails
+    migratedData = {
+      ...migratedData,
+      projects: await Promise.all(
+        migratedData.projects.map(async (project) => {
           let updatedProject = { ...project };
           if (isBase64Url(project.imageUrl)) {
-            const newUrl = migrateBase64Image(project.imageUrl, `project-cover-${project.id}`);
+            const newUrl = await migrateBase64Image(project.imageUrl, `project-cover-${project.id}`);
             updatedProject = { ...updatedProject, imageUrl: newUrl };
             migratedCount++;
           }
           if (project.galleryImages.length > 0) {
             updatedProject = {
               ...updatedProject,
-              galleryImages: project.galleryImages.map((thumb, ti) => {
-                if (isBase64Url(thumb.src)) {
-                  const newUrl = migrateBase64Image(thumb.src, `project-thumb-${project.id}-${ti}`);
-                  migratedCount++;
-                  return { ...thumb, src: newUrl };
-                }
-                return thumb;
-              }),
+              galleryImages: await Promise.all(
+                project.galleryImages.map(async (thumb, ti) => {
+                  if (isBase64Url(thumb.src)) {
+                    const newUrl = await migrateBase64Image(thumb.src, `project-thumb-${project.id}-${ti}`);
+                    migratedCount++;
+                    return { ...thumb, src: newUrl };
+                  }
+                  return thumb;
+                })
+              ),
             };
           }
           return updatedProject;
-        }),
-      };
-  
-      // Migrate gallery images
-      migratedData = {
-        ...migratedData,
-        gallery: migratedData.gallery.map((photo, i) => {
+        })
+      ),
+    };
+
+    // Migrate gallery images
+    migratedData = {
+      ...migratedData,
+      gallery: await Promise.all(
+        migratedData.gallery.map(async (photo, i) => {
           if (isBase64Url(photo.src)) {
-            const newUrl = migrateBase64Image(photo.src, `field-photo-${i}`);
+            const newUrl = await migrateBase64Image(photo.src, `field-photo-${i}`);
             migratedCount++;
             return { ...photo, src: newUrl };
           }
           return photo;
-        }),
-      };
-  
-      return { migratedData, migratedCount };
+        })
+      ),
     };
-  
-    const onMigrateBase64 = async () => {
-      if (!window.confirm("Migrate all Base64 images (data:image/…) to Supabase Storage? This will upload each image, replace the Base64 strings with Storage URLs, and shrink the CMS payload. Your draft will be updated — press Save to persist.")) return;
-      setUploading("migrate-base64");
-      setUploadStatus("Scanning for Base64 images…");
-      try {
-        const { migratedData, migratedCount } = await migrateAllBase64Images();
-        setDraft(migratedData);
-        if (migratedCount > 0) {
-          toast.success(`${migratedCount} image${migratedCount === 1 ? "" : "s"} migrated to Supabase Storage — press Save to publish.`);
-        } else {
-          toast.info("No Base64 images found — nothing to migrate.");
-        }
-      } catch (err) {
-        toast.error(err instanceof Error ? err.message : "Migration failed");
-      } finally {
-        setUploading(null);
-        setUploadStatus(null);
+
+    return { migratedData, migratedCount };
+  };
+
+  const onMigrateBase64 = async () => {
+    if (!window.confirm("Migrate all Base64 images (data:image/…) to Supabase Storage? This will upload each image, replace the Base64 strings with Storage URLs, and shrink the CMS payload. Your draft will be updated — press Save to persist.")) return;
+    setUploading("migrate-base64");
+    setUploadStatus("Scanning for Base64 images…");
+    try {
+      const { migratedData, migratedCount } = await migrateAllBase64Images();
+      setDraft(migratedData);
+      if (migratedCount > 0) {
+        toast.success(`${migratedCount} image${migratedCount === 1 ? "" : "s"} migrated to Supabase Storage — press Save to publish.`);
+      } else {
+        toast.info("No Base64 images found — nothing to migrate.");
       }
-    };
-  
-    /* ---------------- save / reset ---------------- */
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Migration failed");
+    } finally {
+      setUploading(null);
+      setUploadStatus(null);
+    }
+  };
+
+  /* ---------------- save / reset ---------------- */
 
   const handleSave = async () => {
     setSaving(true);
@@ -637,7 +643,7 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
           <span className="pf-cms-upload-progress-bar" aria-hidden>
             <i style={{ width: uploading ? "70%" : "100%" }} />
           </span>
-          <small>Photos are auto-compressed to ≤1400px (~120–180 KB) and uploaded to Supabase Storage.</small>
+          <small>Photos are auto-compressed to ≤1600px (~150–220 KB at quality 0.85) and uploaded to Supabase Storage.</small>
         </div>
       )}
 
@@ -710,10 +716,25 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
                       <Trash2 size={15} />
                     </button>
                   )}
+                  {draft.profile.photoUrl && isBase64Url(draft.profile.photoUrl) && (
+                    <button
+                      type="button"
+                      className="pf-cms-icon-btn pf-cms-icon-warning"
+                      onClick={onMigrateBase64}
+                      title="Migrate Base64 photo to Storage"
+                    >
+                      <RotateCcw size={14} aria-hidden /> Migrate
+                    </button>
+                  )}
                 </div>
                 <Field label="…or image URL" hint="Upload above for best results — photos are auto-compressed before upload.">
                   <input value={p.photoUrl} onChange={(e) => patchProfile({ photoUrl: e.target.value })} placeholder="https://… (Supabase Storage URL)" />
                 </Field>
+                {draft.profile.photoUrl && isBase64Url(draft.profile.photoUrl) && (
+                                  <p className="pf-cms-small-text">
+                                    <small>• Base64 detected — use 'Migrate Base64 Photos to Storage' button to convert.</small>
+                                  </p>
+                                )}
               </div>
 
               <div className="pf-cms-media-card">
@@ -869,10 +890,25 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
                         <Trash2 size={15} />
                       </button>
                     )}
+                    {project.imageUrl && isBase64Url(project.imageUrl) && (
+                      <button
+                        type="button"
+                        className="pf-cms-icon-btn pf-cms-icon-warning"
+                        onClick={onMigrateBase64}
+                        title="Migrate Base64 image to Storage"
+                      >
+                        <RotateCcw size={14} aria-hidden /> Migrate
+                      </button>
+                    )}
                   </div>
                   <Field label="…or image URL" hint="Upload above for best results. Leave empty to show the engineering placeholder (or the PMS preview on the featured card).">
                     <input value={project.imageUrl} onChange={(e) => patchProject(project.id, { imageUrl: e.target.value })} placeholder="https://… (Supabase Storage URL)" />
                   </Field>
+                  {project.imageUrl && isBase64Url(project.imageUrl) && (
+                                        <p className="pf-cms-small-text">
+                                          <small>• Base64 detected — use 'Migrate Base64 Photos to Storage' button to convert.</small>
+                                        </p>
+                                      )}
                 </div>
 
                 {/* Secondary field-photo thumbnails under the primary image */}
@@ -914,6 +950,16 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
                           <Trash2 size={15} />
                         </button>
                       )}
+                      {thumb.src && isBase64Url(thumb.src) && (
+                        <button
+                          type="button"
+                          className="pf-cms-icon-btn pf-cms-icon-warning"
+                          onClick={onMigrateBase64}
+                          title="Migrate Base64 image to Storage"
+                        >
+                          <RotateCcw size={14} aria-hidden /> Migrate
+                        </button>
+                      )}
                       <RowActions
                         onUp={() =>
                           patchProject(project.id, { galleryImages: move(project.galleryImages, ti, -1) })
@@ -939,9 +985,14 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
                     <Field label="Alt text">
                       <input value={thumb.alt} onChange={(e) => patchProjectGalleryImage(project.id, ti, { alt: e.target.value })} placeholder="Describe the photo for accessibility" />
                     </Field>
-                  </div>
+                                        {thumb.src && isBase64Url(thumb.src) && (
+                                          <p className="pf-cms-small-text">
+                                            <small>• Base64 detected — use 'Migrate Base64 Photos to Storage' button to convert.</small>
+                                          </p>
+                                        )}
+                                      </div>
                 ))}
-                {project.galleryImages.length === 0 && (
+                                {project.galleryImages.length === 0 && (
                   <p className="pf-cms-empty">No secondary thumbnails — add one above to show more field photos on this card.</p>
                 )}
               </div>
@@ -977,7 +1028,7 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
             <p className="pf-cms-field-hint">
               Your real site photos, shown in the responsive gallery strip under Selected Work
               and in the full-size lightbox. Use <strong>Upload photos</strong> to select 10+
-              phone photos at once — each is auto-compressed (≤1400px, ~120–180 KB) and uploaded
+              phone photos at once — each is auto-compressed (≤1600px, ~150–220 KB at quality 0.85) and uploaded
               straight to Supabase Storage. Captions are completely optional: a readable label is
               auto-filled from the file name, and you can clear it to leave the photo clean with
               no caption bar. Empty slots show a clean engineering placeholder on the site.
@@ -1007,6 +1058,16 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
                         <Trash2 size={15} />
                       </button>
                     )}
+                    {photo.src && isBase64Url(photo.src) && (
+                      <button
+                        type="button"
+                        className="pf-cms-icon-btn pf-cms-icon-warning"
+                        onClick={onMigrateBase64}
+                        title="Migrate Base64 image to Storage"
+                      >
+                        <RotateCcw size={14} aria-hidden /> Migrate
+                      </button>
+                    )}
                   </div>
                   <Field label="Photo URL" hint="Upload above (auto-compressed to Supabase Storage) or paste a URL. Empty shows the engineering placeholder.">
                     <input value={photo.src} onChange={(e) => patchGalleryImage(i, { src: e.target.value })} placeholder="https://… (Supabase Storage URL)" />
@@ -1017,6 +1078,11 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
                   <Field label="Alt text">
                     <input value={photo.alt} onChange={(e) => patchGalleryImage(i, { alt: e.target.value })} placeholder="Describe the photo for accessibility" />
                   </Field>
+                  {photo.src && isBase64Url(photo.src) && (
+                                        <p className="pf-cms-small-text">
+                                          <small>• Base64 detected — use 'Migrate Base64 Photos to Storage' button to convert.</small>
+                                        </p>
+                                      )}
                 </div>
               </div>
             ))}
