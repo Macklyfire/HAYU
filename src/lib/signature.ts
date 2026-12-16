@@ -2,7 +2,7 @@
 /* Digital Signature processor + Storage upload                        */
 /*                                                                     */
 /* Ultra-lightweight pipeline (~5–12 KB per signature):                */
-/*  1. Resize the uploaded image to max 300px × 100px on a Canvas.     */
+/*  1. Resize the uploaded image to max 600px × 200px on a Canvas.     */
 /*  2. Auto-remove the white/near-white paper background               */
 /*     (R > 210 && G > 210 && B > 210 → alpha = 0), feather near-white */
 /*     edges into transparency and deepen ink contrast so the result   */
@@ -10,18 +10,19 @@
 /*  3. Trim fully-transparent borders and export an optimized PNG.     */
 /*                                                                     */
 /* The PNG is uploaded to the existing `project-media` bucket at       */
-/* `signatures/<user_id>.png` with upsert:true — replacing a signature */
-/* overwrites the old file and wastes zero extra storage. Only the     */
-/* public URL is stored (user_profiles.signature_url).                 */
+/* `signatures/<user_id>/signature-<timestamp>.png` with upsert:true   */
+/* — replacing a signature overwrites the old file and wastes zero     */
+/* extra storage. Only the public URL is stored                        */
+/* (user_profiles.signature_url).                                      */
 /* ------------------------------------------------------------------ */
 
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { PROJECT_MEDIA_BUCKET } from "@/lib/imageCompressor";
 
 /** Max signature canvas width (px). */
-export const SIGNATURE_MAX_WIDTH = 300;
+export const SIGNATURE_MAX_WIDTH = 600;
 /** Max signature canvas height (px). */
-export const SIGNATURE_MAX_HEIGHT = 100;
+export const SIGNATURE_MAX_HEIGHT = 200;
 /** Storage folder inside the `project-media` bucket. */
 export const SIGNATURE_FOLDER = "signatures";
 /** Accepted file types for the signature picker. */
@@ -62,7 +63,7 @@ const canvasToBlob = (canvas: HTMLCanvasElement): Promise<Blob> =>
 
 /**
  * Process a signature photo/scan into an ultra-light transparent PNG:
- * resize to max 300×100, remove the white paper background, enhance ink
+ * resize to max 600×200, remove the white paper background, enhance ink
  * contrast, trim transparent borders, export PNG (~5–12 KB).
  */
 export const processSignatureImage = async (file: File): Promise<Blob> => {
@@ -163,15 +164,57 @@ export const processSignatureImage = async (file: File): Promise<Blob> => {
   return blob;
 };
 
-/** Fixed Storage path for a user's signature (upsert overwrites in place). */
+/** Fixed Storage path for a user's signature with timestamp (upsert overwrites in place). */
 export const signatureStoragePath = (userId: string): string =>
-  `${SIGNATURE_FOLDER}/${userId}.png`;
+  `${SIGNATURE_FOLDER}/${userId}/signature-${Date.now()}.png`;
 
 export type SignatureUploadResult = {
   /** Public URL (cache-busted with ?v=<ts> so replacements show instantly). */
   url: string;
   /** Processed PNG size in bytes (for the size badge). */
   sizeBytes: number;
+};
+
+/**
+ * Convert a legacy Base64 `data:image/...` signature URL to a Storage URL.
+ * Uploads the decoded PNG to `project-media/signatures/<userId>/signature-<ts>.png`
+ * and returns the new public Storage URL (or null if conversion fails).
+ */
+export const convertLegacyBase64Signature = async (
+  userId: string,
+  base64Url: string,
+): Promise<string | null> => {
+  if (!supabase || !isSupabaseConfigured) return null;
+  try {
+    // Expect data:image/png;base64,<data> or data:image/jpeg;base64,<data>
+    const match = base64Url.match(/^data:image\/(png|jpeg);base64,(.+)$/i);
+    if (!match) return null;
+    const mime = `image/${match[1].toLowerCase()}`;
+    const b64 = match[2];
+    const binary = atob(b64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const blob = new Blob([bytes], { type: mime });
+    // Process through the same pipeline (resize, remove background, etc.)
+    const processedBlob = await processSignatureImage(
+      new File([blob], "legacy-signature.png", { type: mime }),
+    );
+    const path = signatureStoragePath(userId);
+    const { error } = await supabase.storage
+      .from(PROJECT_MEDIA_BUCKET)
+      .upload(path, processedBlob, {
+        contentType: "image/png",
+        cacheControl: "3600",
+        upsert: true,
+      });
+    if (error) throw new Error(error.message || "Legacy signature conversion failed.");
+    const { data } = supabase.storage.from(PROJECT_MEDIA_BUCKET).getPublicUrl(path);
+    const base = data?.publicUrl || "";
+    if (!base) return null;
+    return `${base}?v=${Date.now()}`;
+  } catch {
+    return null;
+  }
 };
 
 /**

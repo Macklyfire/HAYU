@@ -82,6 +82,8 @@ const autoSigSrc = (p: SigPerson, signed: boolean): string | undefined =>
  * ALWAYS renders the fixed 36px slot (empty when no e-signature applies)
  * so every column's line stays on the exact same horizontal level —
  * signed, pending, manual-mode and contractor columns alike.
+ * crossOrigin="anonymous" ensures transparent PNGs render crisply when
+ * printing or saving to PDF (avoids CORS tainting the canvas).
  */
 const SigImage = ({ src }: { src?: string }) =>
   src ? (
@@ -91,6 +93,7 @@ const SigImage = ({ src }: { src?: string }) =>
       aria-hidden="true"
       className="sig-image h-9 object-contain mx-auto -mb-2"
       draggable={false}
+      crossOrigin="anonymous"
     />
   ) : (
     <span className="sig-image sig-image-empty" aria-hidden="true" />

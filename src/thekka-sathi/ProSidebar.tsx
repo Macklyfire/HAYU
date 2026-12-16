@@ -188,37 +188,53 @@ export function ProSidebar({
           mobileOpen ? "translate-x-0" : "-translate-x-full",
         )}
       >
-        {/* ── Brand Header ────────────────────────────────────────── */}
-        <div className={cn("border-b border-slate-100 px-4 py-4", collapsed && "lg:px-2")}>
-          <div className={cn("flex items-start gap-3", collapsed && "lg:justify-center")}>
-            <div className="w-11 h-11 shrink-0 rounded-2xl bg-[#0B1F3A] text-white flex items-center justify-center text-sm font-extrabold tracking-wide shadow-sm">
-              {monogram(firmName)}
-            </div>
-            {showLabels && (
-              <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-extrabold leading-snug text-slate-900 truncate" title={firmName}>{firmName}</p>
-                <p className="text-[11px] font-medium leading-snug text-slate-500 truncate" title={address}>{address}</p>
-                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                  <Badge variant="outline" className={cn("rounded-full text-[10px] font-bold px-2 py-0", panVat ? "border-indigo-200 bg-indigo-50 text-indigo-700" : "border-amber-200 bg-amber-50 text-amber-700")}>
-                    {panVat ? `PAN/VAT ${panVat}` : "PAN/VAT not set"}
-                  </Badge>
-                  {profile?.licenseClass && (
-                    <Badge variant="outline" className="rounded-full text-[10px] font-bold px-2 py-0 border-slate-200 bg-slate-50 text-slate-600">
-                      {`Class ${profile.licenseClass}`}
-                    </Badge>
-                  )}
-                </div>
-              </div>
-            )}
-            <button
-              type="button"
-              aria-label="Close sidebar"
-              onClick={onCloseMobile}
-              className="lg:hidden shrink-0 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
-            >
-              <X className="h-4 w-4" />
-            </button>
+        {/* ── Brand Header (clickable → Dashboard) ─────────────────── */}
+        <button
+          type="button"
+          onClick={onGoDashboard}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onGoDashboard();
+            }
+          }}
+          role="button"
+          tabIndex={0}
+          title="Go to Main Dashboard"
+          className={cn(
+            "w-full flex items-start gap-3 px-4 py-4 border-b border-slate-100 cursor-pointer transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B1F3A] focus-visible:ring-offset-2",
+            collapsed && "lg:px-2 lg:justify-center",
+          )}
+          style={{ textAlign: collapsed ? "center" : "left" }}
+        >
+          <div className="w-11 h-11 shrink-0 rounded-2xl bg-[#0B1F3A] text-white flex items-center justify-center text-sm font-extrabold tracking-wide shadow-sm">
+            {monogram(firmName)}
           </div>
+          {showLabels && (
+            <div className="min-w-0 flex-1">
+              <p className="text-[13px] font-extrabold leading-snug text-slate-900 truncate" title={firmName}>{firmName}</p>
+              <p className="text-[11px] font-medium leading-snug text-slate-500 truncate" title={address}>{address}</p>
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                <Badge variant="outline" className={cn("rounded-full text-[10px] font-bold px-2 py-0", panVat ? "border-indigo-200 bg-indigo-50 text-indigo-700" : "border-amber-200 bg-amber-50 text-amber-700")}>
+                  {panVat ? `PAN/VAT ${panVat}` : "PAN/VAT not set"}
+                </Badge>
+                {profile?.licenseClass && (
+                  <Badge variant="outline" className="rounded-full text-[10px] font-bold px-2 py-0 border-slate-200 bg-slate-50 text-slate-600">
+                    {`Class ${profile.licenseClass}`}
+                  </Badge>
+                )}
+              </div>
+            </div>
+          )}
+          <button
+            type="button"
+            aria-label="Close sidebar"
+            onClick={(e) => { e.stopPropagation(); onCloseMobile(); }}
+            className="lg:hidden shrink-0 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </button>
           {showLabels && (
             <button
               type="button"
