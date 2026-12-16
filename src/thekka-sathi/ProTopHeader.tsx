@@ -151,12 +151,12 @@ export function ProTopHeader({
               value={activeTenderId || ""}
               onChange={(e) => { if (e.target.value) onSelectTender(e.target.value); }}
               aria-label={np ? "चलिरहेको ठेक्का छान्नुहोस्" : "Select active tender"}
-              className="h-9 w-[220px] md:w-[260px] rounded-full border border-slate-200 bg-white px-3 py-0 pl-8 text-[12px] font-semibold text-slate-700 outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200 appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"%2364748b\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"6 9 12 15 18 9\"></polyline></svg>')] bg-right pr-8 bg-no-repeat"
+              className="h-9 w-[220px] md:w-[260px] rounded-full border border-slate-200 bg-white px-3 py-0 pl-8 text-[12px] font-semibold text-slate-700 outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200 appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=\\"http://www.w3.org/2000/svg\\" width=\\"16\\" height=\\"16\\" viewBox=\\"0 0 24 24\\" fill=\\"none\\" stroke=\\"%2364748b\\" stroke-width=\\"2\\" stroke-linecap=\\"round\\" stroke-linejoin=\\"round\\\"><polyline points=\\"6 9 12 15 18 9\\\"></polyline></svg>')] bg-right pr-8 bg-no-repeat"
             >
               {tenders.length === 0 && <option value="">{np ? "अहिलेसम्म ठेक्का छैन" : "No tenders yet"}</option>}
               {tenders.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {`${t.contractId || "Tender"} — ${t.projectName || "Untitled"}`}
+                  {`${t.contractId || "Tender"} — ${t.projectName || "Untitled"}``
                 </option>
               ))}
             </select>
@@ -278,7 +278,7 @@ export function ProTopHeader({
                   </div>
                 </div>
               </>
-            )}
+            ) }
           </div>
         </div>
       </div>
@@ -308,7 +308,3 @@ export function ProTopHeader({
     </header>
   );
 }
-
-// Need to import CheckCircle2 and FileText
-import { CheckCircle2, FileText } from "lucide-react";
-import { useState } from "react";
