@@ -32,6 +32,9 @@ test("Thekka Sathi renders at /thekka-sathi", async ({ page }) => {
 
 test("Bid Evaluation renders at /evaluation", async ({ page }) => {
   await page.goto("/evaluation");
-  await expect(page.getByText(/सार्वजनिक खरिद मूल्याङ्कन प्रणाली/i).first()).toBeVisible({ timeout: 20000 });
+  // The evaluation workspace header (src/evaluation/EvaluationWorkspace.tsx)
+  // shows "Public Procurement Evaluation System" + the subtitle
+  // "Public Procurement Bid Evaluation · Single Envelope System".
+  await expect(page.getByText(/Public Procurement Evaluation System/i).first()).toBeVisible({ timeout: 20000 });
   await expect(page.getByText(/Public Procurement Bid Evaluation/i).first()).toBeVisible();
 });

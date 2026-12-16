@@ -6,6 +6,7 @@ import type { TenderRecord } from "./proTypes";
 import type { PrintMode, ProcurementTier } from "./state";
 import { TIER_LABELS } from "./state";
 import type { UiLang } from "./i18n";
+import { PwaInstallButton } from "./PwaInstallButton";
 
 interface Props {
   breadcrumb: string;
@@ -151,6 +152,7 @@ export function ProTopHeader({
         <div className="flex items-center gap-2 ml-auto">
           <div className="hidden md:block">{langToggle}</div>
           {syncBadge}
+          <PwaInstallButton uiLang={uiLang} />
 
           <div className="hidden sm:flex items-center rounded-full border border-slate-200 bg-slate-100 p-0.5" role="group" aria-label="Print Mode">
             <button

@@ -1,5 +1,6 @@
 import ThekkaSathiMain from "./Main";
 import { VerifyView } from "./VerifyView";
+import { useThekkaPwa } from "./pwa";
 
 /**
  * Entry component for /thekka-sathi.
@@ -10,6 +11,11 @@ import { VerifyView } from "./VerifyView";
  * or client scanning on their phone immediately sees the verdict.
  */
 export default function ThekkaSathi() {
+  // PWA: inject the /thekka-manifest.json link + register the scoped
+  // service worker (/thekka-sw.js, scope /thekka-sathi) only while this
+  // module is mounted — `/`, `/pms` and `/evaluation` stay untouched.
+  useThekkaPwa();
+
   let verifyCode: string | null = null;
   let verifyData: string | null = null;
   try {

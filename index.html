@@ -65,6 +65,11 @@
     }
     </script>
     <script>try{var p=window.location.pathname;var inPms=p==='/pms'||p.indexOf('/pms/')===0;var t=localStorage.getItem('golanjor-ec-theme');var th=inPms?(t==='light'?'light':'dark'):'light';document.documentElement.dataset.ecTheme=th;document.documentElement.classList.toggle('dark',th==='dark');}catch(e){document.documentElement.dataset.ecTheme='dark';document.documentElement.classList.add('dark');}</script>
+    <script>/* Thekka Sathi Pro PWA — manifest active ONLY on /thekka-sathi so the
+       installed app opens straight into the bidding portal. The React module
+       (src/thekka-sathi/pwa.ts) re-asserts this on SPA navigation and removes
+       it when leaving the module; `/`, `/pms`, `/evaluation` never get it. */
+    try{var pp=window.location.pathname;if(pp==='/thekka-sathi'||pp.indexOf('/thekka-sathi/')===0){var l=document.createElement('link');l.id='thekka-pwa-manifest';l.rel='manifest';l.href='/thekka-manifest.json';document.head.appendChild(l);var m=document.createElement('meta');m.id='thekka-pwa-theme-color';m.name='theme-color';m.content='#0f172a';document.head.appendChild(m);}}catch(e){}</script>
   </head>
 
   <body>

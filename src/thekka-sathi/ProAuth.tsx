@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { supabase } from "@/integrations/supabase/client";
 import { SUPER_ADMIN_EMAIL, type ProSession } from "./proTypes";
 import { useUiLang } from "./i18n";
+import { PwaInstallButton } from "./PwaInstallButton";
 
 interface Props {
   onAuthenticated: (session: ProSession) => void;
@@ -185,6 +186,8 @@ export function ProAuthGate({ onAuthenticated }: Props) {
               <PlayCircle className="h-4 w-4 mr-2 text-amber-600" />
               {np ? "डेमो अभ्यास हेर्नुहोस् (दर्ता नगरी)" : "Enter Demo Sandbox (No Signup)"}
             </Button>
+
+            <PwaInstallButton uiLang={lang} variant="auth" />
 
             <p className="text-center text-sm text-slate-500">
               {mode === "login" ? (
