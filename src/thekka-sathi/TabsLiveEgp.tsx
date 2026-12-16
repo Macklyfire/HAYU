@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   AlarmClock, CalendarClock, CheckCircle2, ClipboardList, CloudUpload, ExternalLink,
-  FileEdit, FilePlus2, FolderOpen, HardDrive, Lightbulb, Link2, Loader2, Megaphone, Plus, Radio, Search, Send, ShieldCheck, Sparkles, Trash2, Users,
+  FileEdit, FilePlus2, FolderOpen, HardDrive, Lightbulb, Link2, Loader2, LogIn, Megaphone, Plus, Radio, Send, ShieldCheck, Sparkles, Trash2, Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -22,8 +22,8 @@ import {
  */
 
 const BOLPATRA_PROJECTS_URL = "https://bolpatra.gov.np/projects";
-const BOLPATRA_EGP_URL = "https://bolpatra.gov.np/egp";
 const BOLPATRA_NOTICES_URL = "https://bolpatra.gov.np/notices";
+const BOLPATRA_DASHBOARD_URL = "https://bolpatra.gov.np/dashboard";
 
 /** Bolpatra Link Auto-Fetch — Vercel Serverless Function (api/fetch-bolpatra.ts). */
 const BOLPATRA_AUTOFILL_ENDPOINT = "/api/fetch-bolpatra";
@@ -414,35 +414,13 @@ export function LiveEgpTab({ profileId, userId, isDemo, onCreateBidDocs }: Props
             </span>
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-1.5 text-[15px] font-extrabold text-slate-900">
-                {bi(lang, "सबै सक्रिय परियोजनाहरू", "All Active Projects")}
+                {bi(lang, "प्रकाशित परियोजनाहरू", "Published Projects")}
                 <ExternalLink className="h-3.5 w-3.5 text-indigo-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </span>
               <span className="mt-0.5 block text-[12.5px] leading-snug text-slate-600">
-                {bi(lang, "Bolpatra मा प्रकाशित सबै लाइभ परियोजनाहरू — पालिका र कार्यालयहरूका नयाँ IFB हरू।", "Every live project published on Bolpatra — fresh IFBs from Palikas and government offices.")}
+                {bi(lang, "पालिका र सरकारी कार्यालयहरूले प्रकाशित गरेका सबै लाइभ ठेक्काहरू (IFB) हेर्नुहोस्।", "Browse all live tenders (IFBs) published by Palikas and government offices.")}
               </span>
               <span className="mt-1.5 block truncate font-mono text-[11px] font-semibold text-indigo-600">bolpatra.gov.np/projects</span>
-            </span>
-          </a>
-
-          <a
-            href={BOLPATRA_EGP_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-testid="bolpatra-egp-card"
-            className="group flex items-start gap-3.5 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 transition-all hover:-translate-y-0.5 hover:border-emerald-400 hover:bg-emerald-50 hover:shadow-md"
-          >
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
-              <Search className="h-5 w-5" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-1.5 text-[15px] font-extrabold text-slate-900">
-                {bi(lang, "खरिद सूचना र e-GP पोर्टल", "Procurement Notices & e-GP Portal")}
-                <ExternalLink className="h-3.5 w-3.5 text-emerald-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </span>
-              <span className="mt-0.5 block text-[12.5px] leading-snug text-slate-600">
-                {bi(lang, "आधिकारिक खरिद सूचनाहरू, बिड मितिहरू हेर्नुहोस् वा नेपाल e-GP पोर्टलमा साइन इन गरी बिड पेस गर्नुहोस्।", "Browse official procurement notices, bid dates, or sign in to submit bids on the Nepal e-GP portal.")}
-              </span>
-              <span className="mt-1.5 block truncate font-mono text-[11px] font-semibold text-emerald-600">bolpatra.gov.np/egp</span>
             </span>
           </a>
 
@@ -451,7 +429,7 @@ export function LiveEgpTab({ profileId, userId, isDemo, onCreateBidDocs }: Props
             target="_blank"
             rel="noopener noreferrer"
             data-testid="bolpatra-notices-card"
-            className="group flex items-start gap-3.5 rounded-2xl border border-amber-200 bg-amber-50/60 p-4 transition-all hover:-translate-y-0.5 hover:border-amber-400 hover:bg-amber-50 hover:shadow-md sm:col-span-2 lg:col-span-1"
+            className="group flex items-start gap-3.5 rounded-2xl border border-amber-200 bg-amber-50/60 p-4 transition-all hover:-translate-y-0.5 hover:border-amber-400 hover:bg-amber-50 hover:shadow-md"
           >
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-500 text-white shadow-sm">
               <Megaphone className="h-5 w-5" />
@@ -462,9 +440,31 @@ export function LiveEgpTab({ profileId, userId, isDemo, onCreateBidDocs }: Props
                 <ExternalLink className="h-3.5 w-3.5 text-amber-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </span>
               <span className="mt-0.5 block text-[12.5px] leading-snug text-slate-600">
-                {bi(lang, "Bolpatra मा प्रकाशित सबै सूचनाहरू — नयाँ IFB, संशोधन र म्याद विस्तारहरू।", "All notices published on Bolpatra — new IFBs, corrigenda and deadline extensions.")}
+                {bi(lang, "आधिकारिक खरिद सूचनाहरू, संशोधनहरू र म्याद विस्तारहरू जाँच गर्नुहोस्।", "Check official procurement notices, corrigenda, and deadline extensions.")}
               </span>
               <span className="mt-1.5 block truncate font-mono text-[11px] font-semibold text-amber-600">bolpatra.gov.np/notices</span>
+            </span>
+          </a>
+
+          <a
+            href={BOLPATRA_DASHBOARD_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="bolpatra-dashboard-card"
+            className="group flex items-start gap-3.5 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 transition-all hover:-translate-y-0.5 hover:border-emerald-400 hover:bg-emerald-50 hover:shadow-md sm:col-span-2 lg:col-span-1"
+          >
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
+              <LogIn className="h-5 w-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-1.5 text-[15px] font-extrabold text-slate-900">
+                {bi(lang, "बिडर साइन इन (e-GP लगइन)", "Bidder Sign In (e-GP Login)")}
+                <ExternalLink className="h-3.5 w-3.5 text-emerald-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </span>
+              <span className="mt-0.5 block text-[12.5px] leading-snug text-slate-600">
+                {bi(lang, "बिड तयार गरी पेस गर्न आफ्नो नेपाल e-GP बिडर खातामा सिधै साइन इन गर्नुहोस्।", "Sign in directly to your Nepal e-GP bidder account to prepare and submit bids.")}
+              </span>
+              <span className="mt-1.5 block truncate font-mono text-[11px] font-semibold text-emerald-600">bolpatra.gov.np/dashboard</span>
             </span>
           </a>
         </div>
