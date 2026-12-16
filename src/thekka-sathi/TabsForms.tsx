@@ -68,6 +68,8 @@ export interface FormsTabProps {
   jvShareValid: boolean;
   quotedBidNum: number;
   estimatedCostNum: number;
+  flushLocalSave: () => void;
+  isTypingRef: { current: boolean };
 }
 
 export function FormsTab(props: FormsTabProps) {
@@ -83,7 +85,10 @@ export function FormsTab(props: FormsTabProps) {
     frontLoadingAdditional, bidSecurityValidityPass, minBidSecurityValidity, bidSecurityValidityDaysNum,
     bgPass, bgValidityOk, saturationPass, runningContractsNum, jvShareTotal, jvShareValid,
     quotedBidNum, estimatedCostNum,
+    flushLocalSave, isTypingRef,
   } = props;
+  const onInputFocus = () => { isTypingRef.current = true; };
+  const onInputBlur = () => { isTypingRef.current = false; flushLocalSave(); };
   const lang = useUiLang();
   const np = lang === "np";
   const setC = (patch: Partial<ContractorData>) => setContractor((p) => ({ ...p, ...patch }));
@@ -99,7 +104,7 @@ export function FormsTab(props: FormsTabProps) {
     setEquDetails((prev) => ({ ...prev, [String(idx)]: { ...(prev[String(idx)] || { ownership: "Owned", makeModel: "", year: "", location: "", condition: "" }), [field]: v } }));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" onFocus={onInputFocus} onBlur={onInputBlur}>
       <div className={cn("rounded-xl border px-4 py-3 text-sm leading-relaxed", isTierA ? "border-emerald-200 bg-emerald-50 text-emerald-950" : isTierB ? "border-indigo-200 bg-indigo-50 text-indigo-950" : "border-violet-200 bg-violet-50 text-violet-950")}>
         <span className="font-semibold">{TIER_LABELS[procurementTier]}: </span>
         {isTierA ? (np ? "Sealed Quotation (NRs. २० लाखसम्म) — बोलपत्र म्याद 45 दिन, धरौटी म्याद 75 दिन (45+30)। तलका Section IV फारमहरू रोजगारदाता, Contract ID र प्रोजेक्ट नामबाट आफैं भरिन्छन्।" : "Sealed Quotation (up to NRs. 2 Million) — Bid Validity 45 days, Bid Security Validity 75 days (45+30). Section IV forms below auto-populate from Employer, Contract ID and Project Name.")

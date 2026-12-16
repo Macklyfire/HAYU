@@ -23,13 +23,17 @@ export interface LetterheadTabProps {
   uploadingSig: boolean; uploadingStamp: boolean;
   onSignatureUpload: (e: ChangeEvent<HTMLInputElement>) => void;
   onStampUpload: (e: ChangeEvent<HTMLInputElement>) => void;
+  flushLocalSave: () => void;
+  isTypingRef: { current: boolean };
 }
 
 export function LetterheadTab(props: LetterheadTabProps) {
-  const { contractor, setContractor, procurementTier, selectTier, isTierA, isTierB, isTierC, egp, setEgp, isJV, uploadingSig, uploadingStamp, onSignatureUpload, onStampUpload } = props;
+  const { contractor, setContractor, procurementTier, selectTier, isTierA, isTierB, isTierC, egp, setEgp, isJV, uploadingSig, uploadingStamp, onSignatureUpload, onStampUpload, flushLocalSave, isTypingRef } = props;
   const lang = useUiLang();
   const np = lang === "np";
   const setC = (patch: Partial<ContractorData>) => setContractor((p) => ({ ...p, ...patch }));
+  const onInputFocus = () => { isTypingRef.current = true; };
+  const onInputBlur = () => { isTypingRef.current = false; flushLocalSave(); };
   return (
     <div className="space-y-6">
       <Card>
@@ -39,15 +43,15 @@ export function LetterheadTab(props: LetterheadTabProps) {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="space-y-1"><Label>{np ? "फर्म / कम्पनीको नाम (English)" : "Firm / Company Name (English)"}</Label><Input value={contractor.firmNameEn} onChange={(e) => setC({ firmNameEn: e.target.value })} placeholder={np ? "जस्तै Himalayan Construction Pvt. Ltd." : "e.g. Himalayan Construction Pvt. Ltd."} /></div>
-            <div className="space-y-1"><Label>फर्म / कम्पनीको नाम (नेपाली)</Label><Input value={contractor.firmNameNp} onChange={(e) => setC({ firmNameNp: e.target.value })} placeholder={np ? "जस्तै हिमालयन निर्माण प्रा.लि." : "e.g. हिमालयन निर्माण प्रा.लि."} /></div>
-            <div className="space-y-1"><Label>{np ? "ठेगाना (Address)" : "Address / ठेगाना"}</Label><Input value={contractor.address} onChange={(e) => setC({ address: e.target.value })} placeholder={np ? "वडा नं., नगरपालिका, जिल्ला" : "Ward No., Municipality, District"} /></div>
-            <div className="space-y-1"><Label>{np ? "प्रोप्राइटर / सही गर्ने व्यक्ति" : "Proprietor / Authorized Signatory"}</Label><Input value={contractor.proprietorName} onChange={(e) => setC({ proprietorName: e.target.value })} placeholder={np ? "पूरा नाम" : "Full name"} /></div>
-            <div className="space-y-1"><Label>{np ? "पद (Designation)" : "Designation / पद"}</Label><Input value={contractor.proprietorDesignation} onChange={(e) => setC({ proprietorDesignation: e.target.value })} placeholder={np ? "जस्तै प्रोप्राइटर / अधिकृत प्रतिनिधि" : "e.g. Proprietor / Authorized Representative"} /></div>
-            <div className="space-y-1"><Label>{np ? "फोन (Phone)" : "Phone / फोन"}</Label><Input type="tel" value={contractor.phone} onChange={(e) => setC({ phone: e.target.value })} placeholder="98xxxxxxxx" /></div>
-            <div className="space-y-1"><Label>{np ? "इमेल (Email)" : "Email / इमेल"}</Label><Input type="email" value={contractor.email} onChange={(e) => setC({ email: e.target.value })} placeholder="info@example.com" /></div>
-            <div className="space-y-1"><Label>PAN / VAT No.</Label><Input value={contractor.panVatNo} onChange={(e) => setC({ panVatNo: e.target.value })} placeholder={np ? "जस्तै 609xxxxxx" : "e.g. 609xxxxxx"} /></div>
-            <div className="space-y-1"><Label>{np ? "दर्ता नम्बर (Registration No.)" : "Registration No. / दर्ता नम्बर"}</Label><Input value={contractor.registrationNo} onChange={(e) => setC({ registrationNo: e.target.value })} placeholder={np ? "जस्तै 123456/078/79" : "e.g. 123456/078/79"} /></div>
+            <div className="space-y-1"><Label>{np ? "फर्म / कम्पनीको नाम (English)" : "Firm / Company Name (English)"}</Label><Input value={contractor.firmNameEn} onChange={(e) => setC({ firmNameEn: e.target.value })} onFocus={onInputFocus} onBlur={onInputBlur} placeholder={np ? "जस्तै Himalayan Construction Pvt. Ltd." : "e.g. Himalayan Construction Pvt. Ltd."} /></div>
+            <div className="space-y-1"><Label>फर्म / कम्पनीको नाम (नेपाली)</Label><Input value={contractor.firmNameNp} onChange={(e) => setC({ firmNameNp: e.target.value })} onFocus={onInputFocus} onBlur={onInputBlur} placeholder={np ? "जस्तै हिमालयन निर्माण प्रा.लि." : "e.g. हिमालयन निर्माण प्रा.लि."} /></div>
+            <div className="space-y-1"><Label>{np ? "ठेगाना (Address)" : "Address / ठेगाना"}</Label><Input value={contractor.address} onChange={(e) => setC({ address: e.target.value })} onFocus={onInputFocus} onBlur={onInputBlur} placeholder={np ? "वडा नं., नगरपालिका, जिल्ला" : "Ward No., Municipality, District"} /></div>
+            <div className="space-y-1"><Label>{np ? "प्रोप्राइटर / सही गर्ने व्यक्ति" : "Proprietor / Authorized Signatory"}</Label><Input value={contractor.proprietorName} onChange={(e) => setC({ proprietorName: e.target.value })} onFocus={onInputFocus} onBlur={onInputBlur} placeholder={np ? "पूरा नाम" : "Full name"} /></div>
+            <div className="space-y-1"><Label>{np ? "पद (Designation)" : "Designation / पद"}</Label><Input value={contractor.proprietorDesignation} onChange={(e) => setC({ proprietorDesignation: e.target.value })} onFocus={onInputFocus} onBlur={onInputBlur} placeholder={np ? "जस्तै प्रोप्राइटर / अधिकृत प्रतिनिधि" : "e.g. Proprietor / Authorized Representative"} /></div>
+            <div className="space-y-1"><Label>{np ? "फोन (Phone)" : "Phone / फोन"}</Label><Input type="tel" value={contractor.phone} onChange={(e) => setC({ phone: e.target.value })} onFocus={onInputFocus} onBlur={onInputBlur} placeholder="98xxxxxxxx" /></div>
+            <div className="space-y-1"><Label>{np ? "इमेल (Email)" : "Email / इमेल"}</Label><Input type="email" value={contractor.email} onChange={(e) => setC({ email: e.target.value })} onFocus={onInputFocus} onBlur={onInputBlur} placeholder="info@example.com" /></div>
+            <div className="space-y-1"><Label>PAN / VAT No.</Label><Input value={contractor.panVatNo} onChange={(e) => setC({ panVatNo: e.target.value })} onFocus={onInputFocus} onBlur={onInputBlur} placeholder={np ? "जस्तै 609xxxxxx" : "e.g. 609xxxxxx"} /></div>
+            <div className="space-y-1"><Label>{np ? "दर्ता नम्बर (Registration No.)" : "Registration No. / दर्ता नम्बर"}</Label><Input value={contractor.registrationNo} onChange={(e) => setC({ registrationNo: e.target.value })} onFocus={onInputFocus} onBlur={onInputBlur} placeholder={np ? "जस्तै 123456/078/79" : "e.g. 123456/078/79"} /></div>
           </div>
           <Separator orientation="horizontal" className="my-4" />
           <div className="space-y-1">
@@ -112,35 +116,15 @@ export function LetterheadTab(props: LetterheadTabProps) {
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="space-y-1"><Label>{np ? "व्यवसाय दर्ता इजाजतपत्र — नवीकरण आर्थिक वर्ष" : "Business Registration Licence — Renewal Fiscal Year"}</Label>
-                <Select value={egp.businessLicenseRenewalFY} onValueChange={(v) => setEgp((p) => ({ ...p, businessLicenseRenewalFY: v }))}>
-                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="2080/81">2080/81</SelectItem>
-                    <SelectItem value="2081/82">2081/82</SelectItem>
-                    <SelectItem value="2082/83">2082/83</SelectItem>
-                    <SelectItem value="2083/84">2083/84</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1"><Label>{np ? "कर चुक्ता प्रमाणपत्र — आर्थिक वर्ष" : "Tax Clearance Certificate — Fiscal Year"}</Label>
-                <Select value={egp.taxClearanceFY} onValueChange={(v) => setEgp((p) => ({ ...p, taxClearanceFY: v }))}>
-                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="2080/81">2080/81</SelectItem>
-                    <SelectItem value="2081/82">2081/82</SelectItem>
-                    <SelectItem value="2082/83">2082/83</SelectItem>
-                    <SelectItem value="2083/84">2083/84</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+              <div className="space-y-1"><Label>{np ? "व्यवसाय दर्ता इजाजतपत्र — नवीकरण आर्थिक वर्ष" : "Business Registration Licence — Renewal Fiscal Year"}</Label><Select value={egp.businessLicenseRenewalFY} onValueChange={(v) => setEgp((p) => ({ ...p, businessLicenseRenewalFY: v }))} onFocus={onInputFocus} onBlur={onInputBlur}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="2080/81">2080/81</SelectItem><SelectItem value="2081/82">2081/82</SelectItem><SelectItem value="2082/83">2082/83</SelectItem><SelectItem value="2083/84">2083/84</SelectItem></SelectContent></Select></div>
+              <div className="space-y-1"><Label>{np ? "कर चुक्ता प्रमाणपत्र — आर्थिक वर्ष" : "Tax Clearance Certificate — Fiscal Year"}</Label><Select value={egp.taxClearanceFY} onValueChange={(v) => setEgp((p) => ({ ...p, taxClearanceFY: v }))} onFocus={onInputFocus} onBlur={onInputBlur}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="2080/81">2080/81</SelectItem><SelectItem value="2081/82">2081/82</SelectItem><SelectItem value="2082/83">2082/83</SelectItem><SelectItem value="2083/84">2083/84</SelectItem></SelectContent></Select></div>
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="space-y-1"><Label>{np ? "रोजगारदाताको नाम (Employer)" : "Employer Name / कार्यालयको नाम"}</Label><Input value={contractor.employerName} onChange={(e) => setC({ employerName: e.target.value })} placeholder={np ? "जस्तै Rural Municipality" : "e.g. Rural Municipality"} /></div>
-            <div className="space-y-1"><Label>{np ? "Contract Identification No." : "Contract Identification No."}</Label><Input value={contractor.contractId} onChange={(e) => setC({ contractId: e.target.value })} placeholder={np ? "जस्तै NCB/Works/084/01" : "e.g. NCB/Works/084/01"} /></div>
-            <div className="space-y-1"><Label>{np ? "ठेक्का / प्रोजेक्टको नाम" : "Name of Contract / Project"}</Label><Input value={contractor.projectName} onChange={(e) => setC({ projectName: e.target.value })} placeholder={np ? "जस्तै Road Gravelling Work" : "e.g. Road Gravelling Work"} /></div>
-            <div className="space-y-1"><Label>{np ? "अनुमानित लागत (NRs.)" : "Estimated Cost (NRs.) / अनुमानित लागत"}</Label><Input type="text" value={contractor.estimatedCost} onChange={(e) => setC({ estimatedCost: e.target.value.replace(/[^0-9.]/g, "") })} placeholder={np ? "जस्तै 15000000" : "e.g. 15000000"} className="text-right" /></div>
+            <div className="space-y-1"><Label>{np ? "रोजगारदाताको नाम (Employer)" : "Employer Name / कार्यालयको नाम"}</Label><Input value={contractor.employerName} onChange={(e) => setC({ employerName: e.target.value })} onFocus={onInputFocus} onBlur={onInputBlur} placeholder={np ? "जस्तै Rural Municipality" : "e.g. Rural Municipality"} /></div>
+            <div className="space-y-1"><Label>{np ? "Contract Identification No." : "Contract Identification No."}</Label><Input value={contractor.contractId} onChange={(e) => setC({ contractId: e.target.value })} onFocus={onInputFocus} onBlur={onInputBlur} placeholder={np ? "जस्तै NCB/Works/084/01" : "e.g. NCB/Works/084/01"} /></div>
+            <div className="space-y-1"><Label>{np ? "ठेक्का / प्रोजेक्टको नाम" : "Name of Contract / Project"}</Label><Input value={contractor.projectName} onChange={(e) => setC({ projectName: e.target.value })} onFocus={onInputFocus} onBlur={onInputBlur} placeholder={np ? "जस्तै Road Gravelling Work" : "e.g. Road Gravelling Work"} /></div>
+            <div className="space-y-1"><Label>{np ? "अनुमानित लागत (NRs.)" : "Estimated Cost (NRs.) / अनुमानित लागत"}</Label><Input type="text" value={contractor.estimatedCost} onChange={(e) => setC({ estimatedCost: e.target.value.replace(/[^0-9.]/g, "") })} onFocus={onInputFocus} onBlur={onInputBlur} placeholder={np ? "जस्तै 15000000" : "e.g. 15000000"} className="text-right" /></div>
           </div>
           <p className="text-xs text-slate-500">{np ? "हालको स्तर: " : "Current tier: "}<strong>{TIER_LABELS[procurementTier]}</strong></p>
         </CardContent>

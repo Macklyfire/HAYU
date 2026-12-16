@@ -112,6 +112,9 @@ export default function ThekkaSathiMain() {
   const vaultBootstrappedRef = useRef(false);
   const vaultSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const vaultSyncedSigRef = useRef<string>("");
+  const localSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const profileSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isTypingRef = useRef(false);
 
   /* Dynamic browser tab title from the logged-in contractor's firm name
      (contractor_profiles) + active Pro tab; generic fallback when
@@ -193,7 +196,11 @@ export default function ThekkaSathiMain() {
     } catch { /* ignore */ }
   }, []);
 
-  useEffect(() => {
+  const flushLocalSave = useCallback(() => {
+    if (localSaveTimerRef.current) {
+      clearTimeout(localSaveTimerRef.current);
+      localSaveTimerRef.current = null;
+    }
     try {
       localStorage.setItem(STORAGE_KEY_V3, JSON.stringify({
         contractor, partners, settings, priceAdj, commissions, perDetails, equDetails,
@@ -201,6 +208,24 @@ export default function ThekkaSathiMain() {
         bidForm, bidSecurityRate, letterheadMode, printMode, procurementTier, egp,
       }));
     } catch { /* quota */ }
+  }, [contractor, partners, settings, priceAdj, commissions, perDetails, equDetails, bankGuarantee, declaration, siteData, personnel, equipment, boqRows, boqAdjustPct, bidForm, bidSecurityRate, letterheadMode, printMode, procurementTier, egp]);
+
+  useEffect(() => {
+    if (localSaveTimerRef.current) clearTimeout(localSaveTimerRef.current);
+    localSaveTimerRef.current = setTimeout(() => {
+      try {
+        localStorage.setItem(STORAGE_KEY_V3, JSON.stringify({
+          contractor, partners, settings, priceAdj, commissions, perDetails, equDetails,
+          bankGuarantee, declaration, siteData, personnel, equipment, boqRows, boqAdjustPct,
+          bidForm, bidSecurityRate, letterheadMode, printMode, procurementTier, egp,
+        }));
+      } catch { /* quota */ }
+      localSaveTimerRef.current = null;
+    }, 1500);
+    return () => {
+      if (localSaveTimerRef.current) clearTimeout(localSaveTimerRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contractor, partners, settings, priceAdj, commissions, perDetails, equDetails, bankGuarantee, declaration, siteData, personnel, equipment, boqRows, boqAdjustPct, bidForm, bidSecurityRate, letterheadMode, printMode, procurementTier, egp]);
 
   const selectTier = (tier: ProcurementTier) => {
@@ -322,19 +347,34 @@ export default function ThekkaSathiMain() {
 
   const persistProfileLocal = useCallback((p: ContractorProfile) => {
     setProfile(p);
-    saveLocalProfile(p);
+    if (profileSaveTimerRef.current) clearTimeout(profileSaveTimerRef.current);
+    profileSaveTimerRef.current = setTimeout(() => {
+      saveLocalProfile(p);
+      profileSaveTimerRef.current = null;
+    }, 1500);
   }, []);
+
+  const flushProfileSave = useCallback(() => {
+    if (profileSaveTimerRef.current) {
+      clearTimeout(profileSaveTimerRef.current);
+      profileSaveTimerRef.current = null;
+    }
+    if (profile) {
+      saveLocalProfile(profile);
+    }
+  }, [profile]);
 
   // Letterhead identity edits flow back into the vault profile (debounced)
   // so the Master Vault never shows stale identity after a workspace edit.
   const identitySigRef = useRef<string>("");
   useEffect(() => {
-    if (!profile || !vaultBootstrappedRef.current) return;
+    if (!profile || !vaultBootstrappedRef.current || isTypingRef.current) return;
     const patch = contractorToProfilePatch(contractor);
     const sig = JSON.stringify(patch);
     if (sig === identitySigRef.current) return;
     identitySigRef.current = sig;
     const timer = setTimeout(() => {
+      if (isTypingRef.current) return;
       setProfile((prev) => {
         if (!prev) return prev;
         const next = { ...prev, ...patch };
@@ -350,7 +390,7 @@ export default function ThekkaSathiMain() {
   // Skips the initial load (vaultBootstrappedRef) so login never overwrites
   // cloud data with stale local state. Demo stays local-only.
   useEffect(() => {
-    if (!session || session.isDemo || !profile || !vaultBootstrappedRef.current) return;
+    if (!session || session.isDemo || !profile || !vaultBootstrappedRef.current || isTypingRef.current) return;
     const sig = JSON.stringify({ p: profile, pt: partners });
     if (sig === vaultSyncedSigRef.current) return;
     if (vaultSyncTimerRef.current) clearTimeout(vaultSyncTimerRef.current);
@@ -358,8 +398,10 @@ export default function ThekkaSathiMain() {
     vaultSyncTimerRef.current = setTimeout(async () => {
       try {
         const saved = await upsertProfile(profile);
-        setProfile(saved);
-        saveLocalProfile(saved);
+        if (!isTypingRef.current) {
+          setProfile(saved);
+          saveLocalProfile(saved);
+        }
         await syncPartners(saved.id, session.userId, partners);
         vaultSyncedSigRef.current = JSON.stringify({ p: saved, pt: partners });
         setVaultSyncState("synced");
@@ -992,6 +1034,8 @@ export default function ThekkaSathiMain() {
                 <ProVault
                   profile={profile}
                   onProfileChange={persistProfileLocal}
+                  flushProfileSave={flushProfileSave}
+                  isTypingRef={isTypingRef}
                   partners={partners}
                   onPartnersChange={(next) => { setPartners(next); saveLocalPartners(next); }}
                   onSave={handleSaveVault}
@@ -1013,6 +1057,8 @@ export default function ThekkaSathiMain() {
                 egp={egp} setEgp={setEgp} isJV={isJV}
                 uploadingSig={uploadingSig} uploadingStamp={uploadingStamp}
                 onSignatureUpload={handleSignatureUpload} onStampUpload={handleStampUpload}
+                flushLocalSave={flushLocalSave}
+                isTypingRef={isTypingRef}
               />
             )}
 
@@ -1045,6 +1091,8 @@ export default function ThekkaSathiMain() {
                 saturationPass={saturationPass} runningContractsNum={runningContractsNum}
                 jvShareTotal={jvShareTotal} jvShareValid={jvShareValid}
                 quotedBidNum={quotedBidNum} estimatedCostNum={estimatedCostNum}
+                flushLocalSave={flushLocalSave}
+                isTypingRef={isTypingRef}
               />
             )}
 

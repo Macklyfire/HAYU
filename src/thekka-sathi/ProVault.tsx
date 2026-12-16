@@ -23,6 +23,8 @@ import { ExpiryAlertStrip, ReminderActions } from "./ExpiryAlertStrip";
 interface Props {
   profile: ContractorProfile;
   onProfileChange: (p: ContractorProfile) => void;
+  flushProfileSave: () => void;
+  isTypingRef: { current: boolean };
   partners: PartnerEqc[];
   onPartnersChange: (partners: PartnerEqc[]) => void;
   onSave: () => Promise<void>;
@@ -41,11 +43,13 @@ const STEPS = [
   { id: 6, label: "Personnel & Equipment", labelNp: "कर्मचारी र मेसिन", icon: Users },
 ];
 
-export function ProVault({ profile, onProfileChange, partners, onPartnersChange, onSave, saving, syncState = "idle", userId = null, isDemo = false }: Props) {
+export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingRef, partners, onPartnersChange, onSave, saving, syncState = "idle", userId = null, isDemo = false }: Props) {
   const lang = useUiLang();
   const np = lang === "np";
   const [step, setStep] = useState(1);
   const [uploading, setUploading] = useState<"sig" | "stamp" | null>(null);
+  const onInputFocus = () => { isTypingRef.current = true; };
+  const onInputBlur = () => { isTypingRef.current = false; flushProfileSave(); };
 
   const set = (patch: Partial<ContractorProfile>) => onProfileChange({ ...profile, ...patch });
   const compliance = computeCompliance(profile);
@@ -113,12 +117,12 @@ export function ProVault({ profile, onProfileChange, partners, onPartnersChange,
   const field = (label: string, value: string, onChange: (v: string) => void, placeholder = "", type = "text") => (
     <div className="space-y-1.5">
       <Label className="text-xs font-semibold text-slate-600">{label}</Label>
-      <Input type={type} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="rounded-xl" />
+      <Input type={type} value={value} onChange={(e) => onChange(e.target.value)} onFocus={onInputFocus} onBlur={onInputBlur} placeholder={placeholder} className="rounded-xl" />
     </div>
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" onFocus={onInputFocus} onBlur={onInputBlur}>
       {/* Stepper */}
       <div className="flex flex-wrap gap-2">
         {STEPS.map((s) => {
