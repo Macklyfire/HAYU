@@ -492,7 +492,7 @@ function FormEXP2a({ ctx, combined }: { ctx: PrintCtx; combined: ReturnType<type
                                       <span>{e.keyActivity || "—"}: {e.achievedRate || "—"} vs {e.requiredRate || "—"} ({rateOk ? "PASS ≥80%" : "FAIL <80%"})</span>,
                                     ];
                 })
-              : [[<span>{p.name.trim() || `Partner ${pi + 1}`}</span>, <span>No contracts</span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>];
+              : [[<span>{p.name.trim() || `Partner ${pi + 1}`}</span>, <span>No contracts</span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>]];
           })
         } />
         <p className="print-value tracking-normal" style={{ marginTop: "2mm", fontSize: "9pt" }}>
