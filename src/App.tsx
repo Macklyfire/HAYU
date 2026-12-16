@@ -2,17 +2,18 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
-import PersonalWebsite from "@/portfolio/PersonalWebsite";
+import { BrowserRouter, Routes, Route, useLocation, Suspense, lazy } from "react-router-dom";
 import NotFound from "@/portfolio/NotFound";
-import PmsApp from "@/pms/PmsApp";
 import DorEquipment from "@/pms/pages/DorEquipment";
-import ThekkaSathi from "@/thekka-sathi/ThekkaSathi";
-import EvaluationApp from "@/evaluation/EvaluationApp";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { isPmsPath } from "@/lib/spaNavigate";
 
 const queryClient = new QueryClient();
+
+const PersonalWebsite = lazy(() => import("@/portfolio/PersonalWebsite"));
+const PmsApp = lazy(() => import("@/pms/PmsApp"));
+const ThekkaSathi = lazy(() => import("@/thekka-sathi/ThekkaSathi"));
+const EvaluationApp = lazy(() => import("@/evaluation/EvaluationApp"));
 
 /**
  * Top-level entry router — lightweight dispatch only, no business logic.
@@ -42,7 +43,8 @@ function EntryRouter() {
   const inPms = isPmsPath(pathname);
 
   return (
-    <Routes>
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-200 text-sm">Loading...</div>}>
+      <Routes>
       {/* PMS module — Golanjor Rural Municipality PMS at /pms and /pms/*.
           Listed FIRST so the specific /pms routes win over the root route. */}
       <Route path="/pms" element={<PmsApp />} />
@@ -68,6 +70,7 @@ function EntryRouter() {
           unknown path shows the friendly 404 page. */}
       <Route path="*" element={inPms ? <PmsApp /> : <NotFound />} />
     </Routes>
+    </Suspense>
   );
 }
 
