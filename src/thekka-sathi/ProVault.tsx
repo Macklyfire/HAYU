@@ -565,12 +565,11 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
               ))}
               <Button size="sm" variant="outline" className="rounded-full" onClick={addEquipment}><Plus className="h-4 w-4 mr-1" /> {np ? "मेसिन थप्नुहोस्" : "Add Equipment"}</Button>
               <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 text-sm text-amber-900">
-                {np ? <>सुझाव: ठेक्का अनुसारको परिवर्तन <strong>Forms</strong> ट्याबमा (PER-1/PER-2/EQU) हुन्छ — भल्ट भनेको हरेक नयाँ ठेक्का सुरु गर्ने स्थायी मुख्य सूची हो।</> : <>Tip: Per-tender tweaks still live in the <strong>Forms</strong> tab (PER-1/PER-2/EQU) — the vault is your standing master list that seeds every new tender.</>}</div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+                              {np ? <>सुझाव: ठेक्का अनुसारको परिवर्तन <strong>Forms</strong> ट्याबमा (PER-1/PER-2/EQU) हुन्छ — भल्ट भनेको हरेक नयाँ ठेक्का सुरु गर्ने स्थायी मुख्य सूची हो।</> : <>Tip: Per-tender tweaks still live in the <strong>Forms</strong> tab (PER-1/PER-2/EQU) — the vault is your standing master list that seeds every new tender.</>}</div>
+                          </CardContent>
+                        </Card>
+                      </div>
+                    )}
 
       {/* Nav */}
       <div className="flex items-center justify-between">
