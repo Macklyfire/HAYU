@@ -1,7 +1,7 @@
 import {
   Building2, Calculator, ClipboardCheck, Crown, Database, FileText,
   FolderOpen, Languages, LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen,
-  Plus, Printer, ShieldCheck, X,
+  Plus, Printer, Radio, ShieldCheck, X,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ import { planStatus } from "./proTypes";
 import type { TabId } from "./state";
 import { useUiLang } from "./i18n";
 
-export type ProTabId = TabId | "dashboard" | "vault" | "print-export" | "nepali-applications";
+export type ProTabId = TabId | "dashboard" | "vault" | "print-export" | "nepali-applications" | "live-egp";
 
 export const WORKSPACE_TABS: { id: ProTabId; num: string; label: string; labelNp: string; icon: typeof Building2 }[] = [
   { id: "letterhead", num: "1", label: "Tender & Letterhead", labelNp: "ठेक्का र लेटरहेड", icon: Building2 },
@@ -167,6 +167,24 @@ export function ProSidebar({
           >
             <LayoutDashboard className="h-4 w-4 shrink-0" />
             {showLabels && <span>{np ? "मुख्य ड्यासबोर्ड" : "Executive Dashboard"}</span>}
+          </button>
+          <button
+            type="button"
+            data-testid="nav-live-egp"
+            title={np ? "लाइभ e-GP ठेक्काहरू" : "Live e-GP Tenders"}
+            onClick={() => { onSelectTab("live-egp"); onCloseMobile(); }}
+            className={navBtn(proTab === "live-egp")}
+          >
+            <Radio className="h-4 w-4 shrink-0" />
+            {showLabels && (
+              <span className="flex items-center gap-1.5">
+                {np ? "लाइभ e-GP ठेक्काहरू" : "Live e-GP Tenders"}
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
+                </span>
+              </span>
+            )}
           </button>
 
           {sectionLabel(np ? "ठेक्का कार्यक्षेत्र" : "Tender Workspace")}

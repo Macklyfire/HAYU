@@ -28,6 +28,7 @@ import { EvaluationTab } from "./TabsEvaluation";
 import { EgpChecklistTab } from "./TabsEgpChecklist";
 import { ChecklistTab } from "./TabsChecklist";
 import { NepaliApplicationsTab } from "./TabsNepaliApplications";
+import { LiveEgpTab } from "./TabsLiveEgp";
 import { ProAuthGate } from "./ProAuth";
 import { ProVault } from "./ProVault";
 import { ProDashboard } from "./ProDashboard";
@@ -125,6 +126,7 @@ export default function ThekkaSathiMain() {
       evaluation: "EQC & JV Solver",
       "egp-checklist": "e-GP Audit Checklist",
       "nepali-applications": "नेपाली निवेदन (Applications)",
+      "live-egp": "Live e-GP Tenders",
       "print-export": "Print & Export",
       checklist: "Final Checklist",
     };
@@ -831,6 +833,8 @@ export default function ThekkaSathiMain() {
   const activeTender = tenders.find((t) => t.id === activeTenderId) || null;
   const breadcrumb = proTab === "dashboard"
     ? "Executive Dashboard"
+    : proTab === "live-egp"
+      ? "Live e-GP Tenders"
     : proTab === "vault"
       ? "Firm Profile & 3-Step Vault"
       : `${WORKSPACE_TABS.find((t) => t.id === proTab)?.label || "Active Tender Workspace"}${activeTender ? ` · ${activeTender.projectName || activeTender.contractId}` : ""}`;
@@ -1071,6 +1075,14 @@ export default function ThekkaSathiMain() {
                 contractor={contractor}
                 isLocked={isLocked}
                 onLockedPrint={() => setRenewalModalOpen(true)}
+              />
+            )}
+
+            {proTab === "live-egp" && (
+              <LiveEgpTab
+                profileId={profile?.id || null}
+                userId={session.userId}
+                isDemo={session.isDemo}
               />
             )}
 
