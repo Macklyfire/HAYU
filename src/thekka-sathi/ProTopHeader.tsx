@@ -1,4 +1,4 @@
-import { ChevronRight, Cloud, CloudOff, Globe, Loader2, Menu, MoreHorizontal, Printer, AlertTriangle, Save, Download, CheckCircle2, FileText, Smartphone } from "lucide-react";
+import { ChevronRight, ChevronDown, Cloud, CloudOff, Globe, Loader2, Menu, MoreHorizontal, Printer, AlertTriangle, Save, Download, CheckCircle2, FileText, Smartphone } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -121,7 +121,7 @@ export function ProTopHeader({
   return (
     <header className="print:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200">
       <div className="flex items-center justify-between h-16 px-4 md:px-6">
-        {/* Left: Mobile menu + Breadcrumb + Active Tender Selector */}
+        {/* Left: Mobile menu + Active Tender Selector */ }
         <div className="flex items-center gap-3 min-w-0 flex-1">
           <Button
             type="button"
@@ -134,47 +134,44 @@ export function ProTopHeader({
             <Menu className="h-5 w-5" />
           </Button>
 
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[12px] font-medium text-slate-500 min-w-0 hidden sm:flex">
-            <span className="text-slate-400">Thekka Sathi Pro</span>
-            <ChevronRight className="h-3.5 w-3.5 text-slate-300 shrink-0" />
-            <span className="text-slate-900 truncate max-w-[200px]" title={breadcrumb}>{breadcrumb}</span>
-          </nav>
-
-          {/* Active Tender Selector - clearly labeled */}
-          <div className="relative hidden sm:block">
-            <label htmlFor="active-tender-select" className="sr-only">{np ? "चलिरहेको ठेक्का" : "Active Tender"}</label>
-            <span className="absolute -top-2 left-2 text-[10px] font-bold uppercase tracking-wide text-slate-400 whitespace-nowrap">
-              {np ? "चलिरहेको ठेक्का:" : "Active Tender:"}
-            </span>
-            <select
-              id="active-tender-select"
-              value={activeTenderId || ""}
-              onChange={(e) => { if (e.target.value) onSelectTender(e.target.value); }}
-              aria-label={np ? "चलिरहेको ठेक्का छान्नुहोस्" : "Select active tender"}
-              className="h-9 w-[220px] md:w-[260px] rounded-full border border-slate-200 bg-white px-3 py-0 pl-8 text-[12px] font-semibold text-slate-700 outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200 appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=\\"http://www.w3.org/2000/svg\\" width=\\"16\\" height=\\"16\\" viewBox=\\"0 0 24 24\\" fill=\\"none\\" stroke=\\"%2364748b\\" stroke-width=\\"2\\" stroke-linecap=\\"round\\" stroke-linejoin=\\"round\\\"><polyline points=\\"6 9 12 15 18 9\\\"></polyline></svg>')] bg-right pr-8 bg-no-repeat"
-            >
-              {tenders.length === 0 && <option value="">{np ? "अहिलेसम्म ठेक्का छैन" : "No tenders yet"}</option>}
-              {tenders.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.contractId ? `${t.contractId} — ${t.projectName || "Untitled"}` : t.projectName || "Untitled"}
-                </option>
-              ))}
-            </select>
-          </div>
+          {/* Active Tender Selector - clearly labeled */ }
+                    <div className="relative hidden sm:block">
+                      <label htmlFor="active-tender-select" className="sr-only">{np ? "चलिरहेको ठेक्का" : "Active Tender"}</label>
+                      <span className="absolute -top-2 left-2 text-[10px] font-bold uppercase tracking-wide text-slate-400 whitespace-nowrap">
+                        {np ? "चलिरहेको ठेक्का:" : "Active Tender:"}
+                      </span>
+                      <div className="relative">
+                        <select
+                          id="active-tender-select"
+                          value={activeTenderId || ""}
+                          onChange={(e) => { if (e.target.value) onSelectTender(e.target.value); }}
+                          aria-label={np ? "चलिरहेको ठेक्का छान्नुहोस्" : "Select active tender"}
+                          className="h-9 w-[220px] md:w-[260px] rounded-full border border-slate-200 bg-white px-3 py-0 pl-8 pr-8 text-[12px] font-semibold text-slate-700 outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200 appearance-none"
+                        >
+                          {tenders.length === 0 && <option value="">{np ? "अहिलेसम्म ठेक्का छैन" : "No tenders yet"}</option>}
+                          {tenders.map((t) => (
+                            <option key={t.id} value={t.id}>
+                              {t.contractId ? `${t.contractId} — ${t.projectName || "Untitled"}` : t.projectName || "Untitled"}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                      </div>
+                    </div>
         </div>
 
-        {/* Right: Language + Sync + Primary Action + More Menu */}
+        {/* Right: Language + Sync + Primary Action + More Menu */ }
         <div className="flex items-center gap-2">
-          {/* Language Toggle */}
+          {/* Language Toggle */ }
           <div className="hidden sm:block">{langToggle}</div>
 
-          {/* Sync Status */}
+          {/* Sync Status */ }
           <div className="hidden sm:flex">{syncIndicator}</div>
 
-          {/* Primary Action (Print/PDF) */}
+          {/* Primary Action (Print/PDF) */ }
           {primaryAction}
 
-          {/* More Menu (⋯) - secondary actions */}
+          {/* More Menu (⋯) - secondary actions */ }
           <div className="relative">
             <Button
               type="button"
@@ -193,7 +190,7 @@ export function ProTopHeader({
                 <div className="fixed inset-0 z-40" onClick={() => setMoreOpen(false)} />
                 <div className="absolute right-0 top-full mt-2 z-50 w-56 rounded-2xl border border-slate-200 bg-white shadow-lg overflow-hidden">
                   <div className="p-1 space-y-0.5">
-                    {/* Export Excel */}
+                    {/* Export Excel */ }
                     <button
                       type="button"
                       onClick={() => { onExport(); setMoreOpen(false); }}
@@ -208,7 +205,7 @@ export function ProTopHeader({
                       <span>{isLocked ? (np ? "निकास बन्द" : "Export Locked") : (np ? "Excel निकाल्नुहोस्" : "Export .xlsx")}</span>
                     </button>
 
-                    {/* Print Mode Toggle */}
+                    {/* Print Mode Toggle */ }
                     <div className="border-t border-slate-100 my-1" />
                     <p className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">{np ? "छापाई मोड" : "Print Mode"}</p>
                     <button
@@ -231,10 +228,10 @@ export function ProTopHeader({
                       )}
                     >
                       {printMode === "without-sign-stamp" && <span className="w-4 h-4 flex items-center justify-center"><CheckCircle2 className="h-3.5 w-3.5 text-indigo-600" /></span>}
-                      <span>{np ? "सादा (बिना लेटरहेड)" : "Plain (No Letterhead)"}</span>
+                                            <span>{np ? "सादा (बिना लेटरहेड)" : "Plain (No Letterhead)"}</span>
                     </button>
 
-                    {/* Tier Selector */}
+                    {/* Tier Selector */ }
                     <div className="border-t border-slate-100 my-1" />
                     <p className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">{np ? "ठेक्काको स्तर" : "Procurement Tier"}</p>
                     {TIER_PILL.map((t) => (
@@ -253,7 +250,7 @@ export function ProTopHeader({
                       </button>
                     ))}
 
-                    {/* Letterhead Toggle */}
+                    {/* Letterhead Toggle */ }
                     <div className="border-t border-slate-100 my-1" />
                     <button
                       type="button"
@@ -265,7 +262,7 @@ export function ProTopHeader({
                       <CheckCircle2 className="ml-auto h-4 w-4 text-slate-300" />
                     </button>
 
-                    {/* Install App */}
+                    {/* Install App */ }
                     <div className="border-t border-slate-100 my-1" />
                     <button
                       type="button"
@@ -283,7 +280,7 @@ export function ProTopHeader({
         </div>
       </div>
 
-      {/* Mobile second row: language + sync + tier (hidden on md+) */}
+      {/* Mobile second row: language + sync + tier (hidden on md+) */ }
       <div className="flex md:hidden flex-wrap items-center gap-2 px-4 pb-3 border-t border-slate-100">
         {langToggle}
         {syncIndicator}

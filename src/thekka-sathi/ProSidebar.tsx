@@ -42,7 +42,7 @@ const NAV_SECTIONS = [
     labelFull: { np: "ड्यासबोर्ड — अवलोकन र म्याद अलर्ट", en: "Dashboard — Overview & Deadline Alerts" },
     icon: LayoutDashboard,
     tabs: [
-      { id: "dashboard", label: { np: "मुख्य ड्यासबोर्ड", en: "Executive Dashboard" }, icon: LayoutDashboard },
+      { id: "dashboard", label: { np: "कार्यकारी ड्यासबोर्ड", en: "Executive Dashboard" }, icon: LayoutDashboard },
     ],
   },
   {
@@ -135,7 +135,7 @@ export function ProSidebar({
 
   const navBtn = (active: boolean) =>
     cn(
-      "w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-semibold transition-colors",
+      "w-full flex items-center gap-3 rounded-xl px-3 py-3 text-[13px] font-semibold transition-colors",
       active ? "bg-[#0B1F3A] text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
       collapsed && "lg:justify-center lg:px-0",
     );
@@ -144,7 +144,7 @@ export function ProSidebar({
 
   const sectionLabel = (text: string) =>
     !showLabels ? null : (
-      <div className="px-3 pt-4 pb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{text}</div>
+      <div className="px-3 pt-5 pb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{text}</div>
     );
 
   const renderTabButton = (tab: { id: ProTabId; label: { np: string; en: string }; icon: typeof Building2; badge?: string }, active: boolean, onClick: () => void) => {
@@ -156,7 +156,7 @@ export function ProSidebar({
         onClick={onClick}
         className={navBtn(active)}
       >
-        <Icon className="h-4.5 w-4.5 shrink-0" />
+        <Icon className="h-5 w-5 shrink-0" />
         {showLabels && (
           <span className="truncate flex items-center gap-2">
             {np ? tab.label.np : tab.label.en}
@@ -238,12 +238,12 @@ export function ProSidebar({
           {NAV_SECTIONS.map((section) => {
             const SectionIcon = section.icon;
             const isSectionActive = section.tabs.some((t) => t.id === proTab);
-            
+
             return (
               <div key={section.id} className="space-y-1">
                 {/* Section Header */}
-                <div className={cn("flex items-center gap-2.5 px-3 py-2 rounded-xl transition-colors", collapsed && "lg:justify-center lg:px-0")}>
-                  <SectionIcon className={cn("h-4.5 w-4.5 shrink-0", isSectionActive ? "text-[#0B1F3A]" : "text-slate-400")} />
+                <div className={cn("flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-colors", collapsed && "lg:justify-center lg:px-0")}>
+                  <SectionIcon className={cn("h-5 w-5 shrink-0", isSectionActive ? "text-[#0B1F3A]" : "text-slate-400")} />
                   {showLabels && (
                     <span className={cn("text-[13px] font-semibold truncate", isSectionActive ? "text-slate-900" : "text-slate-600")}>
                       {np ? section.label.np : section.label.en}
@@ -266,7 +266,7 @@ export function ProSidebar({
                             onClick={() => { onSelectTab(tab.id); onCloseMobile(); }}
                             className={navBtn(active)}
                           >
-                            <Icon className="h-4.5 w-4.5 shrink-0" />
+                            <Icon className="h-5 w-5 shrink-0" />
                             {showLabels && <span>{np ? tab.label.np : tab.label.en}</span>}
                           </button>
                         );
@@ -300,7 +300,7 @@ export function ProSidebar({
                             onClick={() => { onSelectTab(tab.id); onCloseMobile(); }}
                             className={navBtn(active)}
                           >
-                            <Icon className="h-4.5 w-4.5 shrink-0" />
+                            <Icon className="h-5 w-5 shrink-0" />
                             {showLabels && (
                               <span className="flex items-center gap-1.5">
                                 {np ? tab.label.np : tab.label.en}
@@ -322,8 +322,8 @@ export function ProSidebar({
                     <>
                       {/* Active Tender Context */}
                       {showLabels && (
-                        <p className="px-3 pb-1 text-[11px] font-medium text-slate-400 truncate" title={activeTender?.projectName || ""}>
-                          {activeTender 
+                        <p className="px-3 pb-2 text-[11px] font-medium text-slate-400 truncate" title={activeTender?.projectName || ""}>
+                          {activeTender
                             ? `${activeTender.projectName || "Untitled Tender"} · ${activeTender.contractId}`
                             : (np ? "ठेक्का छानिएको छैन — माथिबाट एउटा खोल्नुहोस्" : "No tender selected — open one from Dashboard")
                           }
@@ -339,15 +339,15 @@ export function ProSidebar({
                             title={`${t.num}. ${np ? t.labelNp : t.label}`}
                             onClick={() => { onSelectTab(t.id); onCloseMobile(); }}
                             className={cn(
-                              "w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-[12.5px] font-semibold transition-colors",
+                              "w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-[12.5px] font-semibold transition-colors",
                               active ? "bg-indigo-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
                               collapsed && "lg:justify-center lg:px-0",
                             )}
                           >
-                            <Icon className="h-4.5 w-4.5 shrink-0" />
+                            <Icon className="h-5 w-5 shrink-0" />
                             {showLabels && (
                               <>
-                                <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[10px] font-extrabold", active ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500")}>{t.num}</span>
+                                <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[10px] font-extrabold", active ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500")}>{t.num}</span>
                                 <span className="truncate">{np ? t.labelNp : t.label}</span>
                               </>
                             )}
@@ -370,14 +370,14 @@ export function ProSidebar({
                             onClick={() => { onSelectTab(tab.id); onCloseMobile(); }}
                             className={navBtn(active)}
                           >
-                            <Icon className="h-4.5 w-4.5 shrink-0" />
+                            <Icon className="h-5 w-5 shrink-0" />
                             {showLabels && <span>{np ? tab.label.np : tab.label.en}</span>}
                           </button>
                         );
                       })}
                       {/* Vault step hints */}
                       {showLabels && (
-                        <p className="px-3 pt-1 text-[10.5px] leading-relaxed font-medium text-slate-400">
+                        <p className="px-3 pt-2 text-[10.5px] leading-relaxed font-medium text-slate-400">
                           {np
                             ? "१. कम्पनी विवरण  २. कर र नवीकरण  ३. आर्थिक विवरण  ४. अनुभव  ५. चलिरहेका ठेक्का  ६. कर्मचारी र मेसिन"
                             : "1. Company Info  2. Tax & Renewal  3. Financials  4. Experience  5. Running Works  6. Team & Equipment"
@@ -394,8 +394,8 @@ export function ProSidebar({
           {/* Super Admin Section */}
           {isSuperAdmin && (
             <div className="pt-2 space-y-1 border-t border-slate-100">
-              <div className={cn("flex items-center gap-2.5 px-3 py-2 rounded-xl transition-colors", collapsed && "lg:justify-center lg:px-0")}>
-                <Crown className="h-4.5 w-4.5 shrink-0 text-violet-600" />
+              <div className={cn("flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-colors", collapsed && "lg:justify-center lg:px-0")}>
+                <Crown className="h-5 w-5 shrink-0 text-violet-600" />
                 {showLabels && <span className="text-[13px] font-semibold text-violet-700">Super Admin</span>}
               </div>
               <button
@@ -403,11 +403,11 @@ export function ProSidebar({
                 title={np ? "ग्राहक र सदस्यता" : "SaaS Clients & Subscriptions"}
                 onClick={() => { onOpenAdmin(); onCloseMobile(); }}
                 className={cn(
-                  "w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-semibold transition-colors text-violet-700 hover:bg-violet-50",
+                  "w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-semibold transition-colors text-violet-700 hover:bg-violet-50",
                   collapsed && "lg:justify-center lg:px-0",
                 )}
               >
-                <Users className="h-4.5 w-4.5 shrink-0" />
+                <Users className="h-5 w-5 shrink-0" />
                 {showLabels && <span>{np ? "ग्राहक र सदस्यता" : "SaaS Clients & Subscriptions"}</span>}
               </button>
             </div>
