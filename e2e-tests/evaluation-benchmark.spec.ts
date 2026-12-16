@@ -19,8 +19,8 @@ test("verified benchmark reproduces mean bid and Rank 1", async ({ page }) => {
   await expect(page.getByText(/4,268,524\.45/).first()).toBeVisible();
   await expect(page.getByText(/5,565,245\.66/).first()).toBeVisible();
 
-  // Rank 1 bidder and its deviation.
-  await expect(page.getByText(/Jayabal Construction Pvt\. Ltd\./).first()).toBeVisible();
+  // Rank 1 bidder and its deviation (visible text, not the hidden <option>).
+  await expect(page.locator("td:visible", { hasText: "Jayabal Construction Pvt. Ltd." }).first()).toBeVisible();
   await expect(page.getByText(/193,912\.24/).first()).toBeVisible();
 
   // Excel export downloads with live formulas.
