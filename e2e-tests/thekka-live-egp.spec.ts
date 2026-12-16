@@ -81,3 +81,64 @@ test("Bid Tracker: add a tender and see the countdown badge, then change status"
     page.getByTestId("tracked-tender-row").filter({ hasText: "GRM/NCB/Works/2082-83/07" }),
   ).toBeVisible({ timeout: 20000 });
 });
+
+test("Bid Tracker: Bolpatra Link Auto-Fill populates the form, then Track Tender saves it", async ({ page }) => {
+  // Mock the serverless route so the test is deterministic (no live scraping).
+  await page.route("**/api/fetch-bolpatra", async (route) => {
+    const body = JSON.parse(route.request().postData() || "{}");
+    if (body.url === "https://bolpatra.gov.np/projects/partial-1") {
+      await route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          success: true,
+          data: {
+            contract_id: "GRM/SIN/WORKS/NCB/01/083/084",
+            project_title: null,
+            procuring_entity: "Golanjor Rural Municipality",
+            submission_deadline: null,
+          },
+        }),
+      });
+      return;
+    }
+    await route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        success: true,
+        data: {
+          contract_id: "GRM/SIN/WORKS/NCB/01/083/084",
+          project_title: "Road blacktopping works — Golanjor",
+          procuring_entity: "Golanjor Rural Municipality",
+          submission_deadline: "2026-02-15",
+        },
+      }),
+    });
+  });
+
+  await enterDemo(page);
+  await page.getByTestId("nav-live-egp").click();
+  await expect(page.getByTestId("live-egp-tab")).toBeVisible({ timeout: 20000 });
+
+  // Full auto-fill: all four fields land in the existing form inputs.
+  await page.getByTestId("bolpatra-url-input").fill("https://bolpatra.gov.np/projects/12345");
+  await page.getByTestId("bolpatra-autofill-btn").click();
+  await expect(page.getByTestId("tracked-contract-id")).toHaveValue("GRM/SIN/WORKS/NCB/01/083/084", { timeout: 20000 });
+  await expect(page.getByTestId("tracked-project-title")).toHaveValue("Road blacktopping works — Golanjor");
+  await expect(page.getByTestId("tracked-entity")).toHaveValue("Golanjor Rural Municipality");
+  await expect(page.getByTestId("tracked-deadline")).toHaveValue("2026-02-15");
+  await expect(page.getByTestId("bolpatra-autofill-note")).toBeVisible();
+
+  // The contractor reviews and clicks "+ Track Tender" as before.
+  await page.getByTestId("tracked-add-btn").click();
+  await expect(
+    page.getByTestId("tracked-tender-row").filter({ hasText: "GRM/SIN/WORKS/NCB/01/083/084" }),
+  ).toBeVisible({ timeout: 20000 });
+
+  // Partial auto-fill: found fields fill in, the rest stay for manual entry.
+  await page.getByTestId("bolpatra-url-input").fill("https://bolpatra.gov.np/projects/partial-1");
+  await page.getByTestId("bolpatra-autofill-btn").click();
+  await expect(page.getByTestId("tracked-contract-id")).toHaveValue("GRM/SIN/WORKS/NCB/01/083/084", { timeout: 20000 });
+  await expect(page.getByTestId("tracked-entity")).toHaveValue("Golanjor Rural Municipality");
+  await expect(page.getByTestId("tracked-project-title")).toHaveValue("");
+  await expect(page.getByTestId("bolpatra-autofill-note")).toContainText(/Partial|आंशिक/);
+});
