@@ -13,6 +13,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { supabase } from "@/integrations/supabase/client";
 import { fetchAllProfiles } from "./proStore";
 import { DailyCronCard } from "./DailyCronCard";
+import { SystemHealthCard } from "./SystemHealthCard";
 import type { ContractorProfile, PlanType, SubscriptionStatus } from "./proTypes";
 import { planStatus } from "./proTypes";
 import { useUiLang } from "./i18n";
@@ -181,6 +182,8 @@ export function ProAdminDrawer({ open, onOpenChange, className }: Props) {
             {np ? "प्लेटफर्म मालिकका लागि मात्र। ठेकेदार कम्पनीहरू, PAN/VAT अनुपालन, सदस्यता र खाता स्थिति मिलाउनुहोस्।" : "Platform owner only. Manage contractor companies, PAN/VAT compliance, subscriptions and account status."}
           </SheetDescription>
         </SheetHeader>
+
+        <SystemHealthCard np={np} />
 
         <div className="mt-5 space-y-4">
           <div className="flex items-center justify-between">

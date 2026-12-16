@@ -1,0 +1,274 @@
+import { useState } from "react";
+import { Play, CheckCircle, AlertCircle, ShieldAlert, RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { supabase } from "@/integrations/supabase/client";
+import { SUPER_ADMIN_EMAIL } from "./proTypes";
+
+type CheckStatus = "idle" | "checking" | "pass" | "fail";
+
+interface HealthCheck {
+  id: string;
+  label: string;
+  status: CheckStatus;
+  message: string;
+  detail?: string;
+}
+
+const INITIAL_CHECKS: HealthCheck[] = [
+  {
+    id: "auth-session",
+    label: "Auth & Super Admin Session",
+    status: "idle",
+    message: "Waiting to run…",
+  },
+  {
+    id: "db-tables",
+    label: "Contractor Profiles & Tenders DB",
+    status: "idle",
+    message: "Waiting to run…",
+  },
+  {
+    id: "storage-bucket",
+    label: "Private Storage (contractor-docs)",
+    status: "idle",
+    message: "Waiting to run…",
+  },
+  {
+    id: "expiring-rpc",
+    label: "Expiring Contractors RPC",
+    status: "idle",
+    message: "Waiting to run…",
+  },
+  {
+    id: "pwa-offline",
+    label: "PWA Service Worker & Offline Queue",
+    status: "idle",
+    message: "Waiting to run…",
+  },
+];
+
+export function SystemHealthCard({ np }: { np: boolean }) {
+  const [checks, setChecks] = useState<HealthCheck[]>(INITIAL_CHECKS);
+  const [running, setRunning] = useState(false);
+
+  const runSystemCheck = async () => {
+    setRunning(true);
+    const next = checks.map((c) => ({ ...c, status: "idle" as CheckStatus, message: "Checking…" }));
+    setChecks(next);
+
+    const results: HealthCheck[] = [...next];
+
+    // 1. Auth & Super Admin Session
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      if (error) throw error;
+      const session = data.session;
+      if (!session?.user) {
+        results[0] = { ...results[0], status: "fail", message: "FAIL — No active session" };
+      } else if (session.user.email !== SUPER_ADMIN_EMAIL) {
+        results[0] = {
+          ...results[0],
+          status: "fail",
+          message: `FAIL — Session user is ${session.user.email}, expected ${SUPER_ADMIN_EMAIL}`,
+        };
+      } else {
+        results[0] = { ...results[0], status: "pass", message: "PASS — Super Admin session active" };
+      }
+    } catch (err: any) {
+      results[0] = { ...results[0], status: "fail", message: `FAIL — ${err?.message || String(err)}` };
+    }
+    setChecks(results);
+
+    // 2. Contractor Profiles & Tenders DB
+    try {
+      const [pRes, tRes] = await Promise.all([
+        supabase.from("contractor_profiles").select("*").limit(1),
+        supabase.from("contractor_tenders").select("*").limit(1),
+      ]);
+      if (pRes.error) throw pRes.error;
+      if (tRes.error) throw tRes.error;
+      results[1] = {
+        ...results[1],
+        status: "pass",
+        message: "PASS — contractor_profiles + contractor_tenders reachable",
+      };
+    } catch (err: any) {
+      results[1] = { ...results[1], status: "fail", message: `FAIL — ${err?.message || String(err)}` };
+    }
+    setChecks(results);
+
+    // 3. Private Storage Bucket (contractor-docs) + Base64 check
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("No authenticated user");
+
+      // Test listing the user's folder in contractor-docs
+      const { data: files, error: listErr } = await supabase.storage
+        .from("contractor-docs")
+        .list(`${user.id}/`, { limit: 1 });
+      if (listErr) throw listErr;
+
+      // Verify zero Base64/dataUrl strings in profile document fields
+      const { data: profiles, error: profErr } = await supabase
+        .from("contractor_profiles")
+        .select("logo_doc, signature_doc, stamp_doc, license_renewal_doc, tax_doc, audit_doc, company_reg_doc, vat_pan_doc, signatory_doc")
+        .limit(50);
+      if (profErr) throw profErr;
+
+      let base64Found = false;
+      let offendingField = "";
+      for (const row of profiles || []) {
+        for (const [key, val] of Object.entries(row)) {
+          if (typeof val === "string" && val.startsWith("data:")) {
+            base64Found = true;
+            offendingField = key;
+            break;
+          }
+        }
+        if (base64Found) break;
+      }
+
+      if (base64Found) {
+        results[2] = {
+          ...results[2],
+          status: "fail",
+          message: `FAIL — Base64 dataUrl found in profile field "${offendingField}"`,
+          detail: "Documents should use storage paths, not inline Base64.",
+        };
+      } else {
+        results[2] = {
+          ...results[2],
+          status: "pass",
+          message: `PASS — contractor-docs bucket accessible, ${files?.length ?? 0} item(s) under ${user.id}/, zero Base64 in profile docs`,
+        };
+      }
+    } catch (err: any) {
+      results[2] = { ...results[2], status: "fail", message: `FAIL — ${err?.message || String(err)}` };
+    }
+    setChecks(results);
+
+    // 4. Expiring Contractors RPC
+    try {
+      const { data, error } = await supabase.rpc("get_expiring_contractors");
+      if (error) throw error;
+      results[3] = {
+        ...results[3],
+        status: "pass",
+        message: `PASS — get_expiring_contractors() returned ${Array.isArray(data) ? data.length : 1} row(s)`,
+      };
+    } catch (err: any) {
+      results[3] = { ...results[3], status: "fail", message: `FAIL — ${err?.message || String(err)}` };
+    }
+    setChecks(results);
+
+    // 5. PWA Service Worker & Offline Queue
+    try {
+      const swSupported = "serviceWorker" in navigator;
+      // Inspect localStorage for offline sync queue keys
+      const offlineKeys = Object.keys(localStorage).filter((k) =>
+        /offline|sync|queue|stuck/i.test(k)
+      );
+      const stuckCount = offlineKeys.length;
+
+      if (!swSupported) {
+        results[4] = {
+          ...results[4],
+          status: "fail",
+          message: "FAIL — serviceWorker not available in this browser",
+          detail: `Offline queue keys: ${stuckCount}`,
+        };
+      } else if (stuckCount > 0) {
+        results[4] = {
+          ...results[4],
+          status: "fail",
+          message: `FAIL — ${stuckCount} stuck offline queue item(s)`,
+          detail: offlineKeys.join(", "),
+        };
+      } else {
+        results[4] = {
+          ...results[4],
+          status: "pass",
+          message: "PASS — serviceWorker supported, 0 stuck offline queue items",
+        };
+      }
+    } catch (err: any) {
+      results[4] = { ...results[4], status: "fail", message: `FAIL — ${err?.message || String(err)}` };
+    }
+    setChecks(results);
+
+    setRunning(false);
+  };
+
+  const badgeFor = (status: CheckStatus) => {
+    switch (status) {
+      case "pass":
+        return (
+          <Badge variant="success" className="text-xs font-bold">
+            <CheckCircle className="h-3 w-3 mr-1" /> PASS
+          </Badge>
+        );
+      case "fail":
+        return (
+          <Badge variant="destructive" className="text-xs font-bold">
+            <AlertCircle className="h-3 w-3 mr-1" /> FAIL
+          </Badge>
+        );
+      case "checking":
+        return (
+          <Badge variant="secondary" className="text-xs font-bold animate-pulse">
+            <RefreshCw className="h-3 w-3 mr-1 animate-spin" /> checking…
+          </Badge>
+        );
+      default:
+        return (
+          <Badge variant="secondary" className="text-xs">
+            –
+          </Badge>
+        );
+    }
+  };
+
+  return (
+    <Card className="rounded-2xl border-l-4 border-[#0B1F3A] shadow-sm bg-[#0B1F3A]/5">
+      <CardHeader className="flex flex-row items-center justify-between p-4 space-y-0 pb-2">
+        <CardTitle className="text-sm font-bold text-[#0B1F3A] flex items-center gap-2">
+          <ShieldAlert className="h-4 w-4 text-[#0B1F3A]" />
+          {np ? "系統 स्वास्थ्य र फिचर सेल्फ-चेक" : "System Health & Feature Self-Check"}
+        </CardTitle>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={runSystemCheck}
+          disabled={running}
+          className="rounded-full h-8 px-3 text-xs font-bold text-[#0B1F3A] border-[#0B1F3A]/40 hover:border-[#0B1F3A]"
+        >
+          {running ? <RefreshCw className="h-3.5 w-3.5 animate-spin mr-1.5" /> : <Play className="h-3.5 w-3.5 mr-1.5" />}
+          {np ? "पूरक系統 जाँच गर्नुहोस्" : "Run Full System Check"}
+        </Button>
+      </CardHeader>
+      <CardContent className="p-4 space-y-2">
+        <CardDescription className="text-[11px] text-slate-500">
+          {np
+            ? "स्वचालित लाइब जाँचहरू चलाउनुहोस् — प्रत्येक मद्दतको लागि हरी PASS वा रातो FAIL बजहरू देखिन्छन्।"
+            : "Runs live automated checks — each item shows a green PASS or red FAIL badge with the exact error message."}
+        </CardDescription>
+        <div className="space-y-1.5">
+          {checks.map((c) => (
+            <div
+              key={c.id}
+              className="flex items-center justify-between px-2 py-2 rounded-xl border border-slate-100 bg-white/50 transition-colors"
+            >
+              <span className="text-xs font-medium text-slate-700 truncate flex-1">{c.label}</span>
+              {badgeFor(c.status)}
+              <span className="text-[10px] text-slate-400 ml-2 truncate max-w-xs">
+                {c.message}
+              </span>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
