@@ -113,6 +113,119 @@ export function FormsTab(props: FormsTabProps) {
           : (np ? "NCB 1S2E (NRs. २ करोडभन्दा माथि, दुई खाम) — बोलपत्र म्याद 90 दिन, धरौटी म्याद 120 दिन (90+30)। तल छुट्टै Letter of Technical Bid (दररेट नखुलाउने) र Letter of Price Bid।" : "NCB 1S2E (above NRs. 20 Million, Two Envelope) — Bid Validity 90 days, Bid Security Validity 120 days (90+30). Separate Letter of Technical Bid (no price disclosed) and Letter of Price Bid below.")}
       </div>
 
+      {/* ──────────────────────────────────────────────────────────────────
+          QUICK-START 4-FIELD AUTO-FILL BAR + EXPERIENCE TOGGLE
+          Enter just 4 core tender details and the experience toggle —
+          all Section IV forms below update in real time.
+      ────────────────────────────────────────────────────────────────── */}
+      <Card className="border-indigo-200 bg-indigo-50 shadow-sm">
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <Layout className="w-5 h-5 text-indigo-700" />
+            {np ? "🚀 Quick-Start: 4 Core Fields + Experience Toggle" : "🚀 Quick-Start: 4 Core Fields + Experience Toggle"}
+          </CardTitle>
+          <CardDescription className="text-sm">
+            {np
+              ? "यी ४ फिल्डहरू मात्र भर्नुहोस् — सबै Section IV फारमहरू (Letter of Bid, ELI-1/2/3, LIT-1, EXP-1/2, PER, EQU, Method, BoQ, PoA, JV) आफैं भरिन्छन्। अनुभव नभएको NCB 1S1E (≤ २ करोड) को लागि तलको टगल खोल्नुहोस्।"
+              : "Enter just these 4 fields — all Section IV forms (Letter of Bid, ELI-1/2/3, LIT-1, EXP-1/2, PER, EQU, Method, BoQ, PoA, JV) auto-populate instantly. Toggle ON for NCB 1S1E (≤ 20M) where experience is NOT required."}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4 p-6 pt-0">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="space-y-1.5">
+              <Label className="text-sm font-semibold text-slate-700">{np ? "ठेक्काको नाम (Name of Contract)" : "Name of Contract"}</Label>
+              <Input
+                value={bidForm.contractName || contractor.projectName}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setB({ contractName: v });
+                  setC({ projectName: v });
+                }}
+                placeholder={np ? "जस्तै Road Gravelling Work" : "e.g. Road Gravelling Work"}
+                className="rounded-xl h-10"
+                onFocus={onInputFocus}
+                onBlur={onInputBlur}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-sm font-semibold text-slate-700">{np ? "IFB / Contract No. (Invitation for Bid No.)" : "IFB / Contract No."}</Label>
+              <Input
+                value={bidForm.ifbNo || contractor.contractId}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setB({ ifbNo: v });
+                  setC({ contractId: v });
+                }}
+                placeholder={np ? "जस्तै NCB/Works/084/01" : "e.g. NCB/Works/084/01"}
+                className="rounded-xl h-10"
+                onFocus={onInputFocus}
+                onBlur={onInputBlur}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-sm font-semibold text-slate-700">{np ? "रोजगारदाता / कार्यालयको नाम (Employer Name)" : "Employer / Office Name"}</Label>
+              <Input
+                value={bidForm.employerName || contractor.employerName}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setB({ employerName: v });
+                  setC({ employerName: v });
+                }}
+                placeholder={np ? "जस्तै Golanjor Rural Municipality" : "e.g. Golanjor Rural Municipality"}
+                className="rounded-xl h-10"
+                onFocus={onInputFocus}
+                onBlur={onInputBlur}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-sm font-semibold text-slate-700">{np ? "बोलपत्र म्याद (दिन) — पूर्वनिर्धारित ९०" : "Bid Validity (Days) — default 90"}</Label>
+              <Input
+                type="number"
+                value={bidForm.bidValidityDays}
+                onChange={(e) => setB({ bidValidityDays: e.target.value })}
+                placeholder={np ? "९०" : "90"}
+                className="rounded-xl h-10 text-right"
+                onFocus={onInputFocus}
+                onBlur={onInputBlur}
+              />
+            </div>
+          </div>
+
+          {/* Experience Toggle — NCB 1S1E ≤ 20M */}
+          <div className="rounded-xl border border-indigo-300 bg-white p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <input
+                type="checkbox"
+                id="experience-toggle"
+                checked={!bidForm.experienceRequired}
+                onChange={(e) => setB({ experienceRequired: !e.target.checked })}
+                className="mt-1 h-5 w-5 accent-indigo-600 rounded border-indigo-400 focus:ring-indigo-500"
+              />
+              <div>
+                <Label htmlFor="experience-toggle" className="font-semibold text-indigo-900 cursor-pointer flex items-center gap-1.5">
+                  {np ? "अनुभव आवश्यक छैन (NCB 1S1E ≤ २ करोड — EXP-1/2 फारमहरू बन्द गर्नुहोस्)" : "Experience Not Required (NCB 1S1E ≤ 20M — Omit EXP-1/2 Forms)"}
+                </Label>
+                <p className="text-xs text-indigo-700 mt-1">
+                  {np
+                    ? "खुला हुँदा: Form EXP-1, EXP-2(a), EXP-2(b) छापिने प्याक र Excel बाट स्वतः बन्द हुन्छन् (Tier B NCB 1S1E ≤ २ करोड को लागि पूर्वनिर्धारित खुला)।"
+                    : "When ON: Forms EXP-1, EXP-2(a), EXP-2(b) are automatically omitted from the print bundle and Excel export (default ON for Tier B NCB 1S1E ≤ 20M)."}
+                </p>
+              </div>
+            </div>
+            <Badge variant="outline" className={cn("text-xs font-medium", !bidForm.experienceRequired ? "bg-indigo-50 text-indigo-700 border-indigo-300" : "bg-slate-50 text-slate-600 border-slate-300")}>
+              {!bidForm.experienceRequired ? (np ? "अनुभव फारमहरू बन्द ✓" : "Experience Forms OMITTED ✓") : (np ? "अनुभव फारमहरू खुला" : "Experience Forms INCLUDED")}
+            </Badge>
+          </div>
+
+          <p className="text-xs text-slate-500 flex items-center gap-1.5">
+            <Info className="h-3.5 w-3.5 shrink-0" />
+            {np
+              ? "यो टगलले प्रिन्ट प्याक र Excel मा EXP-1, EXP-2(a), EXP-2(b) फारमहरू देखाउने/बन्द गर्ने मात्र नियन्त्रण गर्दछ — EQC ट्याबको गणनालाई (FIN/EXP/LIT) असर गर्दैन।"
+              : "This toggle only controls visibility of EXP-1, EXP-2(a), EXP-2(b) in the print bundle & Excel — it does NOT affect EQC tab calculations (FIN/EXP/LIT)."}
+          </p>
+        </CardContent>
+      </Card>
+
       {isLowBidDisqualified && (
         <div className="rounded-xl border-2 border-red-600 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-950">
           <span className="flex items-center gap-2 font-bold text-red-700"><AlertTriangle className="w-5 h-5 shrink-0" /> {np ? "अनुमानभन्दा ३०% तल — कानुनी अयोग्यता चेतावनी (ITB 32.2 / 35.2)" : "30% BELOW ESTIMATE — LEGAL DISQUALIFICATION ALERT (ITB 32.2 / 35.2)"}</span>

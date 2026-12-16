@@ -108,6 +108,9 @@ export default function ThekkaSathiMain() {
   const [bidForm, setBidForm] = useState<BidFormData>({
     quotedBidAmount: "", bidValidityDays: "90", bidSecurityAmount: "",
     bidSecurityValidityDays: "120", performanceSecurityAmount: "",
+    contractName: "", ifbNo: "", employerName: "",
+    /** Default true for Tier B (NCB 1S1E ≤ 20M) — omit experience forms */
+    experienceRequired: false,
   });
   const [egp, setEgp] = useState<EgpChecklistData>(DEFAULT_EGP);
   const printRef = useRef<HTMLDivElement>(null);
