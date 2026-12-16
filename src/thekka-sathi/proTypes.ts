@@ -365,6 +365,9 @@ export function profileToContractor(p: ContractorProfile): ContractorData {
     contractId: "",
     projectName: "",
     estimatedCost: "",
+    signatureDoc: p.signatureDoc,
+    stampDoc: p.stampDoc,
+    logoDoc: p.logoDoc,
     /** @deprecated Use signatureDoc via resolveDocUrl() for printing. */
     signatureDataUrl: p.signatureDataUrl,
     /** @deprecated Use stampDoc via resolveDocUrl() for printing. */
