@@ -84,6 +84,16 @@ function docForDb(doc: ContractorProfile["companyRegDoc"]) {
   return doc;
 }
 
+/** Same as docForDb but for logo/signature/stamp docs. */
+function docForDbImage(doc: ContractorProfile["logoDoc"]) {
+  if (!doc) return null;
+  if (doc.source === "storage") {
+    const { dataUrl: _drop, ...rest } = doc;
+    return rest;
+  }
+  return doc;
+}
+
 function rowToProfile(r: Record<string, unknown>): ContractorProfile {
   return {
     id: (r.id as string) || "",
@@ -107,6 +117,9 @@ function rowToProfile(r: Record<string, unknown>): ContractorProfile {
     // for offline PDF generation. They are NOT persisted to the database.
     signatureDataUrl: null,
     stampDataUrl: null,
+    logoDoc: (r.logo_doc as ContractorProfile["logoDoc"]) || null,
+    signatureDoc: (r.signature_doc as ContractorProfile["signatureDoc"]) || null,
+    stampDoc: (r.stamp_doc as ContractorProfile["stampDoc"]) || null,
     licenseRenewalFy: (r.license_renewal_fy as string) || "",
     licenseRenewalStatus: (r.license_renewal_status as ContractorProfile["licenseRenewalStatus"]) || "Renewed",
     licenseExpiryDate: (r.license_expiry_date as string) || "",
@@ -172,6 +185,9 @@ function profileToRow(p: ContractorProfile) {
     // for offline PDF generation. They are NOT persisted to the database.
     // signature_data_url: p.signatureDataUrl,
     // stamp_data_url: p.stampDataUrl,
+    logo_doc: docForDbImage(p.logoDoc),
+    signature_doc: docForDbImage(p.signatureDoc),
+    stamp_doc: docForDbImage(p.stampDoc),
     license_renewal_fy: p.licenseRenewalFy,
     license_renewal_status: p.licenseRenewalStatus,
     license_expiry_date: p.licenseExpiryDate || "",
@@ -204,6 +220,9 @@ function profileToRow(p: ContractorProfile) {
       auditFy: p.auditFy, auditStatus: p.auditStatus, auditDoc: docForDb(p.auditDoc),
       companyRegDoc: docForDb(p.companyRegDoc), vatPanDoc: docForDb(p.vatPanDoc),
       signatoryDoc: docForDb(p.signatoryDoc),
+      logoDoc: docForDbImage(p.logoDoc),
+      signatureDoc: docForDbImage(p.signatureDoc),
+      stampDoc: docForDbImage(p.stampDoc),
     },
     financials_json: {
       auditAssets: p.auditAssets, auditLiabilities: p.auditLiabilities,
@@ -221,6 +240,9 @@ function profileToRow(p: ContractorProfile) {
     company_reg_doc: docForDb(p.companyRegDoc),
     vat_pan_doc: docForDb(p.vatPanDoc),
     signatory_doc: docForDb(p.signatoryDoc),
+    logo_doc: docForDbImage(p.logoDoc),
+    signature_doc: docForDbImage(p.signatureDoc),
+    stamp_doc: docForDbImage(p.stampDoc),
     plan: p.plan,
     subscription_status: p.subscriptionStatus,
     subscription_expires_at: p.subscriptionExpiresAt,

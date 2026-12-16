@@ -50,6 +50,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { LangProvider, type UiLang } from "./i18n";
 import { VerdictBanner } from "./VerdictBanner";
 import { buildVerificationRecord, registerVerification } from "./verify";
+import { uploadLogo, uploadSignature, uploadStamp, compressImageForUpload } from "./docStore";
 
 export default function ThekkaSathiMain() {
   const [session, setSession] = useState<ProSession | null>(() => loadLocalSession());
@@ -86,6 +87,7 @@ export default function ThekkaSathiMain() {
   const [isExporting, setIsExporting] = useState(false);
   const [uploadingSig, setUploadingSig] = useState(false);
   const [uploadingStamp, setUploadingStamp] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [renewalModalOpen, setRenewalModalOpen] = useState(false);
   const [contractor, setContractor] = useState<ContractorData>(DEFAULT_CONTRACTOR);
   const [partners, setPartners] = useState<PartnerEqc[]>(() => [blankPartner("p1")]);
@@ -695,14 +697,38 @@ export default function ThekkaSathiMain() {
     vault: vaultGate,
   });
 
+  const handleLogoUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]; if (!file) return;
+    setUploadingLogo(true);
+    try {
+      // Compress logo image (maxWidth: 1400px, JPEG quality 0.82)
+      const compressedBlob = await compressImageForUpload(file);
+      const fileToUpload = new File([compressedBlob], `logo-${Date.now()}.jpg`, { type: "image/jpeg" });
+      // Upload to contractor-docs bucket
+      const doc = await uploadLogo(fileToUpload, { userId: session.userId, isDemo: session.isDemo });
+      // For immediate preview, create a local object URL
+      const previewUrl = URL.createObjectURL(compressedBlob);
+      setContractor((prev) => ({ ...prev, logoDataUrl: previewUrl }));
+      toast.success(uiLang === "np" ? `कम्पनी लोगो भल्टमा अपलोड भयो ☁️` : `Company logo uploaded to vault ☁️`);
+    } catch { toast.error(uiLang === "np" ? "लोगो अपलोड गर्न असफल भयो" : "Failed to upload logo"); }
+    finally { setUploadingLogo(false); e.currentTarget.value = ""; }
+  };
+
   const handleSignatureUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]; if (!file) return;
     setUploadingSig(true);
     try {
       const result = await removeWhiteBackground(file);
+      // Convert dataUrl to File for upload
+      const res = await fetch(result.dataUrl);
+      const blob = await res.blob();
+      const fileToUpload = new File([blob], `signature-${Date.now()}.png`, { type: "image/png" });
+      // Upload to contractor-docs bucket
+      const doc = await uploadSignature(fileToUpload, { userId: session.userId, isDemo: session.isDemo });
+      // For immediate preview, use the processed dataUrl
       setContractor((prev) => ({ ...prev, signatureDataUrl: result.dataUrl }));
-      toast.success(uiLang === "np" ? `सही अपलोड भयो (${result.sizeKB} KB)` : `Signature uploaded (${result.sizeKB} KB)`);
-    } catch { toast.error(uiLang === "np" ? "सहीको तस्बिर प्रशोधन गर्न असफल भयो" : "Failed to process signature image"); }
+      toast.success(uiLang === "np" ? `सही भल्टमा अपलोड भयो ☁️ (${result.sizeKB} KB)` : `Signature uploaded to vault ☁️ (${result.sizeKB} KB)`);
+    } catch { toast.error(uiLang === "np" ? "सहीको तस्बिर प्रशोधन वा अपलोड गर्न असफल भयो" : "Failed to process or upload signature image"); }
     finally { setUploadingSig(false); e.currentTarget.value = ""; }
   };
   const handleStampUpload = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -710,9 +736,16 @@ export default function ThekkaSathiMain() {
     setUploadingStamp(true);
     try {
       const result = await removeWhiteBackground(file);
+      // Convert dataUrl to File for upload
+      const res = await fetch(result.dataUrl);
+      const blob = await res.blob();
+      const fileToUpload = new File([blob], `stamp-${Date.now()}.png`, { type: "image/png" });
+      // Upload to contractor-docs bucket
+      const doc = await uploadStamp(fileToUpload, { userId: session.userId, isDemo: session.isDemo });
+      // For immediate preview, use the processed dataUrl
       setContractor((prev) => ({ ...prev, stampDataUrl: result.dataUrl }));
-      toast.success(uiLang === "np" ? `कम्पनी छाप अपलोड भयो (${result.sizeKB} KB)` : `Company stamp uploaded (${result.sizeKB} KB)`);
-    } catch { toast.error(uiLang === "np" ? "छापको तस्बिर प्रशोधन गर्न असफल भयो" : "Failed to process stamp image"); }
+      toast.success(uiLang === "np" ? `कम्पनी छाप भल्टमा अपलोड भयो ☁️ (${result.sizeKB} KB)` : `Company stamp uploaded to vault ☁️ (${result.sizeKB} KB)`);
+    } catch { toast.error(uiLang === "np" ? "छापको तस्बिर प्रशोधन वा अपलोड गर्न असफल भयो" : "Failed to process or upload stamp image"); }
     finally { setUploadingStamp(false); e.currentTarget.value = ""; }
   };
   const plan = profile ? planStatus(profile) : null;
@@ -1066,7 +1099,9 @@ export default function ThekkaSathiMain() {
                 procurementTier={procurementTier} selectTier={selectTier}
                 isTierA={isTierA} isTierB={isTierB} isTierC={isTierC}
                 egp={egp} setEgp={setEgp} isJV={isJV}
-                uploadingSig={uploadingSig} uploadingStamp={uploadingStamp}
+                uploadingSig={uploadingSig} uploadingStamp={uploadingStamp} uploadingLogo={uploadingLogo}
+                userId={session.userId} isDemo={session.isDemo}
+                onLogoUpload={handleLogoUpload}
                 onSignatureUpload={handleSignatureUpload} onStampUpload={handleStampUpload}
                 flushLocalSave={flushLocalSave}
                 isTypingRef={isTypingRef}

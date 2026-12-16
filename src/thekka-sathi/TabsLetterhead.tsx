@@ -1,6 +1,6 @@
 import type { ChangeEvent } from "react";
 import { useState } from "react";
-import { Building, Signature, Stamp, Trash2, Image as ImageIcon, Loader2, ChevronDown, ChevronUp, Info, HelpCircle } from "lucide-react";
+import { Building, Signature, Stamp, Trash2, Image as ImageIcon, Loader2, ChevronDown, ChevronUp, Info, HelpCircle, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,8 @@ import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { TIER_LABELS, type ContractorData, type EgpChecklistData, type ProcurementTier } from "./state";
 import { useUiLang, HelperText, EQC_HELPERS } from "./i18n";
+import { removeWhiteBackground } from "./state";
+import { uploadLogo, uploadSignature, uploadStamp, removeVaultDoc, type VaultDoc } from "./docStore";
 
 export interface LetterheadTabProps {
   contractor: ContractorData;
@@ -21,7 +23,10 @@ export interface LetterheadTabProps {
   egp: EgpChecklistData;
   setEgp: (updater: (p: EgpChecklistData) => EgpChecklistData) => void;
   isJV: boolean;
-  uploadingSig: boolean; uploadingStamp: boolean;
+  uploadingSig: boolean; uploadingStamp: boolean; uploadingLogo: boolean;
+  userId: string | null;
+  isDemo: boolean;
+  onLogoUpload: (e: ChangeEvent<HTMLInputElement>) => void;
   onSignatureUpload: (e: ChangeEvent<HTMLInputElement>) => void;
   onStampUpload: (e: ChangeEvent<HTMLInputElement>) => void;
   flushLocalSave: () => void;
@@ -35,7 +40,7 @@ const TIER_PILL: { id: ProcurementTier; short: string; full: string; color: stri
 ];
 
 export function LetterheadTab(props: LetterheadTabProps) {
-  const { contractor, setContractor, procurementTier, selectTier, isTierA, isTierB, isTierC, egp, setEgp, isJV, uploadingSig, uploadingStamp, onSignatureUpload, onStampUpload, flushLocalSave, isTypingRef } = props;
+  const { contractor, setContractor, procurementTier, selectTier, isTierA, isTierB, isTierC, egp, setEgp, isJV, uploadingSig, uploadingStamp, uploadingLogo, userId, isDemo, onLogoUpload, onSignatureUpload, onStampUpload, flushLocalSave, isTypingRef } = props;
   const lang = useUiLang();
   const np = lang === "np";
   const setC = (patch: Partial<ContractorData>) => setContractor((p) => ({ ...p, ...patch }));
@@ -253,14 +258,42 @@ export function LetterheadTab(props: LetterheadTabProps) {
         </CardContent>
       </Card>
 
-      {/* ── Signature & Stamp ────────────────────────────────────── */}
+      {/* ── Signature, Stamp & Logo ────────────────────────────────────── */}
       <Card className="rounded-2xl border-slate-200 shadow-sm">
         <CardHeader className="pb-4">
-          <CardTitle className="flex items-center gap-2 text-lg"><Signature className="w-5 h-5 text-[#0B1F3A]" /> {np ? "हस्ताक्षर र छाप (Signature & Stamp)" : "Signature & Stamp"}</CardTitle>
-          <CardDescription className="text-base">{np ? "सही र कम्पनी छापको PNG एकपटक अपलोड गर्नुहोस्। सेतो पृष्ठभूमि आफैं हट्छ। मुख्य विवरणमा सेभ हुन्छ।" : "Upload transparent PNG signature and company stamp once. White paper background is auto-removed. Saved in master profile."}</CardDescription>
+          <CardTitle className="flex items-center gap-2 text-lg"><Signature className="w-5 h-5 text-[#0B1F3A]" /> {np ? "हस्ताक्षर, छाप र लोगो (Signature, Stamp & Logo)" : "Signature, Stamp & Logo"}</CardTitle>
+          <CardDescription className="text-base">{np ? "सही, कम्पनी छाप र लोगो अपलोड गर्नुहोस्। सेतो पृष्ठभूमि आफैं हट्छ। contractor-docs भल्टमा सुरक्षित सेभ हुन्छ।" : "Upload transparent PNG signature, company stamp and logo. White paper background is auto-removed. Saved securely in contractor-docs vault."}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6 p-6 pt-0">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Logo */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <Label className="text-sm font-semibold text-slate-700">{np ? "कम्पनी लोगो (Logo)" : "Company Logo"}</Label>
+                {contractor.logoDataUrl && <Button variant="outline" size="sm" onClick={() => setC({ logoDataUrl: null })} className="text-xs"><Trash2 className="w-3 h-3 mr-1" /> {np ? "हटाउनुहोस्" : "Clear"}</Button>}
+              </div>
+              <div className="border border-slate-200 rounded-xl p-4 relative group">
+                {contractor.logoDataUrl ? (
+                  <div className="relative">
+                    <img src={contractor.logoDataUrl} alt="Logo" className="max-w-full max-h-32 object-contain rounded border border-slate-200/50" />
+                    <button type="button" onClick={() => setC({ logoDataUrl: null })} className="absolute top-1 right-1 bg-red-500/90 text-white rounded-full p-1 hover:bg-red-600 transition" aria-label={np ? "लोगो हटाउनुहोस्" : "Remove logo"}><span className="text-xs px-1">✕</span></button>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center justify-center h-32 bg-slate-50/50 rounded border border-dashed border-slate-300">
+                    <ImageIcon className="w-8 h-8 text-slate-400 mb-2" />
+                    <p className="text-xs text-slate-400">{np ? "लोगो अपलोड भएको छैन" : "No logo uploaded"}</p>
+                    <label className="cursor-pointer flex items-center gap-2 px-4 py-2 bg-[#0B1F3A] text-white rounded hover:bg-[#12305c] transition text-sm font-medium mt-2">
+                      <Upload className="w-3 h-3" /> {np ? "लोगो छान्नुहोस्" : "Choose Logo"}
+                      <input type="file" accept="image/*" hidden onChange={onLogoUpload} disabled={uploadingLogo} />
+                    </label>
+                    {uploadingLogo && <p className="text-xs text-indigo-600 mt-2 flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> {np ? "तयार हुँदैछ…" : "Processing…"}</p>}
+                  </div>
+                )}
+              </div>
+              <HelperText np="कम्पनीको आधिकारिक लोगो अपलोड गर्नुहोस् — सेतो पृष्ठभूमि आफैं हटिनेछ। PNG पारदर्शी पृष्ठभूमिसँग उत्तम हुन्छ।" en="Upload company official logo — white background is auto-removed. Transparent PNG works best." />
+            </div>
+
+            {/* Signature */}
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <Label className="text-sm font-semibold text-slate-700">{np ? "अधिकृत हस्ताक्षर (Signature)" : "Authorized Signature"}</Label>
@@ -286,6 +319,8 @@ export function LetterheadTab(props: LetterheadTabProps) {
               </div>
               <HelperText np="सफेद कागजमा सही गरी फोटो खिच्नुहोस् वा स्क्यान गर्नुहोस् — सेतो पृष्ठभूमि आफैं हटिनेछ। PNG पारदर्शी पृष्ठभूमिसँग उत्तम हुन्छ।" en="Sign on white paper, photo or scan — white background is auto-removed. Transparent PNG works best." />
             </div>
+
+            {/* Stamp */}
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <Label className="text-sm font-semibold text-slate-700">{np ? "कम्पनीको छाप (Stamp)" : "Company Stamp"}</Label>
