@@ -3,6 +3,9 @@ import { parseMoney, fmt } from "./types";
 import { calcCombined, fin5EffectiveB } from "./calc";
 import type { PartnerEqc, EqcSettings, PriceAdjData } from "./types";
 
+// Force module detection for Vite
+export {};
+
 interface ExcelCtx {
   firmEn: string; firmNp: string; address: string; proprietor: string; designation: string;
   panVat: string; regNo: string; employer: string; contractId: string; projectName: string;
