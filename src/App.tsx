@@ -40,10 +40,8 @@ function EntryRouter() {
 
   return (
     <Routes>
-      {/* Portfolio module — personal website + Super Admin CMS at the root */}
-      <Route path="/" element={<PersonalWebsite />} />
-
-      {/* PMS module — Golanjor Rural Municipality PMS at /pms and /pms/* */}
+      {/* PMS module — Golanjor Rural Municipality PMS at /pms and /pms/*.
+          Listed FIRST so the specific /pms routes win over the root route. */}
       <Route path="/pms" element={<PmsApp />} />
       <Route path="/pms/*" element={<PmsApp />} />
 
@@ -53,6 +51,11 @@ function EntryRouter() {
       {/* Thekka Sathi Pro module — Nepal PPMO Bidding Portal */}
       <Route path="/thekka-sathi" element={<ThekkaSathi />} />
       <Route path="/thekka-sathi/*" element={<ThekkaSathi />} />
+
+      {/* Portfolio module — personal website + Super Admin CMS at the root.
+          Must be LAST among the specific routes so /pms and /thekka-sathi
+          are matched first. */}
+      <Route path="/" element={<PersonalWebsite />} />
 
       {/* Unknown /pms/* sub-paths still open the PMS portal; any other
           unknown path shows the friendly 404 page. */}

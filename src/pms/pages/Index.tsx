@@ -563,6 +563,9 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
     sidebar, print headers and the browser tab title. Falls back to the
     Demo defaults only when no block has been saved yet. */
  const municipalityProfile: MunicipalityProfile = normalizeMunicipality(globalData.municipality);
+ /* Execution mode derived from data — declared here (TDZ fix) so the
+    title effect below and every later consumer can reference it. */
+ const executionMode:ExecutionMode=normalizeExecutionMode(data.executionMode);
  useEffect(()=>{document.title=documentTitleFor(municipalityProfile);},[municipalityProfile.nameNp,municipalityProfile.nameEn,municipalityProfile.appTitleNp,municipalityProfile.appTitleEn]);
  /* Dynamic browser tab title: PMS — {municipality name} · {view/tab}
     (fallback when unnamed). Portal views and workspace tabs are
@@ -1386,7 +1389,7 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
  if(bridgeCtx){bridgeCtx.onPasteRows=estimatePasteRows;bridgeCtx.onCrossSectionChange=estimateCrossSectionChange;bridgeCtx.onCrossSectionPaste=estimateCrossSectionPaste;bridgeCtx.onCreateCustomItem=estimateCreateCustomItem;bridgeCtx.onViewRateAnalysis=(rowId:string)=>{requestFocusRateRow(rowId);setTab("resources");};}
  const flat=[...data.rows.building.map(r=>({...r,sheet:1 as const})),...data.rows.road.map(r=>({...r,sheet:2 as const}))].map(r=>({...r,norm:normById(r.normId)})).filter(r=>r.norm);
  const totals=useMemo(()=>{const m:Record<string,number>={};flat.forEach(r=>Object.entries(r.norm!.resources).forEach(([k,v])=>{const qty=v*r.quantity;if(Number.isFinite(qty)&&qty!==0)m[k]=(m[k]||0)+qty;})); return m;},[data.rows,data.norms,data.custom]);
- const executionMode:ExecutionMode=normalizeExecutionMode(data.executionMode);
+ /* executionMode is declared near the top of App (TDZ fix) — do not redeclare. */
  const effectiveVatMode:VatMode=executionModeConfig(executionMode).vatMode;
  const publicContributionPct=clampPublicContributionPct(data.aoc.publicContributionPct);
  const safe=(n:number)=>Number.isFinite(n)?n:0; const isContractMode=executionMode!=="user_committee"; const directSubTotal=safe(flat.reduce((sum,r)=>sum+r.quantity*unitCost(r.norm!,r.id),0)); const subTotal=safe(flat.reduce((sum,r)=>sum+r.quantity*finalUnitCost(r.norm!,r.id),0)); const labour=safe(Object.entries(totals).filter(([k])=>rateCategoryOf(k)==="labour").reduce((sum,[k,v])=>sum+v*(data.rates[k]||0),0)); const tp=isContractMode?0:(data.fees.tp?labour*(STATUTORY.TP_PCT/100):0); const overhead=0; const localCost=safe(Object.entries(totals).filter(([k])=>!isVatableOf(k)).reduce((sum,[k,v])=>sum+v*(data.rates[k]||0),0)); const vatableCost=safe(directSubTotal-localCost); const vatableShare=directSubTotal>0?vatableCost/directSubTotal:1; const vatBase=effectiveVatMode==="full"?subTotal:vatableCost+tp; const vat=data.fees.vat?safe(vatBase*(STATUTORY.VAT_PCT/100)):0; const grand=safe(subTotal+tp+overhead+vat);

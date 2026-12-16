@@ -29,7 +29,8 @@ test("hero shows Launch Thekka Sathi next to Download CV and Launch PMS", async 
   await page.goto("/");
   await expect(page.getByRole("button", { name: /Download CV/i }).first()).toBeVisible({ timeout: 20000 });
   await expect(page.getByRole("button", { name: /Launch PMS/i }).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: /Launch Thekka Sathi/i }).first()).toBeVisible();
+  // Hero Thekka button is labelled in Nepali: "Launch ठेक्का साथी Pro".
+  await expect(page.getByRole("button", { name: /Launch ठेक्का साथी Pro/i }).first()).toBeVisible();
 });
 
 test("hero switcher toggles between PMS and Thekka Sathi Pro previews", async ({ page }) => {
@@ -70,15 +71,18 @@ test("hero switcher toggles between PMS and Thekka Sathi Pro previews", async ({
 test("footer and contact CTA link to both systems", async ({ page }) => {
   await page.goto("/");
 
-  // Footer links — both systems sit side by side.
+  // Footer links — both systems sit side by side. The Thekka footer
+  // button is labelled in Nepali: "ठेक्का साथी Pro".
   const footer = page.locator(".pf-footer");
   await expect(footer.getByRole("button", { name: /PMS Portal/i })).toBeVisible({ timeout: 20000 });
-  await expect(footer.getByRole("button", { name: /Thekka Sathi Pro/i })).toBeVisible();
+  await expect(footer.getByRole("button", { name: /ठेक्का साथी Pro/i })).toBeVisible();
 
-  // Contact CTA banner — "Open Thekka Sathi" next to "Open PMS".
+  // Contact CTA banner — "Open ठेक्का साथी Pro" next to "Open PMS".
+  // exact:true disambiguates from the Selected Work card, whose
+  // role="button" aria-label also starts with "Open ठेक्का साथी Pro".
   await page.locator("#contact").scrollIntoViewIfNeeded();
   await expect(page.getByRole("button", { name: /Open PMS/i })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Open Thekka Sathi/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open ठेक्का साथी Pro", exact: true })).toBeVisible();
 
   // FAQ intro — "Try Thekka Sathi Pro" next to "Try the live PMS".
   await page.getByRole("heading", { name: /Frequently asked questions/i }).scrollIntoViewIfNeeded();
@@ -90,7 +94,9 @@ test("selected work showcases both PMS and Thekka Sathi Pro", async ({ page }) =
   await page.goto("/");
   await page.getByRole("heading", { name: /Turning field experience into real outcomes/i }).scrollIntoViewIfNeeded();
 
-  await expect(page.getByText(/योजना व्यवस्थापन प्रणाली \(Project Management System - PMS\)/i).first()).toBeVisible({ timeout: 20000 });
-  await expect(page.getByText(/ठेक्का साथी Pro \(Contractor Bidding & Compliance SaaS\)/i).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: /Launch Thekka Sathi/i }).last()).toBeVisible();
+  // Selected Work cards are CMS-driven; match the current CMS default titles.
+  await expect(page.getByText(/योजना व्यवस्थापन प्रणाली \(PMS — Municipal GovTech\)/i).first()).toBeVisible({ timeout: 20000 });
+  await expect(page.getByText(/ठेक्का साथी Pro \(Thekka Sathi Pro — Contractor B2B SaaS\)/i).first()).toBeVisible();
+  // Selected Work Thekka card button is labelled "Launch ठेक्का साथी Pro".
+  await expect(page.getByRole("button", { name: /Launch ठेक्का साथी Pro/i }).last()).toBeVisible();
 });

@@ -16,10 +16,10 @@ test("portfolio renders at /", async ({ page }) => {
 test("PMS renders at /pms", async ({ page }) => {
   await page.goto("/pms");
   // The PMS login portal (or its loading screen / dashboard) must appear —
-  // never the portfolio or a 404. The portal defaults to Nepali and shows
-  // the demo municipality identity, so match the bilingual branding text.
+  // never the portfolio or a 404. Check for PMS-specific CSS classes or
+  // the loading portal text.
   await expect(
-    page.getByText(/Loading Portal|नमूना गाउँपालिका|Demo Rural Municipality|योजना व्यवस्थापन प्रणाली|आयोजना व्यवस्थापन प्रणाली|Project Management System/i).first(),
+    page.locator(".ec-login-page, .gov-portal, .gov-workspace, .app-shell").first(),
   ).toBeVisible({ timeout: 20000 });
 });
 
