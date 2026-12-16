@@ -55,6 +55,10 @@ import {
   normalizeMasterSpecifications,
   type MasterSpecification,
 } from "@/types/masterSpecification";
+import {
+  convertLegacyBase64Signature,
+  isLegacyBase64Signature,
+} from "@/lib/signature";
 
 export { isSupabaseConfigured };
 
@@ -219,11 +223,32 @@ export const fetchUserProfileDetailed = async (userId: string): Promise<FetchPro
       .maybeSingle();
     if (error) return { profile: null, error: error.message || "Profile fetch failed" };
     if (!data) return { profile: null, error: "Profile row not found" };
-    return { profile: rowToProfile(data as Record<string, unknown>), error: null };
+    const profile = rowToProfile(data as Record<string, unknown>);
+    // Background conversion for legacy Base64 signatures
+    if (isLegacyBase64Signature(profile.signatureUrl)) {
+      void convertAndUpdateSignature(userId, profile.signatureUrl!);
+    }
+    return { profile, error: null };
   } catch (e) {
     return { profile: null, error: e instanceof Error ? e.message : "Network error" };
   }
 };
+
+/**
+ * Background conversion of a legacy Base64 signature to Supabase Storage.
+ * Runs fire-and-forget; updates the DB on success.
+ */
+async function convertAndUpdateSignature(userId: string, base64Url: string): Promise<void> {
+  if (!supabase || !isSupabaseConfigured) return;
+  try {
+    const storageUrl = await convertLegacyBase64Signature(userId, base64Url);
+    if (storageUrl) {
+      await supabase.from("user_profiles").update({ signature_url: storageUrl }).eq("id", userId);
+    }
+  } catch {
+    // Silent failure — the legacy signature remains usable
+  }
+}
 
 /**
  * Create (or update) a `user_profiles` row for a staff account, seeding
@@ -275,7 +300,14 @@ export const fetchAllUserProfiles = async (): Promise<UserProfile[]> => {
       .select("id, email, role, full_name, designation, is_active, signature_url")
       .order("created_at", { ascending: true });
     if (error || !data) return [];
-    return (data as Record<string, unknown>[]).map(rowToProfile);
+    const profiles = (data as Record<string, unknown>[]).map(rowToProfile);
+    // Background conversion for legacy Base64 signatures
+    for (const profile of profiles) {
+      if (isLegacyBase64Signature(profile.signatureUrl)) {
+        void convertAndUpdateSignature(profile.id, profile.signatureUrl!);
+      }
+    }
+    return profiles;
   } catch {
     return [];
   }

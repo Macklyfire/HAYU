@@ -28,6 +28,10 @@ export const SIGNATURE_FOLDER = "signatures";
 /** Accepted file types for the signature picker. */
 export const SIGNATURE_ACCEPT = "image/*";
 
+/** Check if a URL is a legacy Base64 data URL (data:image/...). */
+export const isLegacyBase64Signature = (url: string | null | undefined): boolean =>
+  typeof url === "string" && url.trim().startsWith("data:image/");
+
 /**
  * True when Auto E-Sign is active for the current print job. The mode is
  * stamped on <body data-sign-mode> by Index.tsx ("auto" | "manual");
