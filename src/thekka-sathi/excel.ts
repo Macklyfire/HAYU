@@ -11,6 +11,9 @@ interface ExcelCtx {
   belowPct: number; tierLabel: string; isJV: boolean;
   /** Same bundle toggle as print: full EQC detail sheets only when true. */
   includeFullEqc?: boolean;
+  /** Experience Required toggle — when false (default for Tier B NCB 1S1E),
+   *  EXP-1, EXP-2(a), EXP-2(b) are omitted from the export. */
+  experienceRequired?: boolean;
   partners: PartnerEqc[]; settings: EqcSettings;
   boqRows: { no: string; desc: string; unit: string; qty: string; rate: string }[];
   boqAdjustPct: string; priceAdj: PriceAdjData;
@@ -22,6 +25,7 @@ type Cell = string | number | { t: string; f: string };
 export function exportThekkaExcel(ctx: ExcelCtx): void {
   const wb = XLSX.utils.book_new();
   const includeFullEqc = ctx.includeFullEqc ?? ctx.settings.includeFullEqc ?? false;
+  const experienceRequired = ctx.experienceRequired ?? false;
   const combined = calcCombined(ctx.partners, ctx.settings, ctx.estimate, ctx.quoted);
   const eachPct = (parseMoney(ctx.settings.eachPartnerPct) || 25) / 100;
   const onePct = (parseMoney(ctx.settings.onePartnerPct) || 40) / 100;
@@ -188,7 +192,8 @@ export function exportThekkaExcel(ctx: ExcelCtx): void {
   ws3["!cols"] = [{ wch: 30 }, { wch: 18 }, { wch: 18 }, { wch: 12 }, { wch: 16 }, { wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 12 }, { wch: 22 }, { wch: 22 }];
   XLSX.utils.book_append_sheet(wb, ws3, "FIN3_FIN4_FIN5_B");
 
-  /* ── Sheet 4: EXP_Running_LIT (full EQC only) ── */
+  /* ── Sheet 4: EXP_Running_LIT (full EQC + Experience Required) ── */
+  if (includeFullEqc && experienceRequired) {
   const s4: Cell[][] = [
     ["EXP-1/EXP-2 Experience, ELI-3 Running Contracts & LIT-1 Litigation (per partner)", "", "", "", "", "", "", ""],
     ["", "", "", "", "", "", "", ""],
@@ -225,7 +230,7 @@ export function exportThekkaExcel(ctx: ExcelCtx): void {
   const ws4 = XLSX.utils.aoa_to_sheet(s4);
   ws4["!cols"] = [{ wch: 28 }, { wch: 20 }, { wch: 16 }, { wch: 18 }, { wch: 14 }, { wch: 12 }, { wch: 22 }, { wch: 26 }];
   XLSX.utils.book_append_sheet(wb, ws4, "EXP_Running_LIT");
-  } // end includeFullEqc — core sheets (gap summary, BoQ, price adjustment) always export
+  } // end (includeFullEqc && experienceRequired) — EXP/LIT sheets only when both are true
 
   /* ── Sheet 5: Quoted_BoQ ── */
   const s5: Cell[][] = [

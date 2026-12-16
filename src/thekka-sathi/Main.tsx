@@ -1024,6 +1024,7 @@ export default function ThekkaSathiMain() {
           bidSecurityAmount: parseMoney(bidForm.bidSecurityAmount), bidSecurityRate: bidSecurityRateNum,
           performanceSecurity: performanceSecurityCalc, belowPct,
           tierLabel: TIER_LABELS[procurementTier], isJV, includeFullEqc,
+          experienceRequired: bidForm.experienceRequired,
           partners, settings, boqRows, boqAdjustPct, priceAdj,
           egpScore: egpBuilt.score, egpReady: egpBuilt.readyForScore, egpTotal: egpBuilt.totalForScore, egpRisk: egpBuilt.nonResponsiveRisk,
         });
