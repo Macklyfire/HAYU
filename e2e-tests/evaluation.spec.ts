@@ -40,3 +40,38 @@ test("portfolio links to the evaluation system", async ({ page }) => {
   await expect(page).toHaveURL(/\/evaluation/, { timeout: 20000 });
   await expect(page.getByText(/Public Procurement Evaluation System/i).first()).toBeVisible({ timeout: 20000 });
 });
+
+test("BOQ import: sample template download and smart CSV upload", async ({ page }) => {
+  await page.goto("/evaluation");
+
+  // Step 3 — Rate Comparison Chart.
+  await page.getByRole("button", { name: /Rate Comparison Chart/i }).click();
+  await expect(page.getByRole("button", { name: /Download Sample BOQ/i })).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole("button", { name: /Replace existing/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Append$/i })).toBeVisible();
+
+  // The sample template downloads as an .xlsx file.
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: /Download Sample BOQ/i }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("Sample-BOQ-Template.xlsx");
+
+  // Upload a CSV with a title row above the header (auto-detection), a
+  // Provisional Sum row, comma-formatted numbers, and a Total row that
+  // must be filtered out — 3 valid items should be imported.
+  const csv = [
+    "Demo Rural Municipality - BOQ,,,,",
+    "Section,Description,Unit,Quantity,Official Rate",
+    "A,Provisional Sum for Contingencies,LS,1,\"50,000\"",
+    "B,Test excavation item XYZ,m3,200,\"1,800\"",
+    "B,Test masonry item XYZ,m3,150,\"2,400\"",
+    ",Total,,,",
+  ].join("\n");
+  await page.locator('input[accept=".xlsx,.xls,.csv"]').setInputFiles({
+    name: "boq.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(csv),
+  });
+  await expect(page.getByText(/Imported 3 BOQ items successfully/i)).toBeVisible({ timeout: 20000 });
+  await expect(page.locator('input[value="Test excavation item XYZ"]')).toBeVisible();
+});
