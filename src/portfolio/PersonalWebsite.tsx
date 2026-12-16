@@ -1215,7 +1215,7 @@ export default function PersonalWebsite() {
       </div>
 
       {/* ---------- Sticky minimalist header ---------- */}
-      <header className={`pf-header${scrolled ? " pf-header-scrolled" : ""}`}>
+      <header className={`pf-header${scrolled ? " pf-header-scrolled" : ""} print:hidden`}>
         <div className="pf-header-inner">
           <a
             href="#top"
@@ -1418,7 +1418,7 @@ export default function PersonalWebsite() {
               {/* Right — macOS-style browser frame with a dual-system switcher:
                   PMS (Palika) ⇄ Thekka Sathi Pro (Contractor) */}
               <div className="pf-hero-visual pf-hero-anim" style={{ animationDelay: "360ms" }}>
-                <div className="pf-hero-switcher" role="tablist" aria-label="Preview system">
+                <div className="pf-hero-switcher print:hidden" role="tablist" aria-label="Preview system">
                   <button
                     type="button"
                     role="tab"
@@ -1524,7 +1524,7 @@ export default function PersonalWebsite() {
           }
         `}</style>
         <div
-          className="portfolio-ribbon-wrapper w-full max-w-full overflow-hidden bg-[#063730] text-white py-3 select-none"
+          className="portfolio-ribbon-wrapper w-full max-w-full overflow-hidden bg-[#063730] text-white py-3 select-none print:hidden"
           role="img"
           aria-label={`Highlights: ${marqueeItems.join(", ")}`}
         >
@@ -2237,13 +2237,13 @@ export default function PersonalWebsite() {
       {/* ---------- CV modal ---------- */}
       {cvOpen && (
         <div
-          className="pf-cv-backdrop"
+          className="pf-cv-backdrop print:block print:w-full print:overflow-visible"
           role="dialog"
           aria-modal="true"
           aria-label={`Curriculum Vitae — ${profile.name}`}
           onClick={() => setCvOpen(false)}
         >
-          <div className="pf-cv-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="pf-cv-modal print:max-w-none" onClick={(e) => e.stopPropagation()}>
             <div className="pf-cv-toolbar">
               <span className="pf-cv-toolbar-title">
                 <FileText size={17} aria-hidden /> Curriculum Vitae
@@ -2277,7 +2277,7 @@ export default function PersonalWebsite() {
               </div>
             </div>
 
-            <div className="pf-cv-sheet">
+            <div className="pf-cv-sheet print:block print:w-full print:overflow-visible">
               <header className="pf-cv-head">
                 <div className="pf-cv-head-text">
                   <h2>{profile.name.toUpperCase()}</h2>

@@ -24,9 +24,10 @@ import {
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  className?: string;
 }
 
-export function ProAdminDrawer({ open, onOpenChange }: Props) {
+export function ProAdminDrawer({ open, onOpenChange, className }: Props) {
   const lang = useUiLang();
   const np = lang === "np";
   const [tenants, setTenants] = useState<ContractorProfile[]>([]);
@@ -171,7 +172,7 @@ export function ProAdminDrawer({ open, onOpenChange }: Props) {
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full sm:max-w-2xl overflow-y-auto">
+      <SheetContent className={cn("w-full sm:max-w-2xl overflow-y-auto", className)}>
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-[#0B1F3A]" /> {np ? "Super Admin — SaaS कम्पनीहरू" : "Super Admin — SaaS Tenants"}

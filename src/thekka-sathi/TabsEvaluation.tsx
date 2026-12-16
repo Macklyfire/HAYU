@@ -57,23 +57,23 @@ export function EvaluationTab(props: EvaluationTabProps) {
   const minBidCap = combined.perPartner.length ? Math.min(...combined.perPartner.map((c) => c.bidCapacity)) : 0;
 
   const gapRow = (label: string, required: number, calculated: number, pass: boolean, helper?: { np: string; en: string }) => {
-    const gap = calculated - required;
-    return (
-      <div key={label} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
-        <div className="min-w-[240px]">
-          <p className="text-sm font-semibold text-slate-900">{label}</p>
-          <p className="text-xs text-slate-500">Required: NRs. {fmt(required)} · Bidder: NRs. {fmt(calculated)}</p>
-          {helper && <HelperText np={helper.np} en={helper.en} />}
+      const gap = calculated - required;
+      return (
+        <div key={label} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
+          <div className="min-w-[240px] break-words leading-relaxed">
+            <p className="text-sm font-semibold text-slate-900 break-words leading-relaxed">{label}</p>
+            <p className="text-xs text-slate-500">Required: NRs. {fmt(required)} · Bidder: NRs. {fmt(calculated)}</p>
+            {helper && <HelperText np={helper.np} en={helper.en} />}
+          </div>
+          <div className="text-right">
+            <p className={cn("text-sm font-bold", gap >= 0 ? "text-emerald-700" : "text-red-700")}>
+              {gap >= 0 ? `पुग (Surplus): NRs. ${fmt(gap)}` : `अपुग (Shortfall): NRs. ${fmt(Math.abs(gap))}`}
+            </p>
+          </div>
+          {statusBadge(pass)}
         </div>
-        <div className="text-right">
-          <p className={cn("text-sm font-bold", gap >= 0 ? "text-emerald-700" : "text-red-700")}>
-            {gap >= 0 ? `पुग (Surplus): NRs. ${fmt(gap)}` : `अपुग (Shortfall): NRs. ${fmt(Math.abs(gap))}`}
-          </p>
-        </div>
-        {statusBadge(pass)}
-      </div>
-    );
-  };
+      );
+    };
 
   return (
     <div className="space-y-6">
@@ -107,11 +107,11 @@ export function EvaluationTab(props: EvaluationTabProps) {
           {gapRow(np ? `समान प्रकृतिको कामको अनुभव (Specific Experience - EXP-1) — One Partner (${combined.expOnePct * 100}%)` : `2.4.2(a) Specific Experience — One Partner (${combined.expOnePct * 100}%)`, combined.expOneRequired, combined.maxExpEscalated, combined.maxExpEscalated >= combined.expOneRequired && combined.perPartner.every((c) => c.expRatePass))}
           {settings.complexWork && gapRow(np ? "समान प्रकृतिको कामको अनुभव (Specific Experience - EXP-1) — हरेक पार्टनर १०% (जटिल काम)" : "2.4.2(a) Specific Experience — Each Partner 10% (Complex Work)", combined.expEachRequired, combined.minExpEachEscalated, combined.minExpEachEscalated >= combined.expEachRequired)}
           {combined.perPartner.map((c, i) => (
-            <div key={c.partner.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
-              <div className="min-w-[240px]">
-                <p className="text-sm font-semibold text-slate-900">{np ? `पार्टनर ${i + 1}` : `Partner ${i + 1}`}: {c.partner.name || (np ? "(नाम छैन)" : "(unnamed)")} — ELI-3 / FIN-1 / LIT-1</p>
-                <p className="text-xs text-slate-500">{np ? <>चलिरहेको सरकारी ठेक्का: {c.activeRunning} · खुद सम्पत्ति: रु. {fmt(c.netWorthLatest)} · बाँकी मुद्दा: खुद सम्पत्तिको {c.litPct.toFixed(2)}%</> : <>Active GoN Running: {c.activeRunning} · Net Worth: NRs. {fmt(c.netWorthLatest)} · Pending Litigation: {c.litPct.toFixed(2)}% of Net Worth</>}</p>
-              </div>
+                      <div key={c.partner.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 break-words leading-relaxed">
+                        <div className="min-w-[240px]">
+                          <p className="text-sm font-semibold text-slate-900 break-words leading-relaxed">{np ? `पार्टनर ${i + 1}` : `Partner ${i + 1}`}: {c.partner.name || (np ? "(नाम छैन)" : "(unnamed)")} — ELI-3 / FIN-1 / LIT-1</p>
+                          <p className="text-xs text-slate-500 break-words leading-relaxed">{np ? <>चलिरहेको सरकारी ठेक्का: {c.activeRunning} · खुद सम्पत्ति: रु. {fmt(c.netWorthLatest)} · बाँकी मुद्दा: खुद सम्पत्तिको {c.litPct.toFixed(2)}%</> : <>Active GoN Running: {c.activeRunning} · Net Worth: NRs. {fmt(c.netWorthLatest)} · Pending Litigation: {c.litPct.toFixed(2)}% of Net Worth</>}</p>
+                        </div>
               <div className="flex gap-1.5 flex-wrap">
                 {c.runningPass ? <Badge variant="success">{np ? "ELI-3 पुग्यो (<५)" : "ELI-3 PASS (<5)"}</Badge> : <Badge variant="destructive">{np ? "ELI-3 अयोग्य (>=५)" : "ELI-3 DISQUALIFIED (>=5)"}</Badge>}
                 {c.netWorthPass ? <Badge variant="success">{np ? "FIN-1 पुग्यो (>०)" : "FIN-1 PASS (>0)"}</Badge> : <Badge variant="destructive">{np ? "FIN-1 अपुग" : "FIN-1 FAIL"}</Badge>}

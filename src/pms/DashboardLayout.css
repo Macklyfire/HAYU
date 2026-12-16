@@ -128,15 +128,25 @@
   }
   .gov-portal-with-sidebar,
   .gov-workspace-with-sidebar {
-    display: block;
-    height: auto !important;
-    max-height: none !important;
-    overflow: visible !important;
+    print: block print:h-auto print:overflow-visible;
+    -webkit-print-size: auto;
+    print-size: auto;
   }
   .gov-portal-main,
   .gov-workspace-main {
-    overflow: visible !important;
-    height: auto !important;
-    max-height: none !important;
+    print: overflow-visible print:h-auto print:max-h-none;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  /* Hide left municipality sidebar, sticky top header, and 9-tab workspace bar */
+  .project-sidebar,
+  .topbar,
+  .step-tabs {
+    print: hidden;
+  }
+  /* A4 Print Bundle container: full width, no margin */
+  .full-estimate-bundle-print,
+  .billing-completion-bundle-print {
+    print: block print:w-full print:m-0;
   }
 }

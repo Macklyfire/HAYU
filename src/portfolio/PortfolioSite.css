@@ -3069,9 +3069,6 @@
   .pf-menu-btn,
   .pf-header-actions,
   .pf-talk-btn,
-  .pf-cv-backdrop,
-  .pf-cv-modal,
-  .pf-cv-toolbar,
   .pf-cms-fab,
   .pf-cms-backdrop,
   .pf-cms-drawer,
@@ -3080,17 +3077,18 @@
   .pf-lightbox-backdrop,
   .pf-lightbox-nav,
   .pf-marquee,
-  .pf-footer {
+  .pf-footer,
+  .pf-hero-switcher {
     display: none !important;
   }
 
-  /* Ensure CV sheet prints cleanly */
+  /* CV backdrop — pin to page origin so the printable area fills the
+     sheet with no offset or dark overlay. */
   .pf-cv-backdrop {
     position: static !important;
     background: none !important;
     padding: 0 !important;
     overflow: visible !important;
-    display: block !important;
   }
 
   .pf-cv-modal {

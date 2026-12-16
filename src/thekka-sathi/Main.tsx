@@ -1012,7 +1012,7 @@ export default function ThekkaSathiMain() {
             {/* तपाईंको ठेक्काको निचोड — plain-Nepali verdict at the top of
                 the Active Tender Workspace (screen only, never printed). */}
             {inWorkspace && activeTender && (
-              <div className="mb-4">
+              <div className="mb-4 print:hidden">
                 <VerdictBanner
                   data={{
                     qualified: eqcAllPass,
@@ -1036,7 +1036,7 @@ export default function ThekkaSathiMain() {
 
             {inWorkspace && (
               <div className="print:hidden sticky top-[104px] md:top-[57px] z-20 mb-4 -mx-1 px-1">
-                <div className="flex gap-1.5 overflow-x-auto rounded-2xl border border-slate-200 bg-white/95 backdrop-blur-md p-1.5 shadow-sm">
+                <div className="flex gap-1.5 overflow-x-auto rounded-2xl border border-slate-200 bg-white/95 backdrop-blur-md p-1.5 shadow-sm print:hidden">
                   {WORKSPACE_TABS.map((t) => {
                     const Icon = t.icon;
                     const active = proTab === t.id || (t.id === "print-export" && proTab === "checklist");
@@ -1274,13 +1274,13 @@ export default function ThekkaSathiMain() {
         </div>
       </div>
 
-      <ProAdminDrawer open={adminOpen} onOpenChange={setAdminOpen} />
+      <ProAdminDrawer open={adminOpen} onOpenChange={setAdminOpen} className="print:hidden" />
 
       {/* Subscription Renewal Modal — shown when print/export is locked.
           Rendered ONLY while open: an always-mounted fixed overlay would
           intercept every click on the page behind it. */}
       {renewalModalOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Subscription locked">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm print:hidden" role="dialog" aria-modal="true" aria-label="Subscription locked">
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-4 p-6 animate-in fade-in zoom-in duration-200">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 rounded-xl bg-red-100 flex items-center justify-center">
@@ -1329,14 +1329,27 @@ export default function ThekkaSathiMain() {
         .print-root { display: none; }
         @media print {
           @page { size: A4 portrait; margin: 12mm 14mm; }
-          html, body { background: #fff !important; height: auto !important; }
+          html, body { background: #fff !important; height: auto !important; overflow: visible !important; }
           body * { visibility: hidden !important; }
           .print-root, .print-root * { visibility: visible !important; }
           .print-root { display: block !important; position: absolute !important; top: 0; left: 0; width: 100%; height: auto !important; background: #fff; }
-          .thekka-sathi > *:not(.print-root) { display: none !important; }
-          .thekka-sathi .print-root ~ * { display: none !important; }
-          .thekka-sathi .flex.items-start > *:not(.print-root) { display: none !important; }
-          .print-layout { width: 100%; background: #fff; font-family: 'Inter', 'Noto Sans Devanagari', sans-serif; letter-spacing: normal; }
+          /* Outer shell: switch from min-h-screen flex to print-friendly block */
+          .thekka-sathi { display: block !important; height: auto !important; min-height: auto !important; overflow: visible !important; }
+          .thekka-sathi > .flex.items-start { display: block !important; height: auto !important; overflow: visible !important; }
+          /* Hide shell chrome: sidebar, header, tabs, modals, toaster */
+          .thekka-sathi > .flex.items-start > aside,
+          .thekka-sathi > .flex.items-start > div > header,
+          .thekka-sathi > .flex.items-start > div > main > div:first-child,
+          .thekka-sathi > .flex.items-start > div > main > p,
+          .thekka-sathi > .pro-admin-drawer,
+          .thekka-sathi > .fixed.inset-0,
+          .thekka-sathi > .toaster,
+          .thekka-sathi > .toast,
+          .thekka-sathi > [class*="toaster"],
+          .thekka-sathi > [class*="sonner"] { display: none !important; }
+          /* Ensure printable container is fully visible */
+          .print-root { display: block !important; }
+          .print-layout { width: 100% !important; background: #fff !important; font-family: 'Inter', 'Noto Sans Devanagari', sans-serif; letter-spacing: normal; }
           .print-page { page-break-after: always; break-after: page; width: 100%; padding: 0; margin: 0; background: #fff; color: #000; }
           .print-page:last-child { page-break-after: auto; break-after: auto; }
           .print-header { border-bottom: 2px solid #000; padding-bottom: 3mm; margin-bottom: 3mm; }
@@ -1371,8 +1384,8 @@ export default function ThekkaSathiMain() {
           .print-table tr { page-break-inside: avoid; break-inside: avoid; }
           .print-verify-footer { page-break-inside: avoid; break-inside: avoid; }
           .print-verify-footer svg { width: 72px; height: 72px; display: block; }
-          }
-        `}</style>
+        }
+      `}</style>
       </div>
       </LangProvider>
     );
