@@ -934,6 +934,8 @@ export default function ThekkaSathiMain() {
             onSelectTier={selectTier}
             printMode={printMode}
             onPrintModeChange={setPrintMode}
+            letterheadMode={letterheadMode}
+            onLetterheadModeChange={setLetterheadMode}
             syncState={vaultSyncState}
             isDemo={session.isDemo}
             isLocked={isLocked}
@@ -942,6 +944,12 @@ export default function ThekkaSathiMain() {
             onPrint={handlePrint}
             onExport={handleExportExcel}
             onOpenMobileSidebar={() => setSidebarMobileOpen(true)}
+            onInstallApp={() => {
+              // The PwaInstallButton handles the install prompt internally
+              // We just need to trigger it - the button component manages the beforeinstallprompt event
+              const event = new CustomEvent('thekka-pwa-install');
+              window.dispatchEvent(event);
+            }}
             uiLang={uiLang}
             onUiLangChange={handleUiLangChange}
           />

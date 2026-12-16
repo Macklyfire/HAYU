@@ -2,7 +2,7 @@ import { useState, type ChangeEvent } from "react";
 import {
   Building2, CalendarClock, Landmark, Briefcase, Scale, Users,
   ChevronLeft, ChevronRight, CheckCircle2, AlertTriangle, XCircle, Save, Loader2,
-  Plus, Trash2, CloudUpload, FolderLock, FileCheck2,
+  Plus, Trash2, CloudUpload, FolderLock, FileCheck2, HelpCircle, Info,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,7 @@ import { blankPartner, type PartnerEqc } from "./types";
 import { PartnerFinEditor, PartnerExpEditor, PartnerRunningEditor, PartnerLitEditor } from "./ProPartnerEditors";
 import { removeWhiteBackground, DEFAULT_PERSONNEL, DEFAULT_EQUIPMENT, type PersonnelRow, type EquipmentRow } from "./state";
 import { VaultDocUpload } from "./VaultDocUpload";
-import { useUiLang } from "./i18n";
+import { useUiLang, HelperText, EQC_HELPERS } from "./i18n";
 import { ExpiryAlertStrip, ReminderActions } from "./ExpiryAlertStrip";
 
 interface Props {
@@ -35,12 +35,12 @@ interface Props {
 }
 
 const STEPS = [
-  { id: 1, label: "Identity & Letterhead", labelNp: "पहिचान र लेटरहेड", icon: Building2 },
-  { id: 2, label: "Annual Compliance Locker", labelNp: "वार्षिक कागजात भल्ट", icon: CalendarClock },
-  { id: 3, label: "Financial Vault (FIN)", labelNp: "आर्थिक विवरण (FIN)", icon: Landmark },
-  { id: 4, label: "Experience Vault (EXP)", labelNp: "अनुभव विवरण (EXP)", icon: Briefcase },
-  { id: 5, label: "Running & Litigation", labelNp: "चलिरहेका ठेक्का र मुद्दा", icon: Scale },
-  { id: 6, label: "Personnel & Equipment", labelNp: "कर्मचारी र मेसिन", icon: Users },
+  { id: 1, label: { np: "कम्पनी विवरण", en: "Company Info" }, labelFull: { np: "पहिचान र लेटरहेड", en: "Identity & Letterhead" }, icon: Building2 },
+  { id: 2, label: { np: "कर र नवीकरण", en: "Tax & Renewal" }, labelFull: { np: "वार्षिक कागजात भल्ट", en: "Annual Compliance Locker" }, icon: CalendarClock },
+  { id: 3, label: { np: "आर्थिक विवरण", en: "Financials" }, labelFull: { np: "आर्थिक विवरण (FIN)", en: "Financial Vault (FIN)" }, icon: Landmark },
+  { id: 4, label: { np: "अनुभव", en: "Experience" }, labelFull: { np: "अनुभव विवरण (EXP)", en: "Experience Vault (EXP)" }, icon: Briefcase },
+  { id: 5, label: { np: "चलिरहेका ठेक्का", en: "Running Works" }, labelFull: { np: "चलिरहेका ठेक्का र मुद्दा", en: "Running & Litigation" }, icon: Scale },
+  { id: 6, label: { np: "कर्मचारी र मेसिन", en: "Team & Equipment" }, labelFull: { np: "कर्मचारी र मेसिन", en: "Personnel & Equipment" }, icon: Users },
 ];
 
 export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingRef, partners, onPartnersChange, onSave, saving, syncState = "idle", userId = null, isDemo = false }: Props) {
@@ -114,16 +114,27 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
   const addEquipment = () => set({ equipment: [...equipmentRows, { item: "", description: "", capacity: "", quantity: "" }] });
   const removeEquipment = (idx: number) => set({ equipment: equipmentRows.filter((_, i) => i !== idx) });
 
-  const field = (label: string, value: string, onChange: (v: string) => void, placeholder = "", type = "text") => (
+  const field = (label: string, value: string, onChange: (v: string) => void, placeholder = "", type = "text", helperNp?: string, helperEn?: string) => (
     <div className="space-y-1.5">
-      <Label className="text-xs font-semibold text-slate-600">{label}</Label>
-      <Input type={type} value={value} onChange={(e) => onChange(e.target.value)} onFocus={onInputFocus} onBlur={onInputBlur} placeholder={placeholder} className="rounded-xl" />
+      <Label className="text-sm font-semibold text-slate-700">{label}</Label>
+      <Input type={type} value={value} onChange={(e) => onChange(e.target.value)} onFocus={onInputFocus} onBlur={onInputBlur} placeholder={placeholder} className="rounded-xl h-10" />
+      {(helperNp || helperEn) && <HelperText np={helperNp || ""} en={helperEn || ""} />}
+    </div>
+  );
+
+  const selectField = (label: string, value: string, onChange: (v: string) => void, options: { value: string; label: string }[], helperNp?: string, helperEn?: string) => (
+    <div className="space-y-1.5">
+      <Label className="text-sm font-semibold text-slate-700">{label}</Label>
+      <select value={value} onChange={(e) => onChange(e.target.value)} onFocus={onInputFocus} onBlur={onInputBlur} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm h-10 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100">
+        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+      {(helperNp || helperEn) && <HelperText np={helperNp || ""} en={helperEn || ""} />}
     </div>
   );
 
   return (
     <div className="space-y-5" onFocus={onInputFocus} onBlur={onInputBlur}>
-      {/* Stepper */}
+      {/* Stepper - clean with short labels */}
       <div className="flex flex-wrap gap-2">
         {STEPS.map((s) => {
           const Icon = s.icon;
@@ -133,12 +144,12 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
               key={s.id}
               onClick={() => setStep(s.id)}
               className={cn(
-                "flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-semibold border transition-all",
+                "flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold border transition-all",
                 active ? "bg-[#0B1F3A] text-white border-[#0B1F3A] shadow-md" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
               )}
             >
-              <Icon className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{s.id}. {np ? s.labelNp : s.label}</span>
+              <Icon className="h-4 w-4" />
+              <span className="hidden sm:inline">{s.id}. {np ? s.label.np : s.label.en}</span>
               <span className="sm:hidden">{s.id}</span>
             </button>
           );
@@ -158,26 +169,27 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
         </div>
       </div>
 
+      {/* ── STEP 1: Company Info ─────────────────────────────────── */}
       {step === 1 && (
-        <Card className="rounded-3xl border-slate-200 shadow-sm">
+        <Card className="rounded-2xl border-slate-200 shadow-sm">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Building2 className="h-5 w-5 text-[#0B1F3A]" /> {np ? "चरण १ — कम्पनीको पहिचान र लेटरहेड" : "Step 1 — Company Identity & Letterhead"}</CardTitle>
-            <p className="text-sm text-slate-500">{np ? "एकपटक भर्नुहोस् — सबै ठेक्काका पत्र, फारम र Excel मा आफैं भरिन्छ।" : "Entered once. Auto-fills every tender letter, form and Excel sheet."}</p>
+            <CardTitle className="flex items-center gap-2 text-lg"><Building2 className="h-5 w-5 text-[#0B1F3A]" /> {np ? "चरण १ — कम्पनी विवरण" : "Step 1 — Company Info"}</CardTitle>
+            <HelperText np="एकपटक भर्नुहोस् — सबै ठेक्काका पत्र, फारम र Excel मा आफैं भरिन्छ।" en="Entered once. Auto-fills every tender letter, form and Excel sheet." />
           </CardHeader>
-          <CardContent className="grid sm:grid-cols-2 gap-4">
-            {field(np ? "कानुनी नाम (अङ्ग्रेजी)" : "Legal Name (English)", profile.firmNameEn, (v) => set({ firmNameEn: v }), "Himal Construction Pvt. Ltd.")}
-            {field(np ? "कानुनी नाम (नेपाली)" : "Legal Name (Nepali)", profile.firmNameNp, (v) => set({ firmNameNp: v }), "हिमाल कन्स्ट्रक्सन प्रा.लि.")}
-            {field(np ? "दर्ता नं." : "Registration No.", profile.registrationNo, (v) => set({ registrationNo: v }), "123456/075/076")}
-            {field(np ? "दर्ता मिति (BS)" : "Registration Date (BS)", profile.registrationDate, (v) => set({ registrationDate: v }), "2075-04-12")}
+          <CardContent className="grid sm:grid-cols-2 gap-5 p-6 pt-0">
+            {field(np ? "कानुनी नाम (अङ्ग्रेजी)" : "Legal Name (English)", profile.firmNameEn, (v) => set({ firmNameEn: v }), "Himal Construction Pvt. Ltd.", "text", np ? "कम्पनीको आधिकारिक अङ्ग्रेजी नाम" : "Official English company name")}
+            {field(np ? "कानुनी नाम (नेपाली)" : "Legal Name (Nepali)", profile.firmNameNp, (v) => set({ firmNameNp: v }), "हिमाल कन्स्ट्रक्सन प्रा.लि.", "text", np ? "कम्पनीको आधिकारिक नेपाली नाम" : "Official Nepali company name")}
+            {field(np ? "दर्ता नं." : "Registration No.", profile.registrationNo, (v) => set({ registrationNo: v }), "123456/075/076", "text", np ? "कम्पनी दर्ता नम्बर" : "Company registration number")}
+            {field(np ? "दर्ता मिति (BS)" : "Registration Date (BS)", profile.registrationDate, (v) => set({ registrationDate: v }), "2075-04-12", "text", np ? "कम्पनी दर्ता भएको मिति (बिक्रम संवत्)" : "Company registration date (Bikram Sambat)")}
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-slate-600">{np ? "निर्माण इजाजतपत्र वर्ग" : "Construction License Class"}</Label>
+              <Label className="text-sm font-semibold text-slate-700">{np ? "निर्माण इजाजतपत्र वर्ग" : "Construction License Class"}</Label>
               <div className="flex gap-2">
                 {["A", "B", "C", "D"].map((c) => (
                   <button
                     key={c}
                     onClick={() => set({ licenseClass: c })}
                     className={cn(
-                      "flex-1 rounded-xl border py-2 text-sm font-bold transition-all",
+                      "flex-1 rounded-xl border py-2.5 text-sm font-bold transition-all",
                       profile.licenseClass === c ? "bg-[#0B1F3A] text-white border-[#0B1F3A]" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
                     )}
                   >
@@ -185,25 +197,23 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
                   </button>
                 ))}
               </div>
+              <HelperText np="PPMO अनुसारको निर्माण इजाजतपत्र वर्ग (A, B, C, D)" en="Construction license class per PPMO (A, B, C, D)" />
             </div>
-            {field("PAN / VAT No.", profile.panVatNo, (v) => set({ panVatNo: v }), "600123456")}
-            {field(np ? "कार्यालय ठेगाना" : "Office Address", profile.address, (v) => set({ address: v }), "Baneshwor, Kathmandu")}
-            {field(np ? "फोन" : "Phone", profile.phone, (v) => set({ phone: v }), "01-4471234")}
-            {field(np ? "सम्पर्क इमेल" : "Contact Email", profile.emailContact, (v) => set({ emailContact: v }), "info@company.com.np")}
-            {field(np ? "बोलपत्र e-GP ID" : "Bolpatra e-GP ID", profile.bolpatraId, (v) => set({ bolpatraId: v }), "e.g. 12345")}
-            {field(np ? "अधिकृत हस्ताक्षरकर्ताको नाम" : "Authorized Signatory Name", profile.proprietorName, (v) => set({ proprietorName: v }), "Ram Bahadur Thapa")}
-            {field(np ? "हस्ताक्षरकर्ताको पद" : "Signatory Designation", profile.proprietorDesignation, (v) => set({ proprietorDesignation: v }), "Managing Director")}
-            {field(np ? "लेटरहेड हेडर (वैकल्पिक)" : "Letterhead Header (optional override)", profile.letterheadHeader, (v) => set({ letterheadHeader: v }), "Leave blank to auto-generate")}
-            {field(np ? "लेटरहेड फुटर (वैकल्पिक)" : "Letterhead Footer (optional override)", profile.letterheadFooter, (v) => set({ letterheadFooter: v }), "Leave blank to auto-generate")}
+            {field("PAN / VAT No.", profile.panVatNo, (v) => set({ panVatNo: v }), "600123456", "text", np ? "कर दर्ता नम्बर (PAN/VAT)" : "Tax registration number (PAN/VAT)")}
+            {field(np ? "कार्यालय ठेगाना" : "Office Address", profile.address, (v) => set({ address: v }), "Baneshwor, Kathmandu", "text", np ? "कार्यालयको पूरा ठेगाना" : "Full office address")}
+            {field(np ? "फोन" : "Phone", profile.phone, (v) => set({ phone: v }), "01-4471234", "tel", np ? "कार्यालय फोन नम्बर" : "Office phone number")}
+            {field(np ? "सम्पर्क इमेल" : "Contact Email", profile.emailContact, (v) => set({ emailContact: v }), "info@company.com.np", "email", np ? "सम्पर्कका लागि इमेल" : "Contact email")}
+            {field(np ? "बोलपत्र e-GP ID" : "Bolpatra e-GP ID", profile.bolpatraId, (v) => set({ bolpatraId: v }), "e.g. 12345", "text", np ? "बोलपत्र e-GP पोर्टलमा दर्ता भएको ID" : "Registered ID on Bolpatra e-GP portal")}
+            {field(np ? "अधिकृत हस्ताक्षरकर्ताको नाम" : "Authorized Signatory Name", profile.proprietorName, (v) => set({ proprietorName: v }), "Ram Bahadur Thapa", "text", np ? "बोलपत्रमा सही गर्ने व्यक्तिको नाम" : "Name of person authorized to sign bids")}
+            {field(np ? "हस्ताक्षरकर्ताको पद" : "Signatory Designation", profile.proprietorDesignation, (v) => set({ proprietorDesignation: v }), "Managing Director", "text", np ? "सही गर्ने व्यक्तिको पदवी" : "Designation of authorized signatory")}
 
-            <div className="sm:col-span-2 rounded-2xl border-2 border-[#0B1F3A]/15 bg-blue-50/50 p-4 space-y-4">
+            {/* Master Documents Section */}
+            <div className="sm:col-span-2 rounded-2xl border-2 border-[#0B1F3A]/15 bg-blue-50/50 p-5 space-y-5">
               <div>
                 <h3 className="font-extrabold text-sm text-[#0B1F3A] flex items-center gap-2">
-                  <FolderLock className="h-4 w-4" /> Permanent Master Documents — Upload Once
+                  <FolderLock className="h-4 w-4" /> {np ? "स्थायी मास्टर कागजातहरू — एकपटक अपलोड गर्नुहोस्" : "Permanent Master Documents — Upload Once"}
                 </h3>
-                <p className="text-xs text-slate-500 mt-1">
-                  These PDFs auto-sync into the <strong>e-GP Submission Checklist (ITB 21.1 / 23.1)</strong> for every tender. Upload once — rows mark ✅ Uploaded &amp; Ready automatically.
-                </p>
+                <HelperText np="यी PDFहरू हरेक ठेक्काका e-GP जाँच सूचीमा आफैं जान्छन्। एकपटक अपलोड गर्दा सबै ठेक्कामा तयार हुन्छ।" en="These PDFs auto-sync into the e-GP Submission Checklist (ITB 21.1 / 23.1) for every tender. Upload once — rows mark ✅ Uploaded & Ready automatically." />
               </div>
               <VaultDocUpload
                 label="Company / Firm Registration Certificate (कम्पनी/फर्म दर्ता प्रमाणपत्र)"
@@ -240,66 +250,61 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
               />
             </div>
 
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-slate-600">{np ? "पारदर्शी हस्ताक्षर PNG" : "Transparent Signature PNG"}</Label>
+            {/* Signature & Stamp */}
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label className="text-sm font-semibold text-slate-700 flex items-center gap-2">{np ? "पारदर्शी हस्ताक्षर PNG" : "Transparent Signature PNG"}</Label>
               <div className="flex items-center gap-3">
-                <Input type="file" accept="image/*" className="rounded-xl" onChange={(e) => handleImage(e, "sig")} disabled={uploading === "sig"} />
+                <Input type="file" accept="image/*" className="rounded-xl h-10" onChange={(e) => handleImage(e, "sig")} disabled={uploading === "sig"} />
                 {profile.signatureDataUrl && (
                   <span className="flex items-center gap-1.5">
-                    <img src={profile.signatureDataUrl} alt="Signature" className="h-10 w-auto rounded bg-white border border-slate-200 p-1" />
-                    <Button size="sm" variant="ghost" className="rounded-full text-red-500 hover:bg-red-50 h-8 px-2" onClick={() => set({ signatureDataUrl: null })} title={np ? "सही हटाउनुहोस्" : "Remove signature"}>
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                    <img src={profile.signatureDataUrl} alt="Signature" className="h-12 w-auto rounded bg-white border border-slate-200 p-1" />
+                    <Button size="sm" variant="ghost" className="rounded-full text-red-500 hover:bg-red-50 h-9 px-2" onClick={() => set({ signatureDataUrl: null })} title={np ? "सही हटाउनुहोस्" : "Remove signature"}><Trash2 className="h-3.5 w-3.5" /></Button>
                   </span>
                 )}
               </div>
               {uploading === "sig" && <p className="text-xs text-slate-400 flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> {np ? "प्रशोधन हुँदैछ…" : "Processing…"}</p>}
+              <HelperText np="सफेद कागजमा सही गरी फोटो खिच्नुहोस् वा स्क्यान गर्नुहोस् — सेतो पृष्ठभूमि आफैं हटिनेछ। PNG पारदर्शी पृष्ठभूमिसँग उत्तम हुन्छ।" en="Sign on white paper, photo or scan — white background is auto-removed. Transparent PNG works best." />
             </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-slate-600">{np ? "कम्पनी छाप PNG" : "Company Stamp PNG"}</Label>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label className="text-sm font-semibold text-slate-700 flex items-center gap-2">{np ? "कम्पनी छाप PNG" : "Company Stamp PNG"}</Label>
               <div className="flex items-center gap-3">
-                <Input type="file" accept="image/*" className="rounded-xl" onChange={(e) => handleImage(e, "stamp")} disabled={uploading === "stamp"} />
+                <Input type="file" accept="image/*" className="rounded-xl h-10" onChange={(e) => handleImage(e, "stamp")} disabled={uploading === "stamp"} />
                 {profile.stampDataUrl && (
                   <span className="flex items-center gap-1.5">
-                    <img src={profile.stampDataUrl} alt="Stamp" className="h-10 w-auto rounded bg-white border border-slate-200 p-1" />
-                    <Button size="sm" variant="ghost" className="rounded-full text-red-500 hover:bg-red-50 h-8 px-2" onClick={() => set({ stampDataUrl: null })} title={np ? "छाप हटाउनुहोस्" : "Remove stamp"}>
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                    <img src={profile.stampDataUrl} alt="Stamp" className="h-12 w-auto rounded bg-white border border-slate-200 p-1" />
+                    <Button size="sm" variant="ghost" className="rounded-full text-red-500 hover:bg-red-50 h-9 px-2" onClick={() => set({ stampDataUrl: null })} title={np ? "छाप हटाउनुहोस्" : "Remove stamp"}><Trash2 className="h-3.5 w-3.5" /></Button>
                   </span>
                 )}
               </div>
               {uploading === "stamp" && <p className="text-xs text-slate-400 flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> {np ? "प्रशोधन हुँदैछ…" : "Processing…"}</p>}
+              <HelperText np="कम्पनीको आधिकारिक छापको तस्बिर अपलोड गर्नुहोस् — सेतो पृष्ठभूमि आफैं हटिनेछ।" en="Upload company official stamp image — white background is auto-removed." />
             </div>
           </CardContent>
         </Card>
       )}
 
+      {/* ── STEP 2: Tax & Renewal ────────────────────────────────── */}
       {step === 2 && (
-        <Card className="rounded-3xl border-slate-200 shadow-sm">
+        <Card className="rounded-2xl border-slate-200 shadow-sm">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><CalendarClock className="h-5 w-5 text-[#0B1F3A]" /> {np ? "चरण २ — वार्षिक कागजात भल्ट (३ चरण)" : "Step 2 — Annual Compliance Locker (3-Stage)"}</CardTitle>
-            <p className="text-sm text-slate-500">{np ? "मिति मात्र पुग्दैन — वास्तविक PDF/JPG/PNG अपलोड अनिवार्य छ। फाइलहरू तुरुन्त हेर्न र डाउनलोड गर्न मिल्छ र e-GP जाँच सूचीमा आफैं जान्छ।" : "Actual PDF/JPG/PNG uploads are mandatory — dates alone are non-responsive. Files preview & download instantly and auto-sync to the e-GP Submission Checklist."}</p>
+            <CardTitle className="flex items-center gap-2 text-lg"><CalendarClock className="h-5 w-5 text-[#0B1F3A]" /> {np ? "चरण २ — कर र नवीकरण" : "Step 2 — Tax & Renewal"}</CardTitle>
+            <HelperText np="मिति मात्र पुग्दैन — वास्तविक PDF/JPG/PNG अपलोड अनिवार्य छ। फाइलहरू तुरुन्त हेर्न र डाउनलोड गर्न मिल्छ र e-GP जाँच सूचीमा आफैं जान्छ।" en="Actual PDF/JPG/PNG uploads are mandatory — dates alone are non-responsive. Files preview & download instantly and auto-sync to the e-GP Submission Checklist." />
           </CardHeader>
-          <CardContent className="space-y-6">
-            <ExpiryAlertStrip
-              profile={profile}
-              onReminded={(channel) => set({ lastRemindedAt: new Date().toISOString(), lastReminderChannel: channel })}
-            />
-            <ReminderActions
-              profile={profile}
-              onReminded={(channel) => set({ lastRemindedAt: new Date().toISOString(), lastReminderChannel: channel })}
-            />
-            {/* Stage 1 — License Renewal (Shrawan–Ashoj) */}
-            <div className="rounded-2xl border-2 border-slate-200 p-4 bg-slate-50/60 space-y-4">
+          <CardContent className="space-y-6 p-6 pt-0">
+            <ExpiryAlertStrip profile={profile} onReminded={(channel) => set({ lastRemindedAt: new Date().toISOString(), lastReminderChannel: channel })} />
+            <ReminderActions profile={profile} onReminded={(channel) => set({ lastRemindedAt: new Date().toISOString(), lastReminderChannel: channel })} />
+
+            {/* Stage 1 — License Renewal */}
+            <div className="rounded-2xl border-2 border-slate-200 p-5 bg-slate-50/60 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Stage 1 — License Renewal <span className="font-normal text-slate-400">(इजाजतपत्र नवीकरण · Shrawan–Ashoj)</span></h3>
+                <h3 className="font-bold text-sm text-[#0B1F3A]">Stage 1 — License Renewal <span className="font-normal text-slate-400">({np ? "इजाजतपत्र नवीकरण · Shrawan–Ashoj" : "License Renewal · Shrawan–Ashoj"})</span></h3>
                 <ComplianceBadge item={compliance[0]} />
               </div>
               <div className="grid sm:grid-cols-3 gap-4">
-                {field(np ? "नवीकरण आर्थिक वर्ष" : "Renewal Fiscal Year", profile.licenseRenewalFy, (v) => set({ licenseRenewalFy: v }), "2082/83")}
-                {field(np ? "इजाजतपत्र म्याद सकिने मिति (AD)" : "License Expiry Date (AD)", profile.licenseExpiryDate, (v) => set({ licenseExpiryDate: v }), "2027-07-15", "date")}
+                {field(np ? "नवीकरण आर्थिक वर्ष" : "Renewal Fiscal Year", profile.licenseRenewalFy, (v) => set({ licenseRenewalFy: v }), "2082/83", "text", np ? "नवीकरण भएको आर्थिक वर्ष" : "Fiscal year of renewal")}
+                {field(np ? "इजाजतपत्र म्याद सकिने मिति (AD)" : "License Expiry Date (AD)", profile.licenseExpiryDate, (v) => set({ licenseExpiryDate: v }), "2027-07-15", "date", np ? "इजाजतपत्रको म्याद सकिने मिति (अङ्ग्रेजी)" : "License expiry date (AD)")}
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-600">{np ? "नवीकरण स्थिति" : "Renewal Status"}</Label>
+                  <Label className="text-sm font-semibold text-slate-700">{np ? "नवीकरण स्थिति" : "Renewal Status"}</Label>
                   <div className="flex gap-2">
                     {(["Renewed", "Pending", "Expired"] as LicenseRenewalStatus[]).map((s) => (
                       <button
@@ -312,7 +317,7 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
                           set({ licenseRenewalStatus: s });
                         }}
                         className={cn(
-                          "flex-1 rounded-xl border py-2 text-xs font-bold transition-all",
+                          "flex-1 rounded-xl border py-2.5 text-xs font-bold transition-all",
                           profile.licenseRenewalStatus === s
                             ? s === "Renewed" ? "bg-emerald-600 text-white border-emerald-600" : s === "Expired" ? "bg-red-600 text-white border-red-600" : "bg-amber-500 text-white border-amber-500"
                             : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
@@ -322,6 +327,7 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
                       </button>
                     ))}
                   </div>
+                  <HelperText np="नवीकरण भएपछि मात्र 'Renewed' छान्नुहोस् — वास्तविक PDF अपलोड भएकैबेला।" en="Select 'Renewed' only after renewal — when actual PDF is uploaded." />
                 </div>
               </div>
               <VaultDocUpload
@@ -336,33 +342,28 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
                 onChange={(doc) => set({ licenseRenewalDoc: doc })}
                 missingWarning="⚠️ License Renewal PDF Missing — Non-Responsive Risk"
               />
-              {compliance[0]?.docWarning && (
-                <p className="text-xs font-bold text-red-700 flex items-center gap-1.5"><AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {compliance[0].docWarning}</p>
-              )}
+              {compliance[0]?.docWarning && <p className="text-xs font-bold text-red-700 flex items-center gap-1.5"><AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {compliance[0].docWarning}</p>}
             </div>
 
-            {/* Stage 2 — Tax Clearance / Time Extension (Ashoj/Kartik) */}
-            <div className="rounded-2xl border-2 border-slate-200 p-4 bg-slate-50/60 space-y-4">
+            {/* Stage 2 — Tax Clearance / Time Extension */}
+            <div className="rounded-2xl border-2 border-slate-200 p-5 bg-slate-50/60 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Stage 2 — Tax Clearance / Time Extension <span className="font-normal text-slate-400">(कर चुक्ता वा म्याद थप · Ashoj/Kartik)</span></h3>
+                <h3 className="font-bold text-sm text-[#0B1F3A]">Stage 2 — Tax Clearance / Time Extension <span className="font-normal text-slate-400">({np ? "कर चुक्ता वा म्याद थप · Ashoj/Kartik" : "Tax Clearance / Extension · Ashoj/Kartik"})</span></h3>
                 <ComplianceBadge item={compliance[1]} />
               </div>
               <TaxCountdownAlert profile={profile} />
               <div className="grid sm:grid-cols-3 gap-4">
-                {field(np ? "कर चुक्ता आर्थिक वर्ष" : "Tax Clearance FY", profile.taxClearanceFy, (v) => set({ taxClearanceFy: v }), "2081/82")}
+                {field(np ? "कर चुक्ता आर्थिक वर्ष" : "Tax Clearance FY", profile.taxClearanceFy, (v) => set({ taxClearanceFy: v }), "2081/82", "text", np ? "कर चुक्ताको आर्थिक वर्ष" : "Tax clearance fiscal year")}
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-600">{np ? "प्रमाणको प्रकार" : "Evidence Type"}</Label>
-                  <select
-                    value={profile.taxEvidenceType}
-                    onChange={(e) => set({ taxEvidenceType: e.target.value as TaxEvidenceType })}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
-                  >
+                  <Label className="text-sm font-semibold text-slate-700">{np ? "प्रमाणको प्रकार" : "Evidence Type"}</Label>
+                  <select value={profile.taxEvidenceType} onChange={(e) => set({ taxEvidenceType: e.target.value as TaxEvidenceType })} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm h-10 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100">
                     <option value="Tax Clearance Certificate">Tax Clearance Certificate (कर चुक्ता प्रमाणपत्र)</option>
                     <option value="Tax Return Submission Evidence">Tax Return Submission Evidence (आय विवरण पेस गरेको प्रमाण)</option>
                     <option value="IRD Time Extension (म्याद थप)">IRD Time Extension Letter (म्याद थप पत्र — पौष मसान्तसम्म)</option>
                   </select>
+                  <HelperText np="कर चुक्ता प्रमाणपत्र, आय विवरण पेस गरेको प्रमाण, वा IRD म्याद थप पत्रमा बाट एक छान्नुहोस्।" en="Choose one: Tax Clearance Certificate, Tax Return Submission Evidence, or IRD Time Extension Letter." />
                 </div>
-                {field(np ? "म्याद सकिने मिति (AD)" : "Expiry Date (AD)", profile.taxExpiryDate, (v) => set({ taxExpiryDate: v }), "2026-01-14", "date")}
+                {field(np ? "म्याद सकिने मिति (AD)" : "Expiry Date (AD)", profile.taxExpiryDate, (v) => set({ taxExpiryDate: v }), "2026-01-14", "date", np ? "कर प्रमाणको म्याद सकिने मिति (अङ्ग्रेजी)" : "Tax evidence expiry date (AD)")}
               </div>
               <VaultDocUpload
                 label={profile.taxEvidenceType === "IRD Time Extension (म्याद थप)" ? "IRD Time Extension Letter PDF (म्याद थप पत्र)" : "Tax Clearance / Return Evidence PDF (कर चुक्ता प्रमाणपत्र)"}
@@ -376,44 +377,32 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
                 onChange={(doc) => set({ taxDoc: doc })}
                 missingWarning={profile.taxEvidenceType === "IRD Time Extension (म्याद थप)" ? "⚠️ IRD Time Extension Letter PDF Missing — Non-Responsive Risk" : "⚠️ Tax Clearance / Return Evidence PDF Missing — Non-Responsive Risk"}
               />
-              {compliance[1]?.docWarning && (
-                <p className="text-xs font-bold text-red-700 flex items-center gap-1.5"><AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {compliance[1].docWarning}</p>
-              )}
+              {compliance[1]?.docWarning && <p className="text-xs font-bold text-red-700 flex items-center gap-1.5"><AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {compliance[1].docWarning}</p>}
             </div>
 
             {/* Stage 3 — Post-Audit Financials */}
-            <div className="rounded-2xl border-2 border-slate-200 p-4 bg-slate-50/60 space-y-4">
+            <div className="rounded-2xl border-2 border-slate-200 p-5 bg-slate-50/60 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-bold text-sm text-[#0B1F3A]">Stage 3 — Post-Audit Financials <span className="font-normal text-slate-400">(अडिट सकिएपछि)</span></h3>
+                <h3 className="font-bold text-sm text-[#0B1F3A]">Stage 3 — Post-Audit Financials <span className="font-normal text-slate-400">({np ? "अडिट सकिएपछि" : "Post-Audit"})</span></h3>
                 <ComplianceBadge item={compliance[2]} />
               </div>
               <div className="grid sm:grid-cols-2 gap-4">
-                {field(np ? "पछिल्लो अडिट भएको आर्थिक वर्ष" : "Latest Audited FY", profile.auditFy, (v) => set({ auditFy: v }), "2081/82")}
+                {field(np ? "पछिल्लो अडिट भएको आर्थिक वर्ष" : "Latest Audited FY", profile.auditFy, (v) => set({ auditFy: v }), "2081/82", "text", np ? "अडिट भएको आर्थिक वर्ष" : "Fiscal year of latest audit")}
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-600">{np ? "अडिट स्थिति" : "Audit Status"}</Label>
+                  <Label className="text-sm font-semibold text-slate-700">{np ? "अडिट स्थिति" : "Audit Status"}</Label>
                   <div className="flex gap-2">
                     {(["Audited & Updated", "Pending Audit"] as AuditStatus[]).map((s) => (
-                      <button
-                        key={s}
-                        onClick={() => set({ auditStatus: s })}
-                        className={cn(
-                          "flex-1 rounded-xl border py-2 text-xs font-bold transition-all",
-                          profile.auditStatus === s
-                            ? s === "Audited & Updated" ? "bg-emerald-600 text-white border-emerald-600" : "bg-amber-500 text-white border-amber-500"
-                            : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
-                        )}
-                      >
-                        {s}
-                      </button>
+                      <button key={s} onClick={() => set({ auditStatus: s })} className={cn("flex-1 rounded-xl border py-2.5 text-xs font-bold transition-all", profile.auditStatus === s ? s === "Audited & Updated" ? "bg-emerald-600 text-white border-emerald-600" : "bg-amber-500 text-white border-amber-500" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400")}>{s}</button>
                     ))}
                   </div>
+                  <HelperText np="अडिट पूरा भएपछि मात्र 'Audited & Updated' छान्नुहोस्।" en="Select 'Audited & Updated' only after audit is complete." />
                 </div>
               </div>
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {field(np ? "जम्मा सम्पत्ति (रु.)" : "Total Assets (NRs.)", profile.auditAssets, (v) => set({ auditAssets: v }), "e.g. 85000000")}
-                {field(np ? "जम्मा दायित्व (रु.)" : "Total Liabilities (NRs.)", profile.auditLiabilities, (v) => set({ auditLiabilities: v }), "e.g. 32000000")}
-                {field(np ? "खुद सम्पत्ति (रु.)" : "Net Worth (NRs.)", profile.auditNetWorth, (v) => set({ auditNetWorth: v }), "e.g. 53000000")}
-                {field(np ? "VAT बाहेक निर्माण कारोबार (रु.)" : "Construction Turnover excl. VAT (NRs.)", profile.auditTurnoverExclVat, (v) => set({ auditTurnoverExclVat: v }), "e.g. 120000000")}
+                {field(np ? "जम्मा सम्पत्ति (रु.)" : "Total Assets (NRs.)", profile.auditAssets, (v) => set({ auditAssets: v }), "e.g. 85000000", "text", np ? "बैलेंस शीट अनुसार जम्मा सम्पत्ति" : "Total assets per balance sheet")}
+                {field(np ? "जम्मा दायित्व (रु.)" : "Total Liabilities (NRs.)", profile.auditLiabilities, (v) => set({ auditLiabilities: v }), "e.g. 32000000", "text", np ? "बैलेंस शीट अनुसार जम्मा दायित्व" : "Total liabilities per balance sheet")}
+                {field(np ? "खुद सम्पत्ति (रु.)" : "Net Worth (NRs.)", profile.auditNetWorth, (v) => set({ auditNetWorth: v }), "e.g. 53000000", "text", np ? "सम्पत्ति - दायित्व = खुद सम्पत्ति (FIN-1)" : "Assets - Liabilities = Net Worth (FIN-1)")}
+                {field(np ? "VAT बाहेक निर्माण कारोबार (रु.)" : "Construction Turnover excl. VAT (NRs.)", profile.auditTurnoverExclVat, (v) => set({ auditTurnoverExclVat: v }), "e.g. 120000000", "text", np ? "VAT बाहेकको निर्माण कारोबार (FIN-2 को लागि)" : "Construction turnover excl. VAT (for FIN-2)")}
               </div>
               <VaultDocUpload
                 label="Audited Balance Sheet & Income Statement PDF (FIN-1 / FIN-2)"
@@ -427,31 +416,25 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
                 onChange={(doc) => set({ auditDoc: doc })}
                 missingWarning="⚠️ Audited Financial Statements PDF Missing — FIN-1/FIN-2 Non-Responsive Risk"
               />
-              {compliance[2]?.docWarning && (
-                <p className="text-xs font-bold text-red-700 flex items-center gap-1.5"><AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {compliance[2].docWarning}</p>
-              )}
+              {compliance[2]?.docWarning && <p className="text-xs font-bold text-red-700 flex items-center gap-1.5"><AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {compliance[2].docWarning}</p>}
             </div>
           </CardContent>
         </Card>
       )}
 
+      {/* ── STEP 3: Financials ───────────────────────────────────── */}
       {step === 3 && (
         <div className="space-y-4">
-          <PartnerManagerBar
-            count={partners.length}
-            shareTotal={shareTotal}
-            onAdd={addPartner}
-            onRemove={removePartner}
-          />
+          <PartnerManagerBar count={partners.length} shareTotal={shareTotal} onAdd={addPartner} onRemove={removePartner} />
           {partners.map((p, i) => (
-            <Card key={p.id || i} className="rounded-3xl border-slate-200 shadow-sm">
+            <Card key={p.id || i} className="rounded-2xl border-slate-200 shadow-sm">
               <CardHeader className="pb-2">
                 <CardTitle className="text-base flex items-center gap-2">
                   <Landmark className="h-4 w-4 text-[#0B1F3A]" />
                   {i === 0 ? (np ? "तपाईंको कम्पनी" : "Your Company") : `${np ? "JV पार्टनर" : "JV Partner"} ${i + 1}`} — {np ? "१० वर्षको आर्थिक विवरण (FIN-1 / FIN-2 / FIN-3)" : "10-Year Financial Vault (FIN-1 / FIN-2 / FIN-3)"}
                 </CardTitle>
               </CardHeader>
-              <CardContent>
+              <CardContent className="p-6 pt-0">
                 <PartnerFinEditor partner={p} onChange={(next) => updatePartner(i, next)} />
               </CardContent>
             </Card>
@@ -460,23 +443,19 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
         </div>
       )}
 
+      {/* ── STEP 4: Experience ───────────────────────────────────── */}
       {step === 4 && (
         <div className="space-y-4">
-          <PartnerManagerBar
-            count={partners.length}
-            shareTotal={shareTotal}
-            onAdd={addPartner}
-            onRemove={removePartner}
-          />
+          <PartnerManagerBar count={partners.length} shareTotal={shareTotal} onAdd={addPartner} onRemove={removePartner} />
           {partners.map((p, i) => (
-            <Card key={p.id || i} className="rounded-3xl border-slate-200 shadow-sm">
+            <Card key={p.id || i} className="rounded-2xl border-slate-200 shadow-sm">
               <CardHeader className="pb-2">
                 <CardTitle className="text-base flex items-center gap-2">
                   <Briefcase className="h-4 w-4 text-[#0B1F3A]" />
                   {i === 0 ? (np ? "तपाईंको कम्पनी" : "Your Company") : `${np ? "JV पार्टनर" : "JV Partner"} ${i + 1}`} — {np ? "अनुभव विवरण (EXP-1 / EXP-2)" : "Experience Vault (EXP-1 / EXP-2)"}
                 </CardTitle>
               </CardHeader>
-              <CardContent>
+              <CardContent className="p-6 pt-0">
                 <PartnerExpEditor partner={p} onChange={(next) => updatePartner(i, next)} />
               </CardContent>
             </Card>
@@ -484,32 +463,28 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
         </div>
       )}
 
+      {/* ── STEP 5: Running Works ────────────────────────────────── */}
       {step === 5 && (
         <div className="space-y-4">
-          <PartnerManagerBar
-            count={partners.length}
-            shareTotal={shareTotal}
-            onAdd={addPartner}
-            onRemove={removePartner}
-          />
+          <PartnerManagerBar count={partners.length} shareTotal={shareTotal} onAdd={addPartner} onRemove={removePartner} />
           {partners.map((p, i) => (
             <div key={p.id || i} className="space-y-4">
-              <Card className="rounded-3xl border-slate-200 shadow-sm">
+              <Card className="rounded-2xl border-slate-200 shadow-sm">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-base flex items-center gap-2">
                     <Scale className="h-4 w-4 text-[#0B1F3A]" />
                     {i === 0 ? (np ? "तपाईंको कम्पनी" : "Your Company") : `${np ? "JV पार्टनर" : "JV Partner"} ${i + 1}`} — {np ? "चलिरहेका सरकारी ठेक्का (ELI-3)" : "Running Contracts (ELI-3)"}
                   </CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-6 pt-0">
                   <PartnerRunningEditor partner={p} onChange={(next) => updatePartner(i, next)} />
                 </CardContent>
               </Card>
-              <Card className="rounded-3xl border-slate-200 shadow-sm">
+              <Card className="rounded-2xl border-slate-200 shadow-sm">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-base">{np ? "बाँकी मुद्दा (LIT-1)" : "Pending Litigation (LIT-1)"}</CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-6 pt-0">
                   <PartnerLitEditor partner={p} onChange={(next) => updatePartner(i, next)} />
                 </CardContent>
               </Card>
@@ -518,81 +493,79 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
         </div>
       )}
 
+      {/* ── STEP 6: Team & Equipment ─────────────────────────────── */}
       {step === 6 && (
         <div className="space-y-4">
-          <Card className="rounded-3xl border-slate-200 shadow-sm">
+          <Card className="rounded-2xl border-slate-200 shadow-sm">
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center gap-2 text-base"><Users className="h-5 w-5 text-[#0B1F3A]" /> {np ? "चरण ६ — मुख्य कर्मचारी (PER-1 / PER-2)" : "Step 6 — Key Personnel (PER-1 / PER-2)"}</CardTitle>
-              <p className="text-sm text-slate-500">{np ? "तपाईंको स्थायी कर्मचारी सूची। हरेक नयाँ ठेक्कामा PER-1/PER-2 यहीँबाट आफैं भरिन्छ — फरक मान्छे चाहिएमा मात्र ठेक्का अनुसार बदल्नुहोस्।" : "Your standing staff roster. Every new tender auto-fills PER-1/PER-2 from here — edit per-tender only when the bid needs different people."}</p>
+              <HelperText np="तपाईंको स्थायी कर्मचारी सूची। हरेक नयाँ ठेक्कामा PER-1/PER-2 यहीँबाट आफैं भरिन्छ — फरक मान्छे चाहिएमा मात्र ठेक्का अनुसार बदल्नुहोस्।" en="Your standing staff roster. Every new tender auto-fills PER-1/PER-2 from here — edit per-tender only when the bid needs different people." />
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="space-y-3 p-6 pt-0">
               {personnelRows.map((r, i) => (
-                <div key={i} className="grid sm:grid-cols-5 gap-2 rounded-2xl border border-slate-200 p-3 bg-slate-50/60">
-                  <div className="space-y-1">
-                    <Label className="text-[11px] font-semibold text-slate-500">{np ? "भूमिका" : "Role"}</Label>
-                    <Input value={r.role} onChange={(e) => updatePersonnel(i, { role: e.target.value })} placeholder={np ? "साइट इन्जिनियर" : "Site Engineer"} className="rounded-xl h-9 text-sm" />
+                <div key={i} className="grid sm:grid-cols-5 gap-3 rounded-2xl border border-slate-200 p-4 bg-slate-50/60">
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-semibold text-slate-700">{np ? "भूमिका" : "Role"}</Label>
+                    <Input value={r.role} onChange={(e) => updatePersonnel(i, { role: e.target.value })} placeholder={np ? "साइट इन्जिनियर" : "Site Engineer"} className="rounded-xl h-10 text-sm" />
+                    <HelperText np="उदाहरण: परियोजना प्रबन्धक, साइट इन्जिनियर, सर्वेयर" en="E.g. Project Manager, Site Engineer, Surveyor" />
                   </div>
-                  <div className="space-y-1">
-                    <Label className="text-[11px] font-semibold text-slate-500">{np ? "नाम" : "Name"}</Label>
-                    <Input value={r.name} onChange={(e) => updatePersonnel(i, { name: e.target.value })} placeholder={np ? "पूरा नाम" : "Full name"} className="rounded-xl h-9 text-sm" />
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-semibold text-slate-700">{np ? "नाम" : "Name"}</Label>
+                    <Input value={r.name} onChange={(e) => updatePersonnel(i, { name: e.target.value })} placeholder={np ? "पूरा नाम" : "Full name"} className="rounded-xl h-10 text-sm" />
                   </div>
-                  <div className="space-y-1">
-                    <Label className="text-[11px] font-semibold text-slate-500">{np ? "योग्यता" : "Qualification"}</Label>
-                    <Input value={r.qualification} onChange={(e) => updatePersonnel(i, { qualification: e.target.value })} placeholder={np ? "BE Civil, NEC दर्ता" : "BE Civil, NEC Reg."} className="rounded-xl h-9 text-sm" />
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-semibold text-slate-700">{np ? "योग्यता" : "Qualification"}</Label>
+                    <Input value={r.qualification} onChange={(e) => updatePersonnel(i, { qualification: e.target.value })} placeholder={np ? "BE Civil, NEC दर्ता" : "BE Civil, NEC Reg."} className="rounded-xl h-10 text-sm" />
+                    <HelperText np="शैक्षिक योग्यता र NEC दर्ता नम्बर" en="Educational qualification & NEC registration number" />
                   </div>
-                  <div className="space-y-1">
-                    <Label className="text-[11px] font-semibold text-slate-500">{np ? "अनुभव" : "Experience"}</Label>
-                    <Input value={r.experience} onChange={(e) => updatePersonnel(i, { experience: e.target.value })} placeholder={np ? "८ वर्ष" : "8 years"} className="rounded-xl h-9 text-sm" />
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-semibold text-slate-700">{np ? "अनुभव" : "Experience"}</Label>
+                    <Input value={r.experience} onChange={(e) => updatePersonnel(i, { experience: e.target.value })} placeholder={np ? "८ वर्ष" : "8 years"} className="rounded-xl h-10 text-sm" />
+                    <HelperText np="सम्बन्धित क्षेत्रमा कार्य अनुभव (वर्षमा)" en="Relevant work experience in years" />
                   </div>
                   <div className="flex items-end">
-                    <Button size="sm" variant="ghost" className="rounded-full text-red-500 hover:bg-red-50 h-9" onClick={() => removePersonnel(i)} disabled={personnelRows.length <= 1}>
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    <Button size="sm" variant="ghost" className="rounded-full text-red-500 hover:bg-red-50 h-10" onClick={() => removePersonnel(i)} disabled={personnelRows.length <= 1}><Trash2 className="h-4 w-4" /></Button>
                   </div>
                 </div>
               ))}
-              <Button size="sm" variant="outline" className="rounded-full" onClick={addPersonnel}>
-                <Plus className="h-4 w-4 mr-1" /> {np ? "कर्मचारी थप्नुहोस्" : "Add Personnel"}
-              </Button>
+              <Button size="sm" variant="outline" className="rounded-full" onClick={addPersonnel}><Plus className="h-4 w-4 mr-1" /> {np ? "कर्मचारी थप्नुहोस्" : "Add Personnel"}</Button>
             </CardContent>
           </Card>
 
-          <Card className="rounded-3xl border-slate-200 shadow-sm">
+          <Card className="rounded-2xl border-slate-200 shadow-sm">
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center gap-2 text-base"><Briefcase className="h-5 w-5 text-[#0B1F3A]" /> {np ? "मेसिनरी सूची (EQU)" : "Equipment Fleet (EQU)"}</CardTitle>
-              <p className="text-sm text-slate-500">{np ? "आफ्नो/भाडाको मेसिनको स्थायी सूची। हरेक नयाँ ठेक्कामा EQU यहीँबाट आफैं भरिन्छ।" : "Owned/leased machinery standing list. Auto-fills EQU in every new tender."}</p>
+              <HelperText np="आफ्नो/भाडाको मेसिनको स्थायी सूची। हरेक नयाँ ठेक्कामा EQU यहीँबाट आफैं भरिन्छ।" en="Owned/leased machinery standing list. Auto-fills EQU in every new tender." />
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="space-y-3 p-6 pt-0">
               {equipmentRows.map((r, i) => (
-                <div key={i} className="grid sm:grid-cols-5 gap-2 rounded-2xl border border-slate-200 p-3 bg-slate-50/60">
-                  <div className="space-y-1">
-                    <Label className="text-[11px] font-semibold text-slate-500">{np ? "मेसिन" : "Item"}</Label>
-                    <Input value={r.item} onChange={(e) => updateEquipment(i, { item: e.target.value })} placeholder={np ? "एक्साभेटर" : "Excavator"} className="rounded-xl h-9 text-sm" />
+                <div key={i} className="grid sm:grid-cols-5 gap-3 rounded-2xl border border-slate-200 p-4 bg-slate-50/60">
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-semibold text-slate-700">{np ? "मेसिन" : "Item"}</Label>
+                    <Input value={r.item} onChange={(e) => updateEquipment(i, { item: e.target.value })} placeholder={np ? "एक्साभेटर" : "Excavator"} className="rounded-xl h-10 text-sm" />
                   </div>
-                  <div className="space-y-1">
-                    <Label className="text-[11px] font-semibold text-slate-500">{np ? "विवरण" : "Description"}</Label>
-                    <Input value={r.description} onChange={(e) => updateEquipment(i, { description: e.target.value })} placeholder={np ? "मोडेल / वर्ष" : "Model / year"} className="rounded-xl h-9 text-sm" />
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-semibold text-slate-700">{np ? "विवरण" : "Description"}</Label>
+                    <Input value={r.description} onChange={(e) => updateEquipment(i, { description: e.target.value })} placeholder={np ? "मोडेल / वर्ष" : "Model / year"} className="rounded-xl h-10 text-sm" />
                   </div>
-                  <div className="space-y-1">
-                    <Label className="text-[11px] font-semibold text-slate-500">{np ? "क्षमता" : "Capacity"}</Label>
-                    <Input value={r.capacity} onChange={(e) => updateEquipment(i, { capacity: e.target.value })} placeholder={np ? "१.२ cum" : "1.2 cum"} className="rounded-xl h-9 text-sm" />
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-semibold text-slate-700">{np ? "क्षमता" : "Capacity"}</Label>
+                    <Input value={r.capacity} onChange={(e) => updateEquipment(i, { capacity: e.target.value })} placeholder={np ? "१.२ cum" : "1.2 cum"} className="rounded-xl h-10 text-sm" />
+                    <HelperText np="मेसिनको क्षमता (उदाहरण: १.२ cum, १२० HP)" en="Equipment capacity (e.g. 1.2 cum, 120 HP)" />
                   </div>
-                  <div className="space-y-1">
-                    <Label className="text-[11px] font-semibold text-slate-500">{np ? "सङ्ख्या" : "Quantity"}</Label>
-                    <Input value={r.quantity} onChange={(e) => updateEquipment(i, { quantity: e.target.value })} placeholder="2" className="rounded-xl h-9 text-sm" />
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-semibold text-slate-700">{np ? "सङ्ख्या" : "Quantity"}</Label>
+                    <Input value={r.quantity} onChange={(e) => updateEquipment(i, { quantity: e.target.value })} placeholder="2" className="rounded-xl h-10 text-sm" />
+                    <HelperText np="उपलब्ध मेसिनको सङ्ख्या" en="Number of units available" />
                   </div>
                   <div className="flex items-end">
-                    <Button size="sm" variant="ghost" className="rounded-full text-red-500 hover:bg-red-50 h-9" onClick={() => removeEquipment(i)} disabled={equipmentRows.length <= 1}>
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    <Button size="sm" variant="ghost" className="rounded-full text-red-500 hover:bg-red-50 h-10" onClick={() => removeEquipment(i)} disabled={equipmentRows.length <= 1}><Trash2 className="h-4 w-4" /></Button>
                   </div>
                 </div>
               ))}
-              <Button size="sm" variant="outline" className="rounded-full" onClick={addEquipment}>
-                <Plus className="h-4 w-4 mr-1" /> {np ? "मेसिन थप्नुहोस्" : "Add Equipment"}
-              </Button>
+              <Button size="sm" variant="outline" className="rounded-full" onClick={addEquipment}><Plus className="h-4 w-4 mr-1" /> {np ? "मेसिन थप्नुहोस्" : "Add Equipment"}</Button>
               <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 text-sm text-amber-900">
-                {np ? <>सुझाव: ठेक्का अनुसारको परिवर्तन <strong>Forms</strong> ट्याबमा (PER-1/PER-2/EQU) हुन्छ — भल्ट भनेको हरेक नयाँ ठेक्का सुरु गर्ने स्थायी मुख्य सूची हो।</> : <>Tip: Per-tender tweaks still live in the <strong>Forms</strong> tab (PER-1/PER-2/EQU) — the vault is your standing master list that seeds every new tender.</>}
+                {np ? <>सुझाव: ठेक्का अनुसारको परिवर्तन <strong>Forms</strong> ट्याबमा (PER-1/PER-2/EQU) हुन्छ — भल्ट भनेको हरेक नयाँ ठेक्का सुरु गर्ने स्थायी मुख्य सूची हो।</> : <>Tip: Per-tender tweaks still live in the <strong>Forms</strong> tab (PER-1/PER-2/EQU) — the vault is your standing master list that seeds every new tender.</>}</div>
               </div>
             </CardContent>
           </Card>
@@ -601,13 +574,9 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
 
       {/* Nav */}
       <div className="flex items-center justify-between">
-        <Button variant="outline" className="rounded-full" onClick={() => setStep(Math.max(1, step - 1))} disabled={step === 1}>
-          <ChevronLeft className="h-4 w-4 mr-1" /> {np ? "अघिल्लो" : "Previous"}
-        </Button>
+        <Button variant="outline" className="rounded-full" onClick={() => setStep(Math.max(1, step - 1))} disabled={step === 1}><ChevronLeft className="h-4 w-4 mr-1" /> {np ? "अघिल्लो" : "Previous"}</Button>
         <span className="text-xs font-semibold text-slate-400">{np ? `चरण ${step} / ६` : `Step ${step} of 6`}</span>
-        <Button className="rounded-full bg-[#0B1F3A] hover:bg-[#12305c] text-white" onClick={() => setStep(Math.min(6, step + 1))} disabled={step === 6}>
-          {np ? "अर्को" : "Next"} <ChevronRight className="h-4 w-4 ml-1" />
-        </Button>
+        <Button className="rounded-full bg-[#0B1F3A] hover:bg-[#12305c] text-white" onClick={() => setStep(Math.min(6, step + 1))} disabled={step === 6}>{np ? "अर्को" : "Next"} <ChevronRight className="h-4 w-4 ml-1" /></Button>
       </div>
     </div>
   );
@@ -618,7 +587,7 @@ function PartnerManagerBar({ count, shareTotal, onAdd, onRemove }: { count: numb
   const np = lang === "np";
   const shareOk = count <= 1 || Math.abs(shareTotal - 100) < 0.01;
   return (
-    <Card className="rounded-3xl border-slate-200 shadow-sm">
+    <Card className="rounded-2xl border-slate-200 shadow-sm">
       <CardContent className="py-4">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex-1 min-w-[200px]">
@@ -635,25 +604,15 @@ function PartnerManagerBar({ count, shareTotal, onAdd, onRemove }: { count: numb
                 <span key={i} className="flex items-center gap-1">
                   <Badge variant="outline" className="rounded-full text-[10px]">{i === 0 ? "P1 · You" : `P${i + 1}`}</Badge>
                   {i > 0 && (
-                    <button
-                      className="rounded-full text-red-500 hover:bg-red-50 p-1"
-                      title={`Remove Partner ${i + 1}`}
-                      onClick={() => onRemove(i)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    <button className="rounded-full text-red-500 hover:bg-red-50 p-1" title={`Remove Partner ${i + 1}`} onClick={() => onRemove(i)}><Trash2 className="h-3.5 w-3.5" /></button>
                   )}
                 </span>
               ))}
             </div>
           )}
-          <Button size="sm" variant="outline" className="rounded-full" onClick={onAdd} disabled={count >= 3}>
-            <Plus className="h-4 w-4 mr-1" /> {np ? "JV पार्टनर थप्नुहोस्" : "Add JV Partner"}
-          </Button>
+          <Button size="sm" variant="outline" className="rounded-full" onClick={onAdd} disabled={count >= 3}><Plus className="h-4 w-4 mr-1" /> {np ? "JV पार्टनर थप्नुहोस्" : "Add JV Partner"}</Button>
         </div>
-        {count > 1 && !shareOk && (
-          <p className="text-xs font-semibold text-red-600 mt-2">{np ? `⚠ JV सेयर जम्मा ठ्याक्कै १००% हुनुपर्छ — अहिले ${shareTotal}% छ। योग्यता जाँच ट्याबमा सेयर मिलाउनुहोस्।` : `⚠ JV shares must total exactly 100% — currently ${shareTotal}%. Fix shares in the Evaluation tab.`}</p>
-        )}
+        {count > 1 && !shareOk && <p className="text-xs font-semibold text-red-600 mt-2">{np ? `⚠ JV सेयर जम्मा ठ्याक्कै १००% हुनुपर्छ — अहिले ${shareTotal}% छ। योग्यता जाँच ट्याबमा सेयर मिलाउनुहोस्।` : `⚠ JV shares must total exactly 100% — currently ${shareTotal}%. Fix shares in the Evaluation tab.`}</p>}
       </CardContent>
     </Card>
   );
@@ -669,7 +628,7 @@ function ComplianceBadge({ item }: { item: ReturnType<typeof computeCompliance>[
   return <Badge className="bg-slate-100 text-slate-600 border-slate-200 rounded-full">{np ? "भरेको छैन" : "Not set"}</Badge>;
 }
 
-/** Live countdown for the IRD Time Extension (म्याद थप) — red when expired, amber &lt;=30 days. */
+/** Live countdown for the IRD Time Extension (म्याद थप) — red when expired, amber <=30 days. */
 function TaxCountdownAlert({ profile }: { profile: ContractorProfile }) {
   const lang = useUiLang();
   const np = lang === "np";
@@ -678,25 +637,10 @@ function TaxCountdownAlert({ profile }: { profile: ContractorProfile }) {
   const days = Math.round((new Date(profile.taxExpiryDate + "T00:00:00").getTime() - new Date(new Date().toDateString()).getTime()) / 86400000);
   if (isNaN(days)) return null;
   if (days < 0) {
-    return (
-      <div className="rounded-xl border-2 border-red-600 bg-red-600 text-white px-3.5 py-2.5 text-xs font-bold flex items-center gap-2 shadow">
-        <AlertTriangle className="h-4 w-4 shrink-0" />
-        <span>{np ? `⏰ म्याद थप (IRD Time Extension) सकियो — ${Math.abs(days)} दिन भयो (${profile.taxExpiryDate}) — अन्तिम कर चुक्ता प्रमाणपत्रको PDF तुरुन्त अपलोड गर्नुहोस्।` : `⏰ IRD TIME EXTENSION (म्याद थप) EXPIRED ${Math.abs(days)} day(s) ago (${profile.taxExpiryDate}) — upload the final Tax Clearance Certificate PDF immediately.`}</span>
-      </div>
-    );
+    return <div className="rounded-xl border-2 border-red-600 bg-red-600 text-white px-3.5 py-2.5 text-xs font-bold flex items-center gap-2 shadow"><AlertTriangle className="h-4 w-4 shrink-0" /><span>{np ? `⏰ म्याद थप (IRD Time Extension) सकियो — ${Math.abs(days)} दिन भयो (${profile.taxExpiryDate}) — अन्तिम कर चुक्ता प्रमाणपत्रको PDF तुरुन्त अपलोड गर्नुहोस्।` : `⏰ IRD TIME EXTENSION (म्याद थप) EXPIRED ${Math.abs(days)} day(s) ago (${profile.taxExpiryDate}) — upload the final Tax Clearance Certificate PDF immediately.`}</span></div>;
   }
   if (days <= 30) {
-    return (
-      <div className="rounded-xl border-2 border-amber-500 bg-amber-50 text-amber-950 px-3.5 py-2.5 text-xs font-bold flex items-center gap-2">
-        <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
-        <span>{np ? `⏰ म्याद थप सकिन ${days} दिन बाँकी (${profile.taxExpiryDate}) — अन्तिम कर चुक्ता प्रमाणपत्रको PDF अहिलेदेखि तयार राख्नुहोस्।` : `⏰ म्याद थप expires in ${days} day(s) (${profile.taxExpiryDate}) — prepare the final Tax Clearance Certificate PDF now.`}</span>
-      </div>
-    );
+    return <div className="rounded-xl border-2 border-amber-500 bg-amber-50 text-amber-950 px-3.5 py-2.5 text-xs font-bold flex items-center gap-2"><AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" /><span>{np ? `⏰ म्याद थप सकिन ${days} दिन बाँकी (${profile.taxExpiryDate}) — अन्तिम कर चुक्ता प्रमाणपत्रको PDF अहिलेदेखि तयार राख्नुहोस्।` : `⏰ म्याद थप expires in ${days} day(s) (${profile.taxExpiryDate}) — prepare the final Tax Clearance Certificate PDF now.`}</span></div>;
   }
-  return (
-    <div className="rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 px-3.5 py-2.5 text-xs font-bold flex items-center gap-2">
-      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-      <span>{np ? `⏰ म्याद थप मान्य छ — ${profile.taxExpiryDate} (पौष मसान्त) सम्म ${days} दिन बाँकी।` : `⏰ म्याद थप valid — ${days} day(s) remaining until ${profile.taxExpiryDate} (Poush end).`}</span>
-    </div>
-  );
+  return <div className="rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 px-3.5 py-2.5 text-xs font-bold flex items-center gap-2"><CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" /><span>{np ? `⏰ म्याद थप मान्य छ — ${profile.taxExpiryDate} (पौष मसान्त) सम्म ${days} दिन बाँकी।` : `⏰ म्याद थप valid — ${days} day(s) remaining until ${profile.taxExpiryDate} (Poush end).`}</span></div>;
 }

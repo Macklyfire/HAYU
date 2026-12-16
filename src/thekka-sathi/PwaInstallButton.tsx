@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { CheckCircle2, Download, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,7 @@ export function PwaInstallButton({
   const np = uiLang === "np";
   const { deferredPrompt, installed, promptInstall } = usePwaInstallPrompt();
   const [busy, setBusy] = useState(false);
+  const handleClickRef = useRef<() => Promise<void>>();
 
   const handleClick = async () => {
     if (installed) {
@@ -60,6 +61,17 @@ export function PwaInstallButton({
       setBusy(false);
     }
   };
+
+  handleClickRef.current = handleClick;
+
+  // Listen for external trigger (from More menu in ProTopHeader)
+  useEffect(() => {
+    const handleInstallEvent = () => {
+      if (handleClickRef.current) handleClickRef.current();
+    };
+    window.addEventListener("thekka-pwa-install", handleInstallEvent);
+    return () => window.removeEventListener("thekka-pwa-install", handleInstallEvent);
+  }, []);
 
   if (variant === "auth") {
     return (

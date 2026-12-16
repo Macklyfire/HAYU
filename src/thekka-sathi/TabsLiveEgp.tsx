@@ -25,15 +25,155 @@ const BOLPATRA_PROJECTS_URL = "https://bolpatra.gov.np/projects";
 const BOLPATRA_NOTICES_URL = "https://bolpatra.gov.np/notices";
 const BOLPATRA_DASHBOARD_URL = "https://bolpatra.gov.np/dashboard";
 
-/** Bolpatra Link Auto-Fetch — Vercel Serverless Function (api/fetch-bolpatra.ts). */
-const BOLPATRA_AUTOFILL_ENDPOINT = "/api/fetch-bolpatra";
 const BOLPATRA_PROJECT_URL_PREFIX = "https://bolpatra.gov.np/projects/";
 
-interface BolpatraAutoFillData {
-  contract_id?: string | null;
-  project_title?: string | null;
-  procuring_entity?: string | null;
-  submission_deadline?: string | null;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const NEPALI_DIGITS: Record<string, string> = {
+  "०": "0", "१": "1", "२": "2", "३": "3", "४": "4",
+  "५": "5", "६": "6", "७": "7", "८": "8", "९": "9",
+};
+
+function toArabicDigits(s: string): string {
+  return s.replace(/[०-९]/g, (d) => NEPALI_DIGITS[d] || d);
+}
+
+const MONTHS: Record<string, string> = {
+  jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06",
+  jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12",
+};
+
+/** Parse a Nepali e-GP date string into YYYY-MM-DD. Handles YYYY-MM-DD,
+ *  DD/MM/YYYY, Month DD YYYY, and DD Month YYYY (incl. Nepali digits). */
+function parseNepaliDate(raw: string): string | null {
+  let s = toArabicDigits(raw.trim());
+  let m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+  if (m) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+  m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  m = s.match(/^([A-Za-z]+)\s+(\d{1,2})[,]?\s+(\d{4})$/);
+  if (m) {
+    const mo = MONTHS[m[1].toLowerCase().slice(0, 3)];
+    if (mo) return `${m[3]}-${mo}-${m[2].padStart(2, "0")}`;
+  }
+  m = s.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/);
+  if (m) {
+    const mo = MONTHS[m[2].toLowerCase().slice(0, 3)];
+    if (mo) return `${m[3]}-${mo}-${m[1].padStart(2, "0")}`;
+  }
+  return null;
+}
+
+interface ParsedBolpatraData {
+  contractId?: string;
+  projectTitle?: string;
+  procuringEntity?: string;
+  submissionDeadline?: string;
+  bolpatraUrl?: string;
+}
+
+/** Smart parser for copied Nepal e-GP (bolpatra.gov.np) tender text.
+ *  Extracts Contract ID / IFB No., Project Title, Procuring Entity and
+ *  Submission Deadline from common Bolpatra labels and patterns. */
+function parseBolpatraText(text: string): ParsedBolpatraData {
+  const result: ParsedBolpatraData = {};
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l.length > 0);
+  const joined = lines.join(" ");
+
+  // Extract Bolpatra project URL for notes (never used as Contract ID).
+  const urlMatch = text.match(/https:\/\/bolpatra\.gov\.np\/projects\/[^\s"'>)]+/);
+  if (urlMatch) result.bolpatraUrl = urlMatch[0];
+
+  // ── Contract ID / IFB No. ──
+  const contractIdPatterns = [
+    /(?:IFB\s*No\.?|Contract\s*ID|Identification\s*No\.?|Tender\s*ID|Reference\s*No\.?)\s*[:=]?\s*([^\n,;|]+)/i,
+  ];
+  for (const pat of contractIdPatterns) {
+    const m = joined.match(pat);
+    if (m) {
+      const val = m[1].trim().split(/\s+/)[0];
+      if (val && !UUID_RE.test(val)) {
+        result.contractId = val;
+        break;
+      }
+    }
+  }
+  if (!result.contractId) {
+    const codePat = /([A-Za-z0-9]+(?:\/[A-Za-z0-9]+)*\/(?:NCB|SQ|ICB|Sealed\s*Quotation|Consulting)\/[^\s,;|]+)/i;
+    const m = joined.match(codePat);
+    if (m) {
+      const val = m[1].trim();
+      if (!UUID_RE.test(val)) result.contractId = val;
+    }
+  }
+  if (!result.contractId) {
+    const fyPat = /([A-Za-z0-9]+(?:\/[A-Za-z0-9]+)*\/\d{2}\/\d{2}[^\s,;|]*)/i;
+    const m = joined.match(fyPat);
+    if (m) {
+      const val = m[1].trim();
+      if (!UUID_RE.test(val)) result.contractId = val;
+    }
+  }
+
+  // ── Project Title ──
+  const titlePatterns = [
+    /(?:Project\s*Name|Contract\s*Name|Name\s*of\s*Work|Title)\s*[:=]?\s*([^\n]+)/i,
+  ];
+  for (const pat of titlePatterns) {
+    const m = joined.match(pat);
+    if (m) {
+      let val = m[1].trim().split(/\n/)[0].trim();
+      const generic = /^(public procurement|nepal e-?gp|e-gp|tender|bid)$/i;
+      if (val && !generic.test(val)) {
+        result.projectTitle = val;
+        break;
+      }
+    }
+  }
+
+  // ── Procuring Entity ──
+  const entityPatterns = [
+    /(?:Public\s*Entity|Procuring\s*Entity|Employer)\s*[:=]?\s*([^\n]+)/i,
+  ];
+  for (const pat of entityPatterns) {
+    const m = joined.match(pat);
+    if (m) {
+      let val = m[1].trim().split(/\n/)[0].trim();
+      if (val) {
+        result.procuringEntity = val;
+        break;
+      }
+    }
+  }
+  if (!result.procuringEntity) {
+    const entityKeywords = /Municipality|Rural Municipality|Ministry|Department|Office|Division|गाउँपालिका|नगरपालिका|मन्त्रालय|कार्यालय/i;
+    for (const line of lines) {
+      if (entityKeywords.test(line)) {
+        let val = line.replace(/^(?:Public\s*Entity|Procuring\s*Entity|Employer)\s*[:=]?\s*/i, "").trim();
+        if (val) {
+          result.procuringEntity = val;
+          break;
+        }
+      }
+    }
+  }
+
+  // ── Submission Deadline ──
+  const deadlinePatterns = [
+    /(?:Submission\s*Deadline|Last\s*Date\s*of\s*Bid\s*Submission|Bid\s*Submission\s*Date|Deadline)\s*[:=]?\s*([^\n]+)/i,
+  ];
+  for (const pat of deadlinePatterns) {
+    const m = joined.match(pat);
+    if (m) {
+      const parsed = parseNepaliDate(m[1]);
+      if (parsed) {
+        result.submissionDeadline = parsed;
+        break;
+      }
+    }
+  }
+
+  return result;
 }
 
 const STATUS_OPTIONS: { value: TrackedTenderStatus; icon: typeof FileEdit; selectCls: string; badgeCls: string }[] = [
@@ -115,7 +255,7 @@ export function LiveEgpTab({ profileId, userId, isDemo, onCreateBidDocs }: Props
   const [syncState, setSyncState] = useState<"synced" | "local" | "syncing" | "error">(isDemo ? "local" : "synced");
   const [form, setForm] = useState({ contractId: "", projectTitle: "", procuringEntity: "", procurementType: "NCB" as ProcurementType, submissionDeadline: "", status: "preparing" as TrackedTenderStatus, notes: "" });
   const [adding, setAdding] = useState(false);
-  const [bolpatraUrl, setBolpatraUrl] = useState("");
+  const [bolpatraText, setBolpatraText] = useState("");
   const [autoFilling, setAutoFilling] = useState(false);
   const [autoFillNote, setAutoFillNote] = useState<{ tone: "success" | "warn"; text: string } | null>(null);
 

@@ -1,28 +1,82 @@
 import {
   Building2, Calculator, ClipboardCheck, Crown, Database, FileText,
   FolderOpen, Languages, LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen,
-  Plus, Printer, Radio, ShieldCheck, X,
+  Plus, Printer, Radio, ShieldCheck, X, Download, Smartphone, ChevronDown, ChevronRight,
+  Search, Users, ClipboardList, FileEdit, Send, Trophy, Ban, TrendingUp, Landmark,
+  Briefcase, Scale, CalendarClock, FolderLock, AlertTriangle, CheckCircle2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { ContractorProfile, TenderRecord } from "./proTypes";
 import { planStatus } from "./proTypes";
-import type { TabId } from "./state";
 import { useUiLang } from "./i18n";
+import { PwaInstallButton } from "./PwaInstallButton";
 
-export type ProTabId = TabId | "dashboard" | "vault" | "print-export" | "nepali-applications" | "live-egp";
+export type ProTabId =
+  | "dashboard"
+  | "vault"
+  | "letterhead"
+  | "evaluation"
+  | "forms"
+  | "egp-checklist"
+  | "nepali-applications"
+  | "print-export"
+  | "live-egp"
+  | "checklist";
 
 export const WORKSPACE_TABS: { id: ProTabId; num: string; label: string; labelNp: string; icon: typeof Building2 }[] = [
-  { id: "letterhead", num: "1", label: "Tender & Letterhead", labelNp: "ठेक्का र लेटरहेड", icon: Building2 },
-  { id: "evaluation", num: "2", label: "EQC & JV Solver", labelNp: "योग्यता जाँच र JV सहयोगी", icon: Calculator },
-  { id: "forms", num: "3", label: "Section IV Forms", labelNp: "Section IV फारमहरू", icon: FileText },
-  { id: "egp-checklist", num: "4", label: "e-GP Audit Checklist", labelNp: "e-GP जाँच सूची", icon: ShieldCheck },
-  { id: "nepali-applications", num: "5", label: "नेपाली निवेदन (Applications)", labelNp: "नेपाली निवेदनहरू", icon: Languages },
-  { id: "print-export", num: "6", label: "Print & Export", labelNp: "छाप्ने र निकाल्ने", icon: Printer },
+  { id: "letterhead", num: "1", label: "Letterhead", labelNp: "लेटरहेड", icon: Building2 },
+  { id: "evaluation", num: "2", label: "Qualification (EQC)", labelNp: "योग्यता (EQC)", icon: Calculator },
+  { id: "forms", num: "3", label: "Bid Forms", labelNp: "बोलपत्र फारम", icon: FileText },
+  { id: "egp-checklist", num: "4", label: "e-GP Checklist", labelNp: "e-GP जाँच", icon: ShieldCheck },
+  { id: "print-export", num: "5", label: "Print & Download", labelNp: "छाप्ने र निकाल्ने", icon: Printer },
 ];
 
 const WORKSPACE_IDS = WORKSPACE_TABS.map((t) => t.id);
+
+const NAV_SECTIONS = [
+  {
+    id: "overview",
+    label: { np: "ड्यासबोर्ड", en: "Dashboard" },
+    labelFull: { np: "ड्यासबोर्ड — अवलोकन र म्याद अलर्ट", en: "Dashboard — Overview & Deadline Alerts" },
+    icon: LayoutDashboard,
+    tabs: [
+      { id: "dashboard", label: { np: "मुख्य ड्यासबोर्ड", en: "Executive Dashboard" }, icon: LayoutDashboard },
+    ],
+  },
+  {
+    id: "find-tenders",
+    label: { np: "नयाँ ठेक्का खोज्नुहोस्", en: "Live Bolpatra & Tracker" },
+    labelFull: { np: "लाइभ बोलपत्रा र बिड ट्र्याकर — e-GP लिङ्कहरू र म्याद गणना", en: "Live e-GP & Bid Tracker — e-GP Links & Deadline Countdown" },
+    icon: Radio,
+    tabs: [
+      { id: "live-egp", label: { np: "लाइभ e-GP ठेक्काहरू", en: "Live e-GP Tenders" }, icon: Radio, badge: "live" },
+    ],
+  },
+  {
+    id: "prepare-bid",
+    label: { np: "बोलपत्र कागजात बनाउनुहोस्", en: "Prepare Bid Documents" },
+    labelFull: { np: "सक्रिय ठेक्काको क्रमिक चरणहरू: १ लेटरहेड, २ योग्यता, ३ फारमहरू, ४ जाँच सूची, ५ छाप्ने", en: "Active Tender Steps: 1 Letterhead, 2 Qualification, 3 Forms, 4 Checklist, 5 Print" },
+    icon: ClipboardCheck,
+    tabs: [
+      { id: "letterhead", label: { np: "१. लेटरहेड", en: "1. Letterhead" }, icon: Building2 },
+      { id: "evaluation", label: { np: "२. योग्यता (EQC)", en: "2. Qualification (EQC)" }, icon: Calculator },
+      { id: "forms", label: { np: "३. बोलपत्र फारमहरू", en: "3. Bid Forms" }, icon: FileText },
+      { id: "egp-checklist", label: { np: "४. e-GP जाँच सूची", en: "4. e-GP Checklist" }, icon: ShieldCheck },
+      { id: "print-export", label: { np: "५. छाप्ने र निकाल्ने", en: "5. Print & Download" }, icon: Printer },
+    ],
+  },
+  {
+    id: "company-vault",
+    label: { np: "मेरो कम्पनी विवरण", en: "My Company Vault" },
+    labelFull: { np: "कम्पनी प्रोफाइल, कर चुक्ता, इजाजतपत्र, अनुभव, कर्मचारी र मेसिन", en: "Company Profile, Tax Clearance, License, Experience, Personnel & Equipment" },
+    icon: Database,
+    tabs: [
+      { id: "vault", label: { np: "फर्म प्रोफाइल र भल्ट", en: "Firm Profile & Vault" }, icon: Database },
+    ],
+  },
+];
 
 interface Props {
   profile: ContractorProfile | null;
@@ -81,19 +135,42 @@ export function ProSidebar({
 
   const navBtn = (active: boolean) =>
     cn(
-      "w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-semibold transition-colors",
+      "w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-semibold transition-colors",
       active ? "bg-[#0B1F3A] text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
       collapsed && "lg:justify-center lg:px-0",
     );
 
-  /* Labels render on the mobile drawer (always expanded) and on desktop
-     only when not collapsed — `collapsed` is a desktop-only state. */
   const showLabels = !collapsed || mobileOpen;
 
   const sectionLabel = (text: string) =>
     !showLabels ? null : (
       <div className="px-3 pt-4 pb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{text}</div>
     );
+
+  const renderTabButton = (tab: { id: ProTabId; label: { np: string; en: string }; icon: typeof Building2; badge?: string }, active: boolean, onClick: () => void) => {
+    const Icon = tab.icon;
+    return (
+      <button
+        type="button"
+        title={np ? tab.label.np : tab.label.en}
+        onClick={onClick}
+        className={navBtn(active)}
+      >
+        <Icon className="h-4.5 w-4.5 shrink-0" />
+        {showLabels && (
+          <span className="truncate flex items-center gap-2">
+            {np ? tab.label.np : tab.label.en}
+            {tab.badge === "live" && (
+              <span className="relative flex h-2 w-2 ml-auto">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
+              </span>
+            )}
+          </span>
+        )}
+      </button>
+    );
+  };
 
   return (
     <>
@@ -110,11 +187,11 @@ export function ProSidebar({
         className={cn(
           "print:hidden fixed inset-y-0 left-0 z-50 flex flex-col bg-white border-r border-slate-200 transition-all duration-200",
           "lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0",
-          collapsed ? "w-[260px] lg:w-[72px]" : "w-[260px]",
+          collapsed ? "w-[280px] lg:w-[72px]" : "w-[280px]",
           mobileOpen ? "translate-x-0" : "-translate-x-full",
         )}
       >
-        {/* ── White-label brand header ─────────────────────────────── */}
+        {/* ── Brand Header ────────────────────────────────────────── */}
         <div className={cn("border-b border-slate-100 px-4 py-4", collapsed && "lg:px-2")}>
           <div className={cn("flex items-start gap-3", collapsed && "lg:justify-center")}>
             <div className="w-11 h-11 shrink-0 rounded-2xl bg-[#0B1F3A] text-white flex items-center justify-center text-sm font-extrabold tracking-wide shadow-sm">
@@ -156,145 +233,171 @@ export function ProSidebar({
           )}
         </div>
 
-        {/* ── Scrollable grouped navigation ────────────────────────── */}
-        <div className="flex-1 overflow-y-auto px-3 pb-3">
-          {sectionLabel(np ? "मुख्य पृष्ठ" : "Overview")}
-          <button
-            type="button"
-            title={np ? "मुख्य ड्यासबोर्ड" : "Executive Dashboard"}
-            onClick={() => { onGoDashboard(); onCloseMobile(); }}
-            className={navBtn(proTab === "dashboard")}
-          >
-            <LayoutDashboard className="h-4 w-4 shrink-0" />
-            {showLabels && <span>{np ? "मुख्य ड्यासबोर्ड" : "Executive Dashboard"}</span>}
-          </button>
-          <button
-            type="button"
-            data-testid="nav-live-egp"
-            title={np ? "लाइभ e-GP ठेक्काहरू" : "Live e-GP Tenders"}
-            onClick={() => { onSelectTab("live-egp"); onCloseMobile(); }}
-            className={navBtn(proTab === "live-egp")}
-          >
-            <Radio className="h-4 w-4 shrink-0" />
-            {showLabels && (
-              <span className="flex items-center gap-1.5">
-                {np ? "लाइभ e-GP ठेक्काहरू" : "Live e-GP Tenders"}
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
-                </span>
-              </span>
-            )}
-          </button>
-
-          {sectionLabel(np ? "ठेक्का कार्यक्षेत्र" : "Tender Workspace")}
-
-          {/* Tender Portfolio */}
-          <div className={cn("flex items-center gap-2 px-3 pt-1 pb-1", collapsed && "lg:justify-center lg:px-0")}>
-            <FolderOpen className="h-4 w-4 shrink-0 text-slate-400" />
-            {showLabels && (
-              <>
-                <span className="text-[13px] font-semibold text-slate-700">{np ? "मेरा ठेक्काहरू" : "Tender Portfolio"}</span>
-                <Badge variant="outline" className="ml-auto rounded-full text-[10px] font-bold border-slate-200 bg-slate-50 text-slate-600">{tenders.length}</Badge>
-              </>
-            )}
-          </div>
-          {showLabels && (
-            <div className="max-h-44 overflow-y-auto space-y-0.5 px-1">
-              {tenders.length === 0 && (
-                <p className="px-2 py-1.5 text-[11px] font-medium text-slate-400">{np ? "अहिलेसम्म ठेक्का छैन।" : "No saved tenders yet."}</p>
-              )}
-              {tenders.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  title={`${t.projectName || "Untitled Tender"} · ${t.contractId}`}
-                  onClick={() => { onOpenTender(t.id); onCloseMobile(); }}
-                  className={cn(
-                    "w-full text-left rounded-lg px-2.5 py-1.5 transition-colors",
-                    t.id === activeTenderId ? "bg-indigo-50 border border-indigo-200" : "hover:bg-slate-50 border border-transparent",
-                  )}
-                >
-                  <span className={cn("block truncate text-[12px] font-bold", t.id === activeTenderId ? "text-indigo-900" : "text-slate-700")}>
-                    {t.projectName || "Untitled Tender"}
-                  </span>
-                  <span className="block truncate text-[10px] font-medium text-slate-400">{t.contractId || "No Contract ID"}</span>
-                </button>
-              ))}
-            </div>
-          )}
-          <button
-            type="button"
-            title={np ? "नयाँ ठेक्का" : "New Tender"}
-            onClick={() => { onNewTender(); onCloseMobile(); }}
-            className={cn(
-              "mt-1.5 w-full flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-emerald-300 bg-emerald-50 px-3 py-2 text-[12px] font-bold text-emerald-700 hover:bg-emerald-100 transition-colors",
-              collapsed && "lg:px-0",
-            )}
-          >
-            <Plus className="h-3.5 w-3.5 shrink-0" />
-            {showLabels && <span>{np ? "+ नयाँ ठेक्का" : "+ New Tender"}</span>}
-          </button>
-
-          {/* Active Tender Workspace sub-tabs */}
-          <div className={cn("flex items-center gap-2 px-3 pt-3 pb-1", collapsed && "lg:justify-center lg:px-0")}>
-            <ClipboardCheck className="h-4 w-4 shrink-0 text-slate-400" />
-            {showLabels && <span className="text-[13px] font-semibold text-slate-700">{np ? "चलिरहेको ठेक्काको काम" : "Active Tender Workspace"}</span>}
-          </div>
-          {showLabels && (
-            <p className="px-3 pb-1 text-[11px] font-medium text-slate-400 truncate" title={activeTender?.projectName || ""}>
-              {activeTender ? `${activeTender.projectName || "Untitled Tender"} · ${activeTender.contractId}` : (np ? "ठेक्का छानिएको छैन — माथिबाट एउटा खोल्नुहोस्" : "No tender selected — open one from the portfolio")}
-            </p>
-          )}
-          <div className="space-y-0.5">
-            {WORKSPACE_TABS.map((t) => {
-              const Icon = t.icon;
-              const active = proTab === t.id || (t.id === "print-export" && proTab === "checklist");
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  title={`${t.num}. ${np ? t.labelNp : t.label}`}
-                  onClick={() => { onSelectTab(t.id); onCloseMobile(); }}
-                  className={cn(
-                    "w-full flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-[12.5px] font-semibold transition-colors",
-                    active ? "bg-indigo-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
-                    collapsed && "lg:justify-center lg:px-0",
-                  )}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
+        {/* ── Scrollable Grouped Navigation ───────────────────────── */}
+        <div className="flex-1 overflow-y-auto px-3 pb-3 space-y-1">
+          {NAV_SECTIONS.map((section) => {
+            const SectionIcon = section.icon;
+            const isSectionActive = section.tabs.some((t) => t.id === proTab);
+            
+            return (
+              <div key={section.id} className="space-y-1">
+                {/* Section Header */}
+                <div className={cn("flex items-center gap-2.5 px-3 py-2 rounded-xl transition-colors", collapsed && "lg:justify-center lg:px-0")}>
+                  <SectionIcon className={cn("h-4.5 w-4.5 shrink-0", isSectionActive ? "text-[#0B1F3A]" : "text-slate-400")} />
                   {showLabels && (
+                    <span className={cn("text-[13px] font-semibold truncate", isSectionActive ? "text-slate-900" : "text-slate-600")}>
+                      {np ? section.label.np : section.label.en}
+                    </span>
+                  )}
+                </div>
+
+                {/* Section Tabs */}
+                <div className="space-y-0.5">
+                  {section.id === "overview" && (
                     <>
-                      <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[10px] font-extrabold", active ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500")}>{t.num}</span>
-                      <span className="truncate">{np ? t.labelNp : t.label}</span>
+                      {section.tabs.map((tab) => {
+                        const Icon = tab.icon;
+                        const active = proTab === tab.id;
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            title={np ? tab.label.np : tab.label.en}
+                            onClick={() => { onSelectTab(tab.id); onCloseMobile(); }}
+                            className={navBtn(active)}
+                          >
+                            <Icon className="h-4.5 w-4.5 shrink-0" />
+                            {showLabels && <span>{np ? tab.label.np : tab.label.en}</span>}
+                          </button>
+                        );
+                      })}
+                      {/* New Tender Quick Action */}
+                      <button
+                        type="button"
+                        title={np ? "नयाँ ठेक्का" : "New Tender"}
+                        onClick={() => { onNewTender(); onCloseMobile(); }}
+                        className={cn(
+                          "mt-1.5 w-full flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-emerald-300 bg-emerald-50 px-3 py-2.5 text-[12px] font-bold text-emerald-700 hover:bg-emerald-100 transition-colors",
+                          collapsed && "lg:px-0",
+                        )}
+                      >
+                        <Plus className="h-4 w-4 shrink-0" />
+                        {showLabels && <span>{np ? "+ नयाँ ठेक्का" : "+ New Tender"}</span>}
+                      </button>
                     </>
                   )}
-                </button>
-              );
-            })}
-          </div>
 
-          {sectionLabel(np ? "कम्पनीको मुख्य विवरण" : "Company Master Data")}
-          <button
-            type="button"
-            title={np ? "फर्म प्रोफाइल र भल्ट" : "Firm Profile & 3-Step Vault"}
-            onClick={() => { onGoVault(); onCloseMobile(); }}
-            className={navBtn(proTab === "vault")}
-          >
-            <Database className="h-4 w-4 shrink-0" />
-            {showLabels && <span>{np ? "फर्म प्रोफाइल र भल्ट" : "Firm Profile & 3-Step Vault"}</span>}
-          </button>
-          {showLabels && (
-            <p className="px-3 pt-1 text-[10.5px] leading-relaxed font-medium text-slate-400">
-              {np
-                ? "इजाजतपत्र नवीकरण · कर चुक्ता/म्याद थप · अडिट विवरण · चलिरहेका ठेक्का (ELI-3) · पुरानो अनुभव (EXP-1/2) · मेसिन र कर्मचारी"
-                : "License Renewal · Tax Clearance/Extension · Audited Financials · Running Contracts ELI-3 · Past Experience EXP-1/2 · Equipment & Personnel"}
-            </p>
-          )}
+                  {section.id === "find-tenders" && (
+                    <>
+                      {section.tabs.map((tab) => {
+                        const Icon = tab.icon;
+                        const active = proTab === tab.id;
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            title={np ? tab.label.np : tab.label.en}
+                            onClick={() => { onSelectTab(tab.id); onCloseMobile(); }}
+                            className={navBtn(active)}
+                          >
+                            <Icon className="h-4.5 w-4.5 shrink-0" />
+                            {showLabels && (
+                              <span className="flex items-center gap-1.5">
+                                {np ? tab.label.np : tab.label.en}
+                                {tab.badge === "live" && (
+                                  <span className="relative flex h-2 w-2 ml-auto">
+                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
+                                    <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
+                                  </span>
+                                )}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </>
+                  )}
 
+                  {section.id === "prepare-bid" && (
+                    <>
+                      {/* Active Tender Context */}
+                      {showLabels && (
+                        <p className="px-3 pb-1 text-[11px] font-medium text-slate-400 truncate" title={activeTender?.projectName || ""}>
+                          {activeTender 
+                            ? `${activeTender.projectName || "Untitled Tender"} · ${activeTender.contractId}`
+                            : (np ? "ठेक्का छानिएको छैन — माथिबाट एउटा खोल्नुहोस्" : "No tender selected — open one from Dashboard")
+                          }
+                        </p>
+                      )}
+                      {WORKSPACE_TABS.map((t) => {
+                        const Icon = t.icon;
+                        const active = proTab === t.id || (t.id === "print-export" && proTab === "checklist");
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            title={`${t.num}. ${np ? t.labelNp : t.label}`}
+                            onClick={() => { onSelectTab(t.id); onCloseMobile(); }}
+                            className={cn(
+                              "w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-[12.5px] font-semibold transition-colors",
+                              active ? "bg-indigo-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+                              collapsed && "lg:justify-center lg:px-0",
+                            )}
+                          >
+                            <Icon className="h-4.5 w-4.5 shrink-0" />
+                            {showLabels && (
+                              <>
+                                <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[10px] font-extrabold", active ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500")}>{t.num}</span>
+                                <span className="truncate">{np ? t.labelNp : t.label}</span>
+                              </>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </>
+                  )}
+
+                  {section.id === "company-vault" && (
+                    <>
+                      {section.tabs.map((tab) => {
+                        const Icon = tab.icon;
+                        const active = proTab === tab.id;
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            title={np ? tab.label.np : tab.label.en}
+                            onClick={() => { onSelectTab(tab.id); onCloseMobile(); }}
+                            className={navBtn(active)}
+                          >
+                            <Icon className="h-4.5 w-4.5 shrink-0" />
+                            {showLabels && <span>{np ? tab.label.np : tab.label.en}</span>}
+                          </button>
+                        );
+                      })}
+                      {/* Vault step hints */}
+                      {showLabels && (
+                        <p className="px-3 pt-1 text-[10.5px] leading-relaxed font-medium text-slate-400">
+                          {np
+                            ? "१. कम्पनी विवरण  २. कर र नवीकरण  ३. आर्थिक विवरण  ४. अनुभव  ५. चलिरहेका ठेक्का  ६. कर्मचारी र मेसिन"
+                            : "1. Company Info  2. Tax & Renewal  3. Financials  4. Experience  5. Running Works  6. Team & Equipment"
+                          }
+                        </p>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+
+          {/* Super Admin Section */}
           {isSuperAdmin && (
-            <>
-              {sectionLabel("Super Admin")}
+            <div className="pt-2 space-y-1 border-t border-slate-100">
+              <div className={cn("flex items-center gap-2.5 px-3 py-2 rounded-xl transition-colors", collapsed && "lg:justify-center lg:px-0")}>
+                <Crown className="h-4.5 w-4.5 shrink-0 text-violet-600" />
+                {showLabels && <span className="text-[13px] font-semibold text-violet-700">Super Admin</span>}
+              </div>
               <button
                 type="button"
                 title={np ? "ग्राहक र सदस्यता" : "SaaS Clients & Subscriptions"}
@@ -304,15 +407,16 @@ export function ProSidebar({
                   collapsed && "lg:justify-center lg:px-0",
                 )}
               >
-                <Crown className="h-4 w-4 shrink-0" />
+                <Users className="h-4.5 w-4.5 shrink-0" />
                 {showLabels && <span>{np ? "ग्राहक र सदस्यता" : "SaaS Clients & Subscriptions"}</span>}
               </button>
-            </>
+            </div>
           )}
         </div>
 
-        {/* ── Footer: user + subscription + sign out ───────────────── */}
-        <div className="border-t border-slate-100 px-3 py-3 space-y-2.5">
+        {/* ── Footer: User + Subscription + Install App + Sign Out ───── */}
+        <div className="border-t border-slate-100 px-3 py-3 space-y-3">
+          {/* User Info */}
           <div className={cn("flex items-center gap-2.5", collapsed && "lg:justify-center")}>
             <div className="w-9 h-9 shrink-0 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-extrabold">
               {monogram(userName)}
@@ -324,11 +428,20 @@ export function ProSidebar({
               </div>
             )}
           </div>
+
+          {/* Subscription Badge */}
           {showLabels && (
-            <Badge className={cn("w-full justify-center rounded-full border text-[11px] font-bold py-1", subPill.cls)}>
-              <Crown className="h-3 w-3 mr-1.5" /> {subPill.label}
+            <Badge className={cn("w-full justify-center rounded-full border text-[11px] font-bold py-1.5", subPill.cls)}>
+              <CheckCircle2 className="h-3 w-3 mr-1.5" /> {subPill.label}
             </Badge>
           )}
+
+          {/* Install Mobile App Banner */}
+          <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3">
+            <PwaInstallButton uiLang={lang} />
+          </div>
+
+          {/* Sign Out & Collapse Controls */}
           <div className={cn("flex items-center gap-1.5", collapsed && "lg:flex-col")}>
             <Button
               type="button"
