@@ -156,7 +156,7 @@ export function ProTopHeader({
               {tenders.length === 0 && <option value="">{np ? "अहिलेसम्म ठेक्का छैन" : "No tenders yet"}</option>}
               {tenders.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {`${t.contractId || "Tender"} — ${t.projectName || "Untitled"}`
+                  {t.contractId ? `${t.contractId} — ${t.projectName || "Untitled"}` : t.projectName || "Untitled"}
                 </option>
               ))}
             </select>
