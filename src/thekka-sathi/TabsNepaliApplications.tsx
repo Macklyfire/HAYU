@@ -196,31 +196,31 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
   };
 
   const handlePrint = () => {
-    if (isLocked) {
-      onLockedPrint();
-      return;
-    }
-    const html = buildApplicationPrintHtml({
-      letterheadOn,
-      firmNp: contractor.firmNameNp,
-      firmEn: contractor.firmNameEn,
-      address: contractor.address,
-      phone: contractor.phone,
-      email: contractor.email,
-      panVat: contractor.panVatNo,
-      regNo: contractor.registrationNo,
-      dateBs,
-      salutation: salutationLabel,
-      officeName,
-      officeAddress,
-      subject,
-      body: bodyText,
-      proprietor: contractor.proprietorName,
-      designation: contractor.proprietorDesignation,
-      signatureDataUrl: contractor.signatureDataUrl,
-      stampDataUrl: contractor.stampDataUrl,
-      showSignStamp,
-    });
+      if (isLocked) {
+        onLockedPrint();
+        return;
+      }
+      const html = buildApplicationPrintHtml({
+        letterheadOn,
+        firmNp: contractor.firmNameNp,
+        firmEn: contractor.firmNameEn,
+        address: contractor.address,
+        phone: contractor.phone,
+        email: contractor.email,
+        panVat: contractor.panVatNo,
+        regNo: contractor.registrationNo,
+        dateBs,
+        salutation: salutationLabel,
+        officeName,
+        officeAddress,
+        subject,
+        body: bodyText,
+        proprietor: contractor.proprietorName,
+        designation: contractor.proprietorDesignation,
+        signatureDataUrl: sigPreviewUrl,
+        stampDataUrl: stampPreviewUrl,
+        showSignStamp,
+      });
     const win = window.open("", "_blank", "width=900,height=1100");
     if (!win) {
       toast.error(np ? "पप-अप ब्लक भयो — ब्राउजर सेटिङमा पप-अप अनुमति दिनुहोस्।" : "Popup blocked — allow popups for this site, then try again.");
@@ -518,28 +518,28 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
               </div>
 
               {showSignStamp && (
-                <div className="mt-8 flex justify-end items-end gap-4" style={{ pageBreakInside: "avoid" }}>
-                  {contractor.stampDataUrl && (
-                    <img src={contractor.stampDataUrl} alt="Company stamp" className="h-16 max-w-[130px] object-contain" />
-                  )}
-                  <div className="w-[240px]">
-                    <div className="font-bold mb-1">{np ? "निवेदक:" : "Applicant:"}</div>
-                    {contractor.signatureDataUrl ? (
-                      <img src={contractor.signatureDataUrl} alt="Signature" className="h-12 max-w-[200px] object-contain block" />
-                    ) : (
-                      <div className="h-12" />
-                    )}
-                    <div className="border-b border-black mt-1" />
-                    <div className="font-bold mt-1.5 leading-snug">{contractor.proprietorName.trim() || "Authorized Signatory"}</div>
-                    {contractor.proprietorDesignation.trim() && (
-                      <div className="leading-snug">{contractor.proprietorDesignation}</div>
-                    )}
-                    {(contractor.firmNameNp.trim() || contractor.firmNameEn.trim()) && (
-                      <div className="leading-snug">{contractor.firmNameNp.trim() || contractor.firmNameEn}</div>
-                    )}
-                  </div>
-                </div>
-              )}
+                              <div className="mt-8 flex justify-end items-end gap-4" style={{ pageBreakInside: "avoid" }}>
+                                {stampPreviewUrl && (
+                                  <img src={stampPreviewUrl} alt="Company stamp" className="h-16 max-w-[130px] object-contain" />
+                                )}
+                                <div className="w-[240px]">
+                                  <div className="font-bold mb-1">{np ? "निवेदक:" : "Applicant:"}</div>
+                                  {sigPreviewUrl ? (
+                                    <img src={sigPreviewUrl} alt="Signature" className="h-12 max-w-[200px] object-contain block" />
+                                  ) : (
+                                    <div className="h-12" />
+                                  )}
+                                  <div className="border-b border-black mt-1" />
+                                  <div className="font-bold mt-1.5 leading-snug">{contractor.proprietorName.trim() || "Authorized Signatory"}</div>
+                                  {contractor.proprietorDesignation.trim() && (
+                                    <div className="leading-snug">{contractor.proprietorDesignation}</div>
+                                  )}
+                                  {(contractor.firmNameNp.trim() || contractor.firmNameEn.trim()) && (
+                                    <div className="leading-snug">{contractor.firmNameNp.trim() || contractor.firmNameEn}</div>
+                                  )}
+                                </div>
+                              </div>
+                            )}
             </div>
           </div>
 
