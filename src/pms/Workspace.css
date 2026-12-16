@@ -2,12 +2,12 @@
    Sticky project ribbon, sequential step tabs, Project Detail form,
    and the Summary of Cost (Grant vs Public Participation) box. */
 
-/* ---------- Sticky project ribbon ---------- */
+/* ---------- Sticky project ribbon: wrap cleanly on small screens ---------- */
 .project-ribbon {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 14px;
+  gap: 8px 12px;
   background: var(--paper, #fff);
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -23,23 +23,40 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: none;
+  max-width: 100%;
 }
 .project-ribbon-title small { font-size: 11px; color: var(--muted); font-weight: 600; }
 .project-ribbon-mode { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.project-ribbon-stats { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-left: auto; }
-.project-ribbon-stat { display: flex; flex-direction: column; }
+.project-ribbon-stats { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-left: auto; min-width: 0; }
+.project-ribbon-stat { display: flex; flex-direction: column; min-width: 0; }
 .project-ribbon-stat small { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
-.project-ribbon-stat b { font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.project-ribbon-stat b { font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .project-ribbon-ucp b { color: var(--teal-dark, #176b63); }
+.project-ribbon-spacer { flex: 1 1 100%; }
 
-/* ---------- 6-step tab bar ---------- */
+/* Responsive: on small screens, stats wrap and spacer pushes language toggle to new line */
+@media (max-width: 640px) {
+  .project-ribbon { gap: 6px 10px; padding: 8px 12px; }
+  .project-ribbon-title b { font-size: 14px; }
+  .project-ribbon-stats { margin-left: 0; width: 100%; order: 999; }
+  .project-ribbon-spacer { flex-basis: 100%; }
+}
+
+/* ---------- 6-step tab bar: horizontally scrollable with touch padding ---------- */
 .step-tabs {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-wrap: nowrap;
+  gap: 6px;
   margin-bottom: 16px;
+  /* Horizontal scroll with touch-friendly padding */
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE/Edge */
+  padding-bottom: 4px; /* pb-1 equivalent */
 }
+.step-tabs::-webkit-scrollbar { display: none; } /* Chrome/Safari */
+
 .step-tab {
   display: inline-flex;
   align-items: center;
@@ -47,12 +64,14 @@
   border: 1px solid var(--line);
   border-radius: 999px;
   background: #fff;
-  padding: 9px 16px;
+  padding: 8px 12px; /* px-3 py-2 equivalent */
   font-weight: 700;
   font-size: 13px;
   color: var(--ink);
   cursor: pointer;
   transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .step-tab:hover { border-color: var(--teal); }
 .step-tab.active {
@@ -201,6 +220,19 @@
 .summary-of-cost .soc-inline-input:focus { outline: 2px solid rgba(23, 107, 99, 0.35); border-color: var(--teal); }
 .aoc-quick-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
 
+/* Ensure all data tables in workspace have horizontal scroll on narrow screens */
+.workspace-table-wrap,
+.quantity-estimate-table,
+.rate-analysis-table,
+.boq-table,
+.billing-table,
+.completion-table {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
 /* ---------- Print: detail photos + summary box ---------- */
 @media print {
   .detail-photo-print-only { display: block; }
@@ -211,4 +243,32 @@
   /* Legacy AOC (summary tab): keep the Summary of Cost box bottom-right in print */
   .aoc-summary-wrap { align-items: flex-end; }
   .aoc-summary-wrap .summary-of-cost { break-inside: avoid; page-break-inside: avoid; }
+  /* Hide scrollbars in print */
+  .step-tabs,
+  .workspace-table-wrap,
+  .quantity-estimate-table,
+  .rate-analysis-table,
+  .boq-table,
+  .billing-table,
+  .completion-table {
+    overflow: visible !important;
+  }
+}
+
+/* Devanagari text: relaxed line-height and break-words */
+.workspace-table-wrap :is(th,td),
+.quantity-estimate-table :is(th,td),
+.rate-analysis-table :is(th,td),
+.boq-table :is(th,td),
+.billing-table :is(th,td),
+.completion-table :is(th,td),
+.step-tab,
+.project-ribbon *,
+.detail-grid *,
+.summary-of-cost *,
+.aoc-quick-actions * {
+  font-family: "Noto Sans Devanagari", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.625; /* leading-relaxed */
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }

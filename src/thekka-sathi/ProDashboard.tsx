@@ -985,80 +985,80 @@ function ActiveTenderReport({
   const readinessPct = rows.length ? Math.round((passCount / rows.length) * 100) : 0;
 
   return (
-    <Card className="rounded-2xl border-slate-200 shadow-sm overflow-hidden">
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-base text-slate-900">
-          <ShieldCheck className="h-5 w-5 text-emerald-600" />
-          {np ? "चलिरहेको ठेक्काको योग्यता रिपोर्ट" : "Active Tender Qualification Readiness"}
-        </CardTitle>
-        <p className="text-xs font-medium text-slate-500 truncate" title={`${tender.projectName} · ${tender.contractId} · ${tender.employerName}`}>
-          {np ? `${tender.projectName} · ${tender.contractId} · ${tender.employerName} — तपाईंको मुख्य भल्टबाट आफैं जाँच गरिएको` : `${tender.projectName} · ${tender.contractId} · ${tender.employerName} — auto-evaluated from your Master Vault`}
-        </p>
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          <Badge className={cn("rounded-full border-0 font-bold", shortfalls.length === 0 ? "bg-emerald-600 text-white" : "bg-red-600 text-white")}>
-            {shortfalls.length === 0 ? (np ? `पूर्ण योग्य (${passCount}/${rows.length})` : `FULLY QUALIFIED (${passCount}/${rows.length})`) : (np ? `${passCount}/${rows.length} पुग्यो — ${shortfalls.length} अपुग` : `${passCount}/${rows.length} PASS — ${shortfalls.length} SHORTFALL(S)`)}
-          </Badge>
-          <Button size="sm" variant="outline" className="rounded-full font-bold border-slate-300 text-slate-700 hover:bg-slate-50" onClick={onGoWorkspace}>
-            {np ? "पूर्ण कार्यक्षेत्र खोल्नुहोस्" : "Open Full Workspace"} <ChevronRight className="h-3.5 w-3.5 ml-1" />
-          </Button>
-        </div>
-        <div className="mt-2 h-2 rounded-full bg-slate-100 overflow-hidden" role="img" aria-label={`${readinessPct}% qualification readiness`}>
-          <div
-            className={cn("h-full rounded-full transition-all", shortfalls.length === 0 ? "bg-emerald-500" : readinessPct >= 60 ? "bg-amber-500" : "bg-red-500")}
-            style={{ width: `${readinessPct}%` }}
-          />
-        </div>
-      </CardHeader>
-      <CardContent className="p-0">
-        <div className="overflow-x-auto max-h-[420px] overflow-y-auto">
-          <table className="w-full text-sm min-w-[520px]">
-            <thead className="sticky top-0">
-              <tr className="bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500 border-y border-slate-200">
-                <th className="px-4 py-2.5 font-bold">{np ? "PPMO Section III मापदण्ड" : "PPMO Section III Criterion"}</th>
-                <th className="px-4 py-2.5 font-bold">{np ? "आवश्यक" : "Required"}</th>
-                <th className="px-4 py-2.5 font-bold">{np ? "तपाईंको विवरण" : "Your Profile Value"}</th>
-                <th className="px-4 py-2.5 font-bold">{np ? "नतिजा" : "Result"}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r, i) => (
-                <tr key={i} className={cn("border-b border-slate-100", r.pass ? "bg-white" : "bg-red-50/60")}>
-                  <td className="px-4 py-2.5 font-semibold text-slate-800">{r.label}</td>
-                  <td className="px-4 py-2.5 text-slate-600">{r.required}</td>
-                  <td className="px-4 py-2.5 text-slate-800 font-medium">{r.yours}</td>
-                  <td className="px-4 py-2.5 whitespace-nowrap">
-                    {r.pass ? (
-                      <span className="inline-flex items-center gap-1 text-emerald-700 font-bold text-xs">
-                        <TrendingUp className="h-3.5 w-3.5" /> पुग{r.surplus !== undefined ? ` +${fmt(r.surplus)}` : ""}
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-red-700 font-bold text-xs">
-                        <TrendingDown className="h-3.5 w-3.5" /> अपुग{r.shortfall !== undefined ? ` −${fmt(r.shortfall)}` : ""}
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {shortfalls.length > 0 && (
-          <div className="p-4 bg-amber-50 border-t border-amber-200">
-            <h4 className="font-bold text-sm text-amber-900 flex items-center gap-2 mb-2">
-              <Handshake className="h-4 w-4" /> {np ? "JV पार्टनर अपुग समाधान — प्रत्येक अपुग मिलाउन चाहिने न्यूनतम रकम" : "JV Partner Gap Solver — exact minimums to cure each shortfall"}
-            </h4>
-            <ul className="space-y-1.5">
-              {shortfalls.map((r, i) => (
-                <li key={i} className="text-sm text-amber-900 flex gap-2">
-                  <span className="font-bold shrink-0">{r.label}:</span>
-                  <span>{r.solver || (np ? "विस्तारका लागि कार्यक्षेत्रको Evaluation ट्याब हेर्नुहोस्।" : "See workspace Evaluation tab for details.")}</span>
-                </li>
-              ))}
-            </ul>
+      <Card className="rounded-2xl border-slate-200 shadow-sm overflow-hidden">
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-base text-slate-900 break-words leading-relaxed">
+            <ShieldCheck className="h-5 w-5 text-emerald-600" />
+            {np ? "चलिरहेको ठेक्काको योग्यता रिपोर्ट" : "Active Tender Qualification Readiness"}
+          </CardTitle>
+          <p className="text-xs font-medium text-slate-500 truncate" title={`${tender.projectName} · ${tender.contractId} · ${tender.employerName}`}>
+            {np ? `${tender.projectName} · ${tender.contractId} · ${tender.employerName} — तपाईंको मुख्य भल्टबाट आफैं जाँच गरिएको` : `${tender.projectName} · ${tender.contractId} · ${tender.employerName} — auto-evaluated from your Master Vault`}
+          </p>
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <Badge className={cn("rounded-full border-0 font-bold", shortfalls.length === 0 ? "bg-emerald-600 text-white" : "bg-red-600 text-white")}>
+              {shortfalls.length === 0 ? (np ? `पूर्ण योग्य (${passCount}/${rows.length})` : `FULLY QUALIFIED (${passCount}/${rows.length})`) : (np ? `${passCount}/${rows.length} पुग्यो — ${shortfalls.length} अपुग` : `${passCount}/${rows.length} PASS — ${shortfalls.length} SHORTFALL(S)`)}
+            </Badge>
+            <Button size="sm" variant="outline" className="rounded-full font-bold border-slate-300 text-slate-700 hover:bg-slate-50" onClick={onGoWorkspace}>
+              {np ? "पूर्ण कार्यक्षेत्र खोल्नुहोस्" : "Open Full Workspace"} <ChevronRight className="h-3.5 w-3.5 ml-1" />
+            </Button>
           </div>
-        )}
-      </CardContent>
-    </Card>
-  );
+          <div className="mt-2 h-2 rounded-full bg-slate-100 overflow-hidden" role="img" aria-label={`${readinessPct}% qualification readiness`}>
+            <div
+              className={cn("h-full rounded-full transition-all", shortfalls.length === 0 ? "bg-emerald-500" : readinessPct >= 60 ? "bg-amber-500" : "bg-red-500")}
+              style={{ width: `${readinessPct}%` }}
+            />
+          </div>
+        </CardHeader>
+        <CardContent className="p-0">
+          <div className="overflow-x-auto max-h-[420px] overflow-y-auto">
+            <table className="w-full text-sm min-w-[520px]">
+              <thead className="sticky top-0">
+                <tr className="bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500 border-y border-slate-200">
+                  <th className="px-4 py-2.5 font-bold break-words leading-relaxed">{np ? "PPMO Section III मापदण्ड" : "PPMO Section III Criterion"}</th>
+                  <th className="px-4 py-2.5 font-bold">{np ? "आवश्यक" : "Required"}</th>
+                  <th className="px-4 py-2.5 font-bold">{np ? "तपाईंको विवरण" : "Your Profile Value"}</th>
+                  <th className="px-4 py-2.5 font-bold">{np ? "नतिजा" : "Result"}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r, i) => (
+                  <tr key={i} className={cn("border-b border-slate-100", r.pass ? "bg-white" : "bg-red-50/60")}>
+                    <td className="px-4 py-2.5 font-semibold text-slate-800 break-words leading-relaxed">{r.label}</td>
+                    <td className="px-4 py-2.5 text-slate-600">{r.required}</td>
+                    <td className="px-4 py-2.5 text-slate-800 font-medium break-words leading-relaxed">{r.yours}</td>
+                    <td className="px-4 py-2.5 whitespace-nowrap">
+                      {r.pass ? (
+                        <span className="inline-flex items-center gap-1 text-emerald-700 font-bold text-xs break-words leading-relaxed">
+                          <TrendingUp className="h-3.5 w-3.5" /> पुग{r.surplus !== undefined ? ` +${fmt(r.surplus)}` : ""}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-red-700 font-bold text-xs break-words leading-relaxed">
+                          <TrendingDown className="h-3.5 w-3.5" /> अपुग{r.shortfall !== undefined ? ` −${fmt(r.shortfall)}` : ""}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+  
+          {shortfalls.length > 0 && (
+            <div className="p-4 bg-amber-50 border-t border-amber-200">
+              <h4 className="font-bold text-sm text-amber-900 flex items-center gap-2 mb-2 break-words leading-relaxed">
+                <Handshake className="h-4 w-4" /> {np ? "JV पार्टनर अपुग समाधान — प्रत्येक अपुग मिलाउन चाहिने न्यूनतम रकम" : "JV Partner Gap Solver — exact minimums to cure each shortfall"}
+              </h4>
+              <ul className="space-y-1.5">
+                {shortfalls.map((r, i) => (
+                  <li key={i} className="text-sm text-amber-900 flex gap-2 break-words leading-relaxed">
+                    <span className="font-bold shrink-0">{r.label}:</span>
+                    <span>{r.solver || (np ? "विस्तारका लागि कार्यक्षेत्रको Evaluation ट्याब हेर्नुहोस्।" : "See workspace Evaluation tab for details.")}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    );
 }

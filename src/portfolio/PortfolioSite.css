@@ -1778,7 +1778,7 @@
 
 .pf-norms-note {
   font-size: 0.92rem;
-  line-height: 1.6;
+  line-height: 1.8; /* leading-relaxed for Devanagari matras */
   color: var(--pf-muted);
   margin: 1.1rem 0 0;
   max-width: 26rem;
@@ -4351,7 +4351,7 @@
 
 .pf-field-gallery-note {
   font-size: 0.95rem;
-  line-height: 1.6;
+  line-height: 1.8; /* leading-relaxed for Devanagari matras */
   color: var(--pf-muted);
   margin: 0;
   max-width: 26rem;
@@ -5309,6 +5309,7 @@
 
 .pf-cta-copy > p:not(.pf-eyebrow) {
   color: #cfe0d8;
+  line-height: 1.8; /* leading-relaxed for Devanagari matras */
 }
 
 .pf-contact-details svg {
