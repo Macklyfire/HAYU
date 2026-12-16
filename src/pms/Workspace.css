@@ -43,7 +43,8 @@
 }
 
 /* ---------- 6-step tab bar: horizontally scrollable with touch padding ---------- */
-.step-tabs {
+.step-tabs,
+.tabs {
   display: flex;
   flex-wrap: nowrap;
   gap: 6px;

@@ -144,9 +144,11 @@
   /* Hide left municipality sidebar, sticky top header, and 9-tab workspace bar */
   .project-sidebar,
   .topbar,
-  .step-tabs {
+  .step-tabs,
+  .tabs {
     display: none !important;
   }
+}
   /* A4 Print Bundle container: full width, no margin */
   .full-estimate-bundle-print,
   .billing-completion-bundle-print {
