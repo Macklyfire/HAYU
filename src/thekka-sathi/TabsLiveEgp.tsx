@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   AlarmClock, CalendarClock, CheckCircle2, ClipboardList, CloudUpload, ExternalLink,
-  FileEdit, FolderOpen, HardDrive, Loader2, Plus, Radio, Search, Send, ShieldCheck, Trash2,
+  FileEdit, FilePlus2, FolderOpen, HardDrive, Lightbulb, Loader2, Megaphone, Plus, Radio, Search, Send, ShieldCheck, Trash2, Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -11,21 +11,24 @@ import { useUiLang, bi } from "./i18n";
 import {
   blankTrackedTender, daysUntilDeadline, deadlineTone, deleteTrackedTenderRemote,
   fetchTrackedTenders, loadLocalTrackedTenders, saveLocalTrackedTenders, upsertTrackedTender,
-  TRACKED_STATUS_LABELS,
-  type TrackedTender, type TrackedTenderStatus,
+  PROCUREMENT_TYPE_OPTIONS, TRACKED_STATUS_LABELS,
+  type ProcurementType, type TrackedTender, type TrackedTenderStatus,
 } from "./trackedTenders";
 
 /**
- * Live e-GP Tenders tab — Nepal e-GP (Bolpatra) quick access + "My Tracked
- * Tenders" Bid Tracker. Screen-only module feature; never printed.
+ * Live e-GP & Bid Tracker tab — Nepal e-GP (Bolpatra) quick access banner
+ * + "My Bid Tracker" (Supabase `tracked_tenders`, filtered by user_id).
+ * Screen-only module feature; never printed.
  */
 
 const BOLPATRA_PROJECTS_URL = "https://bolpatra.gov.np/projects";
-const BOLPATRA_SEARCH_URL = "https://bolpatra.gov.np/egp/searchOpportunity";
+const BOLPATRA_EGP_URL = "https://bolpatra.gov.np/egp";
+const BOLPATRA_NOTICES_URL = "https://bolpatra.gov.np/notices";
 
 const STATUS_OPTIONS: { value: TrackedTenderStatus; icon: typeof FileEdit; selectCls: string; badgeCls: string }[] = [
   { value: "preparing", icon: FileEdit, selectCls: "border-amber-300 bg-amber-50 text-amber-800", badgeCls: "bg-amber-100 text-amber-800 border-amber-200" },
   { value: "bid_security_ready", icon: ShieldCheck, selectCls: "border-indigo-300 bg-indigo-50 text-indigo-800", badgeCls: "bg-indigo-100 text-indigo-800 border-indigo-200" },
+  { value: "jv_agreement_done", icon: Users, selectCls: "border-violet-300 bg-violet-50 text-violet-800", badgeCls: "bg-violet-100 text-violet-800 border-violet-200" },
   { value: "submitted", icon: Send, selectCls: "border-emerald-300 bg-emerald-50 text-emerald-800", badgeCls: "bg-emerald-100 text-emerald-800 border-emerald-200" },
 ];
 
@@ -55,9 +58,9 @@ function CountdownBadge({ tender }: { tender: TrackedTender }) {
   }
   if (tone === "overdue") {
     return (
-      <Badge variant="outline" data-testid="tracked-countdown-badge" className="rounded-full border-red-200 bg-red-100 text-red-700 text-[11px] font-bold">
+      <Badge variant="outline" data-testid="tracked-countdown-badge" className="rounded-full border-slate-300 bg-slate-200 text-slate-600 text-[11px] font-bold">
         <AlarmClock className="h-3 w-3 mr-1" />
-        {bi(lang, `बन्द · ${Math.abs(days)} दिन अघि`, `Closed ${Math.abs(days)}d ago`)}
+        {bi(lang, "म्याद सकियो (Expired)", "Expired")}
       </Badge>
     );
   }
@@ -71,16 +74,16 @@ function CountdownBadge({ tender }: { tender: TrackedTender }) {
   }
   if (tone === "warn") {
     return (
-      <Badge variant="outline" data-testid="tracked-countdown-badge" className="rounded-full border-amber-300 bg-amber-500 text-white text-[11px] font-bold">
+      <Badge variant="outline" data-testid="tracked-countdown-badge" className="rounded-full border-red-300 bg-red-500 text-white text-[11px] font-bold">
         <AlarmClock className="h-3 w-3 mr-1" />
-        {bi(lang, `${days} दिन बाँकी`, `${days} day${days === 1 ? "" : "s"} left`)}
+        {bi(lang, `${days} दिन बाँकी`, `${days} Day${days === 1 ? "" : "s"} Left`)}
       </Badge>
     );
   }
   return (
     <Badge variant="outline" data-testid="tracked-countdown-badge" className="rounded-full border-emerald-200 bg-emerald-100 text-emerald-800 text-[11px] font-bold">
       <CalendarClock className="h-3 w-3 mr-1" />
-      {bi(lang, `${days} दिन बाँकी`, `${days} days left`)}
+      {bi(lang, `${days} दिन बाँकी`, `${days} Days Left`)}
     </Badge>
   );
 }
@@ -89,14 +92,17 @@ interface Props {
   profileId: string | null;
   userId: string | null;
   isDemo: boolean;
+  /** Pre-fill the document generator (Contract ID / Project / Entity) and
+   *  jump to the Section IV forms tab. Wired in Main.tsx. */
+  onCreateBidDocs?: (t: TrackedTender) => void;
 }
 
-export function LiveEgpTab({ profileId, userId, isDemo }: Props) {
+export function LiveEgpTab({ profileId, userId, isDemo, onCreateBidDocs }: Props) {
   const lang = useUiLang();
   const [items, setItems] = useState<TrackedTender[]>([]);
   const [loading, setLoading] = useState(true);
   const [syncState, setSyncState] = useState<"synced" | "local" | "syncing" | "error">(isDemo ? "local" : "synced");
-  const [form, setForm] = useState({ contractId: "", projectTitle: "", procuringEntity: "", submissionDeadline: "", status: "preparing" as TrackedTenderStatus, notes: "" });
+  const [form, setForm] = useState({ contractId: "", projectTitle: "", procuringEntity: "", procurementType: "NCB" as ProcurementType, submissionDeadline: "", status: "preparing" as TrackedTenderStatus, notes: "" });
   const [adding, setAdding] = useState(false);
 
   useEffect(() => {
@@ -152,11 +158,12 @@ export function LiveEgpTab({ profileId, userId, isDemo }: Props) {
     t.contractId = form.contractId.trim();
     t.projectTitle = form.projectTitle.trim();
     t.procuringEntity = form.procuringEntity.trim();
+    t.procurementType = form.procurementType;
     t.submissionDeadline = form.submissionDeadline || null;
     t.status = form.status;
     t.notes = form.notes.trim();
     persist([t, ...items]);
-    setForm({ contractId: "", projectTitle: "", procuringEntity: "", submissionDeadline: "", status: "preparing", notes: "" });
+    setForm({ contractId: "", projectTitle: "", procuringEntity: "", procurementType: "NCB", submissionDeadline: "", status: "preparing", notes: "" });
     await syncOne(t);
     setAdding(false);
     toast.success(bi(lang, "ठेक्का ट्र्याकरमा थपियो — म्याद नजिकिँदै जाँदा रङ बदलिन्छ।", "Tender added to tracker — the badge turns red as the deadline nears."));
@@ -183,9 +190,8 @@ export function LiveEgpTab({ profileId, userId, isDemo }: Props) {
   };
 
   const sorted = useMemo(() => {
-    const rank = (t: TrackedTender) => (t.status === "submitted" ? 1 : 0);
+    // Nearest submission_deadline first (no-deadline entries last).
     return [...items].sort((a, b) => {
-      if (rank(a) !== rank(b)) return rank(a) - rank(b);
       const da = a.submissionDeadline ? new Date(a.submissionDeadline + "T00:00:00").getTime() : Number.MAX_SAFE_INTEGER;
       const db = b.submissionDeadline ? new Date(b.submissionDeadline + "T00:00:00").getTime() : Number.MAX_SAFE_INTEGER;
       if (da !== db) return da - db;
@@ -197,7 +203,7 @@ export function LiveEgpTab({ profileId, userId, isDemo }: Props) {
     const closingSoon = items.filter((t) => {
       if (t.status === "submitted") return false;
       const d = daysUntilDeadline(t.submissionDeadline);
-      return d !== null && d >= 0 && d <= 7;
+      return d !== null && d >= 0 && d <= 5;
     }).length;
     const submitted = items.filter((t) => t.status === "submitted").length;
     return { total: items.length, closingSoon, submitted };
@@ -217,13 +223,13 @@ export function LiveEgpTab({ profileId, userId, isDemo }: Props) {
               <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500" />
             </span>
             <Radio className="h-5 w-5 text-indigo-600" />
-            {bi(lang, "लाइभ e-GP ठेक्काहरू", "Live e-GP Tenders")}
+            {bi(lang, "लाइभ e-GP र बिड ट्र्याकर", "Live e-GP & Bid Tracker")}
           </h2>
           <p className="mt-1 text-sm text-slate-500 max-w-2xl">
             {bi(
               lang,
-              "Bolpatra मा नयाँ ठेक्का खोज्नुहोस्, मनपरेको IFB/Contract ID यहाँ ट्र्याक गर्नुहोस् — म्यादको उल्टो गिन्ती (countdown) आफैं देखिन्छ।",
-              "Find live tenders on Bolpatra, track the IFB / Contract ID here — the deadline countdown updates automatically.",
+              "Bolpatra मा नयाँ ठेक्का खोज्नुहोस्, मनपरेको Contract ID यहाँ ट्र्याक गर्नुहोस् — म्यादको उल्टो गिन्ती (countdown) आफैं देखिन्छ।",
+              "Find live tenders on Bolpatra, track the Contract ID here — the deadline countdown updates automatically.",
             )}
           </p>
         </div>
@@ -244,7 +250,7 @@ export function LiveEgpTab({ profileId, userId, isDemo }: Props) {
         </Badge>
       </div>
 
-      {/* ── Nepal e-GP (Bolpatra) Quick Access ─────────────────────── */}
+      {/* ── Nepal e-GP (Bolpatra) Quick Access Banner ──────────────── */}
       <section aria-label={bi(lang, "Bolpatra छिटो पहुँच", "Nepal e-GP (Bolpatra) Quick Access")} className="rounded-3xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm">
         <h3 className="text-sm font-extrabold text-slate-900">
           {bi(lang, "नेपाल e-GP (Bolpatra) छिटो पहुँच", "Nepal e-GP (Bolpatra) Quick Access")}
@@ -252,7 +258,7 @@ export function LiveEgpTab({ profileId, userId, isDemo }: Props) {
         <p className="text-xs text-slate-500 mt-0.5">
           {bi(lang, "बाह्य लिङ्कहरू नयाँ ट्याबमा खुल्छन् — तपाईंको ठेक्का साथी कार्यक्षेत्र यहीँ रहन्छ।", "External links open in a new tab — your Thekka Sathi workspace stays right here.")}
         </p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <a
             href={BOLPATRA_PROJECTS_URL}
             target="_blank"
@@ -269,17 +275,17 @@ export function LiveEgpTab({ profileId, userId, isDemo }: Props) {
                 <ExternalLink className="h-3.5 w-3.5 text-indigo-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </span>
               <span className="mt-0.5 block text-[12.5px] leading-snug text-slate-600">
-                {bi(lang, "Bolpatra मा प्रकाशित सबै लाइभ परियोजनाहरू हेर्नुहोस् — पालिका र कार्यालयहरूका नयाँ IFB हरू।", "Browse every live project published on Bolpatra — fresh IFBs from Palikas and government offices.")}
+                {bi(lang, "Bolpatra मा प्रकाशित सबै लाइभ परियोजनाहरू — पालिका र कार्यालयहरूका नयाँ IFB हरू।", "Every live project published on Bolpatra — fresh IFBs from Palikas and government offices.")}
               </span>
               <span className="mt-1.5 block truncate font-mono text-[11px] font-semibold text-indigo-600">bolpatra.gov.np/projects</span>
             </span>
           </a>
 
           <a
-            href={BOLPATRA_SEARCH_URL}
+            href={BOLPATRA_EGP_URL}
             target="_blank"
             rel="noopener noreferrer"
-            data-testid="bolpatra-search-card"
+            data-testid="bolpatra-egp-card"
             className="group flex items-start gap-3.5 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 transition-all hover:-translate-y-0.5 hover:border-emerald-400 hover:bg-emerald-50 hover:shadow-md"
           >
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
@@ -287,32 +293,69 @@ export function LiveEgpTab({ profileId, userId, isDemo }: Props) {
             </span>
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-1.5 text-[15px] font-extrabold text-slate-900">
-                {bi(lang, "e-GP गृह / ठेक्का खोज्नुहोस्", "e-GP Home / Search Tenders")}
+                {bi(lang, "खरिद सूचना र e-GP पोर्टल", "Procurement Notices & e-GP Portal")}
                 <ExternalLink className="h-3.5 w-3.5 text-emerald-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </span>
               <span className="mt-0.5 block text-[12.5px] leading-snug text-slate-600">
-                {bi(lang, "खुला अवसरहरू र IFB हरू खोज्नुहोस्, म्याद र कागजातहरू जाँच्नुहोस्, अनि मनपरेको ठेक्का तल ट्र्याक गर्नुहोस्।", "Search open opportunities and IFBs, check deadlines and documents, then track the ones you like below.")}
+                {bi(lang, "आधिकारिक खरिद सूचनाहरू, बिड मितिहरू हेर्नुहोस् वा नेपाल e-GP पोर्टलमा साइन इन गरी बिड पेस गर्नुहोस्।", "Browse official procurement notices, bid dates, or sign in to submit bids on the Nepal e-GP portal.")}
               </span>
-              <span className="mt-1.5 block truncate font-mono text-[11px] font-semibold text-emerald-600">bolpatra.gov.np/egp/searchOpportunity</span>
+              <span className="mt-1.5 block truncate font-mono text-[11px] font-semibold text-emerald-600">bolpatra.gov.np/egp</span>
+            </span>
+          </a>
+
+          <a
+            href={BOLPATRA_EGP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="bolpatra-egp-card"
+            className="group flex items-start gap-3.5 rounded-2xl border border-amber-200 bg-amber-50/60 p-4 transition-all hover:-translate-y-0.5 hover:border-amber-400 hover:bg-amber-50 hover:shadow-md sm:col-span-2 lg:col-span-1"
+          >
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-500 text-white shadow-sm">
+              <Send className="h-5 w-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-1.5 text-[15px] font-extrabold text-slate-900">
+                {bi(lang, "बोलपत्र पेश गर्नुहोस् (Login)", "Bidder Login")}
+                <ExternalLink className="h-3.5 w-3.5 text-amber-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </span>
+              <span className="mt-0.5 block text-[12.5px] leading-snug text-slate-600">
+                {bi(lang, "नेपाल e-GP पोर्टलमा लगइन गरी तयार बोलपत्र पेस गर्नुहोस्।", "Sign in to the Nepal e-GP portal and submit your prepared bid.")}
+              </span>
+              <span className="mt-1.5 block truncate font-mono text-[11px] font-semibold text-amber-600">bolpatra.gov.np/egp</span>
             </span>
           </a>
         </div>
+
+        {/* Quick tip */}
+        <div data-testid="bolpatra-tip-box" className="mt-4 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white">
+            <Lightbulb className="h-4 w-4" />
+          </span>
+          <p className="text-[12.5px] leading-relaxed text-amber-900">
+            <span className="font-extrabold">{bi(lang, "छिटो सुझाव: ", "Quick tip: ")}</span>
+            {bi(
+              lang,
+              "Bolpatra बाट Contract ID र Deadline (म्याद) कपी गरेर तलको Bid Tracker मा लग गर्नुहोस् — countdown badge ले म्याद नजिकिँदै गएको देखाउँछ, ताकि तपाईं कहिल्यै म्याद नछुटाउनुहोस्।",
+              "Copy the Contract ID and Deadline from Bolpatra and log it in the Bid Tracker below — the countdown badge turns red as the deadline nears, so you never miss a submission.",
+            )}
+          </p>
+        </div>
       </section>
 
-      {/* ── My Tracked Tenders (Bid Tracker) ───────────────────────── */}
-      <section aria-label={bi(lang, "मेरा ट्र्याक गरिएका ठेक्काहरू", "My Tracked Tenders")} className="rounded-3xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm">
+      {/* ── My Bid Tracker (Supabase tracked_tenders) ──────────────── */}
+      <section aria-label={bi(lang, "मेरो बिड ट्र्याकर", "My Bid Tracker")} className="rounded-3xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
             <ClipboardList className="h-4 w-4 text-indigo-600" />
-            {bi(lang, "मेरा ट्र्याक गरिएका ठेक्काहरू (Bid Tracker)", "My Tracked Tenders (Bid Tracker)")}
+            {bi(lang, "मेरो बिड ट्र्याकर (My Bid Tracker)", "My Bid Tracker")}
           </h3>
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge variant="outline" className="rounded-full border-slate-200 bg-slate-50 text-slate-700 text-[11px] font-bold">
               {bi(lang, "जम्मा", "Total")} {stats.total}
             </Badge>
-            <Badge variant="outline" className={cn("rounded-full text-[11px] font-bold", stats.closingSoon > 0 ? "border-amber-300 bg-amber-100 text-amber-800" : "border-slate-200 bg-slate-50 text-slate-500")}>
+            <Badge variant="outline" className={cn("rounded-full text-[11px] font-bold", stats.closingSoon > 0 ? "border-red-300 bg-red-100 text-red-700" : "border-slate-200 bg-slate-50 text-slate-500")}>
               <AlarmClock className="h-3 w-3 mr-1" />
-              {bi(lang, "७ दिनभित्र बन्द हुने", "Closing ≤7d")} {stats.closingSoon}
+              {bi(lang, "५ दिनभित्र बन्द हुने", "Closing ≤5d")} {stats.closingSoon}
             </Badge>
             <Badge variant="outline" className="rounded-full border-emerald-200 bg-emerald-50 text-emerald-700 text-[11px] font-bold">
               <Send className="h-3 w-3 mr-1" />
@@ -324,17 +367,17 @@ export function LiveEgpTab({ profileId, userId, isDemo }: Props) {
         {/* Add form */}
         <form data-testid="tracked-tender-form" onSubmit={handleAdd} className="mt-4 rounded-2xl border border-dashed border-indigo-300 bg-indigo-50/40 p-4">
           <p className="text-[12px] font-bold text-indigo-900">
-            {bi(lang, "+ Bolpatra मा भेटेको ठेक्का छिटो थप्नुहोस्", "+ Quickly log a tender you found on Bolpatra")}
+            {bi(lang, "+ नयाँ ठेक्का ट्र्याक गर्नुहोस्", "+ Track New Tender")}
           </p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <label htmlFor="tt-contract-id" className={labelCls}>{bi(lang, "IFB / Contract ID *", "IFB / Contract ID *")}</label>
+              <label htmlFor="tt-contract-id" className={labelCls}>{bi(lang, "Contract ID *", "Contract ID *")}</label>
               <input
                 id="tt-contract-id"
                 data-testid="tracked-contract-id"
                 value={form.contractId}
                 onChange={(e) => setForm((f) => ({ ...f, contractId: e.target.value }))}
-                placeholder="e.g. GRM/NCB/Works/2082-83/07"
+                placeholder="e.g. GRM/SIN/WORKS/NCB/01/083/084"
                 className={inputCls}
               />
             </div>
@@ -361,7 +404,7 @@ export function LiveEgpTab({ profileId, userId, isDemo }: Props) {
               />
             </div>
             <div>
-              <label htmlFor="tt-deadline" className={labelCls}>{bi(lang, "Bid Submission Deadline", "Bid Submission Deadline")}</label>
+              <label htmlFor="tt-deadline" className={labelCls}>{bi(lang, "Submission Deadline", "Submission Deadline")}</label>
               <input
                 id="tt-deadline"
                 data-testid="tracked-deadline"
@@ -373,6 +416,20 @@ export function LiveEgpTab({ profileId, userId, isDemo }: Props) {
             </div>
           </div>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <label htmlFor="tt-procurement-type" className={labelCls}>{bi(lang, "Procurement Type", "Procurement Type")}</label>
+              <select
+                id="tt-procurement-type"
+                data-testid="tracked-procurement-type"
+                value={form.procurementType}
+                onChange={(e) => setForm((f) => ({ ...f, procurementType: e.target.value as ProcurementType }))}
+                className={cn(inputCls, "font-semibold")}
+              >
+                {PROCUREMENT_TYPE_OPTIONS.map((o) => (
+                  <option key={o} value={o}>{o}</option>
+                ))}
+              </select>
+            </div>
             <div>
               <label htmlFor="tt-status" className={labelCls}>{bi(lang, "Status", "Status")}</label>
               <select
@@ -387,7 +444,7 @@ export function LiveEgpTab({ profileId, userId, isDemo }: Props) {
                 ))}
               </select>
             </div>
-            <div className="sm:col-span-2">
+            <div className="sm:col-span-1">
               <label htmlFor="tt-notes" className={labelCls}>{bi(lang, "Notes (ऐच्छिक)", "Notes (optional)")}</label>
               <input
                 id="tt-notes"
@@ -406,7 +463,7 @@ export function LiveEgpTab({ profileId, userId, isDemo }: Props) {
                 className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold"
               >
                 {adding ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <Plus className="h-4 w-4 mr-1.5" />}
-                {bi(lang, "ठेक्का ट्र्याक गर्नुहोस्", "Track Tender")}
+                {bi(lang, "+ नयाँ ठेक्का ट्र्याक गर्नुहोस्", "+ Track New Tender")}
               </Button>
             </div>
           </div>
@@ -456,6 +513,9 @@ export function LiveEgpTab({ profileId, userId, isDemo }: Props) {
                         <StatusIcon className="h-3 w-3 mr-1" />
                         {bi(lang, TRACKED_STATUS_LABELS[t.status].np, TRACKED_STATUS_LABELS[t.status].en)}
                       </Badge>
+                      <Badge variant="outline" className="rounded-full border-slate-200 bg-slate-50 text-slate-600 text-[10.5px] font-bold">
+                        {t.procurementType || "NCB"}
+                      </Badge>
                     </div>
                     <p className="mt-0.5 truncate text-[12px] font-medium text-slate-500">
                       <span className="font-mono font-semibold text-slate-700">{t.contractId}</span>
@@ -473,7 +533,16 @@ export function LiveEgpTab({ profileId, userId, isDemo }: Props) {
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Button
+                      type="button"
+                      data-testid="tracked-create-docs-btn"
+                      onClick={() => onCreateBidDocs?.(t)}
+                      className="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[12px] font-bold px-3 py-1.5 h-8"
+                    >
+                      <FilePlus2 className="h-3.5 w-3.5 mr-1.5" />
+                      {bi(lang, "बिड कागजात बनाउनुहोस्", "Create Bid Docs")}
+                    </Button>
                     <label className="sr-only" htmlFor={`tt-status-${t.id}`}>
                       {bi(lang, "स्थिति बदल्नुहोस्", "Change status")}
                     </label>

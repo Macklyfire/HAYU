@@ -29,6 +29,7 @@ import { EgpChecklistTab } from "./TabsEgpChecklist";
 import { ChecklistTab } from "./TabsChecklist";
 import { NepaliApplicationsTab } from "./TabsNepaliApplications";
 import { LiveEgpTab } from "./TabsLiveEgp";
+import type { TrackedTender } from "./trackedTenders";
 import { ProAuthGate } from "./ProAuth";
 import { ProVault } from "./ProVault";
 import { ProDashboard } from "./ProDashboard";
@@ -724,6 +725,23 @@ export default function ThekkaSathiMain() {
     setTimeout(() => { window.print(); setIsPrinting(false); }, 350);
   }, [tenders, isLocked, applyTenderToWorkspace, contractor, eqcAllPass]);
 
+  /* Live e-GP Bid Tracker → "Create Bid Docs": pre-fill the document
+     generator (Contract ID / Project Name / Procuring Entity) from the
+     tracked tender and jump straight to the Section IV forms tab
+     (Power of Attorney / Self-Declaration / JV live there). */
+  const handleCreateBidDocs = useCallback((t: TrackedTender) => {
+    setContractor((prev) => ({
+      ...prev,
+      contractId: t.contractId || prev.contractId,
+      projectName: t.projectTitle || prev.projectName,
+      employerName: t.procuringEntity || prev.employerName,
+    }));
+    setProTab("forms");
+    toast.success(uiLang === "np"
+      ? `बिड कागजात तयार — Contract ID, Project र Entity भरियो: ${t.contractId}`
+      : `Bid docs ready — Contract ID, Project and Entity pre-filled: ${t.contractId}`);
+  }, [uiLang]);
+
   /* Sidebar "+ New Tender" shortcut: jump to the dashboard create dialog. */
   const handleSidebarNewTender = useCallback(() => {
     setProTab("dashboard");
@@ -1083,6 +1101,7 @@ export default function ThekkaSathiMain() {
                 profileId={profile?.id || null}
                 userId={session.userId}
                 isDemo={session.isDemo}
+                onCreateBidDocs={handleCreateBidDocs}
               />
             )}
 

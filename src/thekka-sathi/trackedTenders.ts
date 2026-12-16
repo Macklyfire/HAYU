@@ -10,7 +10,11 @@ import { supabase } from "@/integrations/supabase/client";
  * fallback — same pattern as proStore.ts.
  */
 
-export type TrackedTenderStatus = "preparing" | "bid_security_ready" | "submitted";
+export type TrackedTenderStatus = "preparing" | "bid_security_ready" | "jv_agreement_done" | "submitted";
+
+export type ProcurementType = "NCB" | "Sealed Quotation" | "ICB" | "Consulting";
+
+export const PROCUREMENT_TYPE_OPTIONS: ProcurementType[] = ["NCB", "Sealed Quotation", "ICB", "Consulting"];
 
 export interface TrackedTender {
   id: string;
@@ -21,6 +25,8 @@ export interface TrackedTender {
   projectTitle: string;
   /** Procuring Entity — Palika / Office name. */
   procuringEntity: string;
+  /** NCB / Sealed Quotation / ICB / Consulting. */
+  procurementType: ProcurementType;
   /** Bid submission deadline (YYYY-MM-DD) or null when not set. */
   submissionDeadline: string | null;
   status: TrackedTenderStatus;
@@ -32,6 +38,7 @@ export interface TrackedTender {
 export const TRACKED_STATUS_LABELS: Record<TrackedTenderStatus, { en: string; np: string }> = {
   preparing: { en: "Preparing Docs", np: "कागजात तयार गर्दै" },
   bid_security_ready: { en: "Bid Security Ready", np: "बिड सेक्युरिटी तयार" },
+  jv_agreement_done: { en: "JV Agreement Done", np: "JV सम्झौता भयो" },
   submitted: { en: "Submitted", np: "पेस भयो" },
 };
 
@@ -64,9 +71,16 @@ export function saveLocalTrackedTenders(list: TrackedTender[]): void {
 
 function normalizeStatus(raw: unknown): TrackedTenderStatus {
   const s = String(raw ?? "").toLowerCase();
+  if (s === "jv_agreement_done" || s.includes("jv")) return "jv_agreement_done";
   if (s === "bid_security_ready" || s.includes("security")) return "bid_security_ready";
   if (s === "submitted" || s.includes("submit")) return "submitted";
   return "preparing";
+}
+
+function normalizeProcurementType(raw: unknown): ProcurementType {
+  const s = String(raw ?? "").trim();
+  const found = PROCUREMENT_TYPE_OPTIONS.find((o) => o.toLowerCase() === s.toLowerCase());
+  return found || "NCB";
 }
 
 function rowToTracked(r: Record<string, unknown>): TrackedTender {
@@ -77,6 +91,7 @@ function rowToTracked(r: Record<string, unknown>): TrackedTender {
     contractId: (r.contract_id as string) || "",
     projectTitle: (r.project_title as string) || "",
     procuringEntity: (r.procuring_entity as string) || "",
+    procurementType: normalizeProcurementType(r.procurement_type),
     submissionDeadline: (r.submission_deadline as string) || null,
     status: normalizeStatus(r.status),
     notes: (r.notes as string) || "",
@@ -92,6 +107,7 @@ function trackedToRow(t: TrackedTender) {
     contract_id: t.contractId,
     project_title: t.projectTitle,
     procuring_entity: t.procuringEntity,
+    procurement_type: t.procurementType || "NCB",
     submission_deadline: t.submissionDeadline || null,
     status: t.status,
     notes: t.notes || "",
@@ -109,8 +125,10 @@ export async function fetchTrackedTenders(
     .select("*")
     .order("submission_deadline", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: false });
-  if (profileId) q = q.eq("profile_id", profileId);
-  else if (userId) q = q.eq("user_id", userId);
+  // Primary filter: the logged-in user's user_id (RLS owner-only).
+  // profile_id is only a fallback for legacy rows saved before user_id.
+  if (userId) q = q.eq("user_id", userId);
+  else if (profileId) q = q.eq("profile_id", profileId);
   const { data, error } = await q;
   if (error || !data) return [];
   return (data as Record<string, unknown>[]).map(rowToTracked);
@@ -154,6 +172,7 @@ export function blankTrackedTender(profileId: string | null, userId: string | nu
     contractId: "",
     projectTitle: "",
     procuringEntity: "",
+    procurementType: "NCB",
     submissionDeadline: null,
     status: "preparing",
     notes: "",
@@ -177,6 +196,6 @@ export type DeadlineTone = "ok" | "warn" | "overdue" | "none";
 export function deadlineTone(days: number | null): DeadlineTone {
   if (days === null) return "none";
   if (days < 0) return "overdue";
-  if (days <= 7) return "warn";
+  if (days <= 5) return "warn";
   return "ok";
 }

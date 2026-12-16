@@ -33,12 +33,21 @@ test("Live e-GP Tenders tab shows Bolpatra quick access cards opening in a new t
   await expect(projects).toHaveAttribute("rel", /noopener/);
   await expect(projects).toHaveAttribute("rel", /noreferrer/);
 
-  const search = page.getByTestId("bolpatra-search-card");
-  await expect(search).toBeVisible();
-  await expect(search).toHaveAttribute("href", "https://bolpatra.gov.np/egp/searchOpportunity");
-  await expect(search).toHaveAttribute("target", "_blank");
-  await expect(search).toHaveAttribute("rel", /noopener/);
-  await expect(search).toHaveAttribute("rel", /noreferrer/);
+  const egp = page.getByTestId("bolpatra-egp-card");
+  await expect(egp).toBeVisible();
+  await expect(egp).toHaveAttribute("href", "https://bolpatra.gov.np/egp");
+  await expect(egp).toHaveAttribute("target", "_blank");
+  await expect(egp).toHaveAttribute("rel", /noopener/);
+  await expect(egp).toHaveAttribute("rel", /noreferrer/);
+  await expect(egp).toContainText(/Procurement Notices & e-GP Portal|खरिद सूचना र e-GP पोर्टल/);
+
+  const notices = page.getByTestId("bolpatra-notices-card");
+  await expect(notices).toBeVisible();
+  await expect(notices).toHaveAttribute("href", "https://bolpatra.gov.np/notices");
+  await expect(notices).toHaveAttribute("target", "_blank");
+  await expect(notices).toHaveAttribute("rel", /noopener/);
+  await expect(notices).toHaveAttribute("rel", /noreferrer/);
+  await expect(notices).toContainText(/Published Notices|प्रकाशित सूचनाहरू/);
 });
 
 test("Bid Tracker: add a tender and see the countdown badge, then change status", async ({ page }) => {
