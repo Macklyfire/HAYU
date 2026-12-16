@@ -52,6 +52,14 @@ import { LangProvider, type UiLang } from "./i18n";
 import { VerdictBanner } from "./VerdictBanner";
 import { buildVerificationRecord, registerVerification } from "./verify";
 import { uploadLogo, uploadSignature, uploadStamp, compressImageForUpload, type VaultDoc, DOC_BUCKET } from "./docStore";
+import {
+  enqueueSync,
+  flushSyncQueue,
+  getQueueStats,
+  manualSync,
+  type SyncEntityType,
+  type SyncOperation,
+} from "./offlineSync";
 
 export default function ThekkaSathiMain() {
   const [session, setSession] = useState<ProSession | null>(() => loadLocalSession());
@@ -71,6 +79,7 @@ export default function ThekkaSathiMain() {
   const [adminOpen, setAdminOpen] = useState(false);
   const [savingVault, setSavingVault] = useState(false);
   const [vaultSyncState, setVaultSyncState] = useState<"idle" | "syncing" | "synced" | "error">("idle");
+  const [syncQueueStats, setSyncQueueStats] = useState<{ pending: number; syncing: number; error: number; total: number }>({ pending: 0, syncing: 0, error: 0, total: 0 });
   const [letterheadMode, setLetterheadMode] = useState<LetterheadMode>("letterhead");
   const [printMode, setPrintMode] = useState<PrintMode>("with-sign-stamp");
   const [procurementTier, setProcurementTier] = useState<ProcurementTier>("tierB-1s1e");
@@ -393,7 +402,7 @@ export default function ThekkaSathiMain() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contractor]);
 
-  // Cloud auto-sync: debounced profile+partners push after bootstrap.
+  // Cloud auto-sync via offline queue: debounced enqueue after bootstrap.
   // Skips the initial load (vaultBootstrappedRef) so login never overwrites
   // cloud data with stale local state. Demo stays local-only.
   useEffect(() => {
@@ -403,19 +412,109 @@ export default function ThekkaSathiMain() {
     if (sig === vaultSyncedSigRef.current) return;
     if (vaultSyncTimerRef.current) clearTimeout(vaultSyncTimerRef.current);
     setVaultSyncState("syncing");
-    vaultSyncTimerRef.current = setTimeout(async () => {
-      try {
-        const saved = await upsertProfile(profile);
-        if (!isTypingRef.current) {
-          setProfile(saved);
-          saveLocalProfile(saved);
-        }
-        await syncPartners(saved.id, session.userId, normalizedPartners);
-        vaultSyncedSigRef.current = JSON.stringify({ p: saved, pt: normalizedPartners });
-        setVaultSyncState("synced");
-      } catch {
-        setVaultSyncState("error");
-      }
+    vaultSyncTimerRef.current = setTimeout(() => {
+      // Enqueue profile upsert
+      const profileRow = {
+        user_id: profile.userId,
+        email: profile.email,
+        firm_name_en: profile.firmNameEn,
+        firm_name_np: profile.firmNameNp,
+        address: profile.address,
+        proprietor_name: profile.proprietorName,
+        proprietor_designation: profile.proprietorDesignation,
+        phone: profile.phone,
+        email_contact: profile.emailContact,
+        pan_vat_no: profile.panVatNo,
+        registration_no: profile.registrationNo,
+        registration_date: profile.registrationDate,
+        license_class: profile.licenseClass,
+        bolpatra_id: profile.bolpatraId,
+        letterhead_header: profile.letterheadHeader,
+        letterhead_footer: profile.letterheadFooter,
+        logo_doc: profile.logoDoc?.source === "storage" ? { path: profile.logoDoc.path, fileName: profile.logoDoc.fileName, mimeType: profile.logoDoc.mimeType, sizeBytes: profile.logoDoc.sizeBytes, uploadedAt: profile.logoDoc.uploadedAt, source: "storage" } : null,
+        signature_doc: profile.signatureDoc?.source === "storage" ? { path: profile.signatureDoc.path, fileName: profile.signatureDoc.fileName, mimeType: profile.signatureDoc.mimeType, sizeBytes: profile.signatureDoc.sizeBytes, uploadedAt: profile.signatureDoc.uploadedAt, source: "storage" } : null,
+        stamp_doc: profile.stampDoc?.source === "storage" ? { path: profile.stampDoc.path, fileName: profile.stampDoc.fileName, mimeType: profile.stampDoc.mimeType, sizeBytes: profile.stampDoc.sizeBytes, uploadedAt: profile.stampDoc.uploadedAt, source: "storage" } : null,
+        license_renewal_fy: profile.licenseRenewalFy,
+        license_renewal_status: profile.licenseRenewalStatus,
+        license_expiry_date: profile.licenseExpiryDate || "",
+        license_renewal_doc: profile.licenseRenewalDoc?.source === "storage" ? { path: profile.licenseRenewalDoc.path, fileName: profile.licenseRenewalDoc.fileName, mimeType: profile.licenseRenewalDoc.mimeType, sizeBytes: profile.licenseRenewalDoc.sizeBytes, uploadedAt: profile.licenseRenewalDoc.uploadedAt, source: "storage" } : null,
+        tax_clearance_fy: profile.taxClearanceFy,
+        tax_evidence_type: profile.taxEvidenceType,
+        tax_expiry_date: profile.taxExpiryDate || null,
+        tax_doc: profile.taxDoc?.source === "storage" ? { path: profile.taxDoc.path, fileName: profile.taxDoc.fileName, mimeType: profile.taxDoc.mimeType, sizeBytes: profile.taxDoc.sizeBytes, uploadedAt: profile.taxDoc.uploadedAt, source: "storage" } : null,
+        audit_fy: profile.auditFy,
+        audit_status: profile.auditStatus,
+        audit_doc: profile.auditDoc?.source === "storage" ? { path: profile.auditDoc.path, fileName: profile.auditDoc.fileName, mimeType: profile.auditDoc.mimeType, sizeBytes: profile.auditDoc.sizeBytes, uploadedAt: profile.auditDoc.uploadedAt, source: "storage" } : null,
+        letterhead_json: {
+          firmNameEn: profile.firmNameEn, firmNameNp: profile.firmNameNp, address: profile.address,
+          proprietorName: profile.proprietorName, proprietorDesignation: profile.proprietorDesignation,
+          phone: profile.phone, emailContact: profile.emailContact, panVatNo: profile.panVatNo,
+          registrationNo: profile.registrationNo, registrationDate: profile.registrationDate,
+          licenseClass: profile.licenseClass, bolpatraId: profile.bolpatraId,
+          letterheadHeader: profile.letterheadHeader, letterheadFooter: profile.letterheadFooter,
+        },
+        compliance_json: {
+          licenseRenewalFy: profile.licenseRenewalFy, licenseRenewalStatus: profile.licenseRenewalStatus,
+          licenseExpiryDate: profile.licenseExpiryDate, licenseRenewalDoc: profile.licenseRenewalDoc,
+          taxClearanceFy: profile.taxClearanceFy, taxEvidenceType: profile.taxEvidenceType,
+          taxExpiryDate: profile.taxExpiryDate, taxDoc: profile.taxDoc,
+          auditFy: profile.auditFy, auditStatus: profile.auditStatus, auditDoc: profile.auditDoc,
+          companyRegDoc: profile.companyRegDoc, vatPanDoc: profile.vatPanDoc,
+          signatoryDoc: profile.signatoryDoc,
+          logoDoc: profile.logoDoc, signatureDoc: profile.signatureDoc, stampDoc: profile.stampDoc,
+        },
+        financials_json: {
+          auditAssets: profile.auditAssets, auditLiabilities: profile.auditLiabilities,
+          auditNetWorth: profile.auditNetWorth, auditTurnoverExclVat: profile.auditTurnoverExclVat,
+        },
+        experiences_json: profile.experiencesJson || [],
+        running_contracts_json: profile.runningContractsJson || [],
+        litigations_json: profile.litigationsJson || [],
+        personnel_json: profile.personnel || [],
+        equipment_json: profile.equipment || [],
+        audit_assets: profile.auditAssets || "",
+        audit_liabilities: profile.auditLiabilities || "",
+        audit_net_worth: profile.auditNetWorth || "",
+        audit_turnover_excl_vat: profile.auditTurnoverExclVat || "",
+        company_reg_doc: profile.companyRegDoc?.source === "storage" ? { path: profile.companyRegDoc.path, fileName: profile.companyRegDoc.fileName, mimeType: profile.companyRegDoc.mimeType, sizeBytes: profile.companyRegDoc.sizeBytes, uploadedAt: profile.companyRegDoc.uploadedAt, source: "storage" } : null,
+        vat_pan_doc: profile.vatPanDoc?.source === "storage" ? { path: profile.vatPanDoc.path, fileName: profile.vatPanDoc.fileName, mimeType: profile.vatPanDoc.mimeType, sizeBytes: profile.vatPanDoc.sizeBytes, uploadedAt: profile.vatPanDoc.uploadedAt, source: "storage" } : null,
+        signatory_doc: profile.signatoryDoc?.source === "storage" ? { path: profile.signatoryDoc.path, fileName: profile.signatoryDoc.fileName, mimeType: profile.signatoryDoc.mimeType, sizeBytes: profile.signatoryDoc.sizeBytes, uploadedAt: profile.signatoryDoc.uploadedAt, source: "storage" } : null,
+        plan: profile.plan,
+        subscription_status: profile.subscriptionStatus,
+        subscription_expires_at: profile.subscriptionExpiresAt,
+        plan_expires_at: profile.planExpiresAt,
+        last_reminded_at: profile.lastRemindedAt || null,
+        last_reminder_channel: profile.lastReminderChannel || null,
+        is_active: profile.isActive,
+        personnel: profile.personnel || [],
+        equipment: profile.equipment || [],
+      };
+      enqueueSync("contractor_profile", profile.id || "new", "upsert", profileRow);
+
+      // Enqueue partners sync (each partner as individual upsert)
+      normalizedPartners.forEach((p, i) => {
+        const partnerRow = {
+          profile_id: profile.id,
+          user_id: session.userId,
+          sort_order: i,
+          name: p.name,
+          share: p.share,
+          fin1: p.fin1,
+          fin2: p.fin2,
+          fin3: p.fin3,
+          fin5: p.fin5,
+          exp: p.exp,
+          running: p.running,
+          lit: p.lit,
+          a_override: p.aOverride,
+        };
+        enqueueSync("contractor_partners", `${profile.id}:${i}`, "upsert", partnerRow);
+      });
+
+      vaultSyncedSigRef.current = sig;
+      setVaultSyncState("synced");
+      // Update queue stats
+      setSyncQueueStats(getQueueStats());
     }, 1500);
     return () => {
       if (vaultSyncTimerRef.current) clearTimeout(vaultSyncTimerRef.current);
@@ -431,10 +530,109 @@ export default function ThekkaSathiMain() {
       saveLocalProfile(profile);
       saveLocalPartners(normalizedPartners);
       if (!session.isDemo) {
-        const saved = await upsertProfile(profile);
-        setProfile(saved);
-        saveLocalProfile(saved);
-        await syncPartners(saved.id, session.userId, normalizedPartners);
+        // Enqueue to offline sync queue for immediate processing
+        const profileRow = {
+          user_id: profile.userId,
+          email: profile.email,
+          firm_name_en: profile.firmNameEn,
+          firm_name_np: profile.firmNameNp,
+          address: profile.address,
+          proprietor_name: profile.proprietorName,
+          proprietor_designation: profile.proprietorDesignation,
+          phone: profile.phone,
+          email_contact: profile.emailContact,
+          pan_vat_no: profile.panVatNo,
+          registration_no: profile.registrationNo,
+          registration_date: profile.registrationDate,
+          license_class: profile.licenseClass,
+          bolpatra_id: profile.bolpatraId,
+          letterhead_header: profile.letterheadHeader,
+          letterhead_footer: profile.letterheadFooter,
+          logo_doc: profile.logoDoc?.source === "storage" ? { path: profile.logoDoc.path, fileName: profile.logoDoc.fileName, mimeType: profile.logoDoc.mimeType, sizeBytes: profile.logoDoc.sizeBytes, uploadedAt: profile.logoDoc.uploadedAt, source: "storage" } : null,
+          signature_doc: profile.signatureDoc?.source === "storage" ? { path: profile.signatureDoc.path, fileName: profile.signatureDoc.fileName, mimeType: profile.signatureDoc.mimeType, sizeBytes: profile.signatureDoc.sizeBytes, uploadedAt: profile.signatureDoc.uploadedAt, source: "storage" } : null,
+          stamp_doc: profile.stampDoc?.source === "storage" ? { path: profile.stampDoc.path, fileName: profile.stampDoc.fileName, mimeType: profile.stampDoc.mimeType, sizeBytes: profile.stampDoc.sizeBytes, uploadedAt: profile.stampDoc.uploadedAt, source: "storage" } : null,
+          license_renewal_fy: profile.licenseRenewalFy,
+          license_renewal_status: profile.licenseRenewalStatus,
+          license_expiry_date: profile.licenseExpiryDate || "",
+          license_renewal_doc: profile.licenseRenewalDoc?.source === "storage" ? { path: profile.licenseRenewalDoc.path, fileName: profile.licenseRenewalDoc.fileName, mimeType: profile.licenseRenewalDoc.mimeType, sizeBytes: profile.licenseRenewalDoc.sizeBytes, uploadedAt: profile.licenseRenewalDoc.uploadedAt, source: "storage" } : null,
+          tax_clearance_fy: profile.taxClearanceFy,
+          tax_evidence_type: profile.taxEvidenceType,
+          tax_expiry_date: profile.taxExpiryDate || null,
+          tax_doc: profile.taxDoc?.source === "storage" ? { path: profile.taxDoc.path, fileName: profile.taxDoc.fileName, mimeType: profile.taxDoc.mimeType, sizeBytes: profile.taxDoc.sizeBytes, uploadedAt: profile.taxDoc.uploadedAt, source: "storage" } : null,
+          audit_fy: profile.auditFy,
+          audit_status: profile.auditStatus,
+          audit_doc: profile.auditDoc?.source === "storage" ? { path: profile.auditDoc.path, fileName: profile.auditDoc.fileName, mimeType: profile.auditDoc.mimeType, sizeBytes: profile.auditDoc.sizeBytes, uploadedAt: profile.auditDoc.uploadedAt, source: "storage" } : null,
+          letterhead_json: {
+            firmNameEn: profile.firmNameEn, firmNameNp: profile.firmNameNp, address: profile.address,
+            proprietorName: profile.proprietorName, proprietorDesignation: profile.proprietorDesignation,
+            phone: profile.phone, emailContact: profile.emailContact, panVatNo: profile.panVatNo,
+            registrationNo: profile.registrationNo, registrationDate: profile.registrationDate,
+            licenseClass: profile.licenseClass, bolpatraId: profile.bolpatraId,
+            letterheadHeader: profile.letterheadHeader, letterheadFooter: profile.letterheadFooter,
+          },
+          compliance_json: {
+            licenseRenewalFy: profile.licenseRenewalFy, licenseRenewalStatus: profile.licenseRenewalStatus,
+            licenseExpiryDate: profile.licenseExpiryDate, licenseRenewalDoc: profile.licenseRenewalDoc,
+            taxClearanceFy: profile.taxClearanceFy, taxEvidenceType: profile.taxEvidenceType,
+            taxExpiryDate: profile.taxExpiryDate, taxDoc: profile.taxDoc,
+            auditFy: profile.auditFy, auditStatus: profile.auditStatus, auditDoc: profile.auditDoc,
+            companyRegDoc: profile.companyRegDoc, vatPanDoc: profile.vatPanDoc,
+            signatoryDoc: profile.signatoryDoc,
+            logoDoc: profile.logoDoc, signatureDoc: profile.signatureDoc, stampDoc: profile.stampDoc,
+          },
+          financials_json: {
+            auditAssets: profile.auditAssets, auditLiabilities: profile.auditLiabilities,
+            auditNetWorth: profile.auditNetWorth, auditTurnoverExclVat: profile.auditTurnoverExclVat,
+          },
+          experiences_json: profile.experiencesJson || [],
+          running_contracts_json: profile.runningContractsJson || [],
+          litigations_json: profile.litigationsJson || [],
+          personnel_json: profile.personnel || [],
+          equipment_json: profile.equipment || [],
+          audit_assets: profile.auditAssets || "",
+          audit_liabilities: profile.auditLiabilities || "",
+          audit_net_worth: profile.auditNetWorth || "",
+          audit_turnover_excl_vat: profile.auditTurnoverExclVat || "",
+          company_reg_doc: profile.companyRegDoc?.source === "storage" ? { path: profile.companyRegDoc.path, fileName: profile.companyRegDoc.fileName, mimeType: profile.companyRegDoc.mimeType, sizeBytes: profile.companyRegDoc.sizeBytes, uploadedAt: profile.companyRegDoc.uploadedAt, source: "storage" } : null,
+          vat_pan_doc: profile.vatPanDoc?.source === "storage" ? { path: profile.vatPanDoc.path, fileName: profile.vatPanDoc.fileName, mimeType: profile.vatPanDoc.mimeType, sizeBytes: profile.vatPanDoc.sizeBytes, uploadedAt: profile.vatPanDoc.uploadedAt, source: "storage" } : null,
+          signatory_doc: profile.signatoryDoc?.source === "storage" ? { path: profile.signatoryDoc.path, fileName: profile.signatoryDoc.fileName, mimeType: profile.signatoryDoc.mimeType, sizeBytes: profile.signatoryDoc.sizeBytes, uploadedAt: profile.signatoryDoc.uploadedAt, source: "storage" } : null,
+          plan: profile.plan,
+          subscription_status: profile.subscriptionStatus,
+          subscription_expires_at: profile.subscriptionExpiresAt,
+          plan_expires_at: profile.planExpiresAt,
+          last_reminded_at: profile.lastRemindedAt || null,
+          last_reminder_channel: profile.lastReminderChannel || null,
+          is_active: profile.isActive,
+          personnel: profile.personnel || [],
+          equipment: profile.equipment || [],
+        };
+        enqueueSync("contractor_profile", profile.id || "new", "upsert", profileRow);
+
+        // Enqueue partners sync
+        normalizedPartners.forEach((p, i) => {
+          const partnerRow = {
+            profile_id: profile.id,
+            user_id: session.userId,
+            sort_order: i,
+            name: p.name,
+            share: p.share,
+            fin1: p.fin1,
+            fin2: p.fin2,
+            fin3: p.fin3,
+            fin5: p.fin5,
+            exp: p.exp,
+            running: p.running,
+            lit: p.lit,
+            a_override: p.aOverride,
+          };
+          enqueueSync("contractor_partners", `${profile.id}:${i}`, "upsert", partnerRow);
+        });
+
+        // Trigger immediate flush if online
+        if (navigator.onLine) {
+          void flushSyncQueue();
+        }
+
         toast.success(uiLang === "np" ? "भल्ट क्लाउडमा सिङ्क भयो ☁️" : "Vault synced to cloud ☁️");
       } else {
         toast.success(uiLang === "np" ? "भल्ट स्थानीय रूपमा सेभ भयो (Demo Sandbox) 💾" : "Vault saved locally (Demo Sandbox) 💾");
@@ -443,8 +641,9 @@ export default function ThekkaSathiMain() {
       toast.error(uiLang === "np" ? "क्लाउड सिङ्क असफल — डाटा स्थानीय रूपमा राखिएको छ। जडान जाँचेर फेरि प्रयास गर्नुहोस्।" : "Cloud sync failed — data kept locally. Check connection and retry.");
     } finally {
       setSavingVault(false);
+      setSyncQueueStats(getQueueStats());
     }
-  }, [profile, partners, session]);
+  }, [profile, partners, session, uiLang]);
 
   const applyTenderToWorkspace = useCallback((t: TenderRecord) => {
     setContractor((prev) => ({
@@ -595,7 +794,40 @@ export default function ThekkaSathiMain() {
         const next = prev.map((x) => (x.id === updated.id ? updated : x));
         saveLocalTenders(next);
         if (!session.isDemo) {
-          upsertTender(updated).catch(() => { /* local retained */ });
+          // Enqueue to offline sync queue for idempotent upsert
+          const tenderRow = {
+            profile_id: updated.profileId,
+            user_id: updated.userId,
+            contract_id: updated.contractId,
+            project_name: updated.projectName,
+            employer_name: updated.employerName,
+            estimated_cost: updated.estimatedCost,
+            procurement_tier: updated.procurementTier,
+            bidding_mode: updated.biddingMode,
+            settings: updated.settings,
+            bid_form: updated.bidForm,
+            price_adj: updated.priceAdj,
+            boq_rows: updated.boqRows,
+            boq_adjust_pct: updated.boqAdjustPct,
+            commissions: updated.commissions,
+            bank_guarantee: updated.bankGuarantee,
+            declaration: updated.declaration,
+            site_data: updated.siteData,
+            personnel: updated.personnel,
+            equipment: updated.equipment,
+            per_details: updated.perDetails,
+            equ_details: updated.equDetails,
+            egp: updated.egp,
+            bid_security_rate: updated.bidSecurityRate,
+            letterhead_mode: updated.letterheadMode,
+            print_mode: updated.printMode,
+            submission_deadline: updated.submissionDeadline || null,
+            status: updated.status || "draft",
+            quoted_amount: updated.quotedAmount || "",
+            result_note: updated.resultNote || "",
+          };
+          enqueueSync("contractor_tender", updated.id, "upsert", tenderRow);
+          setSyncQueueStats(getQueueStats());
         }
         return next;
       });
