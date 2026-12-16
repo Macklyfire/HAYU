@@ -16,6 +16,7 @@ import {
   getTemplate, todayBs, type AppTemplateId, type SalutationId, type Vars,
 } from "./nepaliApplications";
 import { useUiLang } from "./i18n";
+import { resolveDocUrl } from "./docStore";
 
 export interface NepaliApplicationsTabProps {
   contractor: ContractorData;
@@ -78,6 +79,28 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
   const [bodyDirty, setBodyDirty] = useState(false);
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [sigPreviewUrl, setSigPreviewUrl] = useState<string | null>(null);
+  const [stampPreviewUrl, setStampPreviewUrl] = useState<string | null>(null);
+
+  // Resolve VaultDoc URLs for display/print
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      if (contractor.signatureDoc) {
+        const url = await resolveDocUrl(contractor.signatureDoc);
+        if (!cancelled) setSigPreviewUrl(url);
+      } else {
+        setSigPreviewUrl(null);
+      }
+      if (contractor.stampDoc) {
+        const url = await resolveDocUrl(contractor.stampDoc);
+        if (!cancelled) setStampPreviewUrl(url);
+      } else {
+        setStampPreviewUrl(null);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [contractor.signatureDoc, contractor.stampDoc]);
 
   const template = getTemplate(templateId);
   const salutationLabel = SALUTATIONS.find((s) => s.id === salutation)?.label || SALUTATIONS[0].label;

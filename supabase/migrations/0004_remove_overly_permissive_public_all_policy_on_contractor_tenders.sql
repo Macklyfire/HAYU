@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "Contractors manage own tenders" ON public.contractor_tenders;

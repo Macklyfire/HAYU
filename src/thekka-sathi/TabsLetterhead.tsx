@@ -1,7 +1,6 @@
 import type { ChangeEvent } from "react";
-import { useState } from "react";
-import { Building, Signature, Stamp, Trash2, Image as ImageIcon, Loader2, ChevronDown, ChevronUp, Info, HelpCircle, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Building, Signature, Stamp, Trash2, Image as ImageIcon, Loader2, ChevronDown, ChevronUp, Info, HelpCircle, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -299,85 +298,85 @@ export function LetterheadTab(props: LetterheadTabProps) {
         <CardContent className="space-y-6 p-6 pt-0">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Logo */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <Label className="text-sm font-semibold text-slate-700">{np ? "कम्पनी लोगो (Logo)" : "Company Logo"}</Label>
-                {contractor.logoDataUrl && <Button variant="outline" size="sm" onClick={() => setC({ logoDataUrl: null })} className="text-xs"><Trash2 className="w-3 h-3 mr-1" /> {np ? "हटाउनुहोस्" : "Clear"}</Button>}
-              </div>
-              <div className="border border-slate-200 rounded-xl p-4 relative group">
-                {contractor.logoDataUrl ? (
-                  <div className="relative">
-                    <img src={contractor.logoDataUrl} alt="Logo" className="max-w-full max-h-32 object-contain rounded border border-slate-200/50" />
-                    <button type="button" onClick={() => setC({ logoDataUrl: null })} className="absolute top-1 right-1 bg-red-500/90 text-white rounded-full p-1 hover:bg-red-600 transition" aria-label={np ? "लोगो हटाउनुहोस्" : "Remove logo"}><span className="text-xs px-1">✕</span></button>
-                  </div>
-                ) : (
-                  <div className="flex flex-col items-center justify-center h-32 bg-slate-50/50 rounded border border-dashed border-slate-300">
-                    <ImageIcon className="w-8 h-8 text-slate-400 mb-2" />
-                    <p className="text-xs text-slate-400">{np ? "लोगो अपलोड भएको छैन" : "No logo uploaded"}</p>
-                    <label className="cursor-pointer flex items-center gap-2 px-4 py-2 bg-[#0B1F3A] text-white rounded hover:bg-[#12305c] transition text-sm font-medium mt-2">
-                      <Upload className="w-3 h-3" /> {np ? "लोगो छान्नुहोस्" : "Choose Logo"}
-                      <input type="file" accept="image/*" hidden onChange={onLogoUpload} disabled={uploadingLogo} />
-                    </label>
-                    {uploadingLogo && <p className="text-xs text-indigo-600 mt-2 flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> {np ? "तयार हुँदैछ…" : "Processing…"}</p>}
-                  </div>
-                )}
-              </div>
-              <HelperText np="कम्पनीको आधिकारिक लोगो अपलोड गर्नुहोस् — सेतो पृष्ठभूमि आफैं हटिनेछ। PNG पारदर्शी पृष्ठभूमिसँग उत्तम हुन्छ।" en="Upload company official logo — white background is auto-removed. Transparent PNG works best." />
-            </div>
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between">
+                            <Label className="text-sm font-semibold text-slate-700">{np ? "कम्पनी लोगो (Logo)" : "Company Logo"}</Label>
+                            {contractor.logoDoc && <Button variant="outline" size="sm" onClick={() => setC({ logoDoc: null })} className="text-xs"><Trash2 className="w-3 h-3 mr-1" /> {np ? "हटाउनुहोस्" : "Clear"}</Button>}
+                          </div>
+                          <div className="border border-slate-200 rounded-xl p-4 relative group">
+                            {logoPreviewUrl ? (
+                              <div className="relative">
+                                <img src={logoPreviewUrl} alt="Logo" className="max-w-full max-h-32 object-contain rounded border border-slate-200/50" />
+                                <button type="button" onClick={() => setC({ logoDoc: null })} className="absolute top-1 right-1 bg-red-500/90 text-white rounded-full p-1 hover:bg-red-600 transition" aria-label={np ? "लोगो हटाउनुहोस्" : "Remove logo"}><span className="text-xs px-1">✕</span></button>
+                              </div>
+                            ) : (
+                              <div className="flex flex-col items-center justify-center h-32 bg-slate-50/50 rounded border border-dashed border-slate-300">
+                                <ImageIcon className="w-8 h-8 text-slate-400 mb-2" />
+                                <p className="text-xs text-slate-400">{np ? "लोगो अपलोड भएको छैन" : "No logo uploaded"}</p>
+                                <label className="cursor-pointer flex items-center gap-2 px-4 py-2 bg-[#0B1F3A] text-white rounded hover:bg-[#12305c] transition text-sm font-medium mt-2">
+                                  <Upload className="w-3 h-3" /> {np ? "लोगो छान्नुहोस्" : "Choose Logo"}
+                                  <input type="file" accept="image/*" hidden onChange={onLogoUpload} disabled={uploadingLogo} />
+                                </label>
+                                {uploadingLogo && <p className="text-xs text-indigo-600 mt-2 flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> {np ? "तयार हुँदैछ…" : "Processing…"}</p>}
+                              </div>
+                            )}
+                          </div>
+                          <HelperText np="कम्पनीको आधिकारिक लोगो अपलोड गर्नुहोस् — सेतो पृष्ठभूमि आफैं हटिनेछ। PNG पारदर्शी पृष्ठभूमिसँग उत्तम हुन्छ।" en="Upload company official logo — white background is auto-removed. Transparent PNG works best." />
+                        </div>
 
             {/* Signature */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <Label className="text-sm font-semibold text-slate-700">{np ? "अधिकृत हस्ताक्षर (Signature)" : "Authorized Signature"}</Label>
-                {contractor.signatureDataUrl && <Button variant="outline" size="sm" onClick={() => setC({ signatureDataUrl: null })} className="text-xs"><Trash2 className="w-3 h-3 mr-1" /> {np ? "हटाउनुहोस्" : "Clear"}</Button>}
-              </div>
-              <div className="border border-slate-200 rounded-xl p-4 relative group">
-                {contractor.signatureDataUrl ? (
-                  <div className="relative">
-                    <img src={contractor.signatureDataUrl} alt="Signature" className="max-w-full max-h-32 object-contain rounded border border-slate-200/50" />
-                    <button type="button" onClick={() => setC({ signatureDataUrl: null })} className="absolute top-1 right-1 bg-red-500/90 text-white rounded-full p-1 hover:bg-red-600 transition" aria-label={np ? "सही हटाउनुहोस्" : "Remove signature"}><span className="text-xs px-1">✕</span></button>
-                  </div>
-                ) : (
-                  <div className="flex flex-col items-center justify-center h-32 bg-slate-50/50 rounded border border-dashed border-slate-300">
-                    <ImageIcon className="w-8 h-8 text-slate-400 mb-2" />
-                    <p className="text-xs text-slate-400">{np ? "सही अपलोड भएको छैन" : "No signature uploaded"}</p>
-                    <label className="cursor-pointer flex items-center gap-2 px-4 py-2 bg-[#0B1F3A] text-white rounded hover:bg-[#12305c] transition text-sm font-medium mt-2">
-                      <ImageIcon className="w-3 h-3" /> {np ? "तस्बिर छान्नुहोस्" : "Choose Image"}
-                      <input type="file" accept="image/*" hidden onChange={onSignatureUpload} disabled={uploadingSig} />
-                    </label>
-                    {uploadingSig && <p className="text-xs text-indigo-600 mt-2 flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> {np ? "तयार हुँदैछ…" : "Processing…"}</p>}
-                  </div>
-                )}
-              </div>
-              <HelperText np="सफेद कागजमा सही गरी फोटो खिच्नुहोस् वा स्क्यान गर्नुहोस् — सेतो पृष्ठभूमि आफैं हटिनेछ। PNG पारदर्शी पृष्ठभूमिसँग उत्तम हुन्छ।" en="Sign on white paper, photo or scan — white background is auto-removed. Transparent PNG works best." />
-            </div>
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between">
+                            <Label className="text-sm font-semibold text-slate-700">{np ? "अधिकृत हस्ताक्षर (Signature)" : "Authorized Signature"}</Label>
+                            {contractor.signatureDoc && <Button variant="outline" size="sm" onClick={() => setC({ signatureDoc: null })} className="text-xs"><Trash2 className="w-3 h-3 mr-1" /> {np ? "हटाउनुहोस्" : "Clear"}</Button>}
+                          </div>
+                          <div className="border border-slate-200 rounded-xl p-4 relative group">
+                            {sigPreviewUrl ? (
+                              <div className="relative">
+                                <img src={sigPreviewUrl} alt="Signature" className="max-w-full max-h-32 object-contain rounded border border-slate-200/50" />
+                                <button type="button" onClick={() => setC({ signatureDoc: null })} className="absolute top-1 right-1 bg-red-500/90 text-white rounded-full p-1 hover:bg-red-600 transition" aria-label={np ? "सही हटाउनुहोस्" : "Remove signature"}><span className="text-xs px-1">✕</span></button>
+                              </div>
+                            ) : (
+                              <div className="flex flex-col items-center justify-center h-32 bg-slate-50/50 rounded border border-dashed border-slate-300">
+                                <ImageIcon className="w-8 h-8 text-slate-400 mb-2" />
+                                <p className="text-xs text-slate-400">{np ? "सही अपलोड भएको छैन" : "No signature uploaded"}</p>
+                                <label className="cursor-pointer flex items-center gap-2 px-4 py-2 bg-[#0B1F3A] text-white rounded hover:bg-[#12305c] transition text-sm font-medium mt-2">
+                                  <ImageIcon className="w-3 h-3" /> {np ? "तस्बिर छान्नुहोस्" : "Choose Image"}
+                                  <input type="file" accept="image/*" hidden onChange={onSignatureUpload} disabled={uploadingSig} />
+                                </label>
+                                {uploadingSig && <p className="text-xs text-indigo-600 mt-2 flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> {np ? "तयार हुँदैछ…" : "Processing…"}</p>}
+                              </div>
+                            )}
+                          </div>
+                          <HelperText np="सफेद कागजमा सही गरी फोटो खिच्नुहोस् वा स्क्यान गर्नुहोस् — सेतो पृष्ठभूमि आफैं हटिनेछ। PNG पारदर्शी पृष्ठभूमिसँग उत्तम हुन्छ।" en="Sign on white paper, photo or scan — white background is auto-removed. Transparent PNG works best." />
+                        </div>
 
             {/* Stamp */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <Label className="text-sm font-semibold text-slate-700">{np ? "कम्पनीको छाप (Stamp)" : "Company Stamp"}</Label>
-                {contractor.stampDataUrl && <Button variant="outline" size="sm" onClick={() => setC({ stampDataUrl: null })} className="text-xs"><Trash2 className="w-3 h-3 mr-1" /> {np ? "हटाउनुहोस्" : "Clear"}</Button>}
-              </div>
-              <div className="border border-slate-200 rounded-xl p-4 relative group">
-                {contractor.stampDataUrl ? (
-                  <div className="relative">
-                    <img src={contractor.stampDataUrl} alt="Stamp" className="max-w-full max-h-32 object-contain rounded border border-slate-200/50" />
-                    <button type="button" onClick={() => setC({ stampDataUrl: null })} className="absolute top-1 right-1 bg-red-500/90 text-white rounded-full p-1 hover:bg-red-600 transition" aria-label={np ? "छाप हटाउनुहोस्" : "Remove stamp"}><span className="text-xs px-1">✕</span></button>
-                  </div>
-                ) : (
-                  <div className="flex flex-col items-center justify-center h-32 bg-slate-50/50 rounded border border-dashed border-slate-300">
-                    <Stamp className="w-8 h-8 text-slate-400 mb-2" />
-                    <p className="text-xs text-slate-400">{np ? "छाप अपलोड भएको छैन" : "No stamp uploaded"}</p>
-                    <label className="cursor-pointer flex items-center gap-2 px-4 py-2 bg-[#0B1F3A] text-white rounded hover:bg-[#12305c] transition text-sm font-medium mt-2">
-                      <ImageIcon className="w-3 h-3" /> {np ? "तस्बिर छान्नुहोस्" : "Choose Image"}
-                      <input type="file" accept="image/*" hidden onChange={onStampUpload} disabled={uploadingStamp} />
-                    </label>
-                    {uploadingStamp && <p className="text-xs text-indigo-600 mt-2 flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> {np ? "तयार हुँदैछ…" : "Processing…"}</p>}
-                  </div>
-                )}
-              </div>
-              <HelperText np="कम्पनीको आधिकारिक छापको तस्बिर अपलोड गर्नुहोस् — सेतो पृष्ठभूमि आफैं हटिनेछ।" en="Upload company official stamp image — white background is auto-removed." />
-            </div>
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between">
+                            <Label className="text-sm font-semibold text-slate-700">{np ? "कम्पनीको छाप (Stamp)" : "Company Stamp"}</Label>
+                            {contractor.stampDoc && <Button variant="outline" size="sm" onClick={() => setC({ stampDoc: null })} className="text-xs"><Trash2 className="w-3 h-3 mr-1" /> {np ? "हटाउनुहोस्" : "Clear"}</Button>}
+                          </div>
+                          <div className="border border-slate-200 rounded-xl p-4 relative group">
+                            {stampPreviewUrl ? (
+                              <div className="relative">
+                                <img src={stampPreviewUrl} alt="Stamp" className="max-w-full max-h-32 object-contain rounded border border-slate-200/50" />
+                                <button type="button" onClick={() => setC({ stampDoc: null })} className="absolute top-1 right-1 bg-red-500/90 text-white rounded-full p-1 hover:bg-red-600 transition" aria-label={np ? "छाप हटाउनुहोस्" : "Remove stamp"}><span className="text-xs px-1">✕</span></button>
+                              </div>
+                            ) : (
+                              <div className="flex flex-col items-center justify-center h-32 bg-slate-50/50 rounded border border-dashed border-slate-300">
+                                <Stamp className="w-8 h-8 text-slate-400 mb-2" />
+                                <p className="text-xs text-slate-400">{np ? "छाप अपलोड भएको छैन" : "No stamp uploaded"}</p>
+                                <label className="cursor-pointer flex items-center gap-2 px-4 py-2 bg-[#0B1F3A] text-white rounded hover:bg-[#12305c] transition text-sm font-medium mt-2">
+                                  <ImageIcon className="w-3 h-3" /> {np ? "तस्बिर छान्नुहोस्" : "Choose Image"}
+                                  <input type="file" accept="image/*" hidden onChange={onStampUpload} disabled={uploadingStamp} />
+                                </label>
+                                {uploadingStamp && <p className="text-xs text-indigo-600 mt-2 flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> {np ? "तयार हुँदैछ…" : "Processing…"}</p>}
+                              </div>
+                            )}
+                          </div>
+                          <HelperText np="कम्पनीको आधिकारिक छापको तस्बिर अपलोड गर्नुहोस् — सेतो पृष्ठभूमि आफैं हटिनेछ।" en="Upload company official stamp image — white background is auto-removed." />
+                        </div>
           </div>
         </CardContent>
       </Card>

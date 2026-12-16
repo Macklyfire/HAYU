@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "profiles_update_superadmin" ON public.contractor_profiles;

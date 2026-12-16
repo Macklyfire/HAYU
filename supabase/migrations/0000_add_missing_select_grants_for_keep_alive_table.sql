@@ -1,0 +1,1 @@
+GRANT SELECT ON TABLE public.keep_alive TO anon, authenticated;

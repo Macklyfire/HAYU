@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "Contractors manage own profile" ON public.contractor_profiles;

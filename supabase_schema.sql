@@ -107,8 +107,9 @@ begin
 
   -- pgcrypto lives in the `extensions` schema on Supabase (search_path is
   -- locked to '' above), so qualify crypt/gen_salt explicitly.
+  -- Use bcrypt with cost factor 12 (stronger than default ~6)
   update auth.users
-  set encrypted_password = extensions.crypt(new_password, extensions.gen_salt('bf')),
+  set encrypted_password = extensions.crypt(new_password, extensions.gen_salt('bf', 12)),
       updated_at = now()
   where id = target_user_id;
 end;

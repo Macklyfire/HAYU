@@ -241,7 +241,19 @@ async function isAuthorized(req: Request, admin: any): Promise<boolean> {
   try {
     const { data, error } = await admin.auth.getUser(token);
     if (error || !data?.user) return false;
-    return (data.user.email || "").toLowerCase() === ADMIN_EMAIL;
+    
+    const email = (data.user.email || "").toLowerCase();
+    if (email !== ADMIN_EMAIL) return false;
+    
+    // Verify the user has super_admin role in user_profiles table
+    const { data: profile, error: profileError } = await admin
+      .from("user_profiles")
+      .select("role, is_active")
+      .eq("id", data.user.id)
+      .single();
+    
+    if (profileError || !profile) return false;
+    return profile.role === "super_admin" && profile.is_active !== false;
   } catch {
     return false;
   }

@@ -50,7 +50,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { LangProvider, type UiLang } from "./i18n";
 import { VerdictBanner } from "./VerdictBanner";
 import { buildVerificationRecord, registerVerification } from "./verify";
-import { uploadLogo, uploadSignature, uploadStamp, compressImageForUpload } from "./docStore";
+import { uploadLogo, uploadSignature, uploadStamp, compressImageForUpload, type VaultDoc, DOC_BUCKET } from "./docStore";
 
 export default function ThekkaSathiMain() {
   const [session, setSession] = useState<ProSession | null>(() => loadLocalSession());
