@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react-swc";
 import { VitePWA } from "vite-plugin-pwa";
 import { deflateSync } from "node:zlib";
 import path from "path";
+import { pathToFileURL } from "node:url";
 
 /**
  * Thekka Sathi Pro PWA icons — generated at build time (no binary assets
