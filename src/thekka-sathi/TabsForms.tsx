@@ -12,6 +12,7 @@ import type { PartnerEqc, PriceAdjData, PerDetail, EquDetail } from "./types";
 import type { ContractorData, BidFormData, BankGuaranteeData, DeclarationData, SiteData, PersonnelRow, EquipmentRow, BoqRow, CommissionRow, EgpChecklistData } from "./state";
 import { TIER_LABELS, type ProcurementTier } from "./state";
 import { useUiLang } from "./i18n";
+import { HelperText } from "./i18n";
 
 export interface FormsTabProps {
   contractor: ContractorData;
@@ -104,8 +105,8 @@ export function FormsTab(props: FormsTabProps) {
     setEquDetails((prev) => ({ ...prev, [String(idx)]: { ...(prev[String(idx)] || { ownership: "Owned", makeModel: "", year: "", location: "", condition: "" }), [field]: v } }));
 
   return (
-    <div className="space-y-6" onFocus={onInputFocus} onBlur={onInputBlur}>
-      <div className={cn("rounded-xl border px-4 py-3 text-sm leading-relaxed", isTierA ? "border-emerald-200 bg-emerald-50 text-emerald-950" : isTierB ? "border-indigo-200 bg-indigo-50 text-indigo-950" : "border-violet-200 bg-violet-50 text-violet-950")}>
+      <div className="space-y-6" onFocus={onInputFocus} onBlur={onInputBlur}>
+        <div className={cn("rounded-xl border px-6 py-4 text-sm leading-relaxed", isTierA ? "border-emerald-200 bg-emerald-50 text-emerald-950" : isTierB ? "border-indigo-200 bg-indigo-50 text-indigo-950" : "border-violet-200 bg-violet-50 text-violet-950")}>
         <span className="font-semibold">{TIER_LABELS[procurementTier]}: </span>
         {isTierA ? (np ? "Sealed Quotation (NRs. २० लाखसम्म) — बोलपत्र म्याद 45 दिन, धरौटी म्याद 75 दिन (45+30)। तलका Section IV फारमहरू रोजगारदाता, Contract ID र प्रोजेक्ट नामबाट आफैं भरिन्छन्।" : "Sealed Quotation (up to NRs. 2 Million) — Bid Validity 45 days, Bid Security Validity 75 days (45+30). Section IV forms below auto-populate from Employer, Contract ID and Project Name.")
           : isTierB ? (np ? "NCB 1S1E (NRs. २ करोडसम्म, एउटै खाम) — बोलपत्र म्याद 90 दिन, धरौटी म्याद 120 दिन (90+30)। पूर्ण Section IV फारमहरूसहित एउटै Letter of Bid।" : "NCB 1S1E (up to NRs. 20 Million, Single Envelope) — Bid Validity 90 days, Bid Security Validity 120 days (90+30). Single Letter of Bid with full Section IV forms.")
@@ -120,16 +121,16 @@ export function FormsTab(props: FormsTabProps) {
       )}
 
       {!isTwoEnvelope ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2"><FileText className="w-5 h-5" /> {np ? "१. Letter of Bid — Section IV (PPMO Sep 2026)" : "1. Letter of Bid — Section IV (PPMO Sep 2026)"}</CardTitle>
-            <CardDescription>{np ? "मुख्य विवरण र ठेक्का सेटअपबाट आफैं भरिन्छ। कबोल रकम अङ्क र अक्षरमा, PPMO September 2026 को घोषणासहित।" : "Auto-populated from Master Profile + Tender Setup. Bid price in figures & words with exact PPMO September 2026 declarations."}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1"><Label>{np ? "कबोल रकम (NRs.)" : "Quoted Bid Amount (NRs.)"}</Label><Input type="text" value={bidForm.quotedBidAmount} onChange={(e) => setB({ quotedBidAmount: e.target.value.replace(/[^0-9.]/g, "") })} className="text-right font-mono" placeholder={np ? "जस्तै 15000000" : "e.g. 15000000"} /></div>
-              <div className="space-y-1"><Label>{np ? `बोलपत्र म्याद (दिन) — ${isTierA ? "पूर्वनिर्धारित 45" : "पूर्वनिर्धारित 90"}` : `Bid Validity (days) — ${isTierA ? "default 45" : "default 90"}`}</Label><Input type="number" value={bidForm.bidValidityDays} onChange={(e) => setB({ bidValidityDays: e.target.value })} placeholder={isTierA ? "45" : "90"} /></div>
-            </div>
+                    <Card className="border-slate-200">
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2"><FileText className="w-5 h-5" /> {np ? "१. Letter of Bid — Section IV (PPMO Sep 2026)" : "1. Letter of Bid — Section IV (PPMO Sep 2026)"}</CardTitle>
+                        <CardDescription>{np ? "मुख्य विवरण र ठेक्का सेटअपबाट आफैं भरिन्छ। कबोल रकम अङ्क र अक्षरमा, PPMO September 2026 को घोषणासहित।" : "Auto-populated from Master Profile + Tender Setup. Bid price in figures & words with exact PPMO September 2026 declarations."}</CardDescription>
+                      </CardHeader>
+                      <CardContent className="space-y-5 p-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div className="space-y-1"><Label>{np ? "कबोल रकम (NRs.)" : "Quoted Bid Amount (NRs.)"}</Label><Input type="text" value={bidForm.quotedBidAmount} onChange={(e) => setB({ quotedBidAmount: e.target.value.replace(/[^0-9.]/g, "") })} className="text-right font-mono" placeholder={np ? "जस्तै 15000000" : "e.g. 15000000"} /></div>
+                    <div className="space-y-1"><Label>{np ? `बोलपत्र म्याद (दिन) — ${isTierA ? "पूर्वनिर्धारित 45" : "पूर्वनिर्धारित 90"}` : `Bid Validity (days) — ${isTierA ? "default 45" : "default 90"}`}</Label><Input type="number" value={bidForm.bidValidityDays} onChange={(e) => setB({ bidValidityDays: e.target.value })} placeholder={isTierA ? "45" : "90"} /></div>
+                  </div>
             <div className="bg-muted rounded-lg p-4 border border-border/50">
               <div className="flex justify-between text-sm mb-1"><span className="text-muted-foreground">{np ? "कबोल रकम (अङ्कमा):" : "Quoted Amount (Figures):"}</span><span className="font-mono font-medium">NRs. {fmt(quotedBidNum)}</span></div>
               <div className="flex justify-between text-sm"><span className="text-muted-foreground">{np ? "कबोल रकम (अक्षरमा):" : "Quoted Amount (Words):"}</span><span className="font-mono font-medium text-primary">{amountInWords(bidForm.quotedBidAmount)}</span></div>
@@ -159,11 +160,11 @@ export function FormsTab(props: FormsTabProps) {
               <CardTitle className="flex items-center gap-2"><FileText className="w-5 h-5" /> {np ? "१A. Letter of Technical Bid — NCB 1S2E (दररेट नखुलाउने)" : "1A. Letter of Technical Bid — NCB 1S2E (No Price Disclosed)"}</CardTitle>
               <CardDescription>{np ? "दुई खाम: Technical खाममा दररेट/पैसा खुलाउनु हुँदैन। मुख्य विवरण र ठेक्का सेटअपबाट आफैं भरिन्छ।" : "Two-Envelope: Technical envelope must NOT disclose any price. Auto-populated from Master Profile + Tender Setup."}</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1"><Label>{np ? "बोलपत्र म्याद (दिन) — पूर्वनिर्धारित 90" : "Bid Validity (days) — default 90"}</Label><Input type="number" value={bidForm.bidValidityDays} onChange={(e) => setB({ bidValidityDays: e.target.value })} placeholder="90" /></div>
-                <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">{np ? "⚠ Technical Bid मा दररेट/पैसा नलेख्नुहोस्। दररेट Letter of Price Bid (Form 1B) मा मात्र लेखिन्छ।" : "⚠ Do NOT enter any price in the Technical Bid. Price is declared only in the Letter of Price Bid (Form 1B)."}</div>
-              </div>
+            <CardContent className="space-y-5 p-6">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div className="space-y-1"><Label>{np ? "बोलपत्र म्याद (दिन) — पूर्वनिर्धारित 90" : "Bid Validity (days) — default 90"}</Label><Input type="number" value={bidForm.bidValidityDays} onChange={(e) => setB({ bidValidityDays: e.target.value })} placeholder="90" /></div>
+                            <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">{np ? "⚠ Technical Bid मा दररेट/पैसा नलेख्नुहोस्। दररेट Letter of Price Bid (Form 1B) मा मात्र लेखिन्छ।" : "⚠ Do NOT enter any price in the Technical Bid. Price is declared only in the Letter of Price Bid (Form 1B)."}</div>
+                          </div>
               <div className="bg-primary/5 border border-primary/10 rounded-lg p-4">
                 <h4 className="text-sm font-semibold text-primary mb-2">{np ? "Letter of Technical Bid (आफैं भरिएको प्रिभ्यू — दररेट छैन)" : "Letter of Technical Bid (Auto-Populated Preview — No Price)"}</h4>
                 <div className="text-sm text-muted-foreground space-y-2">
@@ -178,12 +179,12 @@ export function FormsTab(props: FormsTabProps) {
               </div>
             </CardContent>
           </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2"><FileText className="w-5 h-5" /> {np ? "१B. Letter of Price Bid — NCB 1S2E (छुट्टै Price खाम)" : "1B. Letter of Price Bid — NCB 1S2E (Separate Price Envelope)"}</CardTitle>
-              <CardDescription>{np ? "Price खामका लागि मात्र। कबोल रकम अङ्क र अक्षरमा, PPMO September 2026 को घोषणासहित। एउटा/धेरै लट र कमिसन तालिका मिल्छ।" : "Price envelope only. Auto-calculated bid price in figures & words with PPMO September 2026 declarations. Supports single / multiple lots & commissions table."}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
+          <Card className="border-slate-200">
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2"><FileText className="w-5 h-5" /> {np ? "१B. Letter of Price Bid — NCB 1S2E (छुट्टै Price खाम)" : "1B. Letter of Price Bid — NCB 1S2E (Separate Price Envelope)"}</CardTitle>
+                        <CardDescription>{np ? "Price खामका लागि मात्र। कबोल रकम अङ्क र अक्षरमा, PPMO September 2026 को घोषणासहित। एउटा/धेरै लट र कमिसन तालिका मिल्छ।" : "Price envelope only. Auto-calculated bid price in figures & words with PPMO September 2026 declarations. Supports single / multiple lots & commissions table."}</CardDescription>
+                      </CardHeader>
+                      <CardContent className="space-y-5 p-6">
               <div className="space-y-1"><Label>{np ? "कबोल रकम (NRs.) — Price खामका लागि मात्र" : "Quoted Bid Amount (NRs.) — Price Envelope Only"}</Label><Input type="text" value={bidForm.quotedBidAmount} onChange={(e) => setB({ quotedBidAmount: e.target.value.replace(/[^0-9.]/g, "") })} className="text-right font-mono" placeholder={np ? "जस्तै 25000000" : "e.g. 25000000"} /></div>
               <div className="bg-muted rounded-lg p-4 border border-border/50">
                 <div className="flex justify-between text-sm mb-1"><span className="text-muted-foreground">{np ? "कबोल रकम (अङ्कमा):" : "Quoted Amount (Figures):"}</span><span className="font-mono font-medium">NRs. {fmt(quotedBidNum)}</span></div>
@@ -197,7 +198,7 @@ export function FormsTab(props: FormsTabProps) {
                   <Button type="button" variant="outline" size="sm" onClick={() => setCommissions((p) => [...p, { lot: "", commissionPct: "", commissionAmount: "" }])}><Plus className="w-3 h-3 mr-1" /> {np ? "कमिसन पङ्क्ति थप्नुहोस्" : "Add Commission Row"}</Button>
                 </div>
                 {commissions.map((c, idx) => (
-                  <div key={idx} className="grid grid-cols-1 md:grid-cols-4 gap-3 rounded-lg border border-slate-200 p-3 mb-2">
+                                  <div key={idx} className="grid grid-cols-1 md:grid-cols-4 gap-5 rounded-lg border border-slate-200 p-3 mb-2">
                     <div className="space-y-1"><Label>{np ? "लट (Lot)" : "Lot"}</Label><Input value={c.lot} onChange={(e) => setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, lot: e.target.value } : x))} placeholder={np ? "लट १ / एकल" : "Lot 1 / Single"} /></div>
                     <div className="space-y-1"><Label>{np ? "कमिसन %" : "Commission %"}</Label><Input type="number" step="0.01" value={c.commissionPct} onChange={(e) => setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, commissionPct: e.target.value } : x))} className="text-right" placeholder="0" /></div>
                     <div className="space-y-1"><Label>{np ? "कमिसन रकम (NRs.)" : "Commission Amount (NRs.)"}</Label><Input type="text" value={c.commissionAmount} onChange={(e) => setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, commissionAmount: e.target.value.replace(/[^0-9.]/g, "") } : x))} className="text-right" placeholder="0" /></div>
@@ -221,36 +222,36 @@ export function FormsTab(props: FormsTabProps) {
         </>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Calculator className="w-5 h-5" /> {np ? "मूल्य समायोजन तालिका (GCC 53.1 र GCC 53.6)" : "Table of Price Adjustment Data (GCC 53.1 & GCC 53.6)"}</CardTitle>
-          <CardDescription>{np ? "Non-Adjustable 0.15 + ज्याला + सामग्री + मेसिन = 1.00 हुनुपर्छ। लाइभ जाँच हुन्छ।" : "Non-Adjustable 0.15 + Labor + Materials + Equipment must = 1.00. Auto-validated live."}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <Card className="border-slate-200">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Calculator className="w-5 h-5" /> {np ? "मूल्य समायोजन तालिका (GCC 53.1 र GCC 53.6)" : "Table of Price Adjustment Data (GCC 53.1 & GCC 53.6)"}</CardTitle>
+                <CardDescription>{np ? "Non-Adjustable 0.15 + ज्याला + सामग्री + मेसिन = 1.00 हुनुपर्छ। लाइभ जाँच हुन्छ।" : "Non-Adjustable 0.15 + Labor + Materials + Equipment must = 1.00. Auto-validated live."}</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-5 p-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
             <div className="space-y-1"><Label>{np ? "Non-Adjustable (a) — पूर्वनिर्धारित 0.15" : "Non-Adjustable (a) — default 0.15"}</Label><Input type="number" step="0.01" value={priceAdj.nonAdjustable} onChange={(e) => setPriceAdj((p) => ({ ...p, nonAdjustable: e.target.value }))} className="text-right" /></div>
             <div className="space-y-1"><Label>{np ? "ज्याला (Labor) (b)" : "Labor (b)"}</Label><Input type="number" step="0.01" value={priceAdj.labor} onChange={(e) => setPriceAdj((p) => ({ ...p, labor: e.target.value }))} className="text-right" placeholder="0.00" /></div>
             <div className="space-y-1"><Label>{np ? "सामग्री (Materials) (c)" : "Materials (c)"}</Label><Input type="number" step="0.01" value={priceAdj.materials} onChange={(e) => setPriceAdj((p) => ({ ...p, materials: e.target.value }))} className="text-right" placeholder="0.00" /></div>
             <div className="space-y-1"><Label>{np ? "मेसिन (Equipment) (d)" : "Equipment (d)"}</Label><Input type="number" step="0.01" value={priceAdj.equipment} onChange={(e) => setPriceAdj((p) => ({ ...p, equipment: e.target.value }))} className="text-right" placeholder="0.00" /></div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-1"><Label>{np ? "ज्यालाको विवरण / लागत तत्व" : "Labor Description / Cost Element"}</Label><Input value={priceAdj.laborDesc} onChange={(e) => setPriceAdj((p) => ({ ...p, laborDesc: e.target.value }))} placeholder={np ? "जस्तै दक्ष र अदक्ष ज्याला" : "e.g. Skilled & unskilled labor"} /></div>
-            <div className="space-y-1"><Label>{np ? "सामग्रीको विवरण" : "Materials Description"}</Label><Input value={priceAdj.materialsDesc} onChange={(e) => setPriceAdj((p) => ({ ...p, materialsDesc: e.target.value }))} placeholder={np ? "जस्तै सिमेन्ट, स्टिल, गिट्टी" : "e.g. Cement, steel, aggregates"} /></div>
-            <div className="space-y-1"><Label>{np ? "मेसिनको विवरण" : "Equipment Description"}</Label><Input value={priceAdj.equipmentDesc} onChange={(e) => setPriceAdj((p) => ({ ...p, equipmentDesc: e.target.value }))} placeholder={np ? "जस्तै प्लान्ट र मेसिन भाडा" : "e.g. Plant & equipment hire"} /></div>
-          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                      <div className="space-y-1"><Label>{np ? "ज्यालाको विवरण / लागत तत्व" : "Labor Description / Cost Element"}</Label><Input value={priceAdj.laborDesc} onChange={(e) => setPriceAdj((p) => ({ ...p, laborDesc: e.target.value }))} placeholder={np ? "जस्तै दक्ष र अदक्ष ज्याला" : "e.g. Skilled & unskilled labor"} /></div>
+                      <div className="space-y-1"><Label>{np ? "सामग्रीको विवरण" : "Materials Description"}</Label><Input value={priceAdj.materialsDesc} onChange={(e) => setPriceAdj((p) => ({ ...p, materialsDesc: e.target.value }))} placeholder={np ? "जस्तै सिमेन्ट, स्टिल, गिट्टी" : "e.g. Cement, steel, aggregates"} /></div>
+                      <div className="space-y-1"><Label>{np ? "मेसिनको विवरण" : "Equipment Description"}</Label><Input value={priceAdj.equipmentDesc} onChange={(e) => setPriceAdj((p) => ({ ...p, equipmentDesc: e.target.value }))} placeholder={np ? "जस्तै प्लान्ट र मेसिन भाडा" : "e.g. Plant & equipment hire"} /></div>
+                    </div>
           <div className={cn("rounded-lg border px-3 py-2 text-sm font-semibold", paPass ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-red-300 bg-red-50 text-red-900")}>
             {np ? `जम्मा (a+b+c+d) = ${paTotal.toFixed(4)} — ${paPass ? "पुग्यो (= 1.00)" : "अपुग — 1.00 हुनुपर्छ (Non-Adjustable 0.15 + ज्याला + सामग्री + मेसिन)"}` : `TOTAL (a+b+c+d) = ${paTotal.toFixed(4)} — ${paPass ? "PASS (= 1.00)" : "FAIL — must sum to 1.00 (Non-Adjustable 0.15 + Labor + Materials + Equipment)"}`}
           </div>
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2"><User className="w-5 h-5" /> {np ? "२. बोलपत्रदाता जानकारी फारम (ELI-1) र JV जानकारी फारम (ELI-2)" : "2. Bidder Information Form (ELI-1) & JV Information Form (ELI-2)"}</CardTitle>
-          <CardDescription>{np ? "ELI-1 मुख्य विवरणबाट आफैं भरिन्छ। ELI-2: BDS ITB 4.1(a) अनुसार बढीमा ३ JV पार्टनर, सेयर % सहित। पार्टनरको EQC विवरण (FIN/EXP/ELI-3/LIT) EQC ट्याबमा भर्नुहोस्।" : "ELI-1 auto-populated from Master Profile. ELI-2: up to 3 JV partners per BDS ITB 4.1(a), with partner share %. Partner EQC data (FIN/EXP/ELI-3/LIT) is entered in the EQC tab."}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <Card className="border-slate-200">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><User className="w-5 h-5" /> {np ? "२. बोलपत्रदाता जानकारी फारम (ELI-1) र JV जानकारी फारम (ELI-2)" : "2. Bidder Information Form (ELI-1) & JV Information Form (ELI-2)"}</CardTitle>
+                <CardDescription>{np ? "ELI-1 मुख्य विवरणबाट आफैं भरिन्छ। ELI-2: BDS ITB 4.1(a) अनुसार बढीमा ३ JV पार्टनर, सेयर % सहित। पार्टनरको EQC विवरण (FIN/EXP/ELI-3/LIT) EQC ट्याबमा भर्नुहोस्।" : "ELI-1 auto-populated from Master Profile. ELI-2: up to 3 JV partners per BDS ITB 4.1(a), with partner share %. Partner EQC data (FIN/EXP/ELI-3/LIT) is entered in the EQC tab."}</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-5 p-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1"><Label>{np ? "बोलपत्रदाताको नाम (ELI-1)" : "Bidder Name (ELI-1)"}</Label><Input value={contractor.firmNameEn} onChange={(e) => setC({ firmNameEn: e.target.value })} /></div>
             <div className="space-y-1"><Label>{np ? "ठेगाना" : "Address"}</Label><Input value={contractor.address} onChange={(e) => setC({ address: e.target.value })} /></div>
             <div className="space-y-1"><Label>PAN / VAT No.</Label><Input value={contractor.panVatNo} onChange={(e) => setC({ panVatNo: e.target.value })} /></div>
@@ -275,21 +276,21 @@ export function FormsTab(props: FormsTabProps) {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2"><ClipboardCheck className="w-5 h-5" /> {np ? "३. अनिवार्य स्व-घोषणा र चलिरहेका ठेक्का जाँच (ITB 4.10 र 4.11)" : "3. Mandatory Self-Declaration & Running Contracts Saturation (ITB 4.10 & 4.11)"}</CardTitle>
-          <CardDescription>{np ? "कालोसूचीमा नपरेको, स्वार्थ टकराव नभएको, र ५ भन्दा कम चलिरहेका खुला प्रतिस्पर्धात्मक निर्माण ठेक्का (२०७८/१२/०३ पछि, नियम ११७ अन्तर्गत सम्पन्न र विदेशी वित्तपोषित कार्यहरू बाहेक)। पार्टनर अनुसारको विस्तृत ELI-3 रजिस्टर EQC ट्याबमा छ।" : "No blacklisting, no conflict of interest, and fewer than 5 running open-competitive construction contracts (post-2078/12/03, excluding Rule 117 completed & foreign-funded works). Detailed per-partner ELI-3 register is in the EQC tab."}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="bg-muted/50 rounded-lg p-4 border border-border/50">
+      <Card className="border-slate-200">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><ClipboardCheck className="w-5 h-5" /> {np ? "३. अनिवार्य स्व-घोषणा र चलिरहेका ठेक्का जाँच (ITB 4.10 र 4.11)" : "3. Mandatory Self-Declaration & Running Contracts Saturation (ITB 4.10 & 4.11)"}</CardTitle>
+                <CardDescription>{np ? "कालोसूचीमा नपरेको, स्वार्थ टकराव नभएको, र ५ भन्दा कम चलिरहेका खुला प्रतिस्पर्धात्मक निर्माण ठेक्का (२०७८/१२/०३ पछि, नियम ११७ अन्तर्गत सम्पन्न र विदेशी वित्तपोषित कार्यहरू बाहेक)। पार्टनर अनुसारको विस्तृत ELI-3 रजिस्टर EQC ट्याबमा छ।" : "No blacklisting, no conflict of interest, and fewer than 5 running open-competitive construction contracts (post-2078/12/03, excluding Rule 117 completed & foreign-funded works). Detailed per-partner ELI-3 register is in the EQC tab."}</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-5 p-6">
+                <div className="bg-muted/50 rounded-lg p-4 border border-border/50">
             <p className="text-sm text-muted-foreground italic">"म, {contractor.proprietorName || "________________________"}, {contractor.firmNameEn || "________________________"} को प्रतिनिधि, यो घोषणा गर्दछु कि मेरो फर्म कालोसूचीमा परेको छैन, यो बोलपत्रमा कुनै स्वार्थ टकराव छैन, र मेरो फर्मसँग ५ भन्दा कम चालु खुला प्रतिस्पर्धात्मक निर्माण सम्झौताहरू छन् (मिति २०७८/१२/०३ पछि, नियम ११७ अन्तर्गत सम्पन्न र विदेशी वित्तपोषित कार्यहरू बाहेक)।"</p>
             <p className="text-sm text-muted-foreground mt-2">"I, {contractor.proprietorName || "________________________"}, representing {contractor.firmNameEn || "________________________"}, hereby declare that my firm is not blacklisted, has no conflict of interest in this bid, and has fewer than 5 running open-competitive construction contracts (post-2078/12/03, excluding Rule 117 completed &amp; foreign-funded works) as per ITB 4.10 &amp; 4.11."</p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-1"><Label>{np ? "चलिरहेका खुला प्रतिस्पर्धात्मक ठेक्का (सङ्ख्या)" : "Running Open-Competitive Contracts (count)"}</Label><Input type="number" value={declaration.runningContracts} onChange={(e) => setDeclaration((p) => ({ ...p, runningContracts: e.target.value }))} placeholder="0" /></div>
-            <div className="space-y-1"><Label>{np ? "घोषणा मिति" : "Declaration Date"}</Label><Input type="date" value={declaration.declarationDate} onChange={(e) => setDeclaration((p) => ({ ...p, declarationDate: e.target.value }))} /></div>
-            <div className="space-y-1"><Label>{np ? "स्थान" : "Place"}</Label><Input value={declaration.declarationPlace} onChange={(e) => setDeclaration((p) => ({ ...p, declarationPlace: e.target.value }))} placeholder={np ? "जस्तै काठमाडौं" : "e.g. Kathmandu"} /></div>
-          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                      <div className="space-y-1"><Label>{np ? "चलिरहेका खुला प्रतिस्पर्धात्मक ठेक्का (सङ्ख्या)" : "Running Open-Competitive Contracts (count)"}</Label><Input type="number" value={declaration.runningContracts} onChange={(e) => setDeclaration((p) => ({ ...p, runningContracts: e.target.value }))} placeholder="0" /></div>
+                      <div className="space-y-1"><Label>{np ? "घोषणा मिति" : "Declaration Date"}</Label><Input type="date" value={declaration.declarationDate} onChange={(e) => setDeclaration((p) => ({ ...p, declarationDate: e.target.value }))} /></div>
+                      <div className="space-y-1"><Label>{np ? "स्थान" : "Place"}</Label><Input value={declaration.declarationPlace} onChange={(e) => setDeclaration((p) => ({ ...p, declarationPlace: e.target.value }))} placeholder={np ? "जस्तै काठमाडौं" : "e.g. Kathmandu"} /></div>
+                    </div>
           <div className={cn("rounded-lg border px-3 py-2 text-sm font-semibold", saturationPass ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-red-300 bg-red-50 text-red-900")}>
             {np ? `चलिरहेका ठेक्का जाँच (ITB 4.10 र 4.11): ${runningContractsNum} वटा चलिरहेको ठेक्का — ${saturationPass ? "पुग्यो (< ५)" : "अपुग (≥ ५ — बोलपत्र रद्ध हुन सक्छ)"}` : `Saturation check (ITB 4.10 & 4.11): ${runningContractsNum} running contract(s) — ${saturationPass ? "PASS (< 5)" : "SHORTFALL (≥ 5 — bid liable to rejection)"}`}
           </div>
@@ -297,12 +298,12 @@ export function FormsTab(props: FormsTabProps) {
       </Card>
 
       {!isTierA && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Layout className="w-5 h-5" /> {np ? "४. साइट संगठन, कार्यविधि, परिचालन तालिका, मुख्य कर्मचारी (PER-1/PER-2) र मेसिन (EQU)" : "4. Site Organization, Method Statement, Mobilization Schedule, Key Personnel (PER-1/PER-2) & Equipment (EQU)"}</CardTitle>
-            <CardDescription>{np ? "NCB कार्यहरूका लागि (Tier B 1S1E र Tier C 1S2E)। रोजगारदाता, Contract ID र प्रोजेक्ट नामसहित आफैं शीर्षक बन्छ।" : "For NCB works (Tier B 1S1E & Tier C 1S2E). Auto-headed with Employer, Contract ID and Project Name."}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
+              <Card className="border-slate-200">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2"><Layout className="w-5 h-5" /> {np ? "४. साइट संगठन, कार्यविधि, परिचालन तालिका, मुख्य कर्मचारी (PER-1/PER-2) र मेसिन (EQU)" : "4. Site Organization, Method Statement, Mobilization Schedule, Key Personnel (PER-1/PER-2) & Equipment (EQU)"}</CardTitle>
+                  <CardDescription>{np ? "NCB कार्यहरूका लागि (Tier B 1S1E र Tier C 1S2E)। रोजगारदाता, Contract ID र प्रोजेक्ट नामसहित आफैं शीर्षक बन्छ।" : "For NCB works (Tier B 1S1E & Tier C 1S2E). Auto-headed with Employer, Contract ID and Project Name."}</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-5 p-6">
             <p className="text-xs text-muted-foreground">{np ? "रोजगारदाता: " : "Employer: "}<strong>{contractor.employerName || "________________________"}</strong> · Contract ID: <strong>{contractor.contractId || "________________________"}</strong> · {np ? "प्रोजेक्ट: " : "Project: "}<strong>{contractor.projectName || "________________________"}</strong></p>
             <div className="space-y-1"><Label>{np ? "कार्यविधि (Method Statement)" : "Method Statement"}</Label><Textarea value={siteData.methodStatement} onChange={(e) => setSiteData((p) => ({ ...p, methodStatement: e.target.value }))} placeholder={np ? "निर्माण कार्यविधि, क्रम, गुणस्तर नियन्त्रण र सुरक्षा उपायहरू लेख्नुहोस्..." : "Describe construction methodology, sequencing, quality control and safety measures..."} rows={4} /></div>
             <div className="space-y-1"><Label>{np ? "परिचालन तालिका (Mobilization Schedule)" : "Mobilization Schedule"}</Label><Textarea value={siteData.mobilizationSchedule} onChange={(e) => setSiteData((p) => ({ ...p, mobilizationSchedule: e.target.value }))} placeholder={np ? "परिचालन तालिका: साइट कार्यालय, मेसिन आगमन, जनशक्ति परिचालन हप्ता/महिना अनुसार..." : "Mobilization timeline: site office, equipment arrival, manpower deployment by week/month..."} rows={4} /></div>
@@ -367,13 +368,13 @@ export function FormsTab(props: FormsTabProps) {
         </Card>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Landmark className="w-5 h-5" /> {np ? "५. बैंक ग्यारेन्टी जाँच (BG पत्रको नमुना छैन)" : "5. Bank Guarantee Verification (No BG Letter Template)"}</CardTitle>
-          <CardDescription>{np ? "बैंक ग्यारेन्टी बैंकले आफ्नै लेटरहेडमा दिन्छ — Thekka Sathi ले BG पत्र बनाउँदैन। यहाँ जाँच विवरण मात्र भर्नुहोस्; म्याद बोलपत्र म्याद + ३० दिनभन्दा कम हुनु हुँदैन।" : "Commercial banks issue the Bank Guarantee on their own letterhead — Thekka Sathi does NOT generate a BG letter. Enter verification details only; validity must be >= Bid Validity + 30 days."}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <Card className="border-slate-200">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Landmark className="w-5 h-5" /> {np ? "५. बैंक ग्यारेन्टी जाँच (BG पत्रको नमुना छैन)" : "5. Bank Guarantee Verification (No BG Letter Template)"}</CardTitle>
+                <CardDescription>{np ? "बैंक ग्यारेन्टी बैंकले आफ्नै लेटरहेडमा दिन्छ — Thekka Sathi ले BG पत्र बनाउँदैन। यहाँ जाँच विवरण मात्र भर्नुहोस्; म्याद बोलपत्र म्याद + ३० दिनभन्दा कम हुनु हुँदैन।" : "Commercial banks issue the Bank Guarantee on their own letterhead — Thekka Sathi does NOT generate a BG letter. Enter verification details only; validity must be >= Bid Validity + 30 days."}</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-5 p-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
             <div className="space-y-1"><Label>{np ? "बैंकको नाम" : "Bank Name"}</Label><Input value={bankGuarantee.bankName} onChange={(e) => setBankGuarantee((p) => ({ ...p, bankName: e.target.value }))} placeholder={np ? "जस्तै Nepal Bank Ltd." : "e.g. Nepal Bank Ltd."} /></div>
             <div className="space-y-1"><Label>{np ? "ग्यारेन्टी नम्बर" : "Guarantee No."}</Label><Input value={bankGuarantee.guaranteeNo} onChange={(e) => setBankGuarantee((p) => ({ ...p, guaranteeNo: e.target.value }))} placeholder={np ? "BG नम्बर" : "BG number"} /></div>
             <div className="space-y-1"><Label>{np ? "रकम (NRs.)" : "Amount (NRs.)"}</Label><Input type="text" value={bankGuarantee.amount} onChange={(e) => setBankGuarantee((p) => ({ ...p, amount: e.target.value.replace(/[^0-9.]/g, "") }))} className="text-right" placeholder="0" /></div>
@@ -387,13 +388,13 @@ export function FormsTab(props: FormsTabProps) {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Shield className="w-5 h-5" /> {np ? "६. बोलपत्र धरौटी र कार्यसम्पादन धरौटी" : "6. Bid Security & Performance Security"}</CardTitle>
-          <CardDescription>{np ? "कार्यसम्पादन धरौटी: अनुमानभन्दा १५% तलसम्म ५% + १५% भन्दा तलको बढी रकमको ५०%। साथै ITB 26.1 / 35.5 अनुसार ८% front-loading थप धरौटी जानकारी।" : "Performance Security: 5% up to 15% below estimate + 50% of excess below 15%. Plus 8% front-loading/unbalanced additional security info per ITB 26.1 / 35.5."}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <Card className="border-slate-200">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Shield className="w-5 h-5" /> {np ? "६. बोलपत्र धरौटी र कार्यसम्पादन धरौटी" : "6. Bid Security & Performance Security"}</CardTitle>
+                <CardDescription>{np ? "कार्यसम्पादन धरौटी: अनुमानभन्दा १५% तलसम्म ५% + १५% भन्दा तलको बढी रकमको ५०%। साथै ITB 26.1 / 35.5 अनुसार ८% front-loading थप धरौटी जानकारी।" : "Performance Security: 5% up to 15% below estimate + 50% of excess below 15%. Plus 8% front-loading/unbalanced additional security info per ITB 26.1 / 35.5."}</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-5 p-6">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             <div className="space-y-1"><Label>{np ? "बोलपत्र धरौटी रकम (NRs.)" : "Bid Security Amount (NRs.)"}</Label><Input type="text" value={bidForm.bidSecurityAmount} onChange={(e) => setB({ bidSecurityAmount: e.target.value.replace(/[^0-9.]/g, "") })} className="text-right font-mono" placeholder={np ? "जस्तै 375000" : "e.g. 375000"} /></div>
             <div className="space-y-1"><Label>{np ? `बोलपत्र धरौटी म्याद (दिन) — ${isTierA ? "पूर्वनिर्धारित 75" : "पूर्वनिर्धारित 120"}` : `Bid Security Validity (days) — ${isTierA ? "default 75" : "default 120"}`}</Label><Input type="number" value={bidForm.bidSecurityValidityDays} onChange={(e) => setB({ bidSecurityValidityDays: e.target.value })} placeholder={isTierA ? "75" : "120"} /></div>
             <div className="space-y-1"><Label>{np ? "कार्यसम्पादन धरौटी रकम (NRs.)" : "Performance Security Amount (NRs.)"}</Label><Input type="text" value={bidForm.performanceSecurityAmount} onChange={(e) => setB({ performanceSecurityAmount: e.target.value.replace(/[^0-9.]/g, "") })} className="text-right font-mono" placeholder={np ? "जस्तै 750000" : "e.g. 750000"} /></div>
@@ -409,13 +410,13 @@ export function FormsTab(props: FormsTabProps) {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Calculator className="w-5 h-5" /> {np ? "७. दररेटसहितको BoQ (Bill of Quantities)" : "7. Priced Bill of Quantities (BoQ)"}</CardTitle>
-          <CardDescription>{np ? "तल/माथि % सिमुलेटर, अनुमानभन्दा ३०% तल भए कानुनी अयोग्यता चेतावनी (ITB 32.2 / 35.2) र कार्यसम्पादन धरौटी क्यालकुलेटरसहित।" : "Below/Above % simulator with automatic 30% Below Estimate Legal Disqualification Alert (ITB 32.2 / 35.2) and Performance Security Calculator."}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-1"><Label>{np ? "तल/माथि % मिलाउने (जस्तै ५% तलका लागि -5, ५% माथिका लागि +5)" : "Below / Above % Adjuster (e.g. -5 for 5% below, +5 for 5% above)"}</Label><Input type="number" step="0.1" value={boqAdjustPct} onChange={(e) => setBoqAdjustPct(e.target.value)} placeholder={np ? "जस्तै -5" : "e.g. -5"} className="text-right" /></div>
+      <Card className="border-slate-200">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Calculator className="w-5 h-5" /> {np ? "७. दररेटसहितको BoQ (Bill of Quantities)" : "7. Priced Bill of Quantities (BoQ)"}</CardTitle>
+                <CardDescription>{np ? "तल/माथि % सिमुलेटर, अनुमानभन्दा ३०% तल भए कानुनी अयोग्यता चेतावनी (ITB 32.2 / 35.2) र कार्यसम्पादन धरौटी क्यालकुलेटरसहित।" : "Below/Above % simulator with automatic 30% Below Estimate Legal Disqualification Alert (ITB 32.2 / 35.2) and Performance Security Calculator."}</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-5 p-6">
+                <div className="space-y-1"><Label>{np ? "तल/माथि % मिलाउने (जस्तै ५% तलका लागि -5, ५% माथिका लागि +5)" : "Below / Above % Adjuster (e.g. -5 for 5% below, +5 for 5% above)"}</Label><Input type="number" step="0.1" value={boqAdjustPct} onChange={(e) => setBoqAdjustPct(e.target.value)} placeholder={np ? "जस्तै -5" : "e.g. -5"} className="text-right" /></div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm border-collapse">
               <thead><tr className="text-left text-muted-foreground border-b border-border"><th className="pb-2">{np ? "आइटम नं." : "Item No."}</th><th className="pb-2">{np ? "विवरण" : "Description"}</th><th className="pb-2">{np ? "एकाइ" : "Unit"}</th><th className="pb-2 text-right">{np ? "परिमाण" : "Quantity"}</th><th className="pb-2 text-right">{np ? "दररेट (NRs.)" : "Rate (NRs.)"}</th><th className="pb-2 text-right">{np ? "रकम (NRs.)" : "Amount (NRs.)"}</th><th className="pb-2"></th></tr></thead>
@@ -446,13 +447,13 @@ export function FormsTab(props: FormsTabProps) {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Signature className="w-5 h-5" /> {np ? "८. अख्तियारनामा (PoA) — आफैं बन्छ (Section IV)" : "8. Power of Attorney (PoA) — Auto-Generated (Section IV)"}</CardTitle>
-          <CardDescription>{np ? "मुख्य विवरण र ठेक्का सेटअपबाट आफैं भरिन्छ। अधिकृत प्रतिनिधिलाई तोकिएको Contract ID र प्रोजेक्टका लागि सही गर्ने, पेस गर्ने, बदल्ने र कार्यान्वयन गर्ने पूर्ण अधिकार दिन्छ। छाप्नुहोस्, सही र छाप लगाउनुहोस्, Technical Bid आइटम A7 (PDF) का रूपमा अपलोड गर्नुहोस्।" : "Auto-populated from Master Profile + Tender Setup. Names the Authorized Representative with full authority to sign, submit, modify and execute the specific Contract ID & Project Name. Print, sign, stamp and upload as Technical Bid Item A7 (PDF)."}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <Card className="border-slate-200">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Signature className="w-5 h-5" /> {np ? "८. अख्तियारनामा (PoA) — आफैं बन्छ (Section IV)" : "8. Power of Attorney (PoA) — Auto-Generated (Section IV)"}</CardTitle>
+                <CardDescription>{np ? "मुख्य विवरण र ठेक्का सेटअपबाट आफैं भरिन्छ। अधिकृत प्रतिनिधिलाई तोकिएको Contract ID र प्रोजेक्टका लागि सही गर्ने, पेस गर्ने, बदल्ने र कार्यान्वयन गर्ने पूर्ण अधिकार दिन्छ। छाप्नुहोस्, सही र छाप लगाउनुहोस्, Technical Bid आइटम A7 (PDF) का रूपमा अपलोड गर्नुहोस्।" : "Auto-populated from Master Profile + Tender Setup. Names the Authorized Representative with full authority to sign, submit, modify and execute the specific Contract ID & Project Name. Print, sign, stamp and upload as Technical Bid Item A7 (PDF)."}</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-5 p-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
             <div className="space-y-1"><Label>{np ? "अधिकृत प्रतिनिधिको नाम (बदल्न चाहेमा)" : "Authorized Representative Name (override)"}</Label><Input value={egp.authorizedRepName} onChange={(e) => setEgp((p) => ({ ...p, authorizedRepName: e.target.value }))} placeholder={contractor.proprietorName || (np ? "डिफल्ट: प्रोप्राइटर / सही गर्ने व्यक्ति" : "Defaults to Proprietor / Signatory")} /></div>
             <div className="space-y-1"><Label>{np ? "पद (बदल्न चाहेमा)" : "Designation (override)"}</Label><Input value={egp.authorizedRepDesignation} onChange={(e) => setEgp((p) => ({ ...p, authorizedRepDesignation: e.target.value }))} placeholder={contractor.proprietorDesignation || (np ? "डिफल्ट: प्रोफाइलको पद" : "Defaults to profile designation")} /></div>
             <div className="space-y-1"><Label>{np ? "सम्झौता भएको स्थान" : "Place of Execution"}</Label><Input value={egp.poaPlace} onChange={(e) => setEgp((p) => ({ ...p, poaPlace: e.target.value }))} placeholder={np ? "जस्तै काठमाडौं" : "e.g. Kathmandu"} /></div>
@@ -477,13 +478,13 @@ export function FormsTab(props: FormsTabProps) {
       </Card>
 
       {isJV && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Users className="w-5 h-5" /> {np ? "९. JV सम्झौता — आफैं बन्ने नमुना (ITB 4.1)" : "9. Joint Venture (JV) Agreement — Auto-Generated Template (ITB 4.1)"}</CardTitle>
-            <CardDescription>{np ? "भाग लिने तरिका = Joint Venture (JV) हुँदा आफैं बन्छ। ELI-2 (Form 2) का पार्टनर नाम र सेयर १००% हुनुपर्छ; Lead Partner तोकिन्छ; ITB 4.1 अनुसार संयुक्त दायित्व। छाप्नुहोस्, सबै पार्टनरले सही गर्नुहोस्, छाप लगाउनुहोस् र Technical Bid आइटम A8 (PDF) का रूपमा अपलोड गर्नुहोस्।" : "Auto-generated when Bidding Mode = Joint Venture (JV). Partner names & shares from ELI-2 (Form 2) must sum to 100%; Lead Partner designated; joint & several liability per ITB 4.1. Print, sign by all partners, stamp and upload as Technical Bid Item A8 (PDF)."}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Card className="border-slate-200">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2"><Users className="w-5 h-5" /> {np ? "९. JV सम्झौता — आफैं बन्ने नमुना (ITB 4.1)" : "9. Joint Venture (JV) Agreement — Auto-Generated Template (ITB 4.1)"}</CardTitle>
+                  <CardDescription>{np ? "भाग लिने तरिका = Joint Venture (JV) हुँदा आफैं बन्छ। ELI-2 (Form 2) का पार्टनर नाम र सेयर १००% हुनुपर्छ; Lead Partner तोकिन्छ; ITB 4.1 अनुसार संयुक्त दायित्व। छाप्नुहोस्, सबै पार्टनरले सही गर्नुहोस्, छाप लगाउनुहोस् र Technical Bid आइटम A8 (PDF) का रूपमा अपलोड गर्नुहोस्।" : "Auto-generated when Bidding Mode = Joint Venture (JV). Partner names & shares from ELI-2 (Form 2) must sum to 100%; Lead Partner designated; joint & several liability per ITB 4.1. Print, sign by all partners, stamp and upload as Technical Bid Item A8 (PDF)."}</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-5 p-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="space-y-1"><Label>{np ? "JV सम्झौताको मिति" : "JV Agreement Date"}</Label><Input type="date" value={egp.jvAgreementDate} onChange={(e) => setEgp((p) => ({ ...p, jvAgreementDate: e.target.value }))} /></div>
               <div className="space-y-1"><Label>{np ? "सम्झौता भएको स्थान" : "Place of Execution"}</Label><Input value={egp.jvAgreementPlace} onChange={(e) => setEgp((p) => ({ ...p, jvAgreementPlace: e.target.value }))} placeholder={np ? "जस्तै काठमाडौं" : "e.g. Kathmandu"} /></div>
             </div>
