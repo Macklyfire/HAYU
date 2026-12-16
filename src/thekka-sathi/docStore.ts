@@ -1,5 +1,6 @@
 import JSZip from "jszip";
 import { supabase } from "@/integrations/supabase/client";
+import { VaultDocUpload } from "./VaultDocUpload";
 
 /**
  * Master Document Vault storage layer.
@@ -313,3 +314,5 @@ export async function downloadDocumentPack(
     return { zipped: false, count: present.length };
   }
 }
+
+export { VaultDocUpload };

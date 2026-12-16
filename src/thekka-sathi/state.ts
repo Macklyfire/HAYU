@@ -1,4 +1,5 @@
 import { blankPartner, type PartnerEqc } from "./types";
+import type { VaultDoc } from "./docStore";
 
 export type LetterheadMode = "letterhead" | "blank";
 export type PrintMode = "with-sign-stamp" | "without-sign-stamp";
@@ -11,7 +12,7 @@ export interface ContractorData {
   proprietorName: string; proprietorDesignation: string;
   phone: string; email: string; panVatNo: string; registrationNo: string;
   employerName: string; contractId: string; projectName: string; estimatedCost: string;
-  signatureDataUrl: string | null; stampDataUrl: string | null; logoDataUrl: string | null;
+  signatureDoc: VaultDoc | null; stampDoc: VaultDoc | null; logoDoc: VaultDoc | null;
   letterheadHeader: string; letterheadFooter: string;
 }
 export interface BidFormData {
@@ -75,7 +76,7 @@ export const TIER_DEFAULTS: Record<ProcurementTier, { bidValidity: string; secur
 export const DEFAULT_CONTRACTOR: ContractorData = {
   firmNameEn: "", firmNameNp: "", address: "", proprietorName: "", proprietorDesignation: "",
   phone: "", email: "", panVatNo: "", registrationNo: "", employerName: "", contractId: "",
-  projectName: "", estimatedCost: "", signatureDataUrl: null, stampDataUrl: null, logoDataUrl: null,
+  projectName: "", estimatedCost: "", signatureDoc: null, stampDoc: null, logoDoc: null,
   letterheadHeader: "", letterheadFooter: "",
 };
 export const DEFAULT_BG: BankGuaranteeData = { bankName: "", guaranteeNo: "", amount: "", validityDate: "" };

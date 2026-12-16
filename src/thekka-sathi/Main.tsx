@@ -698,56 +698,44 @@ export default function ThekkaSathiMain() {
   });
 
   const handleLogoUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]; if (!file) return;
-    setUploadingLogo(true);
-    try {
-      // Compress logo image (maxWidth: 1400px, JPEG quality 0.82)
-      const compressedBlob = await compressImageForUpload(file);
-      const fileToUpload = new File([compressedBlob], `logo-${Date.now()}.jpg`, { type: "image/jpeg" });
-      // Upload to contractor-docs bucket
-      const doc = await uploadLogo(fileToUpload, { userId: session.userId, isDemo: session.isDemo });
-      // For immediate preview, create a local object URL
-      const previewUrl = URL.createObjectURL(compressedBlob);
-      setContractor((prev) => ({ ...prev, logoDataUrl: previewUrl }));
-      toast.success(uiLang === "np" ? `कम्पनी लोगो भल्टमा अपलोड भयो ☁️` : `Company logo uploaded to vault ☁️`);
-    } catch { toast.error(uiLang === "np" ? "लोगो अपलोड गर्न असफल भयो" : "Failed to upload logo"); }
-    finally { setUploadingLogo(false); e.currentTarget.value = ""; }
-  };
-
-  const handleSignatureUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]; if (!file) return;
-    setUploadingSig(true);
-    try {
-      const result = await removeWhiteBackground(file);
-      // Convert dataUrl to File for upload
-      const res = await fetch(result.dataUrl);
-      const blob = await res.blob();
-      const fileToUpload = new File([blob], `signature-${Date.now()}.png`, { type: "image/png" });
-      // Upload to contractor-docs bucket
-      const doc = await uploadSignature(fileToUpload, { userId: session.userId, isDemo: session.isDemo });
-      // For immediate preview, use the processed dataUrl
-      setContractor((prev) => ({ ...prev, signatureDataUrl: result.dataUrl }));
-      toast.success(uiLang === "np" ? `सही भल्टमा अपलोड भयो ☁️ (${result.sizeKB} KB)` : `Signature uploaded to vault ☁️ (${result.sizeKB} KB)`);
-    } catch { toast.error(uiLang === "np" ? "सहीको तस्बिर प्रशोधन वा अपलोड गर्न असफल भयो" : "Failed to process or upload signature image"); }
-    finally { setUploadingSig(false); e.currentTarget.value = ""; }
-  };
-  const handleStampUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]; if (!file) return;
-    setUploadingStamp(true);
-    try {
-      const result = await removeWhiteBackground(file);
-      // Convert dataUrl to File for upload
-      const res = await fetch(result.dataUrl);
-      const blob = await res.blob();
-      const fileToUpload = new File([blob], `stamp-${Date.now()}.png`, { type: "image/png" });
-      // Upload to contractor-docs bucket
-      const doc = await uploadStamp(fileToUpload, { userId: session.userId, isDemo: session.isDemo });
-      // For immediate preview, use the processed dataUrl
-      setContractor((prev) => ({ ...prev, stampDataUrl: result.dataUrl }));
-      toast.success(uiLang === "np" ? `कम्पनी छाप भल्टमा अपलोड भयो ☁️ (${result.sizeKB} KB)` : `Company stamp uploaded to vault ☁️ (${result.sizeKB} KB)`);
-    } catch { toast.error(uiLang === "np" ? "छापको तस्बिर प्रशोधन वा अपलोड गर्न असफल भयो" : "Failed to process or upload stamp image"); }
-    finally { setUploadingStamp(false); e.currentTarget.value = ""; }
-  };
+      const file = e.target.files?.[0]; if (!file) return;
+      setUploadingLogo(true);
+      try {
+        const doc = await uploadLogo(file, { userId: session.userId, isDemo: session.isDemo });
+        setContractor((prev) => ({ ...prev, logoDoc: doc }));
+        toast.success(uiLang === "np" ? `कम्पनी लोगो भल्टमा अपलोड भयो ☁️` : `Company logo uploaded to vault ☁️`);
+      } catch { toast.error(uiLang === "np" ? "लोगो अपलोड गर्न असफल भयो" : "Failed to upload logo"); }
+      finally { setUploadingLogo(false); e.currentTarget.value = ""; }
+    };
+  
+    const handleSignatureUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0]; if (!file) return;
+      setUploadingSig(true);
+      try {
+        const result = await removeWhiteBackground(file);
+        const res = await fetch(result.dataUrl);
+        const blob = await res.blob();
+        const fileToUpload = new File([blob], `signature-${Date.now()}.png`, { type: "image/png" });
+        const doc = await uploadSignature(fileToUpload, { userId: session.userId, isDemo: session.isDemo });
+        setContractor((prev) => ({ ...prev, signatureDoc: doc }));
+        toast.success(uiLang === "np" ? `सही भल्टमा अपलोड भयो ☁️ (${result.sizeKB} KB)` : `Signature uploaded to vault ☁️ (${result.sizeKB} KB)`);
+      } catch { toast.error(uiLang === "np" ? "सहीको तस्बिर प्रशोधन वा अपलोड गर्न असफल भयो" : "Failed to process or upload signature image"); }
+      finally { setUploadingSig(false); e.currentTarget.value = ""; }
+    };
+    const handleStampUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0]; if (!file) return;
+      setUploadingStamp(true);
+      try {
+        const result = await removeWhiteBackground(file);
+        const res = await fetch(result.dataUrl);
+        const blob = await res.blob();
+        const fileToUpload = new File([blob], `stamp-${Date.now()}.png`, { type: "image/png" });
+        const doc = await uploadStamp(fileToUpload, { userId: session.userId, isDemo: session.isDemo });
+        setContractor((prev) => ({ ...prev, stampDoc: doc }));
+        toast.success(uiLang === "np" ? `कम्पनी छाप भल्टमा अपलोड भयो ☁️ (${result.sizeKB} KB)` : `Company stamp uploaded to vault ☁️ (${result.sizeKB} KB)`);
+      } catch { toast.error(uiLang === "np" ? "छापको तस्बिर प्रशोधन वा अपलोड गर्न असफल भयो" : "Failed to process or upload stamp image"); }
+      finally { setUploadingStamp(false); e.currentTarget.value = ""; }
+    };
   const plan = profile ? planStatus(profile) : null;
   const isLocked = plan ? (plan.expired || plan.suspended) : false;
 
@@ -885,34 +873,64 @@ export default function ThekkaSathiMain() {
     eqcPass: eqcAllPass,
   });
 
-  const printCtx: PrintCtx = {
-    firmEn: contractor.firmNameEn, firmNp: contractor.firmNameNp, address: contractor.address,
-    proprietor: contractor.proprietorName, designation: contractor.proprietorDesignation,
-    phone: contractor.phone, email: contractor.email, panVat: contractor.panVatNo, regNo: contractor.registrationNo,
-    employer: contractor.employerName, contractId: contractor.contractId, projectName: contractor.projectName,
-    estimate: estimatedCostNum, quoted: quotedBidNum,
-    bidValidity: bidForm.bidValidityDays, bidSecurityValidity: bidForm.bidSecurityValidityDays,
-    bidSecurityAmount: bidForm.bidSecurityAmount, performanceSecurityAmount: bidForm.performanceSecurityAmount,
-    tierLabel: TIER_LABELS[procurementTier], isTwoEnvelope, isTierA, isJV,
-    partners, settings, priceAdj, personnel, equipment, perDetails, equDetails,
-    boqRows, boqAdjustPct, authorizedRepName, authorizedRepDesignation,
-    poaPlace: egp.poaPlace, poaDate: egp.poaDate, jvAgreementDate: egp.jvAgreementDate, jvAgreementPlace: egp.jvAgreementPlace,
-    declarationDate: declaration.declarationDate, declarationPlace: declaration.declarationPlace,
-    // Contractor's OWN signature/stamp only (contractor_profiles via profileToContractor).
-    // Never PMS user_profiles — thekka-sathi print must not leak PMS signatories.
-    letterheadMode, printMode, signatureDataUrl: contractor.signatureDataUrl, stampDataUrl: contractor.stampDataUrl,
-    procurementTier, includeFullEqc,
-    egpScore: egpBuilt.score, egpReady: egpBuilt.readyForScore, egpTotal: egpBuilt.totalForScore, egpRisk: egpBuilt.nonResponsiveRisk,
-    egpTechItems: egpBuilt.techItems, egpPriceItems: egpBuilt.priceItems, jvPartnerDocs: egp.jvPartnerDocs,
-    belowPct, isLowBidDisqualified, performanceSecurityCalc, bidSecurityCalc, bidSecurityRate: bidSecurityRateNum,
-    frontLoadingAdditional,
-    lots: settings.lots.map((l) => ({ name: l.name, estimateV: l.estimateV, quoted: l.quoted })),
-    commissions,
-    methodStatement: siteData.methodStatement, mobilizationSchedule: siteData.mobilizationSchedule,
-    showVerifyQr,
-    verificationCode: verificationRecord.code,
-    verificationUrl: verificationRecord.url,
-  };
+  // Resolve signature/stamp URLs from VaultDoc for print context
+    const resolveVaultDocUrl = async (doc: VaultDoc | null): Promise<string | null> => {
+      if (!doc) return null;
+      if (doc.source === "local" && doc.dataUrl) return doc.dataUrl;
+      if (doc.path) {
+        const { data, error } = await supabase.storage
+          .from(DOC_BUCKET)
+          .createSignedUrl(doc.path, 3600);
+        if (!error && data?.signedUrl) return data.signedUrl;
+      }
+      if (doc.dataUrl) return doc.dataUrl;
+      return null;
+    };
+  
+    const [resolvedSigUrl, setResolvedSigUrl] = useState<string | null>(null);
+    const [resolvedStampUrl, setResolvedStampUrl] = useState<string | null>(null);
+  
+    useEffect(() => {
+      let cancelled = false;
+      (async () => {
+        const sig = await resolveVaultDocUrl(contractor.signatureDoc);
+        const stamp = await resolveVaultDocUrl(contractor.stampDoc);
+        if (!cancelled) {
+          setResolvedSigUrl(sig);
+          setResolvedStampUrl(stamp);
+        }
+      })();
+      return () => { cancelled = true; };
+    }, [contractor.signatureDoc, contractor.stampDoc]);
+  
+    const printCtx: PrintCtx = {
+      firmEn: contractor.firmNameEn, firmNp: contractor.firmNameNp, address: contractor.address,
+      proprietor: contractor.proprietorName, designation: contractor.proprietorDesignation,
+      phone: contractor.phone, email: contractor.email, panVat: contractor.panVatNo, regNo: contractor.registrationNo,
+      employer: contractor.employerName, contractId: contractor.contractId, projectName: contractor.projectName,
+      estimate: estimatedCostNum, quoted: quotedBidNum,
+      bidValidity: bidForm.bidValidityDays, bidSecurityValidity: bidForm.bidSecurityValidityDays,
+      bidSecurityAmount: bidForm.bidSecurityAmount, performanceSecurityAmount: bidForm.performanceSecurityAmount,
+      tierLabel: TIER_LABELS[procurementTier], isTwoEnvelope, isTierA, isJV,
+      partners, settings, priceAdj, personnel, equipment, perDetails, equDetails,
+      boqRows, boqAdjustPct, authorizedRepName, authorizedRepDesignation,
+      poaPlace: egp.poaPlace, poaDate: egp.poaDate, jvAgreementDate: egp.jvAgreementDate, jvAgreementPlace: egp.jvAgreementPlace,
+      declarationDate: declaration.declarationDate, declarationPlace: declaration.declarationPlace,
+      // Contractor's OWN signature/stamp only (contractor_profiles via profileToContractor).
+      // Never PMS user_profiles — thekka-sathi print must not leak PMS signatories.
+      letterheadMode, printMode, signatureDataUrl: resolvedSigUrl, stampDataUrl: resolvedStampUrl,
+      procurementTier, includeFullEqc,
+      egpScore: egpBuilt.score, egpReady: egpBuilt.readyForScore, egpTotal: egpBuilt.totalForScore, egpRisk: egpBuilt.nonResponsiveRisk,
+      egpTechItems: egpBuilt.techItems, egpPriceItems: egpBuilt.priceItems, jvPartnerDocs: egp.jvPartnerDocs,
+      belowPct, isLowBidDisqualified, performanceSecurityCalc, bidSecurityCalc, bidSecurityRate: bidSecurityRateNum,
+      frontLoadingAdditional,
+      lots: settings.lots.map((l) => ({ name: l.name, estimateV: l.estimateV, quoted: l.quoted })),
+      commissions,
+      methodStatement: siteData.methodStatement, mobilizationSchedule: siteData.mobilizationSchedule,
+      showVerifyQr,
+      verificationCode: verificationRecord.code,
+      verificationUrl: verificationRecord.url,
+    };
 
   const letterheadComplete = !!(contractor.firmNameEn && contractor.firmNameNp && contractor.address && contractor.proprietorName && contractor.proprietorDesignation && contractor.phone && contractor.email && contractor.panVatNo && contractor.registrationNo && contractor.employerName && contractor.contractId && contractor.projectName && contractor.estimatedCost);
   const eqcDetail = `Combined AACT NRs. ${fmt(combined.combinedAact)} vs Req NRs. ${fmt(combined.requiredAact)} · Each (${eachPct}%) min NRs. ${fmt(minAact)} · One (${onePct}%) max NRs. ${fmt(combined.maxAact)} · EXP One NRs. ${fmt(combined.maxExpEscalated)} vs Req NRs. ${fmt(combined.expOneRequired)} · BidCap Combined NRs. ${fmt(combined.combinedBidCapacity)} vs Req NRs. ${fmt(combined.requiredBidCapacity)}`;
@@ -1200,56 +1218,56 @@ export default function ThekkaSathiMain() {
             )}
 
             {proTab === "print-export" && (
-              <ProPrintExport
-                printMode={printMode}
-                onPrintModeChange={setPrintMode}
-                letterheadMode={letterheadMode}
-                onLetterheadModeChange={setLetterheadMode}
-                includeFullEqc={includeFullEqc}
-                onIncludeFullEqcChange={handleSetIncludeFullEqc}
-                showVerifyQr={showVerifyQr}
-                onShowVerifyQrChange={handleSetShowVerifyQr}
-                verificationCode={verificationRecord.code}
-                isTierA={isTierA}
-                isTierB={isTierB}
-                isTierC={isTierC}
-                isLocked={isLocked}
-                isPrinting={isPrinting}
-                isExporting={isExporting}
-                onPrint={handlePrint}
-                onExport={handleExportExcel}
-                egpScore={egpBuilt.score}
-                egpReady={egpBuilt.readyForScore}
-                egpTotal={egpBuilt.totalForScore}
-                egpRisk={egpBuilt.nonResponsiveRisk}
-                eqcAllPass={eqcAllPass}
-                hasSignature={!!contractor.signatureDataUrl}
-                hasStamp={!!contractor.stampDataUrl}
-                onOpenChecklist={() => setProTab("checklist")}
-              />
-            )}
+                          <ProPrintExport
+                            printMode={printMode}
+                            onPrintModeChange={setPrintMode}
+                            letterheadMode={letterheadMode}
+                            onLetterheadModeChange={setLetterheadMode}
+                            includeFullEqc={includeFullEqc}
+                            onIncludeFullEqcChange={handleSetIncludeFullEqc}
+                            showVerifyQr={showVerifyQr}
+                            onShowVerifyQrChange={handleSetShowVerifyQr}
+                            verificationCode={verificationRecord.code}
+                            isTierA={isTierA}
+                            isTierB={isTierB}
+                            isTierC={isTierC}
+                            isLocked={isLocked}
+                            isPrinting={isPrinting}
+                            isExporting={isExporting}
+                            onPrint={handlePrint}
+                            onExport={handleExportExcel}
+                            egpScore={egpBuilt.score}
+                            egpReady={egpBuilt.readyForScore}
+                            egpTotal={egpBuilt.totalForScore}
+                            egpRisk={egpBuilt.nonResponsiveRisk}
+                            eqcAllPass={eqcAllPass}
+                            hasSignature={!!contractor.signatureDoc}
+                            hasStamp={!!contractor.stampDoc}
+                            onOpenChecklist={() => setProTab("checklist")}
+                          />
+                        )}
 
             {proTab === "checklist" && (
-              <ChecklistTab
-                procurementTier={procurementTier} isTierA={isTierA} isTierB={isTierB} isTierC={isTierC}
-                contractorComplete={letterheadComplete}
-                hasSignature={!!contractor.signatureDataUrl} hasStamp={!!contractor.stampDataUrl}
-                aactPass={aactPass} aact={combined.combinedAact} aactRequired={combined.requiredAact} aactGap={combined.combinedAact - combined.requiredAact} bestK={bestK}
-                expPass={expPass} expValue={combined.maxExpEscalated} expThreshold={combined.expOneRequired}
-                expRuleRef={combined.expOnePct === 0.6 ? "PPMO SBD Sep 2026 — >NRs. 100M (60%)" : "PPMO SBD Sep 2026 — up to NRs. 100M (40%)"}
-                productionRate={combined.perPartner.every((c) => c.expRatePass) ? "PASS (all key activities ≥80%)" : "FAIL (some key activity <80%)"}
-                financialPass={financialPass} financialResources={combined.combinedFin3} requiredLiquid={combined.requiredCashFlow}
-                bidCapacityPass={bidCapacityPass} bidCapacityVal={combined.combinedBidCapacity} quotedBidNum={combined.requiredBidCapacity}
-                saturationPass={saturationPass} runningContractsNum={runningContractsNum}
-                bgPass={bgPass} bgDetail={`${bankGuarantee.bankName || "—"} · ${bankGuarantee.guaranteeNo || "—"} · NRs. ${fmt(bgAmount)} · Valid to ${bankGuarantee.validityDate || "—"}`}
-                isLowBidDisqualified={isLowBidDisqualified} belowPct={belowPct}
-                bidValidityPass={bidValidityDaysNum >= (isTierA ? 45 : 90)} bidValidityDays={bidForm.bidValidityDays} tierValidityLabel={isTierA ? "45" : "90"}
-                bidSecurityValidityPass={bidSecurityValidityPass} bidSecurityValidityDaysNum={bidSecurityValidityDaysNum} minBidSecurityValidity={minBidSecurityValidity}
-                taxDocsPass={!!contractor.panVatNo && !!contractor.registrationNo}
-                egpScore={egpBuilt.score} egpReady={egpBuilt.readyForScore} egpTotal={egpBuilt.totalForScore} egpRisk={egpBuilt.nonResponsiveRisk}
-                eqcAllPass={eqcAllPass} eqcDetail={eqcDetail}
-              />
-            )}
+                          <ChecklistTab
+                            procurementTier={procurementTier} isTierA={isTierA} isTierB={isTierB} isTierC={isTierC}
+                            contractorComplete={letterheadComplete}
+                            hasSignature={!!contractor.signatureDoc} hasStamp={!!contractor.stampDoc}
+                            aactPass={aactPass} aact={combined.combinedAact} aactRequired={combined.requiredAact} aactGap={combined.combinedAact - combined.requiredAact} bestK={bestK}
+                            expPass={expPass} expValue={combined.maxExpEscalated} expThreshold={combined.expOneRequired}
+                            expRuleRef={combined.expOnePct === 0.6 ? "PPMO SBD Sep 2026 — >NRs. 100M (60%)" : "PPMO SBD Sep 2026 — up to NRs. 100M (40%)"}
+                            productionRate={combined.perPartner.every((c) => c.expRatePass) ? "PASS (all key activities ≥80%)" : "FAIL (some key activity <80%)"}
+                            financialPass={financialPass} financialResources={combined.combinedFin3} requiredLiquid={combined.requiredCashFlow}
+                            bidCapacityPass={bidCapacityPass} bidCapacityVal={combined.combinedBidCapacity} quotedBidNum={combined.requiredBidCapacity}
+                            saturationPass={saturationPass} runningContractsNum={runningContractsNum}
+                            bgPass={bgPass} bgDetail={`${bankGuarantee.bankName || "—"} · ${bankGuarantee.guaranteeNo || "—"} · NRs. ${fmt(bgAmount)} · Valid to ${bankGuarantee.validityDate || "—"}`}
+                            isLowBidDisqualified={isLowBidDisqualified} belowPct={belowPct}
+                            bidValidityPass={bidValidityDaysNum >= (isTierA ? 45 : 90)} bidValidityDays={bidForm.bidValidityDays} tierValidityLabel={isTierA ? "45" : "90"}
+                            bidSecurityValidityPass={bidSecurityValidityPass} bidSecurityValidityDaysNum={bidSecurityValidityDaysNum} minBidSecurityValidity={minBidSecurityValidity}
+                            taxDocsPass={!!contractor.panVatNo && !!contractor.registrationNo}
+                            egpScore={egpBuilt.score} egpReady={egpBuilt.readyForScore} egpTotal={egpBuilt.totalForScore} egpRisk={egpBuilt.nonResponsiveRisk}
+                            eqcAllPass={eqcAllPass} eqcDetail={eqcDetail}
+                          />
+                        )}
 
             <p className="print:hidden text-xs text-slate-400 mt-5">{`Active view: ${proTab} · EQC: ${eqcAllPass ? "ALL PASS" : "CHECK GAPS"} · e-GP: ${egpBuilt.score}%`}</p>
           </main>

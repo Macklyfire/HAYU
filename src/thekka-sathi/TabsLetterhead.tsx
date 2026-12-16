@@ -1,6 +1,7 @@
 import type { ChangeEvent } from "react";
 import { useState } from "react";
 import { Building, Signature, Stamp, Trash2, Image as ImageIcon, Loader2, ChevronDown, ChevronUp, Info, HelpCircle, Upload } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -12,7 +13,9 @@ import { cn } from "@/lib/utils";
 import { TIER_LABELS, type ContractorData, type EgpChecklistData, type ProcurementTier } from "./state";
 import { useUiLang, HelperText, EQC_HELPERS } from "./i18n";
 import { removeWhiteBackground } from "./state";
-import { uploadLogo, uploadSignature, uploadStamp, removeVaultDoc, type VaultDoc } from "./docStore";
+import { uploadLogo, uploadSignature, uploadStamp, removeVaultDoc, resolveDocUrl, type VaultDoc } from "./docStore";
+import { supabase } from "@/integrations/supabase/client";
+import { DOC_BUCKET } from "./docStore";
 
 export interface LetterheadTabProps {
   contractor: ContractorData;
@@ -47,6 +50,35 @@ export function LetterheadTab(props: LetterheadTabProps) {
   const onInputFocus = () => { isTypingRef.current = true; };
   const onInputBlur = () => { isTypingRef.current = false; flushLocalSave(); };
   const [showAdvancedLetterhead, setShowAdvancedLetterhead] = useState(false);
+  const [logoPreviewUrl, setLogoPreviewUrl] = useState<string | null>(null);
+  const [sigPreviewUrl, setSigPreviewUrl] = useState<string | null>(null);
+  const [stampPreviewUrl, setStampPreviewUrl] = useState<string | null>(null);
+
+  // Resolve VaultDoc URLs for display
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      if (contractor.logoDoc) {
+        const url = await resolveDocUrl(contractor.logoDoc);
+        if (!cancelled) setLogoPreviewUrl(url);
+      } else {
+        setLogoPreviewUrl(null);
+      }
+      if (contractor.signatureDoc) {
+        const url = await resolveDocUrl(contractor.signatureDoc);
+        if (!cancelled) setSigPreviewUrl(url);
+      } else {
+        setSigPreviewUrl(null);
+      }
+      if (contractor.stampDoc) {
+        const url = await resolveDocUrl(contractor.stampDoc);
+        if (!cancelled) setStampPreviewUrl(url);
+      } else {
+        setStampPreviewUrl(null);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [contractor.logoDoc, contractor.signatureDoc, contractor.stampDoc]);
 
   const field = (label: string, value: string, onChange: (v: string) => void, placeholder = "", type = "text", helperNp?: string, helperEn?: string) => (
     <div className="space-y-1.5">
