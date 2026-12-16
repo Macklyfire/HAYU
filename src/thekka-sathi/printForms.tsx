@@ -376,8 +376,16 @@ function FormELI3({ ctx, combined }: { ctx: PrintCtx; combined: ReturnType<typeo
           ** Status: Ongoing / Substantially Completed / Completed.<br />
           *** Taking-Over Certificate date (if applicable).<br />
           Footnote (2078-12-03 B.S / Rule 117): Contracts where (i) LoA date is before 2078-12-03 B.S (2022-03-17 A.D), (ii) Rule 117 Work Acceptance Report is approved, or (iii) Foreign Assistance (DP) funded are EXCLUDED from the count.<br />
-                    Active GoN Running Count: {calc.activeRunning} — {calc.runningPass ? "PASS (< 5)" : "DISQUALIFIED (≥ 5)"}
-                  </p>
+          {ctx.partners.map((p, pi) => {
+            const calc = combined.perPartner[pi];
+            return (
+              <span key={pi}>
+                {p.name.trim() || `Partner ${pi + 1}`}: Active GoN Running Count: {calc.activeRunning} — {calc.runningPass ? "PASS (< 5)" : "DISQUALIFIED (≥ 5)"}
+                <br />
+              </span>
+            );
+          })}
+        </p>
       </div>
     </Page>
   );
@@ -410,7 +418,15 @@ function FormLIT1({ ctx, combined }: { ctx: PrintCtx; combined: ReturnType<typeo
           })
         } />
         <p className="print-value tracking-normal" style={{ marginTop: "2mm", fontSize: "9pt" }}>
-          Total Pending Claims: NRs. {fmt(calc.litTotal)} ({calc.litPct.toFixed(2)}% of Net Worth) — {calc.litPass ? "PASS" : "FAIL"} (Threshold: {ctx.settings.litThresholdPct || "50"}%)
+          {ctx.partners.map((p, pi) => {
+            const calc = combined.perPartner[pi];
+            return (
+              <span key={pi}>
+                {p.name.trim() || `Partner ${pi + 1}`}: Total Pending Claims: NRs. {fmt(calc.litTotal)} ({calc.litPct.toFixed(2)}% of Net Worth) — {calc.litPass ? "PASS" : "FAIL"} (Threshold: {ctx.settings.litThresholdPct || "50"}%)
+                <br />
+              </span>
+            );
+          })}
         </p>
       </div>
     </Page>
