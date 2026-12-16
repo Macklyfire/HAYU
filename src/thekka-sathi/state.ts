@@ -22,6 +22,10 @@ export interface ContractorData {
 export interface BidFormData {
   quotedBidAmount: string; bidValidityDays: string;
   bidSecurityAmount: string; bidSecurityValidityDays: string; performanceSecurityAmount: string;
+  /** Quick-start tender core fields */
+  contractName?: string; ifbNo?: string; employerName?: string;
+  /** Toggle: when true, omit EXP-1, EXP-2(a), EXP-2(b) from print bundle (NCB 1S1E ≤ 20M) */
+  experienceRequired?: boolean;
 }
 export interface BankGuaranteeData { bankName: string; guaranteeNo: string; amount: string; validityDate: string; }
 export interface DeclarationData { runningContracts: string; declarationDate: string; declarationPlace: string; }

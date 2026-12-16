@@ -45,6 +45,7 @@ import {
   loadLocalTenders, saveLocalTenders, loadLocalSession, saveLocalSession,
   fetchProfileByUser, fetchPartners, fetchTenders, upsertProfile, syncPartners,
   upsertTender, deleteTender as deleteTenderRemote, blankTender, defaultProfileFor,
+  upsertVerifiedDocument,
 } from "./proStore";
 import { supabase } from "@/integrations/supabase/client";
 import { LangProvider, type UiLang } from "./i18n";
@@ -744,25 +745,80 @@ export default function ThekkaSathiMain() {
       setRenewalModalOpen(true);
       return;
     }
-    // Store the verification record in the local registry so a scanned
-    // code can be cross-checked (contractor_tenders lookup happens on
-    // the public verify view when available). Built here from live state
-    // so the callback never reads a stale render-scoped record.
+    // Build deterministic verification record and upsert to public
+    // verified_documents table (keyed by verify_code = TS-...). This is
+    // the source of truth for the public QR verification portal.
+    const rec = buildVerificationRecord({
+      firmName: contractor.firmNameEn || contractor.firmNameNp,
+      panVat: contractor.panVatNo,
+      contractId: contractor.contractId,
+      employer: contractor.employerName,
+      quotedAmount: quotedBidNum,
+      eqcPass: eqcAllPass,
+    });
     try {
-      registerVerification(buildVerificationRecord({
-        firmName: contractor.firmNameEn || contractor.firmNameNp,
-        panVat: contractor.panVatNo,
+      registerVerification(rec);
+    } catch { /* ignore */ }
+    // Upsert full snapshot to Supabase verified_documents (best-effort).
+    const snapshot = {
+      contractId: contractor.contractId,
+      projectName: contractor.projectName,
+      employerName: contractor.employerName,
+      firmNameEn: contractor.firmNameEn,
+      firmNameNp: contractor.firmNameNp,
+      panVat: contractor.panVatNo,
+      regNo: contractor.registrationNo,
+      proprietor: contractor.proprietorName,
+      designation: contractor.proprietorDesignation,
+      phone: contractor.phone,
+      email: contractor.email,
+      address: contractor.address,
+      estimate: estimatedCostNum,
+      quoted: quotedBidNum,
+      bidValidity: bidForm.bidValidityDays,
+      bidSecurityValidity: bidForm.bidSecurityValidityDays,
+      bidSecurityAmount: bidForm.bidSecurityAmount,
+      performanceSecurityAmount: bidForm.performanceSecurityAmount,
+      tierLabel: TIER_LABELS[procurementTier],
+      isTwoEnvelope, isTierA, isJV,
+      partners, settings, priceAdj,
+      personnel, equipment, perDetails, equDetails,
+      boqRows, boqAdjustPct,
+      authorizedRepName, authorizedRepDesignation,
+      poaPlace: egp.poaPlace, poaDate: egp.poaDate,
+      jvAgreementDate: egp.jvAgreementDate, jvAgreementPlace: egp.jvAgreementPlace,
+      declarationDate: declaration.declarationDate, declarationPlace: declaration.declarationPlace,
+      procurementTier, includeFullEqc,
+      egpScore: egpBuilt.score, egpReady: egpBuilt.readyForScore, egpTotal: egpBuilt.totalForScore, egpRisk: egpBuilt.nonResponsiveRisk,
+      egpTechItems: egpBuilt.techItems, egpPriceItems: egpBuilt.priceItems, jvPartnerDocs: egp.jvPartnerDocs,
+      belowPct, isLowBidDisqualified,
+      performanceSecurityCalc, bidSecurityCalc, bidSecurityRate: bidSecurityRateNum,
+      frontLoadingAdditional,
+      lots: settings.lots.map((l) => ({ name: l.name, estimateV: l.estimateV, quoted: l.quoted })),
+      commissions,
+      methodStatement: siteData.methodStatement, mobilizationSchedule: siteData.mobilizationSchedule,
+      printMode, letterheadMode,
+    };
+    try {
+      upsertVerifiedDocument({
+        verifyCode: rec.code,
         contractId: contractor.contractId,
-        employer: contractor.employerName,
-        quotedAmount: quotedBidNum,
-        eqcPass: eqcAllPass,
-      }));
+        projectTitle: contractor.projectName || null,
+        procuringEntity: contractor.employerName || null,
+        firmNameEn: contractor.firmNameEn || null,
+        firmNameNp: contractor.firmNameNp || null,
+        panVat: contractor.panVatNo || null,
+        regNo: contractor.registrationNo || null,
+        signatoryName: contractor.proprietorName || null,
+        quotedAmount: quotedBidNum || null,
+        snapshotJson: snapshot,
+      });
     } catch { /* ignore */ }
     setIsPrinting(true);
     // 350ms gives the async SVG QR generation time to paint before the
     // print snapshot is taken (same pattern as handlePrintTender).
     setTimeout(() => { window.print(); setIsPrinting(false); }, 350);
-  }, [isLocked, contractor, quotedBidNum, eqcAllPass]);
+  }, [isLocked, contractor, quotedBidNum, eqcAllPass, estimatedCostNum, bidForm, procurementTier, TIER_LABELS, isTwoEnvelope, isTierA, isJV, partners, settings, priceAdj, personnel, equipment, perDetails, equDetails, boqRows, boqAdjustPct, authorizedRepName, authorizedRepDesignation, egp, declaration, includeFullEqc, egpBuilt, belowPct, isLowBidDisqualified, performanceSecurityCalc, bidSecurityCalc, bidSecurityRateNum, frontLoadingAdditional, commissions, siteData, printMode, letterheadMode]);
 
   /* Print a specific tender from the dashboard table: open it into the
      workspace (auto-save guard keeps the stored record intact), then
@@ -777,19 +833,74 @@ export default function ThekkaSathiMain() {
     tenderOpenedRef.current = true;
     applyTenderToWorkspace(t);
     setProTab("print-export");
+    const rec = buildVerificationRecord({
+      firmName: contractor.firmNameEn || contractor.firmNameNp,
+      panVat: contractor.panVatNo,
+      contractId: t.contractId,
+      employer: t.employerName,
+      quotedAmount: parseMoney(t.bidForm.quotedBidAmount),
+      eqcPass: eqcAllPass,
+    });
     try {
-      registerVerification(buildVerificationRecord({
-        firmName: contractor.firmNameEn || contractor.firmNameNp,
-        panVat: contractor.panVatNo,
+      registerVerification(rec);
+    } catch { /* ignore */ }
+    const snapshot = {
+      contractId: t.contractId,
+      projectName: t.projectName,
+      employerName: t.employerName,
+      firmNameEn: contractor.firmNameEn,
+      firmNameNp: contractor.firmNameNp,
+      panVat: contractor.panVatNo,
+      regNo: contractor.registrationNo,
+      proprietor: contractor.proprietorName,
+      designation: contractor.proprietorDesignation,
+      phone: contractor.phone,
+      email: contractor.email,
+      address: contractor.address,
+      estimate: estimatedCostNum,
+      quoted: parseMoney(t.bidForm.quotedBidAmount),
+      bidValidity: bidForm.bidValidityDays,
+      bidSecurityValidity: bidForm.bidSecurityValidityDays,
+      bidSecurityAmount: bidForm.bidSecurityAmount,
+      performanceSecurityAmount: bidForm.performanceSecurityAmount,
+      tierLabel: TIER_LABELS[procurementTier],
+      isTwoEnvelope, isTierA, isJV,
+      partners, settings, priceAdj,
+      personnel, equipment, perDetails, equDetails,
+      boqRows, boqAdjustPct,
+      authorizedRepName, authorizedRepDesignation,
+      poaPlace: egp.poaPlace, poaDate: egp.poaDate,
+      jvAgreementDate: egp.jvAgreementDate, jvAgreementPlace: egp.jvAgreementPlace,
+      declarationDate: declaration.declarationDate, declarationPlace: declaration.declarationPlace,
+      procurementTier, includeFullEqc,
+      egpScore: egpBuilt.score, egpReady: egpBuilt.readyForScore, egpTotal: egpBuilt.totalForScore, egpRisk: egpBuilt.nonResponsiveRisk,
+      egpTechItems: egpBuilt.techItems, egpPriceItems: egpBuilt.priceItems, jvPartnerDocs: egp.jvPartnerDocs,
+      belowPct, isLowBidDisqualified,
+      performanceSecurityCalc, bidSecurityCalc, bidSecurityRate: bidSecurityRateNum,
+      frontLoadingAdditional,
+      lots: settings.lots.map((l) => ({ name: l.name, estimateV: l.estimateV, quoted: l.quoted })),
+      commissions,
+      methodStatement: siteData.methodStatement, mobilizationSchedule: siteData.mobilizationSchedule,
+      printMode, letterheadMode,
+    };
+    try {
+      upsertVerifiedDocument({
+        verifyCode: rec.code,
         contractId: t.contractId,
-        employer: t.employerName,
-        quotedAmount: parseMoney(t.bidForm.quotedBidAmount),
-        eqcPass: eqcAllPass,
-      }));
+        projectTitle: t.projectName || null,
+        procuringEntity: t.employerName || null,
+        firmNameEn: contractor.firmNameEn || null,
+        firmNameNp: contractor.firmNameNp || null,
+        panVat: contractor.panVatNo || null,
+        regNo: contractor.registrationNo || null,
+        signatoryName: contractor.proprietorName || null,
+        quotedAmount: parseMoney(t.bidForm.quotedBidAmount) || null,
+        snapshotJson: snapshot,
+      });
     } catch { /* ignore */ }
     setIsPrinting(true);
     setTimeout(() => { window.print(); setIsPrinting(false); }, 350);
-  }, [tenders, isLocked, applyTenderToWorkspace, contractor, eqcAllPass]);
+  }, [tenders, isLocked, applyTenderToWorkspace, contractor, eqcAllPass, estimatedCostNum, bidForm, procurementTier, TIER_LABELS, isTwoEnvelope, isTierA, isJV, partners, settings, priceAdj, personnel, equipment, perDetails, equDetails, boqRows, boqAdjustPct, authorizedRepName, authorizedRepDesignation, egp, declaration, includeFullEqc, egpBuilt, belowPct, isLowBidDisqualified, performanceSecurityCalc, bidSecurityCalc, bidSecurityRateNum, frontLoadingAdditional, commissions, siteData, printMode, letterheadMode]);
 
   /* Live e-GP Bid Tracker → "Create Bid Docs": pre-fill the document
      generator (Contract ID / Project Name / Procuring Entity) from the
@@ -835,6 +946,68 @@ export default function ThekkaSathiMain() {
       setRenewalModalOpen(true);
       return;
     }
+    const rec = buildVerificationRecord({
+      firmName: contractor.firmNameEn || contractor.firmNameNp,
+      panVat: contractor.panVatNo,
+      contractId: contractor.contractId,
+      employer: contractor.employerName,
+      quotedAmount: quotedBidNum,
+      eqcPass: eqcAllPass,
+    });
+    const snapshot = {
+      contractId: contractor.contractId,
+      projectName: contractor.projectName,
+      employerName: contractor.employerName,
+      firmNameEn: contractor.firmNameEn,
+      firmNameNp: contractor.firmNameNp,
+      panVat: contractor.panVatNo,
+      regNo: contractor.registrationNo,
+      proprietor: contractor.proprietorName,
+      designation: contractor.proprietorDesignation,
+      phone: contractor.phone,
+      email: contractor.email,
+      address: contractor.address,
+      estimate: estimatedCostNum,
+      quoted: quotedBidNum,
+      bidValidity: bidForm.bidValidityDays,
+      bidSecurityValidity: bidForm.bidSecurityValidityDays,
+      bidSecurityAmount: bidForm.bidSecurityAmount,
+      performanceSecurityAmount: bidForm.performanceSecurityAmount,
+      tierLabel: TIER_LABELS[procurementTier],
+      isTwoEnvelope, isTierA, isJV,
+      partners, settings, priceAdj,
+      personnel, equipment, perDetails, equDetails,
+      boqRows, boqAdjustPct,
+      authorizedRepName, authorizedRepDesignation,
+      poaPlace: egp.poaPlace, poaDate: egp.poaDate,
+      jvAgreementDate: egp.jvAgreementDate, jvAgreementPlace: egp.jvAgreementPlace,
+      declarationDate: declaration.declarationDate, declarationPlace: declaration.declarationPlace,
+      procurementTier, includeFullEqc,
+      egpScore: egpBuilt.score, egpReady: egpBuilt.readyForScore, egpTotal: egpBuilt.totalForScore, egpRisk: egpBuilt.nonResponsiveRisk,
+      egpTechItems: egpBuilt.techItems, egpPriceItems: egpBuilt.priceItems, jvPartnerDocs: egp.jvPartnerDocs,
+      belowPct, isLowBidDisqualified,
+      performanceSecurityCalc, bidSecurityCalc, bidSecurityRate: bidSecurityRateNum,
+      frontLoadingAdditional,
+      lots: settings.lots.map((l) => ({ name: l.name, estimateV: l.estimateV, quoted: l.quoted })),
+      commissions,
+      methodStatement: siteData.methodStatement, mobilizationSchedule: siteData.mobilizationSchedule,
+      printMode, letterheadMode,
+    };
+    try {
+      upsertVerifiedDocument({
+        verifyCode: rec.code,
+        contractId: contractor.contractId,
+        projectTitle: contractor.projectName || null,
+        procuringEntity: contractor.employerName || null,
+        firmNameEn: contractor.firmNameEn || null,
+        firmNameNp: contractor.firmNameNp || null,
+        panVat: contractor.panVatNo || null,
+        regNo: contractor.registrationNo || null,
+        signatoryName: contractor.proprietorName || null,
+        quotedAmount: quotedBidNum || null,
+        snapshotJson: snapshot,
+      });
+    } catch { /* ignore */ }
     setIsExporting(true);
     setTimeout(() => {
       try {
@@ -858,7 +1031,7 @@ export default function ThekkaSathiMain() {
         toast.error(uiLang === "np" ? "Excel वर्कबुक निर्यात गर्न असफल भयो" : "Failed to export Excel workbook");
       } finally { setIsExporting(false); }
     }, 100);
-  }, [contractor, bidForm, partners, settings, priceAdj, boqRows, boqAdjustPct, procurementTier, isJV, includeFullEqc, estimatedCostNum, quotedBidNum, bidValidityDaysNum, bidSecurityValidityDaysNum, bidSecurityRateNum, performanceSecurityCalc, belowPct, egpBuilt, profile]);
+  }, [contractor, bidForm, partners, settings, priceAdj, boqRows, boqAdjustPct, procurementTier, isJV, includeFullEqc, estimatedCostNum, quotedBidNum, bidValidityDaysNum, bidSecurityValidityDaysNum, bidSecurityRateNum, performanceSecurityCalc, belowPct, egpBuilt, profile, eqcAllPass, egp, declaration, siteData, printMode, letterheadMode, TIER_LABELS, isTwoEnvelope, isTierA]);
 
   /* Deterministic QR verification record for the active tender. The
      timestamp is stable per (firm|PAN|contract|employer|quoted|EQC) so
@@ -1366,7 +1539,8 @@ export default function ThekkaSathiMain() {
           .print-value { margin-left: 4mm; text-align: justify; letter-spacing: normal; }
           .print-head-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1mm 6mm; margin-bottom: 3mm; font-size: 10pt; }
           .print-head-wide { grid-column: 1 / -1; }
-          .print-sign-block { margin-top: 5mm; page-break-inside: avoid; break-inside: avoid; }
+          .print-footer-row { page-break-inside: avoid; break-inside: avoid; }
+          .print-sign-block { margin-top: 3mm; page-break-inside: avoid; break-inside: avoid; }
           .print-sign-inner { display: flex; justify-content: flex-end; align-items: flex-end; gap: 6mm; }
           .print-sign-col { width: 62mm; text-align: left; }
           .print-sig-img { height: 12mm; max-width: 55mm; object-fit: contain; display: block; }
@@ -1383,7 +1557,7 @@ export default function ThekkaSathiMain() {
           .print-table thead { display: table-header-group; }
           .print-table tr { page-break-inside: avoid; break-inside: avoid; }
           .print-verify-footer { page-break-inside: avoid; break-inside: avoid; }
-          .print-verify-footer svg { width: 72px; height: 72px; display: block; }
+          .print-verify-footer svg { width: 54px; height: 54px; display: block; }
         }
       `}</style>
       </div>

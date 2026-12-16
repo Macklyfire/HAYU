@@ -3,7 +3,6 @@ import { fmt, fmt0, amountInWords, parseMoney, stripSoftHyphens } from "./types"
 import type { PartnerEqc, EqcSettings, PriceAdjData } from "./types";
 import { calcCombined, fin5EffectiveB, fin5EffectiveF } from "./calc";
 import { QrCodeSvg } from "./QrCodeSvg";
-import { displayVerifyUrl } from "./verify";
 
 export interface PrintCtx {
   firmEn: string; firmNp: string; address: string; proprietor: string; designation: string;
@@ -66,8 +65,9 @@ function opt(v: string | undefined | null): string {
   return stripSoftHyphens((v || "").trim());
 }
 
-/** Compact QR verification footer rendered at the foot of every printed
- *  Section IV form when the QR प्रमाणीकरण toggle is on. */
+/** Minimal QR verification footer rendered at the foot of every printed
+ *  Section IV form when the QR प्रमाणीकरण toggle is on.
+ *  Shows ONLY a crisp 54px QR code with a tiny monospace verification ID label. */
 function VerifyFooter({ ctx }: { ctx: PrintCtx }) {
   if (!ctx.showVerifyQr || !ctx.verificationCode || !ctx.verificationUrl) return null;
   const code = ctx.verificationCode;
@@ -75,26 +75,21 @@ function VerifyFooter({ ctx }: { ctx: PrintCtx }) {
     <div
       className="print-verify-footer"
       style={{
-        display: "flex", alignItems: "center", gap: "4mm",
-        border: "1.5px solid #0B1F3A", borderRadius: "3mm",
-        padding: "3mm 4mm", marginTop: "5mm", pageBreakInside: "avoid", breakInside: "avoid",
-        background: "#ffffff",
+        display: "flex", alignItems: "center", justifyContent: "space-between",
+        gap: "3mm", marginTop: "5mm", pageBreakInside: "avoid", breakInside: "avoid",
       }}
     >
-      <QrCodeSvg value={ctx.verificationUrl} size={72} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <p style={{ fontWeight: "bold", fontSize: "10pt", color: "#0B1F3A", margin: 0 }}>
-          QR प्रमाणीकरण (Verification QR)
-        </p>
-        <p style={{ fontSize: "9pt", margin: "1mm 0 0 0", color: "#111827" }}>
-          {`Verify Authenticity: ${code}`}
-        </p>
-        <p style={{ fontSize: "8pt", margin: "0.5mm 0 0 0", color: "#374151", wordBreak: "break-all" }}>
-          {`Scan QR or visit ${displayVerifyUrl(code)}`}
-        </p>
-        <p style={{ fontSize: "7.5pt", margin: "0.5mm 0 0 0", color: "#6b7280" }}>
-          यो QR ले छापिएको कागजातको विवरण ठेक्का साथी Pro को मूल रेकर्डसँग मेल खान्छ भन्ने प्रमाणित गर्छ। विवरण परिवर्तन भएमा प्रमाणीकरण असफल हुन्छ।
-        </p>
+      <div style={{ display: "flex", alignItems: "center", gap: "2mm" }}>
+        <QrCodeSvg value={ctx.verificationUrl} size={54} />
+        <span
+          style={{
+            fontFamily: "monospace", fontSize: "8pt",
+            color: "#111827", fontWeight: "500",
+            letterSpacing: "0.5px",
+          }}
+        >
+          {code}
+        </span>
       </div>
     </div>
   );
@@ -126,25 +121,31 @@ function Page({ ctx, title, subtitle, children }: { ctx: PrintCtx; title: string
         <h1 className="print-title">{title}</h1>
         {subtitle && <p className="print-subtitle">{subtitle}</p>}
         {children}
-        <VerifyFooter ctx={ctx} />
-        {showSign && (
-          <div className="print-sign-block">
-            <div className="print-sign-inner">
-              {ctx.stampDataUrl && <img src={ctx.stampDataUrl} alt="Company stamp" className="print-stamp-img" />}
-              <div className="print-sign-col">
-                {ctx.signatureDataUrl
-                  ? <img src={ctx.signatureDataUrl} alt="Signature" className="print-sig-img" />
-                  : <div className="print-sig-placeholder" />}
-                <div className="print-sig-rule" />
-                <div className="print-sig-label">
-                  <span className="print-sig-name">{signatoryName}</span>
-                  {designation && <><br />{designation}</>}
-                  {firmEn && <><br />{firmEn}</>}
+        {/* Footer row: QR verification + signature block stay together (no orphan page break) */}
+        <div
+          className="print-footer-row"
+          style={{ marginTop: "4mm", pageBreakInside: "avoid", breakInside: "avoid" }}
+        >
+          <VerifyFooter ctx={ctx} />
+          {showSign && (
+            <div className="print-sign-block">
+              <div className="print-sign-inner">
+                {ctx.stampDataUrl && <img src={ctx.stampDataUrl} alt="Company stamp" className="print-stamp-img" />}
+                <div className="print-sign-col">
+                  {ctx.signatureDataUrl
+                    ? <img src={ctx.signatureDataUrl} alt="Signature" className="print-sig-img" />
+                    : <div className="print-sig-placeholder" />}
+                  <div className="print-sig-rule" />
+                  <div className="print-sig-label">
+                    <span className="print-sig-name">{signatoryName}</span>
+                    {designation && designation !== signatoryName && <><br />{designation}</>}
+                    {firmEn && <><br />{firmEn}</>}
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );

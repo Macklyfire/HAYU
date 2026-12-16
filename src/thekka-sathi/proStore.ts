@@ -433,6 +433,49 @@ export function newTenderId(): string {
   return `t_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
+/** Upsert the official document snapshot into `public.verified_documents`
+ *  keyed by `verify_code` (TS-...). Called on every Print/PDF export so
+ *  the public QR verification portal can retrieve the registered record. */
+export async function upsertVerifiedDocument(params: {
+  verifyCode: string;
+  contractId: string;
+  projectTitle?: string | null;
+  procuringEntity?: string | null;
+  firmNameEn?: string | null;
+  firmNameNp?: string | null;
+  panVat?: string | null;
+  regNo?: string | null;
+  signatoryName?: string | null;
+  quotedAmount?: number | null;
+  snapshotJson: Record<string, unknown>;
+}): Promise<void> {
+  try {
+    const { data, error } = await supabase
+      .from("verified_documents")
+      .upsert(
+        {
+          verify_code: params.verifyCode,
+          contract_id: params.contractId,
+          project_title: params.projectTitle ?? null,
+          procuring_entity: params.procuringEntity ?? null,
+          firm_name_en: params.firmNameEn ?? null,
+          firm_name_np: params.firmNameNp ?? null,
+          pan_vat: params.panVat ?? null,
+          reg_no: params.regNo ?? null,
+          signatory_name: params.signatoryName ?? null,
+          quoted_amount: params.quotedAmount ?? 0,
+          snapshot_json: params.snapshotJson,
+          created_at: new Date().toISOString(),
+        },
+        { onConflict: "verify_code" },
+      )
+      .select();
+    if (error) throw error;
+  } catch {
+    // Best-effort: public verify view falls back to local registry / payload.
+  }
+}
+
 export function blankTender(profileId: string | null, userId: string | null): TenderRecord {
   return {
     id: newTenderId(),
