@@ -6,6 +6,7 @@ import type { TenderRecord } from "./proTypes";
 import type { PrintMode, ProcurementTier, LetterheadMode } from "./state";
 import { TIER_LABELS } from "./state";
 import type { UiLang } from "./i18n";
+import { useState } from "react";
 
 interface Props {
   breadcrumb: string;
