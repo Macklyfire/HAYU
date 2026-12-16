@@ -30,6 +30,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/lib/supabase";
 import {
   DEFAULT_PORTFOLIO_CMS,
   normalizePortfolioCms,
@@ -435,32 +436,137 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
   };
 
   const onCvUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.currentTarget.value = "";
-    if (!file) return;
-    if (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) {
-      toast.error("Please choose a PDF file for the CV.");
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error("CV PDF is too large — max 10 MB.");
-      return;
-    }
-    setUploading("cv");
-    setUploadStatus(`CV PDF — uploading ${formatFileSize(file.size)}…`);
-    try {
-      const url = await uploadPortfolioPdf(file);
-      patchProfile({ cvUrl: url });
-      toast.success("CV PDF uploaded — press Save, then the Download CV button serves it.");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "CV upload failed.");
-    } finally {
-      setUploading(null);
-      setUploadStatus(null);
-    }
-  };
-
-  /* ---------------- save / reset ---------------- */
+      const file = e.target.files?.[0];
+      e.currentTarget.value = "";
+      if (!file) return;
+      if (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) {
+        toast.error("Please choose a PDF file for the CV.");
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        toast.error("CV PDF is too large — max 10 MB.");
+        return;
+      }
+      setUploading("cv");
+      setUploadStatus(`CV PDF — uploading ${formatFileSize(file.size)}…`);
+      try {
+        const url = await uploadPortfolioPdf(file);
+        patchProfile({ cvUrl: url });
+        toast.success("CV PDF uploaded — press Save, then the Download CV button serves it.");
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "CV upload failed.");
+      } finally {
+        setUploading(null);
+        setUploadStatus(null);
+      }
+    };
+  
+    /* ---------- Base64 → Storage migration ---------- */
+  
+    /** Detect if a URL is a Base64 data URL. */
+    const isBase64Url = (url: string): boolean => typeof url === "string" && url.startsWith("data:image/");
+  
+    /** Convert a Base64 data URL to a Blob. */
+    const base64ToBlob = async (dataUrl: string): Promise<Blob> => {
+      const response = await fetch(dataUrl);
+      return response.blob();
+    };
+  
+    /** Migrate a single Base64 image to Supabase Storage. */
+    const migrateBase64Image = async (dataUrl: string, baseName: string): Promise<string> => {
+      const blob = await base64ToBlob(dataUrl);
+      // Re-compress the blob to apply our portfolio compression settings
+      const compressedBlob = await compressImage(
+        new File([blob], "image.webp", { type: blob.type || "image/webp" }),
+        PORTFOLIO_IMAGE_MAX_WIDTH,
+        PORTFOLIO_IMAGE_QUALITY,
+        PORTFOLIO_IMAGE_MAX_BYTES
+      );
+      const publicUrl = await uploadToProjectMedia(compressedBlob, "portfolio", baseName);
+      if (!publicUrl) throw new Error("Upload to Storage failed");
+      return publicUrl;
+    };
+  
+    /** Scan all image fields in the draft for Base64 URLs and migrate them. */
+    const migrateAllBase64Images = async (): Promise<{ migratedData: PortfolioCmsData; migratedCount: number }> => {
+      if (!supabase) throw new Error("Supabase is not configured");
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData?.session?.user) throw new Error("Not authenticated");
+  
+      let migratedData = clone(draft);
+      let migratedCount = 0;
+  
+      // Migrate profile photo
+      if (isBase64Url(migratedData.profile.photoUrl)) {
+        const newUrl = await migrateBase64Image(migratedData.profile.photoUrl, "profile-photo");
+        migratedData = { ...migratedData, profile: { ...migratedData.profile, photoUrl: newUrl } };
+        migratedCount++;
+      }
+  
+      // Migrate project cover images and gallery thumbnails
+      migratedData = {
+        ...migratedData,
+        projects: migratedData.projects.map((project) => {
+          let updatedProject = { ...project };
+          if (isBase64Url(project.imageUrl)) {
+            const newUrl = migrateBase64Image(project.imageUrl, `project-cover-${project.id}`);
+            updatedProject = { ...updatedProject, imageUrl: newUrl };
+            migratedCount++;
+          }
+          if (project.galleryImages.length > 0) {
+            updatedProject = {
+              ...updatedProject,
+              galleryImages: project.galleryImages.map((thumb, ti) => {
+                if (isBase64Url(thumb.src)) {
+                  const newUrl = migrateBase64Image(thumb.src, `project-thumb-${project.id}-${ti}`);
+                  migratedCount++;
+                  return { ...thumb, src: newUrl };
+                }
+                return thumb;
+              }),
+            };
+          }
+          return updatedProject;
+        }),
+      };
+  
+      // Migrate gallery images
+      migratedData = {
+        ...migratedData,
+        gallery: migratedData.gallery.map((photo, i) => {
+          if (isBase64Url(photo.src)) {
+            const newUrl = migrateBase64Image(photo.src, `field-photo-${i}`);
+            migratedCount++;
+            return { ...photo, src: newUrl };
+          }
+          return photo;
+        }),
+      };
+  
+      return { migratedData, migratedCount };
+    };
+  
+    const onMigrateBase64 = async () => {
+      if (!window.confirm("Migrate all Base64 images (data:image/…) to Supabase Storage? This will upload each image, replace the Base64 strings with Storage URLs, and shrink the CMS payload. Your draft will be updated — press Save to persist.")) return;
+      setUploading("migrate-base64");
+      setUploadStatus("Scanning for Base64 images…");
+      try {
+        const { migratedData, migratedCount } = await migrateAllBase64Images();
+        setDraft(migratedData);
+        if (migratedCount > 0) {
+          toast.success(`${migratedCount} image${migratedCount === 1 ? "" : "s"} migrated to Supabase Storage — press Save to publish.`);
+        } else {
+          toast.info("No Base64 images found — nothing to migrate.");
+        }
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Migration failed");
+      } finally {
+        setUploading(null);
+        setUploadStatus(null);
+      }
+    };
+  
+    /* ---------------- save / reset ---------------- */
 
   const handleSave = async () => {
     setSaving(true);

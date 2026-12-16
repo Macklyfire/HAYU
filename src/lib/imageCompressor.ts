@@ -20,13 +20,15 @@ export const PROJECT_MEDIA_BUCKET = "project-media";
 export const PHOTO_MAX_DIMENSION = 1000;
 /** Default longest-side cap for letterhead logos (px). */
 export const LOGO_MAX_DIMENSION = 400;
-/** Default WebP/JPEG quality (0–1). */
+/** Default WebP/JPEG quality (0–1) for general project photos. */
 export const DEFAULT_IMAGE_QUALITY = 0.72;
+/** Portfolio CMS quality — higher fidelity for showcase photos (0–1). */
+export const PORTFOLIO_IMAGE_QUALITY = 0.85;
 /** Hard size ceiling for compressed uploads (~100 KB). */
 export const MAX_IMAGE_BYTES = 100 * 1024;
-/** Portfolio CMS target: longest side capped at 1400px, ~120–180 KB JPEG/WebP. */
-export const PORTFOLIO_IMAGE_MAX_WIDTH = 1400;
-export const PORTFOLIO_IMAGE_MAX_BYTES = 180 * 1024;
+/** Portfolio CMS target: longest side capped at 1600px, ~150–220 KB JPEG/WebP at quality 0.85. */
+export const PORTFOLIO_IMAGE_MAX_WIDTH = 1600;
+export const PORTFOLIO_IMAGE_MAX_BYTES = 220 * 1024;
 
 /** Human-readable file size, e.g. "112 KB", "1.4 MB". */
 export const formatFileSize = (bytes: number): string => {
@@ -225,7 +227,7 @@ export const compressAndUploadImage = async (
 
 /**
  * Portfolio CMS pipeline: compress a high-res phone/camera photo on a
- * Canvas (longest side ≤ 1400px, JPEG/WebP ~120–180 KB) and upload it
+ * Canvas (longest side ≤ 1600px, JPEG/WebP ~150–220 KB at quality 0.85) and upload it
  * straight to the `project-media` bucket under `portfolio/`. The
  * returned `src` is the Storage public URL (or a compressed data URL
  * when offline) — ready to save into `master_settings.portfolio_cms`.
@@ -237,7 +239,7 @@ export const compressAndUploadPortfolioImage = async (
   const blob = await compressImage(
     file,
     PORTFOLIO_IMAGE_MAX_WIDTH,
-    DEFAULT_IMAGE_QUALITY,
+    PORTFOLIO_IMAGE_QUALITY,
     PORTFOLIO_IMAGE_MAX_BYTES
   );
   const publicUrl = await uploadToProjectMedia(blob, "portfolio", baseName);
