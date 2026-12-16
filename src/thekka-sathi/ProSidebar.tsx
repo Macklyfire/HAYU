@@ -41,18 +41,15 @@ const NAV_SECTIONS = [
     label: { np: "ड्यासबोर्ड", en: "Dashboard" },
     labelFull: { np: "ड्यासबोर्ड — अवलोकन र म्याद अलर्ट", en: "Dashboard — Overview & Deadline Alerts" },
     icon: LayoutDashboard,
-    tabs: [
-      { id: "dashboard", label: { np: "कार्यकारी ड्यासबोर्ड", en: "Executive Dashboard" }, icon: LayoutDashboard },
-    ],
+    tabs: [],
   },
   {
     id: "find-tenders",
     label: { np: "नयाँ ठेक्का खोज्नुहोस्", en: "Live Bolpatra & Tracker" },
     labelFull: { np: "लाइभ बोलपत्रा र बिड ट्र्याकर — e-GP लिङ्कहरू र म्याद गणना", en: "Live e-GP & Bid Tracker — e-GP Links & Deadline Countdown" },
     icon: Radio,
-    tabs: [
-      { id: "live-egp", label: { np: "लाइभ e-GP ठेक्काहरू", en: "Live e-GP Tenders" }, icon: Radio, badge: "live" },
-    ],
+    badge: "live",
+    tabs: [],
   },
   {
     id: "prepare-bid",
@@ -236,20 +233,38 @@ export function ProSidebar({
         {/* ── Scrollable Grouped Navigation ───────────────────────── */}
         <div className="flex-1 overflow-y-auto px-3 pb-3 space-y-1">
           {NAV_SECTIONS.map((section) => {
-            const SectionIcon = section.icon;
-            const isSectionActive = section.tabs.some((t) => t.id === proTab);
-
-            return (
-              <div key={section.id} className="space-y-1">
-                {/* Section Header */}
-                <div className={cn("flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-colors", collapsed && "lg:justify-center lg:px-0")}>
-                  <SectionIcon className={cn("h-5 w-5 shrink-0", isSectionActive ? "text-[#0B1F3A]" : "text-slate-400")} />
-                  {showLabels && (
-                    <span className={cn("text-[13px] font-semibold truncate", isSectionActive ? "text-slate-900" : "text-slate-600")}>
-                      {np ? section.label.np : section.label.en}
-                    </span>
-                  )}
-                </div>
+                      const SectionIcon = section.icon;
+                      const isSectionActive = section.tabs.some((t) => t.id === proTab) || (section.id === "overview" && proTab === "dashboard") || (section.id === "find-tenders" && proTab === "live-egp");
+                      const isClickableSection = section.id === "overview" || section.id === "find-tenders";
+          
+                      return (
+                        <div key={section.id} className="space-y-1">
+                          {/* Section Header */}
+                          <button
+                            type="button"
+                            title={np ? section.labelFull.np : section.labelFull.en}
+                            onClick={isClickableSection ? () => { onSelectTab(section.id === "overview" ? "dashboard" : "live-egp"); onCloseMobile(); } : undefined}
+                            className={cn(
+                              "flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-colors",
+                              collapsed && "lg:justify-center lg:px-0",
+                              isClickableSection ? "hover:bg-slate-50" : "",
+                              isSectionActive ? "bg-slate-50" : ""
+                            )}
+                            disabled={!isClickableSection}
+                          >
+                            <SectionIcon className={cn("h-5 w-5 shrink-0", isSectionActive ? "text-[#0B1F3A]" : "text-slate-400")} />
+                            {showLabels && (
+                              <span className={cn("text-[13px] font-semibold truncate", isSectionActive ? "text-slate-900" : "text-slate-600")}>
+                                {np ? section.label.np : section.label.en}
+                              </span>
+                            )}
+                            {showLabels && section.badge === "live" && (
+                              <span className="relative flex h-2 w-2 ml-auto">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
+                                <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
+                              </span>
+                            )}
+                          </button>
 
                 {/* Section Tabs */}
                 <div className="space-y-0.5">
@@ -282,7 +297,7 @@ export function ProSidebar({
                         )}
                       >
                         <Plus className="h-4 w-4 shrink-0" />
-                        {showLabels && <span>{np ? "+ नयाँ ठेक्का" : "+ New Tender"}</span>}
+                        {showLabels && <span>{np ? "नयाँ ठेक्का" : "New Tender"}</span>}
                       </button>
                     </>
                   )}
