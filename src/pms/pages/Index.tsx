@@ -1166,12 +1166,31 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
      showNotice(language==="ne"?"हस्ताक्षर हटाउन असफल — कृपया पुनः प्रयास गर्नुहोस्।":"Failed to remove signature — please try again.");
    }finally{setSignatureBusyId(null);}
  };
+ const handleConvertLegacySignature=async(profile:UserProfile)=>{
+   const isSelf=!!cloudProfile&&profile.id===cloudProfile.id;
+   if(!isSelf&&!isAdmin){showNotice(language==="ne"?"तपाईं अरूको हस्ताक्षर परिवर्तन गर्न सक्नुहुन्न।":"You cannot change another user's signature.");return;}
+   if(!isLegacyBase64Signature(profile.signatureUrl)){showNotice(language==="ne"?"यो हस्ताक्षर पहिले नै स्टोरेजमा छ।":"This signature is already in storage.");return;}
+   if(!confirm(language==="ne"?`"${profile.fullName||profile.email}" को पुरानो हस्ताक्षर स्टोरेजमा कनभर्ट गर्नुहोस्?`:`Convert the legacy signature of "${profile.fullName||profile.email}" to storage?`))return;
+   setSignatureBusyId(profile.id);
+   try{
+     const storageUrl=await convertLegacyBase64Signature(profile.id,profile.signatureUrl!);
+     if(!storageUrl)throw new Error("conversion failed");
+     const ok=await updateUserProfile(profile.id,{signatureUrl:storageUrl});
+     if(!ok)throw new Error("profile update failed");
+     const profiles=await fetchAllUserProfiles();
+     if(profiles.length)setCloudProfiles(profiles);
+     if(isSelf&&cloudProfile){const updated={...cloudProfile,signatureUrl:storageUrl};applyCloudProfile(updated);}
+     showNotice(language==="ne"?`हस्ताक्षर कनभर्ट भयो: ${profile.fullName||profile.email}`:`Signature converted: ${profile.fullName||profile.email}`);
+   }catch{
+     showNotice(language==="ne"?"हस्ताक्षर कनभर्ट गर्न असफल — कृपया पुनः प्रयास गर्नुहोस्।":"Signature conversion failed — please try again.");
+   }finally{setSignatureBusyId(null);}
+ };
  /* --- Admin Instant Password Reset (Engineer Admin only, no email):
         opens the reset modal for a staff row; submitting calls
         supabase.rpc('admin_reset_user_password', { target_user_id, new_password })
         via adminResetUserPassword() so any staff password can be reset in
         ~2 seconds without hitting Supabase's 2-email/hour free limit. --- */
- const openAdminResetPassword=(profile:UserProfile)=>{
+  const openAdminResetPassword=(profile:UserProfile)=>{
    if(!isAdmin)return;
    if(isSuperAdminProfile(profile)&&!isSuperAdmin){showNotice(language==="ne"?"सुपर प्रशासकको पासवर्ड इन्जिनियर (प्रशासक) ले परिवर्तन गर्न सक्दैन।":"An Engineer (Admin) cannot reset the Super Admin password.");return;}
    setAdminResetTarget(profile);setAdminResetPassword("");setAdminResetConfirm("");setAdminResetError("");setAdminResetShow(false);
@@ -1631,7 +1650,8 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
         <span style={{minWidth:180}}><b>{p.fullName||p.email}</b><small style={{display:"block",color:"#64748b"}}>{p.email} · {formatRoleLabel(p.role)}</small></span>
         {p.signatureUrl?<><img src={p.signatureUrl} alt="" className="user-signature-thumb" crossOrigin="anonymous"/>{signatureSizes[p.id]!==undefined&&<span className="media-size-badge">{formatFileSize(signatureSizes[p.id])}</span>}</>:<span className="user-signature-empty">{ne?"हस्ताक्षर छैन":"No signature"}</span>}
         <span className="user-signature-actions">
-          <label className={`btn btn-outline ${busy?"disabled":""}`}>{busy?<Loader2 size={13} className="spin-once"/>:<Upload size={13}/>} {busy?(ne?"अपलोड हुँदैछ…":"Uploading…"):p.signatureUrl?(ne?"परिवर्तन गर्नुहोस्":"Change"):(ne?"अपलोड गर्नुहोस्":"Upload")}<input type="file" accept={SIGNATURE_ACCEPT} hidden disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.currentTarget.value="";if(f)void handleUploadSignature(p,f);}}/></label>
+          <label className={`btn btn-outline ${busy?"disabled":""}`}>{busy?<Loader2 size={13} className="spin-once"/>:<Upload size={13}/>} {busy?(ne?"अपलोड हुँदैछ…":"Uploading..."):p.signatureUrl?(ne?"परिवर्तन गर्नुहोस्":"Change"):(ne?"अपलोड गर्नुहोस्":"Upload")}<input type="file" accept={SIGNATURE_ACCEPT} hidden disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.currentTarget.value="";if(f)void handleUploadSignature(p,f);}}/></label>
+          {p.signatureUrl && isLegacyBase64Signature(p.signatureUrl) && <button type="button" className="btn btn-outline" disabled={busy} onClick={()=>void handleConvertLegacySignature(p)}><RefreshCw size={13}/> {ne?"कनभर्ट गर्नुहोस्":"Convert"}</button>}
           {p.signatureUrl&&<button type="button" className="btn btn-outline user-delete-btn" disabled={busy} onClick={()=>void handleRemoveSignature(p)}><Trash2 size={13}/> {ne?"हटाउनुहोस्":"Remove"}</button>}
         </span>
       </div>;})}{!cloudProfiles.length&&<p className="my-signature-empty">{ne?"प्रयोगकर्ताहरू लोड हुँदैछन्…":"Loading users…"}</p>}</div>
@@ -1656,6 +1676,7 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
         {me.signatureUrl?<><img src={me.signatureUrl} alt="" className="my-signature-preview" crossOrigin="anonymous"/>{signatureSizes[me.id]!==undefined&&<span className="media-size-badge">{formatFileSize(signatureSizes[me.id])}</span>}</>:<span className="my-signature-empty">{ne?"हस्ताक्षर अपलोड गरिएको छैन — प्रिन्टमा हस्ताक्षर गर्ने ठाउँ खाली रहनेछ।":"No signature uploaded — the signing space stays blank on print."}</span>}
         <span className="user-signature-actions">
           <label className={`btn btn-outline ${busy?"disabled":""}`}>{busy?<Loader2 size={14} className="spin-once"/>:<Upload size={14}/>} {busy?(ne?"अपलोड हुँदैछ…":"Uploading…"):me.signatureUrl?(ne?"हस्ताक्षर परिवर्तन गर्नुहोस्":"Change Signature"):(ne?"हस्ताक्षर अपलोड गर्नुहोस्":"Upload Signature")}<input type="file" accept={SIGNATURE_ACCEPT} hidden disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.currentTarget.value="";if(f)void handleUploadSignature(me,f);}}/></label>
+          {me.signatureUrl && isLegacyBase64Signature(me.signatureUrl) && <button type="button" className="btn btn-outline" disabled={busy} onClick={()=>void handleConvertLegacySignature(me)}><RefreshCw size={14}/> {ne?"कनभर्ट गर्नुहोस्":"Convert"}</button>}
           {me.signatureUrl&&<button type="button" className="btn btn-outline user-delete-btn" disabled={busy} onClick={()=>void handleRemoveSignature(me)}><Trash2 size={14}/> {ne?"हटाउनुहोस्":"Remove"}</button>}
         </span>
       </div>
