@@ -216,38 +216,38 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
                 <HelperText np="यी PDFहरू हरेक ठेक्काका e-GP जाँच सूचीमा आफैं जान्छन्। एकपटक अपलोड गर्दा सबै ठेक्कामा तयार हुन्छ।" en="These PDFs auto-sync into the e-GP Submission Checklist (ITB 21.1 / 23.1) for every tender. Upload once — rows mark ✅ Uploaded & Ready automatically." />
               </div>
               <VaultDocUpload
-                label="Company / Firm Registration Certificate (कम्पनी/फर्म दर्ता प्रमाणपत्र)"
-                hint="Scanned registration certificate — e-GP Part A, Item 3."
-                doc={profile.companyRegDoc}
-                userId={userId}
-                isDemo={isDemo}
-                docKey="companyRegDoc"
-                docCategory="company_registration"
-                onChange={(doc) => set({ companyRegDoc: doc })}
-                missingWarning="⚠️ Company Registration PDF Missing — e-GP Item A3 blocked"
-              />
-              <VaultDocUpload
-                label="VAT & PAN Registration Certificate (मूल्य अभिवृद्धि कर तथा प्यान दर्ता प्रमाणपत्र)"
-                hint="VAT/PAN registration certificate — e-GP Part A, Item 4 (domestic bidders)."
-                doc={profile.vatPanDoc}
-                userId={userId}
-                isDemo={isDemo}
-                docKey="vatPanDoc"
-                docCategory="vat_pan"
-                onChange={(doc) => set({ vatPanDoc: doc })}
-                missingWarning="⚠️ VAT & PAN Certificate PDF Missing — e-GP Item A4 blocked"
-              />
-              <VaultDocUpload
-                label="Authorized Signatory Citizenship / ID & Board Resolution"
-                hint="Citizenship/ID copy of the authorized signatory plus the Board Resolution authorizing bid signing — e-GP Part A, Item 7 (Power of Attorney)."
-                doc={profile.signatoryDoc}
-                userId={userId}
-                isDemo={isDemo}
-                docKey="signatoryDoc"
-                docCategory="signatory_id"
-                onChange={(doc) => set({ signatoryDoc: doc })}
-                missingWarning="⚠️ Signatory Citizenship/ID & Board Resolution PDF Missing — e-GP Item A7 blocked"
-              />
+                              label="Company / Firm Registration Certificate (कम्पनी/फर्म दर्ता प्रमाणपत्र)"
+                              hint="Scanned registration certificate — e-GP Part A, Item 3."
+                              doc={profile.companyRegDoc}
+                              userId={userId}
+                              isDemo={isDemo}
+                              docKey="companyRegDoc"
+                              docCategory="company_registration"
+                              onChange={(doc) => set({ companyRegDoc: doc })}
+                              missingWarning="Company Registration PDF Missing — e-GP Item A3 blocked"
+                            />
+                            <VaultDocUpload
+                              label="VAT & PAN Registration Certificate (मूल्य अभिवृद्धि कर तथा प्यान दर्ता प्रमाणपत्र)"
+                              hint="VAT/PAN registration certificate — e-GP Part A, Item 4 (domestic bidders)."
+                              doc={profile.vatPanDoc}
+                              userId={userId}
+                              isDemo={isDemo}
+                              docKey="vatPanDoc"
+                              docCategory="vat_pan"
+                              onChange={(doc) => set({ vatPanDoc: doc })}
+                              missingWarning="VAT & PAN Certificate PDF Missing — e-GP Item A4 blocked"
+                            />
+                            <VaultDocUpload
+                              label="Authorized Signatory Citizenship / ID & Board Resolution"
+                              hint="Citizenship/ID copy of the authorized signatory plus the Board Resolution authorizing bid signing — e-GP Part A, Item 7 (Power of Attorney)."
+                              doc={profile.signatoryDoc}
+                              userId={userId}
+                              isDemo={isDemo}
+                              docKey="signatoryDoc"
+                              docCategory="signatory_id"
+                              onChange={(doc) => set({ signatoryDoc: doc })}
+                              missingWarning="Signatory Citizenship/ID & Board Resolution PDF Missing — e-GP Item A7 blocked"
+                            />
             </div>
 
             {/* Signature & Stamp */}
@@ -331,19 +331,18 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
                 </div>
               </div>
               <VaultDocUpload
-                label="Renewed License & Renewal Receipt PDF (इजाजतपत्र नवीकरण)"
-                hint="Scanned renewed business license + renewal receipt — required for e-GP Item A5. Preview with View PDF, replace anytime."
-                doc={profile.licenseRenewalDoc}
-                userId={userId}
-                isDemo={isDemo}
-                docKey="licenseRenewalDoc"
-                docCategory="license_renewal"
-                fiscalYear={profile.licenseRenewalFy || undefined}
-                onChange={(doc) => set({ licenseRenewalDoc: doc })}
-                missingWarning="⚠️ License Renewal PDF Missing — Non-Responsive Risk"
-              />
-              {compliance[0]?.docWarning && <p className="text-xs font-bold text-red-700 flex items-center gap-1.5"><AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {compliance[0].docWarning}</p>}
-            </div>
+                              label="Renewed License & Renewal Receipt PDF (इजाजतपत्र नवीकरण)"
+                              hint="Scanned renewed business license + renewal receipt — required for e-GP Item A5. Preview with View PDF, replace anytime."
+                              doc={profile.licenseRenewalDoc}
+                              userId={userId}
+                              isDemo={isDemo}
+                              docKey="licenseRenewalDoc"
+                              docCategory="license_renewal"
+                              fiscalYear={profile.licenseRenewalFy || undefined}
+                              onChange={(doc) => set({ licenseRenewalDoc: doc })}
+                              missingWarning="License Renewal PDF Missing — Non-Responsive Risk"
+                            />
+                          </div>
 
             {/* Stage 2 — Tax Clearance / Time Extension */}
             <div className="rounded-2xl border-2 border-slate-200 p-5 bg-slate-50/60 space-y-5">
@@ -366,19 +365,18 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
                 {field(np ? "म्याद सकिने मिति (AD)" : "Expiry Date (AD)", profile.taxExpiryDate, (v) => set({ taxExpiryDate: v }), "2026-01-14", "date", np ? "कर प्रमाणको म्याद सकिने मिति (अङ्ग्रेजी)" : "Tax evidence expiry date (AD)")}
               </div>
               <VaultDocUpload
-                label={profile.taxEvidenceType === "IRD Time Extension (म्याद थप)" ? "IRD Time Extension Letter PDF (म्याद थप पत्र)" : "Tax Clearance / Return Evidence PDF (कर चुक्ता प्रमाणपत्र)"}
-                hint="Actual certificate/letter scan — required for e-GP Item A6. IRD म्याद थप is valid up to Poush end; the countdown above tracks it automatically."
-                doc={profile.taxDoc}
-                userId={userId}
-                isDemo={isDemo}
-                docKey="taxDoc"
-                docCategory="tax_clearance"
-                fiscalYear={profile.taxClearanceFy || undefined}
-                onChange={(doc) => set({ taxDoc: doc })}
-                missingWarning={profile.taxEvidenceType === "IRD Time Extension (म्याद थप)" ? "⚠️ IRD Time Extension Letter PDF Missing — Non-Responsive Risk" : "⚠️ Tax Clearance / Return Evidence PDF Missing — Non-Responsive Risk"}
-              />
-              {compliance[1]?.docWarning && <p className="text-xs font-bold text-red-700 flex items-center gap-1.5"><AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {compliance[1].docWarning}</p>}
-            </div>
+                              label={profile.taxEvidenceType === "IRD Time Extension (म्याद थप)" ? "IRD Time Extension Letter PDF (म्याद थप पत्र)" : "Tax Clearance / Return Evidence PDF (कर चुक्ता प्रमाणपत्र)"}
+                              hint="Actual certificate/letter scan — required for e-GP Item A6. IRD म्याद थप is valid up to Poush end; the countdown above tracks it automatically."
+                              doc={profile.taxDoc}
+                              userId={userId}
+                              isDemo={isDemo}
+                              docKey="taxDoc"
+                              docCategory="tax_clearance"
+                              fiscalYear={profile.taxClearanceFy || undefined}
+                              onChange={(doc) => set({ taxDoc: doc })}
+                              missingWarning={profile.taxEvidenceType === "IRD Time Extension (म्याद थप)" ? "IRD Time Extension Letter PDF Missing — Non-Responsive Risk" : "Tax Clearance / Return Evidence PDF Missing — Non-Responsive Risk"}
+                            />
+                          </div>
 
             {/* Stage 3 — Post-Audit Financials */}
             <div className="rounded-2xl border-2 border-slate-200 p-5 bg-slate-50/60 space-y-5">
@@ -405,19 +403,18 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
                 {field(np ? "VAT बाहेक निर्माण कारोबार (रु.)" : "Construction Turnover excl. VAT (NRs.)", profile.auditTurnoverExclVat, (v) => set({ auditTurnoverExclVat: v }), "e.g. 120000000", "text", np ? "VAT बाहेकको निर्माण कारोबार (FIN-2 को लागि)" : "Construction turnover excl. VAT (for FIN-2)")}
               </div>
               <VaultDocUpload
-                label="Audited Balance Sheet & Income Statement PDF (FIN-1 / FIN-2)"
-                hint="Auditor-signed financial statements for the latest audited FY — feeds FIN-1/FIN-2 in every tender."
-                doc={profile.auditDoc}
-                userId={userId}
-                isDemo={isDemo}
-                docKey="auditDoc"
-                docCategory="audited_balance_sheet"
-                fiscalYear={profile.auditFy || undefined}
-                onChange={(doc) => set({ auditDoc: doc })}
-                missingWarning="⚠️ Audited Financial Statements PDF Missing — FIN-1/FIN-2 Non-Responsive Risk"
-              />
-              {compliance[2]?.docWarning && <p className="text-xs font-bold text-red-700 flex items-center gap-1.5"><AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {compliance[2].docWarning}</p>}
-            </div>
+                              label="Audited Balance Sheet & Income Statement PDF (FIN-1 / FIN-2)"
+                              hint="Auditor-signed financial statements for the latest audited FY — feeds FIN-1/FIN-2 in every tender."
+                              doc={profile.auditDoc}
+                              userId={userId}
+                              isDemo={isDemo}
+                              docKey="auditDoc"
+                              docCategory="audited_balance_sheet"
+                              fiscalYear={profile.auditFy || undefined}
+                              onChange={(doc) => set({ auditDoc: doc })}
+                              missingWarning="Audited Financial Statements PDF Missing — FIN-1/FIN-2 Non-Responsive Risk"
+                            />
+                          </div>
           </CardContent>
         </Card>
       )}
