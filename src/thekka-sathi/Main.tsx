@@ -47,7 +47,7 @@ import {
   upsertTender, deleteTender as deleteTenderRemote, blankTender, defaultProfileFor,
   upsertVerifiedDocument,
 } from "./proStore";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/supabase";
 import { LangProvider, type UiLang } from "./i18n";
 import { VerdictBanner } from "./VerdictBanner";
 import { buildVerificationRecord, registerVerification } from "./verify";
