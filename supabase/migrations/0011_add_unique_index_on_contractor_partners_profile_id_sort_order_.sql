@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX contractor_partners_profile_sort_idx ON public.contractor_partners (profile_id, sort_order);

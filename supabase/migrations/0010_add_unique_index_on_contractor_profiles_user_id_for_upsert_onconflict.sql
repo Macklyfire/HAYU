@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX contractor_profiles_user_id_idx ON public.contractor_profiles (user_id) WHERE user_id IS NOT NULL;
