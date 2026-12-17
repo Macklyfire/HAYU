@@ -672,11 +672,13 @@ export const computeOfficialIpcSummary = (_args: {
 }): {
   grossTotal: number;
   netTotal: number;
+  netPayable: number;
   retention: number;
   tds: number;
 } => ({
   grossTotal: 0,
   netTotal: 0,
+  netPayable: 0,
   retention: 0,
   tds: 0,
 });
