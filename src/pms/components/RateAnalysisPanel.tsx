@@ -299,7 +299,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
         </div>
         <span className="row-count print:hidden">{rows.length} resources</span>
       </div>
-      <div className="table-wrap">
+      <div className="table-wrap w-full overflow-x-auto">
         <table className="report-table">
           <thead>
             <tr>
@@ -552,7 +552,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                   </button>
                 </div>
               </div>
-              <div className="table-wrap">
+              <div className="table-wrap w-full overflow-x-auto">
                 <table className="report-table gov-rate-official">
                   <thead>
                     <tr>
@@ -738,7 +738,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
             </button>
           </div>
 
-          <div className="table-wrap">
+          <div className="table-wrap w-full overflow-x-auto">
             <table className="report-table gov-rate-summary-table">
               <thead>
                 <tr>

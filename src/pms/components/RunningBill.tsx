@@ -783,7 +783,7 @@ export default function RunningBill({
               </div>
               <span className="row-count print:hidden">{safeItems.length} {isUserCommittee ? "आइटमहरू" : "items"}</span>
             </div>
-            <div className="table-wrap">
+            <div className="table-wrap w-full overflow-x-auto">
               <table className="report-table ipc-table">
                 <thead>
                   <tr>

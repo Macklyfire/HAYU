@@ -91,7 +91,7 @@ export default function AbstractOfCost({
         <WorkflowStamp workflow={workflow} executionMode={execMode} />
       </div>
 
-      <div className="table-wrap">
+      <div className="table-wrap w-full overflow-x-auto">
         <table className="report-table aoc-table">
           <thead>
             <tr>
@@ -244,15 +244,16 @@ export default function AbstractOfCost({
               <h4>{isContract ? "Summary of Cost" : "लागत सारांश"}</h4>
               <small>{isContract ? "Contract cost summary" : "अनुदान र जनसहभागिता विभाजन"}</small>
             </div>
-            <table>
-              <thead>
-                <tr>
-                  <th>{isContract ? "Particulars" : "विवरण"}</th>
-                  <th className="num">{isContract ? "Amount (NRs.)" : "रकम (रु.)"}</th>
-                  <th className="num">%</th>
-                </tr>
-              </thead>
-              <tbody>
+            <div className="w-full overflow-x-auto">
+              <table>
+                <thead>
+                  <tr>
+                    <th>{isContract ? "Particulars" : "विवरण"}</th>
+                    <th className="num">{isContract ? "Amount (NRs.)" : "रकम (रु.)"}</th>
+                    <th className="num">%</th>
+                  </tr>
+                </thead>
+                <tbody>
                 <tr>
                   <td>{isContract ? "Total Civil Works Cost (Inclusive of 15% Overhead)" : PL("कुल प्रत्यक्ष लागत अनुमान (उप-जम्मा)", "Total Direct Estimate Cost (Sub-Total)")}</td>
                   <td className="num">{money(summaryOfCost.directSubtotal)}</td>
@@ -327,6 +328,7 @@ export default function AbstractOfCost({
                 )}
               </tbody>
             </table>
+            </div>
           </div>
           {(onGenerateMaterialEstimate || onPrintReport) && (
             <div className="aoc-quick-actions print:hidden">

@@ -944,8 +944,8 @@ export default function EstimateSheet({
                   </div>
                 </div>
 
-                <div className="estimate-rows-wrap xl-wrap">
-                  <table className="report-table estimate-table xl-grid cs-table">
+                <div className="w-full max-w-full overflow-x-auto border border-slate-200 rounded-xl">
+                  <table className="report-table estimate-table xl-grid cs-table min-w-max">
                     <thead>
                       <tr>
                         <th className="xl-sn">{isUC ? "क्र.सं." : "S.N."}</th>
@@ -1025,8 +1025,8 @@ export default function EstimateSheet({
             )}
 
             {isOpen && !csMode && (
-              <div className="estimate-rows-wrap xl-wrap">
-                <table className="report-table estimate-table xl-grid">
+              <div className="w-full max-w-full overflow-x-auto border border-slate-200 rounded-xl">
+                <table className="report-table estimate-table xl-grid min-w-max">
                   <thead>
                     <tr>
                       <th className="xl-sn">{isUC ? "क्र.सं." : "S.N."}</th>
@@ -1261,7 +1261,8 @@ export function PrintMeasurementSheet({
             <span>{item.sheet === 1 ? pickPrintLabel(mode, "भवन", "Building") : pickPrintLabel(mode, "सडक", "Road")} · {item.unit}</span>
           </div>
           {hasCrossSection(item.crossSection) ? (
-            <table className="report-table">
+            <div className="w-full max-w-full overflow-x-auto border border-slate-200 rounded-xl">
+              <table className="report-table min-w-max">
               <thead>
                 <tr>
                   <th className="num">{pickPrintLabel(mode, "चेनेज (मि.)", "Chainage (m)")}</th>
@@ -1301,11 +1302,13 @@ export function PrintMeasurementSheet({
                 </tr>
               </tbody>
             </table>
+            </div>
           ) : (
-            <table className="report-table">
-              <thead>
-                <tr>
-                  <th style={{ width: "39%" }}>{pickPrintLabel(mode, "उप-विवरण / स्थान", "Sub-Description / Location")}</th>
+            <div className="w-full max-w-full overflow-x-auto border border-slate-200 rounded-xl">
+              <table className="report-table min-w-max">
+                <thead>
+                  <tr>
+                    <th style={{ width: "39%" }}>{pickPrintLabel(mode, "उप-विवरण / स्थान", "Sub-Description / Location")}</th>
                   <th className="num" style={{ width: "8%" }}>{pickPrintLabel(mode, "संख्या", "No.")}</th>
                   <th className="num" style={{ width: "9%" }}>L</th>
                   <th className="num" style={{ width: "9%" }}>B</th>
