@@ -77,11 +77,43 @@ export function useThekkaPwa() {
   }, []);
 }
 
-export function usePwaInstallPrompt() {
+export interface PwaInstallPromptResult {
+  deferredPrompt: BeforeInstallPromptEvent | null;
+  installed: boolean;
+  isIOS: boolean;
+  isStandalone: boolean;
+  promptInstall: () => Promise<"accepted" | "dismissed" | "unavailable">;
+}
+
+/** Detect iOS Safari / iPhone / iPad. */
+function isIOS(): boolean {
+  return /iphone|ipad|ipod/i.test(navigator.userAgent);
+}
+
+/** Detect if running in standalone PWA mode (installed). */
+function isStandalone(): boolean {
+  if (typeof window === "undefined") return false;
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (navigator as any).standalone === true
+  );
+}
+
+export function usePwaInstallPrompt(): PwaInstallPromptResult {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
+  const [isIOSDevice, setIsIOSDevice] = useState(false);
+  const [isStandaloneMode, setIsStandaloneMode] = useState(false);
 
   useEffect(() => {
+    // Detect iOS and standalone mode immediately
+    setIsIOSDevice(isIOS());
+    setIsStandaloneMode(isStandalone());
+
+    // Check if beforeinstallprompt was already fired before we attached listener
+    // (some browsers fire it very early). We can't directly detect past events,
+    // but we can infer: if the app is installable and not installed and not iOS,
+    // the prompt may still be available. We'll listen for it anyway.
     const onBeforeInstall = (e: Event) => {
       // Prevent Chrome's mini-infobar; we surface our own install button.
       e.preventDefault();
@@ -90,6 +122,7 @@ export function usePwaInstallPrompt() {
     const onInstalled = () => {
       setInstalled(true);
       setDeferred(null);
+      setIsStandaloneMode(true);
     };
     window.addEventListener("beforeinstallprompt", onBeforeInstall);
     window.addEventListener("appinstalled", onInstalled);
@@ -107,6 +140,7 @@ export function usePwaInstallPrompt() {
       if (choice.outcome === "accepted") {
         setInstalled(true);
         setDeferred(null);
+        setIsStandaloneMode(true);
       }
       return choice.outcome;
     } catch {
@@ -114,5 +148,11 @@ export function usePwaInstallPrompt() {
     }
   };
 
-  return { deferredPrompt: deferred, installed, promptInstall };
+  return {
+    deferredPrompt: deferred,
+    installed,
+    isIOS: isIOSDevice,
+    isStandalone: isStandaloneMode,
+    promptInstall,
+  };
 }

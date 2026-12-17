@@ -904,6 +904,38 @@ function BrandLockup({
   );
 }
 
+/* Mobile quick-launch pills for PMS / ठेक्का साथी / Bid Evaluation — used in header dropdown and mobile nav */
+function QuickLaunchPills({ onNavigate }: { onNavigate: (path: string) => void }) {
+  return (
+    <div className="pf-header-quicklaunch" role="group" aria-label="Quick launch">
+      <button
+        type="button"
+        className="pf-btn pf-btn-dark pf-btn-sm"
+        onClick={() => onNavigate("/pms")}
+        title="Open the Project Management System"
+      >
+        PMS
+      </button>
+      <button
+        type="button"
+        className="pf-btn pf-btn-outline pf-btn-sm"
+        onClick={() => onNavigate("/thekka-sathi")}
+        title="Open Thekka Sathi — Bidding & Qualification Suite"
+      >
+        ठेक्का साथी
+      </button>
+      <button
+        type="button"
+        className="pf-btn pf-btn-outline pf-btn-sm"
+        onClick={() => onNavigate("/evaluation")}
+        title="Open the Bid & Technical Evaluation System"
+      >
+        Bid Evaluation
+      </button>
+    </div>
+  );
+}
+
 /* Animated counter — counts up to `target` once `active` flips true. */
 function AnimatedNumber({ target, suffix, active }: { target: number; suffix: string; active: boolean }) {
   const [display, setDisplay] = useState(0);
@@ -1116,9 +1148,14 @@ export default function PersonalWebsite() {
   }, [cms.faqs.length, openFaq]);
 
   const goToSection = (hash: string) => {
-    setMenuOpen(false);
-    scrollToSection(hash);
-  };
+      setMenuOpen(false);
+      scrollToSection(hash);
+    };
+  
+    const handleQuickLaunch = (path: string) => {
+      setMenuOpen(false);
+      navigateSpa(path);
+    };
 
   const handleContactSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -1271,304 +1308,268 @@ export default function PersonalWebsite() {
       </div>
 
       {/* ---------- Sticky minimalist header ---------- */}
-      <header className={`pf-header${scrolled ? " pf-header-scrolled" : ""} print:hidden`}>
-        <div className="pf-header-inner">
-          <a
-            href="#top"
-            className="pf-brand"
-            aria-label={`${profile.name} — ${profile.designation}`}
-            onClick={(e) => {
-              e.preventDefault();
-              setMenuOpen(false);
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-          >
-            <BrandLockup name={profile.name} role={profile.tagline} variant="header" />
-          </a>
-
-          <nav className="pf-nav" aria-label="Website sections">
-            {NAV_LINKS.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                className={activeSection === link.href ? "active" : undefined}
-                aria-current={activeSection === link.href ? "true" : undefined}
-                onClick={(e) => {
-                  e.preventDefault();
-                  goToSection(link.href);
-                }}
-              >
-                {link.label}
-              </a>
-            ))}
-          </nav>
-
-          <div className="pf-header-actions">
-            <button
-              type="button"
-              className="pf-btn pf-btn-dark pf-btn-sm"
-              onClick={() => navigateSpa("/pms")}
-              title="Open the Project Management System"
-            >
-              PMS
-            </button>
-            <button
-              type="button"
-              className="pf-btn pf-btn-outline pf-btn-sm"
-              onClick={() => navigateSpa("/thekka-sathi")}
-              title="Open Thekka Sathi — Bidding & Qualification Suite"
-            >
-              Thekka Sathi
-            </button>
-            <button
-              type="button"
-              className="pf-btn pf-btn-outline pf-btn-sm"
-              onClick={() => navigateSpa("/evaluation")}
-              title="Open the Bid & Technical Evaluation System"
-            >
-              Bid Evaluation
-            </button>
-            <button
-              type="button"
-              className="pf-btn pf-btn-outline pf-btn-sm pf-talk-btn"
-              onClick={() => goToSection("#contact")}
-            >
-              Let&apos;s talk
-            </button>
-            {/* Super Admin lock button — opens login modal when not authenticated, opens CMS when authenticated */}
-            <button
-              type="button"
-              className="pf-btn pf-btn-ghost pf-btn-sm pf-admin-lock-btn"
-              onClick={isSuperAdmin ? () => setCmsEditorOpen(true) : openLoginModal}
-              title={isSuperAdmin ? "Open Website CMS" : "Super Admin login"}
-              aria-label={isSuperAdmin ? "Open Website CMS" : "Super Admin login"}
-            >
-              {isSuperAdmin ? <User size={18} aria-hidden /> : <Lock size={18} aria-hidden />}
-            </button>
-            <button
-              type="button"
-              className="pf-menu-btn"
-              onClick={() => setMenuOpen((v) => !v)}
-              aria-expanded={menuOpen}
-              aria-label={menuOpen ? "Close menu" : "Open menu"}
-            >
-              {menuOpen ? <X size={20} /> : <Menu size={20} />}
-            </button>
-          </div>
-        </div>
-
-        {menuOpen && (
-          <nav className="pf-mobile-nav" aria-label="Website sections (mobile)">
-            {NAV_LINKS.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                className={activeSection === link.href ? "active" : undefined}
-                aria-current={activeSection === link.href ? "true" : undefined}
-                onClick={(e) => {
-                  e.preventDefault();
-                  goToSection(link.href);
-                }}
-              >
-                {link.label}
-              </a>
-            ))}
-            <div className="pf-mobile-actions">
-              <button
-                type="button"
-                className="pf-btn pf-btn-dark pf-btn-sm"
-                onClick={() => {
-                  setMenuOpen(false);
-                  navigateSpa("/pms");
-                }}
-              >
-                PMS
-              </button>
-              <button
-                type="button"
-                className="pf-btn pf-btn-outline pf-btn-sm"
-                onClick={() => {
-                  setMenuOpen(false);
-                  navigateSpa("/thekka-sathi");
-                }}
-              >
-                Thekka Sathi
-              </button>
-              <button
-                type="button"
-                className="pf-btn pf-btn-outline pf-btn-sm"
-                onClick={() => {
-                  setMenuOpen(false);
-                  navigateSpa("/evaluation");
-                }}
-              >
-                Bid Evaluation
-              </button>
-              <button
-                type="button"
-                className="pf-btn pf-btn-outline pf-btn-sm"
-                onClick={() => goToSection("#contact")}
-              >
-                Let&apos;s talk
-              </button>
-            </div>
-          </nav>
-        )}
-      </header>
+            <header className={`pf-header${scrolled ? " pf-header-scrolled" : ""} print:hidden`}>
+              <div className="pf-header-inner">
+                <a
+                  href="#top"
+                  className="pf-brand"
+                  aria-label={`${profile.name} — ${profile.designation}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setMenuOpen(false);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                >
+                  <BrandLockup name={profile.name} role={profile.tagline} variant="header" />
+                </a>
+      
+                <nav className="pf-nav" aria-label="Website sections">
+                  {NAV_LINKS.map((link) => (
+                    <a
+                      key={link.href}
+                      href={link.href}
+                      className={activeSection === link.href ? "active" : undefined}
+                      aria-current={activeSection === link.href ? "true" : undefined}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        goToSection(link.href);
+                      }}
+                    >
+                      {link.label}
+                    </a>
+                  ))}
+                </nav>
+      
+                <div className="pf-header-actions">
+                  {/* Desktop: Quick launch pills + talk button + admin lock */}
+                  <div className="pf-header-desktop-actions hidden md:flex">
+                    <QuickLaunchPills onNavigate={navigateSpa} />
+                    <button
+                      type="button"
+                      className="pf-btn pf-btn-outline pf-btn-sm pf-talk-btn"
+                      onClick={() => goToSection("#contact")}
+                    >
+                      Let&apos;s talk
+                    </button>
+                    {/* Super Admin lock button — opens login modal when not authenticated, opens CMS when authenticated */}
+                    <button
+                      type="button"
+                      className="pf-btn pf-btn-ghost pf-btn-sm pf-admin-lock-btn"
+                      onClick={isSuperAdmin ? () => setCmsEditorOpen(true) : openLoginModal}
+                      title={isSuperAdmin ? "Open Website CMS" : "Super Admin login"}
+                      aria-label={isSuperAdmin ? "Open Website CMS" : "Super Admin login"}
+                    >
+                      {isSuperAdmin ? <User size={18} aria-hidden /> : <Lock size={18} aria-hidden />}
+                    </button>
+                  </div>
+      
+                  {/* Mobile: hamburger menu only */}
+                  <button
+                    type="button"
+                    className="pf-menu-btn md:hidden"
+                    onClick={() => setMenuOpen((v) => !v)}
+                    aria-expanded={menuOpen}
+                    aria-label={menuOpen ? "Close menu" : "Open menu"}
+                  >
+                    {menuOpen ? <X size={20} /> : <Menu size={20} />}
+                  </button>
+                </div>
+              </div>
+      
+              {menuOpen && (
+                <nav className="pf-mobile-nav" aria-label="Website sections (mobile)">
+                  {NAV_LINKS.map((link) => (
+                    <a
+                      key={link.href}
+                      href={link.href}
+                      className={activeSection === link.href ? "active" : undefined}
+                      aria-current={activeSection === link.href ? "true" : undefined}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        goToSection(link.href);
+                      }}
+                    >
+                      {link.label}
+                    </a>
+                  ))}
+                  <div className="pf-mobile-actions">
+                    <QuickLaunchPills onNavigate={handleQuickLaunch} />
+                    <button
+                      type="button"
+                      className="pf-btn pf-btn-outline pf-btn-sm"
+                      onClick={() => goToSection("#contact")}
+                    >
+                      Let&apos;s talk
+                    </button>
+                    {/* Super Admin lock in mobile menu */}
+                    <button
+                      type="button"
+                      className="pf-btn pf-btn-ghost pf-btn-sm pf-admin-lock-btn"
+                      onClick={isSuperAdmin ? () => { setMenuOpen(false); setCmsEditorOpen(true); } : () => { setMenuOpen(false); openLoginModal(); }}
+                      title={isSuperAdmin ? "Open Website CMS" : "Super Admin login"}
+                      aria-label={isSuperAdmin ? "Open Website CMS" : "Super Admin login"}
+                    >
+                      {isSuperAdmin ? <User size={18} aria-hidden /> : <Lock size={18} aria-hidden />}
+                      <span>{isSuperAdmin ? "Website CMS" : "Super Admin"}</span>
+                    </button>
+                  </div>
+                </nav>
+              )}
+            </header>
 
       <main id="top">
         {/* ---------- Hero (split) ---------- */}
-        <section className="pf-hero">
-          <div className="pf-container">
-            <div className="pf-hero-split">
-              {/* Left — display typography + summary + CTAs */}
-              <div className="pf-hero-copy">
-                <p className="pf-overline pf-hero-anim" style={{ animationDelay: "0ms" }}>
-                  <span className="pf-overline-dot" aria-hidden />
-                  {profile.overline}
-                </p>
-                <h1 className="pf-hero-title pf-hero-anim" style={{ animationDelay: "90ms" }}>
-                  {profile.designation.includes("&") ? (
-                    <>
-                      {profile.designation.split("&")[0].trim()}{" "}
-                      <span className="pf-hero-title-accent">
-                        &amp; {profile.designation.split("&").slice(1).join("&").trim()}
-                      </span>
-                    </>
-                  ) : (
-                    profile.designation
-                  )}
-                </h1>
-                <p className="pf-hero-lead pf-hero-anim" style={{ animationDelay: "180ms" }}>
-                  {profile.bio}
-                </p>
-                <div className="pf-hero-cta pf-hero-anim" style={{ animationDelay: "270ms" }}>
-                  <button
-                    type="button"
-                    className="pf-btn pf-btn-dark"
-                    onClick={handleDownloadCv}
-                  >
-                    <Download size={17} aria-hidden /> Download CV
-                  </button>
-                  <button
-                    type="button"
-                    className="pf-btn pf-btn-outline"
-                    onClick={() => navigateSpa("/pms")}
-                  >
-                    Launch PMS <ArrowRight size={17} aria-hidden />
-                  </button>
-                  <button
-                    type="button"
-                    className="pf-btn pf-btn-outline pf-btn-thekka"
-                    onClick={() => navigateSpa("/thekka-sathi")}
-                  >
-                    Launch ठेक्का साथी Pro <ArrowRight size={17} aria-hidden />
-                  </button>
-                  <button
-                    type="button"
-                    className="pf-btn pf-btn-outline"
-                    onClick={() => navigateSpa("/evaluation")}
-                  >
-                    Launch Bid Evaluation <ArrowRight size={17} aria-hidden />
-                  </button>
-                </div>
-                <ul className="pf-hero-creds pf-hero-anim" style={{ animationDelay: "360ms" }}>
-                  {HERO_CREDENTIALS.map((cred) => (
-                    <li key={cred.label}>
-                      <cred.icon size={15} aria-hidden /> {cred.label}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {/* Right — macOS-style browser frame with a dual-system switcher:
-                  PMS (Palika) ⇄ Thekka Sathi Pro (Contractor) */}
-              <div className="pf-hero-visual pf-hero-anim" style={{ animationDelay: "360ms" }}>
-                <div className="pf-hero-switcher print:hidden" role="tablist" aria-label="Preview system">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={heroSystem === "pms"}
-                    className={`pf-hero-switch-tab${heroSystem === "pms" ? " active" : ""}`}
-                    onClick={() => setHeroSystem("pms")}
-                  >
-                    🏛️ PMS (Palika)
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={heroSystem === "thekka"}
-                    className={`pf-hero-switch-tab${heroSystem === "thekka" ? " active" : ""}`}
-                    onClick={() => setHeroSystem("thekka")}
-                  >
-                    🏗️ ठेक्का साथी Pro (Contractor)
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  className="pf-browser"
-                  onClick={() => navigateSpa(heroSystem === "pms" ? "/pms" : "/thekka-sathi")}
-                  aria-label={
-                    heroSystem === "pms"
-                      ? "Open the Demo Rural Municipality PMS Executive Dashboard"
-                      : "Open Thekka Sathi Pro — Contractor Compliance & Bid SaaS"
-                  }
-                >
-                  <span className="pf-browser-bar">
-                    <span className="pf-browser-dots" aria-hidden>
-                      <i />
-                      <i />
-                      <i />
-                    </span>
-                    <span className="pf-browser-nav" aria-hidden>
-                      <RotateCw size={13} />
-                    </span>
-                    <span className="pf-browser-url">
-                      <Lock size={12} aria-hidden />{" "}
-                      {heroSystem === "pms"
-                        ? "demo-pms.sudiphayu.com.np"
-                        : "thekka-sathi.sudiphayu.com.np"}
-                    </span>
-                  </span>
-                  {heroSystem === "pms" ? (
-                    <PmsDashboardShowcase className="pf-pms-dash-frame" />
-                  ) : (
-                    <ThekkaSathiShowcase className="pf-thekka-dash-frame" />
-                  )}
-                </button>
-                <span className="pf-hero-chip pf-hero-chip-live" aria-hidden>
-                  <i /> Live System
-                </span>
-                <span className="pf-hero-chip pf-hero-chip-sync" aria-hidden>
-                  <BadgeCheck size={15} /> Cloud Synced · Realtime
-                </span>
-                <p className="pf-hero-visual-caption">
-                  {heroSystem === "pms"
-                    ? "Live preview — Demo Rural Municipality PMS Executive Dashboard"
-                    : "Live preview — Thekka Sathi Pro Contractor Compliance & Bid SaaS"}
-                </p>
-              </div>
-            </div>
-
-            {/* 4-column metrics bar */}
-            <dl className="pf-stats-strip">
-              {profile.stats.map((stat, i) => {
-                const StatIcon = STAT_ICONS[i % STAT_ICONS.length];
-                return (
-                  <div key={`${stat.label}-${i}`} className="pf-stat">
-                    <span className="pf-stat-icon" aria-hidden>
-                      <StatIcon size={19} />
-                    </span>
-                    <dt>{stat.label}</dt>
-                    <dd>
-                      <AnimatedNumber target={stat.value} suffix={stat.suffix} active={statsActive} />
-                    </dd>
+                <section className="pf-hero">
+                  <div className="pf-container">
+                    <div className="pf-hero-split">
+                      {/* Left — display typography + summary + CTAs */}
+                      <div className="pf-hero-copy" data-reveal style={{ transitionDelay: "0ms" }}>
+                        <p className="pf-overline pf-hero-anim" style={{ animationDelay: "0ms" }}>
+                          <span className="pf-overline-dot" aria-hidden />
+                          {profile.overline}
+                        </p>
+                        <h1 className="pf-hero-title pf-hero-anim" style={{ animationDelay: "90ms" }}>
+                          {profile.designation.includes("&") ? (
+                            <>
+                              {profile.designation.split("&")[0].trim()}{" "}
+                              <span className="pf-hero-title-accent">
+                                &amp; {profile.designation.split("&").slice(1).join("&").trim()}
+                              </span>
+                            </>
+                          ) : (
+                            profile.designation
+                          )}
+                        </h1>
+                        <p className="pf-hero-lead pf-hero-anim" style={{ animationDelay: "180ms" }}>
+                          {profile.bio}
+                        </p>
+                        <div className="pf-hero-cta pf-hero-anim" style={{ animationDelay: "270ms" }}>
+                          <button
+                            type="button"
+                            className="pf-btn pf-btn-dark"
+                            onClick={handleDownloadCv}
+                          >
+                            <Download size={17} aria-hidden /> Download CV
+                          </button>
+                          <button
+                            type="button"
+                            className="pf-btn pf-btn-outline"
+                            onClick={() => navigateSpa("/pms")}
+                          >
+                            Launch PMS <ArrowRight size={17} aria-hidden />
+                          </button>
+                          <button
+                            type="button"
+                            className="pf-btn pf-btn-outline pf-btn-thekka"
+                            onClick={() => navigateSpa("/thekka-sathi")}
+                          >
+                            Launch ठेक्का साथी Pro <ArrowRight size={17} aria-hidden />
+                          </button>
+                          <button
+                            type="button"
+                            className="pf-btn pf-btn-outline"
+                            onClick={() => navigateSpa("/evaluation")}
+                          >
+                            Launch Bid Evaluation <ArrowRight size={17} aria-hidden />
+                          </button>
+                        </div>
+                        <ul className="pf-hero-creds pf-hero-anim" style={{ animationDelay: "360ms" }}>
+                          {HERO_CREDENTIALS.map((cred) => (
+                            <li key={cred.label}>
+                              <cred.icon size={15} aria-hidden /> {cred.label}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+        
+                      {/* Right — macOS-style browser frame with a dual-system switcher:
+                          PMS (Palika) ⇄ Thekka Sathi Pro (Contractor) */}
+                      <div className="pf-hero-visual" data-reveal style={{ transitionDelay: "120ms" }}>
+                        <div className="pf-hero-switcher print:hidden" role="tablist" aria-label="Preview system">
+                          <button
+                            type="button"
+                            role="tab"
+                            aria-selected={heroSystem === "pms"}
+                            className={`pf-hero-switch-tab${heroSystem === "pms" ? " active" : ""}`}
+                            onClick={() => setHeroSystem("pms")}
+                          >
+                            🏛️ PMS (Palika)
+                          </button>
+                          <button
+                            type="button"
+                            role="tab"
+                            aria-selected={heroSystem === "thekka"}
+                            className={`pf-hero-switch-tab${heroSystem === "thekka" ? " active" : ""}`}
+                            onClick={() => setHeroSystem("thekka")}
+                          >
+                            🏗️ ठेक्का साथी Pro (Contractor)
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          className="pf-browser"
+                          onClick={() => navigateSpa(heroSystem === "pms" ? "/pms" : "/thekka-sathi")}
+                          aria-label={
+                            heroSystem === "pms"
+                              ? "Open the Demo Rural Municipality PMS Executive Dashboard"
+                              : "Open Thekka Sathi Pro — Contractor Compliance & Bid SaaS"
+                          }
+                        >
+                          <span className="pf-browser-bar">
+                            <span className="pf-browser-dots" aria-hidden>
+                              <i />
+                              <i />
+                              <i />
+                            </span>
+                            <span className="pf-browser-nav" aria-hidden>
+                              <RotateCw size={13} />
+                            </span>
+                            <span className="pf-browser-url">
+                              <Lock size={12} aria-hidden />{" "}
+                              {heroSystem === "pms"
+                                ? "demo-pms.sudiphayu.com.np"
+                                : "thekka-sathi.sudiphayu.com.np"}
+                            </span>
+                          </span>
+                          {heroSystem === "pms" ? (
+                            <PmsDashboardShowcase className="pf-pms-dash-frame" />
+                          ) : (
+                            <ThekkaSathiShowcase className="pf-thekka-dash-frame" />
+                          )}
+                        </button>
+                        <span className="pf-hero-chip pf-hero-chip-live" aria-hidden>
+                          <i /> Live System
+                        </span>
+                        <span className="pf-hero-chip pf-hero-chip-sync" aria-hidden>
+                          <BadgeCheck size={15} /> Cloud Synced · Realtime
+                        </span>
+                        <p className="pf-hero-visual-caption">
+                          {heroSystem === "pms"
+                            ? "Live preview — Demo Rural Municipality PMS Executive Dashboard"
+                            : "Live preview — Thekka Sathi Pro Contractor Compliance & Bid SaaS"}
+                        </p>
+                      </div>
+                    </div>
+        
+                    {/* 4-column metrics bar */}
+                    <dl className="pf-stats-strip">
+                      {profile.stats.map((stat, i) => {
+                        const StatIcon = STAT_ICONS[i % STAT_ICONS.length];
+                        return (
+                          <div key={`${stat.label}-${i}`} className="pf-stat">
+                            <span className="pf-stat-icon" aria-hidden>
+                              <StatIcon size={19} />
+                            </span>
+                            <dt>{stat.label}</dt>
+                            <dd>
+                              <AnimatedNumber target={stat.value} suffix={stat.suffix} active={statsActive} />
+                            </dd>
+                          </div>
+                        );
+                      })}
+                    </dl>
                   </div>
-                );
-              })}
-            </dl>
-          </div>
-        </section>
+                </section>
 
         {/* ---------- Capability marquee (bottom dark ribbon) ---------- */}
         {/* Keyframes are injected inline so Tailwind's purge can never

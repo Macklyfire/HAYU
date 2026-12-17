@@ -19,6 +19,73 @@ export interface Project {
   approvedEstimate: number;
 }
 
+// ============================================================================
+// 1S1E Bid Examination Types
+// ============================================================================
+
+/** Legal Examination Check Points (6 parameters auto-checked + 6 checklist items) */
+export interface LegalExaminationChecks {
+  // Auto-checked parameters (PPA 2063 Sec 25(5a) / ITB 35.2)
+  bidSecurityValid: boolean;           // Bid security amount & validity per ITB 19.1
+  bidSecurityAmountCorrect: boolean;   // Correct % of Estimate (Incl. PS, Excl. VAT)
+  priceEvaluationBasisSet: boolean;    // E = estimateExclPsExclVat defined per ITB 35.2(a)
+  bidWithinUpperThreshold: boolean;    // B <= E per Sec 25(5a)(क) / ITB 35.2
+  bidAboveLowerThreshold: boolean;     // B >= 0.70*E per Sec 25(5a)(ख) / ITB 35.2
+  arithmeticCorrectionDone: boolean;   // Arithmetic corrections applied per ITB 33.1
+
+  // Manual checklist items (PPA 2063 / SBD)
+  bidFormSigned: boolean;              // Bid form signed by authorized signatory
+  powerOfAttorneyValid: boolean;       // Power of Attorney notarized & valid
+  jointVentureAgreement: boolean;      // JV agreement if applicable (ITB 4.4)
+  noConflictOfInterest: boolean;       // No conflict per ITB 4.3
+  eligibleNationality: boolean;        // Eligible nationality per ITB 4.2
+  taxClearanceValid: boolean;          // Tax clearance certificate valid
+}
+
+/** Completeness Examination Check Points (17 items for Legal-Pass bidders only) */
+export interface CompletenessExaminationChecks {
+  // General
+  allFormsSubmitted: boolean;          // All required forms submitted
+  allPagesSigned: boolean;             // All pages signed/initialed
+  pageNumbersSequential: boolean;      // Page numbering sequential
+
+  // Technical
+  technicalProposalComplete: boolean;  // Technical proposal complete
+  personnelScheduleComplete: boolean;  // Personnel schedule (Form PER-1, PER-2)
+  equipmentScheduleComplete: boolean;  // Equipment schedule (Form EQU)
+  methodologySubmitted: boolean;       // Construction methodology submitted
+  workProgramSubmitted: boolean;       // Work program / schedule submitted
+
+  // Financial
+  billOfQuantitiesComplete: boolean;   // BOQ complete with all items priced
+  bidPriceScheduleComplete: boolean;   // Bid price schedule complete
+  unconditionalDiscountDeclared: boolean; // Unconditional discount declared (if any)
+  arithmeticCorrectionsVerified: boolean; // Arithmetic corrections verified
+  evaluatedAmountCalculated: boolean;  // Evaluated amount calculated
+
+  // Documents
+  bidSecurityOriginalSubmitted: boolean; // Original bid security submitted
+  certificatesAttached: boolean;       // All certificates attached
+  noMaterialDeviations: boolean;       // No material deviations/reservations
+}
+
+/** Combined examination result per bidder */
+export interface BidExaminationResult {
+  bidderId: string;
+  legal: {
+    passed: boolean;
+    checks: LegalExaminationChecks;
+    autoPassedCount: number;    // Out of 6 auto-checks
+    manualPassedCount: number;  // Out of 6 manual checks
+  };
+  completeness: {
+    passed: boolean;
+    checks: CompletenessExaminationChecks;
+    passedCount: number;        // Out of 17 checks
+  };
+  overallStatus: "Legal Fail" | "Completeness Pending" | "Completeness Fail" | "Pass";
+}
+
 export interface Bidder {
   id: string;
   project_id: string;

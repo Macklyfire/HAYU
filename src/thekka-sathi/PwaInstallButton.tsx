@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { CheckCircle2, Download, Smartphone } from "lucide-react";
+import { CheckCircle2, Download, Smartphone, Share2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -25,12 +25,16 @@ export function PwaInstallButton({
   className?: string;
 }) {
   const np = uiLang === "np";
-  const { deferredPrompt, installed, promptInstall } = usePwaInstallPrompt();
+  const { deferredPrompt, installed, isIOS, isStandalone, promptInstall } = usePwaInstallPrompt();
   const [busy, setBusy] = useState(false);
-    const handleClickRef = useRef<() => Promise<void> | null>(null);
+  const [showIOSModal, setShowIOSModal] = useState(false);
+  const handleClickRef = useRef<() => Promise<void> | null>(null);
+
+  // Hide button entirely when running in standalone PWA mode (already installed)
+  if (isStandalone) return null;
 
   const handleClick = async () => {
-    if (installed) {
+    if (installed || isStandalone) {
       toast.success(
         np
           ? "ठेक्का साथी एप पहिले नै इन्स्टल छ — होम स्क्रिनबाट खोल्नुहोस्।"
@@ -38,13 +42,9 @@ export function PwaInstallButton({
       );
       return;
     }
-    if (!deferredPrompt) {
-      toast.info(
-        np
-          ? "इन्स्टल गर्न: Chrome मेनु (⋮) → 'एप इन्स्टल गर्नुहोस्' / 'Add to Home screen' छान्नुहोस्।"
-          : "To install: open Chrome menu (⋮) → 'Install app' / 'Add to Home screen'.",
-        { duration: 6000 },
-      );
+    // iOS / Safari fallback: show instructional modal instead of toast
+    if (isIOS || !deferredPrompt) {
+      setShowIOSModal(true);
       return;
     }
     setBusy(true);
@@ -72,6 +72,93 @@ export function PwaInstallButton({
     window.addEventListener("thekka-pwa-install", handleInstallEvent);
     return () => window.removeEventListener("thekka-pwa-install", handleInstallEvent);
   }, []);
+
+  // iOS Install Instructions Modal
+  if (showIOSModal) {
+    return (
+      <>
+        <div
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm"
+          onClick={() => setShowIOSModal(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={np ? "iOS इन्स्टल निर्देशन" : "iOS Install Instructions"}
+        >
+          <div
+            className="fixed bottom-0 left-0 right-0 mx-auto w-full max-w-md rounded-t-2xl bg-white p-6 shadow-2xl animate-slide-up"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-slate-900">
+                {np ? "iPhone / Safari मा इन्स्टल गर्नुहोस्" : "Install on iPhone / Safari"}
+              </h3>
+              <button
+                type="button"
+                className="p-1 rounded-lg hover:bg-slate-100 text-slate-500"
+                onClick={() => setShowIOSModal(false)}
+                aria-label={np ? "बन्द गर्नुहोस्" : "Close"}
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="space-y-4 text-slate-700">
+              <div className="flex items-start gap-3 p-4 bg-blue-50 rounded-xl border border-blue-100">
+                <Share2 className="h-6 w-6 text-blue-600 mt-0.5 shrink-0" aria-hidden />
+                <div>
+                  <p className="font-medium text-blue-900">
+                    {np ? "चरण १: Share (↑) बटन थिच्नुहोस्" : "Step 1: Tap the Share (↑) button"}
+                  </p>
+                  <p className="text-sm text-blue-700 mt-1">
+                    {np
+                      ? "तलको मेनुबारमा Share आइकन (वर्गभित्रबाहिर तिरन तीर) देखिन्छ।"
+                      : "Find the Share icon (square with upward arrow) in the bottom toolbar."}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 p-4 bg-emerald-50 rounded-xl border border-emerald-100">
+                <CheckCircle2 className="h-6 w-6 text-emerald-600 mt-0.5 shrink-0" aria-hidden />
+                <div>
+                  <p className="font-medium text-emerald-900">
+                    {np ? "चरण २: 'Add to Home Screen' छान्नुहोस्" : "Step 2: Choose 'Add to Home Screen'"}
+                  </p>
+                  <p className="text-sm text-emerald-700 mt-1">
+                    {np
+                      ? "स्क्रल गरी 'Add to Home Screen' विकल्प खोज्नुहोस् र थिच्नुहोस्।"
+                      : "Scroll down and tap 'Add to Home Screen'."}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 p-4 bg-amber-50 rounded-xl border border-amber-100">
+                <Smartphone className="h-6 w-6 text-amber-600 mt-0.5 shrink-0" aria-hidden />
+                <div>
+                  <p className="font-medium text-amber-900">
+                    {np ? "चरण ३: 'Add' थिच्नुहोस्" : "Step 3: Tap 'Add'"}
+                  </p>
+                  <p className="text-sm text-amber-700 mt-1">
+                    {np
+                      ? "ठेक्का साथी Pro अब तपाईंको होम स्क्रिनमा एपको रूपमा देखिनेछ।"
+                      : "Thekka Sathi Pro now appears on your home screen like a native app."}
+                  </p>
+                </div>
+              </div>
+              <p className="text-xs text-slate-500 text-center">
+                {np
+                  ? "यो तरिका सबै iPhone / iPad मा Safari, Chrome, र Firefox मा काम गर्छ।"
+                  : "This method works on all iPhone/iPad browsers: Safari, Chrome, and Firefox."}
+              </p>
+            </div>
+            <Button
+              type="button"
+              className="w-full mt-4 rounded-xl"
+              onClick={() => setShowIOSModal(false)}
+            >
+              {np ? "बुझें, बन्द गर्नुहोस्" : "Got it, Close"}
+            </Button>
+          </div>
+        </div>
+      </>
+    );
+  }
 
   if (variant === "auth") {
     return (
