@@ -220,8 +220,15 @@ export interface PastedCrossSectionRow {
 /** Project detail fields (Tab 1). */
 export interface ProjectDetail {
   budgetHead?: string;
+  tole?: string; // Village Development Committee name (नेपाली: तोले)
+  ucName?: string; // User Committee name (उपभोक्ता समिति नाम)
+  committeeOrContractor?: string; // Committee or Contractor name
+  ucChairTreasurer?: string; // UC Chair/Treasurer name
   agreementNo?: string;
   agreementDate?: string;
+  agreementAmount?: number; // Agreement amount (if different from budget)
+  intendedCompletionDate?: string;
+  performanceBondInfo?: string; // Performance bond details
   startDate?: string;
   completionDate?: string;
   scope?: string;

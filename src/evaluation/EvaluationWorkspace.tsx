@@ -143,8 +143,8 @@ export default function EvaluationWorkspace() {
   
     // Map effective step index to actual step number
     const getActualStep = (effectiveIndex: number): EvaluationStep => {
-      return effectiveSteps[effectiveIndex]?.id ?? 0;
-    };
+          return (effectiveSteps[effectiveIndex]?.id ?? 0) as EvaluationStep;
+        };
   
     // Map actual step number to effective index
     const getEffectiveIndex = (actualStep: EvaluationStep): number => {

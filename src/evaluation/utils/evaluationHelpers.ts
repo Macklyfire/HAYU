@@ -734,6 +734,7 @@ export function loadDharakholaBenchmark(): EvaluationData {
       budget: estimateInclPsExclVat,
       deadline: "2084-03-31",
       status: "active",
+      biddingProcedure: "1S2E",
       estimateInclPsExclVat,
       estimateExclPsExclVat,
       approvedEstimate,
