@@ -156,6 +156,7 @@ function rowToProfile(r: Record<string, unknown>): ContractorProfile {
     lastRemindedAt: (r.last_reminded_at as string) || null,
     lastReminderChannel: (r.last_reminder_channel as string) || null,
     isActive: r.is_active !== false,
+    isApproved: r.is_approved === true,
     personnel: (r.personnel as ContractorProfile["personnel"]) || [],
     equipment: (r.equipment as ContractorProfile["equipment"]) || [],
     createdAt: (r.created_at as string) || "",
@@ -247,6 +248,7 @@ function profileToRow(p: ContractorProfile) {
     last_reminded_at: p.lastRemindedAt || null,
     last_reminder_channel: p.lastReminderChannel || null,
     is_active: p.isActive,
+    is_approved: p.isApproved,
     personnel: p.personnel || [],
     equipment: p.equipment || [],
   };

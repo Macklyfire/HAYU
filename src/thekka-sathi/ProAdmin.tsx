@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   ShieldCheck, RefreshCw, Crown, Clock, Building2, X, AlertTriangle,
-  Mail, Phone, Banknote, Landmark,
+  Mail, Phone, Banknote, Landmark, BadgeCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -132,6 +132,25 @@ export function ProAdminDrawer({ open, onOpenChange, className }: Props) {
       return;
     }
     toast.success(np ? `${tenant.firmNameEn || tenant.email} ${suspended ? "निलम्बन गरियो" : "पुनः सक्रिय गरियो"}` : `${tenant.firmNameEn || tenant.email} ${suspended ? "suspended" : "reactivated"}`);
+    load();
+  };
+
+  /** 1-click Approve / Revoke (is_approved) — controls workspace access. */
+  const toggleApproval = async (tenant: ContractorProfile) => {
+    const next = !tenant.isApproved;
+    const { error } = await supabase
+      .from("contractor_profiles")
+      .update({ is_approved: next, updated_at: new Date().toISOString() })
+      .eq("id", tenant.id);
+    if (error) {
+      toast.error(np ? "स्वीकृति अपडेट गर्न असफल।" : "Failed to update approval.");
+      return;
+    }
+    toast.success(
+      next
+        ? (np ? `${tenant.firmNameEn || tenant.email} स्वीकृत भयो ✓` : `${tenant.firmNameEn || tenant.email} approved ✓`)
+        : (np ? `${tenant.firmNameEn || tenant.email} को स्वीकृति फिर्ता गरियो` : `${tenant.firmNameEn || tenant.email} approval revoked`),
+    );
     load();
   };
 
@@ -297,6 +316,15 @@ export function ProAdminDrawer({ open, onOpenChange, className }: Props) {
                   </Button>
                   <Button size="sm" className="rounded-full bg-[#0B1F3A] hover:bg-[#12305c] text-white font-bold" onClick={() => applyExpiryAndStatus(t)}>
                     {np ? "म्याद र स्थिति सेभ गर्नुहोस्" : "Save Expiry & Status"}
+                  </Button>
+                  {/* is_approved toggle for Super Admin */}
+                  <Button
+                    size="sm"
+                    className={t.is_approved ? "rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold" : "rounded-full bg-emerald-300 hover:bg-emerald-400 text-emerald-900 font-bold"}
+                    onClick={() => toggleApproval(t)}
+                  >
+                    <BadgeCheck className="h-3.5 w-3.5 mr-1" />
+                    {t.is_approved ? (np ? "स्वीकृतिको हटाउनुहोस्" : "Revoke Approval") : (np ? "स्वीकृति दिनुहोस्" : "Approve")}
                   </Button>
                 </div>
 

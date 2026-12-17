@@ -1031,7 +1031,6 @@ export default function EvaluationWorkspace() {
                                     {meanBidRanking.rankedBidders.find(r => r.bidder.id === ranked.bidder.id)?.drawOfLotsFlag && " ⚠ Draw of Lots"}
                                   </p>
                                 )}
-                                </p>
                               </div>
                             </div>
                             <div className="flex items-center gap-3">
@@ -1128,52 +1127,6 @@ export default function EvaluationWorkspace() {
                 </div>
               )}
             </>
-
-            {/* Settings Panel */}
-            {showSettings && (
-              <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4">
-                <div className="fixed inset-0 bg-black/50" onClick={() => setShowSettings(false)} />
-                <div className="relative w-full max-w-md bg-white rounded-t-2xl sm:rounded-xl shadow-xl max-h-[90vh] overflow-y-auto">
-                  <div className="flex items-center justify-between p-4 border-b border-gray-200">
-                    <h3 className="text-lg font-semibold text-gray-900">Settings</h3>
-                    <button onClick={() => setShowSettings(false)} className="p-2 rounded-lg hover:bg-gray-100 transition-colors">
-                      <XIcon className="w-5 h-5 text-gray-600" />
-                    </button>
-                  </div>
-                  <div className="p-4 space-y-4">
-                    <div>
-                      <h4 className="font-medium text-gray-900 mb-3">Evaluation Weights</h4>
-                      <div className="space-y-3">
-                        <div>
-                          <label className="block text-sm text-gray-700 mb-1">Technical Weight</label>
-                          <input type="range" min="0" max="100" value={70} className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600" />
-                          <p className="text-sm text-gray-500 mt-1">70%</p>
-                        </div>
-                        <div>
-                          <label className="block text-sm text-gray-700 mb-1">Financial Weight</label>
-                          <input type="range" min="0" max="100" value={30} className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600" />
-                          <p className="text-sm text-gray-500 mt-1">30%</p>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="border-t border-gray-200 pt-4">
-                      <h4 className="font-medium text-gray-900 mb-3">PPA 2063 Section 25(5a)/(5b) / ITB 35.2, 36.1, 36.2</h4>
-                      <p className="text-sm text-gray-600">
-                        This implementation follows the Public Procurement Act, 2063 (2006), Second Amendment, 2083 (2026),
-                        Section 25(5a) for threshold filtering and Section 25(5b) for Mean Bid ranking of substantially responsive bonds.
-                        Standard Bidding Document (SBD) ITB 35.2 (Thresholds), ITB 36.1 (Ranking), ITB 36.2 (Draw of Lots).
-                        All amounts are on a <strong>VAT-exclusive and PS-exclusive basis</strong> as required by ITB 35.2(a).
-                        <br />
-                        <strong>Bid Security Basis (ITB 19.1):</strong> Approved Estimate Incl. PS, Excl. VAT
-                        <br />
-                        <strong>Price Evaluation Basis (ITB 35.2(a)):</strong> Approved Estimate Excl. PS & VAT
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </>
         )}
       </main>
 
@@ -1189,7 +1142,34 @@ export default function EvaluationWorkspace() {
               </button>
             </div>
             <div className="p-4 space-y-4">
-              {/* ... rest of settings */ }
+              <div>
+                <h4 className="font-medium text-gray-900 mb-3">Evaluation Weights</h4>
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-sm text-gray-700 mb-1">Technical Weight</label>
+                    <input type="range" min="0" max="100" value={70} className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600" />
+                    <p className="text-sm text-gray-500 mt-1">70%</p>
+                  </div>
+                  <div>
+                    <label className="block text-sm text-gray-700 mb-1">Financial Weight</label>
+                    <input type="range" min="0" max="100" value={30} className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600" />
+                    <p className="text-sm text-gray-500 mt-1">30%</p>
+                  </div>
+                </div>
+              </div>
+              <div className="border-t border-gray-200 pt-4">
+                <h4 className="font-medium text-gray-900 mb-3">PPA 2063 Section 25(5a)/(5b) / ITB 35.2, 36.1, 36.2</h4>
+                <p className="text-sm text-gray-600">
+                  This implementation follows the Public Procurement Act, 2063 (2006), Second Amendment, 2083 (2026),
+                  Section 25(5a) for threshold filtering and Section 25(5b) for Mean Bid ranking of substantially responsive bonds.
+                  Standard Bidding Document (SBD) ITB 35.2 (Thresholds), ITB 36.1 (Ranking), ITB 36.2 (Draw of Lots).
+                  All amounts are on a <strong>VAT-exclusive and PS-exclusive basis</strong> as required by ITB 35.2(a).
+                  <br />
+                  <strong>Bid Security Basis (ITB 19.1):</strong> Approved Estimate Incl. PS, Excl. VAT
+                  <br />
+                  <strong>Price Evaluation Basis (ITB 35.2(a)):</strong> Approved Estimate Excl. PS & VAT
+                </p>
+              </div>
             </div>
           </div>
         </div>

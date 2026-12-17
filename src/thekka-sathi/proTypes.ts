@@ -90,6 +90,8 @@ export interface ContractorProfile {
   lastRemindedAt?: string | null;
   lastReminderChannel?: string | null;
   isActive: boolean;
+  /** Super Admin approval gate — true = full workspace access granted. */
+  isApproved: boolean;
   personnel: PersonnelRow[];
   equipment: EquipmentRow[];
   /** JSON sync mirrors persisted alongside the flat columns
@@ -212,6 +214,7 @@ export const DEFAULT_PROFILE: ContractorProfile = {
   lastRemindedAt: null,
   lastReminderChannel: null,
   isActive: true,
+  isApproved: false,
   personnel: [],
   equipment: [],
   letterheadJson: null,

@@ -506,11 +506,25 @@ export const computeIpcSummary = (_args: {
   netPaid: number;
   financialProgressPct: number;
   physicalProgressPct: number;
+  upToDateGross: number;
+  previousCertified: number;
+  currentGross: number;
+  vat: number;
+  mobAdvanceRecovery: number;
+  netPayable: number;
+  publicContribution: number;
 } => ({
   totalBilledGross: 0,
   netPaid: 0,
   financialProgressPct: 0,
   physicalProgressPct: 0,
+  upToDateGross: 0,
+  previousCertified: 0,
+  currentGross: 0,
+  vat: 0,
+  mobAdvanceRecovery: 0,
+  netPayable: 0,
+  publicContribution: 0,
 });
 
 export const computeCompletionItems = (
