@@ -607,11 +607,16 @@ export default function GovernmentLoginPortal(props: LoginPortalProps) {
                     )}
 
                     {loginError && (
-                      <p className={errorCls} role="alert">
-                        <CircleAlert size={16} className="mt-0.5 shrink-0" />
-                        <span>{loginError}</span>
-                      </p>
-                    )}
+                                          <p className={errorCls} role="alert">
+                                            <CircleAlert size={16} className="mt-0.5 shrink-0" />
+                                            <span>{loginError}</span>
+                                          </p>
+                                        )}{loginError.includes("pending")||loginError.includes("Super Admin")&&(
+                                          <p className="gov-error-pending flex items-center gap-2 px-3 py-2 rounded bg-amber-100 text-amber-900 text-sm font-medium mt-1" role="alert">
+                                            <CircleAlert size={14} className="shrink-0" />
+                                            <span className="font-bold">{loginError}</span>
+                                          </p>
+                                        )}
                     {resetError && (
                       <p className={errorCls} role="alert">
                         <CircleAlert size={16} className="mt-0.5 shrink-0" />
