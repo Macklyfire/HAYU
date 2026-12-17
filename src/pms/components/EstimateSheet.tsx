@@ -1355,6 +1355,7 @@ export function PrintMeasurementSheet({
                 </tr>
               </tbody>
             </table>
+            </div>
           )}
         </div>
             );
