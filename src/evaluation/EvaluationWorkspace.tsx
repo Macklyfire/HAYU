@@ -416,11 +416,11 @@ export default function EvaluationWorkspace() {
                   className={`flex items-center gap-2 px-3 py-2 text-xs font-medium transition-colors ${
                     index === step
                       ? "text-blue-600 border-b-2 border-blue-600"
-                      : index <= step
+                      : index <= getEffectiveIndex(step)
                       ? "text-green-600 hover:text-green-700"
                       : "text-gray-400 cursor-not-allowed"
                   }`}
-                  aria-current={index === step ? "step" : undefined}
+                  aria-current={index === getEffectiveIndex(step) ? "step" : undefined}
                 >
                   <stepInfo.icon className="w-3.5 h-3.5" />
                   <span>{stepInfo.label}</span>
@@ -445,18 +445,29 @@ export default function EvaluationWorkspace() {
           </div>
         )}
 
-        {/* Benchmark/Legal Info Banner - shown when benchmark data is loaded */}
-        {(hasLoadedBenchmark || data.project.description?.includes("Verified Dharakhola Benchmark")) && data.project.description && (
-          <div className="mb-6 p-4 bg-gradient-to-r from-purple-50 to-blue-50 border border-purple-200 rounded-xl" role="region" aria-label="Benchmark dataset information">
-            <div className="flex items-start gap-3">
-              <div className="flex-shrink-0 mt-0.5">
-                <Award className="w-5 h-5 text-purple-600" />
+        {/* Verified Benchmark Dataset — Compact 4-Column Summary */}
+        {(hasLoadedBenchmark || data.project.description?.includes("Verified Dharakhola Benchmark")) && data.project.estimateInclPsExclVat > 0 && (
+          <div className="mb-6 p-4 bg-gradient-to-r from-purple-50 to-blue-50 border border-purple-200 rounded-xl" role="region" aria-label="Benchmark dataset summary">
+            <div className="flex items-center justify-between mb-3">
+              <p className="text-sm font-semibold text-purple-800">Verified Benchmark Dataset — Dharakhola (GRM/SIN/WORKS/NCB/01/083/084)</p>
+              <span className="text-xs font-medium px-2 py-1 bg-white/80 border border-purple-200 rounded-full text-purple-700">1S2E — Two-Envelope</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="bg-white/90 border border-purple-100 rounded-lg p-3">
+                <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Bid Security Basis (Incl. PS, Excl. VAT)</p>
+                <p className="text-base font-bold text-purple-700 tabular-nums">Rs. {data.project.estimateInclPsExclVat.toLocaleString()}</p>
               </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-purple-800 mb-2">Verified Benchmark Dataset Loaded</p>
-                <div className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap font-mono text-xs sm:text-sm bg-white/70 p-3 rounded-lg border border-purple-100 overflow-x-auto">
-                  {data.project.description}
-                </div>
+              <div className="bg-white/90 border border-purple-100 rounded-lg p-3">
+                <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Price Evaluation Basis E (Excl. PS &amp; VAT)</p>
+                <p className="text-base font-bold text-blue-700 tabular-nums">Rs. {data.project.estimateExclPsExclVat.toLocaleString()}</p>
+              </div>
+              <div className="bg-white/90 border border-purple-100 rounded-lg p-3">
+                <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">70% Threshold (0.70×E)</p>
+                <p className="text-base font-bold text-orange-700 tabular-nums">Rs. {(data.project.estimateExclPsExclVat * 0.7).toLocaleString()}</p>
+              </div>
+              <div className="bg-white/90 border border-purple-100 rounded-lg p-3">
+                <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Mean Bid — Rank 1</p>
+                <p className="text-base font-bold text-emerald-700 tabular-nums">Rs. 5,565,245.66 — Jayabal Construction</p>
               </div>
             </div>
           </div>
@@ -472,6 +483,38 @@ export default function EvaluationWorkspace() {
             {step === 0 && (
               <div className="space-y-6">
                 <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                  {/* Bidding Procedure Mode Selector */}
+                  <div className="mb-6 p-4 bg-slate-50 rounded-xl border border-slate-200">
+                    <p className="text-sm font-semibold text-slate-900 mb-3">Bidding Procedure Mode</p>
+                    <div className="flex items-center gap-4 flex-wrap" role="radiogroup" aria-label="Select bidding procedure">
+                      <label className="flex items-center gap-2 px-4 py-2 rounded-lg border-2 transition-all cursor-pointer bg-white border-slate-200 hover:border-blue-300 has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50 has-[:checked]:text-blue-700">
+                        <input
+                          type="radio"
+                          name="biddingProcedure"
+                          value="1S1E"
+                          checked={biddingProcedure === "1S1E"}
+                          onChange={() => setBiddingProcedure("1S1E")}
+                          className="w-4 h-4 text-blue-600 border-slate-300 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                        />
+                        <span className="font-medium text-slate-900">1S1E — Single-Envelope</span>
+                        <span className="text-xs text-slate-500 hidden sm:inline">(Direct to Financial Bids)</span>
+                      </label>
+                      <label className="flex items-center gap-2 px-4 py-2 rounded-lg border-2 transition-all cursor-pointer bg-white border-slate-200 hover:border-blue-300 has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50 has-[:checked]:text-blue-700">
+                        <input
+                          type="radio"
+                          name="biddingProcedure"
+                          value="1S2E"
+                          checked={biddingProcedure === "1S2E"}
+                          onChange={() => setBiddingProcedure("1S2E")}
+                          className="w-4 h-4 text-blue-600 border-slate-300 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                        />
+                        <span className="font-medium text-slate-900">1S2E — Two-Envelope</span>
+                        <span className="text-xs text-slate-500 hidden sm:inline">(Technical + Financial Scores)</span>
+                      </label>
+                    </div>
+                  </div>
+                  {/* End Bidding Procedure Mode Selector */}
+
                   <div className="flex items-center justify-between mb-4">
                     <h2 className="text-2xl font-bold text-gray-900">Project Overview</h2>
                     {data.project.estimateExclPsExclVat > 0 && (
@@ -495,29 +538,30 @@ export default function EvaluationWorkspace() {
                       </div>
                     )}
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                    <div>
-                      <p className="text-sm text-gray-500">Project Name</p>
-                      <p className="text-lg font-medium text-gray-900">{data.project.name}</p>
+                  {/* Project Overview KPI Cards */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+                    <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-4">
+                      <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Project Name</p>
+                      <p className="text-base font-bold text-slate-900">{data.project.name || "—"}</p>
                     </div>
-                    <div>
-                      <p className="text-sm text-gray-500">Budget</p>
-                      <p className="text-lg font-medium text-gray-900">Rs. {data.project.budget?.toLocaleString() || "0"}</p>
+                    <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-4">
+                      <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Budget</p>
+                      <p className="text-base font-bold text-slate-900 tabular-nums">Rs. {data.project.budget?.toLocaleString() || "0"}</p>
                     </div>
-                    <div>
-                      <p className="text-sm text-gray-500">Price Evaluation Basis E (Excl. PS &amp; VAT)</p>
-                      <p className="text-lg font-medium text-blue-600">Rs. {data.project.estimateExclPsExclVat?.toLocaleString() || "Not set"}</p>
+                    <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-4">
+                      <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Price Evaluation Basis E (Excl. PS &amp; VAT)</p>
+                      <p className="text-base font-bold text-blue-600 tabular-nums">Rs. {data.project.estimateExclPsExclVat?.toLocaleString() || "Not set"}</p>
                     </div>
-                    <div>
-                      <p className="text-sm text-gray-500">70% Threshold 0.70×E (Excl. PS &amp; VAT)</p>
-                      <p className="text-lg font-medium text-orange-600">Rs. {(data.project.estimateExclPsExclVat * 0.7).toLocaleString() || "N/A"}</p>
+                    <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-4">
+                      <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">70% Threshold 0.70×E</p>
+                      <p className="text-base font-bold text-orange-600 tabular-nums">Rs. {(data.project.estimateExclPsExclVat * 0.7).toLocaleString() || "N/A"}</p>
                     </div>
-                    <div className="md:col-span-2">
-                      <p className="text-sm text-gray-500">Deadline</p>
-                      <p className="text-lg font-medium text-gray-900">{data.project.deadline ? new Date(data.project.deadline).toLocaleDateString() : "Not set"}</p>
+                    <div className="sm:col-span-2 lg:col-span-2 bg-white border border-slate-200 rounded-xl shadow-sm p-4">
+                      <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Deadline</p>
+                      <p className="text-base font-bold text-slate-900">{data.project.deadline ? new Date(data.project.deadline).toLocaleDateString() : "Not set"}</p>
                     </div>
-                    <div className="md:col-span-2">
-                      <p className="text-sm text-gray-500">Status</p>
+                    <div className="sm:col-span-2 lg:col-span-2 bg-white border border-slate-200 rounded-xl shadow-sm p-4">
+                      <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Status</p>
                       <span className={`inline-flex px-3 py-1 text-sm font-medium rounded-full ${
                         data.project.status === "active" ? "bg-green-100 text-green-800" :
                         data.project.status === "completed" ? "bg-blue-100 text-blue-800" :
