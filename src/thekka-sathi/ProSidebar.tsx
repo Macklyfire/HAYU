@@ -31,6 +31,7 @@ export const WORKSPACE_TABS: { id: ProTabId; num: string; label: string; labelNp
   { id: "forms", num: "3", label: "Bid Forms", labelNp: "बोलपत्र फारम", icon: FileText },
   { id: "egp-checklist", num: "4", label: "e-GP Checklist", labelNp: "e-GP जाँच", icon: ShieldCheck },
   { id: "print-export", num: "5", label: "Print & Download", labelNp: "छाप्ने र निकाल्ने", icon: Printer },
+  { id: "nepali-applications", num: "6", label: "Nepali Applications", labelNp: "नेपाली निवेदन", icon: FileText },
 ];
 
 const WORKSPACE_IDS = WORKSPACE_TABS.map((t) => t.id);
