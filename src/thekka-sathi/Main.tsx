@@ -935,7 +935,14 @@ export default function ThekkaSathiMain() {
 
   const handleLogoUpload = async (e: ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0]; if (!file) return;
-      setUploadingLogo(true);
+          // 5 MB max file size validation
+          const maxBytes = 5 * 1024 * 1024;
+          if (file.size > maxBytes) {
+            toast.error(uiLang === "np" ? `लोगो फाइल 5MB बाट बड़ी छ — अधिकतम 5MB मात्र अनुमत छ।` : `Logo file exceeds 5MB — maximum 5MB allowed.`);
+            setUploadingLogo(false); e.currentTarget.value = "";
+            return;
+          }
+          setUploadingLogo(true);
       try {
         const doc = await uploadLogo(file, { userId: session.userId, isDemo: session.isDemo });
         setContractor((prev) => ({ ...prev, logoDoc: doc }));
@@ -946,7 +953,14 @@ export default function ThekkaSathiMain() {
   
     const handleSignatureUpload = async (e: ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0]; if (!file) return;
-      setUploadingSig(true);
+          // 5 MB max file size validation
+          const maxBytes = 5 * 1024 * 1024;
+          if (file.size > maxBytes) {
+            toast.error(uiLang === "np" ? `सही फाइल 5MB बाट बड़ी छ — अधिकतम 5MB मात्र अनुमत छ।` : `Signature file exceeds 5MB — maximum 5MB allowed.`);
+            setUploadingSig(false); e.currentTarget.value = "";
+            return;
+          }
+          setUploadingSig(true);
       try {
         const result = await removeWhiteBackground(file);
         const res = await fetch(result.dataUrl);
@@ -960,7 +974,14 @@ export default function ThekkaSathiMain() {
     };
     const handleStampUpload = async (e: ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0]; if (!file) return;
-      setUploadingStamp(true);
+          // 5 MB max file size validation
+          const maxBytes = 5 * 1024 * 1024;
+          if (file.size > maxBytes) {
+            toast.error(uiLang === "np" ? `छाप फाइल 5MB बाट बड़ी छ — अधिकतम 5MB मात्र अनुमत छ।` : `Stamp file exceeds 5MB — maximum 5MB allowed.`);
+            setUploadingStamp(false); e.currentTarget.value = "";
+            return;
+          }
+          setUploadingStamp(true);
       try {
         const result = await removeWhiteBackground(file);
         const res = await fetch(result.dataUrl);
@@ -978,6 +999,21 @@ export default function ThekkaSathiMain() {
   const handlePrint = useCallback(() => {
     if (isLocked) {
       setRenewalModalOpen(true);
+      return;
+    }
+    // QR Verification Ownership Guard: ensure the active tender belongs to
+    // the authenticated contractor profile before upserting to verified_documents.
+    const activeTender = tenders.find((t) => t.id === activeTenderId);
+    if (!activeTender || (!activeTender.profileId && !activeTender.userId)) {
+      toast.error(uiLang === "np" ? "सक्रिय ठेक्का यहाँ छैन — कृपया ठेक्का खोलीं गर्नुहोस्।" : "No active tender — please open a tender first.");
+      return;
+    }
+    if (activeTender.profileId && activeTender.profileId !== profile.id) {
+      toast.error(uiLang === "np" ? "त्यो ठेक्का तपाईंको नाहीं छ — केवल ठेक्काको मालिकले छाप र निर्यात गर्न सक्छ।" : "That tender does not belong to you — only the tender owner can print/export.");
+      return;
+    }
+    if (activeTender.userId && activeTender.userId !== session.userId) {
+      toast.error(uiLang === "np" ? "त्यो ठेक्का तपाईंको नाहीं छ — केवल ठेक्काको मालिकले छाप र निर्यात गर्न सक्छ।" : "That tender does not belong to you — only the tender owner can print/export.");
       return;
     }
     // Build deterministic verification record and upsert to public
@@ -1179,6 +1215,21 @@ export default function ThekkaSathiMain() {
   const handleExportExcel = useCallback(() => {
     if (isLocked) {
       setRenewalModalOpen(true);
+      return;
+    }
+    // QR Verification Ownership Guard: ensure the active tender belongs to
+    // the authenticated contractor profile before upserting to verified_documents.
+    const activeTender = tenders.find((t) => t.id === activeTenderId);
+    if (!activeTender || (!activeTender.profileId && !activeTender.userId)) {
+      toast.error(uiLang === "np" ? "सक्रिय ठेक्का यहाँ छैन — कृपया ठेक्का खोलीं गर्नुहोस्।" : "No active tender — please open a tender first.");
+      return;
+    }
+    if (activeTender.profileId && activeTender.profileId !== profile.id) {
+      toast.error(uiLang === "np" ? "त्यो ठेक्का तपाईंको नाहींछ — केवल ठेक्काको मालिकले छाप र निर्यात गर्न सक्छ।" : "That tender does not belong to you — only the tender owner can print/export.");
+      return;
+    }
+    if (activeTender.userId && activeTender.userId !== session.userId) {
+      toast.error(uiLang === "np" ? "त्यो ठेक्का तपाईंको नाहींछ — केवल ठेक्काको मालिकले छाप र निर्यात गर्न सक्छ।" : "That tender does not belong to you — only the tender owner can print/export.");
       return;
     }
     const rec = buildVerificationRecord({

@@ -39,7 +39,7 @@ export interface VaultDoc {
 }
 
 export const DOC_BUCKET = "contractor-docs";
-const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
 const ACCEPTED = ["application/pdf", "image/jpeg", "image/png", "image/jpg"];
 
 /**
@@ -100,7 +100,7 @@ export function validateDocFile(file: File): string | null {
     return "Only PDF, JPG or PNG files are accepted for vault documents.";
   }
   if (file.size > MAX_BYTES) {
-    return `File is ${(file.size / 1024 / 1024).toFixed(1)} MB — maximum allowed is 10 MB. Compress the scan and retry.`;
+    return `File is ${(file.size / 1024 / 1024).toFixed(1)} MB — maximum allowed is 5 MB. Compress the scan and retry.`;
   }
   return null;
 }

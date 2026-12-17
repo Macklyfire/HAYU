@@ -134,7 +134,7 @@ export function VaultDocUpload({ label, hint, doc, userId, isDemo, docKey, docCa
               {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" /> : <Upload className="h-3.5 w-3.5 mr-1.5" />}
               {np ? "PDF / तस्बिर अपलोड गर्नुहोस्" : "Upload PDF / Image"}
             </Button>
-            <span className="text-[11px] text-slate-500 font-medium">{np ? "PDF, JPG वा PNG · बढीमा 10 MB" : "PDF, JPG or PNG · max 10 MB"}</span>
+            <span className="text-[11px] text-slate-500 font-medium">{np ? "PDF, JPG वा PNG · बढीमा 5 MB" : "PDF, JPG or PNG · max 5 MB"}</span>
           </div>
           {mandatory && missingWarning && (
             <p className="mt-2 text-xs font-bold text-red-700 flex items-center gap-1.5">
