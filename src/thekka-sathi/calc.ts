@@ -45,6 +45,21 @@ export function fin5EffectiveF(row: PartnerEqc["fin5"][number], invitationDate: 
   return f;
 }
 
+// New: PPMO Sep 2026 bid security ~2.5% of estimate excl. VAT
+export function calcBidSecurity(estimateExclVat: number, rate: number = 2.5): number {
+  return (estimateExclVat * rate) / 100;
+}
+
+// PPMO Sep 2026 performance security: 5% of bid price; note if bid >15% below estimate
+export function calcPerformanceSecurity(quotedBid: number, estimate: number, belowPct: number): { amount: number; note: string | null } {
+  const baseAmount = 0.05 * quotedBid;
+  let note: string | null = null;
+  if (belowPct > 15) {
+    note = `बोलेर अनुमानित लागतभन्दा ${belowPct.toFixed(1)}% तल — अतिरिक्त कार्यसम्पादन जमानत (5% कोटेशन + अन्तर पूरक) लागू हुन्छ।`;
+  }
+  return { amount: baseAmount, note };
+}
+
 export function fin5EffectiveB(row: PartnerEqc["fin5"][number], invitationDate: string): number {
   const share = parseMoney(row.sharePct) / 100;
   const outstandingM = parseMoney(row.outstandingM);

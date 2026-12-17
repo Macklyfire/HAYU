@@ -142,7 +142,7 @@ export default function EvaluationWorkspace() {
     const effectiveSteps = getEffectiveSteps();
   
     // Map effective step index to actual step number
-    const getActualStep = (effectiveIndex: number): EvaluationStep => {
+    const getEffectiveSteps = () => {
           return (effectiveSteps[effectiveIndex]?.id ?? 0) as EvaluationStep;
         };
   
@@ -360,6 +360,8 @@ export default function EvaluationWorkspace() {
   // Steps definition for the stepper
   const steps = [
       { id: 0, label: "Overview", icon: FileText },
+      { id: 1, label: "Technical", icon: ClipboardCheck },
+      { id: 2, label: "Financial Scores", icon: Calculator },
       { id: 1, label: "Technical", icon: ClipboardCheck },
       { id: 2, label: "Financial Scores", icon: Calculator },
       { id: 3, label: "Financial Bids", icon: BarChart2 },

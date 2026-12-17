@@ -859,13 +859,13 @@ export default function ThekkaSathiMain() {
   const multiLotPass = !settings.multiLot || (combined.combinedAact >= combined.multiLotAactRequired && combined.maxExpEscalated >= combined.multiLotExpRequired && combined.combinedFin3 >= combined.multiLotCashRequired && combined.combinedBidCapacity >= combined.multiLotBidCapRequired);
   const eqcAllPass = combined.perPartner.every((c) => c.netWorthPass && c.runningPass && c.litPass) && aactPass && expPass && financialPass && bidCapacityPass && multiLotPass;
 
-  const bidSecurityRateNum = parseFloat(bidSecurityRate) || 2.5;
-  const bidSecurityCalc = (quotedBidNum * bidSecurityRateNum) / 100;
-  const performanceSecurityCalc = estimatedCostNum > 0 && quotedBidNum > 0
-    ? belowPct > 15 ? 0.05 * quotedBidNum + 0.5 * (0.85 * estimatedCostNum - quotedBidNum) : 0.05 * quotedBidNum
-    : 0;
-  const frontLoadingAdditional = belowPct > 15 && estimatedCostNum > 0 && quotedBidNum > 0
-    ? 0.5 * (0.85 * estimatedCostNum - quotedBidNum) : 0;
+  // PPMO Sep 2026: Bid Security ~2.5% of estimate excl. VAT; fall back to quoted bid if estimate is 0/empty
+    const bidSecurityRateNum = parseFloat(bidSecurityRate) || 2.5;
+    const bidSecurityCalc = estimatedCostNum > 0 ? calcBidSecurity(estimatedCostNum, bidSecurityRateNum) : (quotedBidNum * bidSecurityRateNum) / 100;
+    // PPMO Sep 2026 Performance Security: 5% of bid price; note if bid >15% below estimate
+    const { amount: performanceSecurityAmount, note: performanceSecurityNote } = calcPerformanceSecurity(quotedBidNum, estimatedCostNum, belowPct);
+    const frontLoadingAdditional = belowPct > 15 && estimatedCostNum > 0 && quotedBidNum > 0
+      ? 0.5 * (0.85 * estimatedCostNum - quotedBidNum) : 0;
   const bidValidityDaysNum = parseInt(bidForm.bidValidityDays, 10) || 0;
   const bidSecurityValidityDaysNum = parseInt(bidForm.bidSecurityValidityDays, 10) || 0;
   const minBidSecurityValidity = bidValidityDaysNum + 30;
@@ -1063,7 +1063,7 @@ export default function ThekkaSathiMain() {
       egpScore: egpBuilt.score, egpReady: egpBuilt.readyForScore, egpTotal: egpBuilt.totalForScore, egpRisk: egpBuilt.nonResponsiveRisk,
       egpTechItems: egpBuilt.techItems, egpPriceItems: egpBuilt.priceItems, jvPartnerDocs: egp.jvPartnerDocs,
       belowPct, isLowBidDisqualified,
-      performanceSecurityCalc, bidSecurityCalc, bidSecurityRate: bidSecurityRateNum,
+      performanceSecurityAmount, bidSecurityCalc, bidSecurityRate: bidSecurityRateNum,
       frontLoadingAdditional,
       lots: settings.lots.map((l) => ({ name: l.name, estimateV: l.estimateV, quoted: l.quoted })),
       commissions,
@@ -1089,7 +1089,7 @@ export default function ThekkaSathiMain() {
     // 350ms gives the async SVG QR generation time to paint before the
     // print snapshot is taken (same pattern as handlePrintTender).
     setTimeout(() => { window.print(); setIsPrinting(false); }, 350);
-  }, [isLocked, contractor, quotedBidNum, eqcAllPass, estimatedCostNum, bidForm, procurementTier, TIER_LABELS, isTwoEnvelope, isTierA, isJV, partners, settings, priceAdj, personnel, equipment, perDetails, equDetails, boqRows, boqAdjustPct, authorizedRepName, authorizedRepDesignation, egp, declaration, includeFullEqc, egpBuilt, belowPct, isLowBidDisqualified, performanceSecurityCalc, bidSecurityCalc, bidSecurityRateNum, frontLoadingAdditional, commissions, siteData, printMode, letterheadMode]);
+  }, [isLocked, contractor, quotedBidNum, eqcAllPass, estimatedCostNum, bidForm, procurementTier, TIER_LABELS, isTwoEnvelope, isTierA, isJV, partners, settings, priceAdj, personnel, equipment, perDetails, equDetails, boqRows, boqAdjustPct, authorizedRepName, authorizedRepDesignation, egp, declaration, includeFullEqc, egpBuilt, belowPct, isLowBidDisqualified, performanceSecurityAmount, bidSecurityCalc, bidSecurityRateNum, frontLoadingAdditional, commissions, siteData, printMode, letterheadMode]);
 
   /* Print a specific tender from the dashboard table: open it into the
      workspace (auto-save guard keeps the stored record intact), then
@@ -1147,7 +1147,7 @@ export default function ThekkaSathiMain() {
       egpScore: egpBuilt.score, egpReady: egpBuilt.readyForScore, egpTotal: egpBuilt.totalForScore, egpRisk: egpBuilt.nonResponsiveRisk,
       egpTechItems: egpBuilt.techItems, egpPriceItems: egpBuilt.priceItems, jvPartnerDocs: egp.jvPartnerDocs,
       belowPct, isLowBidDisqualified,
-      performanceSecurityCalc, bidSecurityCalc, bidSecurityRate: bidSecurityRateNum,
+      performanceSecurityAmount, bidSecurityCalc, bidSecurityRate: bidSecurityRateNum,
       frontLoadingAdditional,
       lots: settings.lots.map((l) => ({ name: l.name, estimateV: l.estimateV, quoted: l.quoted })),
       commissions,
@@ -1171,7 +1171,7 @@ export default function ThekkaSathiMain() {
     } catch { /* ignore */ }
     setIsPrinting(true);
     setTimeout(() => { window.print(); setIsPrinting(false); }, 350);
-  }, [tenders, isLocked, applyTenderToWorkspace, contractor, eqcAllPass, estimatedCostNum, bidForm, procurementTier, TIER_LABELS, isTwoEnvelope, isTierA, isJV, partners, settings, priceAdj, personnel, equipment, perDetails, equDetails, boqRows, boqAdjustPct, authorizedRepName, authorizedRepDesignation, egp, declaration, includeFullEqc, egpBuilt, belowPct, isLowBidDisqualified, performanceSecurityCalc, bidSecurityCalc, bidSecurityRateNum, frontLoadingAdditional, commissions, siteData, printMode, letterheadMode]);
+  }, [tenders, isLocked, applyTenderToWorkspace, contractor, eqcAllPass, estimatedCostNum, bidForm, procurementTier, TIER_LABELS, isTwoEnvelope, isTierA, isJV, partners, settings, priceAdj, personnel, equipment, perDetails, equDetails, boqRows, boqAdjustPct, authorizedRepName, authorizedRepDesignation, egp, declaration, includeFullEqc, egpBuilt, belowPct, isLowBidDisqualified, performanceSecurityAmount, bidSecurityCalc, bidSecurityRateNum, frontLoadingAdditional, commissions, siteData, printMode, letterheadMode]);
 
   /* Live e-GP Bid Tracker → "Create Bid Docs": pre-fill the document
      generator (Contract ID / Project Name / Procuring Entity) from the
@@ -1272,7 +1272,7 @@ export default function ThekkaSathiMain() {
       egpScore: egpBuilt.score, egpReady: egpBuilt.readyForScore, egpTotal: egpBuilt.totalForScore, egpRisk: egpBuilt.nonResponsiveRisk,
       egpTechItems: egpBuilt.techItems, egpPriceItems: egpBuilt.priceItems, jvPartnerDocs: egp.jvPartnerDocs,
       belowPct, isLowBidDisqualified,
-      performanceSecurityCalc, bidSecurityCalc, bidSecurityRate: bidSecurityRateNum,
+      performanceSecurityAmount, bidSecurityCalc, bidSecurityRate: bidSecurityRateNum,
       frontLoadingAdditional,
       lots: settings.lots.map((l) => ({ name: l.name, estimateV: l.estimateV, quoted: l.quoted })),
       commissions,
@@ -1305,7 +1305,7 @@ export default function ThekkaSathiMain() {
           estimate: estimatedCostNum, quoted: quotedBidNum,
           bidValidity: bidValidityDaysNum, bidSecurityValidity: bidSecurityValidityDaysNum,
           bidSecurityAmount: parseMoney(bidForm.bidSecurityAmount), bidSecurityRate: bidSecurityRateNum,
-          performanceSecurity: performanceSecurityCalc, belowPct,
+          performanceSecurity: performanceSecurityAmount, belowPct,
           tierLabel: TIER_LABELS[procurementTier], isJV, includeFullEqc,
           experienceRequired: bidForm.experienceRequired,
           partners, settings, boqRows, boqAdjustPct, priceAdj,
@@ -1318,7 +1318,7 @@ export default function ThekkaSathiMain() {
         toast.error(uiLang === "np" ? "Excel वर्कबुक निर्यात गर्न असफल भयो" : "Failed to export Excel workbook");
       } finally { setIsExporting(false); }
     }, 100);
-  }, [contractor, bidForm, partners, settings, priceAdj, boqRows, boqAdjustPct, procurementTier, isJV, includeFullEqc, estimatedCostNum, quotedBidNum, bidValidityDaysNum, bidSecurityValidityDaysNum, bidSecurityRateNum, performanceSecurityCalc, belowPct, egpBuilt, profile, eqcAllPass, egp, declaration, siteData, printMode, letterheadMode, TIER_LABELS, isTwoEnvelope, isTierA]);
+  }, [contractor, bidForm, partners, settings, priceAdj, boqRows, boqAdjustPct, procurementTier, isJV, includeFullEqc, estimatedCostNum, quotedBidNum, bidValidityDaysNum, bidSecurityValidityDaysNum, bidSecurityRateNum, performanceSecurityAmount, belowPct, egpBuilt, profile, eqcAllPass, egp, declaration, siteData, printMode, letterheadMode, TIER_LABELS, isTwoEnvelope, isTierA]);
 
   /* Deterministic QR verification record for the active tender. The
      timestamp is stable per (firm|PAN|contract|employer|quoted|EQC) so
@@ -1383,7 +1383,7 @@ export default function ThekkaSathiMain() {
       experienceRequired: bidForm.experienceRequired,
       egpScore: egpBuilt.score, egpReady: egpBuilt.readyForScore, egpTotal: egpBuilt.totalForScore, egpRisk: egpBuilt.nonResponsiveRisk,
       egpTechItems: egpBuilt.techItems, egpPriceItems: egpBuilt.priceItems, jvPartnerDocs: egp.jvPartnerDocs,
-      belowPct, isLowBidDisqualified, performanceSecurityCalc, bidSecurityCalc, bidSecurityRate: bidSecurityRateNum,
+      belowPct, isLowBidDisqualified, performanceSecurityAmount, bidSecurityCalc, bidSecurityRate: bidSecurityRateNum,
       frontLoadingAdditional,
       lots: settings.lots.map((l) => ({ name: l.name, estimateV: l.estimateV, quoted: l.quoted })),
       commissions,
@@ -1488,7 +1488,7 @@ export default function ThekkaSathiMain() {
                     ],
                     bidSecurityAmount: parseMoney(bidForm.bidSecurityAmount) || bidSecurityCalc,
                     bidSecurityValidityDays: bidSecurityValidityDaysNum,
-                    performanceSecurityAmount: parseMoney(bidForm.performanceSecurityAmount) || performanceSecurityCalc,
+                    performanceSecurityAmount: parseMoney(bidForm.performanceSecurityAmount) || performanceSecurityAmount,
                     belowPct,
                   }}
                 />
@@ -1608,7 +1608,7 @@ export default function ThekkaSathiMain() {
                 authorizedRepName={authorizedRepName} authorizedRepDesignation={authorizedRepDesignation}
                 belowPct={belowPct} isLowBidDisqualified={isLowBidDisqualified}
                 boqTotal={boqTotal} boqAdjustedTotal={boqAdjustedTotal}
-                performanceSecurityCalc={performanceSecurityCalc} bidSecurityCalc={bidSecurityCalc}
+                performanceSecurityAmount={performanceSecurityAmount} bidSecurityCalc={bidSecurityCalc}
                 bidSecurityRate={bidSecurityRateNum} frontLoadingAdditional={frontLoadingAdditional}
                 bidSecurityValidityPass={bidSecurityValidityPass} minBidSecurityValidity={minBidSecurityValidity}
                 bidSecurityValidityDaysNum={bidSecurityValidityDaysNum}
@@ -1628,7 +1628,7 @@ export default function ThekkaSathiMain() {
                 settings={settings} setSettings={setSettings}
                 estimateV={estimatedCostNum} quotedBid={quotedBidNum}
                 belowPct={belowPct} isLowBidDisqualified={isLowBidDisqualified} isJV={isJV}
-                bidSecurityCalc={bidSecurityCalc} performanceSecurityCalc={performanceSecurityCalc}
+                bidSecurityCalc={bidSecurityCalc} performanceSecurityAmount={performanceSecurityAmount}
                 bidSecurityValidityPass={bidSecurityValidityPass} minBidSecurityValidity={minBidSecurityValidity}
                 bidSecurityValidityDaysNum={bidSecurityValidityDaysNum} bidValidityDaysNum={bidValidityDaysNum}
                 bidSecurityRate={bidSecurityRate} setBidSecurityRate={setBidSecurityRate}
