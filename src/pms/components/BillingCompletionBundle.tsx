@@ -386,22 +386,23 @@ function BillingIpcSection(props: BillingBundleProps, ctx: Ctx) {
         title={`${L("रनिङ बिल / IPC नापी र सारांश", "Running Bill / IPC Measurement & Abstract")}${bill ? ` — ${bill.label}` : ""}`}
         extraLine={extraLine}
       />
-      <table className="billing-table billing-ipc-table">
-        <thead>
-          <tr>
-            <th>{L("क्र.सं.", "S.N.")}</th>
-            <th>{L("BOQ आइटम विवरण", "BOQ Item Description")}</th>
-            <th>{L("एकाइ", "Unit")}</th>
-            <th className="num">{L("BOQ परिमाण", "BoQ Qty")}</th>
-            <th className="num">{L("अघिल्लो सम्पन्न परिमाण", "Previous Executed Qty")}</th>
-            <th className="num">{L("हालको बिल परिमाण", "Current Bill Qty")}</th>
-            <th className="num">{L("हालसम्मको परिमाण", "Cumulative Qty")}</th>
-            <th className="num">{L(`दर (${cur})`, `Unit Rate (${cur})`)}</th>
-            <th className="num">{L(`अघिल्लो रकम (${cur})`, `Previous Amount (${cur})`)}</th>
-            <th className="num">{L(`हालको रकम (${cur})`, `Current Amount (${cur})`)}</th>
-            <th className="num">{L(`हालसम्मको रकम (${cur})`, `Cumulative Amount (${cur})`)}</th>
-          </tr>
-        </thead>
+      <div className="w-full max-w-full overflow-x-auto border border-slate-200 rounded-xl">
+        <table className="billing-table billing-ipc-table min-w-max">
+          <thead>
+            <tr>
+              <th>{L("क्र.सं.", "S.N.")}</th>
+              <th>{L("BOQ आइटम विवरण", "BOQ Item Description")}</th>
+              <th>{L("एकाइ", "Unit")}</th>
+              <th className="num">{L("BOQ परिमाण", "BoQ Qty")}</th>
+              <th className="num">{L("अघिल्लो सम्पन्न परिमाण", "Previous Executed Qty")}</th>
+              <th className="num">{L("हालको बिल परिमाण", "Current Bill Qty")}</th>
+              <th className="num">{L("हालसम्मको परिमाण", "Cumulative Qty")}</th>
+              <th className="num">{L(`दर (${cur})`, `Unit Rate (${cur})`)}</th>
+              <th className="num">{L(`अघिल्लो रकम (${cur})`, `Previous Amount (${cur})`)}</th>
+              <th className="num">{L(`हालको रकम (${cur})`, `Current Amount (${cur})`)}</th>
+              <th className="num">{L(`हालसम्मको रकम (${cur})`, `Cumulative Amount (${cur})`)}</th>
+            </tr>
+          </thead>
         <tbody>
           {calcs.map((c, i) => (
             <tr key={c.item.rowId}>
@@ -433,6 +434,7 @@ function BillingIpcSection(props: BillingBundleProps, ctx: Ctx) {
           </tr>
         </tbody>
       </table>
+      </div>
       <div className="billing-summary-card">
         <div className="billing-summary-line">
           <span>{L("हालसम्म सम्पन्न कार्यको कुल मूल्य", "Total Up-to-Date Work Done Value")}</span>
@@ -652,21 +654,22 @@ function BillingCompletionSection(props: BillingBundleProps, ctx: Ctx) {
       </div>
 
       {/* BoQ vs Actual Executed + Variation (+/−) */}
-      <table className="billing-table billing-variation-table">
-        <thead>
-          <tr>
-            <th>{L("क्र.सं.", "S.N.")}</th>
-            <th>{L("BOQ आइटम विवरण", "BOQ Item Description")}</th>
-            <th>{L("एकाइ", "Unit")}</th>
-            <th className="num">{L("BOQ परिमाण", "BoQ Qty")}</th>
-            <th className="num">{L("वास्तविक सम्पन्न परिमाण", "Actual Executed Qty")}</th>
-            <th className="num">{L("भेरिएसन परिमाण (+/−)", "Variation Qty (+/−)")}</th>
-            <th className="num">{L(`BOQ रकम (${cur})`, `BoQ Amount (${cur})`)}</th>
-            <th className="num">{L(`वास्तविक रकम (${cur})`, `Actual Amount (${cur})`)}</th>
-            <th className="num">{L(`भेरिएसन रकम (+/−) (${cur})`, `Variation Amount (+/−) (${cur})`)}</th>
-            <th className="num">{L("% फरक", "% Variation")}</th>
-          </tr>
-        </thead>
+      <div className="w-full max-w-full overflow-x-auto border border-slate-200 rounded-xl">
+        <table className="billing-table billing-variation-table min-w-max">
+          <thead>
+            <tr>
+              <th>{L("क्र.सं.", "S.N.")}</th>
+              <th>{L("BOQ आइटम विवरण", "BOQ Item Description")}</th>
+              <th>{L("एकाइ", "Unit")}</th>
+              <th className="num">{L("BOQ परिमाण", "BoQ Qty")}</th>
+              <th className="num">{L("वास्तविक सम्पन्न परिमाण", "Actual Executed Qty")}</th>
+              <th className="num">{L("भेरिएसन परिमाण (+/−)", "Variation Qty (+/−)")}</th>
+              <th className="num">{L(`BOQ रकम (${cur})`, `BoQ Amount (${cur})`)}</th>
+              <th className="num">{L(`वास्तविक रकम (${cur})`, `Actual Amount (${cur})`)}</th>
+              <th className="num">{L(`भेरिएसन रकम (+/−) (${cur})`, `Variation Amount (+/−) (${cur})`)}</th>
+              <th className="num">{L("% फरक", "% Variation")}</th>
+            </tr>
+          </thead>
         <tbody>
           {rows.map((r, i) => (
             <tr key={r.item.rowId}>
@@ -698,6 +701,7 @@ function BillingCompletionSection(props: BillingBundleProps, ctx: Ctx) {
           </tr>
         </tbody>
       </table>
+      </div>
 
       {/* Final Cost Summary */}
       <div className="billing-summary-card">

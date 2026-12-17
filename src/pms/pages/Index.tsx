@@ -914,7 +914,8 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
      /* Background token refresh / duplicate initial event for the user who is
         already loaded in state → ignore completely. No re-render, no flicker,
         no workspace reset. (SIGNED_IN for a NEW user still flows through.) */
-     if((event==="TOKEN_REFRESHED"||event==="INITIAL_SESSION")&&user&&!isNewSignIn&&authHydratedRef.current)return;
+     if(event==="TOKEN_REFRESHED"&&user&&!isNewSignIn)return;
+     if(event==="INITIAL_SESSION"&&user&&!isNewSignIn&&authHydratedRef.current)return;
      if(!user){
        /* Signed out (explicit logout or session expiry). Clear auth state but
           NEVER touch activeProjectId — the open project stays open. */

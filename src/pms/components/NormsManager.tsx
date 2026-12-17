@@ -374,8 +374,8 @@ export default function NormsManager({ norms, rates, resourceLabel, resourceCate
               <span className="norms-section-count">{group.items.length} {L("नर्म्स", "norms")}</span>
             </button>
             {sectionOpen && (
-      <div className="table-wrap norms-table-wrap">
-        <table className="report-table norms-table">
+      <div className="w-full max-w-full overflow-x-auto border border-slate-200 rounded-xl">
+        <table className="report-table norms-table min-w-max">
           <thead>
             <tr>
               <th>{L("नर्म्स नं.", "Norms No.")}</th>

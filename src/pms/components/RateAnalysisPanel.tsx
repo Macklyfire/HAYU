@@ -299,8 +299,8 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
         </div>
         <span className="row-count print:hidden">{rows.length} resources</span>
       </div>
-      <div className="table-wrap w-full overflow-x-auto">
-        <table className="report-table">
+      <div className="w-full max-w-full overflow-x-auto border border-slate-200 rounded-xl">
+        <table className="report-table min-w-max">
           <thead>
             <tr>
               <th>{PL("स्रोत", "Resource")}</th>
@@ -552,8 +552,8 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                   </button>
                 </div>
               </div>
-              <div className="table-wrap w-full overflow-x-auto">
-                <table className="report-table gov-rate-official">
+              <div className="w-full max-w-full overflow-x-auto border border-slate-200 rounded-xl">
+                <table className="report-table gov-rate-official min-w-max">
                   <thead>
                     <tr>
                       <th>{PL("स्रोत", "Resource")}</th>
@@ -738,8 +738,8 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
             </button>
           </div>
 
-          <div className="table-wrap w-full overflow-x-auto">
-            <table className="report-table gov-rate-summary-table">
+          <div className="w-full max-w-full overflow-x-auto border border-slate-200 rounded-xl">
+            <table className="report-table gov-rate-summary-table min-w-max">
               <thead>
                 <tr>
                   <th>{PL("क्र.सं.", "S.N.")}</th>

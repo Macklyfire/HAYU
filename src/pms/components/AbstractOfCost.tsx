@@ -91,8 +91,8 @@ export default function AbstractOfCost({
         <WorkflowStamp workflow={workflow} executionMode={execMode} />
       </div>
 
-      <div className="table-wrap w-full overflow-x-auto">
-        <table className="report-table aoc-table">
+      <div className="w-full max-w-full overflow-x-auto border border-slate-200 rounded-xl">
+        <table className="report-table aoc-table min-w-max">
           <thead>
             <tr>
               <th>{PL("उप-शीर्षक नं.", "Sub-Head No.")}</th>
@@ -244,8 +244,8 @@ export default function AbstractOfCost({
               <h4>{isContract ? "Summary of Cost" : "लागत सारांश"}</h4>
               <small>{isContract ? "Contract cost summary" : "अनुदान र जनसहभागिता विभाजन"}</small>
             </div>
-            <div className="w-full overflow-x-auto">
-              <table>
+            <div className="w-full max-w-full overflow-x-auto border border-slate-200 rounded-xl">
+              <table className="min-w-max">
                 <thead>
                   <tr>
                     <th>{isContract ? "Particulars" : "विवरण"}</th>

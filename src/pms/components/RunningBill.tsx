@@ -783,8 +783,8 @@ export default function RunningBill({
               </div>
               <span className="row-count print:hidden">{safeItems.length} {isUserCommittee ? "आइटमहरू" : "items"}</span>
             </div>
-            <div className="table-wrap w-full overflow-x-auto">
-              <table className="report-table ipc-table">
+            <div className="w-full max-w-full overflow-x-auto border border-slate-200 rounded-xl">
+              <table className="report-table ipc-table min-w-max">
                 <thead>
                   <tr>
                     <th className="print:hidden"></th>
@@ -984,21 +984,22 @@ export default function RunningBill({
                                     </p>
                                   </div>
                                 ) : subRows.length ? (
-                                  <table className="report-table ipc-sub-table">
-                                    <thead>
-                                      <tr>
-                                        <th>{isUserCommittee ? "उप-विवरण / स्थान" : "Sub-Description / Location"}</th>
-                                        <th className="num">No.</th>
-                                        <th className="num">L</th>
-                                        <th className="num">B</th>
-                                        <th className="num">H</th>
-                                        <th className="num">{isUserCommittee ? "पङ्क्ति परिमाण" : "Row Qty"}</th>
-                                        <th>{isUserCommittee ? "कैफियत" : "Remarks"}</th>
-                                        <th className="print:hidden">{isUserCommittee ? "कटौती" : "Deduction"}</th>
-                                        <th className="print:hidden"></th>
-                                      </tr>
-                                    </thead>
-                                    <tbody>
+                                  <div className="w-full max-w-full overflow-x-auto border border-slate-200 rounded-xl">
+                                    <table className="report-table ipc-sub-table min-w-max">
+                                      <thead>
+                                        <tr>
+                                          <th>{isUserCommittee ? "उप-विवरण / स्थान" : "Sub-Description / Location"}</th>
+                                          <th className="num">No.</th>
+                                          <th className="num">L</th>
+                                          <th className="num">B</th>
+                                          <th className="num">H</th>
+                                          <th className="num">{isUserCommittee ? "पङ्क्ति परिमाण" : "Row Qty"}</th>
+                                          <th>{isUserCommittee ? "कैफियत" : "Remarks"}</th>
+                                          <th className="print:hidden">{isUserCommittee ? "कटौती" : "Deduction"}</th>
+                                          <th className="print:hidden"></th>
+                                        </tr>
+                                      </thead>
+                                      <tbody>
                                       {subGroups.flatMap((g, gi) =>
                                         (Array.isArray(g.rows) ? g.rows : []).map((m) => (
                                           <tr key={`${g.sourceId}:${m.id}`} className={m.deduction ? "row-deduction" : ""}>
@@ -1058,6 +1059,7 @@ export default function RunningBill({
                                     </tr>
                                     </tbody>
                                   </table>
+                                  </div>
                                 ) : (
                                   <p className="muted-cell">
                                     {isUserCommittee
@@ -1119,8 +1121,8 @@ export default function RunningBill({
                 </div>
                 <span className="row-count print:hidden">{officialRows.length} items</span>
               </div>
-              <div className="table-wrap official-ipc-wrap">
-                <table className="report-table official-ipc-table">
+              <div className="w-full max-w-full overflow-x-auto border border-slate-200 rounded-xl official-ipc-wrap">
+                <table className="report-table official-ipc-table min-w-max">
                   <thead>
                     <tr>
                       <th rowSpan={2}>{PL("क्र.सं.", "SN")}</th>

@@ -291,8 +291,8 @@ export default function MasterSpecificationsManager({
           )}
         </p>
       ) : (
-        <div className="table-wrap norms-table-wrap master-specs-table-wrap">
-          <table className="report-table norms-table master-specs-table">
+        <div className="w-full max-w-full overflow-x-auto border border-slate-200 rounded-xl">
+          <table className="report-table norms-table master-specs-table min-w-max">
             <thead>
               <tr>
                 <th>{L("स्पेसिफिकेसन ID", "Spec ID")}</th>
