@@ -842,6 +842,13 @@ export default function ThekkaSathiMain() {
   const isTierB = procurementTier === "tierB-1s1e";
   const isTierC = procurementTier === "tierC-1s2e";
   const isTwoEnvelope = isTierC;
+  // PPMO SBD Revised Dec 2026 — NCB Works up to NRs. 20 Million
+  // (Without Qualification Requirement): FIN-1, AACT (FIN-2), Cash Flow
+  // (FIN-3), Bid Capacity (FIN-5) and EXP-1 warnings are hidden entirely;
+  // only statutory checks apply. Also true for Sealed Quotation (<= 2M).
+  const withoutQualification = isTierA || isTierB;
+  // Estimate 0/empty → calm neutral prompt instead of false shortfall alerts.
+  const estimateMissing = !contractor.estimatedCost.trim() || estimatedCostNum <= 0;
   const belowPct = estimatedCostNum > 0 && quotedBidNum > 0 ? ((estimatedCostNum - quotedBidNum) / estimatedCostNum) * 100 : 0;
   const isLowBidDisqualified = belowPct > 30;
 
@@ -1417,7 +1424,7 @@ export default function ThekkaSathiMain() {
 
   return (
     <LangProvider lang={uiLang}>
-    <div className="thekka-sathi min-h-screen bg-[#F8FAFC]">
+    <div className="thekka-sathi min-h-screen bg-[#0f172a]">
       <Toaster />
       <div className="flex items-start">
         <ProSidebar
@@ -1478,18 +1485,20 @@ export default function ThekkaSathiMain() {
                   data={{
                     qualified: eqcAllPass,
                     shortfallLabels: [
-                      ...(!aactPass ? ["AACT (FIN-2)"] : []),
-                      ...(!financialPass ? ["Cash Flow (FIN-3)"] : []),
-                      ...(!bidCapacityPass ? ["Bid Capacity (FIN-5)"] : []),
-                      ...(!expPass ? ["Specific Experience (EXP-1)"] : []),
+                      ...(!aactPass && !withoutQualification ? ["AACT (FIN-2)"] : []),
+                      ...(!financialPass && !withoutQualification ? ["Cash Flow (FIN-3)"] : []),
+                      ...(!bidCapacityPass && !withoutQualification ? ["Bid Capacity (FIN-5)"] : []),
+                      ...(!expPass && !withoutQualification ? ["Specific Experience (EXP-1)"] : []),
                       ...(!combined.perPartner.every((c) => c.runningPass) ? ["ELI-3 Running Contracts"] : []),
-                      ...(!combined.perPartner.every((c) => c.netWorthPass) ? ["FIN-1 Net Worth"] : []),
-                      ...(!combined.perPartner.every((c) => c.litPass) ? ["LIT-1 Litigation"] : []),
+                      ...(!combined.perPartner.every((c) => c.netWorthPass) && !withoutQualification ? ["FIN-1 Net Worth"] : []),
+                      ...(!combined.perPartner.every((c) => c.litPass) && !withoutQualification ? ["LIT-1 Litigation"] : []),
                     ],
                     bidSecurityAmount: parseMoney(bidForm.bidSecurityAmount) || bidSecurityCalc,
                     bidSecurityValidityDays: bidSecurityValidityDaysNum,
                     performanceSecurityAmount: parseMoney(bidForm.performanceSecurityAmount) || performanceSecurityAmount,
                     belowPct,
+                    withoutQualification,
+                    estimateMissing,
                   }}
                 />
               </div>
@@ -1497,7 +1506,7 @@ export default function ThekkaSathiMain() {
 
             {inWorkspace && (
               <div className="print:hidden sticky top-[104px] md:top-[57px] z-20 mb-4 -mx-1 px-1">
-                <div className="flex gap-1.5 overflow-x-auto rounded-2xl border border-slate-200 bg-white/95 backdrop-blur-md p-1.5 shadow-sm print:hidden">
+                <div className="flex gap-1.5 overflow-x-auto rounded-2xl border border-slate-700/80 bg-[#1e293b]/90 backdrop-blur-md p-1.5 shadow-sm print:hidden">
                   {WORKSPACE_TABS.map((t) => {
                     const Icon = t.icon;
                     const active = proTab === t.id || (t.id === "print-export" && proTab === "checklist");
@@ -1508,7 +1517,7 @@ export default function ThekkaSathiMain() {
                         onClick={() => setProTab(t.id)}
                         className={cn(
                           "flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold whitespace-nowrap transition-colors",
-                          active ? "bg-indigo-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+                          active ? "bg-emerald-500 text-slate-950 shadow-sm" : "text-slate-300 hover:bg-slate-800 hover:text-white",
                         )}
                       >
                         <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -1727,10 +1736,52 @@ export default function ThekkaSathiMain() {
                             taxDocsPass={!!contractor.panVatNo && !!contractor.registrationNo}
                             egpScore={egpBuilt.score} egpReady={egpBuilt.readyForScore} egpTotal={egpBuilt.totalForScore} egpRisk={egpBuilt.nonResponsiveRisk}
                             eqcAllPass={eqcAllPass} eqcDetail={eqcDetail}
+                            licenseRenewalPass={profile?.licenseRenewalStatus === "Renewed" && !!profile?.licenseRenewalDoc}
+                            ssfPass={!!contractor.employerSsfNo?.trim()}
+                            withoutQualification={withoutQualification}
+                            estimateMissing={estimateMissing}
                           />
                         )}
 
-            <p className="print:hidden text-xs text-slate-400 mt-5">{`Active view: ${proTab} · EQC: ${eqcAllPass ? "ALL PASS" : "CHECK GAPS"} · e-GP: ${egpBuilt.score}%`}</p>
+            <p className="print:hidden text-xs text-slate-500 mt-5">{`Active view: ${proTab} · EQC: ${eqcAllPass ? "ALL PASS" : "CHECK GAPS"} · e-GP: ${egpBuilt.score}%`}</p>
+
+            {/* Bottom ← Previous / Save & Next → navigation (workspace only).
+                Save & Next keeps the debounced auto-save and advances the
+                contractor through the numbered tender steps. */}
+            {inWorkspace && (
+              <div className="print:hidden sticky bottom-0 z-20 -mx-1 px-1 pb-1 pt-3">
+                <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-700/80 bg-[#1e293b]/95 backdrop-blur-md p-2.5 shadow-lg">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      const idx = WORKSPACE_TABS.findIndex((t) => t.id === proTab);
+                      const prev = idx > 0 ? WORKSPACE_TABS[idx - 1] : null;
+                      if (prev) { flushLocalSave(); setProTab(prev.id); }
+                    }}
+                    disabled={proTab === WORKSPACE_TABS[0].id}
+                    className="rounded-full border-slate-600 bg-[#0f172a] text-slate-200 font-bold hover:bg-slate-800 hover:text-white"
+                  >
+                    {"←"} {uiLang === "np" ? "अघिल्लो" : "Previous"}
+                  </Button>
+                  <p className="hidden sm:block text-[12px] font-semibold text-slate-400 truncate">
+                    {`${WORKSPACE_TABS.find((t) => t.id === proTab)?.num ?? ""}. ${WORKSPACE_TABS.find((t) => t.id === proTab)?.label ?? "Final Checklist"}`}
+                  </p>
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      const idx = WORKSPACE_TABS.findIndex((t) => t.id === proTab);
+                      const next = idx >= 0 && idx < WORKSPACE_TABS.length - 1 ? WORKSPACE_TABS[idx + 1] : null;
+                      if (next) { flushLocalSave(); setProTab(next.id); }
+                      else { flushLocalSave(); setProTab("checklist"); }
+                    }}
+                    className="rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold"
+                  >
+                    {uiLang === "np" ? "सेभ गरेर अर्को" : "Save & Next"} {`→`}
+                  </Button>
+                </div>
+              </div>
+            )}
           </main>
         </div>
       </div>
@@ -1742,29 +1793,29 @@ export default function ThekkaSathiMain() {
           intercept every click on the page behind it. */}
       {renewalModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm print:hidden" role="dialog" aria-modal="true" aria-label="Subscription locked">
-          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md mx-4 p-6 animate-in fade-in zoom-in duration-200">
+          <div className="bg-[#1e293b] border border-slate-700/80 rounded-3xl shadow-2xl w-full max-w-md mx-4 p-6 animate-in fade-in zoom-in duration-200">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-red-100 flex items-center justify-center">
-                <AlertTriangle className="h-5 w-5 text-red-600" />
+              <div className="w-10 h-10 rounded-xl bg-red-500/15 border border-red-500/40 flex items-center justify-center">
+                <AlertTriangle className="h-5 w-5 text-red-400" />
               </div>
-              <h2 className="text-xl font-bold text-slate-900">{uiLang === "np" ? "सदस्यता बन्द छ" : "Subscription Locked"}</h2>
+              <h2 className="text-xl font-bold text-slate-100">{uiLang === "np" ? "सदस्यता बन्द छ" : "Subscription Locked"}</h2>
             </div>
-            <p className="text-slate-600 mb-6">
+            <p className="text-slate-300 mb-6">
               {profile && planStatus(profile).suspended
                 ? (uiLang === "np" ? "तपाईंको खाता Super Admin ले निलम्बन गरेको छ। पुनः सक्रिय गर्न सहयोग टोलीलाई सम्पर्क गर्नुहोस्।" : "Your account has been suspended by the Super Admin. Please contact support to reactivate.")
                 : (uiLang === "np" ? "तपाईंको वार्षिक Pro योजना सकिएको छ। PDF प्रिन्ट, Excel निर्यात र क्लाउड सिङ्क खोल्न नवीकरण गर्नुहोस्।" : "Your Annual Pro Plan has expired. Renew to unlock PDF printing, Excel export, and cloud sync.")}
             </p>
             <div className="space-y-3 mb-6">
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200">
-                <p className="text-xs font-bold text-amber-900 mb-1">{uiLang === "np" ? "वार्षिक सदस्यता नवीकरण गर्नुहोस्" : "Renew Annual Subscription"}</p>
-                <p className="text-xs text-amber-700">{uiLang === "np" ? "एडमिनलाई सम्पर्क गर्नुहोस्:" : "Contact Admin:"} <span className="font-mono text-amber-800">sudiphayu@gmail.com</span></p>
-                <p className="text-xs text-amber-700">{uiLang === "np" ? "भुक्तानी: eSewa · Khalti · बैंक ट्रान्सफर" : "Payment: eSewa · Khalti · Bank Transfer"}</p>
-                <p className="text-xs text-amber-700">{uiLang === "np" ? "बैंक: Nabil Bank · खाता: 0123456789 · SWIFT: NARBNPKA" : "Bank: Nabil Bank · A/C: 0123456789 · SWIFT: NARBNPKA"}</p>
+              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30">
+                <p className="text-xs font-bold text-amber-300 mb-1">{uiLang === "np" ? "वार्षिक सदस्यता नवीकरण गर्नुहोस्" : "Renew Annual Subscription"}</p>
+                <p className="text-xs text-amber-200">{uiLang === "np" ? "एडमिनलाई सम्पर्क गर्नुहोस्:" : "Contact Admin:"} <span className="font-mono text-amber-200">sudiphayu@gmail.com</span></p>
+                <p className="text-xs text-amber-200">{uiLang === "np" ? "भुक्तानी: eSewa · Khalti · बैंक ट्रान्सफर" : "Payment: eSewa · Khalti · Bank Transfer"}</p>
+                <p className="text-xs text-amber-200">{uiLang === "np" ? "बैंक: Nabil Bank · खाता: 0123456789 · SWIFT: NARBNPKA" : "Bank: Nabil Bank · A/C: 0123456789 · SWIFT: NARBNPKA"}</p>
               </div>
             </div>
             <div className="flex flex-col gap-3">
               <Button
-                className="w-full bg-[#0B1F3A] hover:bg-[#12305c] text-white font-bold text-lg py-3"
+                className="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-lg py-3"
                 onClick={() => {
                   setRenewalModalOpen(false);
                   window.location.href = `mailto:sudiphayu@gmail.com?subject=Thekka%20Sathi%20Pro%20Renewal&body=Dear%20Admin,%20I%20would%20like%20to%20renew%20my%20Annual%20Pro%20subscription.%20My%20email:%20${encodeURIComponent(profile?.email || "")}`;
@@ -1772,7 +1823,7 @@ export default function ThekkaSathiMain() {
               >
                 {uiLang === "np" ? "नवीकरणका लागि एडमिनलाई सम्पर्क गर्नुहोस्" : "Contact Admin for Renewal"}
               </Button>
-              <Button variant="outline" className="w-full text-slate-600 font-semibold" onClick={() => setRenewalModalOpen(false)}>
+              <Button variant="outline" className="w-full text-slate-300 border-slate-600 hover:bg-slate-800 hover:text-white font-semibold" onClick={() => setRenewalModalOpen(false)}>
                 {uiLang === "np" ? "अहिले होइन — डाटा हेर्न मात्र राख्नुहोस्" : "Not Now — Keep Data Read-Only"}
               </Button>
             </div>

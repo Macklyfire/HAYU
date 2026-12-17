@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { TenderRecord } from "./proTypes";
 import type { PrintMode, ProcurementTier, LetterheadMode } from "./state";
-import { TIER_LABELS } from "./state";
+import { TIER_LABELS, TIER_UI_LABELS } from "./state";
 import type { UiLang } from "./i18n";
 import { useState } from "react";
 
@@ -32,10 +32,13 @@ interface Props {
   onUiLangChange: (lang: UiLang) => void;
 }
 
+/** PPMO SBD Revised Dec 2026: SQ <= 2M + NCB 1S1E (रु. २ करोडसम्म — Without
+ *  Qualification Requirement) are the primary pills. NCB 1S2E > 20M is tucked
+ *  behind an "Advanced / २ करोडभन्दा माथि" toggle. */
 const TIER_PILL: { id: ProcurementTier; short: string; full: string }[] = [
-  { id: "tierA-sealed", short: "SQ ≤ 2M", full: TIER_LABELS["tierA-sealed"] },
-  { id: "tierB-1s1e", short: "NCB 1S1E ≤ 20M", full: TIER_LABELS["tierB-1s1e"] },
-  { id: "tierC-1s2e", short: "NCB 1S2E > 20M", full: TIER_LABELS["tierC-1s2e"] },
+  { id: "tierA-sealed", short: TIER_UI_LABELS["tierA-sealed"].short, full: TIER_LABELS["tierA-sealed"] },
+  { id: "tierB-1s1e", short: TIER_UI_LABELS["tierB-1s1e"].short, full: TIER_LABELS["tierB-1s1e"] },
+  { id: "tierC-1s2e", short: TIER_UI_LABELS["tierC-1s2e"].short, full: TIER_LABELS["tierC-1s2e"] },
 ];
 
 export function ProTopHeader({
@@ -117,6 +120,8 @@ export function ProTopHeader({
 
   // More menu dropdown for secondary actions
   const [moreOpen, setMoreOpen] = useState(false);
+  // Advanced tier toggle — reveals NCB 1S2E > 20M (२ करोडभन्दा माथि)
+  const [advancedTierOpen, setAdvancedTierOpen] = useState(false);
 
   return (
     <header className="print:hidden sticky top-0 z-30 bg-[#0f172a] border-b border-slate-800 backdrop-blur-sm">
@@ -231,10 +236,11 @@ export function ProTopHeader({
                       <span>{np ? "सादा (बिना लेटरहेड)" : "Plain (No Letterhead)"}</span>
                     </button>
 
-                    {/* Tier Selector */}
+                    {/* Tier Selector — Dec 2026 SBD: NCB 1S2E > 20M tucked
+                        under an Advanced / २ करोडभन्दा माथि toggle */}
                     <div className="border-t border-slate-800 my-1" />
                     <p className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">{np ? "ठेक्काको स्तर" : "Procurement Tier"}</p>
-                    {TIER_PILL.map((t) => (
+                    {TIER_PILL.filter((t) => t.id !== "tierC-1s2e").map((t) => (
                       <button
                         key={t.id}
                         type="button"
@@ -246,7 +252,34 @@ export function ProTopHeader({
                         )}
                       >
                         {procurementTier === t.id && <span className="w-4 h-4 flex items-center justify-center"><CheckCircle2 className="h-3.5 w-3.5 text-indigo-400" /></span>}
-                        <span>{t.short}</span>
+                        <span className="truncate">{t.short}</span>
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setAdvancedTierOpen((v) => !v)}
+                      aria-expanded={advancedTierOpen}
+                      className={cn(
+                        "w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-[12px] font-bold text-left transition-colors",
+                        advancedTierOpen || procurementTier === "tierC-1s2e" ? "bg-slate-800/70 text-sky-300" : "text-slate-400 hover:bg-slate-800 hover:text-slate-200",
+                      )}
+                    >
+                      <span>{np ? "उन्नत — २ करोडभन्दा माथि" : "Advanced — Above NRs. 20M"}</span>
+                      <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", advancedTierOpen && "rotate-180")} />
+                    </button>
+                    {advancedTierOpen && TIER_PILL.filter((t) => t.id === "tierC-1s2e").map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        title={t.full}
+                        onClick={() => { onSelectTier(t.id); setMoreOpen(false); }}
+                        className={cn(
+                          "w-full flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium text-left transition-colors",
+                          procurementTier === t.id ? "bg-indigo-900/30 text-indigo-300" : "text-slate-200 hover:bg-slate-800"
+                        )}
+                      >
+                        {procurementTier === t.id && <span className="w-4 h-4 flex items-center justify-center"><CheckCircle2 className="h-3.5 w-3.5 text-indigo-400" /></span>}
+                        <span className="truncate">{t.short}</span>
                       </button>
                     ))}
 
@@ -284,7 +317,7 @@ export function ProTopHeader({
       <div className="flex md:hidden flex-wrap items-center gap-2 px-4 pb-3 border-t border-slate-800 min-w-0">
         <div className="flex items-center gap-2 flex-1 min-w-0">{langToggle}{syncIndicator}</div>
         <div className="flex items-center rounded-full border border-slate-700 bg-slate-800/50 p-0.5 shrink-0" role="group" aria-label="Procurement Tier">
-          {TIER_PILL.map((t) => (
+          {TIER_PILL.filter((t) => t.id !== "tierC-1s2e" || advancedTierOpen).map((t) => (
             <button
               key={t.id}
               type="button"
@@ -298,6 +331,17 @@ export function ProTopHeader({
               {t.short}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() => setAdvancedTierOpen((v) => !v)}
+            aria-expanded={advancedTierOpen}
+            className={cn(
+              "rounded-full px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition-colors",
+              advancedTierOpen || procurementTier === "tierC-1s2e" ? "bg-sky-500/20 text-sky-300" : "text-slate-400 hover:text-white hover:bg-slate-700/50",
+            )}
+          >
+            {np ? "उन्नत" : "Advanced"}
+          </button>
         </div>
       </div>
     </header>

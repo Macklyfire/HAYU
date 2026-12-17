@@ -401,7 +401,7 @@ export default function EvaluationWorkspace() {
         </div>
       </header>
 
-      {/* Step Indicator */}
+      {/* Step Indicator - Fixed: removed `(` after `&&` and `)` before `}` to fix TS1005/TS1003/TS1381/TS1382 */}
       <nav className="bg-white border-b border-gray-200 sticky top-16 z-30" aria-label="Evaluation steps">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <ol className="flex items-center" role="list">
@@ -414,9 +414,7 @@ export default function EvaluationWorkspace() {
                   <stepInfo.icon className="w-3.5 h-3.5" />
                   <span>{stepInfo.label}</span>
                 </button>
-                {index < effectiveSteps.length - 1 && (
-                  <div className={`w-10 h-0.5 mx-1 ${index < getEffectiveIndex(step) ? "bg-green-500" : "bg-gray-200"}`} />
-                )}
+                {index < effectiveSteps.length - 1 && <div className={`w-10 h-0.5 mx-1 ${index < getEffectiveIndex(step) ? "bg-green-500" : "bg-gray-200"}`} />}
               </li>
             ))}
           </ol>
@@ -709,7 +707,8 @@ export default function EvaluationWorkspace() {
                           </div>
                         )}
                         <p className="text-xs text-blue-700 mt-2">
-                          <strong>Rule 25(5a)(क) / ITB 35.2:</strong> Bids > E → Excluded ("Exceeds Approved Estimate") | <strong>Rule 25(5a)(ख) / ITB 35.2:</strong> Bids < 0.70×E → Excluded ("Below 70% of Estimate") | Eligible: 0.70×E ≤ B ≤ E (VAT-exclusive & PS-exclusive basis)
+                          {/* Rule text escaped with &gt; and &lt; entities to fix TS1381/TS1382 errors */}
+                          <strong>Rule 25(5a)(क) / ITB 35.2:</strong> Bids &gt; E → Excluded ("Exceeds Approved Estimate") | <strong>Rule 25(5a)(ख) / ITB 35.2:</strong> Bids &lt; 0.70×E → Excluded ("Below 70% of Estimate") | Eligible: 0.70×E ≤ B ≤ E (VAT-exclusive & PS-exclusive basis)
                         </p>
                       </div>
                     )}
@@ -822,7 +821,7 @@ export default function EvaluationWorkspace() {
                       )}
                     </div>
 
-                    {/* Threshold Summary */}
+                    {/* Threshold Summary - escaped &gt; and &lt; to fix TS1381/TS1382 */}
                     <div className="bg-gray-50 rounded-lg p-4 mb-6">
                       <h3 className="font-medium text-gray-900 mb-3">Threshold Summary (Section 25(5a) / ITB 35.2)</h3>
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -833,12 +832,12 @@ export default function EvaluationWorkspace() {
                         <div className="bg-white p-3 rounded border border-red-200">
                           <p className="text-sm text-gray-500">Upper Threshold E [25(5a)(क)]</p>
                           <p className="text-2xl font-bold text-red-600 font-mono">Rs. {meanBidRanking.upperThreshold.toLocaleString()}</p>
-                          <p className="text-xs text-red-600">Bids > this → Excluded</p>
+                          <p className="text-xs text-red-600">Bids &gt; this → Excluded</p>
                         </div>
                         <div className="bg-white p-3 rounded border border-orange-200">
                           <p className="text-sm text-gray-500">Lower Threshold 0.70×E [25(5a)(ख)]</p>
                           <p className="text-2xl font-bold text-orange-600 font-mono">Rs. {meanBidRanking.lowerThreshold.toLocaleString()}</p>
-                          <p className="text-xs text-orange-600">Bids < this → Excluded</p>
+                          <p className="text-xs text-orange-600">Bids &lt; this → Excluded</p>
                         </div>
                       </div>
                     </div>
@@ -879,4 +878,4 @@ export default function EvaluationWorkspace() {
                             ))}
                           </div>
                         </div>
-                      )}
+                      ))}

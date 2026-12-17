@@ -185,10 +185,10 @@ export function ProDashboard({
   };
 
   const statusPill = (status: string) => {
-    if (status === "ok") return <Badge className="rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold">{np ? "तयार छ" : "Ready"}</Badge>;
-    if (status === "warn") return <Badge className="rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold">{np ? "ध्यान दिनुहोस्" : "Attention"}</Badge>;
+    if (status === "ok") return <Badge className="rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold">{np ? "तयार छ" : "Ready"}</Badge>;
+    if (status === "warn") return <Badge className="rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/40 text-[10px] font-bold">{np ? "ध्यान दिनुहोस्" : "Attention"}</Badge>;
     if (status === "expired") return <Badge className="rounded-full bg-red-600 text-white border-0 text-[10px] font-bold">{np ? "म्याद सकियो" : "Expired"}</Badge>;
-    return <Badge className="rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-bold">{np ? "छैन" : "Missing"}</Badge>;
+    return <Badge className="rounded-full bg-slate-500/15 text-slate-300 border border-slate-500/40 text-[10px] font-bold">{np ? "छैन" : "Missing"}</Badge>;
   };
 
   /* तपाईंको ठेक्काको निचोड — verdict for the active tender (screen only). */
@@ -255,26 +255,26 @@ export function ProDashboard({
       )}
 
       {/* ── Top Welcome Bar ─────────────────────────────────────────── */}
-      <div className="rounded-2xl bg-white border border-slate-200 shadow-sm px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-2xl bg-[#1e293b]/90 border border-slate-700/80 shadow-sm px-5 py-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 truncate" title={firmName}>
+          <h2 className="text-lg sm:text-xl font-extrabold text-slate-100 truncate" title={firmName}>
             {np ? `नमस्ते, ${firmName}` : `Welcome back, ${firmName}`}
           </h2>
-          <p className="text-[13px] font-medium text-slate-500 mt-0.5">
+          <p className="text-[13px] font-medium text-slate-400 mt-0.5">
             {np ? "तपाईंको कम्पनी पोर्टल — भल्ट, ठेक्काहरू र PPMO योग्यता एकै नजरमा।" : "Your company portal — vault, tenders and PPMO qualification at a glance."}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
             data-new-tender-cta
-            className="rounded-full bg-[#0B1F3A] hover:bg-[#12305c] text-white font-bold"
+            className="rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold"
             onClick={() => setCreateOpen(true)}
             disabled={planExpired}
           >
             <Plus className="h-4 w-4 mr-1.5" /> {np ? "नयाँ ठेक्का हिसाब" : "New Tender Calculation"}
           </Button>
-          <Button variant="outline" className="rounded-full font-bold border-slate-300 text-slate-700 hover:bg-slate-50" onClick={openAnnual}>
-            <Zap className="h-4 w-4 mr-1.5 text-amber-500" /> {np ? "वार्षिक भल्ट अपडेट (१ क्लिक)" : "1-Click Annual Vault Update"}
+          <Button variant="outline" className="rounded-full font-bold border-slate-600 bg-[#0f172a] text-slate-200 hover:bg-slate-800 hover:text-white" onClick={openAnnual}>
+            <Zap className="h-4 w-4 mr-1.5 text-amber-400" /> {np ? "वार्षिक भल्ट अपडेट (१ क्लिक)" : "1-Click Annual Vault Update"}
           </Button>
         </div>
       </div>
