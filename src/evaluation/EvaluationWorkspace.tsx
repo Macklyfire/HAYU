@@ -419,7 +419,7 @@ export default function EvaluationWorkspace() {
                       ? "text-blue-600 border-b-2 border-blue-600"
                       : index <= getEffectiveIndex(step)
                       ? "text-green-600 hover:text-green-700"
-                      : "text-gray-400 cursor-not-allowed"`
+                      : "text-gray-400 cursor-not-allowed"
                   }`}
                   aria-current={index === getEffectiveIndex(step) ? "step" : undefined}
                 >
