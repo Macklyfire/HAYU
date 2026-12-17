@@ -772,8 +772,8 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
      if(!newUser){setSignupError(language==="ne"?"दर्ता असफल भयो — कृपया पुनः प्रयास गर्नुहोस्।":"Sign up failed — please try again.");setSignupBusy(false);setSignupCaptcha("");setSignupCaptchaFailed(n=>n+1);setSignupTurnstileToken("");setSignupCaptchaRefresh(n=>n+1);return;}
      if(!signUpData.session){
        /* Email confirmation required → no session yet. The DB trigger has
-          already created the user_profiles row (role sub_engineer, active). */
-       setSignupMsg(language==="ne"?`दर्ता सफल भयो! कृपया आफ्नो इमेल इनबक्स (${email}) जाँच गर्नुहोस् — पुष्टि लिङ्कमा क्लिक गरेपछि लगइन गर्नुहोस्।`:`Registration successful! Please check your email inbox (${email}) and click the confirmation link, then log in.`);
+          already created the user_profiles row (role sub_engineer, pending approval). */
+       setSignupMsg(language==="ne"?`दर्ता सफल भयो! तपाईंको खाता सुपर प्रशासकको स्वीकृति बाट बाँकी छ। कृपया सुपर प्रशासक (sudiphayu@gmail.com) सँग सम्पर्क गर्नुहोस्।`:`Registration successful! Your account is pending Super Admin approval. Please contact the Super Admin (sudiphayu@gmail.com).`);
        setSignupBusy(false);setSignupForm({fullName:"",designation:"",email:"",password:""});setSignupCaptcha("");setSignupTurnstileToken("");setSignupCaptchaRefresh(n=>n+1);
        return;
      }
@@ -782,7 +782,7 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
      if(!profile){setSignupError(language==="ne"?"खाता बन्यो तर प्रोफाइल सुरक्षित भएन — कृपया लगइन गरेर पुनः प्रयास गर्नुहोस्।":"Account created but profile could not be saved — please log in and retry.");setSignupBusy(false);setSignupCaptcha("");setSignupCaptchaFailed(n=>n+1);setSignupTurnstileToken("");setSignupCaptchaRefresh(n=>n+1);return;}
      applyCloudProfile(profile);setCloudUserId(newUser.id);cloudUserIdRef.current=newUser.id;authHydratedRef.current=true;setAuthLoading(false);
      setLoginOpen(false);setSignupForm({fullName:"",designation:"",email:"",password:""});setSignupBusy(false);
-     showNotice(language==="ne"?`दर्ता सफल भयो! (${formatRoleLabelNe(profile.role)} मोड सक्रिय — ${profile.fullName||email})`:`Registration successful! (${formatRoleLabel(profile.role)} mode active — ${profile.fullName||email})`);
+     showNotice(language==="ne"?`दर्ता सफल भयो! तपाईंको खाता सुपर प्रशासकको स्वीकृति बाट बाँकी छ। कृपया सुपर प्रशासक (sudiphayu@gmail.com) सँग सम्पर्क गर्नुहोस्।`:`Registration successful! Your account is pending Super Admin approval. Please contact the Super Admin (sudiphayu@gmail.com).`);
    }catch{setSignupError(language==="ne"?"दर्ता असफल भयो — नेटवर्क जाँच गर्नुहोस्।":"Sign up failed — check your connection.");setSignupBusy(false);setSignupCaptcha("");setSignupCaptchaFailed(n=>n+1);setSignupTurnstileToken("");setSignupCaptchaRefresh(n=>n+1);}};
  /* --- Supabase cloud: session restore, initial load, realtime, autosave --- */
  const applyCloudMaster=(settings:{rates:Record<string,number>;norms:unknown;vatOverrides:Record<string,boolean>;totalWards?:number;letterhead?:LetterheadSettings|null;municipality?:MunicipalityProfile|null;dorEquipmentInputs?:unknown;districtRates?:DistrictRatesPayload|null;pendingNorms?:PendingNorm[];specifications?:MasterSpecification[]})=>{
