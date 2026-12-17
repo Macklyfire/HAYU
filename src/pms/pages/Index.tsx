@@ -1269,7 +1269,7 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
     items first, then road — the same R1, R2, … numbering as the grid and
     the Excel export). Returns rows carrying BOTH the raw formula strings
     (formulaL etc.) and the evaluated numerics, ready for workspace_state. */
- const resolveAllMeasurements=(s:State,measurements:Record<string,MeasureRow[]>):{measurements:Record<string,MeasureRow[]>;resolution:MeasureResolution}=>{const items=[...s.rows.building.map(r=>({rowId:r.id,measurements:measurements[r.id]||[]})),...s.rows.road.map(r=>({rowId:r.id,measurements:measurements[r.id]||[]}))];const resolution=resolveMeasureFormulas(items);const out:Record<string,MeasureRow[]>={...measurements};Object.entries(resolution.byRowId).forEach(([rid,rows])=>{out[rid]=rows as MeasureRow[];});return {measurements:out,resolution};};
+  const resolveAllMeasurements=(s:State,measurements:Record<string,MeasureRow[]>):{measurements:Record<string,MeasureRow[]>;resolution:MeasureResolution}=>{const items=[...s.rows.building.map(r=>({rowId:r.id,measurements:measurements[r.id]||[]})),...s.rows.road.map(r=>({rowId:r.id,measurements:measurements[r.id]||[]}))];const resolution=resolveMeasureFormulas(items);const out:Record<string,MeasureRow[]>={...measurements};resolution.byMeasureId.forEach((rows,rid)=>{out[rid]=rows as MeasureRow[];});return {measurements:out,resolution};};
  const update=(fn:(s:State)=>State)=>{
    setData(prev=>{
      const next=fn(prev);

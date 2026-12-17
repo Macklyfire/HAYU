@@ -307,7 +307,7 @@ export default function EstimateSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [items],
   );
-  const resolvedRowFor = (r: MeasureRow): ResolvedMeasureRow => localResolution.byMeasureId.get(r.id) ?? r;
+  const resolvedRowFor = (r: MeasureRow): ResolvedMeasureRow => localResolution.byMeasureId?.get(r.id) ?? r;
 
   /* ---- Smart norm picker data -------------------------------------------
      Every norm (132 standard + custom Admin norms) enriched with its
@@ -490,7 +490,7 @@ export default function EstimateSheet({
           ),
         })),
       );
-      const resolved = local.byMeasureId.get(r.id);
+      const resolved = local.byMeasureId?.get(r.id);
       const ev = resolved ? Number(resolved[field]) || 0 : 0;
       onUpdateRow(item.sheet, item.rowId, r.id, { [field]: ev, [formulaKey]: trimmed, [exprKey]: undefined } as Partial<MeasureRow>);
       return;
@@ -1213,7 +1213,7 @@ export function PrintMeasurementSheet({
       ),
     [items],
   );
-  const printRowFor = (r: MeasureRow): ResolvedMeasureRow => printResolution.byMeasureId.get(r.id) ?? r;
+  const printRowFor = (r: MeasureRow): ResolvedMeasureRow => printResolution.byMeasureId?.get(r.id) ?? r;
   /* Execution mode from the provider. */
   const { mode, language, signatureLabels } = useExecutionMode();
   const isUC = mode === "user_committee";

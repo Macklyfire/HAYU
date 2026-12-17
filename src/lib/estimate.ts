@@ -797,9 +797,9 @@ export const computeContractBoq = (
 export type MeasureField = { key: string; formula: string; dependencies: string[] };
 export type MeasureRefField = { key: string; ref: string; operator: string };
 export type ResolvedMeasureRow = MeasureRow & { resolved: Record<string, number> };
-/** Resolution result from resolveMeasureFormulas — maps rowId to resolved measurement rows. */
+/** Resolution result from resolveMeasureFormulas — maps measureId to resolved measurement rows. */
 export type MeasureResolution = {
-  byRowId: Record<string, MeasureRow[]>;
+  byMeasureId: Map<string, MeasureRow[]>;
 };
 
 export const isRebarNorm = (_normDesc: string): boolean => /rebar|reinforcement|steel/i.test(_normDesc);
@@ -881,8 +881,8 @@ export const linkedCellLabel = (_key: string): string => "";
 export const flattenMeasureRows = (_rows: MeasureRow[]): MeasureRow[] => _rows;
 
 export const resolveMeasureFormulas = (_items: Array<{ rowId: string; measurements: MeasureRow[] }>): {
-  byRowId: Record<string, MeasureRow[]>;
-} => ({ byRowId: {} });
+  byMeasureId: Map<string, MeasureRow[]>;
+} => ({ byMeasureId: new Map() });
 
 /* ------------------------------------------------------------------ */
 /* IPC formula utilities (stubs)                                      */
