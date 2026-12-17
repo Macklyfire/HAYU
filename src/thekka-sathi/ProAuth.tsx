@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Building2, Lock, Mail, UserPlus, PlayCircle, ShieldCheck, Loader2, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { SUPER_ADMIN_EMAIL, type ProSession } from "./proTypes";
 import { useUiLang } from "./i18n";
 import { PwaInstallButton } from "./PwaInstallButton";
+import { fetchProfileByUser } from "./proStore";
 
 interface Props {
   onAuthenticated: (session: ProSession) => void;
@@ -16,39 +17,77 @@ interface Props {
 
 export function ProAuthGate({ onAuthenticated }: Props) {
   const lang = useUiLang();
-  const np = lang === "np";
-  const [mode, setMode] = useState<"login" | "register">("login");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [firmName, setFirmName] = useState("");
-  const [busy, setBusy] = useState(false);
+    const np = lang === "np";
+    const [mode, setMode] = useState<"login" | "register" | "pending">("login");
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [firmName, setFirmName] = useState("");
+    const [busy, setBusy] = useState(false);
+    const pendingEmailRef = useRef("");
 
-  const finish = (userId: string | null, em: string, isDemo: boolean) => {
-    onAuthenticated({
-      userId,
-      email: em,
-      isDemo,
-      isSuperAdmin: em.toLowerCase() === SUPER_ADMIN_EMAIL,
-    });
-  };
+  const finish = async (userId: string | null, em: string, isDemo: boolean) => {
+      // Super Admin email always gets full access
+      const isSuperAdmin = em.toLowerCase() === SUPER_ADMIN_EMAIL;
+      let approved = false;
+      
+      if (isSuperAdmin) {
+        approved = true;
+      } else {
+        // Check contractor_profiles for is_approved status
+        try {
+          const profile = await fetchProfileByUser(userId ?? "");
+          if (profile) {
+            approved = (profile as any).is_approved === true;
+          }
+        } catch {
+          // If we can't fetch the profile, default to pending
+          approved = false;
+        }
+      }
+      
+      if (!approved) {
+        // User is not super admin and not approved — show pending screen
+        setBusy(false);
+        // Navigate to pending approval screen by setting session to null and showing UI
+        onAuthenticated({
+          userId: null,
+          email: em,
+          isDemo,
+          isSuperAdmin: false,
+        });
+        // Store the pending email for the pending screen
+        pendingEmailRef.current = em;
+        setMode("pending");
+        return;
+      }
+      
+      onAuthenticated({
+        userId,
+        email: em,
+        isDemo,
+        isSuperAdmin,
+      });
+    };
 
   const handleLogin = async () => {
-    if (!email.trim() || !password) {
-      toast.error(np ? "इमेल र पासवर्ड हाल्नुहोस्।" : "Enter email and password.");
-      return;
-    }
-    setBusy(true);
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      if (error) throw error;
-      finish(data.user?.id ?? null, email.trim(), false);
-      toast.success(np ? "ठेक्का साथी Pro मा फेरि स्वागत छ!" : "Welcome back to ठेक्का साथी Pro!");
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : (np ? "लगइन असफल। फेरि प्रयास गर्नुहोस् वा Demo Sandbox प्रयोग गर्नुहोस्।" : "Login failed. Try again or use Demo Sandbox."));
-    } finally {
-      setBusy(false);
-    }
-  };
+      if (!email.trim() || !password) {
+        toast.error(np ? "इमेल र पासवर्ड हाल्नुहोस्।" : "Enter email and password.");
+        return;
+      }
+      setBusy(true);
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (error) throw error;
+        await finish(data.user?.id ?? null, email.trim(), false);
+        // If finish set mode to "pending", the UI will show the pending screen
+        if (mode === "pending") return;
+        toast.success(np ? "ठेक्का साथी Pro मा फेरि स्वागत छ!" : "Welcome back to ठेक्का साथी Pro!");
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : (np ? "लगइन असफल। फेरि प्रयास गर्नुहोस् वा Demo Sandbox प्रयोग गर्नुहोस्।" : "Login failed. Try again or use Demo Sandbox."));
+      } finally {
+        setBusy(false);
+      }
+    };
 
   const handleRegister = async () => {
     if (!email.trim() || !password) {
@@ -178,16 +217,36 @@ export function ProAuthGate({ onAuthenticated }: Props) {
             </div>
 
             <Button
-              variant="outline"
-              className="w-full rounded-xl border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-semibold"
-              onClick={handleDemo}
-              disabled={busy}
-            >
-              <PlayCircle className="h-4 w-4 mr-2 text-amber-600" />
-              {np ? "डेमो अभ्यास हेर्नुहोस् (दर्ता नगरी)" : "Enter Demo Sandbox (No Signup)"}
-            </Button>
-
-            <PwaInstallButton uiLang={lang} variant="auth" />
+                          variant="outline"
+                          className="w-full rounded-xl border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-semibold"
+                          onClick={handleDemo}
+                          disabled={busy}
+                        >
+                          <PlayCircle className="h-4 w-4 mr-2 text-amber-600" />
+                          {np ? "डेमो अभ्यास हेर्नुहोस् (दर्ता नगरी)" : "Enter Demo Sandbox (No Signup)"}
+                        </Button>
+            
+                        {mode === "pending" && (
+                                      <Card className="mt-4 rounded-3xl shadow-xl border-amber-500 bg-amber-50 p-6">
+                                        <CardHeader className="pb-3">
+                                          <CardTitle>{np ? "खाता प्रशासनिक स्वीकृति pending" : "Account Pending Super Admin Approval"}</CardTitle>
+                                          <CardDescription>{np ? "तपाईंको ठेकेदार खाता सुपर एडमिनको स्वीकृति वा इजाजत माथि लिनु पर्दछ।" : "Your contractor account awaits Super Admin approval or permission."}</CardDescription>
+                                        </CardHeader>
+                                        <CardContent className="space-y-4">
+                                          <p className="text-slate-700">{np ? "इमेल:" : "Email:"} {pendingEmailRef.current}</p>
+                                          <p className="text-slate-700">{np ? "प्रतीदिन स्वीकृतिका लागि सुपर एडमिनले अनुरोध गर्दछ।" : "Super Admin will review and approve your request daily."}</p>
+                                          <Button
+                                            variant="outline"
+                                            className="w-full text-amber-900 border-amber-500 bg-amber-100 hover:bg-amber-50 text-amber-900 font-semibold"
+                                            onClick={() => setMode("login")}
+                                          >
+                                            {np ? "फेरि लगइन गर्नुहोस्" : "Login Again"}
+                                          </Button>
+                                        </CardContent>
+                                      </Card>
+                                    )}
+            
+                        <PwaInstallButton uiLang={lang} variant="auth" />
 
             <p className="text-center text-sm text-slate-500">
               {mode === "login" ? (

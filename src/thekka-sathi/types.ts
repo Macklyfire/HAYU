@@ -1,32 +1,14 @@
-export interface Fin1Year {
-  fy: string; totalAssets: string; totalLiabilities: string;
-  currentAssets: string; currentLiabilities: string;
-  totalRevenues: string; profitBeforeTax: string; profitAfterTax: string;
-}
-export interface Fin2Year { fy: string; turnover: string; factor: string; }
 export interface Fin3Data {
   liquidAssets: string; unencumberedRealAssets: string; lineOfCredit: string;
-}
-export interface Fin5Row {
-  contractName: string; contractor: string; employerContact: string;
-  sharePct: string; contractAmountM: string; contractDate: string;
-  durationMonths: string; outstandingM: string; remainingMonths: string;
-}
-export interface ExpRow {
-  contractName: string; employer: string; completionDate: string;
-  totalAmountExclVat: string; participationPct: string; escalationFactor: string;
-  keyActivity: string; requiredRate: string; achievedRate: string;
-  status: string;
 }
 export interface RunningRow {
   officeName: string; contractId: string; sourceFund: string;
   loaDate: string; status: string; takingOverDate: string; rule117Approved: boolean;
 }
-export interface LitRow { caseRef: string; description: string; claimAmount: string; status: string; }
 export interface PartnerEqc {
   id: string; name: string; share: string;
-  fin1: Fin1Year[]; fin2: Fin2Year[]; fin3: Fin3Data;
-  fin5: Fin5Row[]; exp: ExpRow[]; running: RunningRow[]; lit: LitRow[];
+  fin3: Fin3Data;
+  running: RunningRow[];
   aOverride: string;
 }
 export interface LotRow { id: string; name: string; estimateV: string; durationT: string; quoted: string; }
@@ -38,7 +20,10 @@ export interface EqcSettings {
   invitationDate: string; multiLot: boolean; lots: LotRow[];
   /** Print/Excel bundle toggle mirrored here so it persists inside the
    *  contractor_tenders.settings JSON (no dedicated column needed).
-   *  True = include full Section III EQC forms (LIT-1, FIN-1..5, EXP-1/2). */
+   *  True = include full Section III EQC forms (LIT-1, FIN-1..5, EXP-1/2).
+   *  Default false for NCB 1S1E (≤ 20M) per PPMO SBD Revised Dec 2026.
+   *  Set true only for NCB 1S2E (> 20M) or Sealed Quotation.
+   */
   includeFullEqc?: boolean;
   /** QR प्रमाणीकरण toggle mirrored here (default true). True = print the
    *  QR verification footer on every Section IV form. */
@@ -53,28 +38,16 @@ export interface PerDetail {
   education: string; employmentHistory: string; training: string; languages: string;
 }
 export interface EquDetail { ownership: string; makeModel: string; year: string; location: string; condition: string; }
-
 export const CUTOFF_DATE = "2022-03-17"; // 2078-12-03 BS
 
-export function blankFin1(): Fin1Year[] {
-  return Array.from({ length: 5 }, (_, i) => ({
-    fy: `FY ${2080 - i}/${String(81 - i).padStart(2, "0")}`,
-    totalAssets: "", totalLiabilities: "", currentAssets: "", currentLiabilities: "",
-    totalRevenues: "", profitBeforeTax: "", profitAfterTax: "",
-  }));
-}
-export function blankFin2(): Fin2Year[] {
-  return Array.from({ length: 10 }, (_, i) => ({
-    fy: `FY ${2082 - i}/${String(83 - i).padStart(2, "0")}`,
-    turnover: "", factor: "1.0",
-  }));
-}
 export function blankPartner(id: string, name = ""): PartnerEqc {
   return {
-    id, name, share: "", fin1: blankFin1(), fin2: blankFin2(),
-    fin3: { liquidAssets: "", unencumberedRealAssets: "", lineOfCredit: "" },
-    fin5: [], exp: [], running: [], lit: [], aOverride: "",
+    id, name, share: "", fin3: { liquidAssets: "", unencumberedRealAssets: "", lineOfCredit: "" },
+    running: [], aOverride: "",
   };
+}
+export function blankFin3(): Fin3Data {
+  return { liquidAssets: "", unencumberedRealAssets: "", lineOfCredit: "" };
 }
 export const DEFAULT_EQC_SETTINGS: EqcSettings = {
   eachPartnerPct: "25", onePartnerPct: "40", complexWork: false,
@@ -87,10 +60,12 @@ export const DEFAULT_EQC_SETTINGS: EqcSettings = {
     { id: "lot2", name: "Lot 2", estimateV: "", durationT: "1", quoted: "" },
   ],
 };
+
 export const DEFAULT_PRICE_ADJ: PriceAdjData = {
   nonAdjustable: "0.15", labor: "", materials: "", equipment: "",
   laborDesc: "", materialsDesc: "", equipmentDesc: "",
 };
+
 export function parseMoney(s: string): number {
   return parseFloat((s || "").replace(/,/g, "")) || 0;
 }

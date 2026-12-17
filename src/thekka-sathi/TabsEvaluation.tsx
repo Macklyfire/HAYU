@@ -26,7 +26,7 @@ export interface EvaluationTabProps {
   isLowBidDisqualified: boolean;
   isJV: boolean;
   bidSecurityCalc: number;
-    performanceSecurityCalc: number;
+    performanceSecurityCalc?: number;
     performanceSecurityAmount: number;
   bidSecurityValidityPass: boolean;
   minBidSecurityValidity: number;

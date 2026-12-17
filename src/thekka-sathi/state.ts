@@ -12,6 +12,7 @@ export interface ContractorData {
   proprietorName: string; proprietorDesignation: string;
   phone: string; email: string; panVatNo: string; registrationNo: string;
   employerName: string; contractId: string; projectName: string; estimatedCost: string;
+  yearOfConstitution: string; employerSsfNo: string;
   signatureDoc: VaultDoc | null; stampDoc: VaultDoc | null; logoDoc: VaultDoc | null;
   letterheadHeader: string; letterheadFooter: string;
   /** @deprecated Use signatureDoc via resolveDocUrl() for printing. */
@@ -55,9 +56,9 @@ export interface EgpChecklistData {
   qualificationDocsReady: boolean;
   techAdditionalReady: boolean;
   priceLetterReady: boolean;
-  boqReady: boolean;
-  priceAdjustmentReady: boolean;
-  priceAdditionalReady: boolean;
+  boqReady: false;
+  priceAdjustmentReady: false;
+  priceAdditionalReady: false;
   jvPartnerDocs: Record<string, boolean>;
   authorizedRepName: string;
   authorizedRepDesignation: string;
@@ -75,6 +76,7 @@ export const TIER_LABELS: Record<ProcurementTier, string> = {
   "tierB-1s1e": "Tier B — NCB 1S1E (Up to NRs. 20 Million — Single Envelope)",
   "tierC-1s2e": "Tier C — NCB 1S2E (Above NRs. 20 Million — Two Envelope)",
 };
+
 export const TIER_DEFAULTS: Record<ProcurementTier, { bidValidity: string; securityValidity: string }> = {
   "tierA-sealed": { bidValidity: "45", securityValidity: "75" },
   "tierB-1s1e": { bidValidity: "90", securityValidity: "120" },
@@ -84,10 +86,12 @@ export const TIER_DEFAULTS: Record<ProcurementTier, { bidValidity: string; secur
 export const DEFAULT_CONTRACTOR: ContractorData = {
   firmNameEn: "", firmNameNp: "", address: "", proprietorName: "", proprietorDesignation: "",
   phone: "", email: "", panVatNo: "", registrationNo: "", employerName: "", contractId: "",
-  projectName: "", estimatedCost: "", signatureDoc: null, stampDoc: null, logoDoc: null,
+  projectName: "", estimatedCost: "", yearOfConstitution: "", employerSsfNo: "",
+  signatureDoc: null, stampDoc: null, logoDoc: null,
   letterheadHeader: "", letterheadFooter: "",
   signatureDataUrl: null, stampDataUrl: null,
 };
+
 export const DEFAULT_BG: BankGuaranteeData = { bankName: "", guaranteeNo: "", amount: "", validityDate: "" };
 export const DEFAULT_DECLARATION: DeclarationData = { runningContracts: "0", declarationDate: "", declarationPlace: "" };
 export const DEFAULT_SITE: SiteData = { methodStatement: "", mobilizationSchedule: "" };
@@ -108,6 +112,7 @@ export const DEFAULT_BOQ: BoqRow[] = [
   { no: "4", desc: "Formwork", unit: "sqm", qty: "", rate: "" },
   { no: "5", desc: "Reinforcement", unit: "kg", qty: "", rate: "" },
 ];
+
 export const DEFAULT_EGP: EgpChecklistData = {
   biddingMode: "single",
   domesticBidder: true,

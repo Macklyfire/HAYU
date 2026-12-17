@@ -54,7 +54,7 @@ export interface FormsTabProps {
   isLowBidDisqualified: boolean;
   boqTotal: number;
   boqAdjustedTotal: number;
-  performanceSecurityCalc: number;
+  performanceSecurityCalc?: number;
     performanceSecurityAmount: number;
     bidSecurityCalc: number;
     bidSecurityRate: number;
