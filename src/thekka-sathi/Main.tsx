@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { parseMoney, fmt, blankPartner, DEFAULT_EQC_SETTINGS, DEFAULT_PRICE_ADJ } from "./types";
 import type { PartnerEqc, EqcSettings, PriceAdjData, PerDetail, EquDetail } from "./types";
 import { normalizePartners } from "./partnerUtils";
-import { calcCombined } from "./calc";
+import { calcBidSecurity, calcPerformanceSecurity, calcCombined } from "./calc";
 import { exportThekkaExcel } from "./excel";
 import { renderAllPrintPages, type PrintCtx } from "./printForms";
 import { buildEgpItems } from "./egp";

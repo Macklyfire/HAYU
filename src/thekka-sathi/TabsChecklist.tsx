@@ -2,56 +2,131 @@ import { AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { fmt } from "./types";
+import { fmt, fmt0 } from "./types";
 import { TIER_LABELS, type ProcurementTier } from "./state";
 import { useUiLang } from "./i18n";
+
+// PPMO Sep 2026: Nepali criterion labels with 1-line explanations
+const criterionLabels = {
+  netWorth: { title: "१. कम्पनीको खुद सम्पत्ति", desc: "नाफामा रहेको हुनुपर्छ", engTitle: "1. Company Net Worth", engDesc: "Must have positive net worth" },
+  aact: { title: "२. वार्षिक औसत कारोबार", desc: "पछिल्लो १० वर्षमध्ये उत्कृष्ट ३ वर्षको औसत कारोबार", engTitle: "2. Avg Annual Turnover (AACT)", engDesc: "Average of best 3 years out of last 10" },
+  cashFlow: { title: "३. बैंक मौज्दात / क्रेडिट लाइन", desc: "बैंकबाट उपलब्ध नगद वा ऋण सुविधा", engTitle: "3. Cash Flow / Credit Line", engDesc: "Cash or credit facility from bank" },
+  bidCapacity: { title: "४. ठेक्का लिने क्षमता", desc: "(५ × अधिकतम वार्षिक कारोबार) − हाल चालु ठेक्काको बाँकी रकम", engTitle: "4. Bid Capacity", engDesc: "(5 × Max annual turnover) − Running contracts balance" },
+  experience: { title: "५. समान कामको अनुभव", desc: "उस्तै प्रकृतिको काम सम्पन्न गरेको प्रमाणपत्र", engTitle: "5. Specific Experience", engDesc: "Completion certificate for similar work" },
+  runningContracts: { title: "६. चालु ठेक्का संख्या", desc: "५ वटाभन्दा कम सरकारी ठेक्का चालु हुनुपर्छ", engTitle: "6. Running Contracts", engDesc: "Must have fewer than 5 active GoN contracts" },
+};
+
+const npLabels = {
+  netWorth: "नाफामा रहेको हुनुपर्छ",
+  aact: "पछिल्लो १० वर्षमध्ये उत्कृष्ट ३ वर्षको औसत कारोबार",
+  cashFlow: "बैंकबाट उपलब्ध नगद वा ऋण सुविधा",
+  bidCapacity: "(५ × अधिकतम वार्षिक कारोबार) − हाल चालु ठेक्काको बाँकी रकम",
+  experience: "उस्तै प्रकृतिको काम सम्पन्न गरेको प्रमाणपत्र",
+  runningContracts: "५ वटाभन्दा कम सरकारी ठेक्का चालु हुनुपर्छ",
+};
+
+// Format: Required | Yours | ✅ Pass or ❌ Fail with gap
+function comparisonBox(np: boolean, required: number, yours: number): string {
+  const requiredNm = required > 0 ? `रु. ${fmt0(required)}` : "—";
+  const yoursNm = yours > 0 ? `रु. ${fmt0(yours)}` : "—";
+  const pass = yours >= required;
+  const npText = pass ? "✅ पुग्यो" : `❌ रु. ${fmt0(Math.abs(yours - required))} अपुग`;
+  const enText = pass ? "✅ Pass" : `❌ Shortfall of NRs. ${fmt0(Math.abs(yours - required))}`;
+  return np ? `${npText}` : `${enText}`;
+}
 
 export interface ChecklistTabProps {
   procurementTier: ProcurementTier;
   isTierA: boolean; isTierB: boolean; isTierC: boolean;
   contractorComplete: boolean;
   hasSignature: boolean; hasStamp: boolean;
-  aactPass: boolean; aact: number; aactRequired: number; aactGap: number; bestK: number;
-  expPass: boolean; expValue: number; expThreshold: number; expRuleRef: string; productionRate: string;
+  // Net Worth (FIN-1)
+  netWorthPass: boolean; netWorth: number; netWorthRequired: number;
+  // AACT (FIN-2)
+  aactPass: boolean; aact: number; aactRequired: number;
+  // Cash Flow (FIN-3)
   financialPass: boolean; financialResources: number; requiredLiquid: number;
+  // Bid Capacity (FIN-5)
   bidCapacityPass: boolean; bidCapacityVal: number; quotedBidNum: number;
+  // Experience (EXP-1)
+  expPass: boolean; expValue: number; expThreshold: number;
+  // Running Contracts
   saturationPass: boolean; runningContractsNum: number;
+  // Bank Guarantee
   bgPass: boolean; bgDetail: string;
+  // Low-Bid Guard
   isLowBidDisqualified: boolean; belowPct: number;
+  // Validity
   bidValidityPass: boolean; bidValidityDays: string; tierValidityLabel: string;
   bidSecurityValidityPass: boolean; bidSecurityValidityDaysNum: number; minBidSecurityValidity: number;
+  // Tax Docs
   taxDocsPass: boolean;
+  // EGP Gate
   egpScore: number; egpReady: number; egpTotal: number; egpRisk: boolean;
+  // Overall
   eqcAllPass: boolean;
-  eqcDetail: string;
+}
+
+// Build comparison items with 3-part boxes
+function buildItem(criterion: keyof typeof criterionLabels, labelKey: string, detailKey: string, required: number, yours: number, pass: boolean) {
+  const labelNP = npLabels[criterion] || criterionLabels[criterion].engTitle;
+  const engLabel = criterionLabels[criterion].engTitle;
+  const detail = comparisonBox(np, required, yours);
+  return {
+    id: criterion,
+    label: np ? labelNP : engLabel,
+    detail: detail,
+    pass,
+  };
 }
 
 export function ChecklistTab(props: ChecklistTabProps) {
   const {
     procurementTier, isTierA, isTierB, isTierC, contractorComplete, hasSignature, hasStamp,
-    aactPass, aact, aactRequired, aactGap, bestK, expPass, expValue, expThreshold, expRuleRef, productionRate,
-    financialPass, financialResources, requiredLiquid, bidCapacityPass, bidCapacityVal, quotedBidNum,
-    saturationPass, runningContractsNum, bgPass, bgDetail, isLowBidDisqualified, belowPct,
-    bidValidityPass, bidValidityDays, tierValidityLabel, bidSecurityValidityPass, bidSecurityValidityDaysNum,
-    minBidSecurityValidity, taxDocsPass, egpScore, egpReady, egpTotal, egpRisk, eqcAllPass, eqcDetail,
+    // Net Worth (FIN-1)
+    netWorthPass, netWorth, netWorthRequired,
+    // AACT (FIN-2)
+    aactPass, aact, aactRequired,
+    // Cash Flow (FIN-3)
+    financialPass, financialResources, requiredLiquid,
+    // Bid Capacity (FIN-5)
+    bidCapacityPass, bidCapacityVal, quotedBidNum,
+    // Experience (EXP-1)
+    expPass, expValue, expThreshold,
+    // Running Contracts
+    saturationPass, runningContractsNum,
+    // Bank Guarantee
+    bgPass, bgDetail,
+    // Low-Bid Guard
+    isLowBidDisqualified, belowPct,
+    // Validity
+    bidValidityPass, bidValidityDays, tierValidityLabel,
+    bidSecurityValidityPass, bidSecurityValidityDaysNum, minBidSecurityValidity,
+    // Tax Docs
+    taxDocsPass,
+    // EGP Gate
+    egpScore, egpReady, egpTotal, egpRisk,
+    // Overall
+    eqcAllPass,
   } = props;
   const lang = useUiLang();
   const np = lang === "np";
+  // Build comparison items with 3-part boxes
   const items = [
-    { id: "letterhead", label: "Contractor Letterhead & Master Profile Complete", detail: "Firm name, address, proprietor/signatory, PAN/VAT, registration, employer, Contract ID & project", pass: contractorComplete },
-    { id: "signature", label: "Signature & Stamp Uploaded", detail: "Transparent PNG signature and company stamp in master profile", pass: hasSignature && hasStamp },
-    { id: "eqc", label: "Section III EQC Engine — Combined / Each / One Partner (FIN-1 to FIN-5, EXP, ELI-3, LIT-1)", detail: eqcDetail, pass: eqcAllPass },
-    { id: "aact", label: `AACT — Best ${bestK} of last 10 years (FIN-2)`, detail: `Calculated: NRs. ${fmt(aact)} vs Required: NRs. ${fmt(aactRequired)} — ${aactGap >= 0 ? `पुग NRs. ${fmt(aactGap)}` : `अपुग NRs. ${fmt(Math.abs(aactGap))}`}`, pass: aactPass },
-    { id: "experience", label: `Specific Experience — ${expRuleRef}`, detail: `Value: NRs. ${fmt(expValue)} vs Threshold: NRs. ${fmt(expThreshold)}; Production Rate Check: ${productionRate || "—"}`, pass: expPass },
-    { id: "financial", label: "Liquid Assets / Line of Credit (FIN-3)", detail: `Net: NRs. ${fmt(financialResources)} vs Required: NRs. ${fmt(requiredLiquid)}`, pass: financialPass },
-    { id: "bidcapacity", label: "Bid Capacity (FIN-4/FIN-5)", detail: `Capacity: NRs. ${fmt(bidCapacityVal)} vs Required: NRs. ${fmt(quotedBidNum)}`, pass: bidCapacityPass },
-    { id: "saturation", label: "Running Contracts Saturation — ITB 4.10 & 4.11 (< 5)", detail: `${runningContractsNum} running open-competitive contract(s) (post-2078/12/03, excl. Rule 117 & foreign-funded)`, pass: saturationPass },
-    { id: "bg", label: "Bank Guarantee Verification (≥ Bid Validity + 30 days)", detail: bgDetail, pass: bgPass },
-    { id: "lowbid", label: "30% Low-Bid Guard — ITB 32.2 / 35.2", detail: `Below estimate: ${belowPct.toFixed(2)}% (bids >30% below estimate liable to disqualification)`, pass: !isLowBidDisqualified },
-    { id: "bidvalidity", label: `Bid Validity (${tierValidityLabel} days default)`, detail: `Set: ${bidValidityDays} days`, pass: bidValidityPass },
-    { id: "securityvalidity", label: "Bid Security Validity (Bid Validity + 30 days)", detail: `Set: ${bidSecurityValidityDaysNum} days vs Minimum: ${minBidSecurityValidity} days`, pass: bidSecurityValidityPass },
-    { id: "taxdocs", label: "Tax & Registration Documents", detail: "PAN/VAT certificate, registration certificate, tax clearance", pass: taxDocsPass },
-    { id: "egp-gatekeeper", label: "PPMO e-GP Gatekeeper — ITB 21.1(b) / 23.1(b) (Note a/b)", detail: `Readiness ${egpScore}% (${egpReady}/${egpTotal}) — ${egpRisk ? "NON-RESPONSIVE RISK: missing mandatory document(s)" : "all active mandatory documents ready"}`, pass: !egpRisk },
+    buildItem("netWorth", "netWorth", "netWorthRequired", netWorth || 0, netWorthRequired || 0, netWorthPass),
+    buildItem("aact", "AACT", "aactRequired", aact || 0, aactRequired || 0, aactPass),
+    buildItem("cashFlow", "Cash Flow", "requiredLiquid", financialResources || 0, requiredLiquid || 0, financialPass),
+    buildItem("bidCapacity", "Bid Capacity", "quotedBidNum", bidCapacityVal || 0, quotedBidNum || 0, bidCapacityPass),
+    buildItem("experience", "Experience", "expThreshold", expValue || 0, expThreshold || 0, expPass),
+    // Required = 5 max, Yours = actual count
+    buildItem("runningContracts", "Running Contracts", "runningContractsNum", runningContractsNum || 0, 5, saturationPass),
+    // Bank Guarantee displayed separately as detail text, not in comparison box format
+    { id: "bg", label: np ? "बैंक ग्यारेन्टी सत्यापन" : "Bank Guarantee Verification", detail: bgPass ? "Verified" : bgDetail, pass: bgPass },
+    { id: "lowbid", label: np ? "३०% कम बोली चेतावनी" : "30% Low-Bid Guard", detail: `Below estimate: ${belowPct.toFixed(2)}%`, pass: !isLowBidDisqualified },
+    { id: "bidvalidity", label: np ? "बोलपत्र म्याद" : "Bid Validity", detail: `Set: ${bidValidityDays} days`, pass: bidValidityPass },
+    { id: "securityvalidity", label: np ? "बोलपत्र जमानत म्याद" : "Bid Security Validity", detail: `Set: ${bidSecurityValidityDaysNum} days vs Minimum: ${minBidSecurityValidity} days`, pass: bidSecurityValidityPass },
+    { id: "taxdocs", label: np ? "कर वा पंजीकरण दस्तावेज" : "Tax & Registration Documents", detail: "PAN/VAT certificate, registration certificate, tax clearance", pass: taxDocsPass },
+    { id: "egp-gatekeeper", label: np ? "PPMO e-GP गेटकीपर" : "PPMO e-GP Gatekeeper", detail: `Readiness ${egpScore}% (${egpReady}/${egpTotal}) — ${egpRisk ? "NON-RESPONSIVE RISK" : "all ready"}`, pass: !egpRisk },
   ];
   const allPass = items.every((i) => i.pass);
   const statusBadge = (pass: boolean) =>
@@ -64,7 +139,7 @@ export function ChecklistTab(props: ChecklistTabProps) {
       {isLowBidDisqualified && (
         <div className="rounded-xl border-2 border-red-600 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-950">
           <span className="flex items-center gap-2 font-bold text-red-700"><AlertTriangle className="w-5 h-5 shrink-0" /> {np ? "अनुमानित लागतभन्दा ३०% तल — कानुनी अयोग्यता चेतावनी (ITB 32.2 / 35.2)" : "30% BELOW ESTIMATE — LEGAL DISQUALIFICATION ALERT (ITB 32.2 / 35.2)"}</span>
-          <p className="mt-1 font-semibold">{np ? <>तपाईंको कबोल रकम स्वीकृत अनुमानित लागतभन्दा {belowPct.toFixed(2)}% तल छ — ३०% भन्दा बढी तल (ITB 32.2 / 35.2)।</> : <>Quoted bid is {belowPct.toFixed(2)}% below the Approved Estimated Cost — more than 30% below estimate (ITB 32.2 / 35.2).</>}</p>
+          <p className="mt-1 font-semibold">{np ? `तपाईंको कबोल रकम स्वीकृत अनुमानित लागतभन्दा ${belowPct.toFixed(2)}% तल छ — ३०% भन्दा बढी तल (ITB 32.2 / 35.2).` : `Quoted bid is ${belowPct.toFixed(2)}% below the Approved Estimated Cost — more than 30% below estimate (ITB 32.2 / 35.2).`}</p>
         </div>
       )}
       <div className="flex items-center justify-between mb-2">

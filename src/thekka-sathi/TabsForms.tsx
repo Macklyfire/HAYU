@@ -55,8 +55,9 @@ export interface FormsTabProps {
   boqTotal: number;
   boqAdjustedTotal: number;
   performanceSecurityCalc: number;
-  bidSecurityCalc: number;
-  bidSecurityRate: number;
+    performanceSecurityAmount: number;
+    bidSecurityCalc: number;
+    bidSecurityRate: number;
   frontLoadingAdditional: number;
   bidSecurityValidityPass: boolean;
   minBidSecurityValidity: number;
