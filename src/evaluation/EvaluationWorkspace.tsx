@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react"
+import React, { useState, useEffect, useRef } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -386,16 +386,13 @@ export default function EvaluationWorkspace() {
             </div>
             <div className="flex items-center gap-3">
               <button onClick={handleLoadBenchmark} className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-2" disabled={isLoading}>
-                <Database className="w-4 h-4" />
-                <span>Load Verified Benchmark</span>
+                <Database className="w-4 h-4" /> <span>Load Verified Benchmark</span>
               </button>
               <button onClick={handleExportExcel} className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2" disabled={isLoading}>
-                <Download className="w-4 h-4" />
-                <span>Export to Excel</span>
+                <Download className="w-4 h-4" /> <span>Export to Excel</span>
               </button>
               <button onClick={handlePrintReport} className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2" disabled={isLoading}>
-                <Printer className="w-4 h-4" />
-                <span>Print Report</span>
+                <Printer className="w-4 h-4" /> <span>Print Report</span>
               </button>
               <button onClick={() => setShowSettings(!showSettings)} className="p-2 rounded-lg hover:bg-gray-100 transition-colors" aria-label="Settings">
                 <Settings className="w-5 h-5 text-gray-600" />
@@ -414,15 +411,7 @@ export default function EvaluationWorkspace() {
                 <button
                   onClick={() => setStep(getActualStep(index))}
                   disabled={index > getEffectiveIndex(step) + 1}
-                  className={`flex items-center gap-2 px-3 py-2 text-xs font-medium transition-colors ${
-                    index === getEffectiveIndex(step)
-                      ? "text-blue-600 border-b-2 border-blue-600"
-                      : index <= getEffectiveIndex(step)
-                      ? "text-green-600 hover:text-green-700"
-                      : "text-gray-400 cursor-not-allowed"
-                  }`}
-                  aria-current={index === getEffectiveIndex(step) ? "step" : undefined}
-                >
+                  className={`flex items-center gap-2 px-3 py-2 text-xs font-medium transition-colors ${\n            index === getEffectiveIndex(step)\n              ? "text-blue-600 border-b-2 border-blue-600"\n            : index <= getEffectiveIndex(step)\n              ? "text-green-600 hover:text-green-700"\n            : "text-gray-400 cursor-not-allowed"`}\n                  aria-current={index === getEffectiveIndex(step) ? "step" : undefined}\n                >
                   <stepInfo.icon className="w-3.5 h-3.5" />
                   <span>{stepInfo.label}</span>
                 </button>
@@ -496,9 +485,7 @@ export default function EvaluationWorkspace() {
                           checked={biddingProcedure === "1S1E"}
                           onChange={() => setBiddingProcedure("1S1E")}
                           className="w-4 h-4 text-blue-600 border-slate-300 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                        />
-                        <span className="font-medium text-slate-900">1S1E — Single-Envelope</span>
-                        <span className="text-xs text-slate-500 hidden sm:inline">(Direct to Financial Bids)</span>
+                        /> <span className="font-medium text-slate-900">1S1E — Single-Envelope</span> <span className="text-xs text-slate-500 hidden sm:inline">(Direct to Financial Bids)</span>
                       </label>
                       <label className="flex items-center gap-2 px-4 py-2 rounded-lg border-2 transition-all cursor-pointer bg-white border-slate-200 hover:border-blue-300 has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50 has-[:checked]:text-blue-700">
                         <input
@@ -508,9 +495,7 @@ export default function EvaluationWorkspace() {
                           checked={biddingProcedure === "1S2E"}
                           onChange={() => setBiddingProcedure("1S2E")}
                           className="w-4 h-4 text-blue-600 border-slate-300 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                        />
-                        <span className="font-medium text-slate-900">1S2E — Two-Envelope</span>
-                        <span className="text-xs text-slate-500 hidden sm:inline">(Technical + Financial Scores)</span>
+                        /> <span className="font-medium text-slate-900">1S2E — Two-Envelope</span> <span className="text-xs text-slate-500 hidden sm:inline">(Technical + Financial Scores)</span>
                       </label>
                     </div>
                   </div>
@@ -538,39 +523,35 @@ export default function EvaluationWorkspace() {
                         )}
                       </div>
                     )}
-                  </div>
 
-                  {/* Project Overview KPI Cards */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
-                    <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-4">
-                      <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Project Name</p>
-                      <p className="text-base font-bold text-slate-900">{data.project.name || "—"}</p>
-                    </div>
-                    <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-4">
-                      <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Budget</p>
-                      <p className="text-base font-bold text-slate-900 tabular-nums">Rs. {data.project.budget?.toLocaleString() || "0"}</p>
-                    </div>
-                    <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-4">
-                      <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Price Evaluation Basis E (Excl. PS & VAT)</p>
-                      <p className="text-base font-bold text-blue-600 tabular-nums">Rs. {data.project.estimateExclPsExclVat?.toLocaleString() || "Not set"}</p>
-                    </div>
-                    <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-4">
-                      <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">70% Threshold 0.70×E</p>
-                      <p className="text-base font-bold text-orange-600 tabular-nums">Rs. {(data.project.estimateExclPsExclVat * 0.7).toLocaleString() || "N/A"}</p>
-                    </div>
-                    <div className="sm:col-span-2 lg:col-span-2 bg-white border border-slate-200 rounded-xl shadow-sm p-4">
-                      <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Deadline</p>
-                      <p className="text-base font-bold text-slate-900">{data.project.deadline ? new Date(data.project.deadline).toLocaleDateString() : "Not set"}</p>
-                    </div>
-                    <div className="sm:col-span-2 lg:col-span-2 bg-white border border-slate-200 rounded-xl shadow-sm p-4">
-                      <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Status</p>
-                      <span className={`inline-flex px-3 py-1 text-sm font-medium rounded-full ${
-                        data.project.status === "active" ? "bg-green-100 text-green-800" :
-                        data.project.status === "completed" ? "bg-blue-100 text-blue-800" :
-                        "bg-gray-100 text-gray-800"
-                      }`}>
-                        {data.project.status}
-                      </span>
+                    {/* Project Overview KPI Cards */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+                      <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-4">
+                        <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Project Name</p>
+                        <p className="text-base font-bold text-slate-900">{data.project.name || "—"}</p>
+                      </div>
+                      <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-4">
+                        <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Budget</p>
+                        <p className="text-base font-bold text-slate-900 tabular-nums">Rs. {data.project.budget?.toLocaleString() || "0"}</p>
+                      </div>
+                      <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-4">
+                        <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Price Evaluation Basis E (Excl. PS & VAT)</p>
+                        <p className="text-base font-bold text-blue-600 tabular-nums">Rs. {data.project.estimateExclPsExclVat?.toLocaleString() || "Not set"}</p>
+                      </div>
+                      <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-4">
+                        <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">70% Threshold 0.70×E</p>
+                        <p className="text-base font-bold text-orange-600 tabular-nums">Rs. {(data.project.estimateExclPsExclVat * 0.7).toLocaleString() || "N/A"}</p>
+                      </div>
+                      <div className="sm:col-span-2 lg:col-span-2 bg-white border border-slate-200 rounded-xl shadow-sm p-4">
+                        <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Deadline</p>
+                        <p className="text-base font-bold text-slate-900">{data.project.deadline ? new Date(data.project.deadline).toLocaleDateString() : "Not set"}</p>
+                      </div>
+                      <div className="sm:col-span-2 lg:col-span-2 bg-white border border-slate-200 rounded-xl shadow-sm p-4">
+                        <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Status</p>
+                        <span className={`inline-flex px-3 py-1 text-sm font-medium rounded-full ${data.project.status === "active" ? "bg-green-100 text-green-800" : data.project.status === "completed" ? "bg-blue-100 text-blue-800" : "bg-gray-100 text-gray-800"}`}>
+                          {data.project.status}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -706,9 +687,7 @@ export default function EvaluationWorkspace() {
                   <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
                     <h2 className="text-2xl font-bold text-gray-900 mb-4">Financial Bid Amounts Entry</h2>
                     <p className="text-gray-500 mb-6">
-                      Enter the evaluated/corrected bid amount for each bidder. These amounts will be used for
-                      PPA 2063 Section 25(5a) / ITB 35.2 threshold filtering and Section 25(5b) / ITB 36.1, 36.2 Mean Bid ranking.
-                      All amounts must be <strong>VAT-exclusive and PS-exclusive</strong> (after arithmetic correction & unconditional discount).
+                      Enter the evaluated/corrected bid amount for each bidder. These amounts will be used for PPA 2063 Section 25(5a) / ITB 35.2 threshold filtering and Section 25(5b) / ITB 36.1, 36.2 Mean Bid ranking. All amounts must be <strong>VAT-exclusive and PS-exclusive</strong> (after arithmetic correction & unconditional discount).
                     </p>
 
                     {/* Threshold Info Box */}
@@ -731,9 +710,7 @@ export default function EvaluationWorkspace() {
                           </div>
                         )}
                         <p className="text-xs text-blue-700 mt-2">
-                          <strong>Rule 25(5a)(क) / ITB 35.2:</strong> Bids > E → Excluded ("Exceeds Approved Estimate") |
-                          <strong>Rule 25(5a)(ख) / ITB 35.2:</strong> Bids < 0.70×E → Excluded ("Below 70% of Estimate") |
-                          Eligible: 0.70×E ≤ B ≤ E (VAT-exclusive & PS-exclusive basis)
+                          <strong>Rule 25(5a)(क) / ITB 35.2:</strong> Bids > E → Excluded ("Exceeds Approved Estimate") | <strong>Rule 25(5a)(ख) / ITB 35.2:</strong> Bids < 0.70×E → Excluded ("Below 70% of Estimate") | Eligible: 0.70×E ≤ B ≤ E (VAT-exclusive & PS-exclusive basis)
                         </p>
                       </div>
                     )}
@@ -807,8 +784,7 @@ export default function EvaluationWorkspace() {
                         Back
                       </button>
                       <button onClick={handleCalculateMeanBid} className="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-2">
-                        <Calculator className="w-4 h-4" />
-                        <span>Calculate Mean Bid Ranking</span>
+                        <Calculator className="w-4 h-4" /> <span>Calculate Mean Bid Ranking</span>
                       </button>
                     </div>
                   </div>
@@ -874,9 +850,7 @@ export default function EvaluationWorkspace() {
                         <div>
                           <p className="text-blue-100 text-sm uppercase tracking-wide">Mean Bid M (Excl. VAT & PS)</p>
                           <p className="text-3xl font-bold font-mono">
-                            {meanBidRanking.eligibleCount > 0
-                              ? `Rs. ${meanBidRanking.meanBid.toLocaleString()}`
-                              : "N/A"}
+                            {meanBidRanking.eligibleCount > 0 ? `Rs. ${meanBidRanking.meanBid.toLocaleString()}` : "N/A"}
                           </p>
                         </div>
                         <div>
@@ -898,282 +872,12 @@ export default function EvaluationWorkspace() {
                         <div>
                           <h3 className="font-bold text-amber-800">Draw of Lots Required (गोलाप्रथा) [ITB 36.2]</h3>
                           <p className="text-amber-700 mt-1">
-                            {meanBidRanking.drawOfLotsGroups.length} group(s) of bidders are tied on both deviation from mean AND evaluated bid amount.
-                            As per PPA 2063 Section 25(5b) / ITB 36.2, a draw of lots must be conducted to determine final ranking.
+                            {meanBidRanking.drawOfLotsGroups.length} group(s) of bidders are tied on both deviation from mean AND evaluated bid amount. As per PPA 2063 Section 25(5b) / ITB 36.2, a draw of lots must be conducted to determine final ranking.
                           </p>
                           <div className="mt-2 space-y-1">
                             {meanBidRanking.drawOfLotsGroups.map((group, idx) => (
-                              <p key={idx} className="text-sm text-amber-700">
-                                Rank {group.rank}: {group.bidders.length} bidders tied at deviation Rs. {group.deviation.toLocaleString()} with bid amount Rs. {group.bidAmount.toLocaleString()}
-                              </p>
+                              <p key={idx} className="text-sm text-amber-700">Rank {group.rank}: {group.bidders.length} bidders tied at deviation Rs. {group.deviation.toLocaleString()} with bid amount Rs. {group.bidAmount.toLocaleString()}</p>
                             ))}
                           </div>
                         </div>
-                      </div>
-                    )}
-
-                    {/* Eligible Bidders Ranking Table */}
-                    <h3 className="font-medium text-gray-900 mb-3">Eligible Bidders - Ranked by |B - M| Deviation (VAT-exclusive & PS-exclusive) [ITB 36.1]</h3>
-                    <div className="overflow-x-auto">
-                      <table className="w-full min-w-max">
-                        <thead>
-                          <tr className="border-b border-gray-200">
-                            <th className="text-left py-3 px-4 text-sm font-medium text-gray-500 min-w-[4rem] whitespace-nowrap">Rank</th>
-                            <th className="text-left py-3 px-4 text-sm font-medium text-gray-500 min-w-[10rem]">Bidder</th>
-                            <th className="text-left py-3 px-4 text-sm font-medium text-gray-500 min-w-[10rem]">Company</th>
-                            <th className="text-left py-3 px-4 text-sm font-medium text-gray-500 min-w-[14rem] whitespace-nowrap">Evaluated Bid (Excl. VAT & PS)</th>
-                            <th className="text-left py-3 px-4 text-sm font-medium text-gray-500 min-w-[15rem] whitespace-nowrap">|B - M| Deviation (Excl. VAT & PS)</th>
-                            <th className="text-left py-3 px-4 text-sm font-medium text-gray-500 min-w-[12rem] whitespace-nowrap">Draw of Lots [ITB 36.2]</th>
-                            <th className="text-left py-3 px-4 text-sm font-medium text-gray-500 min-w-[7rem] whitespace-nowrap">Status</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {meanBidRanking.rankedBidders.map((rb) => (
-                            <tr key={rb.bidder.id} className={`border-b border-gray-100 hover:bg-gray-50 ${rb.drawOfLotsFlag ? "bg-amber-50" : ""}`}>
-                              <td className={`py-3 px-4 text-sm font-bold text-gray-900 ${rb.rank === 1 ? "text-green-600" : ""}`}>#{rb.rank}</td>
-                              <td className="py-3 px-4 font-medium text-gray-900">{rb.bidder.name}</td>
-                              <td className="py-3 px-4 text-sm text-gray-900">{rb.bidder.company}</td>
-                              <td className="py-3 px-4 text-sm text-gray-900 font-mono">Rs. {rb.evaluatedBidAmount.toLocaleString()}</td>
-                              <td className="py-3 px-4 text-sm text-gray-900 font-mono text-blue-600">Rs. {rb.deviationFromMean.toLocaleString()}</td>
-                              <td className="py-3 px-4">
-                                {rb.drawOfLotsFlag ? (
-                                  <span className="inline-flex px-2 py-1 text-xs font-medium rounded-full bg-amber-100 text-amber-800">
-                                    Yes (गोलाप्रथा)
-                                  </span>
-                                ) : (
-                                  <span className="inline-flex px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-800">
-                                    No
-                                  </span>
-                                )
-                                }
-                                </td>
-                              <td className="py-3 px-4">
-                                <span className="inline-flex px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-800">
-                                  Eligible
-                                </span>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-
-                    {/* Excluded Bidders Table */}
-                    {meanBidRanking.excludedBidders.length > 0 && (
-                      <div className="mt-6">
-                        <h3 className="font-medium text-gray-900 mb-3">Excluded Bidders (PPA 2063 Section 25(5a) / ITB 35.2) - VAT-exclusive & PS-exclusive</h3>
-                        <div className="overflow-x-auto">
-                          <table className="w-full min-w-max">
-                            <thead>
-                              <tr className="border-b border-gray-200">
-                                <th className="text-left py-3 px-4 text-sm font-medium text-gray-500 min-w-[10rem]">Bidder</th>
-                                <th className="text-left py-3 px-4 text-sm font-medium text-gray-500 min-w-[10rem]">Company</th>
-                                <th className="text-left py-3 px-4 text-sm font-medium text-gray-500 min-w-[14rem] whitespace-nowrap">Evaluated Bid (Excl. VAT & PS)</th>
-                                <th className="text-left py-3 px-4 text-sm font-medium text-gray-500 min-w-[12rem] whitespace-nowrap">Exclusion Reason</th>
-                                <th className="text-left py-3 px-4 text-sm font-medium text-gray-500 min-w-[14rem] whitespace-nowrap">Rule Reference</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {meanBidRanking.excludedBidders.map((eb) => (
-                                <tr key={eb.bidder.id} className="border-b border-gray-100 hover:bg-gray-50 bg-red-50">
-                                  <td className="py-3 px-4 font-medium text-gray-900">{eb.bidder.name}</td>
-                                  <td className="py-3 px-4 text-sm text-gray-900">{eb.bidder.company}</td>
-                                  <td className="py-3 px-4 text-sm text-gray-900 font-mono">
-                                    {eb.evaluatedBidAmount ? "Rs. " + eb.evaluatedBidAmount.toLocaleString() : "N/A"}
-                                  </td>
-                                  <td className="py-3 px-4">
-                                    <span className="inline-flex px-2 py-1 text-xs font-medium rounded-full bg-red-100 text-red-800">
-                                      {eb.exclusionReason}
-                                    </span>
-                                  </td>
-                                  <td className="py-3 px-4 text-sm text-gray-600">
-                                    {eb.exclusionReason === "> Approved Estimate" ? "25(5a)(क) / ITB 35.2" : "25(5a)(ख) / ITB 35.2"}
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="flex justify-end gap-3 pt-6 border-t border-gray-200">
-                      <button onClick={() => setStep(3)} className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors">
-                        Back
-                      </button>
-                      <button onClick={() => setStep(5)} className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-                        Next: Approval
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Step 5: Approval */}
-              {step === 5 && (
-                <div className="space-y-6">
-                  <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-                    <h2 className="text-2xl font-bold text-gray-900 mb-6">Super Admin Approval</h2>
-                    <p className="text-gray-500 mb-6">Review the evaluation results and approve or reject each bidder.</p>
-
-                    <div className="space-y-4">
-                      {calculateOverallRanking(data, outcomes).map((ranked, index) => (
-                        <div key={ranked.bidder.id} className="border border-gray-200 rounded-lg p-4">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-4">
-                              <span className="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-lg">#{index + 1}</span>
-                              <div>
-                                <p className="font-medium text-gray-900">{ranked.bidder.name}</p>
-                                <p className="text-sm text-gray-500">{ranked.bidder.company} · Combined: {ranked.combinedScore.toFixed(2)}</p>
-                                {meanBidRanking && (
-                                  <p className="text-xs text-blue-600 mt-1">
-                                    Mean Bid Rank: {meanBidRanking.rankedBidders.find(r => r.bidder.id === ranked.bidder.id)?.rank || "Excluded"}
-                                    {meanBidRanking.rankedBidders.find(r => r.bidder.id === ranked.bidder.id)?.drawOfLotsFlag && " ⚠ Draw of Lots"}
-                                  </p>
-                                )}
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-3">
-                              <select className="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-                                <option value="pending">Pending</option>
-                                <option value="approved">Approved</option>
-                                <option value="rejected">Rejected</option>
-                                <option value="conditional">Conditional</option>
-                              </select>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="flex justify-end gap-3 pt-6 border-t border-gray-200">
-                      <button onClick={() => setStep(4)} className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors">
-                        Back
-                      </button>
-                      <button onClick={() => setStep(6)} className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
-                        Next: Export
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Step 6: Export */}
-              {step === 6 && (
-                <div className="space-y-6">
-                  <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-                    <h2 className="text-2xl font-bold text-gray-900 mb-6">Export Results</h2>
-                    <p className="text-gray-500 mb-6">Download the complete evaluation report in various formats.</p>
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                      <button onClick={handleExportExcel} className="p-6 border border-gray-200 rounded-xl hover:border-blue-500 hover:bg-blue-50 transition-colors text-left">
-                        <Download className="w-10 h-10 text-green-600 mb-3" />
-                        <h3 className="font-semibold text-gray-900 mb-1">Export to Excel</h3>
-                        <p className="text-sm text-gray-500">Complete evaluation data with Mean Bid Ranking, scores, and formulas</p>
-                      </button>
-                      <button onClick={handlePrintReport} className="p-6 border border-gray-200 rounded-xl hover:border-blue-500 hover:bg-blue-50 transition-colors text-left">
-                        <FileText className="w-10 h-10 text-blue-600 mb-3" />
-                        <h3 className="font-semibold text-gray-900 mb-1">PDF Report (A4)</h3>
-                        <p className="text-sm text-gray-500">Formatted A4 report with PPA 2063 Sec 25(5a)/(5b) & ITB 35.2, 36.1, 36.2 details</p>
-                      </button>
-                      <button className="p-6 border border-gray-200 rounded-xl hover:border-blue-500 hover:bg-blue-50 transition-colors text-left">
-                        <ClipboardCheck className="w-10 h-10 text-purple-600 mb-3" />
-                        <h3 className="font-semibold text-gray-900 mb-1">Summary Sheet</h3>
-                        <p className="text-sm text-gray-500">One-page executive summary with key findings</p>
-                      </button>
-                    </div>
-
-                    <div className="flex justify-end gap-3 pt-6 border-t border-gray-200">
-                      <button onClick={() => setStep(5)} className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors">
-                        Back
-                      </button>
-                      <button onClick={handleHomeClick} className="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors">
-                        Finish
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Empty states for steps requiring focused bidder */}
-              {(step === 1 || step === 2) && !focusedBidder && data.bidders.length > 0 && (
-                <div className="text-center py-12">
-                  <AlertCircle className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-                  <h3 className="text-lg font-medium text-gray-900 mb-2">Select a bidder to continue</h3>
-                  <p className="text-gray-500 mb-4">Go to Overview and click "Evaluate" on a bidder to start their evaluation.</p>
-                  <button onClick={() => setStep(0)} className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-                    Go to Overview
-                  </button>
-                </div>
-              )}
-
-              {(step === 1 || step === 2) && data.bidders.length === 0 && (
-                <div className="text-center py-12">
-                  <Users className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-                  <h3 className="text-lg font-medium text-gray-900 mb-2">No bidders found</h3>
-                  <p className="text-gray-500">Add bidders to the project to begin evaluation.</p>
-                </div>
-              )}
-
-              {/* Step 4 empty state */}
-              {step === 4 && !meanBidRanking && (
-                <div className="text-center py-12">
-                  <Calculator className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-                  <h3 className="text-lg font-medium text-gray-900 mb-2">Mean Bid Ranking not calculated</h3>
-                  <p className="text-gray-500 mb-4">Go to Financial Bids step, enter evaluated bid amounts, and click "Calculate Mean Bid Ranking".</p>
-                  <button onClick={() => setStep(3)} className="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
-                    Go to Financial Bids
-                  </button>
-                </div>
-              )}
-            </>
-        )}
-      </main>
-
-      {/* Settings Panel */}
-      {showSettings && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/50" onClick={() => setShowSettings(false)} />
-          <div className="relative w-full max-w-md bg-white rounded-t-2xl sm:rounded-xl shadow-xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between p-4 border-b border-gray-200">
-              <h3 className="text-lg font-semibold text-gray-900">Settings</h3>
-              <button onClick={() => setShowSettings(false)} className="p-2 rounded-lg hover:bg-gray-100 transition-colors">
-                <XIcon className="w-5 h-5 text-gray-600" />
-              </button>
-            </div>
-            <div className="p-4 space-y-4">
-              <div>
-                <h4 className="font-medium text-gray-900 mb-3">Evaluation Weights</h4>
-                <div className="space-y-3">
-                  <div>
-                    <label className="block text-sm text-gray-700 mb-1">Technical Weight</label>
-                    <input type="range" min="0" max="100" value={70} className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600" />
-                    <p className="text-sm text-gray-500 mt-1">70%</p>
-                  </div>
-                  <div>
-                    <label className="block text-sm text-gray-700 mb-1">Financial Weight</label>
-                    <input type="range" min="0" max="100" value={30} className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600" />
-                    <p className="text-sm text-gray-500 mt-1">30%</p>
-                  </div>
-                </div>
-              </div>
-              <div className="border-t border-gray-200 pt-4">
-                <h4 className="font-medium text-gray-900 mb-3">PPA 2063 Section 25(5a)/(5b) / ITB 35.2, 36.1, 36.2</h4>
-                <p className="text-sm text-gray-600">
-                  This implementation follows the Public Procurement Act, 2063 (2006), Second Amendment, 2083 (2026),
-                  Section 25(5a) for threshold filtering and Section 25(5b) for Mean Bid ranking of substantially responsive bonds.
-                  Standard Bidding Document (SBD) ITB 35.2 (Thresholds), ITB 36.1 (Ranking), ITB 36.2 (Draw of Lots).
-                  All amounts are on a <strong>VAT-exclusive and PS-exclusive basis</strong> as required by ITB 35.2(a).
-                  <br />
-                  <strong>Bid Security Basis (ITB 19.1):</strong> Approved Estimate Incl. PS, Excl. VAT
-                  <br />
-                  <strong>Price Evaluation Basis (ITB 35.2(a)):</strong> Approved Estimate Excl. PS & VAT
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
+                      )
