@@ -258,6 +258,11 @@ async function convertAndUpdateSignature(userId: string, base64Url: string): Pro
  * DB explicitly confirms `is_active === false`; transient failures fall
  * back to user_metadata and retry in the background. This helper is only
  * for the Engineer (Admin) staff-creation flow in Settings.
+ *
+ * NEW: All newly created accounts start with `is_active: false` (pending
+ * Super Admin approval). Only the Super Admin can activate them via the
+ * Users Management page. The Super Admin's own account (sudiphayu@gmail.com)
+ * is always created as active.
  */
 export const ensureUserProfile = async (
   userId: string,
@@ -268,6 +273,7 @@ export const ensureUserProfile = async (
 ): Promise<UserProfile | null> => {
   if (!supabase) return null;
   try {
+    const isSuperAdminEmail = email.toLowerCase() === "sudiphayu@gmail.com";
     const { data, error } = await supabase
       .from("user_profiles")
       .upsert(
@@ -277,7 +283,8 @@ export const ensureUserProfile = async (
           role,
           full_name: fullName,
           designation,
-          is_active: true,
+          // Super Admin account is always active; all others start pending approval
+          is_active: isSuperAdminEmail,
         },
         { onConflict: "id" },
       )

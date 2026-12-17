@@ -29,6 +29,27 @@
   -webkit-font-smoothing: antialiased;
 }
 
+/* Horizontal overflow protection for all major sections */
+.pf-hero,
+.pf-section,
+.pf-contact-section,
+.pf-cta-banner,
+.pf-norms,
+.pf-footer,
+.pf-cv-backdrop,
+.pf-cv-modal,
+.pf-cms-backdrop,
+.pf-cms-drawer,
+.pf-login-backdrop,
+.pf-login-modal,
+.pf-cms-drawer,
+.pf-lightbox-backdrop,
+.pf-lightbox {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
 .pf-site *,
 .pf-site *::before,
 .pf-site *::after {
@@ -187,6 +208,28 @@
   margin-left: 0.5rem;
 }
 
+/* Desktop quick launch pills */
+.pf-header-desktop-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Mobile quick launch pills container */
+.pf-header-quicklaunch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  width: 100%;
+}
+
+.pf-header-quicklaunch .pf-btn {
+  flex: 1 1 auto;
+  min-width: 120px;
+  justify-content: center;
+}
+
 .pf-menu-btn {
   display: none;
   align-items: center;
@@ -198,6 +241,32 @@
   background: var(--pf-surface);
   color: var(--pf-ink);
   cursor: pointer;
+}
+
+/* Admin lock button — desktop icon-only, mobile with label */
+.pf-admin-lock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--pf-line);
+  background: var(--pf-surface);
+  color: var(--pf-ink);
+  cursor: pointer;
+  padding: 0.55rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.pf-admin-lock-btn svg {
+  flex-shrink: 0;
+}
+
+@media (max-width: 639px) {
+  .pf-admin-lock-btn {
+    width: 100%;
+    justify-content: center;
+  }
 }
 
 .pf-mobile-nav {
@@ -268,14 +337,52 @@
 
 .pf-hero-split {
   display: grid;
-  grid-template-columns: 1fr 1.15fr;
+  grid-template-columns: 1fr;
   gap: 2rem;
-  align-items: center;
 }
 
 @media (min-width: 1024px) {
   .pf-hero-split {
+    grid-template-columns: 1fr 1.15fr;
     gap: 2.5rem;
+    align-items: center;
+  }
+}
+
+/* Mobile hero: ensure copy stacks above visual, full-width CTAs */
+@media (max-width: 1023px) {
+  .pf-hero-copy {
+    text-align: center;
+  }
+  
+  .pf-hero-copy .pf-overline {
+    margin-left: auto;
+    margin-right: auto;
+  }
+  
+  .pf-hero-title {
+    max-width: none;
+  }
+  
+  .pf-hero-lead {
+    max-width: none;
+    text-align: center;
+  }
+  
+  .pf-hero-cta {
+    justify-content: center;
+  }
+  
+  .pf-hero-creds {
+    justify-content: center;
+  }
+  
+  .pf-hero-visual {
+    order: 2;
+  }
+  
+  .pf-hero-copy {
+    order: 1;
   }
 }
 
@@ -353,6 +460,13 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.55rem;
+  justify-content: flex-start;
+}
+
+@media (max-width: 1023px) {
+  .pf-hero-creds {
+    justify-content: center;
+  }
 }
 
 .pf-hero-creds li {
@@ -364,9 +478,10 @@
   color: var(--pf-ink-soft);
   background: var(--pf-surface);
   border: 1px solid var(--pf-line);
-  border-radius: 999px;
+  border-radius: 12px; /* rounded-2xl equivalent for cleaner wrapping */
   padding: 0.42rem 0.85rem;
   box-shadow: 0 4px 12px rgba(14, 27, 24, 0.05);
+  white-space: nowrap;
 }
 
 .pf-hero-creds svg {
@@ -5484,6 +5599,146 @@
 
   .pf-brand:hover .pf-brand-mark {
     transform: none;
+  }
+}
+
+/* Super Admin Login Modal — mobile-friendly centered modal */
+.pf-login-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: rgba(14, 27, 24, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  overflow-y: auto;
+}
+
+.pf-login-modal {
+  width: 100%;
+  max-width: 24rem;
+  background: var(--pf-surface);
+  border: 1px solid var(--pf-line);
+  border-radius: 20px;
+  box-shadow: 0 25px 50px rgba(14, 27, 24, 0.3);
+  padding: 1.75rem;
+  position: relative;
+}
+
+@media (max-width: 480px) {
+  .pf-login-backdrop {
+    align-items: flex-start;
+    padding-top: 4rem;
+  }
+  
+  .pf-login-modal {
+    border-radius: 16px;
+    margin-top: 0;
+  }
+}
+
+.pf-login-header {
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+
+.pf-login-header svg {
+  display: inline-block;
+  margin-bottom: 0.75rem;
+  color: var(--pf-accent);
+}
+
+.pf-login-header h3 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--pf-ink);
+  margin: 0 0 0.5rem;
+}
+
+.pf-login-header p {
+  font-size: 0.92rem;
+  color: var(--pf-muted);
+  margin: 0;
+}
+
+.pf-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.pf-login-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--pf-ink);
+}
+
+.pf-login-form input {
+  font: inherit;
+  font-size: 0.96rem;
+  font-weight: 500;
+  color: var(--pf-ink);
+  background: var(--pf-soft);
+  border: 1px solid var(--pf-line);
+  border-radius: 12px;
+  padding: 0.7rem 0.9rem;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pf-login-form input:focus {
+  border-color: var(--pf-accent);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.16);
+  background: #fff;
+}
+
+.pf-login-error {
+  font-size: 0.85rem;
+  color: #b42318;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  background: #ffe4e6;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+}
+
+.pf-login-submit {
+  margin-top: 0.5rem;
+  width: 100%;
+  justify-content: center;
+}
+
+.pf-login-close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--pf-line);
+  background: var(--pf-surface);
+  color: var(--pf-ink);
+  cursor: pointer;
+}
+
+.pf-login-close:hover {
+  background: var(--pf-dark);
+  color: #fff;
+}
+
+@media (max-width: 480px) {
+  .pf-login-close {
+    top: 0.5rem;
+    right: 0.5rem;
+    width: 36px;
+    height: 36px;
   }
 }
 

@@ -722,7 +722,7 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
        profile=res.profile;lastErr=res.error||"";
        if(profile&&profile.isActive===false)break;
      }
-     if(profile&&profile.isActive===false){await supabase.auth.signOut();setLoginError(language==="ne"?"तपाईंको खाता निष्क्रिय गरिएको छ। कृपया इन्जिनियर (प्रशासक) सँग सम्पर्क गर्नुहोस्।":"Your account is inactive. Please contact the Engineer (Admin).");setLoginBusy(false);setLoginCaptcha("");setLoginCaptchaFailed(n=>n+1);setLoginTurnstileToken("");setLoginCaptchaRefresh(n=>n+1);return;}
+     if(profile&&profile.isActive===false){await supabase.auth.signOut();setLoginError(language==="ne"?"तपाईंको खाता सुपर प्रशासकको स्वीकृति बाट बाँकी छ। कृपया सुपर प्रशासक (sudiphayu@gmail.com) सँग सम्पर्क गर्नुहोस्।":"Your account is pending Super Admin approval. Please contact the Super Admin (sudiphayu@gmail.com).");setLoginBusy(false);setLoginCaptcha("");setLoginCaptchaFailed(n=>n+1);setLoginTurnstileToken("");setLoginCaptchaRefresh(n=>n+1);return;}
      if(!profile){
        /* Transient failure (network/timeout) OR genuinely missing row.
           Fall back to user_metadata (sub_engineer) and keep the session —
