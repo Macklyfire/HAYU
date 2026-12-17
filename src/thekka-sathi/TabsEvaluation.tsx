@@ -34,6 +34,9 @@ export interface EvaluationTabProps {
   bidValidityDaysNum: number;
   bidSecurityRate: string;
   setBidSecurityRate: (v: string) => void;
+  /** PPMO SBD Revised Dec 2026 — for NCB Works ≤ 20M (Without Qualification
+   *  Requirement) hide FIN-1/2/3/5/EXP warning rows and settings cards. */
+  withoutQualification?: boolean;
 }
 
 function statusBadge(pass: boolean) {
