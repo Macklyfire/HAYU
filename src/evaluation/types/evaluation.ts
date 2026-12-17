@@ -1,3 +1,5 @@
+export type BiddingProcedure = "1S1E" | "1S2E";
+
 export interface Project {
   id: string;
   name: string;
@@ -5,6 +7,8 @@ export interface Project {
   budget: number;
   deadline: string;
   status: "draft" | "active" | "completed" | "archived";
+  // Bidding Procedure Mode: 1S1E (Single-Stage Single-Envelope) | 1S2E (Single-Stage Two-Envelope)
+  biddingProcedure: BiddingProcedure;
   // Bid Security Basis (BDS ITB 19.1): Approved cost estimate excluding VAT & contingency, INCLUDING Provisional Sum (PS)
   // Used for Bid Security calculation (e.g., 2%-3% of this amount)
   estimateInclPsExclVat: number;
