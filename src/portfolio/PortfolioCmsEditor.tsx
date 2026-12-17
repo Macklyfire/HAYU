@@ -21,6 +21,7 @@ import {
   Globe,
   ImagePlus,
   Loader2,
+  LogOut,
   Pencil,
   Plus,
   RotateCcw,
@@ -159,9 +160,11 @@ export type PortfolioCmsEditorProps = {
   onSaved?: (data: PortfolioCmsData) => void;
   /** Drawer mode shows a close button in the header. */
   onClose?: () => void;
+  /** Called when the Super Admin clicks Sign Out. */
+  onSignOut?: () => void;
 };
 
-export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: PortfolioCmsEditorProps) {
+export default function PortfolioCmsEditor({ initialData, onSaved, onClose, onSignOut }: PortfolioCmsEditorProps) {
   const [draft, setDraft] = useState<PortfolioCmsData>(() => clone(normalizePortfolioCms(initialData)));
   const [tab, setTab] = useState<EditorTab>("profile");
   const [saving, setSaving] = useState(false);
@@ -620,11 +623,24 @@ export default function PortfolioCmsEditor({ initialData, onSaved, onClose }: Po
             Changes save to <code>master_settings.portfolio_cms</code> via the merge RPC — PMS rates, norms &amp; specs are never touched.
           </p>
         </div>
-        {onClose && (
-          <button type="button" className="pf-cms-icon-btn pf-cms-close" onClick={onClose} aria-label="Close editor">
-            <X size={18} />
-          </button>
-        )}
+        <div className="pf-cms-head-actions">
+          {onSignOut && (
+            <button
+              type="button"
+              className="pf-btn pf-btn-ghost pf-btn-sm pf-cms-signout-btn"
+              onClick={onSignOut}
+              title="Sign out of Super Admin"
+              aria-label="Sign out of Super Admin"
+            >
+              <LogOut size={16} aria-hidden /> Sign Out
+            </button>
+          )}
+          {onClose && (
+            <button type="button" className="pf-cms-icon-btn pf-cms-close" onClick={onClose} aria-label="Close editor">
+              <X size={18} />
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="pf-cms-tabs" role="tablist" aria-label="Website CMS sections">
@@ -1264,11 +1280,13 @@ export function PortfolioCmsDrawer({
   initialData,
   onClose,
   onSaved,
+  onSignOut,
 }: {
   open: boolean;
   initialData: PortfolioCmsData;
   onClose: () => void;
   onSaved: (data: PortfolioCmsData) => void;
+  onSignOut?: () => void;
 }) {
   const drawerRef = useRef<HTMLDivElement>(null);
 
@@ -1320,7 +1338,7 @@ export function PortfolioCmsDrawer({
   return (
     <div className="pf-cms-backdrop" role="dialog" aria-modal="true" aria-label="Website CMS editor" onClick={onClose}>
       <div className="pf-cms-drawer" ref={drawerRef} onClick={(e) => e.stopPropagation()}>
-        <PortfolioCmsEditor initialData={initialData} onSaved={onSaved} onClose={onClose} />
+        <PortfolioCmsEditor initialData={initialData} onSaved={onSaved} onClose={onClose} onSignOut={onSignOut} />
       </div>
     </div>
   );

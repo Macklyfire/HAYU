@@ -28,6 +28,7 @@ import {
   LayoutDashboard,
   Loader2,
   Lock,
+  LogOut,
   Mail,
   MapPin,
   Menu,
@@ -38,6 +39,7 @@ import {
   Send,
   Settings,
   Upload,
+  User,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -950,6 +952,12 @@ export default function PersonalWebsite() {
   /* A clicked photo that isn't in the gallery list (e.g. a CMS-uploaded
      project primary) — prepended to the lightbox so it opens exactly. */
   const [lightboxExtra, setLightboxExtra] = useState<LightboxPhoto | null>(null);
+  /* Super Admin login modal state. */
+  const [loginModalOpen, setLoginModalOpen] = useState(false);
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [loginLoading, setLoginLoading] = useState(false);
   const siteRef = useRef<HTMLDivElement>(null);
 
   /* ---- Website CMS (master_settings.portfolio_cms) ---- */
@@ -1207,6 +1215,54 @@ export default function PersonalWebsite() {
     }
   };
 
+  /* Super Admin login handler */
+  const handleLogin = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setLoginError("");
+    setLoginLoading(true);
+    try {
+      const { supabase } = await import("@/lib/supabase");
+      if (!supabase) {
+        setLoginError("Supabase is not configured.");
+        return;
+      }
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: loginEmail.trim(),
+        password: loginPassword,
+      });
+      if (error) {
+        setLoginError(error.message);
+        return;
+      }
+      const userEmail = data.user?.email?.toLowerCase();
+      if (userEmail !== "sudiphayu@gmail.com") {
+        setLoginError("Access restricted to Super Admin only.");
+        await supabase.auth.signOut();
+        return;
+      }
+      setLoginModalOpen(false);
+      setLoginEmail("");
+      setLoginPassword("");
+      setCmsEditorOpen(true);
+    } catch {
+      setLoginError("An unexpected error occurred. Please try again.");
+    } finally {
+      setLoginLoading(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    const { supabase } = await import("@/lib/supabase");
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
+    setCmsEditorOpen(false);
+  };
+
+  const openLoginModal = () => {
+    setLoginModalOpen(true);
+  };
+
   return (
     <div className="pf-site w-full max-w-full overflow-x-hidden" ref={siteRef}>
       {/* Scroll progress */}
@@ -1278,6 +1334,16 @@ export default function PersonalWebsite() {
               onClick={() => goToSection("#contact")}
             >
               Let&apos;s talk
+            </button>
+            {/* Super Admin lock button — opens login modal when not authenticated, opens CMS when authenticated */}
+            <button
+              type="button"
+              className="pf-btn pf-btn-ghost pf-btn-sm pf-admin-lock-btn"
+              onClick={isSuperAdmin ? () => setCmsEditorOpen(true) : openLoginModal}
+              title={isSuperAdmin ? "Open Website CMS" : "Super Admin login"}
+              aria-label={isSuperAdmin ? "Open Website CMS" : "Super Admin login"}
+            >
+              {isSuperAdmin ? <User size={18} aria-hidden /> : <Lock size={18} aria-hidden />}
             </button>
             <button
               type="button"
@@ -2182,6 +2248,7 @@ export default function PersonalWebsite() {
             initialData={cms}
             onClose={() => setCmsEditorOpen(false)}
             onSaved={(data) => setCms(data)}
+            onSignOut={handleSignOut}
           />
         </>
       )}
@@ -2233,6 +2300,68 @@ export default function PersonalWebsite() {
           </p>
         </div>
       </footer>
+
+      {/* ---------- Super Admin Login Modal ---------- */}
+      {loginModalOpen && (
+        <div
+          className="pf-login-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Super Admin Login"
+          onClick={() => setLoginModalOpen(false)}
+        >
+          <div className="pf-login-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="pf-login-header">
+              <Lock size={24} aria-hidden />
+              <h3>Super Admin Access</h3>
+              <p>Sign in to edit the website content</p>
+            </div>
+            <form onSubmit={handleLogin} className="pf-login-form">
+              <label>
+                <span>Email</span>
+                <input
+                  type="email"
+                  required
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  placeholder="sudiphayu@gmail.com"
+                  autoComplete="email"
+                  disabled={loginLoading}
+                />
+              </label>
+              <label>
+                <span>Password</span>
+                <input
+                  type="password"
+                  required
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  placeholder="Enter password"
+                  autoComplete="current-password"
+                  disabled={loginLoading}
+                />
+              </label>
+              {loginError && (
+                <p className="pf-login-error" role="alert">
+                  {loginError}
+                </p>
+              )}
+              <button type="submit" className="pf-btn pf-btn-dark pf-login-submit" disabled={loginLoading}>
+                {loginLoading ? <Loader2 size={16} className="pf-cms-spin" aria-hidden /> : "Sign In"}
+              </button>
+            </form>
+            <button
+              type="button"
+              className="pf-login-close"
+              onClick={() => setLoginModalOpen(false)}
+              aria-label="Close login modal"
+              disabled={loginLoading}
+            >
+              <X size={18} />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ---------- CV modal ---------- */}
       {cvOpen && (
