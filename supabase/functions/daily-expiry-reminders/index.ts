@@ -253,7 +253,7 @@ async function isAuthorized(req: Request, admin: any): Promise<boolean> {
       .single();
     
     if (profileError || !profile) return false;
-    return profile.role === "super_admin" && profile.is_active !== false;
+    return profile.role === "super_admin" && profile.is_active === true;
   } catch {
     return false;
   }
