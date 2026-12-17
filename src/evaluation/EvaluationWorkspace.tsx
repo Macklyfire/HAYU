@@ -72,7 +72,6 @@ import {
   RankedEligibleBidder,
   ExcludedBidder,
 } from "./types/evaluation";
-import { toast } from "sonner";
 
 export default function EvaluationWorkspace() {
   const [data, setData] = useState<EvaluationData>({
@@ -880,4 +879,4 @@ export default function EvaluationWorkspace() {
                             ))}
                           </div>
                         </div>
-                      )
+                      )}

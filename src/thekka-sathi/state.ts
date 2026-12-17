@@ -77,6 +77,27 @@ export const TIER_LABELS: Record<ProcurementTier, string> = {
   "tierC-1s2e": "Tier C — NCB 1S2E (Above NRs. 20 Million — Two Envelope)",
 };
 
+/** Screen-only UI labels (PPMO SBD Revised Dec 2026). Printable Section IV
+ *  forms keep the Official English TIER_LABELS above. Default: NCB 1S1E
+ *  (रु. २ करोडसम्म — अनुभव नचाहिने / Without Qualification Requirement). */
+export const TIER_UI_LABELS: Record<ProcurementTier, { short: string; np: string; en: string }> = {
+  "tierA-sealed": {
+    short: "SQ <= 2M",
+    np: "SQ <= 2M — सीलबन्द दरभाउपत्र (रु. २० लाखसम्म)",
+    en: "SQ <= 2M — Sealed Quotation (up to NRs. 2 Million)",
+  },
+  "tierB-1s1e": {
+    short: "NCB 1S1E <= 20M",
+    np: "NCB 1S1E (रु. २ करोडसम्म — अनुभव नचाहिने / Without Qualification Requirement)",
+    en: "NCB 1S1E (up to NRs. 20M — Without Qualification Requirement)",
+  },
+  "tierC-1s2e": {
+    short: "NCB 1S2E > 20M",
+    np: "NCB 1S2E > 20M (रु. २ करोडभन्दा माथि — दुई खाम)",
+    en: "NCB 1S2E > 20M (Above NRs. 20 Million — Two Envelope)",
+  },
+};
+
 export const TIER_DEFAULTS: Record<ProcurementTier, { bidValidity: string; securityValidity: string }> = {
   "tierA-sealed": { bidValidity: "45", securityValidity: "75" },
   "tierB-1s1e": { bidValidity: "90", securityValidity: "120" },
