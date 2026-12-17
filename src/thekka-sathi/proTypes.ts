@@ -105,6 +105,10 @@ export interface ContractorProfile {
   equipmentJson?: EquipmentRow[] | null;
   createdAt: string;
   updatedAt: string;
+  /** Year of Constitution (स्थापना वर्ष) — for PPMO SBD Revised Dec 2026 */
+  yearOfConstitution?: string;
+  /** Employer SSF No. (सामाजिक सुरक्षा कोष नं.) — for PPMO SBD Revised Dec 2026 */
+  employerSsfNo?: string;
 }
 
 export interface TenderRecord {
@@ -135,9 +139,13 @@ export interface TenderRecord {
   letterheadMode: LetterheadMode;
   printMode: PrintMode;
   /** Print bundle: include full Section III EQC forms (LIT-1, FIN-1..5,
-   *  EXP-1/2). Default true only for NCB 1S2E (> 20M). Optional for
-   *  backward compatibility with tenders saved before this field existed. */
+   *  EXP-1/2). Default false for NCB 1S1E (≤ 20M) per PPMO SBD Revised Dec 2026.
+   *  Set true only for NCB 1S2E (> 20M) or Sealed Quotation.
+   *  Mirrors settings JSON for round-tripping; tier default applied on save.
+   */
   includeFullEqc?: boolean;
+  /** QR verification toggle (default true). True = print the QR verification footer on every Section IV form. */
+  showVerifyQr?: boolean;
   submissionDeadline: string | null;
   status: TenderStatus;
   quotedAmount: string;
@@ -216,6 +224,10 @@ export const DEFAULT_PROFILE: ContractorProfile = {
   equipmentJson: null,
   createdAt: "",
   updatedAt: "",
+  /** Year of Constitution (स्थापना वर्ष) — for PPMO SBD Revised Dec 2026 */
+  yearOfConstitution: "",
+  /** Employer SSF No. (सामाजिक सुरक्षा कोष नं.) — for PPMO SBD Revised Dec 2026 */
+  employerSsfNo: "",
 };
 
 export interface ComplianceItem {
@@ -365,6 +377,8 @@ export function profileToContractor(p: ContractorProfile): ContractorData {
     contractId: "",
     projectName: "",
     estimatedCost: "",
+    yearOfConstitution: p.yearOfConstitution,
+    employerSsfNo: p.employerSsfNo,
     signatureDoc: p.signatureDoc,
     stampDoc: p.stampDoc,
     logoDoc: p.logoDoc,
@@ -390,6 +404,8 @@ export function contractorToProfilePatch(c: ContractorData): Partial<ContractorP
     registrationNo: c.registrationNo,
     signatureDataUrl: c.signatureDataUrl,
     stampDataUrl: c.stampDataUrl,
+    yearOfConstitution: c.yearOfConstitution,
+    employerSsfNo: c.employerSsfNo,
   };
 }
 
