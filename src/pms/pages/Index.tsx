@@ -896,7 +896,8 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
        else if(profile){setCloudUserId(user.id);cloudUserIdRef.current=user.id;applyCloudProfile(profile);}
        else{const fallback=fallbackProfileFromUser(user);setCloudUserId(user.id);cloudUserIdRef.current=user.id;applyCloudProfile(fallback);void retryProfileInBackground(user.id);}
      }
-     authHydratedRef.current=true;if(!cancelled)setAuthLoading(false);
+     if(!cancelled)setAuthLoading(false);
+     authHydratedRef.current=true;
      await loadCloudPortfolio();if(cancelled)return;
      cloudReadyRef.current=true;if(!cancelled)setCloudStatusBoth("synced");
      if(user)void refreshCloudProfiles();
@@ -908,17 +909,17 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
    void boot();
    const {data:authListener}=supabase.auth.onAuthStateChange(async(event,session)=>{
      const user=session?.user||null;
+     const isNewSignIn=user?cloudUserIdRef.current!==user.id:true;
      if(event==="PASSWORD_RECOVERY"){setIsRecoverySession(true);setResetMode("setnew");setResetError("");setResetMsg("");setNewPassword("");setConfirmPassword("");setLoginOpen(true);setAuthLoading(false);return;}
      /* Background token refresh / duplicate initial event for the user who is
         already loaded in state → ignore completely. No re-render, no flicker,
         no workspace reset. (SIGNED_IN for a NEW user still flows through.) */
-     if((event==="TOKEN_REFRESHED"||event==="INITIAL_SESSION")&&user&&cloudUserIdRef.current===user.id&&authHydratedRef.current)return;
+     if((event==="TOKEN_REFRESHED"||event==="INITIAL_SESSION")&&user&&!isNewSignIn&&authHydratedRef.current)return;
      if(!user){
        /* Signed out (explicit logout or session expiry). Clear auth state but
           NEVER touch activeProjectId — the open project stays open. */
        setCloudUserId(null);cloudUserIdRef.current=null;setCloudProfile(null);setCurrentRole(null);currentRoleRef.current=null;setIsRecoverySession(false);authHydratedRef.current=false;setAuthLoading(false);return;
      }
-     const isNewSignIn=cloudUserIdRef.current!==user.id;
      /* Same user, non-initial event (e.g. USER_UPDATED) → refresh profile
         silently; never sign out on transient failure. */
      const profile=await fetchProfileSafe(user.id);
