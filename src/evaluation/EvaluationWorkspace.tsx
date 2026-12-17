@@ -64,6 +64,7 @@ import {
 } from "./utils/evaluationHelpers";
 import {
   Bidder,
+  BiddingProcedure,
   EvaluationData,
   EvaluationOutcome,
   EvaluationStep,
@@ -75,26 +76,28 @@ import { toast } from "sonner";
 
 export default function EvaluationWorkspace() {
   const [data, setData] = useState<EvaluationData>({
-    project: {
-      id: "",
-      name: "",
-      description: "",
-      budget: 0,
-      deadline: "",
-      status: "draft",
-      estimateInclPsExclVat: 0,
-      estimateExclPsExclVat: 0,
-      approvedEstimate: 0,
-    },
-    bidders: [],
-    criteria: {
-      technical: [],
-      financial: [],
-    },
-    evaluators: [],
-  });
-  const [selectedBidderId, setSelectedBidderId] = useState<string>("");
-  const [step, setStep] = useState<EvaluationStep>(0);
+      project: {
+        id: "",
+        name: "",
+        description: "",
+        budget: 0,
+        deadline: "",
+        status: "draft",
+        estimateInclPsExclVat: 0,
+              biddingProcedure: "1S2E",
+              estimateExclPsExclVat: 0,
+              approvedEstimate: 0,
+      },
+      bidders: [],
+      criteria: {
+        technical: [],
+        financial: [],
+      },
+      evaluators: [],
+    });
+    const [selectedBidderId, setSelectedBidderId] = useState<string>("");
+    const [step, setStep] = useState<EvaluationStep>(0);
+    const [biddingProcedure, setBiddingProcedure] = useState<BiddingProcedure>("1S2E");
   const [outcomes, setOutcomes] = useState<EvaluationOutcome[]>([]);
   const focusedCardRef = useRef<HTMLDivElement | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -108,9 +111,47 @@ export default function EvaluationWorkspace() {
   const [hasLoadedBenchmark, setHasLoadedBenchmark] = useState(false);
 
   const focusedBidderIndex = data.bidders.findIndex((b) => b.id === selectedBidderId);
-  const focusedBidder = focusedBidderIndex >= 0 ? data.bidders[focusedBidderIndex] : undefined;
-
-  useEffect(() => {
+    const focusedBidder = focusedBidderIndex >= 0 ? data.bidders[focusedBidderIndex] : undefined;
+  
+    // Compute effective steps based on bidding procedure mode
+    const getEffectiveSteps = () => {
+      if (biddingProcedure === "1S1E") {
+        // 1S1E: Overview -> Financial Bids (direct) -> Mean Bid Ranking -> Approval -> Export
+        // Skip Technical Evaluation (step 1) and Financial Scores (step 2)
+        return [
+          { id: 0, label: "Overview", icon: FileText },
+          { id: 3, label: "Financial Bids", icon: BarChart2 },
+          { id: 4, label: "Mean Bid Ranking", icon: Award },
+          { id: 5, label: "Approval", icon: Shield },
+          { id: 6, label: "Export", icon: Download },
+        ];
+      } else {
+        // 1S2E: Full workflow
+        return [
+          { id: 0, label: "Overview", icon: FileText },
+          { id: 1, label: "Technical", icon: ClipboardCheck },
+          { id: 2, label: "Financial Scores", icon: Calculator },
+          { id: 3, label: "Financial Bids", icon: BarChart2 },
+          { id: 4, label: "Mean Bid Ranking", icon: Award },
+          { id: 5, label: "Approval", icon: Shield },
+          { id: 6, label: "Export", icon: Download },
+        ];
+      }
+    };
+  
+    const effectiveSteps = getEffectiveSteps();
+  
+    // Map effective step index to actual step number
+    const getActualStep = (effectiveIndex: number): EvaluationStep => {
+      return effectiveSteps[effectiveIndex]?.id ?? 0;
+    };
+  
+    // Map actual step number to effective index
+    const getEffectiveIndex = (actualStep: EvaluationStep): number => {
+      return effectiveSteps.findIndex((s) => s.id === actualStep);
+    };
+  
+    useEffect(() => {
     if (!data.bidders.length) return;
     if (focusedBidderIndex >= 0) return;
     const pending = outcomes.find((o) => o.overall === "Pending");
@@ -318,14 +359,15 @@ export default function EvaluationWorkspace() {
 
   // Steps definition for the stepper
   const steps = [
-    { id: 0, label: "Overview", icon: FileText },
-    { id: 1, label: "Technical", icon: ClipboardCheck },
-    { id: 2, label: "Financial Scores", icon: Calculator },
-    { id: 3, label: "Financial Bids", icon: BarChart2 },
-    { id: 4, label: "Mean Bid Ranking", icon: Award },
-    { id: 5, label: "Approval", icon: Shield },
-    { id: 6, label: "Export", icon: Download },
-  ];
+      { id: 0, label: "Overview", icon: FileText },
+      { id: 1, label: "Technical", icon: ClipboardCheck },
+      { id: 2, label: "Financial Scores", icon: Calculator },
+      { id: 3, label: "Financial Bids", icon: BarChart2 },
+      { id: 4, label: "Mean Bid Ranking", icon: Award },
+      { id: 5, label: "Approval", icon: Shield },
+      { id: 6, label: "Export", icon: Download },
+    ];
+  
 
   return (
     <div className="min-h-screen bg-gray-50">

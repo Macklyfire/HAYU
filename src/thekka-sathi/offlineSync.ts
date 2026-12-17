@@ -367,6 +367,21 @@ export function cleanupSyncedItems(): void {
 }
 
 /**
+ * Clear stale failed/syncing items from the offline sync queue.
+ * Returns count of cleared items.
+ */
+export function clearStuckQueue(): number {
+  const queue = readQueue();
+  const initialLength = queue.length;
+  // Remove items with status "error" or "syncing" (stuck items)
+  const filtered = queue.filter(
+    (item: SyncQueueItem) => item.status !== "error" && item.status !== "syncing"
+  );
+  writeQueue(filtered);
+  return initialLength - filtered.length;
+}
+
+/**
  * Get queue statistics for UI indicators.
  */
 export function getQueueStats(): { pending: number; syncing: number; error: number; total: number } {

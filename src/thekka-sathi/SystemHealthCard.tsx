@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Play, CheckCircle, AlertCircle, ShieldAlert, RefreshCw } from "lucide-react";
+import { Play, CheckCircle, AlertCircle, ShieldAlert, RefreshCw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { SUPER_ADMIN_EMAIL } from "./proTypes";
+import { getQueueStats, clearStuckQueue } from "./offlineSync";
 
 type CheckStatus = "idle" | "checking" | "pass" | "fail";
 
@@ -164,42 +165,40 @@ export function SystemHealthCard({ np }: { np: boolean }) {
     setChecks(results);
 
     // 5. PWA Service Worker & Offline Queue
-    try {
-      const swSupported = "serviceWorker" in navigator;
-      // Inspect localStorage for offline sync queue keys
-      const offlineKeys = Object.keys(localStorage).filter((k) =>
-        /offline|sync|queue|stuck/i.test(k)
-      );
-      const stuckCount = offlineKeys.length;
-
-      if (!swSupported) {
-        results[4] = {
-          ...results[4],
-          status: "fail",
-          message: "FAIL — serviceWorker not available in this browser",
-          detail: `Offline queue keys: ${stuckCount}`,
-        };
-      } else if (stuckCount > 0) {
-        results[4] = {
-          ...results[4],
-          status: "fail",
-          message: `FAIL — ${stuckCount} stuck offline queue item(s)`,
-          detail: offlineKeys.join(", "),
-        };
-      } else {
-        results[4] = {
-          ...results[4],
-          status: "pass",
-          message: "PASS — serviceWorker supported, 0 stuck offline queue items",
-        };
-      }
-    } catch (err: any) {
-      results[4] = { ...results[4], status: "fail", message: `FAIL — ${err?.message || String(err)}` };
-    }
-    setChecks(results);
-
-    setRunning(false);
-  };
+        try {
+          const swSupported = "serviceWorker" in navigator;
+          // Inspect actual sync queue for stuck items (error/syncing status)
+          const stats = getQueueStats();
+          const stuckCount = stats.error + stats.syncing;
+    
+          if (!swSupported) {
+            results[4] = {
+              ...results[4],
+              status: "fail",
+              message: "FAIL — serviceWorker not available in this browser",
+              detail: `Queue stats: ${JSON.stringify(stats)}`,
+            };
+          } else if (stuckCount > 0) {
+            results[4] = {
+              ...results[4],
+              status: "fail",
+              message: `FAIL — ${stuckCount} stuck offline queue item(s) (${stats.error} error, ${stats.syncing} syncing)`,
+              detail: `Total queue: ${stats.total}, Pending: ${stats.pending}`,
+            };
+          } else {
+            results[4] = {
+              ...results[4],
+              status: "pass",
+              message: `PASS — serviceWorker supported, 0 stuck offline queue items (${stats.total} total)`,
+            };
+          }
+        } catch (err: any) {
+          results[4] = { ...results[4], status: "fail", message: `FAIL — ${err?.message || String(err)}` };
+        }
+        setChecks(results);
+    
+        setRunning(false);
+      };
 
   const badgeFor = (status: CheckStatus) => {
     switch (status) {
@@ -255,19 +254,35 @@ export function SystemHealthCard({ np }: { np: boolean }) {
             : "Runs live automated checks — each item shows a green PASS or red FAIL badge with the exact error message."}
         </CardDescription>
         <div className="space-y-1.5">
-          {checks.map((c) => (
-            <div
-              key={c.id}
-              className="flex items-center justify-between px-2 py-2 rounded-xl border border-slate-100 bg-white/50 transition-colors"
-            >
-              <span className="text-xs font-medium text-slate-700 truncate flex-1">{c.label}</span>
-              {badgeFor(c.status)}
-              <span className="text-[10px] text-slate-400 ml-2 truncate max-w-xs">
-                {c.message}
-              </span>
-            </div>
-          ))}
-        </div>
+                  {checks.map((c) => (
+                    <div
+                      key={c.id}
+                      className="flex items-center justify-between px-2 py-2 rounded-xl border border-slate-100 bg-white/50 transition-colors"
+                    >
+                      <span className="text-xs font-medium text-slate-700 truncate flex-1">{c.label}</span>
+                      {badgeFor(c.status)}
+                      <span className="text-[10px] text-slate-400 ml-2 break-words whitespace-normal text-xs leading-relaxed flex-1 min-w-0">
+                        {c.message}
+                      </span>
+                      {c.id === "pwa-offline" && c.status === "fail" && c.message.includes("stuck") && (
+                                      <Button
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() => {
+                                          const cleared = clearStuckQueue();
+                                          // Re-run the check after clearing
+                                          void runSystemCheck();
+                                        }}
+                                        className="rounded-full h-7 px-2.5 text-[10px] font-medium text-slate-600 border-slate-300 hover:border-red-500 hover:text-red-600 hover:bg-red-50 ml-2 flex-shrink-0"
+                                        title={np ? "अड्किएको अफ्लाइन क्यू सफा गर्नुहोस्" : "Clear stuck offline queue"}
+                                      >
+                                        <Trash2 className="h-3 w-3 mr-1" />
+                                        {np ? "अड्किएको क्यू सफा गर्नुहोस्" : "Clear Stuck Queue"}
+                                      </Button>
+                                    )}
+                    </div>
+                  ))}
+                </div>
       </CardContent>
     </Card>
   );
