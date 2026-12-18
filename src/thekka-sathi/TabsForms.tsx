@@ -109,7 +109,7 @@ export function FormsTab(props: FormsTabProps) {
     setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, [field]: value } : x));
 
   const updateCommissionAmount = (idx: number, value: string) =>
-    setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, commissionAmount: value.replace(new RegExp("[^0-9.], "g"), "") : x }));
+      setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, commissionAmount: value.replace(new RegExp("[^0-9.]", "g"), "") : x }));
 
   const declarationTexts = {
     npBlacklist: `"मेरो फर्म ${contractor.firmNameEn || "________________________"} को प्रतिनिधि, यो घोषणा गर्दछु कि मेरो फर्म कालोसूचीमा परेको छैन, यो बोलपत्रमा कुनै स्वार्थ टकराव छैन, र मेरो फर्मसँग ५ भन्दा कम चालु खुला प्रतिस्पर्धात्मक निर्माण सम्झौताहरू छन् (मिति २०७८/१२/०३ पछि, नियम ११७ अन्तर्गत सम्पन्न र विदेशी वित्तपोषित कार्यहरू बाहेक)"`,
