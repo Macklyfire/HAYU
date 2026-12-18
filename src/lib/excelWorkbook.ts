@@ -636,7 +636,7 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
          cached value is the app-evaluated numeric (resolvedM). Rebar rows
          keep their static helper values (BBS untouched). */
       if (!isRebar) {
-        (["no", "length", "breadth", "height"] as MeasureField[]).forEach((field) => {
+              (["no", "length", "breadth", "height"] as unknown as MeasureField[]).forEach((field) => {
           const rawFormula = measureFieldFormula(m, field);
           if (!rawFormula) return;
           const excelFormula = translateRFormulaToExcel(rawFormula, field, qeCellOf);
