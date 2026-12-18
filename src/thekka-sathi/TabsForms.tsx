@@ -344,7 +344,8 @@ export function FormsTab(props: FormsTabProps) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1"><Label>{np ? "बोलपत्रदाताको नाम (ELI-1)" : "Bidder Name (ELI-1)"}</Label><Input value={contractor.firmNameEn} onChange={(e) => setC({ firmNameEn: e.target.value })} /></div>
             <div className="space-y-1"><Label>{np ? "ठेगाना" : "Address"}</Label><Input value={contractor.address} onChange={(e) => setC({ address: e.target.value })} /></div>
-            <div className="space-y-1"><Label>PAN / VAT No.</Label><Input value={contractor.panVatNo} onChange={(e) => setC({ panVatNo: e.target.value })} /></div>
+                        <div className="space-y-1"><Label>{np ? "स्थापना वर्ष (Year of Constitution)" : "Year of Constitution"}</Label><Input value={contractor.yearOfConstitution} onChange={(e) => setC({ yearOfConstitution: e.target.value })} placeholder={np ? "जस्तै २०७५" : "e.g. 2075"} /></div>
+                        <div className="space-y-1"><Label>PAN / VAT No.</Label><Input value={contractor.panVatNo} onChange={(e) => setC({ panVatNo: e.target.value })} /></div>
             <div className="space-y-1"><Label>{np ? "दर्ता नम्बर" : "Registration No."}</Label><Input value={contractor.registrationNo} onChange={(e) => setC({ registrationNo: e.target.value })} /></div>
             <div className="space-y-1"><Label>{np ? "प्रोप्राइटर / अधिकृत प्रतिनिधि" : "Proprietor / Authorized Representative"}</Label><Input value={contractor.proprietorName} onChange={(e) => setC({ proprietorName: e.target.value })} /></div>
             <div className="space-y-1"><Label>{np ? "पद" : "Designation"}</Label><Input value={contractor.proprietorDesignation} onChange={(e) => setC({ proprietorDesignation: e.target.value })} /></div>
