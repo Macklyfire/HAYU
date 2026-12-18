@@ -720,35 +720,6 @@ function FormBoQ({ ctx }: { ctx: PrintCtx }) {
   );
 }
 
-/** Bilingual Self-Declaration (स्व-घोषणापत्र) */
-function FormSelfDeclaration({ ctx }: { ctx: PrintCtx }) {
-  return (
-    <Page key="self-decl" ctx={ctx} title="स्व-घोषणापत्र (Self-Declaration)" subtitle="Section IV — Official Declaration">
-      {headBlock(ctx)}
-      <Sec label="विषयः स्व-घोषणापत्र (Self-Declaration) पेश गरिएको सम्बन्धमा ।">
-        {`१. सार्वजनिक खरिद ऐन, २०६३ को दफा ६३ र सार्वजनिक खरिद नियमावली, २०६४ बमोजिम यस फर्म/कम्पनी तथा यसका सञ्चालक/प्रोप्राइटर सार्वजनिक खरिद अनुगमन कार्यालय (PPMO) वा प्रचलित नेपाल कानुन बमोजिम कालोसूचीमा परेको छैन र कालोसूचीमा पर्ने किसिमको कुनै कसुर गरेको छैन ।
-        \n२. प्रस्तावित खरिद कारबाहीमा यस फर्म/कम्पनीको कुनै किसिमको स्वार्थ बाझिएको छैन र बोलपत्र मूल्याङ्कन प्रक्रियालाई प्रभाव पार्ने कुनै कार्य गरेको छैन ।
-        \n३. सम्बन्धित पेशा वा व्यवसाय सम्बन्धी कसुरमा कुनै सजाय पाएको छैन तथा सार्वजनिक खरिद नियमावली (संशोधनसहित) बमोजिम ५ (पाँच) वटाभन्दा बढी निर्माण कार्यका ठेक्काहरू चालु नरहेको व्यहोरा प्रमाणित गर्दछु ।
-        \n४. यस बोलपत्र साथ पेश गरिएका सम्पूर्ण प्रमाणपत्र, इजाजतपत्र, कर चुक्ता तथा विवरणहरू सत्य, तथ्य र दुरुस्त छन् । यदि पछि कुनै व्यहोरा झूटो वा कालोसूचीमा परेको ठहरिन आएमा प्रचलित कानुन बमोजिम बोलपत्र जमानत जफत हुने लगायतको जस्तोसुकै कारबाही र सजाय सहुँला बुझाउँला भनी मेरो/हाम्रो राजीखुसीले यो स्व-घोषणापत्र लेखी सहीछाप गरी तहाँ कार्यालय समक्ष पेश गरेको छु/छौं ।`}
-      </Sec>
-      <Sec label="English Version:">
-        {`1. In accordance with Section 63 of the Public Procurement Act, 2063 and the Public Procurement Rules, 2064, we declare that this firm/company and its directors/proprietors are not blacklisted by the Public Procurement Monitoring Office (PPMO) or under prevailing Nepali law, and have committed no offense leading to blacklisting.
-        \n2. We declare no conflict of interest in the proposed procurement process and that we have not engaged in any action to influence the bid evaluation process.
-        \n3. We certify that we have not been penalized for any professional or business-related offense and that we have fewer than 5 (five) active construction contracts in accordance with the Public Procurement Rules (as amended).
-        \n4. All certificates, licenses, tax clearances, and details submitted with this bid are true, factual, and accurate. If any information is found to be false or if we are found to be blacklisted later, we hereby accept any action taken against us, including forfeiture of bid security, under prevailing laws.`}
-      </Sec>
-      <div className="print-section">
-        <p className="print-label">Signature Block:</p>
-        <div className="print-value tracking-normal" style={{ whiteSpace: "pre-line", lineHeight: 1.8 }}>
-          {`Authorized Signature & Official Stamp: [Signature & Stamp]
-Name: ${val(ctx.proprietor)}
-Designation: ${val(ctx.designation)}`}
-        </div>
-      </div>
-    </Page>
-  );
-}
-
 /** Power of Attorney — Bilingual with Citizenship No. & District, two signature boxes, NO attachments */
 function FormPoA({ ctx }: { ctx: PrintCtx }) {
   const firmNp = opt(ctx.firmNp);
@@ -855,6 +826,17 @@ function FormEgpChecklist({ ctx }: { ctx: PrintCtx }) {
         ]
       } />
     </Page>
+  );
+}
+
+function Tbl({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
+  return (
+    <table className="print-tbl">
+      <thead><tr>{head.map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
+      <tbody>
+        {rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}
+      </tbody>
+    </table>
   );
 }
 
