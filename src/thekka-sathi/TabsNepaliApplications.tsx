@@ -371,9 +371,9 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
             </p>
             <div className="space-y-2">
               {APPLICATION_TEMPLATES.map((t, i) => {
-                const statusKey = `reviewStatus-${t.id}`;
-                const status = persisted.fields[statusKey] as "pass" | "review-required" | "not-verified" | undefined;
-                return (
+                              const statusKey = `reviewStatus-${t.id}`;
+                              const status = fields[statusKey] as "pass" | "review-required" | "not-verified" | undefined;
+                              return (
                   <div key={t.id} className="flex items-center gap-3 p-3 rounded border border-slate-200">
                     <span className="flex-shrink-0">
                       <span className={cn(
@@ -433,14 +433,14 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
                           "Retention Release": "Check applicable DLP completion and outstanding defect obligations. Do not automatically approve release.",
                           "Retention Guarantee": "Check guarantee purpose, issuing bank, validity and relevant retention payment conditions. Clearly distinguish guarantee issuance from actual retention payment.",
                           "Retention Amount Payment": "Check payment eligibility, applicable guarantee conditions, amount and relevant dates.",
-                          "Time Extension Request": "Check: Original completion date, Requested extension duration, Reasons for delay, Supporting evidence, Applicable contract provisions.",
-                          "Work Completion / Experience Certificate": "Distinguish: Work completion, Completion Certificate, Taking-Over Certificate, Defects Liability Period expiry, Final acceptance, where applicable. Do not assume these are identical events.",
-                          "Work Experience Certificate Request": "Verify: Project identity, Contract number, Employer details, Agreement date, Actual completed work, Relevant completion information, Experience Certificate request wording. The review guidance must not be presented as a legally conclusive determination. Use the applicable verified contract, procurement document and user records."
-                        }[t.titleNp];
-                        const statusKey = `reviewStatus-${t.id}`;
-                        const status = persisted.fields[statusKey] as "pass" | "review-required" | "not-verified" | undefined;
-                        return (
-                          <div key={t.id} className="border-b border-slate-100 pb-3 last:pb-0">
+                                                    "Time Extension Request": "Check: Original completion date, Requested extension duration, Reasons for delay, Supporting evidence, Applicable contract provisions.",
+                                                    "Work Completion / Experience Certificate": "Distinguish: Work completion, Completion Certificate, Taking-Over Certificate, Defects Liability Period expiry, Final acceptance, where applicable. Do not assume these are identical events.",
+                                                    "Work Experience Certificate Request": "Verify: Project identity, Contract number, Employer details, Agreement date, Actual completed work, Relevant completion information, Experience Certificate request wording. The review guidance must not be presented as a legally conclusive determination. Use the applicable verified contract, procurement document and user records."
+                                                  }[t.titleNp];
+                                                  const statusKey = `reviewStatus-${t.id}`;
+                                                  const status = fields[statusKey] as "pass" | "review-required" | "not-verified" | undefined;
+                                                  return (
+                                                    <div key={t.id} className="border-b border-slate-100 pb-3 last:pb-0">
                             <div className="flex justify-between items-start mb-1">
                               <div className="font-medium text-slate-700">{title}</div>
                               <Select value={status || "not-verified"} onValueChange={(v) => setField(statusKey, v as any)} style={{ minWidth: "120px" }}>

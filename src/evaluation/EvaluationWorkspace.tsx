@@ -468,21 +468,23 @@ const Step5DecisionNotes = ({ state, setState }: { state: any; setState: (data: 
             </Select>
           </div>
 
-          <div>
-            <Label htmlFor="legalPass">Legal Pass</Label>
-            <Select
-              value={state.legalPass ?? "pending"}
-              onValueChange={value => setState({ ...state, legalPass: value })}
-            >
-              <SelectTrigger className="mt-2">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="pass">Pass</SelectItem>
-                <SelectItem value="fail">Fail</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          {state.legalPass !== undefined && (
+            <>
+              <Label htmlFor="legalPass">Legal Pass</Label>
+              <Select
+                value={state.legalPass ?? "pending"}
+                onValueChange={value => setState({ ...state, legalPass: value })}
+              >
+                <SelectTrigger className="mt-2">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="pass">Pass</SelectItem>
+                  <SelectItem value="fail">Fail</SelectItem>
+                </SelectContent>
+              </Select>
+            </>
+          )}
 
           <div className="flex gap-3 pt-4">
             <Button
