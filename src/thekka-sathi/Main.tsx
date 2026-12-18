@@ -1725,6 +1725,9 @@ export default function ThekkaSathiMain() {
                             procurementTier={procurementTier} isTierA={isTierA} isTierB={isTierB} isTierC={isTierC}
                             contractorComplete={letterheadComplete}
                             hasSignature={!!contractor.signatureDoc} hasStamp={!!contractor.stampDoc}
+                            netWorthPass={combined.perPartner.every((c) => c.netWorthPass)}
+                            netWorth={combined.perPartner.reduce((s, c) => s + c.netWorthLatest, 0)}
+                            netWorthRequired={0}
                             aactPass={aactPass} aact={combined.combinedAact} aactRequired={combined.requiredAact}
                             expPass={expPass} expValue={combined.maxExpEscalated} expThreshold={combined.expOneRequired}
                             financialPass={financialPass} financialResources={combined.combinedFin3} requiredLiquid={combined.requiredCashFlow}
