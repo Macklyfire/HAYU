@@ -434,7 +434,8 @@ function FormLIT1({ ctx, combined }: { ctx: PrintCtx; combined: ReturnType<typeo
         </p>
         <Tbl head={[ "Year", "Matter in Dispute", "Value of Pending Claim in NRS", "Value of Pending Claim as a Percentage on Net Worth" ]} rows={
           partnersData.flatMap((p, pi) => {
-            const calc = combined.perPartner[pi];
+            const calc = combined.perPartner?.[pi];
+            if (!calc) return [];
             const litList = p.lit || [];
             return litList.length
               ? litList.map((l: any) => [
@@ -545,7 +546,7 @@ function FormEXP2a({ ctx, combined }: { ctx: PrintCtx; combined: ReturnType<type
           })
         } />
         <p className="print-value tracking-normal" style={{ marginTop: "2mm", fontSize: "9pt" }}>
-          {`Each Partner Best (escalated): ${ctx.partners.map((p, pi) => `${p.name.trim() || `Partner ${pi + 1}`}: NRs. ${fmt(combined.perPartner[pi].expEachBestEscalated)}`).join(" | ")}`}
+          {`Each Partner Best (escalated): ${ctx.partners.map((p, pi) => `${p.name.trim() || `Partner ${pi + 1}`}: NRs. ${fmt(combined.perPartner?.[pi]?.expEachBestEscalated || 0)}`).join(" | ")}`}
         </p>
       </div>
     </Page>
@@ -742,7 +743,7 @@ function FormJV({ ctx }: { ctx: PrintCtx }) {
           [<span><strong>Total</strong></span>, <span><strong>{shareTotal.toFixed(1)}%</strong></span>, <span>{Math.abs(shareTotal - 100) < 0.01 ? "PASS — sums to 100%" : "FAIL — must sum to 100%"}</span>],
         ]
       } />
-      <div className="print-section"><p className="print-value tracking-normal">{`Lead Partner: ${val(ctx.partners[0]?.name)} is designated as the Lead Partner and is authorized to act on behalf of the Joint Venture, including signing and submitting the Bid and receiving instructions and payments on behalf of all partners.`}</p></div>
+      <div className="print-section"><p className="print-value tracking-normal">{`Lead Partner: ${val((ctx.partners || [])[0]?.name)} is designated as the Lead Partner and is authorized to act on behalf of the Joint Venture, including signing and submitting the Bid and receiving instructions and payments on behalf of all partners.`}</p></div>
       <div className="print-section"><p className="print-value tracking-normal"><strong>Joint & Several Liability (ITB 4.1):</strong> All partners shall be jointly and severally liable for the execution of the Contract in accordance with the Contract terms.</p></div>
       <div className="print-section"><p className="print-value tracking-normal">{`Authorized Representative: ${val(ctx.authorizedRepName)}${opt(ctx.authorizedRepDesignation) ? `, ${opt(ctx.authorizedRepDesignation)}` : ""}.`}</p></div>
     </Page>

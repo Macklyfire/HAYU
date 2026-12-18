@@ -5,10 +5,38 @@ export interface RunningRow {
   officeName: string; contractId: string; sourceFund: string;
   loaDate: string; status: string; takingOverDate: string; rule117Approved: boolean;
 }
+export interface Fin1Row {
+  fy: string; totalAssets: string; totalLiabilities: string;
+  currentAssets: string; currentLiabilities: string;
+  totalRevenues: string; profitBeforeTax: string; profitAfterTax: string;
+}
+export interface Fin2Row {
+  fy: string; turnover: string; factor: string;
+}
+export interface Fin5Row {
+  contractName?: string; contractor?: string; employerContact?: string;
+  sharePct: string; contractAmountM?: string; contractDate?: string;
+  durationMonths?: string; outstandingM: string; remainingMonths?: string;
+}
+export interface ExpRow {
+  contractName: string; employer: string; completionDate: string;
+  totalAmountExclVat: string; participationPct: string;
+  escalationFactor: string; keyActivity: string;
+  requiredRate: string; achievedRate: string; status: string;
+}
+export interface LitRow {
+  caseRef: string; description: string; claimAmount: string;
+  status: string;
+}
 export interface PartnerEqc {
   id: string; name: string; share: string;
+  fin1: Fin1Row[];
+  fin2: Fin2Row[];
   fin3: Fin3Data;
+  fin5: Fin5Row[];
+  exp: ExpRow[];
   running: RunningRow[];
+  lit: LitRow[];
   aOverride: string;
 }
 export interface LotRow { id: string; name: string; estimateV: string; durationT: string; quoted: string; }
@@ -42,8 +70,11 @@ export const CUTOFF_DATE = "2022-03-17"; // 2078-12-03 BS
 
 export function blankPartner(id: string, name = ""): PartnerEqc {
   return {
-    id, name, share: "", fin3: { liquidAssets: "", unencumberedRealAssets: "", lineOfCredit: "" },
-    running: [], aOverride: "",
+    id, name, share: "",
+    fin1: [], fin2: [],
+    fin3: { liquidAssets: "", unencumberedRealAssets: "", lineOfCredit: "" },
+    fin5: [], exp: [], running: [], lit: [],
+    aOverride: "",
   };
 }
 export function blankFin3(): Fin3Data {

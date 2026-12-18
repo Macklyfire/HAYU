@@ -68,7 +68,7 @@ export function fin5EffectiveB(row: PartnerEqc["fin5"][number], invitationDate: 
 }
 
 export function calcPartner(p: PartnerEqc, settings: EqcSettings, bestK: number): PartnerCalc {
-  const latest = p.fin1[0];
+  const latest = Array.isArray(p.fin1) && p.fin1.length > 0 ? p.fin1[0] : undefined;
   const netWorthLatest = latest ? parseMoney(latest.totalAssets) - parseMoney(latest.totalLiabilities) : 0;
   const netWorthPass = netWorthLatest > 0;
   const { aact, escalated } = partnerAact(p, bestK);
