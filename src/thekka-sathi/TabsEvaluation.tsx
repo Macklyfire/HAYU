@@ -81,19 +81,19 @@ export function EvaluationTab(props: EvaluationTabProps) {
 
   return (
     <div className="space-y-6">
-      <div className={cn("rounded-xl border px-4 py-3 text-sm leading-relaxed", isTierA ? "border-emerald-200 bg-emerald-50 text-emerald-950" : isTierB ? "border-indigo-200 bg-indigo-50 text-indigo-950" : "border-violet-200 bg-violet-50 text-violet-950")}>
+      <div className={cn("rounded-xl border px-4 py-3 text-sm leading-relaxed", isTierA ? "border-emerald-800 bg-emerald-900/30 text-emerald-100" : isTierB ? "border-indigo-800 bg-indigo-900/30 text-indigo-100" : "border-violet-800 bg-violet-900/30 text-violet-100")}>
         <span className="font-semibold">{TIER_LABELS[procurementTier]}: </span>
         {np ? <>धारा III मूल्याङ्कन तथा योग्यता मापदण्ड (EQC) — एकल फर्म र JV (३ पार्टनरसम्म) का लागि पार्टनर-अनुसार इन्जिन। नियम: Combined १००% · हरेक पार्टनर &gt;= {eachPct}% (मिलाउन मिल्ने) · एक पार्टनर &gt;= {onePct}% (मिलाउन मिल्ने)। साधारण काम: एक पार्टनर {combined.expOnePct * 100}% (रु. १००M सम्म ४०% / १००M भन्दा माथि ६०%)। जटिल काममा हरेक पार्टनर १०% थपिन्छ।</> : <>Section III Evaluation &amp; Qualification Criteria (EQC) — per-partner engine for Single Entity &amp; JV (up to 3 partners). Rules: Combined 100% · Each Partner &gt;= {eachPct}% (configurable) · One Partner &gt;= {onePct}% (configurable). Normal Works: One Partner {combined.expOnePct * 100}% (40% up to NRs. 100M / 60% above 100M). Complex Works adds Each Partner 10%.</>}
       </div>
 
       {isLowBidDisqualified && (
-        <div className="rounded-xl border-2 border-red-600 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-950">
+        <div className="rounded-xl border-2 border-red-500 bg-red-950/50 px-4 py-3 text-sm leading-relaxed text-red-300">
           <span className="flex items-center gap-2 font-bold text-red-700"><AlertTriangle className="w-5 h-5 shrink-0" /> {np ? "अनुमानित लागतभन्दा ३०% तल — कानुनी अयोग्यता चेतावनी (ITB 32.2 / 35.2)" : "30% BELOW ESTIMATE — LEGAL DISQUALIFICATION ALERT (ITB 32.2 / 35.2)"}</span>
           <p className="mt-1 font-semibold">{np ? <>तपाईंको कबोल रकम स्वीकृत अनुमानित लागतभन्दा {belowPct.toFixed(2)}% तल छ — ३०% भन्दा बढी तल (ITB 32.2 / 35.2)।</> : <>Quoted bid is {belowPct.toFixed(2)}% below the Approved Estimated Cost — more than 30% below estimate (ITB 32.2 / 35.2).</>}</p>
         </div>
       )}
 
-      <Card className="border-slate-300">
+      <Card className="border-slate-800 bg-[#1e293b]">
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><Scale className="w-5 h-5" /> {np ? "नियोक्ताको माग र तपाईंको स्थिति — EQC अपुग जाँच (पुग / अपुग)" : "Employer Requirement vs Bidder Status — EQC Gap Analyzer (पुग / अपुग)"}</CardTitle>
           <CardDescription>{np ? <>चाहिने रकम · तपाईंको हिसाब · पुग्यो (पुग) वा अपुग · Combined (१००%), हरेक पार्टनर ({eachPct}%) र एक पार्टनर ({onePct}%) का लागि पुग्यो / अपुग।</> : <>Required · Bidder Calculated · Surplus (पुग) or Shortfall (अपुग) · PASS / SHORTFALL for Combined (100%), Each Partner ({eachPct}%) and One Partner ({onePct}%).</>}</CardDescription>
@@ -111,7 +111,7 @@ export function EvaluationTab(props: EvaluationTabProps) {
           {gapRow(np ? `समान प्रकृतिको कामको अनुभव (Specific Experience - EXP-1) — One Partner (${combined.expOnePct * 100}%)` : `2.4.2(a) Specific Experience — One Partner (${combined.expOnePct * 100}%)`, combined.expOneRequired, combined.maxExpEscalated, combined.maxExpEscalated >= combined.expOneRequired && combined.perPartner.every((c) => c.expRatePass))}
           {settings.complexWork && gapRow(np ? "समान प्रकृतिको कामको अनुभव (Specific Experience - EXP-1) — हरेक पार्टनर १०% (जटिल काम)" : "2.4.2(a) Specific Experience — Each Partner 10% (Complex Work)", combined.expEachRequired, combined.minExpEachEscalated, combined.minExpEachEscalated >= combined.expEachRequired)}
           {combined.perPartner.map((c, i) => (
-                      <div key={c.partner.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 break-words leading-relaxed">
+                      <div key={c.partner.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-700 bg-slate-900/30 px-3 py-2 break-words leading-relaxed text-slate-100">
                         <div className="min-w-[240px]">
                           <p className="text-sm font-semibold text-slate-900 break-words leading-relaxed">{np ? `पार्टनर ${i + 1}` : `Partner ${i + 1}`}: {c.partner.name || (np ? "(नाम छैन)" : "(unnamed)")} — ELI-3 / FIN-1 / LIT-1</p>
                           <p className="text-xs text-slate-500 break-words leading-relaxed">{np ? <>चलिरहेको सरकारी ठेक्का: {c.activeRunning} · खुद सम्पत्ति: रु. {fmt(c.netWorthLatest)} · बाँकी मुद्दा: खुद सम्पत्तिको {c.litPct.toFixed(2)}%</> : <>Active GoN Running: {c.activeRunning} · Net Worth: NRs. {fmt(c.netWorthLatest)} · Pending Litigation: {c.litPct.toFixed(2)}% of Net Worth</>}</p>
@@ -127,7 +127,7 @@ export function EvaluationTab(props: EvaluationTabProps) {
             </div>
           ))}
           {settings.multiLot && (
-            <div className="rounded-lg border-2 border-violet-300 bg-violet-50 px-3 py-2 space-y-1">
+            <div className="rounded-lg border-2 border-violet-600 bg-violet-900/30 px-3 py-2 space-y-1">
               <p className="text-sm font-bold text-violet-900">{np ? "धेरै ठेक्का एकसाथ जोड्ने हिसाब (Section III 1.2) — N1×V1 + N2×V2 नियम" : "Multiple Contracts Aggregator (Section III 1.2) — N1×V1 + N2×V2 rule"}</p>
               {gapRow(np ? "जम्मा चाहिने औसत वार्षिक कारोबार (AACT) (1.5 × Σ(Ni×Vi) / T)" : "Aggregated AACT Required (1.5 × Σ(Ni×Vi) / T)", combined.multiLotAactRequired, combined.combinedAact, combined.combinedAact >= combined.multiLotAactRequired)}
               {gapRow(np ? "जम्मा चाहिने समान प्रकृतिको कामको अनुभव (EXP-1)" : "Aggregated EXP 2.4.2(a) Required", combined.multiLotExpRequired, combined.maxExpEscalated, combined.maxExpEscalated >= combined.multiLotExpRequired)}
@@ -220,8 +220,8 @@ export function EvaluationTab(props: EvaluationTabProps) {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-1"><Label>{np ? "अनुमानित लागत (रु.)" : "Estimated Cost (NRs.)"}</Label><Input type="text" value={estimateV ? String(estimateV) : ""} disabled className="text-right bg-slate-50" placeholder={np ? "मास्टर प्रोफाइलबाट" : "From Master Profile"} /></div>
-            <div className="space-y-1"><Label>{np ? "कबोल रकम (रु.)" : "Bid Amount (NRs.)"}</Label><Input type="text" value={quotedBid ? String(quotedBid) : ""} disabled className="text-right bg-slate-50" placeholder={np ? "बोलपत्रबाट" : "From Letter of Bid"} /></div>
+            <div className="space-y-1"><Label>{np ? "अनुमानित लागत (रु.)" : "Estimated Cost (NRs.)"}</Label><Input type="text" value={estimateV ? String(estimateV) : ""} disabled className="text-right bg-slate-900/30" placeholder={np ? "मास्टर प्रोफाइलबाट" : "From Master Profile"} /></div>
+                        <div className="space-y-1"><Label>{np ? "कबोल रकम (रु.)" : "Bid Amount (NRs.)"}</Label><Input type="text" value={quotedBid ? String(quotedBid) : ""} disabled className="text-right bg-slate-900/30" placeholder={np ? "बोलपत्रबाट" : "From Letter of Bid"} /></div>
             <div className="space-y-1"><Label>{np ? "बोलपत्र जमानत दर (%)" : "Bid Security Rate (%)"}</Label>
               <Select value={bidSecurityRate} onValueChange={setBidSecurityRate}>
                 <SelectTrigger className="w-full"><SelectValue placeholder="2.5% or 3%" /></SelectTrigger>

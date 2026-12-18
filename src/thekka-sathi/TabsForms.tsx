@@ -210,7 +210,7 @@ export function FormsTab(props: FormsTabProps) {
                 <div className="flex justify-between text-sm mb-1"><span className="text-muted-foreground">{np ? "कबोल रकम (अङ्कमा):" : "Quoted Amount (Figures):"}</span><span className="font-mono font-medium">NRs. {fmt(quotedBidNum)}</span></div>
                 <div className="flex justify-between text-sm"><span className="text-muted-foreground">{np ? "कबोल रकम (अक्षरमा):" : "Quoted Amount (Words):"}</span><span className="font-mono font-medium text-primary">{amountInWords(bidForm.quotedBidAmount)}</span></div>
                 <div className="flex justify-between text-sm mt-2 border-t border-border/50 pt-2"><span className="text-muted-foreground">{np ? "स्वीकृत अनुमानभन्दा तल (%) (ITB 32.2 / 35.2):" : "Below % vs Approved Estimate (ITB 32.2 / 35.2):"}</span><span className={cn("font-mono font-bold", isLowBidDisqualified ? "text-red-700" : "text-slate-900")}>{np ? `${belowPct.toFixed(2)}% तल` : `${belowPct.toFixed(2)}% below`}</span></div>
-                {isLowBidDisqualified && <p className="mt-2 text-sm font-bold text-red-700 bg-red-50 border border-red-300 rounded-lg px-3 py-2">{np ? "⚠ अनुमानभन्दा ३०% तल चेतावनी (ITB 32.2 / 35.2): यो बोलपत्र स्वीकृत अनुमानित लागतभन्दा ३०% भन्दा बढी तल छ र अयोग्य हुन सक्छ।" : "⚠ 30% BELOW ESTIMATE ALERT (ITB 32.2 / 35.2): This bid is more than 30% below the Approved Estimated Cost and is liable to disqualification."}</p>}
+                {isLowBidDisqualified && <p className="mt-2 text-sm font-bold text-red-300 bg-red-900/50 border border-red-600 rounded-lg px-3 py-2">{np ? "⚠ अनुमानभन्दा ३०% तल चेतावनी (ITB 32.2 / 35.2): यो बोलपत्र स्वीकृत अनुमानित लागतभन्दा ३०% भन्दा बढी तल छ र अयोग्य हुन सक्छ।" : "⚠ 30% BELOW ESTIMATE ALERT (ITB 32.2 / 35.2): This bid is more than 30% below the Approved Estimated Cost and is liable to disqualification."}</p>}
               </div>
               <div className="bg-primary/5 border border-primary/10 rounded-lg p-4">
                 <h4 className="text-sm font-semibold text-primary mb-2">{np ? "बोलपत्र पत्र (Letter of Bid) — आफैं भरिने पूर्वावलोकन" : "Letter of Bid (Auto-Populated Preview)"}</h4>
@@ -238,7 +238,7 @@ export function FormsTab(props: FormsTabProps) {
               <CardContent className="space-y-5 p-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div className="space-y-1"><Label>{np ? "बोलपत्र म्याद (दिन) — ९०" : "Bid Validity (days) — default 90"}</Label><Input type="number" value={bidForm.bidValidityDays} onChange={(e) => setB({ bidValidityDays: e.target.value })} placeholder="90" /></div>
-                  <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">{np ? "⚠ Technical Bid मा दररेट/पैसा नलेख्नुहोस्। दररेट Letter of Price Bid (Form 1B) मा मात्र लेखिन्छ।" : "⚠ Do NOT enter any price in the Technical Bid. Price is declared only in the Letter of Price Bid (Form 1B)."}</div>
+                  <div className="rounded-lg border border-amber-600 bg-amber-900/30 px-3 py-2 text-xs text-amber-300">{np ? "⚠ Technical Bid मा दररेट/पैसा नलेख्नुहोस्। दररेट Letter of Price Bid (Form 1B) मा मात्र लेखिन्छ।" : "⚠ Do NOT enter any price in the Technical Bid. Price is declared only in the Letter of Price Bid (Form 1B)."}</div>
                 </div>
                 <div className="bg-primary/5 border border-primary/10 rounded-lg p-4">
                   <h4 className="text-sm font-semibold text-primary mb-2">{np ? "Letter of Technical Bid (आफैं भरिएको प्रिभ्यू — दररेट छैन)" : "Letter of Technical Bid (Auto-Populated Preview — No Price)"}</h4>
@@ -265,7 +265,7 @@ export function FormsTab(props: FormsTabProps) {
                   <div className="flex justify-between text-sm mb-1"><span className="text-muted-foreground">{np ? "कबोल रकम (अङ्कमा):" : "Quoted Amount (Figures):"}</span><span className="font-mono font-medium">NRs. {fmt(quotedBidNum)}</span></div>
                   <div className="flex justify-between text-sm"><span className="text-muted-foreground">{np ? "कबोल रकम (अक्षरमा):" : "Quoted Amount (Words):"}</span><span className="font-mono font-medium text-primary">{amountInWords(bidForm.quotedBidAmount)}</span></div>
                   <div className="flex justify-between text-sm mt-2 border-t border-border/50 pt-2"><span className="text-muted-foreground">{np ? "स्वीकृत अनुमानभन्दा तल (%) (ITB 32.2 / 35.2):" : "Below % vs Approved Estimate (ITB 32.2 / 35.2):"}</span><span className={cn("font-mono font-bold", isLowBidDisqualified ? "text-red-700" : "text-slate-900")}>{np ? `${belowPct.toFixed(2)}% तल` : `${belowPct.toFixed(2)}% below`}</span></div>
-                  {isLowBidDisqualified && <p className="mt-2 text-sm font-bold text-red-700 bg-red-50 border border-red-300 rounded-lg px-3 py-2">{np ? "⚠ अनुमानभन्दा ३०% तल चेतावनी (ITB 32.2 / 35.2): ३०% भन्दा बढी तल — अयोग्य हुन सक्छ।" : "⚠ 30% BELOW ESTIMATE ALERT (ITB 32.2 / 35.2): More than 30% below estimate — liable to disqualification."}</p>}
+                  {isLowBidDisqualified && <p className="mt-2 text-sm font-bold text-red-300 bg-red-900/50 border border-red-600 rounded-lg px-3 py-2">{np ? "⚠ अनुमानभन्दा ३०% तल चेतावनी (ITB 32.2 / 35.2): ३०% भन्दा बढी तल — अयोग्य हुन सक्छ।" : "⚠ 30% BELOW ESTIMATE ALERT (ITB 32.2 / 35.2): More than 30% below estimate — liable to disqualification."}</p>}
                 </div>
                 <div>
                   <div className="flex items-center justify-between mb-2">
@@ -316,7 +316,7 @@ export function FormsTab(props: FormsTabProps) {
               <div className="space-y-1"><Label className="break-words leading-relaxed">{np ? "सामग्रीको विवरण" : "Materials Description"}</Label><Input value={priceAdj.materialsDesc} onChange={(e) => setPriceAdj((p) => ({ ...p, materialsDesc: e.target.value }))} placeholder={np ? "जस्तै सिमेन्ट, स्टिल, गिट्टी" : "e.g. Cement, steel, aggregates"} /></div>
               <div className="space-y-1"><Label className="break-words leading-relaxed">{np ? "मेसिनको विवरण" : "Equipment Description"}</Label><Input value={priceAdj.equipmentDesc} onChange={(e) => setPriceAdj((p) => ({ ...p, equipmentDesc: e.target.value }))} placeholder={np ? "जस्तै प्लान्ट र मेसिन भाडा" : "e.g. Plant & equipment hire"} /></div>
             </div>
-            <div className={cn("rounded-lg border px-3 py-2 text-sm font-semibold", paPass ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-red-300 bg-red-50 text-red-900")}>
+            <div className={cn("rounded-lg border px-3 py-2 text-sm font-semibold", paPass ? "border-emerald-300 bg-emerald-900/30 text-emerald-100" : "border-red-600 bg-red-900/30 text-red-400")}>
               {np ? `जम्मा (a+b+c+d) = ${paTotal.toFixed(4)} — ${paPass ? "पुग्यो (= 1.00)" : "अपुग — 1.00 हुनुपर्छ (Non-Adjustable 0.15 + ज्याला + सामग्री + मेसिन)"}` : `TOTAL (a+b+c+d) = ${paTotal.toFixed(4)} — ${paPass ? "PASS (= 1.00)" : "FAIL — must sum to 1.00 (Non-Adjustable 0.15 + Labor + Materials + Equipment)"}`}
             </div>
           </CardContent>
@@ -368,7 +368,7 @@ export function FormsTab(props: FormsTabProps) {
               <div className="space-y-1"><Label>{np ? "घोषणा मिति" : "Declaration Date"}</Label><Input type="date" value={declaration.declarationDate} onChange={(e) => setDeclaration((p) => ({ ...p, declarationDate: e.target.value }))} /></div>
               <div className="space-y-1"><Label>{np ? "स्थान" : "Place"}</Label><Input value={declaration.declarationPlace} onChange={(e) => setDeclaration((p) => ({ ...p, declarationPlace: e.target.value }))} placeholder={np ? "जस्तै काठमाडौं" : "e.g. Kathmandu"} /></div>
             </div>
-            <div className={cn("rounded-lg border px-3 py-2 text-sm font-semibold", saturationPass ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-red-300 bg-red-50 text-red-900")}>
+            <div className={cn("rounded-lg border px-3 py-2 text-sm font-semibold", saturationPass ? "border-emerald-300 bg-emerald-900/30 text-emerald-100" : "border-red-600 bg-red-900/30 text-red-400")}>
               {np ? `चलिरहेका ठेक्का जाँच (ITB 4.10 र 4.11): ${runningContractsNum} वटा चलिरहेको ठेक्का — ${saturationPass ? "पुग्यो (< ५)" : "अपUG (≥ ५ — बोलपत्र रद्ध हुन सक्छ)"}` : `Saturation check (ITB 4.10 & 4.11): ${runningContractsNum} running contract(s) — ${saturationPass ? "PASS (< 5)" : "SHORTFALL (≥ 5 — bid liable to rejection)"}`}
             </div>
           </CardContent>
@@ -458,7 +458,7 @@ export function FormsTab(props: FormsTabProps) {
             <div className="bg-muted rounded-lg p-4 border border-border/50 text-sm space-y-1">
               <div className="flex justify-between"><span className="text-muted-foreground">{np ? "आवश्यक म्याद:" : "Required validity:"}</span><span className="font-mono font-semibold">{np ? `>= बोलपत्र म्याद (${bidForm.bidValidityDays} दिन) + ३० दिन = पेस गरेको मितिबाट ${minBidSecurityValidity} दिन` : `>= Bid Validity (${bidForm.bidValidityDays}d) + 30 days = ${minBidSecurityValidity} days from submission`}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">{np ? "BG जाँच स्थिति:" : "BG verification status:"}</span>{bgPass ? <Badge variant="success">{np ? "पुग्यो" : "PASS"}</Badge> : <Badge variant="destructive">{np ? "अपUG" : "SHORTFALL"}</Badge>}</div>
-              {!bgValidityOk && bankGuarantee.validityDate && <p className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mt-2">{np ? "BG को म्याद बोलपत्र म्याद + ३० दिनभन्दा कम छ — लामो म्यादको नयाँ ग्यारेन्टी लिनुहोस्।" : "BG validity date is less than Bid Validity + 30 days — obtain a fresh guarantee with longer validity."}</p>}
+              {!bgValidityOk && bankGuarantee.validityDate && <p className="text-xs font-semibold text-red-300 bg-red-900/50 border border-red-600 rounded-lg px-3 py-2 mt-2">{np ? "BG को म्याद बोलपत्र म्याद + ३० दिनभन्दा कम छ — लामो म्यादको नयाँ ग्यारेन्टी लिनुहोस्।" : "BG validity date is less than Bid Validity + 30 days — obtain a fresh guarantee with longer validity."}</p>}
             </div>
           </CardContent>
         </Card>
@@ -480,7 +480,7 @@ export function FormsTab(props: FormsTabProps) {
               <div className="flex justify-between"><span className="text-muted-foreground">{np ? "कार्यसम्पादन धरौटी सूत्र:" : "Performance Security Formula:"}</span><span className="font-mono text-primary text-right">{belowPct > 15 ? "(0.05 × Bid) + 0.50 × ((0.85 × Estimate) − Bid)" : "0.05 × BidAmount (≤15% below estimate)"}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">{np ? "Front-loading / unbalanced थप धरौटी जानकारी (ITB 26.1 / 35.5) — ८% सन्दर्भ:" : "Front-loading / unbalanced additional security info (ITB 26.1 / 35.5) — 8% reference:"}</span><span className="font-mono font-medium">NRs. {fmt(frontLoadingAdditional)} (8% of bid = NRs. {fmt(quotedBidNum * 0.08)})</span></div>
               <div className="flex justify-between border-t border-border/50 pt-2 mt-2"><span className="text-muted-foreground">{np ? "बोलपत्र धरौटी म्याद जाँच:" : "Bid Security Validity Check:"}</span><span className={cn("font-mono font-semibold", bidSecurityValidityPass ? "text-emerald-700" : "text-red-700")}>{np ? `${bidSecurityValidityDaysNum} दिन vs न्यूनतम ${minBidSecurityValidity} दिन (${bidForm.bidValidityDays} दिन + ३० दिन) — ${bidSecurityValidityPass ? "पुग्यो" : "अपUG"}` : `${bidSecurityValidityDaysNum}d vs min ${minBidSecurityValidity}d (${bidForm.bidValidityDays}d + 30d) — ${bidSecurityValidityPass ? "PASS" : "FAIL"}`}</span></div>
-              {!bidSecurityValidityPass && parseInt(bidForm.bidValidityDays, 10) > 0 && <p className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mt-2">{np ? `बोलपत्र धरौटी म्याद बोलपत्र म्यादभन्दा कम्तीमा ३० दिन बढी हुनुपर्छ (जस्तै 90 दिन बोलपत्र म्याद → न्यूनतम 120 दिन)` : `Bid Security validity must be at least 30 days longer than Bid Validity (e.g. 90 days Bid Validity → minimum 120 days).`}</p>}
+              {!bidSecurityValidityPass && parseInt(bidForm.bidValidityDays, 10) > 0 && <p className="text-xs font-semibold text-red-300 bg-red-900/50 border border-red-600 rounded-lg px-3 py-2 mt-2">{np ? `बोलपत्र धरौटी म्याद बोलपत्र म्यादभन्दा कम्तीमा ३० दिन बढी हुनुपर्छ (जस्तै 90 दिन बोलपत्र म्याद → न्यूनतम 120 दिन)` : `Bid Security validity must be at least 30 days longer than Bid Validity (e.g. 90 days Bid Validity → minimum 120 days).`}</p>}
             </div>
           </CardContent>
         </Card>
@@ -517,7 +517,7 @@ export function FormsTab(props: FormsTabProps) {
               <div className="flex justify-between"><span className="text-muted-foreground">{np ? "अनुमानभन्दा तल (%) (ITB 32.2 / 35.2):" : "Below % vs Estimate (ITB 32.2 / 35.2):"}</span><span className={cn("font-mono font-bold", isLowBidDisqualified ? "text-red-700" : "text-slate-900")}>{np ? `${belowPct.toFixed(2)}% तल` : `${belowPct.toFixed(2)}% below`}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">{np ? "कार्यसम्पादन धरौटी क्यालकुलेटर:" : "Performance Security Calculator:"}</span><span className="font-mono font-semibold">NRs. {fmt(performanceSecurityCalc)}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">{np ? "Front-loading थप धरौटी जानकारी (ITB 26.1 / 35.5):" : "Front-loading additional security info (ITB 26.1 / 35.5):"}</span><span className="font-mono">NRs. {fmt(frontLoadingAdditional)} · 8% of bid = NRs. {fmt(quotedBidNum * 0.08)}</span></div>
-              {isLowBidDisqualified && <p className="mt-2 text-sm font-bold text-red-700 bg-red-50 border border-red-300 rounded-lg px-3 py-2">{np ? "⚠ अनुमानभन्दा ३०% तल कानुनी अयोग्यता चेतावनी (ITB 32.2 / 35.2): बोलपत्र स्वीकृत अनुमानित लागतभन्दा ३०% भन्दा बढी तल छ।" : "⚠ 30% BELOW ESTIMATE LEGAL DISQUALIFICATION ALERT (ITB 32.2 / 35.2): Bid is more than 30% below the Approved Estimated Cost."}</p>}
+              {isLowBidDisqualified && <p className="mt-2 text-sm font-bold text-red-300 bg-red-900/50 border border-red-600 rounded-lg px-3 py-2">{np ? "⚠ अनुमानभन्दा ३०% तल कानुनी अयोग्यता चेतावनी (ITB 32.2 / 35.2): बोलपत्र स्वीकृत अनुमानित लागतभन्दा ३०% भन्दा बढी तल छ।" : "⚠ 30% BELOW ESTIMATE LEGAL DISQUALIFICATION ALERT (ITB 32.2 / 35.2): Bid is more than 30% below the Approved Estimated Cost."}</p>}
             </div>
           </CardContent>
         </Card>
@@ -563,7 +563,7 @@ export function FormsTab(props: FormsTabProps) {
                 <div className="space-y-1"><Label>{np ? "JV सम्झौताको मिति" : "JV Agreement Date"}</Label><Input type="date" value={egp.jvAgreementDate} onChange={(e) => setEgp((p) => ({ ...p, jvAgreementDate: e.target.value }))} /></div>
                 <div className="space-y-1"><Label>{np ? "सम्झौता भएको स्थान" : "Place of Execution"}</Label><Input value={egp.jvAgreementPlace} onChange={(e) => setEgp((p) => ({ ...p, jvAgreementPlace: e.target.value }))} placeholder={np ? "जस्तै काठमाडौं" : "e.g. Kathmandu"} /></div>
               </div>
-              <div className={cn("rounded-lg border px-3 py-2 text-sm font-semibold", jvShareValid ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-red-300 bg-red-50 text-red-900")}>
+              <div className={cn("rounded-lg border px-3 py-2 text-sm font-semibold", jvShareValid ? "border-emerald-300 bg-emerald-900/30 text-emerald-100" : "border-red-600 bg-red-900/30 text-red-400")}>
                 {np ? `JV सेयर जम्मा: ${jvShareTotal.toFixed(1)}% — ${jvShareValid ? "पुग्यो (१००% हुन्छ)" : "अपUG — पेस गर्नुअघि पार्टनर सेयर १००% हुनुपर्छ"}` : `JV share total: ${jvShareTotal.toFixed(1)}% — ${jvShareValid ? "PASS (sums to 100%)" : "FAIL — partner shares must sum to 100% before submission"}`}
               </div>
               <div className="bg-primary/5 border border-primary/10 rounded-lg p-4">
