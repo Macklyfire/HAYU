@@ -177,8 +177,6 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
       "",
       `विषय:- ${subject}`,
       "",
-      bodyText,
-      "",
       "निवेदक:",
       contractor.proprietorName.trim(),
       contractor.proprietorDesignation.trim(),
@@ -196,31 +194,31 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
   };
 
   const handlePrint = () => {
-      if (isLocked) {
-        onLockedPrint();
-        return;
-      }
-      const html = buildApplicationPrintHtml({
-        letterheadOn,
-        firmNp: contractor.firmNameNp,
-        firmEn: contractor.firmNameEn,
-        address: contractor.address,
-        phone: contractor.phone,
-        email: contractor.email,
-        panVat: contractor.panVatNo,
-        regNo: contractor.registrationNo,
-        dateBs,
-        salutation: salutationLabel,
-        officeName,
-        officeAddress,
-        subject,
-        body: bodyText,
-        proprietor: contractor.proprietorName,
-        designation: contractor.proprietorDesignation,
-        signatureDataUrl: sigPreviewUrl,
-        stampDataUrl: stampPreviewUrl,
-        showSignStamp,
-      });
+    if (isLocked) {
+      onLockedPrint();
+      return;
+    }
+    const html = buildApplicationPrintHtml({
+      letterheadOn,
+      firmNp: contractor.firmNameNp,
+      firmEn: contractor.firmNameEn,
+      address: contractor.address,
+      phone: contractor.phone,
+      email: contractor.email,
+      panVat: contractor.panVatNo,
+      regNo: contractor.registrationNo,
+      dateBs,
+      salutation: salutationLabel,
+      officeName,
+      officeAddress,
+      subject,
+      body: bodyText,
+      proprietor: contractor.proprietorName,
+      designation: contractor.proprietorDesignation,
+      signatureDataUrl: sigPreviewUrl,
+      stampDataUrl: stampPreviewUrl,
+      showSignStamp,
+    });
     const win = window.open("", "_blank", "width=900,height=1100");
     if (!win) {
       toast.error(np ? "पप-अप ब्लक भयो — ब्राउजर सेटिङमा पप-अप अनुमति दिनुहोस्।" : "Popup blocked — allow popups for this site, then try again.");
@@ -255,8 +253,8 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
           </CardTitle>
           <CardDescription>
             {np
-              ? "सम्झौता, रनिङ/फाइनल बिल, पेस्की, धरौटी/रिटेन्सन फुकुवा, म्याद थप र कार्यसम्पन्न प्रमाणपत्र — ११ वटा आधिकारिक नेपाली निवेदनहरू सक्रिय ठेक्का र फर्म प्रोफाइलबाट आफैं भरिन्छन्। मुख्य भाग छाप्नुअघि सिधै सम्पादन गर्न सकिन्छ।"
-              : "11 official Nepali contractor applications — agreement, running/final bill, mobilization advance, bid bond/retention release, time extension and work completion certificate — auto-filled from the active tender and your firm profile. Edit the body directly before printing."}
+              ? "सम्झौता, रनिङ/फाइनल बिल, पेस्की, धरौटी/रिटेन्सन फुकुवा, म्याद थप र कार्यसम्पन्न प्रमाणपत्र — १२ वटा आधिकारिक नेपाली निवेदनहरू सक्रिय ठेक्का र फर्म प्रोफाइलबाट आफैं भरिन्छन्। मुख्य भाग छाप्नुअघि सिधै सम्पादन गर्न सकिन्छ।"
+              : "12 official Nepali contractor applications — agreement, running/final bill, mobilization advance, bid bond/retention release, time extension, work completion and experience certificate — auto-filled from the active tender and your firm profile. Edit the body directly before printing."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -315,7 +313,7 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
               <Input value={officeAddress} onChange={(e) => setOfficeAddress(e.target.value)} placeholder={np ? "जस्तै वडा नं. ३, सिन्धुली" : "e.g. Ward No. 3, Sindhuli"} />
             </div>
             <div className="space-y-1">
-              <Label>{np ? "आर्थिक वर्ष (आ.व.)" : "Fiscal Year (आ.व.)"}</Label>
+              <Label>{np ? "आर्थिक वर्ष (आ.व.)" : "Fiscal Year (आ.व.)"}<Label>
               <Input value={fiscalYear} onChange={(e) => setFiscalYear(e.target.value)} placeholder="२०८२/८३" />
             </div>
             <div className="space-y-1">
@@ -329,7 +327,7 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
 
           {/* Template selector */}
           <div className="space-y-2">
-            <Label>{np ? "निवेदनको प्रकार छान्नुहोस् (११ वटा)" : "Select Application Type (11 templates)"}</Label>
+            <Label>{np ? "निवेदनको प्रकार छान्नुहोस् (१२ वटा)" : "Select Application Type (12 templates)"}</Label>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
               {APPLICATION_TEMPLATES.map((t, i) => {
                 const active = t.id === templateId;
@@ -361,7 +359,108 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
             </div>
           </div>
 
-          {/* Template-specific fields */}
+          {/* Review table - 12 applications */}
+          <div className="rounded-xl border border-indigo-200 bg-indigo-50/80 p-4 my-4">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-indigo-600">
+              {np ? "१२ वटा निवेदनको समीक्षा" : "Review of 12 Applications"}
+            </p>
+            <p className="text-[10px] font-medium text-slate-500 mb-3">
+              {np
+                ? "सभी १२ निवेदनहरूको समीक्षा status निर्धारित गर्दा PASS, REVIEW REQUIRED, वा NOT VERIFIED उपयोग गर्नुहोस्।"
+                : "When reviewing all 12 applications, use PASS, REVIEW REQUIRED, or NOT VERIFIED statuses."}
+            </p>
+            <div className="space-y-2">
+              {APPLICATION_TEMPLATES.map((t, i) => {
+                const statusKey = `reviewStatus-${t.id}`;
+                const status = persisted.fields[statusKey] as "pass" | "review-required" | "not-verified" | undefined;
+                return (
+                  <div key={t.id} className="flex items-center gap-3 p-3 rounded border border-slate-200">
+                    <span className="flex-shrink-0">
+                      <span className={cn(
+                        "h-3.5 w-3.5 rounded bg-indigo-100 text-indigo-600 flex items-center justify-center text-[9px] font-bold",
+                        status === "pass" ? "bg-green-100 text-green-600" : status === "review-required" ? "bg-amber-100 text-amber-600" : "bg-gray-100 text-slate-500",
+                      )}>
+                        {i + 1}
+                      </span>
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium text-slate-700">{t.titleNp}</div>
+                      <div className="text-[10px] text-slate-500">{t.titleEn}</div>
+                    </div>
+                    <Select value={status || "not-verified"} onValueChange={(v) => setField(statusKey, v as any)}>
+                      <SelectTrigger className="w-full text-[10px]">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="pass">{np ? "PASS" : "Pass"}</SelectItem>
+                        <SelectItem value="review-required">{np ? "रीवीयु आवश्यक" : "Review Required"}</SelectItem>
+                        <SelectItem value="not-verified">{np ? "नहीं सत्यापित" : "Not Verified"}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          
+                    {/* Review guidance - 12 applications */}
+                    <div className="rounded-xl border border-slate-300 bg-slate-50 p-4 my-4 space-y-3">
+                      <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                        {np ? "समीक्षा मार्गदर्शन" : "Review Guidance"}
+                      </p>
+                      {APPLICATION_TEMPLATES.map((t, i) => {
+                        const title = t.titleNp;
+                        const guidance = np ? {
+                          "सम्झौता सम्बन्धमा": "Check agreement request, Letter of Acceptance reference, contract identification and applicable required documents.",
+                          "रनिङ बिल भुक्तानी": "Check running bill number, completed work and relevant payment-period information.",
+                          "फाइनल बिल भुक्तानी": "Check completed work details, final measurement and applicable final payment requirements.",
+                          "पेस्की रकम": "Check applicable contract provisions, advance payment conditions and required guarantee documentation. Do not claim insurance or guarantees exist unless supported by project data.",
+                          "दररेट पेस": "Check references to requested rates, variation items and relevant documents.",
+                          "धरौटी (Bid Bond) फुकुवा": "Check bid security particulars, bank details and applicable release conditions.",
+                          "रिटेन्सन फुकुवा": "Check applicable DLP completion and outstanding defect obligations. Do not automatically approve release.",
+                          "रिटेन्सन ग्यारेन्टी": "Check guarantee purpose, issuing bank, validity and relevant retention payment conditions. Clearly distinguish guarantee issuance from actual retention payment.",
+                          "रिटेन्सन रकम भुक्तानी": "Check payment eligibility, applicable guarantee conditions, amount and relevant dates.",
+                          "निर्माण कार्यको म्याद थप": "Check: Original completion date, Requested extension duration, Reasons for delay, Supporting evidence, Applicable contract provisions.",
+                          "निर्माण कार्य सम्पन्न": "Distinguish: Work completion, Completion Certificate, Taking-Over Certificate, Defects Liability Period expiry, Final acceptance, where applicable. Do not assume these are identical events.",
+                          "अनुभव प्रमाणपत्र माग निवेदन": "Verify: Project identity, Contract number, Employer details, Agreement date, Actual completed work, Relevant completion information, Experience Certificate request wording. The review guidance must not be presented as a legally conclusive determination. Use the applicable verified contract, procurement document and user records."
+                        }[t.titleNp] : {
+                          "Contract Agreement Request": "Check agreement request, Letter of Acceptance reference, contract identification and applicable required documents.",
+                          "Running Bill Payment": "Check running bill number, completed work and relevant payment-period information.",
+                          "Final Bill Payment": "Check completed work details, final measurement and applicable final payment requirements.",
+                          "Mobilization Advance": "Check applicable contract provisions, advance payment conditions and required guarantee documentation. Do not claim insurance or guarantees exist unless supported by project data.",
+                          "Rate Submission for New/Variation Work": "Check references to requested rates, variation items and relevant documents.",
+                          "Bid Bond Release": "Check bid security particulars, bank details and applicable release conditions.",
+                          "Retention Release": "Check applicable DLP completion and outstanding defect obligations. Do not automatically approve release.",
+                          "Retention Guarantee": "Check guarantee purpose, issuing bank, validity and relevant retention payment conditions. Clearly distinguish guarantee issuance from actual retention payment.",
+                          "Retention Amount Payment": "Check payment eligibility, applicable guarantee conditions, amount and relevant dates.",
+                          "Time Extension Request": "Check: Original completion date, Requested extension duration, Reasons for delay, Supporting evidence, Applicable contract provisions.",
+                          "Work Completion / Experience Certificate": "Distinguish: Work completion, Completion Certificate, Taking-Over Certificate, Defects Liability Period expiry, Final acceptance, where applicable. Do not assume these are identical events.",
+                          "Work Experience Certificate Request": "Verify: Project identity, Contract number, Employer details, Agreement date, Actual completed work, Relevant completion information, Experience Certificate request wording. The review guidance must not be presented as a legally conclusive determination. Use the applicable verified contract, procurement document and user records."
+                        }[t.titleNp];
+                        const statusKey = `reviewStatus-${t.id}`;
+                        const status = persisted.fields[statusKey] as "pass" | "review-required" | "not-verified" | undefined;
+                        return (
+                          <div key={t.id} className="border-b border-slate-100 pb-3 last:pb-0">
+                            <div className="flex justify-between items-start mb-1">
+                              <div className="font-medium text-slate-700">{title}</div>
+                              <Select value={status || "not-verified"} onValueChange={(v) => setField(statusKey, v as any)} style={{ minWidth: "120px" }}>
+                                <SelectTrigger className="w-full text-[10px]">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="pass">{np ? "PASS" : "Pass"}</SelectItem>
+                                  <SelectItem value="review-required">{np ? "रीवीयु आवश्यक" : "Review Required"}</SelectItem>
+                                  <SelectItem value="not-verified">{np ? "नहीं सत्यापित" : "Not Verified"}</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <p className="text-[10px] text-slate-500">{guidance}</p>
+                          </div>
+                        );
+                      })}
+                    </div>
+          
+                    {/* Template-specific fields */}
           {template.fields.length > 0 && (
             <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
               <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
@@ -440,6 +539,164 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
               </div>
             </div>
           </div>
+
+          {/* Live editable preview */}
+          <Card className="rounded-2xl border-slate-200 shadow-sm">
+            <CardHeader className="pb-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <CardTitle className="flex items-center gap-2 text-base text-slate-900">
+                  <FileText className="h-5 w-5 text-indigo-600" />
+                  {np ? "लाइभ पूर्वावलोकन — A4 आधिकारिक ढाँचा" : "Live Preview — Official A4 Layout"}
+                </CardTitle>
+                {bodyDirty && (
+                  <span className="rounded-full bg-amber-100 border border-amber-200 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">
+                    {np ? "सम्पादन गरिएको" : "EDITED"}
+                  </span>
+                )}
+              </div>
+              <CardDescription>
+                {np
+                  ? "मुख्य भाग सिधै सम्पादन गर्न सकिन्छ। विवरण परिवर्तन गर्दा पाठ आफैं अपडेट हुन्छ — हातले सम्पादन गरेपछि पुनः बनाउन तलको बटन थिच्नुहोस्।"
+                  : "Edit the body text directly. Changing any field regenerates the text automatically — after a manual edit, use the button below to regenerate."}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {/* A4 sheet preview */}
+              <div className="rounded-2xl border border-slate-200 bg-slate-100 p-3 sm:p-5 overflow-x-auto">
+                <div
+                  className="mx-auto w-full max-w-[794px] bg-white shadow-md px-6 py-8 sm:px-10 sm:py-10 text-black"
+                  style={{ fontFamily: "'Noto Sans Devanagari', 'Inter', sans-serif" }}
+                >
+                  {letterheadOn ? (
+                    <div className="text-center border-b-2 border-black pb-3 mb-5">
+                      {contractor.firmNameNp.trim() && (
+                        <div className="text-[20px] font-extrabold leading-snug">{contractor.firmNameNp}</div>
+                      )}
+                      {contractor.firmNameEn.trim() && (
+                        <div className="text-[14px] font-bold text-slate-800 leading-snug">{contractor.firmNameEn}</div>
+                      )}
+                      {contractor.address.trim() && (
+                        <div className="text-[12px] text-slate-700">{contractor.address}</div>
+                      )}
+                      {(contractor.phone.trim() || contractor.email.trim() || contractor.panVatNo.trim() || contractor.registrationNo.trim()) && (
+                        <div className="text-[11px] text-slate-600 mt-1">
+                          {[
+                            contractor.phone.trim(),
+                            contractor.email.trim(),
+                            contractor.panVatNo.trim() ? `PAN/VAT: ${contractor.panVatNo.trim()}` : "",
+                            contractor.registrationNo.trim() ? `Reg: ${contractor.registrationNo.trim()}` : "",
+                          ].filter(Boolean).join(" | ")}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="mb-5">&nbsp;</div>
+                  )}
+
+                  <div className="flex items-start justify-between gap-6 mb-5">
+                    <div className="font-semibold leading-relaxed">
+                      <div data-testid="nepali-preview-salutation">{salutationLabel},</div>
+                      <div className="font-bold">{officeName.trim() || "________________"}</div>
+                      {officeAddress.trim() && <div>{officeAddress.trim()}</div>}
+                    </div>
+                    <div className="text-right font-semibold whitespace-nowrap">
+                      {np ? "मिति:" : "Date:"} {dateBs.trim() || "________________"}
+                    </div>
+                  </div>
+
+                  <h3 className="text-center font-extrabold text-[15px] leading-relaxed mb-5">
+                    {`विषय:- ${subject}`}
+                  </h3>
+
+                  <div className="text-justify leading-[1.9] text-[14px]">
+                    {previewParagraphs.map((p, i) => (
+                      <p key={i} className="mb-3 whitespace-pre-line">{p}</p>
+                    ))}
+                  </div>
+
+                  {showSignStamp && (
+                    <div className="mt-8 flex justify-end items-end gap-4" style={{ pageBreakInside: "avoid" }}>
+                      {stampPreviewUrl && (
+                        <img src={stampPreviewUrl} alt="Company stamp" className="h-16 max-w-[130px] object-contain" />
+                      )}
+                      <div className="w-[240px]">
+                        <div className="font-bold mb-1">{np ? "निवेदक:" : "Applicant:"}</div>
+                        {sigPreviewUrl ? (
+                          <img src={sigPreviewUrl} alt="Signature" className="h-12 max-w-[200px] object-contain block" />
+                        ) : (
+                          <div className="h-12" />
+                        )}
+                        <div className="border-b border-black mt-1" />
+                        <div className="font-bold mt-1.5 leading-snug">{contractor.proprietorName.trim() || "Authorized Signatory"}</div>
+                        {contractor.proprietorDesignation.trim() && (
+                          <div className="leading-snug">{contractor.proprietorDesignation}</div>
+                        )}
+                        {(contractor.firmNameNp.trim() || contractor.firmNameEn.trim()) && (
+                          <div className="leading-snug">{contractor.firmNameNp.trim() || contractor.firmNameEn}</div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Editable body */}
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label htmlFor="nepali-application-body">{np ? "निवेदनको मुख्य भाग (सम्पादन गर्न मिल्ने)" : "Application Body (editable)"}</Label>
+                  <Button type="button" variant="outline" size="sm" onClick={regenerate} className="rounded-full text-[11px] font-bold">
+                    <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
+                    {np ? "पुनः बनाउनुहोस्" : "Regenerate"}
+                  </Button>
+                </div>
+                <Textarea
+                  id="nepali-application-body"
+                  data-testid="nepali-application-body"
+                  value={bodyText}
+                  onChange={(e) => {
+                    setBodyText(e.target.value);
+                    setBodyDirty(true);
+                  }}
+                  rows={12}
+                  className="text-[13px] leading-relaxed"
+                  style={{ fontFamily: "'Noto Sans Devanagari', 'Inter', sans-serif" }}
+                />
+                <p className="text-[11px] font-medium text-slate-400">
+                  {np
+                    ? "खाली ठाउँहरू (________________) छाप्नुअघि भर्नुहोस् वा हटाउनुहोस्।"
+                    : "Fill in or remove the blank lines (________________) before printing."}
+                </p>
+              </div>
+
+              {/* Actions */}
+              <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+                <Button
+                  type="button"
+                  onClick={handlePrint}
+                  className={cn(
+                    "flex-1 rounded-full h-11 font-bold text-sm",
+                    isLocked ? "bg-red-600 text-white hover:bg-red-700" : "bg-[#0B1F3A] text-white hover:bg-[#12305c]",
+                  )}
+                >
+                  <Printer className="h-4 w-4 mr-2" />
+                  {isLocked
+                    ? (np ? "छाप्न बन्द छ — नवीकरण गर्नुहोस्" : "Print Locked — Renew")
+                    : (np ? "A4 छाप्नुहोस् / PDF सेभ गर्नुहोस्" : "Print A4 / Save PDF")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleCopy}
+                  className="flex-1 rounded-full h-11 font-bold text-sm border-slate-300"
+                >
+                  <Copy className="h-4 w-4 mr-2" />
+                  {copied
+                    ? (np ? "प्रतिलिपि भयो ✓" : "Copied ✓")
+                    : (np ? "पाठ प्रतिलिपि गर्नुहोस्" : "Copy Text")
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         </CardContent>
       </Card>
 
@@ -518,28 +775,28 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
               </div>
 
               {showSignStamp && (
-                              <div className="mt-8 flex justify-end items-end gap-4" style={{ pageBreakInside: "avoid" }}>
-                                {stampPreviewUrl && (
-                                  <img src={stampPreviewUrl} alt="Company stamp" className="h-16 max-w-[130px] object-contain" />
-                                )}
-                                <div className="w-[240px]">
-                                  <div className="font-bold mb-1">{np ? "निवेदक:" : "Applicant:"}</div>
-                                  {sigPreviewUrl ? (
-                                    <img src={sigPreviewUrl} alt="Signature" className="h-12 max-w-[200px] object-contain block" />
-                                  ) : (
-                                    <div className="h-12" />
-                                  )}
-                                  <div className="border-b border-black mt-1" />
-                                  <div className="font-bold mt-1.5 leading-snug">{contractor.proprietorName.trim() || "Authorized Signatory"}</div>
-                                  {contractor.proprietorDesignation.trim() && (
-                                    <div className="leading-snug">{contractor.proprietorDesignation}</div>
-                                  )}
-                                  {(contractor.firmNameNp.trim() || contractor.firmNameEn.trim()) && (
-                                    <div className="leading-snug">{contractor.firmNameNp.trim() || contractor.firmNameEn}</div>
-                                  )}
-                                </div>
-                              </div>
-                            )}
+                <div className="mt-8 flex justify-end items-end gap-4" style={{ pageBreakInside: "avoid" }}>
+                  {stampPreviewUrl && (
+                    <img src={stampPreviewUrl} alt="Company stamp" className="h-16 max-w-[130px] object-contain" />
+                  )}
+                  <div className="w-[240px]">
+                    <div className="font-bold mb-1">{np ? "निवेदक:" : "Applicant:"}</div>
+                    {sigPreviewUrl ? (
+                      <img src={sigPreviewUrl} alt="Signature" className="h-12 max-w-[200px] object-contain block" />
+                    ) : (
+                      <div className="h-12" />
+                    )}
+                    <div className="border-b border-black mt-1" />
+                    <div className="font-bold mt-1.5 leading-snug">{contractor.proprietorName.trim() || "Authorized Signatory"}</div>
+                    {contractor.proprietorDesignation.trim() && (
+                      <div className="leading-snug">{contractor.proprietorDesignation}</div>
+                    )}
+                    {(contractor.firmNameNp.trim() || contractor.firmNameEn.trim()) && (
+                      <div className="leading-snug">{contractor.firmNameNp.trim() || contractor.firmNameEn}</div>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -584,7 +841,8 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
               <Printer className="h-4 w-4 mr-2" />
               {isLocked
                 ? (np ? "छाप्न बन्द छ — नवीकरण गर्नुहोस्" : "Print Locked — Renew")
-                : (np ? "A4 छाप्नुहोस् / PDF सेभ गर्नुहोस्" : "Print A4 / Save PDF")}
+                : (np ? "A4 छाप्नुहोस् / PDF सेभ गर्नुहोस्" : "Print A4 / Save PDF")
+              }
             </Button>
             <Button
               type="button"
@@ -595,7 +853,7 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
               <Copy className="h-4 w-4 mr-2" />
               {copied
                 ? (np ? "प्रतिलिपि भयो ✓" : "Copied ✓")
-                : (np ? "पाठ प्रतिलिपि गर्नुहोस्" : "Copy Text")}
+                : (np ? "पाठ प्रतिलिपि गर्नुहोस्" : "Copy Text")
             </Button>
           </div>
         </CardContent>
