@@ -285,26 +285,22 @@ Date: [Date]`}
 /** Bilingual Self-Declaration (स्व-घोषणापत्र) */
 function FormSelfDeclaration({ ctx }: { ctx: PrintCtx }) {
   return (
-    <Page key="self-decl" ctx={ctx} title="स्व-घोषणापत्र (Self-Declaration)" subtitle="Section IV — Official Declaration">
+    <Page key="self-decl" ctx={ctx} title="Self-Declaration (स्व-घोषणापत्र)" subtitle="Section IV — Mandatory Compliance">
       {headBlock(ctx)}
-      <Sec label="विषयः स्व-घोषणापत्र (Self-Declaration) पेश गरिएको सम्बन्धमा ।">
-        {`१. सार्वजनिक खरिद ऐन, २०६३ को दफा ६३ र सार्वजनिक खरिद नियमावली, २०६४ बमोजिम यस फर्म/कम्पनी तथा यसका सञ्चालक/प्रोप्राइटर सार्वजनिक खरिद अनुगमन कार्यालय (PPMO) वा प्रचलित नेपाल कानुन बमोजिम कालोसूचीमा परेको छैन र कालोसूचीमा पर्ने किसिमको कुनै कसुर गरेको छैन ।
-        \n२. प्रस्तावित खरिद कारबाहीमा यस फर्म/कम्पनीको कुनै किसिमको स्वार्थ बाझिएको छैन र बोलपत्र मूल्याङ्कन प्रक्रियालाई प्रभाव पार्ने कुनै कार्य गरेको छैन ।
-        \n३. सम्बन्धित पेशा वा व्यवसाय सम्बन्धी कसुरमा कुनै सजाय पाएको छैन तथा सार्वजनिक खरिद नियमावली (संशोधनसहित) बमोजिम ५ (पाँच) वटाभन्दा बढी निर्माण कार्यका ठेक्काहरू चालु नरहेको व्यहोरा प्रमाणित गर्दछु ।
-        \n४. यस बोलपत्र साथ पेश गरिएका सम्पूर्ण प्रमाणपत्र, इजाजतपत्र, कर चुक्ता तथा विवरणहरू सत्य, तथ्य र दुरुस्त छन् । यदि पछि कुनै व्यहोरा झूटो वा कालोसूचीमा परेको ठहरिन आएमा प्रचलित कानुन बमोजिम बोलपत्र जमानत जफत हुने लगायतको जस्तोसुकै कारबाही र सजाय सहुँला बुझाउँला भनी मेरो/हाम्रो राजीखुसीले यो स्व-घोषणापत्र लेखी सहीछाप गरी तहाँ कार्यालय समक्ष पेश गरेको छु/छौं ।`}
-      </Sec>
-      <Sec label="English Version:">
-        {`1. In accordance with Section 63 of the Public Procurement Act, 2063 and the Public Procurement Rules, 2064, we declare that this firm/company and its directors/proprietors are not blacklisted by the Public Procurement Monitoring Office (PPMO) or under prevailing Nepali law, and have committed no offense leading to blacklisting.
-        \n2. We declare no conflict of interest in the proposed procurement process and that we have not engaged in any action to influence the bid evaluation process.
-        \n3. We certify that we have not been penalized for any professional or business-related offense and that we have fewer than 5 (five) active construction contracts in accordance with the Public Procurement Rules (as amended).
-        \n4. All certificates, licenses, tax clearances, and details submitted with this bid are true, factual, and accurate. If any information is found to be false or if we are found to be blacklisted later, we hereby accept any action taken against us, including forfeiture of bid security, under prevailing laws.`}
+      <Sec label="Declaration:">
+        {`We, ${val(ctx.firmEn)}${opt(ctx.firmNp) ? ` (${opt(ctx.firmNp)})` : ""}, hereby declare that:
+        1. We are not blacklisted under the Public Procurement Act and Rules.
+        2. We have no conflict of interest in the proposed procurement proceedings.
+        3. We have not been punished for an offense relating to the concerned profession or business.
+        4. All information submitted in this Bid is true and correct.`}
       </Sec>
       <div className="print-section">
         <p className="print-label">Signature Block:</p>
         <div className="print-value tracking-normal" style={{ whiteSpace: "pre-line", lineHeight: 1.8 }}>
-          {`Authorized Signature & Official Stamp: [Signature & Stamp]
+          {`Authorized Signature: [Signature]
 Name: ${val(ctx.proprietor)}
-Designation: ${val(ctx.designation)}`}
+Designation: ${val(ctx.designation)}
+Date: [Date]`}
         </div>
       </div>
     </Page>
@@ -434,7 +430,7 @@ function FormELI3({ ctx, combined }: { ctx: PrintCtx; combined: ReturnType<typeo
               : [[<span>No running contracts declared</span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>]];
           })
         } />
-        <p className="print-value tracking-normal" style={{ marginTop: "2mm", fontSize: "8pt", lineHeight: 1.5 }}>
+        <p className="print-value tracking-normal" style={{ marginTop: "2mm", fontSize: "8pt", lineHeight: 1.5, textAlign: "justify" }}>
           * Mention GON funded or DP funded or Other PE (Insert name) funded
           ** Mention "Yet to sign" if contract is not signed, "Running" if contract has been signed and contract is running and "Substantially completed" if taking over certificate has been issued.
           *** Insert date of issuance of taking over certificate if the awarded contract has been substantially completed and taking over certificate has been issued.
@@ -720,7 +716,7 @@ function FormBoQ({ ctx }: { ctx: PrintCtx }) {
   );
 }
 
-/** Power of Attorney — Bilingual with Citizenship No. & District, two signature boxes, NO attachments */
+/** Power of Attorney — Bilingual with Citizenship No. & District, NO attachments */
 function FormPoA({ ctx }: { ctx: PrintCtx }) {
   const firmNp = opt(ctx.firmNp);
   const repCitizenship = opt(ctx.perDetails?.["0"]?.citizenshipNo) || "";
@@ -743,16 +739,13 @@ function FormPoA({ ctx }: { ctx: PrintCtx }) {
       <Sec label="">{`The Authorized Representative is hereby granted full authority to sign, submit, modify, withdraw and execute, on our behalf, the Bid and all related documents for Contract Identification No. ${val(ctx.contractId)} — ${val(ctx.projectName)}.`}</Sec>
       <Sec label="">{`This Power of Attorney shall remain valid for the bid validity period of ${ctx.bidValidity} days.`}</Sec>
       <Sec label="">{`Executed at ${val(ctx.poaPlace)} on ${val(ctx.poaDate)}.`}</Sec>
-      <div className="print-sign-block" style={{ marginTop: "10mm" }}>
-        <div className="print-sign-inner">
-          <div className="print-sign-col">
-            <div className="print-sig-rule" />
-            <div className="print-sig-label">
-              <span className="print-sig-name">{val(ctx.proprietor)}</span>
-              <br />
-              {val(ctx.designation)}
-            </div>
-          </div>
+      <div className="print-section">
+        <p className="print-label">Signature Block:</p>
+        <div className="print-value tracking-normal" style={{ whiteSpace: "pre-line", lineHeight: 1.8 }}>
+          {`Authorized Signature: [Signature]
+Name: ${val(ctx.proprietor)}
+Designation: ${val(ctx.designation)}
+Date: [Date]`}
         </div>
       </div>
     </Page>
@@ -847,7 +840,6 @@ export function renderAllPrintPages(ctx: PrintCtx): ReactNode {
 
   // Core forms — ALWAYS printed
   pages.push(<FormLetterOfTechnicalBid key="tech" ctx={ctx} bidderLine={bidderLine} />);
-  pages.push(<FormSelfDeclaration key="self-decl" ctx={ctx} />);
 
   if (ctx.isTwoEnvelope) {
     pages.push(<FormLetterOfPriceBid key="price" ctx={ctx} bidderLine={bidderLine} />);
@@ -855,8 +847,8 @@ export function renderAllPrintPages(ctx: PrintCtx): ReactNode {
 
   pages.push(<FormPriceAdjustment key="pa" ctx={ctx} />);
   pages.push(<FormELI1 key="eli1" ctx={ctx} />);
-  pages.push(<FormELI2 key="eli2" ctx={ctx} />);
   pages.push(<FormELI3 key="eli3" ctx={ctx} combined={combined} />);
+  pages.push(<FormSelfDeclaration key="self-decl" ctx={ctx} />);
   pages.push(<FormLIT1 key="lit1" ctx={ctx} combined={combined} />);
 
   // Conditional Experience Forms — ONLY when experienceRequired is true (default false for Tier B NCB 1S1E)
@@ -877,11 +869,12 @@ export function renderAllPrintPages(ctx: PrintCtx): ReactNode {
   }
 
   pages.push(<FormBoQ key="boq" ctx={ctx} />);
-  pages.push(<FormPoA key="poa" ctx={ctx} />);
 
   if (ctx.isJV) {
     pages.push(<FormJV key="jv" ctx={ctx} />);
   }
+
+  pages.push(<FormPoA key="poa" ctx={ctx} />);
 
   // EQC Gap Summary — ALWAYS printed
   pages.push(<FormGapSummary key="gap" ctx={ctx} combined={combined} />);
