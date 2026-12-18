@@ -189,3 +189,5 @@ export function EvaluationWorkspace() {
     </div>
   );
 }
+
+export default EvaluationWorkspace;
