@@ -135,6 +135,7 @@ function Page({ ctx, title, subtitle, children }: { ctx: PrintCtx; title: string
         ) : (
           <div className="print-letterhead"><div className="print-firm-name">&nbsp;</div></div>
         )
+        }
       </div>
       <div className="print-content tracking-normal">
         <h1 className="print-title">{title}</h1>
@@ -823,7 +824,11 @@ function FormGapSummary({ ctx, combined }: { ctx: PrintCtx; combined: ReturnType
       } />
       <Sec label="Bid Security:">{fmt(bidSecurityDisplay)} NRs. · Validity {ctx.bidSecurityValidity}d</Sec>
       <Sec label="Performance Security:">{fmt(performanceSecurityDisplay)} NRs.</Sec>
-      {ctx.settings.multiLot && <Sec label="Multi-Lot Aggregated (Section III 1.2):">AACT Req NRs. {fmt(combined.multiLotAactRequired)} · EXP Req NRs. {fmt(combined.multiLotExpRequired)} · Cash Req NRs. {fmt(combined.multiLotCashRequired)} · BidCap Req NRs. {fmt(combined.multiLotBidCapRequired)}</Sec>
+      {ctx.settings.multiLot && (
+        <Sec label="Multi-Lot Aggregated (Section III 1.2):">
+          AACT Req NRs. {fmt(combined.multiLotAactRequired)} · EXP Req NRs. {fmt(combined.multiLotExpRequired)} · Cash Req NRs. {fmt(combined.multiLotCashRequired)} · BidCap Req NRs. {fmt(combined.multiLotBidCapRequired)}
+        </Sec>
+      )}
     </Page>
   );
 }
