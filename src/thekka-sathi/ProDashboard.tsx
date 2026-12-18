@@ -427,39 +427,39 @@ export function ProDashboard({
 
       {/* ── Pipeline strip (status filters) ─────────────────────────── */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-        <button onClick={() => setStatusFilter("all")} className={cn("rounded-2xl border bg-white p-3.5 text-left shadow-sm transition-all", statusFilter === "all" ? "border-[#0B1F3A] ring-1 ring-[#0B1F3A]/20" : "border-slate-200 hover:border-slate-300")}>
-          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide">{np ? "सबै ठेक्काहरू" : "All Tenders"}</p>
-          <p className="text-xl font-extrabold text-slate-900 mt-1">{tenders.length}</p>
-          <p className="text-[11px] font-medium text-slate-500 mt-0.5">{np ? `पाइपलाइन NRs. ${fmt(pipeline.pipelineValue)}` : `Pipeline NRs. ${fmt(pipeline.pipelineValue)}`}</p>
+        <button onClick={() => setStatusFilter("all")} className={cn("rounded-2xl border bg-[#0f172a] p-3.5 text-left shadow-sm transition-all", statusFilter === "all" ? "border-[#0B1F3A]" : "border-slate-700 hover:border-slate-800")}>
+          <p className="text-[11px] font-bold text-slate-300 uppercase tracking-wide">{np ? "सबै ठेक्काहरू" : "All Tenders"}</p>
+          <p className="text-xl font-extrabold text-slate-100 mt-1">{tenders.length}</p>
+          <p className="text-[11px] font-medium text-slate-400 mt-0.5">{np ? `पाइपलाइन NRs. ${fmt(pipeline.pipelineValue)}` : `Pipeline NRs. ${fmt(pipeline.pipelineValue)}`}</p>
         </button>
-        <button onClick={() => setStatusFilter("draft")} className={cn("rounded-2xl border bg-white p-3.5 text-left shadow-sm transition-all", statusFilter === "draft" ? "border-slate-500 ring-1 ring-slate-400/30" : "border-slate-200 hover:border-slate-300")}>
-          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide flex items-center gap-1"><FileEdit className="h-3.5 w-3.5" /> {np ? "तयारीमा" : "Draft"}</p>
-          <p className="text-xl font-extrabold text-slate-700 mt-1">{pipeline.counts.draft}</p>
-          <p className="text-[11px] font-medium text-slate-500 mt-0.5">{np ? "तयारी हुँदैछ" : "In preparation"}</p>
+        <button onClick={() => setStatusFilter("draft")} className={cn("rounded-2xl border bg-[#0f172a] p-3.5 text-left shadow-sm transition-all", statusFilter === "draft" ? "border-slate-500" : "border-slate-700 hover:border-slate-800")}>
+          <p className="text-[11px] font-bold text-slate-300 uppercase tracking-wide flex items-center gap-1"><FileEdit className="h-3.5 w-3.5" /> {np ? "तयारीमा" : "Draft"}</p>
+          <p className="text-xl font-extrabold text-slate-100 mt-1">{pipeline.counts.draft}</p>
+          <p className="text-[11px] font-medium text-slate-400 mt-0.5">{np ? "तयारी हुँदैछ" : "In preparation"}</p>
         </button>
-        <button onClick={() => setStatusFilter("submitted")} className={cn("rounded-2xl border bg-white p-3.5 text-left shadow-sm transition-all", statusFilter === "submitted" ? "border-indigo-500 ring-1 ring-indigo-400/30" : "border-slate-200 hover:border-slate-300")}>
-          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide flex items-center gap-1"><Send className="h-3.5 w-3.5" /> {np ? "पेस भयो" : "Submitted"}</p>
-          <p className="text-xl font-extrabold text-indigo-700 mt-1">{pipeline.counts.submitted}</p>
-          <p className="text-[11px] font-medium text-slate-500 mt-0.5">{np ? "नतिजा कुर्दै" : "Awaiting result"}</p>
+        <button onClick={() => setStatusFilter("submitted")} className={cn("rounded-2xl border bg-[#0f172a] p-3.5 text-left shadow-sm transition-all", statusFilter === "submitted" ? "border-indigo-500" : "border-slate-700 hover:border-slate-800")}>
+          <p className="text-[11px] font-bold text-slate-300 uppercase tracking-wide flex items-center gap-1"><Send className="h-3.5 w-3.5" /> {np ? "पेस भयो" : "Submitted"}</p>
+          <p className="text-xl font-extrabold text-indigo-300 mt-1">{pipeline.counts.submitted}</p>
+          <p className="text-[11px] font-medium text-slate-400 mt-0.5">{np ? "नतिजा कुर्दै" : "Awaiting result"}</p>
         </button>
-        <button onClick={() => setStatusFilter("won")} className={cn("rounded-2xl border bg-white p-3.5 text-left shadow-sm transition-all", statusFilter === "won" ? "border-emerald-500 ring-1 ring-emerald-400/30" : "border-slate-200 hover:border-slate-300")}>
-          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide flex items-center gap-1"><Trophy className="h-3.5 w-3.5" /> {np ? "जितियो" : "Won"}</p>
-          <p className="text-xl font-extrabold text-emerald-700 mt-1">{pipeline.counts.won}</p>
-          <p className="text-[11px] font-medium text-slate-500 mt-0.5">{np ? `NRs. ${fmt(pipeline.wonValue)}${pipeline.winRate !== null ? ` · ${pipeline.winRate}% जित दर` : ""}` : `NRs. ${fmt(pipeline.wonValue)}${pipeline.winRate !== null ? ` · ${pipeline.winRate}% win rate` : ""}`}</p>
+        <button onClick={() => setStatusFilter("won")} className={cn("rounded-2xl border bg-[#0f172a] p-3.5 text-left shadow-sm transition-all", statusFilter === "won" ? "border-emerald-500" : "border-slate-700 hover:border-slate-800")}>
+          <p className="text-[11px] font-bold text-slate-300 uppercase tracking-wide flex items-center gap-1"><Trophy className="h-3.5 w-3.5" /> {np ? "जितियो" : "Won"}</p>
+          <p className="text-xl font-extrabold text-emerald-300 mt-1">{pipeline.counts.won}</p>
+          <p className="text-[11px] font-medium text-slate-400 mt-0.5">{np ? `NRs. ${fmt(pipeline.wonValue)}${pipeline.winRate !== null ? ` · ${pipeline.winRate}% जित दर` : ""}` : `NRs. ${fmt(pipeline.wonValue)}${pipeline.winRate !== null ? ` · ${pipeline.winRate}% win rate` : ""}`}</p>
         </button>
-        <button onClick={() => setStatusFilter("lost")} className={cn("rounded-2xl border bg-white p-3.5 text-left shadow-sm transition-all", statusFilter === "lost" ? "border-red-400 ring-1 ring-red-300/40" : "border-slate-200 hover:border-slate-300")}>
-          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide flex items-center gap-1"><Ban className="h-3.5 w-3.5" /> {np ? "हारियो / रद्द" : "Lost / Cancelled"}</p>
-          <p className="text-xl font-extrabold text-red-600 mt-1">{pipeline.counts.lost + pipeline.counts.cancelled}</p>
-          <p className="text-[11px] font-medium text-slate-500 mt-0.5">{np ? `${pipeline.counts.lost} हारियो · ${pipeline.counts.cancelled} रद्द` : `${pipeline.counts.lost} lost · ${pipeline.counts.cancelled} cancelled`}</p>
+        <button onClick={() => setStatusFilter("lost")} className={cn("rounded-2xl border bg-[#0f172a] p-3.5 text-left shadow-sm transition-all", statusFilter === "lost" ? "border-red-400" : "border-slate-700 hover:border-slate-800")}>
+          <p className="text-[11px] font-bold text-slate-300 uppercase tracking-wide flex items-center gap-1"><Ban className="h-3.5 w-3.5" /> {np ? "हारियो / रद्द" : "Lost / Cancelled"}</p>
+          <p className="text-xl font-extrabold text-red-400 mt-1">{pipeline.counts.lost + pipeline.counts.cancelled}</p>
+          <p className="text-[11px] font-medium text-slate-400 mt-0.5">{np ? `${pipeline.counts.lost} हारियो · ${pipeline.counts.cancelled} रद्द` : `${pipeline.counts.lost} lost · ${pipeline.counts.cancelled} cancelled`}</p>
         </button>
       </div>
 
       {/* ── Bottom Row: My Tenders Table ────────────────────────────── */}
-      <Card className="rounded-2xl border-slate-200 shadow-sm overflow-hidden">
+      <Card className="rounded-2xl border-slate-700 shadow-sm overflow-hidden bg-[#1e293b]">
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center gap-3">
-            <CardTitle className="flex items-center gap-2 text-base text-slate-900 mr-auto">
-              <FolderOpen className="h-5 w-5 text-indigo-600" />
+            <CardTitle className="flex items-center gap-2 text-base text-slate-100 mr-auto">
+              <FolderOpen className="h-5 w-5 text-indigo-400" />
               {np ? `मेरा ठेक्काहरू (${visibleTenders.length}${statusFilter !== "all" ? ` / ${tenders.length}` : ""})` : `My Tenders (${visibleTenders.length}${statusFilter !== "all" ? ` of ${tenders.length}` : ""})`}
             </CardTitle>
             <div className="relative w-full sm:w-72">
@@ -468,7 +468,7 @@ export function ProDashboard({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={np ? "प्रोजेक्ट, Contract ID वा रोजगारदाता खोज्नुहोस्…" : "Search project, contract ID or employer…"}
-                className="rounded-full h-9 text-sm pl-9"
+                className="rounded-full h-9 text-sm pl-9 bg-[#0f172a] border-slate-700 text-slate-100"
               />
             </div>
             <Button size="sm" className="rounded-full bg-[#0B1F3A] hover:bg-[#12305c] text-white font-bold" onClick={() => setCreateOpen(true)} disabled={planExpired}>
@@ -476,27 +476,27 @@ export function ProDashboard({
             </Button>
           </div>
           {statusFilter !== "all" && (
-            <button className="text-xs font-semibold text-indigo-700 hover:underline w-fit" onClick={() => setStatusFilter("all")}>{np ? "सबै ठेक्काहरू देखाउनुहोस्" : "Show all tenders"}</button>
+            <button className="text-xs font-semibold text-indigo-400 hover:underline w-fit" onClick={() => setStatusFilter("all")}>{np ? "सबै ठेक्काहरू देखाउनुहोस्" : "Show all tenders"}</button>
           )}
         </CardHeader>
         <CardContent className="p-0">
           {tenders.length === 0 && (
-            <div className="m-4 rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm font-medium text-slate-500">
+            <div className="m-4 rounded-2xl border border-dashed border-slate-700 p-6 text-center text-sm font-medium text-slate-400">
               {np ? "अहिलेसम्म ठेक्का छैन। पहिलो ठेक्का बनाउनुहोस् — योग्यता तपाईंको भल्टबाट तुरुन्त जाँच हुन्छ।" : "No tenders yet. Create your first tender — qualification is evaluated instantly from your vault."}
             </div>
           )}
           {tenders.length > 0 && visibleTenders.length === 0 && (
-            <div className="m-4 rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm font-medium text-slate-500">
+            <div className="m-4 rounded-2xl border border-dashed border-slate-700 p-6 text-center text-sm font-medium text-slate-400">
               {searchQuery.trim()
-                ? `No tenders match “${searchQuery.trim()}”.`
-                : `No tenders with status “${TENDER_STATUS_LABELS[statusFilter as TenderStatus]}” yet.`}
+                ? `No tenders match "${searchQuery.trim()}".`
+                : `No tenders with status "${TENDER_STATUS_LABELS[statusFilter as TenderStatus]}" yet.`}
             </div>
           )}
           {visibleTenders.length > 0 && (
             <div className="overflow-x-auto">
               <table className="w-full text-sm min-w-[760px]">
                 <thead>
-                  <tr className="bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500 border-y border-slate-200">
+                  <tr className="bg-slate-800/50 text-left text-[11px] uppercase tracking-wide text-slate-400 border-y border-slate-700">
                     <th className="px-4 py-2.5 font-bold">{np ? "Contract ID" : "Contract ID"}</th>
                     <th className="px-4 py-2.5 font-bold">{np ? "रोजगारदाता" : "Employer"}</th>
                     <th className="px-4 py-2.5 font-bold text-right">{np ? "अनुमानित लागत (NRs.)" : "Estimate (NRs.)"}</th>
@@ -515,30 +515,30 @@ export function ProDashboard({
                       <Fragment key={t.id}>
                         <tr
                           className={cn(
-                            "border-b border-slate-100 transition-colors",
-                            t.id === activeTenderId ? "bg-indigo-50/60" : "bg-white hover:bg-slate-50",
+                            "border-b border-slate-700 transition-colors",
+                            t.id === activeTenderId ? "bg-indigo-900/30" : "bg-[#1e293b] hover:bg-slate-800/50",
                           )}
                         >
                           <td className="px-4 py-3 align-top">
-                            <p className="font-bold text-slate-900 truncate max-w-[220px]" title={t.projectName || "Untitled Tender"}>{t.projectName || "Untitled Tender"}</p>
+                            <p className="font-bold text-slate-100 truncate max-w-[220px]" title={t.projectName || "Untitled Tender"}>{t.projectName || "Untitled Tender"}</p>
                             <p className="text-[11px] font-semibold text-slate-400 truncate max-w-[220px]">{t.contractId}</p>
                             {t.id === activeTenderId && <Badge className="mt-1 rounded-full bg-[#0B1F3A] text-white text-[9px] font-bold">{np ? "चलिरहेको" : "ACTIVE"}</Badge>}
                           </td>
-                          <td className="px-4 py-3 align-top text-slate-600 font-medium max-w-[200px]">
+                          <td className="px-4 py-3 align-top text-slate-300 font-medium max-w-[200px]">
                             <span className="block truncate" title={t.employerName}>{t.employerName}</span>
-                            {t.resultNote && <span className="block truncate text-[11px] text-slate-400 italic mt-0.5">{t.resultNote}</span>}
+                            {t.resultNote && <span className="block truncate text-[11px] text-slate-500 italic mt-0.5">{t.resultNote}</span>}
                           </td>
-                          <td className="px-4 py-3 align-top text-right font-bold text-slate-800 whitespace-nowrap">
+                          <td className="px-4 py-3 align-top text-right font-bold text-slate-200 whitespace-nowrap">
                             {t.estimatedCost ? fmt(parseMoney(t.estimatedCost)) : "—"}
                             {t.quotedAmount ? (
                               <span className="block text-[11px] font-semibold text-slate-400">{np ? `कबोल ${fmt(parseMoney(t.quotedAmount))}` : `Quoted ${fmt(parseMoney(t.quotedAmount))}`}</span>
                             ) : null}
                           </td>
                           <td className="px-4 py-3 align-top whitespace-nowrap">
-                            <Badge variant="outline" className="rounded-full text-[10px] font-bold border-slate-200 bg-slate-50 text-slate-600">
+                            <Badge variant="outline" className="rounded-full text-[10px] font-bold border-slate-700 bg-slate-800/50 text-slate-300">
                               {TIER_SHORT[t.procurementTier] || TIER_LABELS[t.procurementTier]}
                             </Badge>
-                            <Badge variant="outline" className="ml-1 rounded-full text-[10px] font-bold border-slate-200 bg-white text-slate-500">
+                            <Badge variant="outline" className="ml-1 rounded-full text-[10px] font-bold border-slate-700 bg-slate-800/50 text-slate-300">
                               {t.biddingMode === "jv" ? "JV" : (np ? "एक्लै" : "Single")}
                             </Badge>
                           </td>
@@ -547,21 +547,21 @@ export function ProDashboard({
                               {q.allPass ? (
                                 <Badge className="rounded-full bg-emerald-600 text-white border-0 text-[10px] font-bold">{np ? "✓ योग्य छ" : "✓ QUALIFIED"}</Badge>
                               ) : (
-                                <Badge className="rounded-full bg-red-100 text-red-700 border border-red-200 text-[10px] font-bold">{np ? `${q.passCount}/${q.total} · ${q.total - q.passCount} अपुग` : `${q.passCount}/${q.total} · ${q.total - q.passCount} short`}</Badge>
+                                <Badge className="rounded-full bg-red-900/50 text-red-300 border border-red-600 text-[10px] font-bold">{np ? `${q.passCount}/${q.total} · ${q.total - q.passCount} अपुग` : `${q.passCount}/${q.total} · ${q.total - q.passCount} short`}</Badge>
                               )}
                               <Badge className={cn("rounded-full border-0 text-[10px] font-bold",
                                 st === "won" ? "bg-emerald-600 text-white" :
                                 st === "submitted" ? "bg-indigo-600 text-white" :
-                                st === "lost" ? "bg-red-100 text-red-700" :
-                                st === "cancelled" ? "bg-slate-200 text-slate-600" :
-                                "bg-slate-100 text-slate-600")}>
+                                st === "lost" ? "bg-red-900/50 text-red-300" :
+                                st === "cancelled" ? "bg-slate-700 text-slate-300" :
+                                "bg-slate-700 text-slate-300")}>
                                 {TENDER_STATUS_LABELS[st]}
                               </Badge>
                               {dl.tone !== "none" && (
                                 <Badge className={cn("rounded-full border-0 text-[10px] font-bold",
                                   dl.tone === "overdue" ? "bg-red-600 text-white" :
                                   dl.tone === "warn" ? "bg-amber-500 text-white" :
-                                  "bg-emerald-100 text-emerald-800")}>
+                                  "bg-emerald-900/50 text-emerald-300")}>
                                   <Clock className="h-3 w-3 mr-1" />{dl.label}
                                 </Badge>
                               )}
@@ -576,7 +576,7 @@ export function ProDashboard({
                                 size="sm"
                                 variant="outline"
                                 title={np ? "यो ठेक्का छाप्नुहोस्" : "Print this tender"}
-                                className="rounded-full h-8 px-2.5 font-bold text-slate-600"
+                                className="rounded-full h-8 px-2.5 font-bold text-slate-300 border-slate-700 hover:bg-slate-800/50"
                                 onClick={() => onPrintTender(t.id)}
                               >
                                 <Printer className="h-3.5 w-3.5 mr-1" /> {np ? "छाप्नुहोस्" : "Print"}

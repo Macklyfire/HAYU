@@ -112,21 +112,21 @@ export function DailyCronCard({ tenants, onAfterRun }: Props) {
       </div>
 
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="rounded-full bg-white border border-emerald-200 px-2.5 py-1 font-bold text-emerald-800">
+        <span className="rounded-full bg-emerald-900/50 border border-emerald-600 px-2.5 py-1 font-bold text-emerald-300">
           {np ? `${tenants.length} ठेकेदार हरेक दिन जाँच हुन्छ` : `${tenants.length} contractor(s) checked daily`}
         </span>
-        <span className="rounded-full bg-white border border-emerald-200 px-2.5 py-1 font-bold text-emerald-800">
+        <span className="rounded-full bg-emerald-900/50 border border-emerald-600 px-2.5 py-1 font-bold text-emerald-300">
           {np ? `${remindedCount} लाई कहिल्यै स्वचालित सम्झाइयो` : `${remindedCount} ever auto-reminded`}
         </span>
-        <span className="rounded-full bg-white border border-amber-200 px-2.5 py-1 font-bold text-amber-800">
+        <span className="rounded-full bg-amber-900/50 border border-amber-600 px-2.5 py-1 font-bold text-amber-300">
           {np ? `${triggerTodayCount} आज ट्रिगर हुन्छ` : `${triggerTodayCount} trigger today`}
         </span>
-        <span className="rounded-full bg-white border border-slate-200 px-2.5 py-1 font-mono text-[11px] text-slate-500">
+        <span className="rounded-full bg-slate-800 border border-slate-700 px-2.5 py-1 font-mono text-[11px] text-slate-400">
           cron: 15 2 * * * UTC
         </span>
       </div>
 
-      <div className="rounded-xl border border-emerald-100 bg-white divide-y divide-slate-100 max-h-56 overflow-y-auto">
+      <div className="rounded-xl border border-emerald-900/30 bg-slate-800/50 divide-y divide-slate-700 max-h-56 overflow-y-auto">
         {tenants.length === 0 ? (
           <p className="px-3 py-3 text-xs text-slate-500">{np ? "अहिलेसम्म कुनै ठेकेदार लोड भएको छैन।" : "No contractors loaded yet."}</p>
         ) : (
@@ -177,8 +177,8 @@ export function DailyCronCard({ tenants, onAfterRun }: Props) {
       )}
 
       {result && (
-        <div className="rounded-xl border border-emerald-200 bg-white px-3 py-2.5 text-xs text-slate-700 space-y-1.5">
-          <p className="flex items-center gap-1.5 font-bold text-emerald-800">
+        <div className="rounded-xl border border-emerald-600 bg-emerald-900/30 px-3 py-2.5 text-xs text-emerald-200 space-y-1.5">
+          <p className="flex items-center gap-1.5 font-bold text-emerald-300">
             <CheckCircle2 className="h-4 w-4" />
             {np ? `Cron नतिजा — जाँच: ${result.checked ?? 0} · सम्झाइयो: ${result.reminded ?? 0} · विवरण: ${(result.details || []).length}` : `Cron result — checked: ${result.checked ?? 0} · reminded: ${result.reminded ?? 0} · details: ${(result.details || []).length}`}
           </p>

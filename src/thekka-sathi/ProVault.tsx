@@ -140,7 +140,7 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
   const selectField = (label: string, value: string, onChange: (v: string) => void, options: { value: string; label: string }[], helperNp?: string, helperEn?: string) => (
     <div className="space-y-1.5">
       <Label className="text-sm font-semibold text-slate-700">{label}</Label>
-      <select value={value} onChange={(e) => onChange(e.target.value)} onFocus={onInputFocus} onBlur={onInputBlur} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm h-10 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100">
+      <select value={value} onChange={(e) => onChange(e.target.value)} onFocus={onInputFocus} onBlur={onInputBlur} className="w-full rounded-xl border border-slate-700 bg-[#0f172a] px-3 py-2.5 text-sm text-slate-300 h-10 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-300">
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
       {(helperNp || helperEn) && <HelperText np={helperNp || ""} en={helperEn || ""} />}
@@ -160,7 +160,7 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
               onClick={() => setStep(s.id)}
               className={cn(
                 "flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold border transition-all",
-                active ? "bg-[#0B1F3A] text-white border-[#0B1F3A] shadow-md" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
+                active ? "bg-[#0B1F3A] text-white border-[#0B1F3A] shadow-md" : "bg-slate-800 text-slate-300 border-slate-700 hover:border-slate-800"
               )}
             >
               <Icon className="h-4 w-4" />
@@ -205,7 +205,7 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
                     onClick={() => set({ licenseClass: c })}
                     className={cn(
                       "flex-1 rounded-xl border py-2.5 text-sm font-bold transition-all",
-                      profile.licenseClass === c ? "bg-[#0B1F3A] text-white border-[#0B1F3A]" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
+                      profile.licenseClass === c ? "bg-[#0B1F3A] text-white border-[#0B1F3A]" : "bg-slate-800 text-slate-300 border-slate-700 hover:border-slate-800"
                     )}
                   >
                     {c}
