@@ -228,7 +228,7 @@ export const EvaluationWorkspace: React.FC = () => {
               className={`p-3 rounded ${doc.isValid ? "bg-green-100" : "bg-red-100"} text-sm`}
             >
               <div>{doc.name}</div>
-              <div className="mt-1">{doc.isValid ? "✓ Valid" : "✗ Missing"</div>
+              <div className="mt-1">{doc.isValid ? "✓ Valid" : "✗ Missing"}</div>
             </div>
           ))}
         </div>
@@ -241,7 +241,7 @@ export const EvaluationWorkspace: React.FC = () => {
               className={`p-2 rounded ${item.passed ? "bg-green-100" : "bg-yellow-100"} text-sm`}
             >
               <div>{item.name}</div>
-              <div className="mt-1">{item.passed ? "✓ Passed" : "✗ Failed"</div>
+              <div className="mt-1">{item.passed ? "✓ Passed" : "✗ Failed"}</div>
             </div>
           ))}
         </div>
@@ -717,7 +717,7 @@ export const EvaluationWorkspace: React.FC = () => {
             disabled={step === 6}
             className="bg-primary-600 hover:bg-primary-700"
           >
-            {step === 6 ? "Process Complete" → : "Next Step →"}
+            {step === 6 ? "Process Complete" : "Next Step"}
           </Button>
         </div>
       </main>
