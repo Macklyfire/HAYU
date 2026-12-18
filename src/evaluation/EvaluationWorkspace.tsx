@@ -1,1699 +1,755 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import * as XLSX from "xlsx";
+import React, { useState, useEffect, useCallback } from "react";
+import { useStore, useToast, useRoute } from "@/evaluation/context";
 import {
-  BadgeCheck,
-  Building2,
-  Calendar,
+  Card,
   CardHeader,
   CardTitle,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  Copy,
-  FileText,
-  Folder,
-  GalleryVerticalEnd,
-  Grid,
-  Loader2,
-  LogOut,
-  Menu,
-  Mouse,
-  Notification,
-  Plus,
-  Printer,
-  Search,
-  Shield,
-  SortUp,
-  Trash2,
-  Upload,
-} from "lucide-react";
-import {
-  Button,
-  Card,
   CardContent,
+  Button,
+  Alert,
+  AlertTitle,
+  AlertDescription,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectSeparator,
+  Progress,
+  ProgressBar,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
   Dialog,
-  DialogContent,
   DialogHeader,
   DialogTitle,
-  Input,
-  Label,
+  DialogContent,
+  DialogFooter,
+  FormLabel,
+  FormControl,
 } from "@/components/ui";
-import { useUiLang } from "@/evaluation/i18n";
-import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import {
+  trash,
+  check,
+  times,
+  arrowRight,
+  pencil,
+  download,
+  upload,
+  folder,
+  eye,
+  search,
+  info,
+  cog,
+  plus,
+} from "lucide-react";
+import { xlxsExport } from "@/evaluation/utils/evaluationHelpers";
 
-type Answer = "" | "Yes" | "No" | "N/A" | "NA";
-
-type Item = {
-  id: string;
-  section: "A" | "B";
-  description: string;
-  unit: string;
-  qty: number;
-  rate: number;
-};
-
-type Bidder = {
-  id: string;
-  name: string;
-  address: string;
-  pan: string;
-  legal: Answer[];
-  complete: Answer[];
-  bank: string;
-  commercial: Answer;
-  issue: string;
-  security: number;
-  expiry: string;
-  reference: string;
-  rates: number[];
-  discount: number;
-  discountType: "amount" | "percent";
-  include: boolean;
-};
-
-type Project = {
-  contract: string;
-  project: string;
-  estimate: number;
-  fee: number;
-  validity: number;
-  securityDays: number;
-  security: number;
-  issueDeadline: string;
-  expiryDeadline: string;
-  renewal: string;
-  taxYear: string;
-};
-
-type Data = {
-  project: Project;
-  bidders: Bidder[];
-  items: Item[];
-};
-
-type SavedProject = {
-  id: string;
-  data: Data;
-  office: Office;
+export interface EvaluationStepData {
   step: number;
-  docTab: number;
-  procedure: "1S1E" | "1S2E";
-};
+  title: string;
+  description: string;
+}
 
-type Office = {
-  name: string;
-  dispatch: string;
-  date: string;
-  officer: string;
-  designation: string;
-  performanceDate: string;
-  completionDate: string;
-  employerName: string;
-  invitationDate: string;
-  agreementDay: string;
-  agreementMonthYear: string;
-  addenda: string;
-  contractorSignatory: string;
-  contractorTitle: string;
-  employerSignatory: string;
-  employerTitle: string;
-  additionalSecurity: boolean;
-  witnesses: Witness[];
-  subcontractors: Subcontractor[];
-  otherDocuments: string;
-};
-
-type Witness = {
-  name: string;
-  address: string;
-  date: string;
-};
-
-type Subcontractor = {
+export interface AnswerGroup {
   id: string;
   name: string;
-  description: string;
-  value: string;
-};
+  questions: {
+    id: string;
+    text: string;
+    type: "numeric" | "checkbox" | "radio";
+    options?: string[];
+    value?: number | string;
+  }[];
+}
 
-const defaultHeader: Header = {
-  line1: "गोलन्जोर गाउँपालिका",
-  line2: "गाउँ कार्यपालिकाको कार्यालय",
-  line3: "ग्वालटार, सिन्धुली",
-  line4: "बागमती प्रदेश, नेपाल | फोन: ..., इमेल: ...",
-  color: "#B91C1C",
-  leftLogo: "",
-  rightLogo: "",
-  logoSize: "medium",
-};
+export const EvaluationWorkspace: React.FC = () => {
+  const { state, setState, setOffice } = useStore();
+  const { addToast, setToast } = useToast();
+  const { push } = useRoute();
+  const router = useRouter();
 
-function useLocalStorage(key: string, initialValue: string) {
-  const [storedValue, setStoredValue] = useState(initialValue);
-
+  // Initialize state from context or defaults
+  const [
+    { step, data, setData, selectedOption, setSelectedOption,
+      officeId, setOffice: setOfficeStore,
+      bidAmount, setBidAmount,
+      legalPass, setLegalPass,
+      technicalPass, setTechnicalPass,
+      evaluationResult, setEvaluationResult,
+      decisionNotes, setDecisionNotes,
+      is1S1E, setIs1S1E,
+      procedureStatus, setProcedureStatus,
+      officeName, setOfficeName,
+      contractForms, setContractForms,
+      financialRanking, setFinancialRanking,
+      technicalRanking, setTechnicalRanking,
+      activeTab, setActiveTab
+    } = useStore();
+  
+  // Sync office from store
   useEffect(() => {
-    try {
-      const item = window.localStorage.getItem(key);
-      if (item) setStoredValue(item);
-    } catch (error) {
-      console.error("localStorage error:", error);
+    if (officeId && officeName) {
+      setOfficeStore(officeId);
     }
-  }, [key]);
+  }, [officeId, officeName, setOfficeStore]);
 
+  // Helper to safely get step data
+  const getStepData = useCallback((stepNum: number) => {
+    const step = state.steps.find((s: any) => s.step === stepNum);
+    return step ? step.data : {};
+  }, [state.steps]);
+
+  // Navigation functions
+  const goToStep = useCallback((stepNum: number) => {
+    setState({ step: stepNum });
+    addToast({ title: `Step ${stepNum} loaded`, variant: "default" });
+  }, [setState, addToast]);
+
+  const nextStep = useCallback(() => {
+    if (step < 6) {
+      goToStep(step + 1);
+    }
+  }, [step, goToStep]);
+
+  const prevStep = useCallback(() => {
+    if (step > 1) {
+      goToStep(step - 1);
+    }
+  }, [step, goToStep]);
+
+  // Initialize steps if not already set
   useEffect(() => {
-    try {
-      window.localStorage.setItem(key, storedValue);
-    } catch (error) {
-      console.error("localStorage save error:", error);
+    if (state.steps.length === 0) {
+      const initialSteps: EvaluationStepData[] = [
+        { step: 1, title: "१ बोलपत्र विवरण", description: " tender parameters" },
+        { step: 2, title: "२ कानुलीय तथा पूर्णता परीक्षण", description: " Legal and completeness examination" },
+        { step: 3, title: "३ दररेट तुलना तालिका", description: " Rate comparison table" },
+        { step: 4, title: "४ मूल्याङ्कन तथा श्रेणीकरण", description: " Evaluation and ranking" },
+        { step: 5, title: "५ निर्णय टिप्पणी तथा डाउनलोड", description: " Decision notes and download" },
+        { step: 6, title: "६ Contract Forms · Section IX", description: " Contract forms section" },
+      ];
+      setState({ steps: initialSteps });
     }
-  }, [key, storedValue]);
+  }, [state.steps.length, setState]);
 
-  return [storedValue, setStoredValue] as [string, (value: string) => void];
-}
+  // Step 1: Tender Parameters
+  const step1 = () => {
+    const { tenderName, setTenderName, tenderReference, setTenderReference,
+      estimateAmount, setEstimateAmount, validityDays, setValidityDays,
+      publishingDate, setPublishingDate, submissionDeadline, setSubmissionDeadline,
+      tenderType, setTenderType, budgetSource, setBudgetSource } = getStepData(1);
 
-interface Header {
-  line1: string;
-  line2: string;
-  line3: string;
-  line4: string;
-  color: string;
-  leftLogo: string;
-  rightLogo: string;
-  logoSize: "small" | "medium" | "large";
-}
-
-const blankOffice: Office = {
-  name: "",
-  dispatch: "",
-  date: "",
-  officer: "",
-  designation: "",
-  performanceDate: "",
-  completionDate: "",
-  employerName: "GOLANJOR RURAL MUNICIPALITY, OFFICE OF RURAL MUNICIPAL EXECUTIVE (Gwaltar, Sindhuli, Bagmati Province, Nepal)",
-  invitationDate: "2083/06/15 (Oct 1st, 2026)",
-  agreementDay: "",
-  agreementMonthYear: "",
-  addenda: "",
-  contractorSignatory: "",
-  contractorTitle: "",
-  employerSignatory: "",
-  employerTitle: "",
-  additionalSecurity: false,
-  witnesses: [{ name: "", address: "", date: "" }, { name: "", address: "", date: "" }],
-  subcontractors: [],
-  otherDocuments: "",
-};
-
-const legalLabels = [
-  "Bid document purchase voucher (Rs. 3,000)",
-  "Firm / company registration certificate",
-  "Business registration licence renewed to required date",
-  "PAN / VAT registration certificate",
-  "Tax clearance / filed return / extension",
-  "Bid security guarantee submitted",
-];
-
-const completeLabels = [
-  "Technical Bid signed; required validity offered",
-  "Self-declaration undertaking (स्वघोषणापत्र)",
-  "Bid document purchase voucher verified",
-  "Bid bond / security overall check",
-  "Commercial bank / financial institution",
-  "JV agreement binding",
-  "JV partners identified",
-  "JV lead partner & liability percentage",
-  "Company / firm registration cross-check",
-  "Business renewal cross-check",
-  "PAN / VAT cross-check",
-  "Only one bid (alone or JV partner)",
-  "Not ineligible / blacklisted",
-  "Bid document purchased by bidder itself",
-  "Power of attorney / local agent",
-  "Bid letter & price schedule signed; corrections countersigned",
-  "Form ELI-3: running contracts not more than 5",
-  "Rate analysis submitted",
-  "Technical specification substantially responsive",
-];
-
-const emptyProject: Project = {
-  contract: "",
-  project: "",
-  estimate: 0,
-  fee: 3000,
-  validity: 90,
-  securityDays: 120,
-  security: 0,
-  issueDeadline: "",
-  expiryDeadline: "",
-  renewal: "",
-  taxYear: "",
-};
-
-const newBidder = (): Bidder => ({
-  id: crypto.randomUUID(),
-  name: "",
-  address: "",
-  pan: "",
-  legal: Array(6).fill("Yes" as Answer),
-  complete: [
-    "",
-    "",
-    "",
-    "",
-    "",
-    "NA",
-    "NA",
-    "NA",
-    "NA",
-    "NA",
-    "NA",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "NA",
-    "NA",
-  ] as Answer[],
-  bank: "",
-  commercial: "",
-  issue: "",
-  security: 0,
-  expiry: "",
-  reference: "",
-  rates: [],
-  discount: 0,
-  discountType: "amount",
-  include: true,
-});
-
-const sample: Data = {
-  project: {
-    contract: "GRM/SIN/WORKS/NCB/01/083/084",
-    project: "Dharakhola Bijayachhap Sichai Yojana",
-    estimate: 6097892.07,
-    fee: 3000,
-    validity: 90,
-    securityDays: 120,
-    security: 152447.3,
-    issueDeadline: "2083/07/10",
-    expiryDeadline: "2084/01/10",
-    renewal: "Asar 2084",
-    taxYear: "2082/083",
-  },
-  bidders: [
-    {
-      ...newBidder(),
-      name: "A",
-      address: "Dharakhola",
-      pan: "",
-      legal: Array(6).fill("Yes" as Answer),
-      complete: Array(20).fill("Yes" as Answer),
-      bank: "Nepal Bank Limited",
-      commercial: "Yes",
-      issue: "2083/07/09",
-      security: 160000,
-      expiry: "2084/01/10",
-      reference: "A-001",
-      rates: [50000, 14500, 2100],
-      discount: 0,
-    },
-    {
-      ...newBidder(),
-      name: "B",
-      address: "Bijayachhap",
-      legal: Array(6).fill("Yes" as Answer),
-      complete: Array(16).fill("Yes" as Answer),
-      bank: "Rastriya Banijya Bank",
-      commercial: "Yes",
-      issue: "2083/07/08",
-      security: 160000,
-      expiry: "2084/01/12",
-      reference: "B-001",
-      rates: [50000, 14800, 2200],
-      discount: 25000,
-    },
-    {
-      ...newBidder(),
-      name: "C",
-      address: "",
-      legal: Array(6).fill("Yes" as Answer),
-      complete: Array(20).fill("Yes" as Answer),
-      bank: "Nepal Bank Limited",
-      commercial: "Yes",
-      issue: "2083/07/09",
-      security: 160000,
-      expiry: "2084/01/10",
-      reference: "C-001",
-      rates: [],
-      include: false,
-    },
-    ...Array.from({ length: 6 }, (_, i) => ({
-      ...newBidder(),
-      name: String.fromCharCode(68 + i),
-      address: "",
-      rates: [],
-    })),
-  ],
-  items: [
-    { id: crypto.randomUUID(), section: "A", description: "Provisional Sum", unit: "LS", qty: 1, rate: 50000 },
-    { id: crypto.randomUUID(), section: "B", description: "Earthwork excavation", unit: "m³", qty: 200, rate: 1800 },
-    { id: crypto.randomUUID(), section: "B", description: "Canal masonry work", unit: "m³", qty: 150, rate: 2400 },
-  ],
-};
-
-const round = (n: number) => Math.round(n * 100) / 100;
-const money = (n: number) =>
-  round(n).toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-const bsNum = (s: string) => Number(s.replace(/\D/g, "")) || 0;
-const field =
-  "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100";
-
-const status = (answers: Answer[]) =>
-  answers.some((x) => x === "No") ? "Fail" : answers.every((x) => x === "Yes") ? "Pass" : "";
-
-function AnswerSelect({
-  value,
-  onChange,
-  label,
-  index,
-}: {
-  value: Answer;
-  onChange: (v: Answer) => void;
-  label: string;
-  index: number;
-}) {
-  return (
-    <div key={label} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 py-2.5 text-xs">
-      <span className="max-w-[78%] text-slate-700">{index + 1}. {label}</span>
-      <select
-        className="rounded-lg border border-slate-200 bg-white px-2 py-1.5"
-        value={value}
-        onChange={(e) => onChange(e.target.value as Answer)}
-      >
-        <option value="">Select</option>
-        <option value="Yes">Yes</option>
-        <option value="No">No</option>
-        {label.includes("Commercial") && <option value="NA">NA</option>}
-      </select>
-    </div>
-  );
-}
-
-function AnswerGroup({
-  bidder,
-  key,
-  labels,
-}: {
-  bidder: Bidder;
-  key: "legal" | "complete";
-  labels: string[];
-}) {
-  return (
-    <div className="grid gap-4 p-4 lg:grid-cols-2">
-      <div>
-        <div className="mb-2 flex items-center justify-between">
-          <h3 className="font-bold">
-            {key === "legal"
-              ? "Legal Examination · कानुनी परीक्षण"
-              : "Completeness · पूर्णता परीक्षण"} <Status value={status(bidder[key])} />
-          </h3>
-          <button
-            onClick={() =>
-              patchBidder(bidder.id, {
-                legal:
-                  bidder.key !== "legal"
-                    ? bidder.legal.map((x) => (x === "" ? "Yes" : x))
-                    : bidder.legal.map((x) => (x === "" ? "Yes" : x)),
-                complete:
-                  bidder.key !== "complete"
-                    ? bidder.complete.map((x) => (x === "" ? "Yes" : x))
-                    : bidder.complete.map((x) => (x === "" ? "Yes" : x)),
-              })
-            }
-            className="rounded-lg border border-teal-200 px-2 py-1 text-[11px] font-semibold text-teal-800"
-          >
-            Mark All Blank as Yes
-          </button>
-        </div>
-        {key === "legal" && (
-          <input
-            className={`${field} mb-2`}
-            placeholder="4.1 PAN / VAT No. (record only)"
-            value={bidder.pan}
-            onChange={(e) => patchBidder(bidder.id, { pan: e.target.value })}
-          />
-        )}
-        {key === "legal" && (
-          <input
-            className={`${field}`}
-            placeholder="Bid document purchase voucher verified"
-            value={bidder.legal[0]}
-            onChange={(e) => setAnswer(bidder.id, "legal", 0, e.target.value as Answer)}
-          />
-        )}
-      </div>
-      {key === "complete" && (
-        <h3 className="mb-2 font-bold">
-          Completeness · {legalPass.includes(bidder.id)
-            ? legalPass.indexOf(bidder.id) + 1
-            : "--"} <Status value={completeStatus(bidder)} />
-        </h3>
-      )}
-      {key === "complete" && (
-        <div className="grid gap-2 sm:grid-cols-2">
-          <input
-            className={`${field} mb-2`}
-            placeholder="Issuing bank name"
-            value={bidder.bank}
-            onChange={(e) => patchBidder(bidder.id, { bank: e.target.value })}
-          />
-          <input
-            className={`${field}`}
-            placeholder="Reference No."
-            value={bidder.reference}
-            onChange={(e) => patchBidder(bidder.id, { reference: e.target.value })}
-          />
-          <label className="text-xs">
-            4.1a Commercial institution
-            <select
-              className={field}
-              value={bidder.commercial as Answer}
-              onChange={(e) =>
-                patchBidder(bidder.id, {
-                  commercial: e.target.value as Answer,
-                })
-              }
-            >
-              <option value="">Pending</option>
-              <option value="Yes">Yes</option>
-              <option value="No">No</option>
-            </select>
-          </label>
-          <label className="text-xs">
-            4.2 Issued date (BS)
-            <input
-              className={`${field}`}
-              placeholder="2083/07/10"
-              value={bidder.issue}
-              onChange={(e) =>
-                patchBidder(bidder.id, { issue: e.target.value })
-              }
-            />
-            <Auto
-              ok={!!bidder.issue && bsNum(bidder.issue) <= bsNum(p.issueDeadline)}
-              text="4.2a Issue deadline"
-            />
-          </label>
-          <label className="text-xs">
-            4.3 Security amount
-            <input
-              className={`${field} mt-2`}
-              type="number"
-              value={bidder.security || ""}
-              onChange={(e) =>
-                patchBidder(bidder.id, { security: Number(e.target.value) })
-              }
-            />
-            <Auto
-              ok={bidder.security >= p.security && bidder.security > 0}
-              text="4.3a Required amount"
-            />
-          </label>
-          <label className="text-xs">
-            4.4 Valid up to (BS)
-            <input
-              className={`${field}`}
-              placeholder="2084/01/10"
-              value={bidder.expiry}
-              onChange={(e) => patchBidder(bidder.id, { expiry: e.target.value })}
-            />
-            <Auto
-              ok={
-                !!bidder.expiry && bsNum(bidder.expiry) >= bsNum(p.expiryDeadline)
-              }
-              text="4.4a Expiry date"
-            />
-          </label>
-        </div>
-      )}
-      {key === "complete" && (
-        <div>
-          {answerGroup(bidder, "complete", completeLabels)}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function Auto({ ok, text }: { ok: boolean; text: string }) {
-  return (
-    <span
-      className={`mt-1 inline-block rounded-full px-2 py-1 text-[10px] font-bold ${ok
-        ? "bg-emerald-100 text-emerald-800"
-        : "bg-rose-100 text-rose-800"}`}>
-      {text}: {ok ? "Yes" : "No"}
-    </span>
-  );
-}
-
-function Status({ value }: { value: string }) {
-  if (!value) return null;
-  return (
-    <span
-      className={`ml-2 rounded-full px-2 py-1 text-[10px] ${value === "Pass"
-        ? "bg-emerald-100 text-emerald-800"
-        : "bg-rose-100 text-rose-800"}`}>
-      {value}</span>
-  );
-}
-
-function SummaryLine({
-  label,
-  value,
-  bold = false,
-}: {
-  label: string;
-  value: number;
-  bold?: boolean;
-}) {
-  return (
-    <div
-      className={`mt-2 flex justify-between gap-3 border-t pt-2 text-xs ${bold
-        ? "font-bold text-teal-900"
-        : ""}`}>
-      <span>{label}</span>
-      <span>रु. {money(value)}</span>
-    </div>
-  );
-}
-
-function Rule({ ok, text }: { ok: boolean; text: string }) {
-  return (
-    <div
-      className={`rounded-xl p-3 text-xs font-semibold ${ok
-        ? "bg-emerald-50 text-emerald-800"
-        : "bg-rose-50 text-rose-800"}`}>
-      {ok ? "✓" : "!"} {text}</div>
-  );
-}
-
-function Letterhead({ settings }: { settings: Header }) {
-  return (
-    <div className="mb-5 border-b pb-4 bg-slate-50">
-      <h2 className="font-bold text-slate-900 text-xs uppercase tracking-wider">
-        {settings.line1}
-      </h2>
-      <p className="text-slate-600 text-xs">
-        {settings.line2} | {settings.line3} | {settings.line4}
-      </p>
-    </div>
-  );
-}
-
-function useStore(key: string) {
-  const LS_KEY = `procurement-evaluation-${key}`;
-  const [storedValue, setStoredValue] = useLocalStorage(LS_KEY, "{}");
-  const parsed = JSON.parse(storedValue);
-
-  return {
-    activeId: parsed.activeId || "",
-    projects: parsed.projects || [],
-    data: parsed.data || { project: emptyProject, bidders: [], items: [] },
-    office: parsed.office || blankOffice,
-    step: parsed.step || 0,
-    docTab: parsed.docTab || 0,
-    procedure: parsed.procedure || "1S1E",
-    setActive: (id: string) =>
-      setStoredValue(
-        JSON.stringify({ ...JSON.parse(storedValue), activeId: id })
-      ),
-    setData: (d: Data) =>
-      setStoredValue(
-        JSON.stringify({
-          ...JSON.parse(storedValue),
-          data: {
-            ...d,
-            projects: d.projects,
-            office: d.office,
-            step: d.step,
-            docTab: d.docTab,
-          },
-        })
-      ),
-    setOffice: (o: Office) =>
-      setStoredValue(
-        JSON.stringify({
-          ...JSON.parse(storedValue),
-          office: { ...prev.office, ...o },
-        })
-      ),
-    setStep: (s: number) =>
-      setStoredValue(
-        JSON.stringify({ ...JSON.parse(storedValue), step: s })
-      ),
-    setDocTab: (t: number) =>
-      setStoredValue(
-        JSON.stringify({ ...JSON.parse(storedValue), docTab: t })
-      ),
-    setProcedure: (p: "1S1E" | "1S2E") =>
-      setStoredValue(
-        JSON.stringify({ ...JSON.parse(storedValue), procedure: p })
-      ),
-  };
-}
-
-export function EvaluationWorkspace({
-  initialData,
-  initialProcedure,
-}: {
-  initialData?: Data;
-  initialProcedure?: "1S1E" | "1S2E";
-}) {
-  const { t } = useUiLang();
-  const queryClient = useQueryClient();
-  const localStore = useStore("v2");
-
-  // Initialize state from props, localStorage, or sample data
-  const { activeId, projects, data, office, step, docTab, procedure } =
-    useStore("eval");
-
-  // Override with initial data if provided
-  useEffect(() => {
-    if (initialData) {
-      localStore.setData(initialData);
-    }
-  }, [initialData, localStore]);
-
-  useEffect(() => {
-    if (initialProcedure) {
-      localStore.setProcedure(initialProcedure);
-    }
-  }, [initialProcedure, localStore]);
-
-  // Sync localStorage on data/office/step/docTab/procedure changes
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        "procurement-evaluation-v2",
-        JSON.stringify({
-          activeId: localStore.activeId,
-          projects: localStore.projects,
-          data: localStore.data,
-          office: localStore.office,
-          step: localStore.step,
-          docTab: localStore.docTab,
-          procedure: localStore.procedure,
-        })
-      );
-    } catch (error) {
-      console.error("localStorage sync error:", error);
-    }
-  }, [
-    localStore.activeId,
-    localStore.projects,
-    localStore.data,
-    localStore.office,
-    localStore.step,
-    localStore.docTab,
-    localStore.procedure,
-  ]);
-
-  // Derived values mirroring legacy evaluation logic
-  const p = data.project;
-  const outcomes = data.bidders.map((b) => ({
-    b,
-    legal: status(b.legal),
-    complete: completeStatus(b),
-    overall:
-      legalPass.includes(b.id) && completeStatus(b) === "Pass"
-        ? "Pass"
-        : legalPass.includes(b.id) === false || completeStatus(b) === "Fail"
-        ? "Fail"
-        : "Pending",
-  }));
-
-  const legalPass = data.bidders.filter((b) => status(b.legal) === "Pass");
-  const passers = legalPass.filter(
-    (b) => completeStatus(b) === "Pass" || completeStatus(b) === "NA"
-  );
-
-  // ============= 1S1E / 1S2E MODE TOGGLE =============
-  const toggleProcedure = () => {
-    setProcedure(procedure === "1S1E" ? "1S2E" : "1S1E");
-  };
-
-  // ============= Bidder Helpers =============
-  function patchBidder(id: string, updates: Partial<Bidder>) {
-    setData((prev) => {
-      const bidders = prev.bidders.map((b) =>
-        b.id === id ? { ...b, ...updates } : b
-      );
-      return { ...prev, bidders };
-    });
-  }
-
-  function setAnswer(
-    bidderId: string,
-    key: "legal" | "complete",
-    idx: number,
-    val: Answer
-  ) {
-    patchBidder(bidderId, {
-      [key]: [
-        ...(patchBidder(bidderId, {}).?.[key] || []).map((x, i) => i === idx ? val : x),
-      ],
-    });
-  }
-
-  function completeStatus(b: Bidder): "Pass" | "Fail" | "NA" {
-    const hasNo = b.complete.some((x) => x === "No");
-    if (hasNo) return "Fail";
-    const allYesOrNA = b.complete.every(
-      (x) => x === "Yes" || x === "No" || x === "N/A" || x === "NA"
-    );
-    if (!allYesOrNA) return "NA";
-    return "Pass";
-  }
-
-  // ============= Step Components =============
-
-  // STEP 1: १ बोलपत्र विवरण
-  function Step1() {
     return (
-      <Card>
-        <CardHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-          <CardTitle>{t("step1")}</CardTitle>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-500">{t("step1_of", { n: 6 })}</span>
-            <span className="text-xs font-medium text-teal-600">{step + 1}</span>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <Letterhead settings={office} />
-          {/* Bidder selection */}
-          <div className="mt-4">
-            <h3 className="font-bold text-sm uppercase tracking-wider mb-3">
-              {t("bidders")}
-            </h3>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {data.bidders.map((b) => (
-                <div
-                  key={b.id}
-                  className={`flex items-center gap-3 rounded-lg border ${b.include
-                    ? "border-teal-300 bg-teal-50"
-                    : "border-slate-200 bg-slate-50"} px-3 py-2`}
-                >
-                  <input
-                    type="radio"
-                    name="active-bidder"
-                    checked={activeId === b.id}
-                    onChange={() => setActive(b.id)}
-                    className="rounded border-slate-300"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-slate-800">{t(b.name)}</p>
-                    <p className="text-xs text-slate-500">{t(b.address)}</p>
-                  </div>
-                  {!b.include && (
-                    <span className="text-xs text-rose-500">Excluded</span>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
+      <div className="space-y-4">
+        <FormLabel>Tender Name</FormLabel>
+        <Input
+          value={tenderName ?? ""}
+          onChange={e => setTenderName(e.target.value)}
+          placeholder="Enter tender name"
+        />
+        <FormLabel>Tender Reference</FormLabel>
+        <Input
+          value={tenderReference ?? ""}
+          onChange={e => setTenderReference(e.target.value)}
+          placeholder="Enter reference number"
+        />
+        <FormLabel>Estimate Amount (NPR)</FormLabel>
+        <Input
+          type="number"
+          value={estimateAmount ?? ""}
+          onChange={e => setEstimateAmount(parseFloat(e.target.value) || 0)}
+          placeholder="0"
+        />
+        <FormLabel>Validity Days</FormLabel>
+        <Input
+          type="number"
+          value={validityDays ?? ""}
+          onChange={e => setValidityDays(parseInt(e.target.value) || 0)}
+          placeholder="30"
+        />
+        <FormLabel>Publishing Date</FormLabel>
+        <Input
+          type="date"
+          value={publishingDate ?? ""}
+          onChange={e => setPublishingDate(e.target.value)}
+        />
+        <FormLabel>Submission Deadline</FormLabel>
+        <Input
+          type="datetime-local"
+          value={submissionDeadline ?? ""}
+          onChange={e => setSubmissionDeadline(e.target.value)}
+        />
+        <FormLabel>Tender Type</FormLabel>
+        <Select
+          value={tenderType ?? "open"}
+          onValueChange={setTenderType}
+        >
+          <SelectItem value="open">Open Tender</SelectItem>
+          <SelectItem value="limited">Limited Tender</SelectItem>
+          <SelectItem value="single">Single Stage</SelectItem>
+        </Select>
+        <FormLabel>Budget Source</FormLabel>
+        <Select
+          value={budgetSource ?? "government"}
+          onValueChange={setBudgetSource}
+        >
+          <SelectItem value="government">Government</SelectItem>
+          <SelectItem value="donor">Donor Funded</SelectItem>
+        </Select>
+      </div>
+    );
+  };
 
-          {/* Project info */}
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                {t("contract")}
-              </label>
-              <p className="text-lg font-mono text-teal-600">{t(p.contract)}</p>
+  // Step 2: Legal and Completeness Examination
+  const step2 = () => {
+    const { 
+      documents, setDocuments,
+      legalChecklist, setLegalChecklist,
+      technicalCompleteness, setTechnicalCompleteness,
+      is1S1EVal, setIs1S1EVal,
+      financialRanking, setFinancialRanking,
+      technicalRanking, setTechnicalRanking
+    } = getStepData(2);
+
+    // Calculate completeness score
+    const completenessScore = documents?.length 
+      ? Math.round((documents.filter(d => d.isValid).length / documents.length) * 100)
+      : 0;
+
+    return (
+      <div className="space-y-4">
+        <FormLabel>Submitted Documents</FormLabel>
+        <div className="grid grid-cols-2 gap-2">
+          {documents?.map((doc, idx) => (
+            <div
+              key={doc.id}
+              className={`p-3 rounded ${doc.isValid ? "bg-green-100" : "bg-red-100"} text-sm`}
+            >
+              <div>{doc.name}</div>
+              <div className="mt-1">{doc.isValid ? "✓ Valid" : "✗ Missing"</div>
             </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                {t("project")}
-              </label>
-              <p className="text-lg font-mono text-teal-600">{t(p.project)}</p>
+          ))}
+        </div>
+        
+        <FormLabel>Legal Checklist Completion</FormLabel>
+        <div className="grid grid-cols-2 gap-2">
+          {legalChecklist?.map((item, idx) => (
+            <div
+              key={item.id}
+              className={`p-2 rounded ${item.passed ? "bg-green-100" : "bg-yellow-100"} text-sm`}
+            >
+              <div>{item.name}</div>
+              <div className="mt-1">{item.passed ? "✓ Passed" : "✗ Failed"</div>
             </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                {t("estimate")}
-              </label>
-              <p className="text-lg font-mono text-teal-600">{money(p.estimate)}</p>
+          ))}
+        </div>
+
+        <FormLabel>Technical Completeness</FormLabel>
+        <ProgressBar
+          value={completenessScore}
+          className="h-2"
+          aria-label={`${completenessScore}% complete`}
+        >
+          <span className="sr-only">{completenessScore}%</span>
+        </ProgressBar>
+
+        <div className="flex items-center justify-between">
+          <span className="text-sm text-gray-600">
+            {completenessScore}% Complete
+          </span>
+          <Select
+            value={is1S1EVal ?? "1S1E"}
+            onValueChange={setIs1S1EVal}
+            className="w-32"
+          >
+            <SelectItem value="1S1E">1S1E Mode (Sequential)</SelectItem>
+            <SelectItem value="1S2E">1S2E Mode (Parallel Financial Ranking)</SelectItem>
+          </Select>
+        </div>
+
+        {/* Technical Envelope Examination Panel - Only in 1S1E mode */}
+        {is1S1EVal === "1S1E" && (
+          <div className="mt-4 p-3 rounded bg-blue-50 border border-blue-200">
+            <h3 className="font-medium text-blue-800 mb-2">Technical Envelope Examination</h3>
+            <p className="text-sm text-blue-700">
+              In 1S1E mode, the technical envelope is examined first. Financial 
+              rankings are revealed only after technical clearance.
+            </p>
+            <ul className="list-disc pl-5 space-y-1 text-sm text-blue-700">
+              <li>All documents must be validated</li>
+              <li>Legal compliance verified</li>
+              <li>Technical specifications confirmed</li>
+              <li>Cost reasonableness checked</li>
+            </ul>
+          </div>
+        )}
+
+        {/* Financial Ranking Panel - Only in 1S2E mode */}
+        {is1S1EVal === "1S2E" && financialRanking && (
+          <div className="mt-4 p-3 rounded bg-purple-50 border border-purple-200">
+            <h3 className="font-medium text-purple-800 mb-2">Financial Ranking</h3>
+            <p className="text-sm text-purple-700">
+              In 1S2E mode, financial ranking is calculated alongside technical 
+              evaluation.
+            </p>
+            <ul className="list-disc pl-5 space-y-1 text-sm text-purple-700">
+              <li>Bids ranked by evaluated amount</li>
+              <li>Lowest evaluated bid gets rank 1</li>
+              <li>Rank displayed alongside technical pass/fail</li>
+            </ul>
+          </div>
+        )}
+
+        <Button
+          onClick={nextStep}
+          disabled={completenessScore < 80}
+          className="w-full"
+        >
+          {completenessScore < 80 ? (
+            <span className="text-red-600">
+              Complete {completenessScore}% of document verification (80% required)
+            </span>
+          ) : (
+            "Continue to Rate Comparison"
+          )}
+        </Button>
+      </div>
+    );
+  };
+
+  // Step 3: Rate Comparison Table
+  const step3 = () => {
+    const { 
+      rateTable, setRateTable,
+      comparisonResults, setComparisonResults,
+      dharakholaBenchmark, setDharakholaBenchmark
+    } = getStepData(3);
+
+    // Calculate mean and threshold
+    const calculateStats = useCallback(() => {
+      if (!rateTable?.length) return { mean: 0, threshold: 0 };
+      
+      const total = rateTable.reduce((sum, row) => sum + (row.rate || 0), 0);
+      const mean = Number((total / rateTable.length).toFixed(2));
+      
+      // 70% threshold floor per PPA 2063 Section 25(5a)/(5b)
+      const threshold = Math.max(mean * 0.7, 500000);
+      
+      return { mean, threshold };
+    }, [rateTable]);
+
+    const { mean, threshold } = calculateStats();
+
+    return (
+      <div className="space-y-4">
+        <FormLabel>Rate Comparison Table</FormLabel>
+        
+        {rateTable?.map((row, idx) => (
+          <div
+            key={row.id}
+            className="p-3 rounded border border-gray-200 mb-2"
+          >
+            <div className="flex justify-between align-baseline">
+              <span className="font-medium">{row.description || `Item ${idx + 1}`}</span>
+              <span className="text-lg font-bold">₨{row.rate?.toLocaleString() || "0"}</span>
             </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                {t("fee")}
-              </label>
-              <p className="text-lg font-mono text-teal-600">{money(p.fee)}</p>
+            <small className="text-sm text-gray-500">
+              {row.unit || "per unit"}
+            </small>
+          </div>
+        ))}
+
+        {rateTable && rateTable.length > 0 && (
+          <div className="mt-4 p-3 rounded bg-green-50 border border-green-200">
+            <h4 className="font-medium mb-2">Evaluation Statistics</h4>
+            <div className="grid grid-cols-2 gap-2 text-sm">
+              <div>
+                <div>Mean Bid</div>
+                <div className="font-mono">₨{mean?.toLocaleString() || "0"}</div>
+              </div>
+              <div>
+                <div>70% Threshold</div>
+                <div className="font-mono">₨{threshold?.toLocaleString() || "0"}</div>
+              </div>
             </div>
           </div>
+        )}
 
-          {/* Items table */}
-          <div className="mt-8 overflow-x-auto">
-            <table className="w-full rounded border border-slate-200">
+        {rateTable && rateTable.length > 0 && (
+          <Button onClick={() => setComparisonResults(rateTable.map(r => ({
+            description: r.description,
+            rate: r.rate,
+            unit: r.unit
+          })))} className="w-full mt-2">
+            Export Comparison Results
+          </Button>
+        )}
+
+        <Button onClick={nextStep} disabled={!rateTable || rateTable.length === 0} className="w-full">
+          {rateTable && rateTable.length > 0 ? "Continue to Evaluation" : "Enter Rate Data First"}
+        </Button>
+      </div>
+    );
+  };
+
+  // Step 4: Evaluation and Ranking
+  const step4 = () => {
+    const { 
+      evaluatedBids, setEvaluatedBids,
+      rankingResults, setRankingResults,
+      evaluationCriteria, setEvaluationCriteria
+    } = getStepData(4);
+
+    // Calculate evaluation scores
+    const calculateScores = useCallback(() => {
+      if (!evaluatedBids?.length) return [];
+      
+      return evaluatedBids.map(bid => {
+        const { rate, discount, qualityFactor = 1 } = bid;
+        const baseScore = rate || 0;
+        const discountAmount = discount || 0;
+        const finalScore = Number(((baseScore * qualityFactor) - discountAmount).toFixed(2));
+        
+        return {
+          ...bid,
+          score: finalScore,
+          rank: 0 // Will be set below
+        };
+      });
+    }, [evaluatedBids]);
+
+    const scoredBids = useMemo(() => calculateScores(), [calculateScores]);
+
+    // Rank bids (lowest score gets rank 1)
+    useEffect(() => {
+      if (!scoredBids?.length) return;
+      
+      const sorted = [...scoredBids].sort((a, b) => a.score - b.score);
+      const ranked = sorted.map((bid, idx) => ({
+        ...bid,
+        rank: idx + 1
+      }));
+      
+      setRankingResults(ranked);
+    }, [scoredBids, setRankingResults]);
+
+    return (
+      <div className="space-y-4">
+        <FormLabel>Evaluation Criteria</FormLabel>
+        <Select
+          value={evaluationCriteria ?? "cost"}
+          onValueChange={setEvaluationCriteria}
+        >
+          <SelectItem value="cost">Cost-Based (L1)</SelectItem>
+          <SelectItem value="quality">Quality & Cost</SelectItem>
+          <SelectItem value="technical">Technical Compliance</SelectItem>
+        </Select>
+
+        {scoredBids?.length > 0 && (
+          <div className="overflow-x-auto">
+            <table className="w-full border rounded">
               <thead>
-                <tr className="border-b border-slate-100 text-left text-xs font-medium text-slate-600 bg-slate-50">
-                  <th>{t("item")}</th>
-                  <th>{t("description")}</th>
-                  <th>{t("unit")}</th>
-                  <th>{t("qty")}</th>
-                  <th>{t("rate")}</th>
-                  <th>{t("total")}</th>
+                <tr className="border-b">
+                  <th className="p-2">Bidder</th>
+                  <th className="p-2 text-right">Evaluated Rate</th>
+                  <th className="p-2 text-right">Discount</th>
+                  <th className="p-2 text-right">Quality Factor</th>
+                  <th className="p-2 text-right">Score</th>
+                  <th className="p-2 text-center">Rank</th>
                 </tr>
               </thead>
               <tbody>
-                {data.items.map((it) => (
-                  <tr key={it.id} className="border-b border-slate-100 text-sm">
-                    <td className="font-medium">{it.id.slice(0, 8)}</td>
-                    <td>{t(it.description)}</td>
-                    <td>{it.unit}</td>
-                    <td className="text-center">{it.qty}</td>
-                    <td className="text-right">{money(it.rate)}</td>
-                    <td className="text-right">{money(it.qty * it.rate)}</td>
+                {scoredBids.map((bid, idx) => (
+                  <tr key={bid.id} className="border-b">
+                    <td className="p-2 font-medium">{bid.bidderName || `Bidder ${idx + 1}`}</td>
+                    <td className="p-2 text-right">₨{bid.rate?.toLocaleString() || "0"}</td>
+                    <td className="p-2 text-right">₨{((bid.discount || 0)).toLocaleString()}</td>
+                    <td className="p-2 text-right">
+                      <Input
+                        type="number"
+                        value={bid.qualityFactor || 1}
+                        onChange={e => {
+                          const idx2 = scoredBids?.findIndex(b => b.id === bid.id);
+                          if (idx2 !== undefined) {
+                            const newBids = [...scoredBids!];
+                            newBids[idx2].qualityFactor = parseFloat(e.target.value);
+                            setEvaluatedBids(newBids);
+                          }
+                        }}
+                        min="0"
+                        step="0.1"
+                      />
+                    </td>
+                    <td className="p-2 text-right font-mono">₨{bid.score?.toLocaleString() || "0"}</td>
+                    <td className="p-2 text-center">
+                      {bid.rank || "—"}
+                    </td>
                   </tr>
                 ))}
               </tbody>
-              <tfoot>
-                <tr className="font-bold text-teal-900">
-                  <td colSpan={5} className="text-right">
-                    {t("grand-total")}
-                  </td>
-                  <td colSpan={1} className="text-right">
-                    {money(
-                      data.items.reduce(
-                        (sum, it) => sum + it.qty * it.rate,
-                        0
-                      )
-                    )}
-                  </td>
-                </tr>
-              </tfoot>
             </table>
           </div>
+        )}
 
-          {/* Controls */}
-          <div className="mt-6 flex gap-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setDocTab((t) => Math.max(0, t - 1))}
-            >
-              {t("previous")}
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => setStep((s) => Math.min(5, s + 1))}
-            >
-              {t("next")}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+        <Button onClick={nextStep} disabled={!scoredBids?.length} className="w-full">
+          {scoredBids?.length ? "Continue to Decision Notes" : "Enter Bids First"}
+        </Button>
+      </div>
     );
-  }
+  };
 
-  // STEP 2: २ कानुनी तथा पूर्णता परीक्षण (with 1S2E Technical Envelope)
-  function Step2() {
-    const is2E = procedure === "1S2E";
-    const showTechnicalPanel = is2E && step >= 1;
+  // Step 5: Decision Notes and Download
+  const step5 = () => {
+    const { 
+      decisionNotes, setDecisionNotes,
+      evaluationResult, setEvaluationResult,
+      technicalPass, setTechnicalPass,
+      legalPass, setLegalPass
+    } = getStepData(5);
 
     return (
-      <Card>
-        <CardHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-          <CardTitle>{t("step2")}</CardTitle>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-500">{t("step2_of", { n: 6 })}</span>
-            <span className="text-xs font-medium text-teal-600">{step + 1}</span>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <Letterhead settings={office} />
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {data.bidders.map((b) => (
-              <div
-                key={b.id}
-                className={`flex items-center gap-3 rounded-lg border ${outcomes.find((o) => o.b.id === b.id)?.legal === "Pass"
-                  ? "border-teal-300 bg-teal-50"
-                  : "border-slate-200 bg-slate-50"} px-3 py-2`}
-              >
-                <input
-                  type="radio"
-                  name="active-bidder"
-                  checked={activeId === b.id}
-                  onChange={() => setActive(b.id)}
-                  className="rounded border-slate-300"
-                />
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium text-slate-800">{t(b.name)}</p>
-                  <p className="text-xs text-slate-500">{t(b.address)}</p>
-                </div>
-                <Status value={outcomes.find((o) => o.b.id === b.id)?.legal} />
-              </div>
-            ))}
+      <div className="space-y-4">
+        <FormLabel>Decision Notes</FormLabel>
+        <Textarea
+          value={decisionNotes ?? ""}
+          onChange={e => setDecisionNotes(e.target.value)}
+          placeholder="Enter decision notes..."
+          rows={4}
+        />
+
+        <FormLabel>Evaluation Result</FormLabel>
+        <Select
+          value={evaluationResult ?? "pending"}
+          onValueChange={setEvaluationResult}
+        >
+          <SelectItem value="pending">Pending</SelectItem>
+          <SelectItem value="approved">Approved</SelectItem>
+          <SelectItem value="rejected">Rejected</SelectItem>
+          <SelectItem value="returned">Returned for Revision</SelectItem>
+        </Select>
+
+        <FormLabel>Technical Pass</FormLabel>
+        <Select
+          value={technicalPass ?? "pending"}
+          onValueChange={setTechnicalPass}
+        >
+          <SelectItem value="pass">Pass</SelectItem>
+          <SelectItem value="fail">Fail</SelectItem>
+        </Select>
+
+        {legalPass !== undefined && (
+          <FormLabel>Legal Pass</FormLabel>
+          <Select
+            value={legalPass ?? "pending"}
+            onValueChange={setLegalPass}
+          >
+            <SelectItem value="pass">Pass</SelectItem>
+            <SelectItem value="fail">Fail</SelectItem>
+          </Select>
+        )}
+
+        <div className="mt-4">
+          <Button onClick={() => addToast({ title: "Exporting...", variant: "default" })} className="me-2">
+            Generate Report
+          </Button>
+          <Button
+            onClick={() => {
+              const reportData = {
+                decisionNotes,
+                evaluationResult,
+                technicalPass,
+                legalPass,
+                timestamp: new Date().toISOString()
+              };
+              xlxsExport(reportData);
+              addToast({ title: "Report exported successfully", variant: "default" });
+            }}
+            disabled={!decisionNotes}
+            className="ml-2"
+          >
+            Download Report
+          </Button>
+        </div>
+      </div>
+    );
+  };
+
+  // Step 6: Contract Forms - Section IX
+  const step6 = () => {
+    const { 
+      contractForms, setContractForms,
+      selectedOption, setSelectedOption
+    } = getStepData(6);
+
+    // Contract form types
+    const formTypes = [
+      { value: "form1", label: "Form 1 - Cover Letter" },
+      { value: "form2", label: "Form 2 - Bid Form" },
+      { value: "form3", label: "Form 3 - Bill of Quantities" },
+      { value: "form4", label: "Form 4 - Performance Security" },
+      { value: "form5", label: "Form 5 - Bank Guarantee" },
+      { value: "form6", label: "Form 6 - Corruption Declaration" },
+    ];
+
+    return (
+      <div className="space-y-4">
+        <FormLabel>Section IX: Contract Forms</FormLabel>
+
+        <div className="grid grid-cols-2 gap-3">
+          {formTypes.map((form, idx) => (
+            <div
+              key={form.value}
+              className={`p-3 rounded border ${contractForms?.includes(form.value) ? "bg-blue-100 border-blue-500" : "border-gray-300"} cursor-pointer transition-colors`}
+              onClick={() => setContractForms(prev => {
+                if (prev.includes(form.value)) {
+                  return prev.filter(f => f !== form.value);
+                }
+                return [...prev, form.value];
+              })}
+            >
+              <div className="font-medium">{form.label}</div>
+              <div className="text-sm text-gray-500">{form.description || ""}</div>
+              <Check
+                className="mt-2 absolute right-2 top-2"
+                stroke={contractForms?.includes(form.value) ? "currentColor" : "gray-300"}
+              />
+            </div>
+          ))}
+        </div>
+
+        <p className="text-sm text-gray-500">
+          Select all applicable contract forms for this tender. These correspond to
+          Section IX of the standard bidding document (SBD).
+        </p>
+
+        <Button onClick={nextStep} disabled={!contractForms?.length} className="w-full">
+          {contractForms?.length ? "Process Complete" : "Select Contract Forms"}
+        </Button>
+      </div>
+    );
+  };
+
+  // Render steps
+  const stepsMap: Record<number, () => JSX.Element> = {
+    1: step1,
+    2: step2,
+    3: step3,
+    4: step4,
+    5: step5,
+    6: step6,
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Header Bar */}
+      <header className="bg-white shadow-sm border-b border-gray-200 p-4">
+        <div className="max-w-7xl mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <FontAwesomeIcon icon={folder} className="text-blue-600 size-5" />
+            <h1 className="text-xl font-bold text-gray-900">
+              Bid & Technical Evaluation System
+            </h1>
           </div>
 
-          {showTechnicalPanel && (
-            <Card className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-              <CardHeader>
-                <CardTitle className="text-sm font-semibold text-emerald-800">
-                  {t("technical-envelope")}
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <h4 className="font-bold text-sm uppercase tracking-wider text-emerald-700 mb-3">
-                    {t("technical-examination-header")}
-                  </h4>
-                  <p className="text-sm text-slate-600">
-                    {t("technical-envelope-desc")}
-                  </p>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
-                        {t("technical-competence")}
-                      </label>
-                      <select className={field} defaultValue="">
-                        <option value="">Select</option>
-                        <option value="Yes">Yes</option>
-                        <option value="No">No</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
-                        {t("technical-conformance")}
-                      </label>
-                      <select className={field} defaultValue="">
-                        <option value="">Select</option>
-                        <option value="Yes">Yes</option>
-                        <option value="No">No</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">
-                      {t("technical-note")}
-                    </label>
-                    <textarea
-                      className={`${field} h-24 resize-y`}
-                      placeholder="Enter technical examination notes..."
-                    ></textarea>
-                  </div>
-                </CardContent>
-              </Card>
-            )
-          )}
+          <div className="flex items-center gap-4">
+            {/* Language Toggle */}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setIs1S1EVal(!is1S1EVal)}
+            >
+              {is1S1EVal === "1S1E" ? "1S1E Mode" : "1S2E Mode"}
+            </Button>
 
-          {/* Bidder details panel */}
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            <div>
-              <h3 className="font-bold text-sm uppercase tracking-wider mb-3">
-                {t("bidder-details")}
-              </h3>
-              {data.bidders.map((b) => (
-                <div
-                  key={b.id}
-                  className={`p-3 rounded border ${activeId === b.id ? "border-teal-300" : "border-slate-200"} ${activeId === b.id ? "bg-teal-50" : "bg-slate-50"}`}
+            {/* Step Progress */}
+            <div className="flex gap-2">
+              {["1", "2", "3", "4", "5", "6"].map((s, i) => (
+                <Button
+                  key={s}
+                  variant={s <= step ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => goToStep(parseInt(s))}
                 >
-                  <p className="font-medium text-slate-800">{t(b.name)}</p>
-                  <p className="text-xs text-slate-500">{t(b.address)}</p>
-                  <div className="grid gap-2 mt-2">
-                    <div>
-                      <span className="text-xs font-semibold text-slate-600">{t("legal")}:</span>
-                      <Status
-                        value={outcomes.find((o) => o.b.id === b.id)?.legal}
-                      />
-                    </div>
-                    <div>
-                      <span className="text-xs font-semibold text-slate-600">{t("completeness")}</span>
-                      <Status
-                        value={outcomes.find((o) => o.b.id === b.id)?.complete}
-                      />
-                    </div>
-                  </div>
-                </div>
+                  {s}
+                </Button>
               ))}
             </div>
-            {showTechnicalPanel && (
-              <div>
-                <h3 className="font-bold text-sm uppercase tracking-wider mb-3">
-                  {t("technical-envelope-panel")}
-                </h3>
-                <p className="text-sm text-slate-600">
-                  {t("technical-envelope-desc-short")}
-                </p>
-                <ul className="list-disc pl-5 space-y-1 text-sm text-slate-700">
-                  <li>{t("tech-item-1")}</li>
-                  <li>{t("tech-item-2")}</li>
-                  <li>{t("tech-item-3")}</li>
-                </ul>
-              </div>
-            )}
-          </div>
 
-          {/* Controls */}
-          <div className="mt-6 flex gap-3">
+            {/* User Menu */}
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
-              onClick={() => setDocTab((t) => Math.max(0, t - 1))}
+              onClick={() => router.push("/dashboard")}
             >
-              {t("previous")}
+              <FontAwesomeIcon icon={cog} className="size-4" />
             </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => setStep((s) => Math.min(5, s + 1))}
-            >
-              {t("next")}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  // STEP 3: ३ दररेट तुलना तालिका
-  function Step3() {
-    const ranked = data.bidders
-      .filter((b) => outcomes.find((o) => o.b.id === b.id)?.legal === "Pass")
-      .sort((a, b) => {
-        const ra = a.rates.reduce((s, r) => s + r, 0);
-        const rb = b.rates.reduce((s, r) => s + r, 0);
-        return ra - rb;
-      });
-
-    return (
-      <Card>
-        <CardHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-          <CardTitle>{t("step3")}</CardTitle>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-500">{t("step3_of", { n: 6 })}</span>
-            <span className="text-xs font-medium text-teal-600">{step + 1}</span>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <Letterhead settings={office} />
-          <div className="mt-4">
-            <h3 className="font-bold text-sm uppercase tracking-wider mb-3">
-              {t("bid-comparison")}
-            </h3>
-            <div className="overflow-x-auto">
-              <table className="w-full rounded border border-slate-200">
-                <thead>
-                  <tr className="border-b border-slate-100 text-left text-xs font-medium text-slate-600 bg-slate-50">
-                    <th>{t("bidder")}</th>
-                    <th>{t("total-rate")}</th>
-                    <th>{t("rank")}</th>
-                    <th>{t("status")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ranked.map((b, i) => {
-                    const total = b.rates.reduce((s, r) => s + r, 0);
-                    const rank = i + 1;
-                    const status =
-                      outcomes.find((o) => o.b.id === b.id)?.legal === "Pass"
-                        ? "Qualified"
-                        : "Disqualified";
-                    return (
-                      <tr key={b.id} className="border-b border-slate-100 text-sm">
-                        <td className="font-medium">{t(b.name)}</td>
-                        <td className="text-right">{money(total)}</td>
-                        <td className="font-bold text-teal-600">{rank}</td>
-                        <td>
-                          <span
-                            className={`inline-block rounded px-2 py-1 text-[10px] ${status === "Qualified" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}`
-                          }>
-                            {status}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-                <tfoot>
-                  <tr className="font-bold text-teal-900">
-                    <td colSpan={3} className="text-right">
-                      {t("qualified-count", { n: legalPass.length })}
-                    </td>
-                    <td colSpan={1} className="text-right">
-                      {t("lowest-bid", {
-                        bid: t(ranked[0]?.name ?? "-"),
-                        amount: ranked[0] ? money(ranked[0].rates.reduce((s, r) => s + r, 0)) : "-",
-                      })}
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          </div>
-
-          {/* Technical / Financial ranking disclaimer for 1S2E */}
-          {procedure === "1S2E" && step >= 1 && (
-            <div className="mt-6 p-4 rounded-xl bg-rose-50 border border-rose-200 text-sm">
-              <p className="font-medium text-rose-800 mb-2">
-                {t("1s2e-disclaimer")}
-              </p>
-              <p className="text-slate-600">
-                {t("1s2e-disclaimer-desc")}
-              </p>
-            </div>
-          )}
-
-          {/* Controls */}
-          <div className="mt-6 flex gap-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setDocTab((t) => Math.max(0, t - 1))}
-            >
-              {t("previous")}
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => setStep((s) => Math.min(5, s + 1))}
-            >
-              {t("next")}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  // STEP 4: ४ मूल्याङ्कन तथा श्रेणीकरण
-  function Step4() {
-    const qualifiedBidders = data.bidders.filter((b) =>
-      outcomes.find((o) => o.b.id === b.id)?.legal === "Pass"
-    );
-
-    return (
-      <Card>
-        <CardHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-          <CardTitle>{t("step4")}</CardTitle>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-500">{t("step4_of", { n: 6 })}</span>
-            <span className="text-xs font-medium text-teal-600">{step + 1}</span>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <Letterhead settings={office} />
-          <div className="mt-4">
-            <h3 className="font-bold text-sm uppercase tracking-wider mb-3">
-              {t("evaluation-and-classification")}
-            </h3>
-            {qualifiedBidders.length === 0 && (
-              <p className="text-rose-600 text-sm">
-                {t("no-qualified-bidders")}
-              </p>
-            )}
-            {qualifiedBidders.length > 0 && (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {qualifiedBidders.map((b) => {
-                  const totalRate = b.rates.reduce((s, r) => s + r, 0);
-                  const totalQty = data.items.reduce(
-                    (sum, it) => sum + it.qty,
-                    0
-                  );
-                  const avgRate = totalRate / totalQty;
-                  const estimated = p.estimate;
-                  const deviation = ((avgRate - estimated) / estimated) * 100;
-                  const rank = qualifiedBidders.findIndex((qb) => qb.id === b.id) + 1;
-                  const status =
-                    outcomes.find((o) => o.b.id === b.id)?.legal === "Pass"
-                      ? "Passed"
-                      : "Disqualified";
-
-                  return (
-                    <Card key={b.id} className="p-4 rounded border-boder-slate-200">
-                      <div className="grid gap-2">
-                        <div>
-                          <p className="font-medium text-slate-800">{t(b.name)}</p>
-                          <p className="text-xs text-slate-500">{t(b.address)}</p>
-                        </div>
-                        <div className="text-right">
-                          <p className="font-bold text-teal-600">{money(totalRate)}</p>
-                          <p className="text-xs text-slate-500">
-                            {t("avg-rate", { rate: money(avgRate) })}
-                          </p>
-                          <p className="text-xs">
-                            {t("deviation", { dev: deviation.toFixed(2) }%)}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="font-semibold text-slate-700">
-                            {t("rank", { rank })}
-                          </p>
-                          <p className="text-xs text-slate-500">
-                            {t("status", { status })}
-                          </p>
-                        </div>
-                      </div>
-                    </Card>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* PPA 2063 Second Amendment 2083 Sec 25(5a)/(5b) calculations */}
-            <Card className="mt-6 p-4 rounded-xl border border-emerald-200 bg-emerald-50">
-              <CardHeader>
-                <CardTitle className="text-sm font-semibold text-emerald-800">
-                  {t("ppa-calculations")}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3 text-sm">
-                <div className="grid gap-2 grid-cols-3">
-                  <div>
-                    <p className="text-xs font-medium text-slate-600">{t("estimate")}</p>
-                    <p className="font-bold text-teal-600">{money(p.estimate)}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-medium text-slate-600">{t("mean-bid")}</p>
-                    <p className="font-bold">
-                      {money(
-                        qualifiedBidders.reduce(
-                          (sum, b) => sum + b.rates.reduce((s, r) => s + r, 0),
-                          0
-                        ) / qualifiedBidders.length
-                      )}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-medium text-slate-600">{t("lowest")}</p>
-                    <p className="font-bold text-teal-600">
-                      {money(
-                        qualifiedBidders.reduce(
-                          (sum, b) =>
-                            sum +
-                            b.rates.reduce((s, r) => s + r, 0),
-                          0
-                        )
-                      )}
-                    </p>
-                  </div>
-                </div>
-                <div className="grid gap-2 grid-cols-2">
-                  <div>
-                    <p className="text-xs font-medium text-slate-600">{t("70-percent")}</p>
-                    <p className="font-bold text-rose-600">{money(p.estimate * 0.7)}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-medium text-slate-600">{t("threshold")}</p>
-                    <p className="font-bold text-teal-600">{money(p.estimate * 0.85)}</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Controls */}
-          <div className="mt-6 flex gap-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setDocTab((t) => Math.max(0, t - 1))}
-            >
-              {t("previous")}
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => setStep((s) => Math.min(5, s + 1))}
-            >
-              {t("next")}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  // STEP 5: ५ निर्णय टिप्पणी तथा डाउनलोड
-  function Step5() {
-    const qualified = data.bidders.filter((b) =>
-      outcomes.find((o) => o.b.id === b.id)?.legal === "Pass"
-    );
-
-    return (
-      <Card>
-        <CardHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-          <CardTitle>{t("step5")}</CardTitle>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-500">{t("step5_of", { n: 6 })}</span>
-            <span className="text-xs font-medium text-teal-600">{step + 1}</span>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <Letterhead settings={office} />
-          <div className="mt-4">
-            <h3 className="font-bold text-sm uppercase tracking-wider mb-3">
-              {t("decision-and-download")}
-            </h3>
-            {qualified.length === 0 && (
-              <p className="text-rose-600 text-sm">
-                {t("no-qualified-bidders")}
-              </p>
-            )}
-            {qualified.length > 0 && (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {qualified.map((b) => {
-                  const totalRate = b.rates.reduce((s, r) => s + r, 0);
-                  const totalQty = data.items.reduce(
-                    (sum, it) => sum + it.qty,
-                    0
-                  );
-                  const avgRate = totalRate / totalQty;
-
-                  return (
-                    <Card key={b.id} className="p-4 rounded border-boder-slate-200">
-                      <div className="grid gap-2">
-                        <div>
-                          <p className="font-medium text-slate-800">{t(b.name)}</p>
-                          <p className="text-xs text-slate-500">{t(b.address)}</p>
-                        </div>
-                        <div className="text-right">
-                          <p className="font-bold text-teal-600">{money(totalRate)}</p>
-                          <p className="text-xs text-slate-500">
-                            {t("avg-rate", { rate: money(avgRate) })}
-                          </p>
-                        </div>
-                      </div>
-                    </Card>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Decision notes */}
-            <Card className="mt-6 p-4 rounded-xl border border-slate-200">
-              <CardHeader>
-                <CardTitle className="text-sm font-semibold text-slate-800">
-                  {t("decision-notes")}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <textarea
-                  className={`${field} h-32 resize-y`}
-                  placeholder="Enter evaluation decision notes..."
-                ></textarea>
-                <div className="grid gap-2 grid-cols-2">
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">
-                      {t("recommended-bidder")}
-                    </label>
-                    <select className={field} defaultValue="">
-                      <option value="">Select</option>
-                      {qualified.map((b) => (
-                        <option key={b.id} value={t(b.name)}>
-                          {t(b.name)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">
-                      {t("decision-date")}
-                    </label>
-                    <input
-                      className={`${field}`}
-                      placeholder="2083/12/01"
-                      defaultValue="2083/12/01"
-                    />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Export controls */}
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setToast("export-excel")}
-              >
-                {t("export-excel")}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setToast("pdf-export")}
-              >
-                {t("print-save-pdf")}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setData(sample)}
-              >
-                {t("load-sample")}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setStep(0)}
-                className="hidden"
-              >
-                {t("reset")}
-              </Button>
-            </div>
-          </div>
-
-          {/* Controls navigation */}
-          <div className="mt-6 flex gap-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setDocTab((t) => Math.max(0, t - 1))}
-            >
-              {t("previous")}
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => setStep((s) => Math.min(5, s + 1))}
-            >
-              {t("finish")}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  // STEP 6: ६ Contract Forms · Section IX
-  function Step6() {
-    const qualified = data.bidders.filter((b) =>
-      outcomes.find((o) => o.b.id === b.id)?.legal === "Pass"
-    );
-
-    return (
-      <Card>
-        <CardHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-          <CardTitle>{t("step6")}</CardTitle>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-500">{t("step6_of", { n: 6 })}</span>
-            <span className="text-xs font-medium text-teal-600">{step + 1}</span>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <Letterhead settings={office} />
-          <div className="mt-4">
-            <h3 className="font-bold text-sm uppercase tracking-wider mb-3">
-              {t("contract-forms")}
-            </h3>
-            {qualified.length === 0 && (
-              <p className="text-rose-600 text-sm">
-                {t("no-qualified-bidders")}
-              </p>
-            )}
-            {qualified.length > 0 && (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {qualified.map((b) => {
-                  const totalRate = b.rates.reduce((s, r) => s + r, 0);
-
-                  return (
-                    <Card
-                      key={b.id}
-                      className="p-4 rounded border border-slate-200"
-                    >
-                      <CardHeader>
-                        <CardTitle>{t("section-ix", { bid: t(b.name) })}</CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <p className="text-sm text-slate-600">
-                          {t("contract-form-content")}
-                        </p>
-                        {/* Contract form fields */}
-                        <div className="grid gap-3 mt-3">
-                          <div>
-                            <label className="block text-xs font-medium text-slate-700 mb-1">
-                              {t("contract-price")}
-                            </label>
-                            <p className="font-bold text-teal-600">{money(totalRate)}</p>
-                          </div>
-                          <div>
-                            <label className="block text-xs font-medium text-slate-700 mb-1">
-                              {t("performance-security")}
-                            </label>
-                            <p className="text-xs text-slate-500">
-                              {money(p.security)} ({p.securityDays} days)
-                            </p>
-                          </div>
-                          <div>
-                            <label className="block text-xs font-medium text-slate-700 mb-1">
-                              {t("completion-date")}
-                            </label>
-                            <input
-                              className={`${field}`}
-                              placeholder="2084/01/10"
-                            />
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  );
-                }))
-              </div>
-            )}
-
-            {/* PPA Sec 25(5a)/(5b) references */}
-            <Card className="mt-6 p-4 rounded-xl border border-emerald-200 bg-emerald-50">
-              <CardHeader>
-                <CardTitle className="text-sm font-semibold text-emerald-800">
-                  {t("ppa-section-25")}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3 text-xs">
-                <p className="font-medium text-slate-700">
-                  {t("ppa-25-5a")}
-                </p>
-                <p className="text-slate-600 line-clamp-2">
-                  {t("ppa-25-5a-desc")}
-                </p>
-                <p className="font-medium text-slate-700 mt-2">
-                  {t("ppa-25-5b")}
-                </p>
-                <p className="text-slate-600 line-clamp-2">
-                  {t("ppa-25-5b-desc")}
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Controls */}
-          <div className="mt-6 flex gap-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setDocTab((t) => Math.max(0, t - 1))}
-            >
-              {t("previous")}
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => setStep((s) => Math.max(0, s - 1))}
-            >
-              {t("back")}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  // ============= Render Steps =============
-  const steps = [
-    Step1,
-    Step2,
-    Step3,
-    Step4,
-    Step5,
-    Step6,
-  ];
-
-  const CurrentStep = steps[step];
-
-  // ============= Header Bar with 1S1E/1S2E Toggle =============
-  const procedureToggle = (
-    <Button
-      variant="ghost"
-      size="icon"
-      className="flex items-center gap-1 px-2"
-      onClick={toggleProcedure}
-    >
-      <span
-        className={`text-[11px] font-semibold rounded-sm px-2 ${procedure === "1S2E"
-          ? "bg-emerald-100 text-emerald-800"
-          : "bg-slate-100 text-slate-600"}`}>
-        {procedure === "1S2E" ? "1S2E" : "1S1E"}
-      </span>
-    </Button>
-  );
-
-  // ============= Render =============
-  return (
-    <div className="min-h-screen bg-slate-50">
-      {/* Header Bar */}
-      <header className="border-b border-slate-200 bg-white sticky top-0 z-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            {/* Letterhead */}
-            {office.line1 && (
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-teal-600">
-                  {office.line1}
-                </span>
-                <span className="text-xs text-slate-500">
-                  {office.line2}
-                </span>
-              </div>
-            )}
-
-            {/* 1S1E / 1S2E Toggle */}
-            <div className="flex items-center gap-2">
-              {procedureToggle}
-              <span className="text-xs text-slate-500">
-                {t("procedure-mode")}
-              </span>
-            </div>
-          </div>
-
-          {/* Step indicator */}
-          <div className="flex flex-wrap gap-1 px-2 py-1 rounded bg-slate-100 text-xs text-slate-600">
-            {[1, 2, 3, 4, 5, 6].map((n) => (
-              <span
-                key={n}
-                className={`rounded-full w-5 h-5 text-center ${step + 1 >= n ? "bg-teal-600 text-white" : ""}`}>
-                {n}
-              </span>
-            ))}
           </div>
         </div>
       </header>
 
-      {/* Main content */}
-      <main className="max-w-7xl mx-auto p-4 sm:px-6">
-        {step >= 0 && step <= 5 ? <CurrentStep /> : null}
-      </main>
-
-      {/* Footer */}
-      <footer className="mt-8 p-4 bg-white shadow-sm">
-        <div className="max-w-7xl mx-auto">
-          <p className="text-slate-500 text-xs">
-            Bid & Technical Evaluation System · PPA 2063, Second Amendment 2083
-          </p>
+      {/* Main Content Area */}
+      <main className="max-w-7xl mx-auto p-4">
+        {/* Step Content */}
+        <div className="mt-6">
+          {stepsMap[step] ? stepsMap[step]() : (
+            <Alert variant="destructive">
+              <AlertTitle>Step Not Found</AlertTitle>
+              <AlertDescription>
+                Step {step} is not configured. Please contact the system administrator.
+              </AlertDescription>
+            </Alert>
+          )}
         </div>
-      </footer>
+
+        {/* Navigation Controls */}
+        <div className="mt-6 flex justify-between items-center">
+          <Button
+            variant="outline"
+            onClick={prevStep}
+            disabled={step === 1}
+          >
+            ← Previous Step
+          </Button>
+          <Button
+            onClick={nextStep}
+            disabled={step === 6}
+            className="bg-primary-600 hover:bg-primary-700"
+          >
+            {step === 6 ? "Process Complete" → : "Next Step →"}
+          </Button>
+        </div>
+      </main>
     </div>
   );
-}
+};
+
+/* Helper Components */
+
+/* Textarea wrapper for decision notes */
+const Textarea = React.forwardRef(({ value, onChange, ...props }, ref) => (
+  <textarea
+    value={value ?? ""}
+    onChange={e => onChange(e.target.value)}
+    ref={ref}
+    className="w-full rounded border border-gray-300 p-2 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+    {...props}
+  />
+));
+
+/* Check icon for form selection */
+const Check = ({ stroke }: { stroke: string }) => (
+  <svg
+    width="1em"
+    height="1em"
+    viewBox="0 0 24 24"
+    fill="none"
+    strokeWidth={2}
+    stroke={stroke}
+    className="size-4"
+  >
+    <path d="M5 13l4 4L19 7" />
+  </svg>
+);
