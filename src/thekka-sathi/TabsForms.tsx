@@ -222,7 +222,7 @@ export function FormsTab(props: FormsTabProps) {
                   <p>We agree to abide by this Bid for a period of <strong>{bidForm.bidValidityDays} days</strong> from the date fixed for Bid submission and it shall remain binding upon us and may be accepted at any time before the expiration of that period.</p>
                   <p>Until a formal Contract is prepared and executed, this Bid, together with your written acceptance thereof, shall constitute a binding Contract between us.</p>
                   <p>We understand that you are not bound to accept the lowest evaluated Bid or any Bid you may receive.</p>
-                  <p>We confirm that we are not blacklisted, have no conflict of interest, and declare fewer than 5 running open-competitive construction contracts as per ITB 4.10 &amp; 4.11 (see Self-Declaration form below).</p>
+                  <p>We confirm that we are not blacklisted, have no conflict of interest, and declare fewer than 5 running open-competitive construction contracts as per ITB 4.10 & 4.11 (see Self-Declaration form below).</p>
                   <p>Firm: {contractor.firmNameEn || "________________________"}{contractor.firmNameNp ? ` (${contractor.firmNameNp})` : ""} | Proprietor/Signatory: {contractor.proprietorName || "________________________"}{contractor.proprietorDesignation ? `, ${contractor.proprietorDesignation}` : ""}{contractor.panVatNo ? ` | PAN/VAT: ${contractor.panVatNo}` : ""}{contractor.registrationNo ? ` | Reg. No.: ${contractor.registrationNo}` : ""}</p>
                 </div>
               </div>
@@ -241,14 +241,14 @@ export function FormsTab(props: FormsTabProps) {
                   <div className="rounded-lg border border-amber-600 bg-amber-900/30 px-3 py-2 text-xs text-amber-300">{np ? "⚠ Technical Bid मा दररेट/पैसा नलेख्नुहोस्। दररेट Letter of Price Bid (Form 1B) मा मात्र लेखिन्छ।" : "⚠ Do NOT enter any price in the Technical Bid. Price is declared only in the Letter of Price Bid (Form 1B)."}</div>
                 </div>
                 <div className="bg-primary/5 border border-primary/10 rounded-lg p-4">
-                  <h4 className="text-sm font-semibold text-primary mb-2">{np ? "Letter of Technical Bid (आफैं भरिएको प्रिभ्यू — दररेट छैन)" : "Letter of Technical Bid (Auto-Populated Preview — No Price)"}</h4>
+                  <h4 className="text-sm font-semibold text-primary mb-2">{np ? "Letter of Technical Bid (आफैं भरिएको प्रिभュー — दररेट छैन)" : "Letter of Technical Bid (Auto-Populated Preview — No Price)"}</h4>
                   <div className="text-sm text-muted-foreground space-y-2">
                     <p>To: <strong>{contractor.employerName || "________________________"}</strong><br />Contract Identification No.: <strong>{contractor.contractId || "________________________"}</strong><br />Name of Contract / Project: <strong>{contractor.projectName || "________________________"}</strong></p>
                     <p>Dear Sir/Madam,</p>
                     <p>Having examined the Bidding Documents, we, the undersigned, submit our <strong>Technical Bid</strong> for the above works. This Technical Bid contains no price information whatsoever, in accordance with the Two-Envelope (1S2E) procedure.</p>
                     <p>We undertake to execute and complete the works in conformity with the Bidding Documents if our Bid is accepted, within the Intended Completion Period.</p>
                     <p>We agree to abide by this Bid for <strong>{bidForm.bidValidityDays} days</strong> from the date fixed for Bid submission.</p>
-                    <p>We confirm we are not blacklisted, have no conflict of interest, and declare fewer than 5 running open-competitive construction contracts as per ITB 4.10 &amp; 4.11.</p>
+                    <p>We confirm we are not blacklisted, have no conflict of interest, and declare fewer than 5 running open-competitive construction contracts as per ITB 4.10 & 4.11.</p>
                     <p>Firm: {contractor.firmNameEn || "________________________"}{contractor.firmNameNp ? ` (${contractor.firmNameNp})` : ""} | Proprietor/Signatory: {contractor.proprietorName || "________________________"}{contractor.proprietorDesignation ? `, ${contractor.proprietorDesignation}` : ""}{contractor.panVatNo ? ` | PAN/VAT: ${contractor.panVatNo}` : ""}</p>
                   </div>
                 </div>
@@ -276,11 +276,11 @@ export function FormsTab(props: FormsTabProps) {
                     <div key={idx} className="grid grid-cols-1 md:grid-cols-4 gap-5 rounded-lg border border-slate-200 p-3 mb-2">
                       <div className="space-y-1"><Label className="break-words leading-relaxed">{np ? "लट (Lot)" : "Lot"}</Label><Input value={c.lot} onChange={(e) => setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, lot: e.target.value } : x))} placeholder={np ? "लट १ / एकल" : "Lot 1 / Single"} /></div>
                       <div className="space-y-1"><Label className="break-words leading-relaxed">{np ? "कमिसन %" : "Commission %"}</Label><Input type="number" step="0.01" value={c.commissionPct} onChange={(e) => setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, commissionPct: e.target.value } : x))} className="text-right" placeholder="0" /></div>
-                      <div className="space-y-1"><Label className="break-words leading-relaxed">{np ? "कमिसन रकम (NRs.)" : "Commission Amount (NRs.)"}</Label><Input type="text" value={c.commissionAmount} onChange={(e) => setCommissions((prev) => prev.map((x, i) => (i === idx ? { ...x, commissionAmount: e.target.value.replace(/[^0-9.]/g, "") } : x)))} className="text-right" placeholder="0" /></div>
+                      <div className="space-y-1"><Label className="break-words leading-relaxed">{np ? "कमिसन रकम (NRs.)" : "Commission Amount (NRs.)"}</Label><Input type="text" value={c.commissionAmount} onChange={(e) => setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, commissionAmount: e.target.value.replace(/[^0-9.]/g, "") : x))} className="text-right" placeholder="0" /></div>
                       <div className="flex items-end"><Button type="button" variant="outline" size="sm" onClick={() => setCommissions((prev) => prev.filter((_, i) => i !== idx))}><Trash2 className="w-3 h-3 mr-1" /> {np ? "हटाउनुहोस्" : "Remove"}</Button></div>
                     </div>
                   ))}
-                  {commissions.length === 0 && <p className="text-xs text-slate-500">{np ? "कमिसन घोषणा गरिएको छैन। यो बोलपत्रसँग सम्बन्धित कमिसन तिर्नुपर्ने भए मात्र पङ्क्ति थप्नुहोस्।" : "No commissions declared. Add rows only if commissions are payable in connection with this Bid."}</p>
+                  {commissions.length === 0 && <p className="text-xs text-slate-500">{np ? "कमिसन घोषणा गरिएको छैन। यो बोलपत्रसँग सम्बन्धित कमिसन तिर्नुपर्ने भए मात्र पङ्क्ति थप्नुहोस्." : "No commissions declared. Add rows only if commissions are payable in connection with this Bid."}</p>}
                 </div>
                 <div className="bg-primary/5 border border-primary/10 rounded-lg p-4">
                   <h4 className="text-sm font-semibold text-primary mb-2">{np ? "Letter of Price Bid (आफैं भरिएको प्रिभュー)" : "Letter of Price Bid (Auto-Populated Preview)"}</h4>
@@ -317,7 +317,7 @@ export function FormsTab(props: FormsTabProps) {
               <div className="space-y-1"><Label className="break-words leading-relaxed">{np ? "मेसिनको विवरण" : "Equipment Description"}</Label><Input value={priceAdj.equipmentDesc} onChange={(e) => setPriceAdj((p) => ({ ...p, equipmentDesc: e.target.value }))} placeholder={np ? "जस्तै प्लान्ट र मेसिन भाडा" : "e.g. Plant & equipment hire"} /></div>
             </div>
             <div className={cn("rounded-lg border px-3 py-2 text-sm font-semibold", paPass ? "border-emerald-300 bg-emerald-900/30 text-emerald-100" : "border-red-600 bg-red-900/30 text-red-400")}>
-              {np ? `जम्मा (a+b+c+d) = ${paTotal.toFixed(4)} — ${paPass ? "पुग्यो (= 1.00)" : "अपुग — 1.00 हुनुपर्छ (Non-Adjustable 0.15 + ज्याला + सामग्री + मेसिन)"}` : `TOTAL (a+b+c+d) = ${paTotal.toFixed(4)} — ${paPass ? "PASS (= 1.00)" : "FAIL — must sum to 1.00 (Non-Adjustable 0.15 + Labor + Materials + Equipment)"}`}
+              {np ? `जम्मा (a+b+c+d) = ${paTotal.toFixed(4)} — ${paPass ? "पुग्यो (= 1.00)" : "अपUG — 1.00 हुनुपर्छ (Non-Adjustable 0.15 + ज्याला + सामग्री + मेसिन)"}` : `TOTAL (a+b+c+d) = ${paTotal.toFixed(4)} — ${paPass ? "PASS (= 1.00)" : "FAIL — must sum to 1.00 (Non-Adjustable 0.15 + Labor + Materials + Equipment)"}`}
             </div>
           </CardContent>
         </Card>
@@ -345,11 +345,11 @@ export function FormsTab(props: FormsTabProps) {
               <div key={partner.id} className="grid grid-cols-1 md:grid-cols-4 gap-3 rounded-lg border border-slate-200 p-3">
                 <div className="space-y-1"><Label className="break-words leading-relaxed">{np ? `पार्टनर ${idx + 1} को नाम` : `Partner ${idx + 1} Name`}</Label><Input value={partner.name} onChange={(e) => setPartners((prev) => prev.map((x, i) => i === idx ? { ...x, name: e.target.value } : x))} placeholder={np ? "JV पार्टनर फर्मको नाम" : "JV partner firm name"} /></div>
                 <div className="space-y-1"><Label className="break-words leading-relaxed">{np ? "सेयर %" : "Share %"}</Label><Input type="number" value={partner.share} onChange={(e) => setPartners((prev) => prev.map((x, i) => i === idx ? { ...x, share: e.target.value } : x))} placeholder={np ? "जस्तै 40" : "e.g. 40"} className="text-right" /></div>
-                <div className="space-y-1"><Label className="break-words leading-relaxed">{np ? "पद" : "Designation"}</Label><Input value={idx === 0 ? (np ? "मुख्य पार्टनर" : "Lead Partner") : (np ? "पार्टनर" : "Partner")} disabled className="bg-slate-50" /></div>
+                <div className="space-y-1"><Label className="break-words leading-relaxed">{np ? "पद" : "Designation"}</Label><Input disabled value={idx === 0 ? (np ? "मुख्य पार्टनर" : "Lead Partner") : (np ? "पार्टनर" : "Partner")} className="bg-slate-50" /></div>
                 <div className="flex items-end"><Button type="button" variant="outline" size="sm" disabled={partners.length <= 1} onClick={() => setPartners((prev) => prev.filter((_, i) => i !== idx))}><Trash2 className="w-3 h-3 mr-1" /> {np ? "हटाउनुहोस्" : "Remove"}</Button></div>
               </div>
             ))}
-            <p className="text-xs text-muted-foreground">{np ? `जम्मा JV सेयर: {jvShareTotal.toFixed(1)}% {isJV ? (jvShareValid ? "— पुग्यो (१००% हुन्छ) : "— अपUG (१००% हुनुपर्छ") : "एक्लै फर्मको बोलपत्र: पार्टनरको नाम खाली छोड्नुहोस्"}। JV का रूपमा भाग लिने भए JV सम्झौता संलग्न गर्नुहोस्।` : `Total JV share: {jvShareTotal.toFixed(1)}% {isJV ? (jvShareValid ? "— PASS (sums to 100%)" : "— FAIL (must sum to 100%)" : "single-entity bids: leave partner names blank"}. Attach JV agreement if bidding as a Joint Venture.`}</p>
+            <p className="text-xs text-muted-foreground">{np ? `जम्मा JV सेयर: ${jvShareTotal.toFixed(1)}% {isJV ? (jvShareValid ? "— पुग्यो (१००% हुन्छ) : "— अपUG (१००% हुनुपर्छ)": "एक्लै फर्मको बोलपत्र: पार्टनरको नाम खाली छोड्नुहोस्"}. JV का रूपमा भाग लिने भए JV सम्झौता संलग्न गर्नुहोस्.` : `Total JV share: ${jvShareTotal.toFixed(1)}% {isJV ? (jvShareValid ? "— PASS (sums to 100%)" : "— FAIL (must sum to 100%)" : "single-entity bids: leave partner names blank"}. Attach JV agreement if bidding as a Joint Venture.`}</p>
           </CardContent>
         </Card>
 
@@ -360,8 +360,8 @@ export function FormsTab(props: FormsTabProps) {
           </CardHeader>
           <CardContent className="space-y-5 p-6">
             <div className="bg-muted/50 rounded-lg p-4 border border-border/50">
-              <p className="text-sm text-muted-foreground italic">{np ? `"मेरो फर्म {contractor.firmNameEn || "________________________"} को प्रतिनिधि, यो घोषणा गर्दछु कि मेरो फर्म कालोसूचीमा परेको छैन, यो बोलपत्रमा कुनै स्वार्थ टकराव छैन, र मेरो फर्मसँग ५ भन्दा कम चालु खुला प्रतिस्पर्धात्मक निर्माण सम्झौताहरू छन् (मिति २०७८/१२/०३ पछि, नियम ११७ अन्तर्गत सम्पन्न र विदेशी वित्तपोषित कार्यहरू बाहेक)"` : `"I, {contractor.proprietorName || "________________________"}, representing {contractor.firmNameEn || "________________________"}, hereby declare that my firm is not blacklisted, has no conflict of interest in this bid, and has fewer than 5 running open-competitive construction contracts (post-2078/12/03, excluding Rule 117 completed & foreign-funded works) as per ITB 4.10 & 4.11."`}</p>
-              <p className="text-sm text-muted-foreground mt-2">{np ? `"म, {contractor.proprietorName || "________________________"}`, {contractor.firmNameEn || "________________________"} को प्रतिनिधि, यो घोषणा गर्दछु कि मेरो फर्म कालोसूचीमा परेको छैन, यो बोलपत्रमा कुनै स्वार्थ टकराव छैन, र मेरो फर्मसँग ५ भन्दा कम चालु खुला प्रतिस्पर्धात्मक निर्माण सम्झौताहरू छन् (मिति २०७८/१२/०३ पछि, नियम ११७ अन्तर्गत सम्पन्न र विदेशी वित्तपोषित कार्यहरू बाहेक)."` : `"I, {contractor.proprietorName || "________________________"}, representing {contractor.firmNameEn || "________________________"}, hereby declare that my firm is not blacklisted, has no conflict of interest in this bid, and has fewer than 5 running open-competitive construction contracts (post-2078/12/03, excluding Rule 117 completed & foreign-funded works) as per ITB 4.10 & 4.11."`}</p>
+              <p className="text-sm text-muted-foreground italic">{np ? `"मेरो फर्म ${contractor.firmNameEn || "________________________"} को प्रतिनिधि, यो घोषणा गर्दछु कि मेरो फर्म कालोसूचीमा परेको छैन, यो बोलपत्रमा कुनै स्वार्थ टकराव छैन, र मेरो फर्मसँग ५ भन्दा कम चालु खुला प्रतिस्पर्धात्मक निर्माण सम्झौताहरू छन् (मिति २०७८/१२/०३ पछि, नियम ११७ अन्तर्गत सम्पन्न र विदेशी वित्तपोषित कार्यहरू बाहेक)"` : `"I, ${contractor.proprietorName || "________________________"}, representing ${contractor.firmNameEn || "________________________"}, hereby declare that my firm is not blacklisted, has no conflict of interest in this bid, and has fewer than 5 running open-competitive construction contracts (post-2078/12/03, excluding Rule 117 completed & foreign-funded works) as per ITB 4.10 & 4.11."`}</p>
+              <p className="text-sm text-muted-foreground mt-2">{np ? `"म, ${contractor.proprietorName || "________________________"}`, ${contractor.firmNameEn || "________________________"} को प्रतिनिधि, यो घोषणा गर्दछु कि मेरो फर्म कालोसूचीमा परेको छैन, यो बोलपत्रमा कुनै स्वार्थ टकराव छैन, र मेरो फर्मसँग ५ भन्दा कम चालु खुला प्रतिस्पर्धात्मक निर्माण सम्झौताहरू छन् (मिति २०७८/१२/०३ पछि, नियम ११७ अन्तर्गत सम्पन्न र विदेशी वित्तपोषित कार्यहरू बाहेक)."` : `"I, ${contractor.proprietorName || "________________________"}, representing ${contractor.firmNameEn || "________________________"}, hereby declare that my firm is not blacklisted, has no conflict of interest in this bid, and has fewer than 5 running open-competitive construction contracts (post-2078/12/03, excluding Rule 117 completed & foreign-funded works) as per ITB 4.10 & 4.11."`}</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               <div className="space-y-1"><Label>{np ? "चलिरहेका खुला प्रतिस्पर्धात्मक ठेक्का (सङ्ख्या)" : "Running Open-Competitive Contracts (count)"}</Label><Input type="number" value={declaration.runningContracts} onChange={(e) => setDeclaration((p) => ({ ...p, runningContracts: e.target.value }))} placeholder="0" /></div>
@@ -387,7 +387,22 @@ export function FormsTab(props: FormsTabProps) {
               <div><Label className="font-semibold">{np ? "मुख्य कर्मचारीहरू — PER-1 र PER-2 बायोडाटा" : "Key Personnel — PER-1 & PER-2 Resumes"}</Label>
                 <div className="overflow-x-auto mt-2">
                   <table className="w-full text-sm border-collapse min-w-[1000px]">
-                    <thead><tr className="text-left text-muted-foreground border-b border-border"><th className="pb-2 break-words leading-relaxed">{np ? "पद" : "Role"}</th><th className="pb-2 break-words leading-relaxed">{np ? "नाम" : "Name"}</th><th className="pb-2 break-words leading-relaxed">{np ? "योग्यता" : "Qualification"}</th><th className="pb-2 break-words leading-relaxed">{np ? "अनुभव (वर्ष)" : "Experience (Years)"}</th><th className="pb-2 break-words leading-relaxed">{np ? "जन्म मिति" : "DOB"}</th><th className="pb-2 break-words leading-relaxed">{np ? "नागरिकता नम्बर" : "Citizenship No."}</th><th className="pb-2 break-words leading-relaxed">{np ? "बुवाको नाम" : "Father Name"}</th><th className="pb-2 break-words leading-relaxed">{np ? "ठेगाना" : "Address"}</th><th className="pb-2 break-words leading-relaxed">{np ? "शिक्षा" : "Education"}</th><th className="pb-2 break-words leading-relaxed">{np ? "रोजगारी इतिहास" : "Employment History"}</th><th className="pb-2 break-words leading-relaxed">{np ? "तालिम" : "Training"}</th><th className="pb-2 break-words leading-relaxed">{np ? "भाषाहरू" : "Languages"}</th></tr></thead>
+                    <thead>
+                      <tr className="text-left text-muted-foreground border-b border-border">
+                        <th className="pb-2 break-words leading-relaxed">{np ? "पद" : "Role"}</th>
+                        <th className="pb-2 break-words leading-relaxed">{np ? "नाम" : "Name"}</th>
+                        <th className="pb-2 break-words leading-relaxed">{np ? "योग्यता" : "Qualification"}</th>
+                        <th className="pb-2 break-words leading-relaxed">{np ? "अनुभव (वर्ष)" : "Experience (Years)"}</th>
+                        <th className="pb-2 break-words leading-relaxed">{np ? "जन्म मिति" : "DOB"}</th>
+                        <th className="pb-2 break-words leading-relaxed">{np ? "नागरिकता नम्बर" : "Citizenship No."}</th>
+                        <th className="pb-2 break-words leading-relaxed">{np ? "बुवाको नाम" : "Father Name"}</th>
+                        <th className="pb-2 break-words leading-relaxed">{np ? "ठेगाना" : "Address"}</th>
+                        <th className="pb-2 break-words leading-relaxed">{np ? "शिक्षा" : "Education"}</th>
+                        <th className="pb-2 break-words leading-relaxed">{np ? "रोजगारी इतिहास" : "Employment History"}</th>
+                        <th className="pb-2 break-words leading-relaxed">{np ? "तालिम" : "Training"}</th>
+                        <th className="pb-2 break-words leading-relaxed">{np ? "भाषाहरू" : "Languages"}</th>
+                      </tr>
+                    </thead>
                     <tbody>
                       {personnel.map((row, idx) => {
                         const d = perDetails[String(idx)] || { dob: "", citizenshipNo: "", fatherName: "", address: "", education: "", employmentHistory: "", training: "", languages: "" };
@@ -403,7 +418,6 @@ export function FormsTab(props: FormsTabProps) {
                             <td className="py-2 pr-2"><Input className="h-8 text-sm" value={d.address} onChange={(e) => setPer(idx, "address", e.target.value)} /></td>
                             <td className="py-2 pr-2"><Input className="h-8 text-sm" value={d.education} onChange={(e) => setPer(idx, "education", e.target.value)} /></td>
                             <td className="py-2 pr-2"><Input className="h-8 text-sm" value={d.employmentHistory} onChange={(e) => setPer(idx, "employmentHistory", e.target.value)} /></td>
-                            <td className="py-2 pr-2"><Input className="h-8 text-sm" value={d.training} onChange={(e) => setPer(idx, "training", e.target.value)} /></td>
                             <td className="py-2"><Input className="h-8 text-sm" value={d.languages} onChange={(e) => setPer(idx, "languages", e.target.value)} /></td>
                           </tr>
                         );
@@ -417,7 +431,19 @@ export function FormsTab(props: FormsTabProps) {
             <div><Label className="font-semibold">{np ? "मेसिनहरू — Form EQU (आफ्नो र भाडाको)" : "Equipment — Form EQU (Owned & Leased)"}</Label>
               <div className="overflow-x-auto mt-2">
                 <table className="w-full text-sm border-collapse min-w-[1000px]">
-                  <thead><tr className="text-left text-muted-foreground border-b border-border"><th className="pb-2 break-words leading-relaxed">{np ? "वस्तु" : "Item"}</th><th className="pb-2 break-words leading-relaxed">{np ? "विवरण / मोडेल" : "Description / Model"}</th><th className="pb-2 break-words leading-relaxed">{np ? "क्षमता" : "Capacity"}</th><th className="pb-2 break-words leading-relaxed">{np ? "सङ्ख्या" : "Quantity}"<th className="pb-2 break-words leading-relaxed">{np ? "स्वामित्व" : "Ownership}"<th className="pb-2 break-words leading-relaxed">{np ? "ब्रान्ड / मोडेल" : "Make / Model}"<th className="pb-2 break-words leading-relaxed">{np ? "वर्ष" : "Year}"<th className="pb-2 break-words leading-relaxed">{np ? "स्थान" : "Location}"<th className="pb-2 break-words leading-relaxed">{np ? "अवस्था" : "Condition}"</tr></thead>
+                  <thead>
+                    <tr className="text-left text-muted-foreground border-b border-border">
+                      <th className="pb-2 break-words leading-relaxed">{np ? "वस्तु" : "Item"}</th>
+                      <th className="pb-2 break-words leading-relaxed">{np ? "विवरण / मोडेल" : "Description / Model"}</th>
+                      <th className="pb-2 break-words leading-relaxed">{np ? "क्षमता" : "Capacity"}</th>
+                      <th className="pb-2 break-words leading-relaxed">{np ? "सङ्ख्या" : "Quantity"}</th>
+                      <th className="pb-2 break-words leading-relaxed">{np ? "स्वामित्व" : "Ownership"}</th>
+                      <th className="pb-2 break-words leading-relaxed">{np ? "ब्रान्ड / मोडेल" : "Make / Model"}</th>
+                      <th className="pb-2 break-words leading-relaxed">{np ? "वर्ष" : "Year"}</th>
+                      <th className="pb-2 break-words leading-relaxed">{np ? "स्थान" : "Location"}</th>
+                      <th className="pb-2 break-words leading-relaxed">{np ? "अवस्था" : "Condition"}</th>
+                    </tr>
+                  </thead>
                   <tbody>
                     {equipment.map((row, idx) => {
                       const d = equDetails[String(idx)] || { ownership: "Owned", makeModel: "", year: "", location: "", condition: "" };
@@ -445,7 +471,7 @@ export function FormsTab(props: FormsTabProps) {
 
         <Card className="border-slate-200">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Landmark className="w-5 h-5" /> {np ? "५. बैंक ग्यारेन्टी जाँच (BG पत्रको नमुना छैन)" : "5. Bank Guarantee Verification (No BG Letter Template)"}</CardTitle>
+            <CardTitle className="flex items-center gap-2"><Shield className="w-5 h-5" /> {np ? "५. बैंक ग्यारेन्टी जाँच (BG पत्रको नमुना छैन)" : "5. Bank Guarantee Verification (No BG Letter Template)"}</CardTitle>
             <CardDescription>{np ? "बैंक ग्यारेन्टी बैंकले आफ्नै लेटरहेडमा दिन्छ — Thekka Sathi le BG letter banaune. yahan janch details mather bharnu hus; validity must be >= Bid Validity + 30 days." : "Commercial banks issue the Bank Guarantee on their own letterhead — Thekka Sathi does NOT generate a BG letter. Enter verification details only; validity must be >= Bid Validity + 30 days."}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5 p-6">
@@ -465,7 +491,7 @@ export function FormsTab(props: FormsTabProps) {
 
         <Card className="border-slate-200">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Shield className="w-5 h-5" /> {np ? "६. बोलपत्र धरौटी र कार्यसम्पादन धरौटी" : "6. Bid Security & Performance Security"}</CardTitle>
+            <CardTitle className="flex items-center gap-2"><Calculator className="w-5 h-5" /> {np ? "६. बोलपत्र धरौटी र कार्यसम्पादन धरौटी" : "6. Bid Security & Performance Security"}</CardTitle>
             <CardDescription>{np ? "कार्यसम्पादन धरौटी: अनुमानभन्दा १५% तलसम्म ५% + १५% भन्दा तलको बढी रकमको ५०%। साथै ITB 26.1 / 35.5 अनुसार ८% front-loading थप धरौटी जानकारी।" : "Performance Security: 5% up to 15% below estimate + 50% of excess below 15%. Plus 8% front-loading/unbalanced additional security info per ITB 26.1 / 35.5."}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5 p-6">
@@ -491,10 +517,20 @@ export function FormsTab(props: FormsTabProps) {
             <CardDescription>{np ? "तल/माथि % सिमुलेटर, अनुमानभन्दा ३०% तल भए कानुनी अयोग्यता चेतावनी (ITB 32.2 / 35.2) र कार्यसम्पादन धरौटी क्यालकुलेटरसहित।" : "Below/Above % simulator with automatic 30% Below Estimate Legal Disqualification Alert (ITB 32.2 / 35.2) and Performance Security Calculator."}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5 p-6">
-            <div className="space-y-1"><Label>{np ? "तल/माथि % मिलाउने (जस्तै ५% तलका लागि -5, ५% माथिका लागि +5)" : "Below / Above % Adjuster (e.g. -5 for 5% below, +5 for 5% above)"}</Label><Input type="number" step="0.1" value={boqAdjustPct} onChange={(e) => setBoqAdjustPct(e.target.value)} placeholder={np ? "जस्तै -5" : "e.g. -5"} className="text-right" /></div>
+            <div className="space-y-1"><Label>{np ? "तल/माथि % सिमुलेटर (जस्तै ५% तलका लागि -5, ५% माथिका लागि +5)" : "Below / Above % Adjuster (e.g. -5 for 5% below, +5 for 5% above)"}</Label><Input type="number" step="0.1" value={boqAdjustPct} onChange={(e) => setBoqAdjustPct(e.target.value)} placeholder={np ? "जस्तै -5" : "e.g. -5"} className="text-right" /></div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm border-collapse min-w-[640px]">
-                <thead><tr className="text-left text-muted-foreground border-b border-border"><th className="pb-2 break-words leading-relaxed">{np ? "आइटम नं." : "Item No."}</th><th className="pb-2 break-words leading-relaxed">{np ? "विवरण" : "Description"}</th><th className="pb-2 break-words leading-relaxed">{np ? "एकाइ" : "Unit}"<th className="pb-2 text-right break-words leading-relaxed">{np ? "परिमाण" : "Quantity}"<th className="pb-2 text-right break-words leading-relaxed">{np ? "दररेट (NRs.)" : "Rate (NRs.)}"<th className="pb-2 text-right break-words leading-relaxed">{np ? "रकम (NRs.)" : "Amount (NRs.)}"<th className="pb-2 break-words leading-relaxed"></th></tr></thead>
+                <thead>
+                  <tr className="text-left text-muted-foreground border-b border-border">
+                    <th className="pb-2 break-words leading-relaxed">{np ? "आइटम नं." : "Item No."}</th>
+                    <th className="pb-2 break-words leading-relaxed">{np ? "विवरण" : "Description"}</th>
+                    <th className="pb-2 break-words leading-relaxed">{np ? "एकाइ" : "Unit"}</th>
+                    <th className="pb-2 text-right break-words leading-relaxed">{np ? "परिमाण" : "Quantity"}</th>
+                    <th className="pb-2 text-right break-words leading-relaxed">{np ? "दररेट (NRs.)" : "Rate (NRs.)"}</th>
+                    <th className="pb-2 text-right break-words leading-relaxed">{np ? "रकम (NRs.)" : "Amount (NRs.)"}</th>
+                    <th className="pb-2 break-words leading-relaxed"></th>
+                  </tr>
+                </thead>
                 <tbody>
                   {boqRows.map((row, idx) => (
                     <tr key={idx} className="border-b border-border/50">
@@ -507,15 +543,23 @@ export function FormsTab(props: FormsTabProps) {
                       <td className="py-2 pl-2"><Button type="button" variant="ghost" size="sm" disabled={boqRows.length <= 1} onClick={() => setBoqRows((prev) => prev.filter((_, i) => i !== idx))}><Trash2 className="w-3 h-3" /></Button></td>
                     </tr>
                   ))}
-                  <tr className="border-t border-border font-semibold"><td colSpan={5} className="py-2 text-right">{np ? "BoQ जम्मा रकम" : "Total BoQ Amount"}</td><td className="py-2 text-right font-mono">{fmt(boqTotal)}</td><td></td></tr>
-                  <tr className="font-semibold"><td colSpan={5} className="py-2 text-right">{np ? `मिलाइएको जम्मा (${boqAdjustNum > 0 ? "+" : ""}${boqAdjustNum}%)` : `Adjusted Total (${boqAdjustNum > 0 ? "+" : ""}${boqAdjustNum}%)`}</td><td className="py-2 text-right font-mono text-primary">{fmt(boqAdjustedTotal)}</td><td></td></tr>
+                  <tr className="border-t border-border font-semibold">
+                    <td colSpan={5} className="py-2 text-right">{np ? "BoQ जम्मा रकम" : "Total BoQ Amount"}</td>
+                    <td className="py-2 text-right font-mono">{fmt(boqTotal)}</td>
+                    <td></td>
+                  </tr>
+                  <tr className="font-semibold">
+                    <td colSpan={5} className="py-2 text-right">{np ? `मिलाइएको जम्मा (${boqAdjustNum > 0 ? "+" : ""}${boqAdjustNum}%)` : `Adjusted Total (${boqAdjustNum > 0 ? "+" : ""}${boqAdjustNum}%)`}</td>
+                    <td className="py-2 text-right font-mono text-primary">{fmt(boqAdjustedTotal)}</td>
+                    <td></td>
+                  </tr>
                 </tbody>
               </table>
             </div>
             <Button type="button" variant="outline" size="sm" onClick={() => setBoqRows((p) => [...p, { no: String(p.length + 1), desc: "", unit: "", qty: "", rate: "" }])}><Plus className="w-3 h-3 mr-1" /> {np ? "BoQ आइटम थप्नुहोस्" : "Add BoQ Item"}</Button>
             <div className="bg-muted rounded-lg p-4 border border-border/50 text-sm space-y-1">
               <div className="flex justify-between"><span className="text-muted-foreground">{np ? "अनुमानभन्दा तल (%) (ITB 32.2 / 35.2):" : "Below % vs Estimate (ITB 32.2 / 35.2):"}</span><span className={cn("font-mono font-bold", isLowBidDisqualified ? "text-red-700" : "text-slate-900")}>{np ? `${belowPct.toFixed(2)}% तल` : `${belowPct.toFixed(2)}% below`}</span></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">{np ? "कार्यसम्पादन धरौटी क्यालकुलेटर:" : "Performance Security Calculator:"}</span><span className="font-mono font-semibold">NRs. {fmt(performanceSecurityCalc)}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">{np ? "कार्यसम्पादन धरौटी क्यालकुलेटर:" : "Performance Security Calculator:"}</span><span className="font-mono font-medium">NRs. {fmt(performanceSecurityCalc)}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">{np ? "Front-loading थप धरौटी जानकारी (ITB 26.1 / 35.5):" : "Front-loading additional security info (ITB 26.1 / 35.5):"}</span><span className="font-mono">NRs. {fmt(frontLoadingAdditional)} · 8% of bid = NRs. {fmt(quotedBidNum * 0.08)}</span></div>
               {isLowBidDisqualified && <p className="mt-2 text-sm font-bold text-red-300 bg-red-900/50 border border-red-600 rounded-lg px-3 py-2">{np ? "⚠ अनुमानभन्दा ३०% तल कानुनी अयोग्यता चेतावनी (ITB 32.2 / 35.2): बोलपत्र स्वीकृत अनुमानित लागतभन्दा ३०% भन्दा बढी तल छ।" : "⚠ 30% BELOW ESTIMATE LEGAL DISQUALIFICATION ALERT (ITB 32.2 / 35.2): Bid is more than 30% below the Approved Estimated Cost."}</p>}
             </div>
@@ -555,8 +599,8 @@ export function FormsTab(props: FormsTabProps) {
         {isJV && (
           <Card className="border-slate-200">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Users className="w-5 h-5" /> {np ? "९. JV सम्झौता — आफैं बन्ने नमुना (ITB 4.1)" : "9. Joint Venture (JV) Agreement — Auto-Generated Template (ITB 4.1)"}</CardTitle>
-              <CardDescription>{np ? "भाग लिने तरिका = Joint Venture (JV) हुँदा आफैं बन्छ। ELI-2 (Form 2) का पार्टनर नाम र सेयर १००% हुनुपर्छ; Lead Partner तोकिन्छ; ITB 4.1 अनुसार संयुक्त दायित्व। छाप्नुहोस्, सबै पार्टनरले सही गर्नुहोस्, छाप लगाउनुहोस् र Technical Bid आइटम A8 (PDF) का रूपमा अपलोड गर्नुहोस्।" : "Auto-generated when Bidding Mode = Joint Venture (JV). Partner names & shares from ELI-2 (Form 2) must sum to 100%; Lead Partner designated; joint & several liability per ITB 4.1. Print, sign by all partners, stamp and upload as Technical Bid Item A8 (PDF)."}</CardDescription>
+              <CardTitle className="flex items-center gap-2"><Users className="w-5 h-5" /> {np ? "९. JV सम्झौता — आफैं बनने नमुना (ITB 4.1)" : "9. Joint Venture (JV) Agreement — Auto-Generated Template (ITB 4.1)"}</CardTitle>
+              <CardDescription>{np ? "भाग लिने तरिका = Joint Venture (JV) हुँदा आफैं बनछ। ELI-2 (Form 2) का पार्टनर नाम र सेयर १००% हुनुपर्छ; Lead Partner तोकिन्छ; ITB 4.1 अनुसार संयुक्त दायित्व। छाप्नुहोस्, सबै पार्टनले सही गर्नुहोस्, छाप लगाउनुहोस् र Technical Bid आइटम A8 (PDF) का रूपमा अपलोड गर्नुहोस्।" : "Auto-generated when Bidding Mode = Joint Venture (JV). Partner names & shares from ELI-2 (Form 2) must sum to 100%; Lead Partner designated; joint & several liability per ITB 4.1. Print, sign by all partners, stamp and upload as Technical Bid Item A8 (PDF)."}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-5 p-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -570,14 +614,14 @@ export function FormsTab(props: FormsTabProps) {
                 <h4 className="text-sm font-semibold text-primary mb-2">{np ? "JV सम्झौता (आफैं भरिएको प्रिभュー)" : "Joint Venture Agreement (Auto-Populated Preview)"}</h4>
                 <div className="text-sm text-muted-foreground space-y-2">
                   <p><strong>JOINT VENTURE AGREEMENT</strong> — made at <strong>{egp.jvAgreementPlace || "________________________"}</strong> on <strong>{egp.jvAgreementDate || "________________________"}</strong>, for <strong>Contract Identification No. {contractor.contractId || "________________________"}</strong> — <strong>{contractor.projectName || "________________________"}</strong>.</p>
-                  <p><strong>Parties &amp; Shares:</strong></p>
+                  <p><strong>Parties & Shares:</strong></p>
                   <ul className="list-disc pl-5 space-y-1">
                     {partners.map((p, i) => (
                       <li key={p.id}><strong>{i === 0 ? "Lead Partner" : `Partner ${i + 1}`}:</strong> {p.name.trim() || "________________________"} — {p.share || "________________________"}% share{i === 0 ? " — designated Lead Partner" : ""}</li>
                     ))}
                   </ul>
                   <p><strong>Lead Partner:</strong> {partners[0]?.name.trim() || "________________________"} is designated as the Lead Partner and is authorized to act on behalf of the Joint Venture, including signing and submitting the Bid and receiving instructions and payments on behalf of all partners.</p>
-                  <p><strong>Joint &amp; Several Liability (ITB 4.1):</strong> All partners shall be jointly and severally liable for the execution of the Contract in accordance with the Contract terms. The JV shall submit a copy of this Agreement with the Bid, and the Agreement shall be legally binding on all partners.</p>
+                  <p><strong>Joint & Several Liability (ITB 4.1):</strong> All partners shall be jointly and severally liable for the execution of the Contract in accordance with the Contract terms. The JV shall submit a copy of this Agreement with the Bid, and the Agreement shall be legally binding on all partners.</p>
                   <p><strong>Shares:</strong> The participation shares above sum to {jvShareTotal.toFixed(1)}%{jvShareValid ? " (100%)" : " — MUST sum to 100% before submission"}. No partner shall assign its share without the prior written consent of the Employer.</p>
                   <p><strong>Authorized Representative:</strong> {authorizedRepName || "________________________"}{authorizedRepDesignation ? `, ${authorizedRepDesignation}` : ""}, is authorized to sign, submit, modify and execute the Bid and Contract documents on behalf of the Joint Venture.</p>
                 </div>
