@@ -865,12 +865,14 @@ function Step3FinancialBids({
     }));
   };
 
-  const updateCorrection = (bidderId: string, index: number, field: string, value: number) => {
+  const updateCorrection = (bidderId: string, index: number, field: string, value: number | string) => {
     setFinancialBidEntries((prev) => {
       const corrections = [...(prev[bidderId]?.arithmeticCorrections || [])];
       corrections[index] = { ...corrections[index], [field]: value };
-      // Recalculate difference
-      corrections[index].difference = corrections[index].correctedAmount - corrections[index].quotedAmount;
+      // Recalculate difference only for numeric fields
+      if (typeof value === "number" && (field === "correctedRate" || field === "correctedQuantity" || field === "correctedAmount")) {
+        corrections[index].difference = corrections[index].correctedAmount - corrections[index].quotedAmount;
+      }
       return { ...prev, [bidderId]: { ...prev[bidderId], arithmeticCorrections: corrections } };
     });
   };
