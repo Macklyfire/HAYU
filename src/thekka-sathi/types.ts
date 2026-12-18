@@ -62,7 +62,7 @@ export interface PriceAdjData {
   laborDesc: string; materialsDesc: string; equipmentDesc: string;
 }
 export interface PerDetail {
-  dob: string; citizenshipNo: string; fatherName: string; address: string;
+  dob: string; citizenshipNo: string; citizenshipDistrict: string; fatherName: string; address: string;
   education: string; employmentHistory: string; training: string; languages: string;
 }
 export interface EquDetail { ownership: string; makeModel: string; year: string; location: string; condition: string; }

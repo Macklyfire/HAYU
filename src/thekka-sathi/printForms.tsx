@@ -613,7 +613,8 @@ function FormPoA({ ctx }: { ctx: PrintCtx }) {
   const authName = val(ctx.authorizedRepName);
   const authDesig = val(ctx.authorizedRepDesignation);
   const repCitizenship = opt(ctx.perDetails?.["0"]?.citizenshipNo) || BLANK;
-  const poaPlace = val(ctx.poaPlace);
+    const repDistrict = opt(ctx.perDetails?.["0"]?.citizenshipDistrict) || BLANK;
+    const poaPlace = val(ctx.poaPlace);
   const poaDate = val(ctx.poaDate);
   const proprietor = val(ctx.proprietor);
   const designation = val(ctx.designation);
@@ -632,7 +633,7 @@ function FormPoA({ ctx }: { ctx: PrintCtx }) {
 Representative Details / प्रतिनिधिको विवरण:
 - Name / नाम: ${authName}
 - Citizenship Number / नागरिकता नं.: ${repCitizenship}
-- Citizenship Issuing District / जारी गर्ने जिल्ला: ${BLANK}
+- Citizenship Issuing District / जारी गर्ने जिल्ला: ${repDistrict}
 - Designation / पद: ${authDesig || "Authorized Representative / आधिकारिक प्रतिनिधि"}
 - Mobile No. / सम्पर्क मोबाइल नं.: ${mobileNo || BLANK}
 
