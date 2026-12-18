@@ -313,11 +313,11 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
               <Input value={officeAddress} onChange={(e) => setOfficeAddress(e.target.value)} placeholder={np ? "जस्तै वडा नं. ३, सिन्धुली" : "e.g. Ward No. 3, Sindhuli"} />
             </div>
             <div className="space-y-1">
-              </Label>{np ? "आर्थिक वर्ष (आ.व.)" : "Fiscal Year (आ.व.)"}<Label>
-              <Input value={fiscalYear} onChange={(e) => setFiscalYear(e.target.value)} placeholder="२०८२/८३" />
-            </div>
-            <div className="space-y-1">
-              <Label>{np ? "मिति (नेपाली मिति)" : "Date (BS)"}</Label>
+                          <Label>{np ? "आर्थिक वर्ष (आ.व.)" : "Fiscal Year (आ.व.)"}</Label>
+                          <Input value={fiscalYear} onChange={(e) => setFiscalYear(e.target.value)} placeholder="२०८२/८३" />
+                        </div>
+                        <div className="space-y-1">
+                          <Label>{np ? "मिति (नेपाली मिति)" : "Date (BS)"}</Label>
               <Input value={dateBs} onChange={(e) => setDateBs(e.target.value)} placeholder="२०८२/०९/१५" />
               <p className="text-[11px] font-medium text-slate-400">
                 {np ? "पूर्वनिर्धारित: आजको नेपाली मिति" : "Default: today's Nepali (BS) date"}
