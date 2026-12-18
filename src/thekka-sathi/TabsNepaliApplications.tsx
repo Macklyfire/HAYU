@@ -233,11 +233,10 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
     }, 450);
   };
 
-  const segBtn = (active: boolean) =>
-    cn(
-      "flex-1 rounded-xl border px-3 py-2 text-xs font-bold transition-colors",
-      active ? "bg-[#0B1F3A] text-white border-[#0B1F3A]" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400",
-    );
+  const segBtn = (active: boolean) => cn(
+    "flex-1 rounded-xl border px-3 py-2 text-xs font-bold transition-colors",
+    active ? "bg-[#0B1F3A] text-white border-[#0B1F3A]" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400",
+  );
 
   const firmDisplay = contractor.firmNameNp || contractor.firmNameEn || "—";
   const previewParagraphs = bodyText.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
@@ -313,11 +312,11 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
               <Input value={officeAddress} onChange={(e) => setOfficeAddress(e.target.value)} placeholder={np ? "जस्तै वडा नं. ३, सिन्धुली" : "e.g. Ward No. 3, Sindhuli"} />
             </div>
             <div className="space-y-1">
-                          <Label>{np ? "आर्थिक वर्ष (आ.व.)" : "Fiscal Year (आ.व.)"}</Label>
-                          <Input value={fiscalYear} onChange={(e) => setFiscalYear(e.target.value)} placeholder="२०८२/८३" />
-                        </div>
-                        <div className="space-y-1">
-                          <Label>{np ? "मिति (नेपाली मिति)" : "Date (BS)"}</Label>
+              <Label>{np ? "आर्थिक वर्ष (आ.व.)" : "Fiscal Year (आ.व.)"}</Label>
+              <Input value={fiscalYear} onChange={(e) => setFiscalYear(e.target.value)} placeholder="२०८२/८३" />
+            </div>
+            <div className="space-y-1">
+              <Label>{np ? "मिति (नेपाली मिति)" : "Date (BS)"}</Label>
               <Input value={dateBs} onChange={(e) => setDateBs(e.target.value)} placeholder="२०८२/०९/१५" />
               <p className="text-[11px] font-medium text-slate-400">
                 {np ? "पूर्वनिर्धारित: आजको नेपाली मिति" : "Default: today's Nepali (BS) date"}
@@ -371,9 +370,9 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
             </p>
             <div className="space-y-2">
               {APPLICATION_TEMPLATES.map((t, i) => {
-                              const statusKey = `reviewStatus-${t.id}`;
-                              const status = fields[statusKey] as "pass" | "review-required" | "not-verified" | undefined;
-                              return (
+                const statusKey = `reviewStatus-${t.id}`;
+                const status = fields[statusKey] as "pass" | "review-required" | "not-verified" | undefined;
+                return (
                   <div key={t.id} className="flex items-center gap-3 p-3 rounded border border-slate-200">
                     <span className="flex-shrink-0">
                       <span className={cn(
@@ -402,65 +401,65 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
               })}
             </div>
           </div>
-          
-                    {/* Review guidance - 12 applications */}
-                    <div className="rounded-xl border border-slate-300 bg-slate-50 p-4 my-4 space-y-3">
-                      <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
-                        {np ? "समीक्षा मार्गदर्शन" : "Review Guidance"}
-                      </p>
-                      {APPLICATION_TEMPLATES.map((t, i) => {
-                        const title = t.titleNp;
-                        const guidance = np ? {
-                          "सम्झौता सम्बन्धमा": "Check agreement request, Letter of Acceptance reference, contract identification and applicable required documents.",
-                          "रनिङ बिल भुक्तानी": "Check running bill number, completed work and relevant payment-period information.",
-                          "फाइनल बिल भुक्तानी": "Check completed work details, final measurement and applicable final payment requirements.",
-                          "पेस्की रकम": "Check applicable contract provisions, advance payment conditions and required guarantee documentation. Do not claim insurance or guarantees exist unless supported by project data.",
-                          "दररेट पेस": "Check references to requested rates, variation items and relevant documents.",
-                          "धरौटी (Bid Bond) फुकुवा": "Check bid security particulars, bank details and applicable release conditions.",
-                          "रिटेन्सन फुकुवा": "Check applicable DLP completion and outstanding defect obligations. Do not automatically approve release.",
-                          "रिटेन्सन ग्यारेन्टी": "Check guarantee purpose, issuing bank, validity and relevant retention payment conditions. Clearly distinguish guarantee issuance from actual retention payment.",
-                          "रिटेन्सन रकम भुक्तानी": "Check payment eligibility, applicable guarantee conditions, amount and relevant dates.",
-                          "निर्माण कार्यको म्याद थप": "Check: Original completion date, Requested extension duration, Reasons for delay, Supporting evidence, Applicable contract provisions.",
-                          "निर्माण कार्य सम्पन्न": "Distinguish: Work completion, Completion Certificate, Taking-Over Certificate, Defects Liability Period expiry, Final acceptance, where applicable. Do not assume these are identical events.",
-                          "अनुभव प्रमाणपत्र माग निवेदन": "Verify: Project identity, Contract number, Employer details, Agreement date, Actual completed work, Relevant completion information, Experience Certificate request wording. The review guidance must not be presented as a legally conclusive determination. Use the applicable verified contract, procurement document and user records."
-                        }[t.titleNp] : {
-                          "Contract Agreement Request": "Check agreement request, Letter of Acceptance reference, contract identification and applicable required documents.",
-                          "Running Bill Payment": "Check running bill number, completed work and relevant payment-period information.",
-                          "Final Bill Payment": "Check completed work details, final measurement and applicable final payment requirements.",
-                          "Mobilization Advance": "Check applicable contract provisions, advance payment conditions and required guarantee documentation. Do not claim insurance or guarantees exist unless supported by project data.",
-                          "Rate Submission for New/Variation Work": "Check references to requested rates, variation items and relevant documents.",
-                          "Bid Bond Release": "Check bid security particulars, bank details and applicable release conditions.",
-                          "Retention Release": "Check applicable DLP completion and outstanding defect obligations. Do not automatically approve release.",
-                          "Retention Guarantee": "Check guarantee purpose, issuing bank, validity and relevant retention payment conditions. Clearly distinguish guarantee issuance from actual retention payment.",
-                          "Retention Amount Payment": "Check payment eligibility, applicable guarantee conditions, amount and relevant dates.",
-                                                    "Time Extension Request": "Check: Original completion date, Requested extension duration, Reasons for delay, Supporting evidence, Applicable contract provisions.",
-                                                    "Work Completion / Experience Certificate": "Distinguish: Work completion, Completion Certificate, Taking-Over Certificate, Defects Liability Period expiry, Final acceptance, where applicable. Do not assume these are identical events.",
-                                                    "Work Experience Certificate Request": "Verify: Project identity, Contract number, Employer details, Agreement date, Actual completed work, Relevant completion information, Experience Certificate request wording. The review guidance must not be presented as a legally conclusive determination. Use the applicable verified contract, procurement document and user records."
-                                                  }[t.titleNp];
-                                                  const statusKey = `reviewStatus-${t.id}`;
-                                                  const status = fields[statusKey] as "pass" | "review-required" | "not-verified" | undefined;
-                                                  return (
-                                                    <div key={t.id} className="border-b border-slate-100 pb-3 last:pb-0">
-                            <div className="flex justify-between items-start mb-1">
-                              <div className="font-medium text-slate-700">{title}</div>
-                              <Select value={status || "not-verified"} onValueChange={(v) => setField(statusKey, v as any)} style={{ minWidth: "120px" }}>
-                                <SelectTrigger className="w-full text-[10px]">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="pass">{np ? "PASS" : "Pass"}</SelectItem>
-                                  <SelectItem value="review-required">{np ? "रीवीयु आवश्यक" : "Review Required"}</SelectItem>
-                                  <SelectItem value="not-verified">{np ? "नहीं सत्यापित" : "Not Verified"}</SelectItem>
-                                </SelectContent>
-                              </Select>
-                            </div>
-                            <p className="text-[10px] text-slate-500">{guidance}</p>
-                          </div>
-                        );
-                      })}
-                    </div>
-          
-                    {/* Template-specific fields */}
+
+          {/* Review guidance - 12 applications */}
+          <div className="rounded-xl border border-slate-300 bg-slate-50 p-4 my-4 space-y-3">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+              {np ? "समीक्षा मार्गदर्शन" : "Review Guidance"}
+            </p>
+            {APPLICATION_TEMPLATES.map((t, i) => {
+              const title = t.titleNp;
+              const guidance = np ? {
+                "सम्झौता सम्बन्धमा": "Check agreement request, Letter of Acceptance reference, contract identification and applicable required documents.",
+                "रनिङ बिल भुक्तानी": "Check running bill number, completed work and relevant payment-period information.",
+                "फाइनल बिल भुक्तानी": "Check completed work details, final measurement and applicable final payment requirements.",
+                "पेस्की रकम": "Check applicable contract provisions, advance payment conditions and required guarantee documentation. Do not claim insurance or guarantees exist unless supported by project data.",
+                "दररेट पेस": "Check references to requested rates, variation items and relevant documents.",
+                "धरौटी (Bid Bond) फुकुवा": "Check bid security particulars, bank details and applicable release conditions.",
+                "रिटेन्सन फुकुवा": "Check applicable DLP completion and outstanding defect obligations. Do not automatically approve release.",
+                "रिटेन्सन ग्यारेन्टी": "Check guarantee purpose, issuing bank, validity and relevant retention payment conditions. Clearly distinguish guarantee issuance from actual retention payment.",
+                "रिटेन्सन रकम भुक्तानी": "Check payment eligibility, applicable guarantee conditions, amount and relevant dates.",
+                "निर्माण कार्यको म्याद थप": "Check: Original completion date, Requested extension duration, Reasons for delay, Supporting evidence, Applicable contract provisions.",
+                "निर्माण कार्य सम्पन्न": "Distinguish: Work completion, Completion Certificate, Taking-Over Certificate, Defects Liability Period expiry, Final acceptance, where applicable. Do not assume these are identical events.",
+                "अनुभव प्रमाणपत्र माग निवेदन": "Verify: Project identity, Contract number, Employer details, Agreement date, Actual completed work, Relevant completion information, Experience Certificate request wording. The review guidance must not be presented as a legally conclusive determination. Use the applicable verified contract, procurement document and user records.",
+              }[t.titleNp] : {
+                "Contract Agreement Request": "Check agreement request, Letter of Acceptance reference, contract identification and applicable required documents.",
+                "Running Bill Payment": "Check running bill number, completed work and relevant payment-period information.",
+                "Final Bill Payment": "Check completed work details, final measurement and applicable final payment requirements.",
+                "Mobilization Advance": "Check applicable contract provisions, advance payment conditions and required guarantee documentation. Do not claim insurance or guarantees exist unless supported by project data.",
+                "Rate Submission for New/Variation Work": "Check references to requested rates, variation items and relevant documents.",
+                "Bid Bond Release": "Check bid security particulars, bank details and applicable release conditions.",
+                "Retention Release": "Check applicable DLP completion and outstanding defect obligations. Do not automatically approve release.",
+                "Retention Guarantee": "Check guarantee purpose, issuing bank, validity and relevant retention payment conditions. Clearly distinguish guarantee issuance from actual retention payment.",
+                "Retention Amount Payment": "Check payment eligibility, applicable guarantee conditions, amount and relevant dates.",
+                "Time Extension Request": "Check: Original completion date, Requested extension duration, Reasons for delay, Supporting evidence, Applicable contract provisions.",
+                "Work Completion / Experience Certificate": "Distinguish: Work completion, Completion Certificate, Taking-Over Certificate, Defects Liability Period expiry, Final acceptance, where applicable. Do not assume these are identical events.",
+                "Work Experience Certificate Request": "Verify: Project identity, Contract number, Employer details, Agreement date, Actual completed work, Relevant completion information, Experience Certificate request wording. The review guidance must not be presented as a legally conclusive determination. Use the applicable verified contract, procurement document and user records.",
+              }[t.titleNp];
+              const statusKey = `reviewStatus-${t.id}`;
+              const status = fields[statusKey] as "pass" | "review-required" | "not-verified" | undefined;
+              return (
+                <div key={t.id} className="border-b border-slate-100 pb-3 last:pb-0">
+                  <div className="flex justify-between items-start mb-1">
+                    <div className="font-medium text-slate-700">{title}</div>
+                    <Select value={status || "not-verified"} onValueChange={(v) => setField(statusKey, v as any)} style={{ minWidth: "120px" }}>
+                      <SelectTrigger className="w-full text-[10px]">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="pass">{np ? "PASS" : "Pass"}</SelectItem>
+                        <SelectItem value="review-required">{np ? "रीवीयु आवश्यक" : "Review Required"}</SelectItem>
+                        <SelectItem value="not-verified">{np ? "नहीं सत्यापित" : "Not Verified"}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <p className="text-[10px] text-slate-500">{guidance}</p>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Template-specific fields */}
           {template.fields.length > 0 && (
             <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
               <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
@@ -681,7 +680,8 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
                   <Printer className="h-4 w-4 mr-2" />
                   {isLocked
                     ? (np ? "छाप्न बन्द छ — नवीकरण गर्नुहोस्" : "Print Locked — Renew")
-                    : (np ? "A4 छाप्नुहोस् / PDF सेभ गर्नुहोस्" : "Print A4 / Save PDF")}
+                    : (np ? "A4 छाप्नुहोस् / PDF सेभ गर्नुहोस्" : "Print A4 / Save PDF")
+                  }
                 </Button>
                 <Button
                   type="button"
@@ -692,7 +692,7 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
                   <Copy className="h-4 w-4 mr-2" />
                   {copied
                     ? (np ? "प्रतिलिपि भयो ✓" : "Copied ✓")
-                    : (np ? "पाठ प्रतिलिपि गर्नुहोस्" : "Copy Text")
+                    : (np ? "पाठ Pratilipi garnu hos" : "Copy Text")
                 </Button>
               </div>
             </CardContent>
@@ -853,7 +853,7 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
               <Copy className="h-4 w-4 mr-2" />
               {copied
                 ? (np ? "प्रतिलिपि भयो ✓" : "Copied ✓")
-                : (np ? "पाठ प्रतिलिपि गर्नुहोस्" : "Copy Text")
+                : (np ? "पाठ Pratilipi garnu hos" : "Copy Text")
             </Button>
           </div>
         </CardContent>
