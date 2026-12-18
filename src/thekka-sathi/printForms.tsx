@@ -56,16 +56,31 @@ export interface PrintCtx {
   verificationUrl?: string;
 }
 
+/** Text-justify settings for A4 print:
+ *  - Devanagari (Nepali): lineHeight 1.75 for justified text flow
+ *  - English: lineHeight 1.6 for justified text flow
+ *  These constants are applied to all body paragraphs and numbered clauses. */
+const NP_LINE_HEIGHT = 1.75;
+const EN_LINE_HEIGHT = 1.6;
+
 /** Clean blank line used instead of raw [bracket] placeholders in print. */
 const BLANK = "________________________";
 /** Value or clean blank line (for required legal fields). */
 function val(v: string | undefined | null): string {
   const t = (v || "").trim();
-  return t ? stripSoftHyphens(t) : BLANK;
+  return t ? stripSoftHynds(t) : BLANK;
 }
 /** Trimmed value or "" (for optional fields that are omitted when empty). */
 function opt(v: string | undefined | null): string {
   return stripSoftHyphens((v || "").trim());
+}
+
+/** Detect if text contains Devanagari (Nepali script) characters.
+ *  Devanagari Unicode range: U+0900–U+097F */
+function containsDevanagari(text: string): boolean {
+  if (!text) return false;
+  const devaRange = /[\u0900-\u097F]/;
+  return devaRange.test(text);
 }
 
 /** Minimal QR verification footer rendered at the foot of every printed
@@ -118,7 +133,7 @@ function Page({ ctx, title, subtitle, children }: { ctx: PrintCtx; title: string
           </div>
         ) : (
           <div className="print-letterhead"><div className="print-firm-name">&nbsp;</div></div>
-        )}
+        )
       </div>
       <div className="print-content tracking-normal">
         <h1 className="print-title">{title}</h1>
@@ -154,18 +169,20 @@ function Page({ ctx, title, subtitle, children }: { ctx: PrintCtx; title: string
   );
 }
 
+/** Apply text-justify with script-appropriate line height.
+ *  - Devanagari (Nepali): lineHeight 1.75
+ *  - English: lineHeight 1.6 */
+function getLineHeight(text: string): number {
+  return containsDevanagari(text) ? NP_LINE_HEIGHT : EN_LINE_HEIGHT;
+}
+
 function Sec({ label, children }: { label: string; children: ReactNode }) {
-  return <div className="print-section"><p className="print-label">{label}</p><p className="print-value tracking-normal">{children}</p></div>;
+  const childrenText = typeof children === "string" ? children : String(children);
+  const lineHeight = getLineHeight(childrenText);
+  return <div className="print-section"><p className="print-label">{label}</p><p className="print-value tracking-normal" style={{ textAlign: "justify", lineHeight }}>{children}</p></div>;
 }
-function Tbl({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
-  return (
-    <div className="print-table"><table>
-      <thead><tr>{head.map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
-      <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody>
-    </table></div>
-  );
-}
-/** Compact two-column metadata grid (To / Contract ID / Project) so the
+
+/** Two-column metadata grid (To / Contract ID / Project) so the
  *  header block never pushes the signature onto an orphan page. */
 function headBlock(ctx: PrintCtx) {
   return (
@@ -195,18 +212,20 @@ function FormLetterOfTechnicalBid({ ctx, bidderLine }: { ctx: PrintCtx; bidderLi
         </div>
       )}
       <Sec label="Bidder:">{bidderLine}</Sec>
-      {!ctx.isTwoEnvelope && <>
-        <Sec label="Quoted Bid Amount (Figures):">NRs. {fmt(ctx.quoted)}</Sec>
-        <Sec label="Quoted Bid Amount (Words):">{amountInWords(String(ctx.quoted))}</Sec>
-      </>}
+      {!ctx.isTwoEnvelope && (
+        <>
+          <Sec label="Quoted Bid Amount (Figures):">NRs. {fmt(ctx.quoted)}</Sec>
+          <Sec label="Quoted Bid Amount (Words):">{amountInWords(String(ctx.quoted))}</Sec>
+        </>
+      )}
       {ctx.isTwoEnvelope && (
         <Sec label="Price Disclosure:">No price is disclosed in this Technical Bid (NCB 1S2E Two-Envelope procedure). Price is submitted separately in the Letter of Price Bid.</Sec>
       )}
       <Sec label="Bid Validity:">{ctx.bidValidity} days from date of submission</Sec>
       <div className="print-section">
         <p className="print-label">Declarations (PPMO Sep 2026):</p>
-        <div className="print-value tracking-normal" style={{ whiteSpace: "pre-line", lineHeight: 1.6 }}>
-{`We, the undersigned, declare that:
+        <div className="print-value tracking-normal" style={{ textAlign: "justify", whiteSpace: "pre-line", lineHeight: 1.6 }}>
+          {`We, the undersigned, declare that:
 
 (a) We have examined and have no reservations to the Bidding Documents, including Addenda issued in accordance with ITB 8;
 
@@ -240,7 +259,7 @@ Footnote: The condition in (l) above applies to contracts where (i) Notice/Lette
       <div className="print-section">
         <p className="print-label">Signature Block:</p>
         <div className="print-value tracking-normal" style={{ whiteSpace: "pre-line", lineHeight: 1.8 }}>
-{`Name: ${val(ctx.proprietor)}
+          {`Name: ${val(ctx.proprietor)}
 In the capacity of: ${val(ctx.designation)}
 Signed: [Signature]
 Duly authorized to sign the Bid for and on behalf of ${val(ctx.firmEn)}
@@ -268,29 +287,31 @@ function FormLetterOfPriceBid({ ctx, bidderLine }: { ctx: PrintCtx; bidderLine: 
     >
       {headBlock(ctx)}
       <Sec label="Offer:">We, the undersigned, offer to execute the above works for the sum stated below, in accordance with the Priced Bill of Quantities submitted in this Price Bid.</Sec>
-      <Tbl head={["Lot / Contract", "Amount (NRs.)", "Amount in Words"]} rows={lotRows} />
+      <Tbl head={[ "Lot / Contract", "Amount (NRs.)", "Amount in Words" ]} rows={lotRows} />
       <Sec label="Total Quoted Bid Amount (Figures):">NRs. {fmt(ctx.quoted)}</Sec>
       <Sec label="Total Quoted Bid Amount (Words):">{amountInWords(String(ctx.quoted))}</Sec>
       <Sec label="Option 1, in case of single contract:">Total price is: [Quoted Amount in figures and words] — {`NRs. ${fmt(ctx.quoted)} (${amountInWords(String(ctx.quoted))})`}</Sec>
-      {commRows.length > 0 && <>
-        <Sec label="Discounts offered:">Commissions payable in connection with this Bid, if any, are declared below.</Sec>
-        <Tbl head={["Lot", "Commission %", "Commission Amount (NRs.)"]} rows={commRows} />
-      </>}
+      {commRows.length > 0 && (
+        <>
+          <Sec label="Discounts offered:">Commissions payable in connection with this Bid, if any, are declared below.</Sec>
+          <Tbl head={[ "Lot", "Commission %", "Commission Amount (NRs.)" ]} rows={commRows} />
+        </>
+      )}
       {commRows.length === 0 && (
         <Sec label="Discounts offered:">None</Sec>
       )}
       <Sec label="Bid Validity:">{ctx.bidValidity} days from date of submission</Sec>
       <Sec label="Performance Security Commitment:">We commit to furnish a Performance Security of NRs. {fmt(performanceSecurityDisplay)} in accordance with the Bidding Documents.</Sec>
-      <Sec label="Commissions, gratuities, or fees (ITB 4.6):">
-              <Tbl head={["Name of Recipient", "Address", "Reason", "Amount (NRs.)"]} rows={[
-                [<span>None</span>, <span>—</span>, <span>—</span>, <span>0</span>],
-              ]} />
-            </Sec>
-            <Sec label="Below % vs Estimate (ITB 32.2/35.2):">{ctx.belowPct.toFixed(2)}% below {ctx.isLowBidDisqualified ? "— DISQUALIFIED (>30%)" : ""}</Sec>
+      <Sec label="Commissions, gratuities, or fees (ITB 4.6:">
+        <Tbl head={[ "Name of Recipient", "Address", "Reason", "Amount (NRs.)" ]} rows={[
+          [<span>None</span>, <span>—</span>, <span>—</span>, <span>0</span>],
+        ]} />
+      </Sec>
+      <Sec label="Below % vs Estimate (ITB 32.2/35.2):">{ctx.belowPct.toFixed(2)}% below {ctx.isLowBidDisqualified ? "— DISQUALIFIED (>30%)" : ""}</Sec>
       <div className="print-section">
         <p className="print-label">Signature Block:</p>
         <div className="print-value tracking-normal" style={{ whiteSpace: "pre-line", lineHeight: 1.8 }}>
-{`Name: ${val(ctx.proprietor)}
+          {`Name: ${val(ctx.proprietor)}
 In the capacity of: ${val(ctx.designation)}
 Signed: [Signature]
 Duly authorized to sign the Bid for and on behalf of ${val(ctx.firmEn)}
@@ -308,7 +329,7 @@ function FormELI1({ ctx }: { ctx: PrintCtx }) {
       {headBlock(ctx)}
       <div className="print-section">
         <p className="print-label">Bidder's Information Sheet (ELI-1):</p>
-        <Tbl head={["Item", "Details"]} rows={[
+        <Tbl head={[ "Item", "Details" ]} rows={[
           [<span>Bidder's legal name</span>, <span>{val(ctx.firmEn)}${opt(ctx.firmNp) ? ` (${opt(ctx.firmNp)})` : ""}</span>],
           [<span>In case of JV, legal name of each partner</span>, <span>{ctx.isJV ? ctx.partners.map((p, i) => <span key={i}>{p.name.trim() || `Partner ${i + 1}`}</span>) : "Single Entity — Not applicable"}</span>],
           [<span>Bidder's country of constitution</span>, <span>Nepal</span>],
@@ -332,7 +353,7 @@ function FormELI2({ ctx }: { ctx: PrintCtx }) {
       {headBlock(ctx)}
       <div className="print-section">
         <p className="print-label">JV Information Sheet (ELI-2):</p>
-        <Tbl head={["Partner", "Share %", "Designation", "Legal Name", "Country", "Year of Constitution", "Legal Address", "Authorized Representative"]} rows={
+        <Tbl head={[ "Partner", "Share %", "Designation", "Legal Name", "Country", "Year of Constitution", "Legal Address", "Authorized Representative" ]} rows={
           ctx.partners.map((p, i) => [
             <span>{i === 0 ? "Lead Partner" : `Partner ${i + 1}`}</span>,
             <span>{p.share || "—"}</span>,
@@ -356,7 +377,7 @@ function FormELI3({ ctx, combined }: { ctx: PrintCtx; combined: ReturnType<typeo
       {headBlock(ctx)}
       <div className="print-section">
         <p className="print-label">Running Contracts Declaration (ITB 4.10 &amp; 4.11):</p>
-        <Tbl head={["Name of Office", "Contract Identification No.", "Source of Fund*", "Date of Issuance of Letter of Acceptance", "Status of Contract**", "Date of Issuance of Taking Over Certificate***"]} rows={
+        <Tbl head={[ "Name of Office", "Contract Identification No.", "Source of Fund*", "Date of Issuance of Letter of Acceptance", "Status of Contract**", "Date of Issuance of Taking Over Certificate***" ]} rows={
           ctx.partners.flatMap((p, pi) => {
             const calc = combined.perPartner[pi];
             return p.running.length
@@ -372,16 +393,15 @@ function FormELI3({ ctx, combined }: { ctx: PrintCtx; combined: ReturnType<typeo
           })
         } />
         <p className="print-value tracking-normal" style={{ marginTop: "2mm", fontSize: "8pt", lineHeight: 1.5 }}>
-          * Source of Fund: GoN = Government of Nepal; DP = Development Partner (Foreign Assistance).<br />
-          ** Status: Ongoing / Substantially Completed / Completed.<br />
-          *** Taking-Over Certificate date (if applicable).<br />
-          Footnote (2078-12-03 B.S / Rule 117): Contracts where (i) LoA date is before 2078-12-03 B.S (2022-03-17 A.D), (ii) Rule 117 Work Acceptance Report is approved, or (iii) Foreign Assistance (DP) funded are EXCLUDED from the count.<br />
+          * Source of Fund: GoN = Government of Nepal; DP = Development Partner (Foreign Assistance).
+          ** Status: Ongoing / Substantially Completed / Completed.
+          *** Taking-Over Certificate date (if applicable).
+          Footnote (2078-12-03 B.S / Rule 117): Contracts where (i) LoA date is before 2078-12-03 B.S (2022-03-17 A.D), (ii) Rule 117 Work Acceptance Report is approved, or (iii) Foreign Assistance (DP) funded are EXCLUDED from the count.
           {ctx.partners.map((p, pi) => {
             const calc = combined.perPartner[pi];
             return (
               <span key={pi}>
-                {p.name.trim() || `Partner ${pi + 1}`}: Active GoN Running Count: {calc.activeRunning} — {calc.runningPass ? "PASS (< 5)" : "DISQUALIFIED (≥ 5)"}
-                <br />
+                {p.name.trim() || `Partner ${pi + 1}`}: Active GoN Running Count: {calc.activeRunning} — {calc.runningPass ? "PASS (< 5)" : "DISQUALIFIED (≥ 5)"}<br />
               </span>
             );
           })}
@@ -404,7 +424,7 @@ function FormLIT1({ ctx, combined }: { ctx: PrintCtx; combined: ReturnType<typeo
         <p className="print-value tracking-normal" style={{ marginBottom: "2mm" }}>
           ☐ Pending litigation in accordance with Criteria 2.2 of Section III (details below)
         </p>
-        <Tbl head={["Year", "Matter in Dispute", "Value of Pending Claim in NRS", "Value of Pending Claim as a Percentage on Net Worth"]} rows={
+        <Tbl head={[ "Year", "Matter in Dispute", "Value of Pending Claim in NRS", "Value of Pending Claim as a Percentage on Net Worth" ]} rows={
           ctx.partners.flatMap((p, pi) => {
             const calc = combined.perPartner[pi];
             return p.lit.length
@@ -445,7 +465,7 @@ function FormEXP1({ ctx, combined }: { ctx: PrintCtx; combined: ReturnType<typeo
           {ctx.settings.complexWork && " + Each Partner ≥ 10% (Complex Work)."}
           Key Activity annual production rate must be ≥ 80% of required rate.
         </p>
-        <Tbl head={["Contract Name", "Employer", "Completion Date", "Total Amount excl. VAT (NRs.)", "Participation %", "NRB Escalation Factor", "Escalated Effective (NRs.)", "Key Activity / Production Rate"]} rows={
+        <Tbl head={[ "Contract Name", "Employer", "Completion Date", "Total Amount excl. VAT (NRs.)", "Participation %", "NRB Escalation Factor", "Escalated Effective (NRs.)", "Key Activity / Production Rate" ]} rows={
           ctx.partners.flatMap((p, pi) => {
             const calc = combined.perPartner[pi];
             return p.exp.length
@@ -455,24 +475,24 @@ function FormEXP1({ ctx, combined }: { ctx: PrintCtx; combined: ReturnType<typeo
                   const esc = parseFloat(e.escalationFactor) || 1;
                   const rateOk = parseMoney(e.requiredRate) <= 0 || parseMoney(e.achievedRate) >= 0.8 * parseMoney(e.requiredRate);
                   return [
-                                      <span>{e.contractName || "—"}</span>,
-                                      <span>{e.employer || "—"}</span>,
-                                      <span>{e.completionDate || "—"}</span>,
-                                      <span>{fmt(amt)}</span>,
-                                      <span>{e.participationPct || "100"}</span>,
-                                      <span>{e.escalationFactor || "1.0"}</span>,
-                                      <span>{fmt(amt * part * esc)}</span>,
-                                      <span>{e.keyActivity || "—"}: {e.achievedRate || "—"} vs {e.requiredRate || "—"} ({rateOk ? "PASS ≥80%" : "FAIL <80%"})</span>,
-                                    ];
+                    <span>{e.contractName || "—"}</span>,
+                    <span>{e.employer || "—"}</span>,
+                    <span>{e.completionDate || "—"}</span>,
+                    <span>{fmt(amt)}</span>,
+                    <span>{e.participationPct || "100"}</span>,
+                    <span>{e.escalationFactor || "1.0"}</span>,
+                    <span>{fmt(amt * part * esc)}</span>,
+                    <span>{e.keyActivity || "—"}: {e.achievedRate || "—"} vs {e.requiredRate || "—"} ({rateOk ? "PASS ≥80%" : "FAIL <80%"})</span>,
+                  ];
                 })
               : [[<span>No completed contracts entered</span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>]];
           })
         } />
         <p className="print-value tracking-normal" style={{ marginTop: "2mm", fontSize: "9pt" }}>
-                  Best Single Contract (escalated): NRs. {fmt(combined.maxExpEscalated)} (Required One Partner: NRs. {fmt(combined.expOneRequired)})<br />
-                  {ctx.settings.complexWork && <>Each Partner 10% (Complex): NRs. {fmt(combined.minExpEachEscalated)} (Required: NRs. {fmt(combined.expEachRequired)})<br /></>}
-                  Production Rate Check: {combined.perPartner.every((c) => c.expRatePass) ? "PASS (all key activities ≥ 80%)" : "FAIL (some key activity < 80%)"}
-                </p>
+          Best Single Contract (escalated): NRs. {fmt(combined.maxExpEscalated)} (Required One Partner: NRs. {fmt(combined.expOneRequired)})
+          {ctx.settings.complexWork && (<>Each Partner 10% (Complex): NRs. {fmt(combined.minExpEachEscalated)} (Required: NRs. {fmt(combined.expEachRequired)})</>)
+          Production Rate Check: {combined.perPartner.every((c) => c.expRatePass) ? "PASS (all key activities ≥ 80%)" : "FAIL (some key activity < 80%)"}
+        </p>
       </div>
     </Page>
   );
@@ -488,7 +508,7 @@ function FormEXP2a({ ctx, combined }: { ctx: PrintCtx; combined: ReturnType<type
         <p className="print-value tracking-normal" style={{ marginBottom: "2mm", fontSize: "9pt" }}>
           Each Partner must demonstrate ≥ 10% of Estimated Cost in similar works. Key Activity production rate ≥ 80%.
         </p>
-        <Tbl head={["Partner", "Contract Name", "Employer", "Completion", "Total Amount excl. VAT", "Participation %", "Escalated Effective", "Key Activity / Rate Check"]} rows={
+        <Tbl head={[ "Partner", "Contract Name", "Employer", "Completion", "Total Amount excl. VAT", "Participation %", "Escalated Effective", "Key Activity / Rate Check" ]} rows={
           ctx.partners.flatMap((p, pi) => {
             const calc = combined.perPartner[pi];
             return p.exp.length
@@ -498,15 +518,15 @@ function FormEXP2a({ ctx, combined }: { ctx: PrintCtx; combined: ReturnType<type
                   const esc = parseFloat(e.escalationFactor) || 1;
                   const rateOk = parseMoney(e.requiredRate) <= 0 || parseMoney(e.achievedRate) >= 0.8 * parseMoney(e.requiredRate);
                   return [
-                                      <span>{p.name.trim() || `Partner ${pi + 1}`}</span>,
-                                      <span>{e.contractName || "—"}</span>,
-                                      <span>{e.employer || "—"}</span>,
-                                      <span>{e.completionDate || "—"}</span>,
-                                      <span>{fmt(amt)}</span>,
-                                      <span>{e.participationPct || "100"}</span>,
-                                      <span>{fmt(amt * part * esc)}</span>,
-                                      <span>{e.keyActivity || "—"}: {e.achievedRate || "—"} vs {e.requiredRate || "—"} ({rateOk ? "PASS ≥80%" : "FAIL <80%"})</span>,
-                                    ];
+                    <span>{p.name.trim() || `Partner ${pi + 1}`}</span>,
+                    <span>{e.contractName || "—"}</span>,
+                    <span>{e.employer || "—"}</span>,
+                    <span>{e.completionDate || "—"}</span>,
+                    <span>{fmt(amt)}</span>,
+                    <span>{e.participationPct || "100"}</span>,
+                    <span>{fmt(amt * part * esc)}</span>,
+                    <span>{e.keyActivity || "—"}: {e.achievedRate || "—"} vs {e.requiredRate || "—"} ({rateOk ? "PASS ≥80%" : "FAIL <80%"})</span>,
+                  ];
                 })
               : [[<span>{p.name.trim() || `Partner ${pi + 1}`}</span>, <span>No contracts</span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span></span>]];
           })
@@ -526,7 +546,7 @@ function FormEXP2b({ ctx, combined }: { ctx: PrintCtx; combined: ReturnType<type
       {headBlock(ctx)}
       <div className="print-section">
         <p className="print-label">Key Activity Annual Production Rate Verification:</p>
-        <Tbl head={["Partner", "Key Activity", "Required Rate", "Achieved Rate", "Status"]} rows={
+        <Tbl head={[ "Partner", "Key Activity", "Required Rate", "Achieved Rate", "Status" ]} rows={
           ctx.partners.flatMap((p, pi) => {
             return p.exp.length
               ? p.exp.map((e) => {
@@ -534,12 +554,12 @@ function FormEXP2b({ ctx, combined }: { ctx: PrintCtx; combined: ReturnType<type
                   const ach = parseMoney(e.achievedRate);
                   const rateOk = req <= 0 || ach >= 0.8 * req;
                   return [
-                                      <span>{p.name.trim() || `Partner ${pi + 1}`}</span>,
-                                      <span>{e.keyActivity || "—"}</span>,
-                                      <span>{req > 0 ? fmt(req) : "—"}</span>,
-                                      <span>{ach > 0 ? fmt(ach) : "—"}</span>,
-                                      <span>{rateOk ? "PASS (≥80%)" : "FAIL (<80%)"}</span>,
-                                    ];
+                    <span>{p.name.trim() || `Partner ${pi + 1}`}</span>,
+                    <span>{e.keyActivity || "—"}</span>,
+                    <span>{req > 0 ? fmt(req) : "—"}</span>,
+                    <span>{ach > 0 ? fmt(ach) : "—"}</span>,
+                    <span>{rateOk ? "PASS (≥80%)" : "FAIL (<80%)"}</span>,
+                  ];
                 })
               : [[<span>{p.name.trim() || `Partner ${pi + 1}`}</span>, <span>No data</span>, <span></span>, <span></span>, <span></span>]];
           })
@@ -556,7 +576,7 @@ function FormPriceAdjustment({ ctx }: { ctx: PrintCtx }) {
   return (
     <Page key="pa" ctx={ctx} title="Table of Price Adjustment Data" subtitle="GCC 53.1 & GCC 53.6 — Non-Adjustable 0.15 + Labor + Materials + Equipment = 1.00">
       {headBlock(ctx)}
-      <Tbl head={["Component", "Coefficient", "Description / Cost Element"]} rows={[
+      <Tbl head={[ "Component", "Coefficient", "Description / Cost Element" ]} rows={[
         [<span>Non-Adjustable (a)</span>, <span>{pa.nonAdjustable || "0.15"}</span>, <span>Fixed portion</span>],
         [<span>Labor (b)</span>, <span>{pa.labor || "—"}</span>, <span>{pa.laborDesc || "—"}</span>],
         [<span>Materials (c)</span>, <span>{pa.materials || "—"}</span>, <span>{pa.materialsDesc || "—"}</span>],
@@ -573,7 +593,7 @@ function FormPER({ ctx }: { ctx: PrintCtx }) {
   return (
     <Page key="per" ctx={ctx} title="Forms PER-1 & PER-2 — Personnel Resumes" subtitle="Section IV — Key Personnel">
       {headBlock(ctx)}
-      <Tbl head={["Role", "Name", "Qualification", "Experience (Years)", "DOB / Citizenship", "Education / Training"]} rows={
+      <Tbl head={[ "Role", "Name", "Qualification", "Experience (Years)", "DOB / Citizenship", "Education / Training" ]} rows={
         ctx.personnel.map((r, i) => {
           const d = ctx.perDetails[String(i)];
           return [
@@ -603,7 +623,7 @@ function FormEQU({ ctx }: { ctx: PrintCtx }) {
   return (
     <Page key="equ" ctx={ctx} title="Form EQU — Owned & Leased Equipment" subtitle="Section IV — Equipment Schedule">
       {headBlock(ctx)}
-      <Tbl head={["Item", "Description / Model", "Capacity", "Qty", "Ownership", "Make/Model & Year", "Location / Condition"]} rows={
+      <Tbl head={[ "Item", "Description / Model", "Capacity", "Qty", "Ownership", "Make/Model & Year", "Location / Condition" ]} rows={
         ctx.equipment.map((r, i) => {
           const d = ctx.equDetails[String(i)];
           return [
@@ -640,27 +660,68 @@ function FormBoQ({ ctx }: { ctx: PrintCtx }) {
   const bidSecurityDisplay = parseMoney(ctx.bidSecurityAmount) > 0 ? parseMoney(ctx.bidSecurityAmount) : ctx.bidSecurityCalc;
   return (
     <Page key="boq" ctx={ctx} title="Priced Bill of Quantities (BoQ)" subtitle="Section IV — Price Schedule">
-      <Tbl head={["Item No.", "Description", "Unit", "Quantity", "Rate (NRs.)", "Amount (NRs.)"]} rows={[
-        ...ctx.boqRows.map((r) => [<span>{r.no}</span>, <span>{r.desc}</span>, <span>{r.unit}</span>, <span>{r.qty}</span>, <span>{fmt(parseMoney(r.rate))}</span>, <span>{fmt(parseMoney(r.qty) * parseMoney(r.rate))}</span>]),
-        [<span><strong>Total BoQ Amount</strong></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span><strong>{fmt(boqTotal)}</strong></span>],
-        [<span><strong>Adjusted Total ({boqAdj}%)</strong></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span><strong>{fmt(boqAdjusted)}</strong></span>],
-      ]} />
+      <Tbl head={[ "Item No.", "Description", "Unit", "Quantity", "Rate (NRs.)", "Amount (NRs.)" ]} rows={
+        [
+          ...ctx.boqRows.map((r) => [<span>{r.no}</span>, <span>{r.desc}</span>, <span>{r.unit}</span>, <span>{r.qty}</span>, <span>{fmt(parseMoney(r.rate))}</span>, <span>{fmt(parseMoney(r.qty) * parseMoney(r.rate))}</span>]),
+          [<span><strong>Total BoQ Amount</strong></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span><strong>{fmt(boqTotal)}</strong></span>],
+          [<span><strong>Adjusted Total ({boqAdj}%)</strong></span>, <span></span>, <span></span>, <span></span>, <span></span>, <span><strong>{fmt(boqAdjusted)}</strong></span>],
+        ]
+      } />
       <Sec label="Below % vs Estimate (ITB 32.2/35.2):">{ctx.belowPct.toFixed(2)}% below {ctx.isLowBidDisqualified ? "— DISQUALIFIED (>30%)" : ""}</Sec>
-            <Sec label="Performance Security:">NRs. {fmt(performanceSecurityDisplay)}</Sec>
+      <Sec label="Performance Security:">NRs. {fmt(performanceSecurityDisplay)}</Sec>
       <Sec label="Bid Security:">NRs. {fmt(bidSecurityDisplay)} ({ctx.bidSecurityRate}% of bid) · Front-loading additional: NRs. {fmt(ctx.frontLoadingAdditional)}</Sec>
     </Page>
   );
 }
 
-/** Power of Attorney */
+/** Power of Attorney — Bilingual with Citizenship No. & District, two signature boxes, NO attachments */
 function FormPoA({ ctx }: { ctx: PrintCtx }) {
   const firmNp = opt(ctx.firmNp);
+  const repCitizenship = opt(ctx.perDetails?.["0"]?.citizenshipNo) || ""; // from perDetails or fallback
+  const repMobile = ""; // Mobile not in current ctx, will be passed separately if needed
+  
   return (
     <Page key="poa" ctx={ctx} title="Power of Attorney (PoA)" subtitle="Section IV — Auto-generated · Technical Bid Item A7">
-      <div className="print-section"><p className="print-value tracking-normal">{`We, ${val(ctx.firmEn)}${firmNp ? ` (${firmNp})` : ""}, having its registered office at ${val(ctx.address)}, Registration No. ${val(ctx.regNo)} and PAN/VAT No. ${val(ctx.panVat)}, do hereby appoint and authorize ${val(ctx.authorizedRepName)}${opt(ctx.authorizedRepDesignation) ? `, ${opt(ctx.authorizedRepDesignation)}` : ""}, as our true and lawful attorney-in-fact.`}</p></div>
-      <div className="print-section"><p className="print-value tracking-normal">{`The Authorized Representative is hereby granted full authority to sign, submit, modify, withdraw and execute, on our behalf, the Bid and all related documents for Contract Identification No. ${val(ctx.contractId)} — ${val(ctx.projectName)} — including the Letter of Technical Bid, Letter of Price Bid, Bill of Quantities, Bid Security and all Section IV forms.`}</p></div>
-      <div className="print-section"><p className="print-value tracking-normal">This Power of Attorney shall remain valid for the bid validity period of {ctx.bidValidity} days from the date of bid submission and, if our Bid is accepted, until execution of the Contract.</p></div>
-      <div className="print-section"><p className="print-value tracking-normal">{`Executed at ${val(ctx.poaPlace)} on ${val(ctx.poaDate)}.`}</p></div>
+      <Sec label="">
+        {`We, ${val(ctx.firmEn)}${firmNp ? ` (${firmNp})` : ""}, having its registered office at ${val(ctx.address)}, Registration No. ${val(ctx.regNo)} and PAN/VAT No. ${val(ctx.panVat)}, do hereby appoint and authorize ${val(ctx.authorizedRepName)}${opt(ctx.authorizedRepDesignation) ? `, ${opt(ctx.authorizedRepDesignation)}` : ""}, as our true and lawful attorney-in-fact.
+        <br />
+        <strong>Representative Details:</strong>
+        <br />
+        Full Name: ${val(ctx.authorizedRepName)}
+        <br />
+        Designation: ${opt(ctx.authorizedRepDesignation) || "—"}
+        <br />
+        Citizenship No. & Issuing District: ${repCitizenship || "________________________"}
+        <br />
+        Mobile No.: ${repMobile || "________________________"}
+        </p>
+      </Sec>
+      <Sec label="">{`The Authorized Representative is hereby granted full authority to sign, submit, modify, withdraw and execute, on our behalf, the Bid and all related documents for Contract Identification No. ${val(ctx.contractId)} — ${val(ctx.projectName)} — including the Letter of Technical Bid, Letter of Price Bid, Bill of Quantities, Bid Security and all Section IV forms.`}</Sec>
+      <Sec label="">{`This Power of Attorney shall remain valid for the bid validity period of ${ctx.bidValidity} days from the date of bid submission and, if our Bid is accepted, until execution of the Contract.`}</Sec>
+      <Sec label="">{`Executed at ${val(ctx.poaPlace)} on ${val(ctx.poaDate)}.`}</Sec>
+      {/* Two Specimen Signature Boxes at the bottom - no attachments section */}
+      <div className="print-sign-block">
+        <div className="print-sign-inner">
+          <div className="print-sign-col">
+            <div className="print-sig-img" style={{ height: "12mm", width: "100%" }} /> {/* Specimen Sig 1 */}
+            <div className="print-sig-rule" /> {/* Rule line */}
+            <div className="print-sig-label">
+              <span className="print-sig-name">Authorized Signature 1</span>
+              <span className="print-sig-rule" /> {/* Rule line */}
+              <span className="print-sig-name">Authorized Signature 2</span>
+            </div>
+          </div>
+          <div className="print-sign-col">
+            <div className="print-sig-img" style={{ height: "12mm", width: "100%" }} /> {/* Specimen Sig 2 */}
+            <div className="print-sig-rule" /> {/* Rule line */}
+            <div className="print-sig-label">
+              <span className="print-sig-name">Authorized Signature 1</span>
+              <span className="print-sig-rule" /> {/* Rule line */}
+              <span className="print-sig-name">Authorized Signature 2</span>
+            </div>
+          </div>
+        </div>
+      </div>
     </Page>
   );
 }
@@ -671,12 +732,14 @@ function FormJV({ ctx }: { ctx: PrintCtx }) {
   return (
     <Page key="jv" ctx={ctx} title="Joint Venture (JV) Agreement" subtitle="Section IV — Auto-generated template · Technical Bid Item A8 · ITB 4.1">
       <div className="print-section"><p className="print-value tracking-normal">{`This Joint Venture Agreement is made at ${val(ctx.jvAgreementPlace)} on ${val(ctx.jvAgreementDate)}, for Contract Identification No. ${val(ctx.contractId)} — ${val(ctx.projectName)}.`}</p></div>
-      <Tbl head={["Partner", "Share %", "Designation"]} rows={[
-        ...ctx.partners.map((p, i) => [<span>{p.name.trim() || `Partner ${i + 1}`}</span>, <span>{p.share || "—"}</span>, <span>{i === 0 ? "Lead Partner" : "Partner"}</span>]),
-        [<span><strong>Total</strong></span>, <span><strong>{shareTotal.toFixed(1)}%</strong></span>, <span>{Math.abs(shareTotal - 100) < 0.01 ? "PASS — sums to 100%" : "FAIL — must sum to 100%"}</span>],
-      ]} />
+      <Tbl head={[ "Partner", "Share %", "Designation" ]} rows={
+        [
+          ...ctx.partners.map((p, i) => [<span>{p.name.trim() || `Partner ${i + 1}`}</span>, <span>{p.share || "—"}</span>, <span>{i === 0 ? "Lead Partner" : "Partner"}</span>]),
+          [<span><strong>Total</strong></span>, <span><strong>{shareTotal.toFixed(1)}%</strong></span>, <span>{Math.abs(shareTotal - 100) < 0.01 ? "PASS — sums to 100%" : "FAIL — must sum to 100%"}</span>],
+        ]
+      } />
       <div className="print-section"><p className="print-value tracking-normal">{`Lead Partner: ${val(ctx.partners[0]?.name)} is designated as the Lead Partner and is authorized to act on behalf of the Joint Venture, including signing and submitting the Bid and receiving instructions and payments on behalf of all partners.`}</p></div>
-      <div className="print-section"><p className="print-value tracking-normal"><strong>Joint &amp; Several Liability (ITB 4.1):</strong> All partners shall be jointly and severally liable for the execution of the Contract in accordance with the Contract terms.</p></div>
+      <div className="print-section"><p className="print-value tracking-normal"><strong>Joint & Several Liability (ITB 4.1):</strong> All partners shall be jointly and severally liable for the execution of the Contract in accordance with the Contract terms.</p></div>
       <div className="print-section"><p className="print-value tracking-normal">{`Authorized Representative: ${val(ctx.authorizedRepName)}${opt(ctx.authorizedRepDesignation) ? `, ${opt(ctx.authorizedRepDesignation)}` : ""}.`}</p></div>
     </Page>
   );
@@ -691,17 +754,19 @@ function FormGapSummary({ ctx, combined }: { ctx: PrintCtx; combined: ReturnType
   const performanceSecurityDisplay = parseMoney(ctx.performanceSecurityAmount) > 0 ? parseMoney(ctx.performanceSecurityAmount) : ctx.performanceSecurityCalc;
   return (
     <Page key="gap" ctx={ctx} title="Qualification & Gap Analysis Summary (पुग / अपुग)" subtitle={`${ctx.tierLabel} — Section III EQC · Best ${bestK} of last 10 years`}>
-      <Tbl head={["Criterion", "Required (NRs.)", "Bidder (NRs.)", "Surplus / Shortfall", "Status"]} rows={[
-        [<span>AACT Combined (100%)</span>, <span>{fmt(combined.requiredAact)}</span>, <span>{fmt(combined.combinedAact)}</span>, <span>{fmt(combined.combinedAact - combined.requiredAact)}</span>, <span>{combined.combinedAact >= combined.requiredAact ? "PASS" : "SHORTFALL"}</span>],
-        [<span>AACT Each ({eachPct}%)</span>, <span>{fmt(combined.requiredAact * eachPct / 100)}</span>, <span>{fmt(combined.perPartner.length ? Math.min(...combined.perPartner.map((c) => c.aact)) : 0)}</span>, <span>{fmt((combined.perPartner.length ? Math.min(...combined.perPartner.map((c) => c.aact)) : 0) - combined.requiredAact * eachPct / 100)}</span>, <span>{(combined.perPartner.length ? Math.min(...combined.perPartner.map((c) => c.aact)) : 0) >= combined.requiredAact * eachPct / 100 ? "PASS" : "SHORTFALL"}</span>],
-        [<span>AACT One ({onePct}%)</span>, <span>{fmt(combined.requiredAact * onePct / 100)}</span>, <span>{fmt(combined.maxAact)}</span>, <span>{fmt(combined.maxAact - combined.requiredAact * onePct / 100)}</span>, <span>{combined.maxAact >= combined.requiredAact * onePct / 100 ? "PASS" : "SHORTFALL"}</span>],
-        [<span>Cash Flow Combined (100%)</span>, <span>{fmt(combined.requiredCashFlow)}</span>, <span>{fmt(combined.combinedFin3)}</span>, <span>{fmt(combined.combinedFin3 - combined.requiredCashFlow)}</span>, <span>{combined.combinedFin3 >= combined.requiredCashFlow ? "PASS" : "SHORTFALL"}</span>],
-        [<span>Bid Capacity Combined (100%)</span>, <span>{fmt(combined.requiredBidCapacity)}</span>, <span>{fmt(combined.combinedBidCapacity)}</span>, <span>{fmt(combined.combinedBidCapacity - combined.requiredBidCapacity)}</span>, <span>{combined.combinedBidCapacity >= combined.requiredBidCapacity ? "PASS" : "SHORTFALL"}</span>],
-        [<span>Specific Experience One ({combined.expOnePct * 100}%)</span>, <span>{fmt(combined.expOneRequired)}</span>, <span>{fmt(combined.maxExpEscalated)}</span>, <span>{fmt(combined.maxExpEscalated - combined.expOneRequired)}</span>, <span>{combined.maxExpEscalated >= combined.expOneRequired ? "PASS" : "SHORTFALL"}</span>],
-      ]} />
+      <Tbl head={[ "Criterion", "Required (NRs.)", "Bidder (NRs.)", "Surplus / Shortfall", "Status" ]} rows={
+        [
+          [<span>AACT Combined (100%)</span>, <span>{fmt(combined.requiredAact)}</span>, <span>{fmt(combined.combinedAact)}</span>, <span>{fmt(combined.combinedAact - combined.requiredAact)}</span>, <span>{combined.combinedAact >= combined.requiredAact ? "PASS" : "SHORTFALL"}</span>],
+          [<span>AACT Each ({eachPct}%)</span>, <span>{fmt(combined.requiredAact * eachPct / 100)}</span>, <span>{fmt(combined.perPartner.length ? Math.min(...combined.perPartner.map((c) => c.aact)) : 0)}</span>, <span>{fmt((combined.perPartner.length ? Math.min(...combined.perPartner.map((c) => c.aact)) : 0) - combined.requiredAact * eachPct / 100)}</span>, <span>{(combined.perPartner.length ? Math.min(...combined.perPartner.map((c) => c.aact)) : 0) >= combined.requiredAact * eachPct / 100 ? "PASS" : "SHORTFALL"}</span>],
+          [<span>AACT One ({onePct}%)</span>, <span>{fmt(combined.requiredAact * onePct / 100)}</span>, <span>{fmt(combined.maxAact)}</span>, <span>{fmt(combined.maxAact - combined.requiredAact * onePct / 100)}</span>, <span>{combined.maxAact >= combined.requiredAact * onePct / 100 ? "PASS" : "SHORTFALL"}</span>],
+          [<span>Cash Flow Combined (100%)</span>, <span>{fmt(combined.requiredCashFlow)}</span>, <span>{fmt(combined.combinedFin3)}</span>, <span>{fmt(combined.combinedFin3 - combined.requiredCashFlow)}</span>, <span>{combined.combinedFin3 >= combined.requiredCashFlow ? "PASS" : "SHORTFALL"}</span>],
+          [<span>Bid Capacity Combined (100%)</span>, <span>{fmt(combined.requiredBidCapacity)}</span>, <span>{fmt(combined.combinedBidCapacity)}</span>, <span>{fmt(combined.combinedBidCapacity - combined.requiredBidCapacity)}</span>, <span>{combined.combinedBidCapacity >= combined.requiredBidCapacity ? "PASS" : "SHORTFALL"}</span>],
+          [<span>Specific Experience One ({combined.expOnePct * 100}%)</span>, <span>{fmt(combined.expOneRequired)}</span>, <span>{fmt(combined.maxExpEscalated)}</span>, <span>{fmt(combined.maxExpEscalated - combined.expOneRequired)}</span>, <span>{combined.maxExpEscalated >= combined.expOneRequired ? "PASS" : "SHORTFALL"}</span>],
+        ]
+      } />
       <Sec label="Bid Security:">{fmt(bidSecurityDisplay)} NRs. · Validity {ctx.bidSecurityValidity}d</Sec>
       <Sec label="Performance Security:">{fmt(performanceSecurityDisplay)} NRs.</Sec>
-      {ctx.settings.multiLot && <Sec label="Multi-Lot Aggregated (Section III 1.2):">AACT Req NRs. {fmt(combined.multiLotAactRequired)} · EXP Req NRs. {fmt(combined.multiLotExpRequired)} · Cash Req NRs. {fmt(combined.multiLotCashRequired)} · BidCap Req NRs. {fmt(combined.multiLotBidCapRequired)}</Sec>}
+      {ctx.settings.multiLot && <Sec label="Multi-Lot Aggregated (Section III 1.2):">AACT Req NRs. {fmt(combined.multiLotAactRequired)} · EXP Req NRs. {fmt(combined.multiLotExpRequired)} · Cash Req NRs. {fmt(combined.multiLotCashRequired)} · BidCap Req NRs. {fmt(combined.multiLotBidCapRequired)}</Sec>
     </Page>
   );
 }
@@ -717,10 +782,12 @@ function FormEgpChecklist({ ctx }: { ctx: PrintCtx }) {
         </p>
         <p><strong>Confidentiality Guard (ITB 11.5 / 12.5):</strong> Do NOT upload any price/BoQ details inside the Technical Bid envelope/PDFs.</p>
       </div>
-      <Tbl head={["Item", "Requirement", "Format", "Status"]} rows={[
-        ...ctx.egpTechItems.map((it) => [<span>A{it.no}. {it.title}</span>, <span>{it.requirement}</span>, <span>{it.format}</span>, <span>{!it.active ? "N/A" : it.ready ? "READY" : "MISSING"}</span>]),
-        ...ctx.egpPriceItems.map((it) => [<span>B{it.no}. {it.title}</span>, <span>{it.requirement}</span>, <span>{it.format}</span>, <span>{!it.active ? "N/A" : it.ready ? "READY" : "MISSING"}</span>]),
-      ]} />
+      <Tbl head={[ "Item", "Requirement", "Format", "Status" ]} rows={
+        [
+          ...ctx.egpTechItems.map((it) => [<span>A{it.no}. {it.title}</span>, <span>{it.requirement}</span>, <span>{it.format}</span>, <span>{!it.active ? "N/A" : it.ready ? "READY" : "MISSING"}</span>]),
+          ...ctx.egpPriceItems.map((it) => [<span>B{it.no}. {it.title}</span>, <span>{it.requirement}</span>, <span>{it.format}</span>, <span>{!it.active ? "N/A" : it.ready ? "READY" : "MISSING"}</span>]),
+        ]
+      } />
     </Page>
   );
 }

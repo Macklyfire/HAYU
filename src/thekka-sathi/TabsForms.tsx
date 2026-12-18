@@ -85,7 +85,7 @@ export function FormsTab(props: FormsTabProps) {
     authorizedRepName, authorizedRepDesignation, belowPct, isLowBidDisqualified,
     boqTotal, boqAdjustedTotal, performanceSecurityCalc, bidSecurityCalc, bidSecurityRate,
     frontLoadingAdditional, bidSecurityValidityPass, minBidSecurityValidity, bidSecurityValidityDaysNum,
-    bgPass, bgValidityOk, saturationPass, runningContractsNum, jvShareTotal, jvShareValid,
+    saturationPass, runningContractsNum, jvShareTotal, jvShareValid,
     quotedBidNum, estimatedCostNum,
     flushLocalSave, isTypingRef,
   } = props;
@@ -109,13 +109,13 @@ export function FormsTab(props: FormsTabProps) {
     setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, [field]: value } : x));
 
   const updateCommissionAmount = (idx: number, value: string) =>
-      setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, commissionAmount: value.replace(new RegExp("[^0-9.]", "g"), "") : x }));
+    setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, commissionAmount: value.replace(new RegExp("[^0-9.]", "g"), "") } : x));
 
   const declarationTexts = {
-    npBlacklist: `"मेरो फर्म ${contractor.firmNameEn || "________________________"} को प्रतिनिधि, यो घोषणा गर्दछु कि मेरो फर्म कालोसूचीमा परेको छैन, यो बोलपत्रमा कुनै स्वार्थ टकराव छैन, र मेरो फर्मसँग ५ भन्दा कम चालु खुला प्रतिस्पर्धात्मक निर्माण सम्झौताहरू छन् (मिति २०७८/१२/०३ पछि, नियम ११७ अन्तर्गत सम्पन्न र विदेशी वित्तपोषित कार्यहरू बाहेक)"`,
-    enBlacklist: `"I, ${contractor.proprietorName || "________________________"}, representing ${contractor.firmNameEn || "________________________"}, hereby declare that my firm is not blacklisted, has no conflict of interest in this bid, and has fewer than 5 running open-competitive construction contracts (post-2078/12/03, excluding Rule 117 completed & foreign-funded works) as per ITB 4.10 & 4.11."`,
-    npShort: `"म, ${contractor.proprietorName || "________________________"}`, ${contractor.firmNameEn || "________________________"} को प्रतिनिधि, यो घोषणा गर्दछु कि मेरो फर्म कालोसूचीमा परेको छैन, यो बोलपत्रमा कुनै स्वार्थ टकराव छैन, र मेरो फर्मसँग ५ भन्दा कम चालु खुला प्रतिस्पर्धात्मक निर्माण सम्झौताहरू छन् (मिति २०७८/१२/०३ पछि, नियम ११७ अन्तर्गत सम्पन्न र विदेशी वित्तपोषित कार्यहरू बाहेक)."`,
-    enShort: `"I, ${contractor.proprietorName || "________________________"}`, representing ${contractor.firmNameEn || "________________________"}, hereby declare that my firm is not blacklisted, has no conflict of interest in this bid, and has fewer than 5 running open-competitive construction contracts (post-2078/12/03, excluding Rule 117 completed & foreign-funded works) as per ITB 4.10 & 4.11."`,
+    npBlacklist: `मेरो फर्म ${contractor.firmNameEn || "________________________"} को प्रतिनिधि, यो घोषणा गर्दछु कि मेरो फर्म कालोसूचीमा परेको छैन, यो बोलपत्रमा कुनै स्वार्थ टकराव छैन, र मेरो फर्मसँग ५ भन्दा कम चालु खुला प्रतिस्पर्धात्मक निर्माण सम्झौताहरू छन् (मिति २०७८/१२/०३ पछि, नियम ११७ अन्तर्गत सम्पन्न र विदेशी वित्तपोषित कार्यहरू बाहेक)`,
+    enBlacklist: `I, ${contractor.proprietorName || "________________________"}, representing ${contractor.firmNameEn || "________________________"}, hereby declare that my firm is not blacklisted, has no conflict of interest in this bid, and has fewer than 5 running open-competitive construction contracts (post-2078/12/03, excluding Rule 117 completed & foreign-funded works) as per ITB 4.10 & 4.11.`,
+    npShort: `म, ${contractor.proprietorName || "________________________"}, ${contractor.firmNameEn || "________________________"} को प्रतिनिधि, यो घोषणा गर्दछु कि मेरो फर्म कालोसूचीमा परेको छैन, यो बोलपत्रमा कुनै स्वार्थ टकराव छैन, र मेरो फर्मसँग ५ भन्दा कम चालु खुला प्रतिस्पर्धात्मक निर्माण सम्झौताहरू छन् (मिति २०७८/१२/०३ पछि, नियम ११७ अन्तर्गत सम्पन्न र विदेशी वित्तपोषित कार्यहरू बाहेक).`,
+    enShort: `I, ${contractor.proprietorName || "________________________"}, representing ${contractor.firmNameEn || "________________________"}, hereby declare that my firm is not blacklisted, has no conflict of interest in this bid, and has fewer than 5 running open-competitive construction contracts (post-2078/12/03, excluding Rule 117 completed & foreign-funded works) as per ITB 4.10 & 4.11.`,
   };
 
   return (
@@ -267,45 +267,45 @@ export function FormsTab(props: FormsTabProps) {
                 </div>
               </div>
             </CardContent>
-          </Card>
-          <Card className="border-slate-200">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2"><FileText className="w-5 h-5" /> {np ? "१B. Letter of Price Bid — NCB 1S2E (छुट्टै Price खाम)" : "1B. Letter of Price Bid — NCB 1S2E (Separate Price Envelope)"}</CardTitle>
-              <CardDescription>{np ? "Price खामका लागि मात्र। कबोल रकम अङ्क र अक्षरमा, PPMO December 2026 को घोषणासहित। एउटा/धेरै लट र कमिसन तालिका मिल्छ।" : "Price envelope only. Auto-calculated bid price in figures & words with PPMO December 2026 declarations. Supports single / multiple lots & commissions table."}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-5 p-6">
-              <div className="space-y-1"><Label>{np ? "कबोल रकम (NRs.) — Price खामका लागि मात्र" : "Quoted Bid Amount (NRs.) — Price Envelope Only"}</Label><Input type="text" value={bidForm.quotedBidAmount} onChange={(e) => setB({ quotedBidAmount: e.target.value.replace(/[^0-9.]/g, "") })} className="text-right font-mono" placeholder={np ? "जस्तै 25000000" : "e.g. 25000000"} /></div>
-              <div className="bg-muted rounded-lg p-4 border border-border/50">
-                <div className="flex justify-between text-sm mb-1"><span className="text-muted-foreground">{np ? "कबोल रकम (अङ्कमा):" : "Quoted Amount (Figures):"}</span><span className="font-mono font-medium">NRs. {fmt(quotedBidNum)}</span></div>
-                <div className="flex justify-between text-sm"><span className="text-muted-foreground">{np ? "कबोल रकम (अक्षरमा):" : "Quoted Amount (Words):"}</span><span className="font-mono font-medium text-primary">{amountInWords(bidForm.quotedBidAmount)}</span></div>
-                <div className="flex justify-between text-sm mt-2 border-t border-border/50 pt-2"><span className="text-muted-foreground">{np ? "स्वीकृत अनुमानभन्दा तल (%) (ITB 32.2 / 35.2):" : "Below % vs Approved Estimate (ITB 32.2 / 35.2):"}</span><span className={cn("font-mono font-bold", isLowBidDisqualified ? "text-red-700" : "text-slate-900")}>{np ? `${belowPct.toFixed(2)}% तल` : `${belowPct.toFixed(2)}% below`}</span></div>
-                {isLowBidDisqualified && <p className="mt-2 text-sm font-bold text-red-300 bg-red-900/50 border border-red-600 rounded-lg px-3 py-2">{np ? "⚠ अनुमानभन्दा ३०% तल चेतावनी (ITB 32.2 / 35.2): ३०% भन्दा बढी तल — अयोग्य हुन सक्छ।" : "⚠ 30% BELOW ESTIMATE ALERT (ITB 32.2 / 35.2): More than 30% below estimate — liable to disqualification."}</p>}
-              </div>
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <Label className="font-semibold">{np ? "कमिसन तालिका (Letter of Price Bid)" : "Commissions Table (Letter of Price Bid)"}</Label>
-                  <Button type="button" variant="outline" size="sm" onClick={() => setCommissions((p) => [...p, { lot: "", commissionPct: "", commissionAmount: "" }])}><Plus className="w-3 h-3 mr-1" /> {np ? "कमिसन पङ्क्ति थप्नुहोस्" : "Add Commission Row"}</Button>
+            <Card className="border-slate-200">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><FileText className="w-5 h-5" /> {np ? "१B. Letter of Price Bid — NCB 1S2E (छुट्टै Price खाम)" : "1B. Letter of Price Bid — NCB 1S2E (Separate Price Envelope)"}</CardTitle>
+                <CardDescription>{np ? "Price खामका लागि मात्र। कबोल रकम अङ्क र अक्षरमा, PPMO December 2026 को घोषणासहित। एउटा/धेरै लट र कमिसन तालिका मिल्छ।" : "Price envelope only. Auto-calculated bid price in figures & words with PPMO December 2026 declarations. Supports single / multiple lots & commissions table."}</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-5 p-6">
+                <div className="space-y-1"><Label>{np ? "कबोल रकम (NRs.) — Price खामका लागि मात्र" : "Quoted Bid Amount (NRs.) — Price Envelope Only"}</Label><Input type="text" value={bidForm.quotedBidAmount} onChange={(e) => setB({ quotedBidAmount: e.target.value.replace(/[^0-9.]/g, "") })} className="text-right font-mono" placeholder={np ? "जस्तै 25000000" : "e.g. 25000000"} /></div>
+                <div className="bg-muted rounded-lg p-4 border border-border/50">
+                  <div className="flex justify-between text-sm mb-1"><span className="text-muted-foreground">{np ? "कबोल रकम (अङ्कमा):" : "Quoted Amount (Figures):"}</span><span className="font-mono font-medium">NRs. {fmt(quotedBidNum)}</span></div>
+                  <div className="flex justify-between text-sm"><span className="text-muted-foreground">{np ? "कबोल रकम (अक्षरमा):" : "Quoted Amount (Words):"}</span><span className="font-mono font-medium text-primary">{amountInWords(bidForm.quotedBidAmount)}</span></div>
+                  <div className="flex justify-between text-sm mt-2 border-t border-border/50 pt-2"><span className="text-muted-foreground">{np ? "स्वीकृत अनुमानभन्दा तल (%) (ITB 32.2 / 35.2):" : "Below % vs Approved Estimate (ITB 32.2 / 35.2):"}</span><span className={cn("font-mono font-bold", isLowBidDisqualified ? "text-red-700" : "text-slate-900")}>{np ? `${belowPct.toFixed(2)}% तल` : `${belowPct.toFixed(2)}% below`}</span></div>
+                  {isLowBidDisqualified && <p className="mt-2 text-sm font-bold text-red-300 bg-red-900/50 border border-red-600 rounded-lg px-3 py-2">{np ? "⚠ अनुमानभन्दा ३०% तल चेतावनी (ITB 32.2 / 35.2): ३०% भन्दा बढी तल — अयोग्य हुन सक्छ।" : "⚠ 30% BELOW ESTIMATE ALERT (ITB 32.2 / 35.2): More than 30% below estimate — liable to disqualification."}</p>}
                 </div>
-                {commissions.map((c, idx) => (
-                  <div key={idx} className="grid grid-cols-1 md:grid-cols-4 gap-5 rounded-lg border border-slate-200 p-3 mb-2">
-                    <div className="space-y-1"><Label className="break-words leading-relaxed">{np ? "लट (Lot)" : "Lot"}</Label><Input value={c.lot} onChange={(e) => updateCommission(idx, "lot", e.target.value)} placeholder={np ? "लट १ / एकल" : "Lot 1 / Single"} /></div>
-                    <div className="space-y-1"><Label className="break-words leading-relaxed">{np ? "कमिसन %" : "Commission %"}</Label><Input type="number" step="0.01" value={c.commissionPct} onChange={(e) => updateCommission(idx, "commissionPct", e.target.value)} className="text-right" placeholder="0" /></div>
-                    <div className="space-y-1"><Label className="break-words leading-relaxed">{np ? "कमिसन रकम (NRs.)" : "Commission Amount (NRs.)"}</Label><Input type="text" value={c.commissionAmount} onChange={(e) => updateCommissionAmount(idx, e.target.value)} className="text-right" placeholder="0" /></div>
-                    <div className="flex items-end"><Button type="button" variant="outline" size="sm" onClick={() => setCommissions((prev) => prev.filter((_, i) => i !== idx))}><Trash2 className="w-3 h-3 mr-1" /> {np ? "हटाउनुहोस्" : "Remove"}</Button></div>
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <Label className="font-semibold">{np ? "कमिसन तालिका (Letter of Price Bid)" : "Commissions Table (Letter of Price Bid)"}</Label>
+                    <Button type="button" variant="outline" size="sm" onClick={() => setCommissions((p) => [...p, { lot: "", commissionPct: "", commissionAmount: "" }])}><Plus className="w-3 h-3 mr-1" /> {np ? "कमिसन पङ्क्ति थप्नुहोस्" : "Add Commission Row"}</Button>
                   </div>
-                ))}
-                {commissions.length === 0 && <p className="text-xs text-slate-500">{np ? "कमिसन घोषणा गरिएको छैन। यो बोलपत्रसँग सम्बन्धित कमिसन तिर्नुपर्ने भए मात्र पङ्क्ति थप्नुहोस्." : "No commissions declared. Add rows only if commissions are payable in connection with this Bid."}</p>}
-              </div>
-              <div className="bg-primary/5 border border-primary/10 rounded-lg p-4">
-                <h4 className="text-sm font-semibold text-primary mb-2">{np ? "Letter of Price Bid (आफैं भरिएको प्रिभュー)" : "Letter of Price Bid (Auto-Populated Preview)"}</h4>
-                <div className="text-sm text-muted-foreground space-y-2">
-                  <p>To: <strong>{contractor.employerName || "________________________"}</strong><br />Contract Identification No.: <strong>{contractor.contractId || "________________________"}</strong><br />Name of Contract / Project: <strong>{contractor.projectName || "________________________"}</strong></p>
-                  <p>We, the undersigned, offer to execute the above works for the sum of <strong>NRs. {fmt(quotedBidNum)}</strong> ({amountInWords(bidForm.quotedBidAmount)}), in accordance with the Priced Bill of Quantities submitted in this Price Bid.</p>
-                  <p>We agree to abide by this Bid for <strong>{bidForm.bidValidityDays} days</strong> from the date fixed for Bid submission. Until a formal Contract is executed, this Bid together with your written acceptance shall constitute a binding Contract.</p>
-                  <p>Firm: {contractor.firmNameEn || "________________________"}{contractor.firmNameNp ? ` (${contractor.firmNameNp})` : ""} | Proprietor/Signatory: {contractor.proprietorName || "________________________"}{contractor.proprietorDesignation ? `, ${contractor.proprietorDesignation}` : ""}{contractor.panVatNo ? ` | PAN/VAT: ${contractor.panVatNo}` : ""}</p>
+                  {commissions.map((c, idx) => (
+                    <div key={idx} className="grid grid-cols-1 md:grid-cols-4 gap-5 rounded-lg border border-slate-200 p-3 mb-2">
+                      <div className="space-y-1"><Label className="break-words leading-relaxed">{np ? "लट (Lot)" : "Lot"}</Label><Input value={c.lot} onChange={(e) => updateCommission(idx, "lot", e.target.value)} placeholder={np ? "लट १ / एकल" : "Lot 1 / Single"} /></div>
+                      <div className="space-y-1"><Label className="break-words leading-relaxed">{np ? "कमिसन %" : "Commission %"}</Label><Input type="number" step="0.01" value={c.commissionPct} onChange={(e) => updateCommission(idx, "commissionPct", e.target.value)} className="text-right" placeholder="0" /></div>
+                      <div className="space-y-1"><Label className="break-words leading-relaxed">{np ? "कमिसन रकम (NRs.)" : "Commission Amount (NRs.)"}</Label><Input type="text" value={c.commissionAmount} onChange={(e) => updateCommissionAmount(idx, e.target.value)} className="text-right" placeholder="0" /></div>
+                      <div className="flex items-end"><Button type="button" variant="outline" size="sm" onClick={() => setCommissions((prev) => prev.filter((_, i) => i !== idx))}><Trash2 className="w-3 h-3 mr-1" /> {np ? "हटाउनुहोस्" : "Remove"}</Button></div>
+                    </div>
+                  ))}
+                  {commissions.length === 0 && <p className="text-xs text-slate-500">{np ? "कमिसन घोषणा गरिएको छैन। यो बोलपत्रसँग सम्बन्धित कमिसन तिर्नुपर्ने भए मात्र पङ्क्ति थप्नुहोस्." : "No commissions declared. Add rows only if commissions are payable in connection with this Bid."}</p>}
                 </div>
-              </div>
-            </CardContent>
+                <div className="bg-primary/5 border border-primary/10 rounded-lg p-4">
+                  <h4 className="text-sm font-semibold text-primary mb-2">{np ? "Letter of Price Bid (आफैं भरिएको प्रिभュー)" : "Letter of Price Bid (Auto-Populated Preview)"}</h4>
+                  <div className="text-sm text-muted-foreground space-y-2">
+                    <p>To: <strong>{contractor.employerName || "________________________"}</strong><br />Contract Identification No.: <strong>{contractor.contractId || "________________________"}</strong><br />Name of Contract / Project: <strong>{contractor.projectName || "________________________"}</strong></p>
+                    <p>We, the undersigned, offer to execute the above works for the sum of <strong>NRs. {fmt(quotedBidNum)}</strong> ({amountInWords(bidForm.quotedBidAmount)}), in accordance with the Priced Bill of Quantities submitted in this Price Bid.</p>
+                    <p>We agree to abide by this Bid for <strong>{bidForm.bidValidityDays} days</strong> from the date fixed for Bid submission. Until a formal Contract is executed, this Bid together with your written acceptance shall constitute a binding Contract.</p>
+                    <p>Firm: {contractor.firmNameEn || "________________________"}{contractor.firmNameNp ? ` (${contractor.firmNameNp})` : ""} | Proprietor/Signatory: {contractor.proprietorName || "________________________"}{contractor.proprietorDesignation ? `, ${contractor.proprietorDesignation}` : ""}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           </Card>
         </>
       )}
@@ -429,7 +429,6 @@ export function FormsTab(props: FormsTabProps) {
                           <td className="py-2 pr-2"><Input className="h-8 text-sm" value={d.citizenshipNo} onChange={(e) => setPer(idx, "citizenshipNo", e.target.value)} /></td>
                           <td className="py-2 pr-2"><Input className="h-8 text-sm" value={d.fatherName} onChange={(e) => setPer(idx, "fatherName", e.target.value)} /></td>
                           <td className="py-2 pr-2"><Input className="h-8 text-sm" value={d.address} onChange={(e) => setPer(idx, "address", e.target.value)} /></td>
-                          <td className="py-2 pr-2"><Input className="h-8 text-sm" value={d.education} onChange={(e) => setPer(idx, "education", e.target.value)} /></td>
                           <td className="py-2"><Input className="h-8 text-sm" value={d.languages} onChange={(e) => setPer(idx, "languages", e.target.value)} /></td>
                         </tr>
                       );

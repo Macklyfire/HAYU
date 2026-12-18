@@ -29,7 +29,7 @@ export interface BidFormData {
   experienceRequired?: boolean;
 }
 export interface BankGuaranteeData { bankName: string; guaranteeNo: string; amount: string; validityDate: string; }
-export interface DeclarationData { runningContracts: string; declarationDate: string; declarationPlace: string; }
+export interface DeclarationData { runningContracts: string; declarationDate: string; declarationPlace: string; fiscalYear: string; }
 export interface SiteData { methodStatement: string; mobilizationSchedule: string; }
 export interface PersonnelRow { role: string; name: string; qualification: string; experience: string; }
 export interface EquipmentRow { item: string; description: string; capacity: string; quantity: string; }
@@ -114,7 +114,7 @@ export const DEFAULT_CONTRACTOR: ContractorData = {
 };
 
 export const DEFAULT_BG: BankGuaranteeData = { bankName: "", guaranteeNo: "", amount: "", validityDate: "" };
-export const DEFAULT_DECLARATION: DeclarationData = { runningContracts: "0", declarationDate: "", declarationPlace: "" };
+export const DEFAULT_DECLARATION: DeclarationData = { runningContracts: "0", declarationDate: "", declarationPlace: "", fiscalYear: "२०८३/८४" };
 export const DEFAULT_SITE: SiteData = { methodStatement: "", mobilizationSchedule: "" };
 export const DEFAULT_PERSONNEL: PersonnelRow[] = [
   { role: "Site Supervisor / Site Engineer", name: "", qualification: "", experience: "" },
