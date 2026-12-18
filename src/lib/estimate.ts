@@ -823,6 +823,7 @@ export type ResolvedMeasureRow = MeasureRow & { resolved: Record<string, number>
 /** Resolution result from resolveMeasureFormulas — maps measureId to resolved measurement rows. */
 export type MeasureResolution = {
   byMeasureId: Map<string, MeasureRow[]>;
+  cellErrors: Set<string>;
 };
 
 export const isRebarNorm = (_normDesc: string): boolean => /rebar|reinforcement|steel/i.test(_normDesc);
@@ -905,7 +906,8 @@ export const flattenMeasureRows = (_rows: MeasureRow[]): MeasureRow[] => _rows;
 
 export const resolveMeasureFormulas = (_items: Array<{ rowId: string; measurements: MeasureRow[] }>): {
   byMeasureId: Map<string, MeasureRow[]>;
-} => ({ byMeasureId: new Map() });
+  cellErrors: Set<string>;
+} => ({ byMeasureId: new Map(), cellErrors: new Set() });
 
 /* ------------------------------------------------------------------ */
 /* IPC formula utilities (stubs)                                      */
