@@ -2,20 +2,66 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { useUiLang } from "@/evaluation/i18n";
-import { X, AlertTriangle } from "lucide-react";
+import {
+  X,
+  AlertTriangle,
+  FileText,
+  Calculator,
+  ClipboardCheck,
+  Award,
+  Shield,
+  Download,
+  ChevronRight,
+  LayoutDashboard,
+  CheckCircle2,
+  Gavel
+} from "lucide-react";
 
 export function EvaluationWorkspace() {
   const lang = useUiLang();
   const np = lang === "np";
   const [step, setStep] = useState(0);
-  const [effectiveSteps, setEffectiveSteps] = useState<any[]>([]);
-  const [getActualStep, setGetActualStep] = useState<(index: number) => number>(() => (i) => i);
-  const [getEffectiveIndex, setGetEffectiveIndex] = useState<(step: number) => number>(() => () => 0);
+  const [biddingProcedure, setBiddingProcedure] = useState("1S2E");
+
+  // Compute effective steps based on bidding procedure mode
+  const getEffectiveSteps = () => {
+    if (biddingProcedure === "1S1E") {
+      return [
+        { id: 0, label: np ? "सिंहावलोकन" : "Overview", icon: LayoutDashboard },
+        { id: 3, label: np ? "आर्थिक प्रस्ताव" : "Financial Bids", icon: Calculator },
+        { id: 4, label: np ? "औसत कबोल अङ्क" : "Mean Bid Ranking", icon: Award },
+        { id: 5, label: np ? "अनुमोदन" : "Approval", icon: Shield },
+        { id: 6, label: np ? "निर्यात" : "Export", icon: Download },
+      ];
+    } else {
+      return [
+        { id: 0, label: np ? "सिंहावलोकन" : "Overview", icon: LayoutDashboard },
+        { id: 1, label: np ? "प्राविधिक" : "Technical", icon: ClipboardCheck },
+        { id: 2, label: np ? "प्राविधिक अङ्क" : "Financial Scores", icon: Calculator },
+        { id: 3, label: np ? "आर्थिक प्रस्ताव" : "Financial Bids", icon: Calculator },
+        { id: 4, label: np ? "औसत कबोल अङ्क" : "Mean Bid Ranking", icon: Award },
+        { id: 5, label: np ? "अनुमोदन" : "Approval", icon: Shield },
+        { id: 6, label: np ? "निर्यात" : "Export", icon: Download },
+      ];
+    }
+  };
+
+  const effectiveSteps = getEffectiveSteps();
+
+  // Map effective step index to actual step number
+  const getActualStep = (effectiveIndex: number): number => {
+    return effectiveSteps[effectiveIndex]?.id ?? 0;
+  };
+
+  // Map actual step number to effective index
+  const getEffectiveIndex = (actualStep: number): number => {
+    return effectiveSteps.findIndex((s) => s.id === actualStep);
+  };
+
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [data, setData] = useState<any>(null);
   const [meanBidRanking, setMeanBidRanking] = useState<any>(null);
-  const [biddingProcedure, setBiddingProcedure] = useState("1S2E");
 
   // Mocked state to satisfy logic
   const hasLoadedBenchmark = false;
@@ -142,6 +188,17 @@ export function EvaluationWorkspace() {
                     </ul>
                   </div>
                   {/* End Selection Criteria */}
+
+                  {/* Continue Button */}
+                  <div className="flex justify-center pt-4">
+                    <button
+                      onClick={() => setStep(biddingProcedure === "1S1E" ? 3 : 1)}
+                      className="group relative inline-flex items-center gap-2 px-8 py-4 bg-blue-600 text-white font-bold rounded-2xl hover:bg-blue-700 transition-all shadow-lg hover:shadow-blue-500/20 active:scale-95"
+                    >
+                      <span>Continue to Workflow</span>
+                      <ChevronRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
+                    </button>
+                  </div>
 
                   {/* Mean Bid Ranking */}
                   {meanBidRanking && (

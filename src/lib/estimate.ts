@@ -818,7 +818,7 @@ export const computeContractBoq = (
 /* ------------------------------------------------------------------ */
 
 export type MeasureField = { key: string; formula: string; dependencies: string[] };
-export type MeasureRefField = { key: string; ref: string; operator: string };
+export type MeasureRefField = "no" | "length" | "breadth" | "height" | "qty";
 export type ResolvedMeasureRow = MeasureRow & { resolved: Record<string, number> };
 /** Resolution result from resolveMeasureFormulas — maps measureId to resolved measurement rows. */
 export type MeasureResolution = {
