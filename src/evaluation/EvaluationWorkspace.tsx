@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useStore, useToast, useRoute } from "@/evaluation/context";
 import {
   Card,
@@ -72,15 +72,14 @@ export const EvaluationWorkspace: React.FC = () => {
   const router = useRouter();
 
   // Initialize state from context or defaults
-  const [
-    { step, data, setData, selectedOption, setSelectedOption,
+    const { step, data, setData, selectedOption, setSelectedOption,
       officeId, setOffice: setOfficeStore,
       bidAmount, setBidAmount,
       legalPass, setLegalPass,
       technicalPass, setTechnicalPass,
       evaluationResult, setEvaluationResult,
       decisionNotes, setDecisionNotes,
-      is1S1E, setIs1S1E,
+      is1S1EVal, setIs1S1EVal,
       procedureStatus, setProcedureStatus,
       officeName, setOfficeName,
       contractForms, setContractForms,
