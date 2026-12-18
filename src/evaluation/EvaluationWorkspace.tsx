@@ -41,14 +41,6 @@ import {
 } from "@/components/ui";
 import { useUiLang } from "@/evaluation/i18n";
 import { useQueryClient } from "@tanstack/react-query";
-import { useSelector, useDispatch } from "react-redux";
-import { RootState } from "@/lib/store";
-import { updateTender } from "@/lib/store/tenderSlice";
-import {
-  exportToExcel,
-  loadDharakholaBenchmark,
-  generateReport,
-} from "@/evaluation/utils/evaluationHelpers";
 
 type Answer = "" | "Yes" | "No" | "N/A" | "NA";
 
@@ -109,24 +101,6 @@ type SavedProject = {
   procedure: "1S1E" | "1S2E";
 };
 
-type ProjectStore = {
-  activeId: string;
-  projects: SavedProject[];
-};
-
-type Witness = {
-  name: string;
-  address: string;
-  date: string;
-};
-
-type Subcontractor = {
-  id: string;
-  name: string;
-  description: string;
-  value: string;
-};
-
 type Office = {
   name: string;
   dispatch: string;
@@ -150,18 +124,20 @@ type Office = {
   otherDocuments: string;
 };
 
-type HeaderSettings = {
-  line1: string;
-  line2: string;
-  line3: string;
-  line4: string;
-  color: string;
-  leftLogo: string;
-  rightLogo: string;
-  logoSize: "small" | "medium" | "large";
+type Witness = {
+  name: string;
+  address: string;
+  date: string;
 };
 
-const defaultHeader: HeaderSettings = {
+type Subcontractor = {
+  id: string;
+  name: string;
+  description: string;
+  value: string;
+};
+
+const defaultHeader: Header = {
   line1: "गोलन्जोर गाउँपालिका",
   line2: "गाउँ कार्यपालिकाको कार्यालय",
   line3: "ग्वालटार, सिन्धुली",
@@ -171,6 +147,40 @@ const defaultHeader: HeaderSettings = {
   rightLogo: "",
   logoSize: "medium",
 };
+
+function useLocalStorage(key: string, initialValue: string) {
+  const [storedValue, setStoredValue] = useState(initialValue);
+
+  useEffect(() => {
+    try {
+      const item = window.localStorage.getItem(key);
+      if (item) setStoredValue(item);
+    } catch (error) {
+      console.error("localStorage error:", error);
+    }
+  }, [key]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(key, storedValue);
+    } catch (error) {
+      console.error("localStorage save error:", error);
+    }
+  }, [key, storedValue]);
+
+  return [storedValue, setStoredValue] as [string, (value: string) => void];
+}
+
+interface Header {
+  line1: string;
+  line2: string;
+  line3: string;
+  line4: string;
+  color: string;
+  leftLogo: string;
+  rightLogo: string;
+  logoSize: "small" | "medium" | "large";
+}
 
 const blankOffice: Office = {
   name: "",
@@ -252,7 +262,6 @@ const newBidder = (): Bidder => ({
     "",
     "",
     "",
-    "NA",
     "NA",
     "NA",
     "NA",
@@ -362,7 +371,8 @@ const money = (n: number) =>
     maximumFractionDigits: 2,
   });
 const bsNum = (s: string) => Number(s.replace(/\D/g, "")) || 0;
-const field = "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100";
+const field =
+  "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100";
 
 const status = (answers: Answer[]) =>
   answers.some((x) => x === "No") ? "Fail" : answers.every((x) => x === "Yes") ? "Pass" : "";
@@ -411,7 +421,8 @@ function AnswerGroup({
           <h3 className="font-bold">
             {key === "legal"
               ? "Legal Examination · कानुनी परीक्षण"
-              : "Completeness · पूर्णता परीक्षण"} <Status value={status(bidder[key])} /></h3>
+              : "Completeness · पूर्णता परीक्षण"} <Status value={status(bidder[key])} />
+          </h3>
           <button
             onClick={() =>
               patchBidder(bidder.id, {
@@ -425,7 +436,8 @@ function AnswerGroup({
                     : bidder.complete.map((x) => (x === "" ? "Yes" : x)),
               })
             }
-            className="rounded-lg border border-teal-200 px-2 py-1 text-[11px] font-semibold text-teal-800">
+            className="rounded-lg border border-teal-200 px-2 py-1 text-[11px] font-semibold text-teal-800"
+          >
             Mark All Blank as Yes
           </button>
         </div>
@@ -448,9 +460,9 @@ function AnswerGroup({
       </div>
       {key === "complete" && (
         <h3 className="mb-2 font-bold">
-          Completeness · {" " + (legalPass.includes(bidder.id)
-            ? legalPass.indexOf(bidder.id) + 1 : "--")}
-          <Status value={completeStatus(bidder)} />
+          Completeness · {legalPass.includes(bidder.id)
+            ? legalPass.indexOf(bidder.id) + 1
+            : "--"} <Status value={completeStatus(bidder)} />
         </h3>
       )}
       {key === "complete" && (
@@ -523,8 +535,7 @@ function AnswerGroup({
             />
             <Auto
               ok={
-                !!bidder.expiry &&
-                bsNum(bidder.expiry) >= bsNum(p.expiryDeadline)
+                !!bidder.expiry && bsNum(bidder.expiry) >= bsNum(p.expiryDeadline)
               }
               text="4.4a Expiry date"
             />
@@ -545,7 +556,9 @@ function Auto({ ok, text }: { ok: boolean; text: string }) {
     <span
       className={`mt-1 inline-block rounded-full px-2 py-1 text-[10px] font-bold ${ok
         ? "bg-emerald-100 text-emerald-800"
-        : "bg-rose-100 text-rose-800"}`}>{text}: {ok ? "Yes" : "No"}</span>
+        : "bg-rose-100 text-rose-800"}`}>
+      {text}: {ok ? "Yes" : "No"}
+    </span>
   );
 }
 
@@ -555,7 +568,8 @@ function Status({ value }: { value: string }) {
     <span
       className={`ml-2 rounded-full px-2 py-1 text-[10px] ${value === "Pass"
         ? "bg-emerald-100 text-emerald-800"
-        : "bg-rose-100 text-rose-800"}`}>{value}</span>
+        : "bg-rose-100 text-rose-800"}`}>
+      {value}</span>
   );
 }
 
@@ -584,14 +598,14 @@ function Rule({ ok, text }: { ok: boolean; text: string }) {
     <div
       className={`rounded-xl p-3 text-xs font-semibold ${ok
         ? "bg-emerald-50 text-emerald-800"
-        : "bg-rose-50 text-rose-800"}`}>{ok ? "✓" : "!"} {text}</div>
+        : "bg-rose-50 text-rose-800"}`}>
+      {ok ? "✓" : "!"} {text}</div>
   );
 }
 
-function Letterhead({ settings }: { settings: HeaderSettings }) {
+function Letterhead({ settings }: { settings: Header }) {
   return (
-    <div
-      className="mb-5 border-b pb-4 bg-slate-50">
+    <div className="mb-5 border-b pb-4 bg-slate-50">
       <h2 className="font-bold text-slate-900 text-xs uppercase tracking-wider">
         {settings.line1}
       </h2>
@@ -602,82 +616,113 @@ function Letterhead({ settings }: { settings: HeaderSettings }) {
   );
 }
 
-interface StoreResult {
-  activeId: string;
-  projects: SavedProject[];
-  data: Data;
-  office: Office;
-  step: number;
-  docTab: number;
-  procedure: "1S1E" | "1S2E";
-}
+function useStore(key: string) {
+  const LS_KEY = `procurement-evaluation-${key}`;
+  const [storedValue, setStoredValue] = useLocalStorage(LS_KEY, "{}");
+  const parsed = JSON.parse(storedValue);
 
-function useStore() {
-  const result = useSelector((state: RootState) => state.tender);
-  const dispatch = useDispatch();
-  return result;
-}
-
-interface StoreSlice {
-  activeId: string;
-  projects: SavedProject[];
-  data: Data;
-  office: Office;
-  step: number;
-  docTab: number;
-  procedure: "1S1E" | "1S2E";
-  setActive: (id: string) => void;
-  setData: (d: Data) => void;
-  setOffice: (o: Office) => void;
-  setStep: (s: number) => void;
-  setDocTab: (t: number) => void;
-  setProcedure: (p: "1S1E" | "1S2E") => void;
-}
-
-function useStoreSlice(): StoreSlice {
-  const { activeId, projects, data, office, step, docTab, procedure } =
-    useStore();
-  const setActive = (id: string) => dispatch(updateTender({ activeId: id }));
-  const setData = (d: Data) =>
-    dispatch(updateTender({ data: { ...data, projects, office, step: d.step, docTab: d.docTab } }));
-  const setOffice = (o: Office) =>
-    dispatch(updateTender({ office: { ...office, ...o } }));
-  const setStep = (s: number) => dispatch(updateTender({ step: s }));
-  const setDocTab = (t: number) => dispatch(updateTender({ docTab: t }));
-  const setProcedure = (p: "1S1E" | "1S2E") =>
-    dispatch(updateTender({ procedure: p }));
   return {
-    activeId,
-    projects,
-    data,
-    office,
-    step,
-    docTab,
-    procedure,
-    setActive,
-    setData,
-    setOffice,
-    setStep,
-    setDocTab,
-    setProcedure,
+    activeId: parsed.activeId || "",
+    projects: parsed.projects || [],
+    data: parsed.data || { project: emptyProject, bidders: [], items: [] },
+    office: parsed.office || blankOffice,
+    step: parsed.step || 0,
+    docTab: parsed.docTab || 0,
+    procedure: parsed.procedure || "1S1E",
+    setActive: (id: string) =>
+      setStoredValue(
+        JSON.stringify({ ...JSON.parse(storedValue), activeId: id })
+      ),
+    setData: (d: Data) =>
+      setStoredValue(
+        JSON.stringify({
+          ...JSON.parse(storedValue),
+          data: {
+            ...d,
+            projects: d.projects,
+            office: d.office,
+            step: d.step,
+            docTab: d.docTab,
+          },
+        })
+      ),
+    setOffice: (o: Office) =>
+      setStoredValue(
+        JSON.stringify({
+          ...JSON.parse(storedValue),
+          office: { ...prev.office, ...o },
+        })
+      ),
+    setStep: (s: number) =>
+      setStoredValue(
+        JSON.stringify({ ...JSON.parse(storedValue), step: s })
+      ),
+    setDocTab: (t: number) =>
+      setStoredValue(
+        JSON.stringify({ ...JSON.parse(storedValue), docTab: t })
+      ),
+    setProcedure: (p: "1S1E" | "1S2E") =>
+      setStoredValue(
+        JSON.stringify({ ...JSON.parse(storedValue), procedure: p })
+      ),
   };
 }
 
 export function EvaluationWorkspace({
   initialData,
   initialProcedure,
-}: EvaluationWorkspaceProps) {
+}: {
+  initialData?: Data;
+  initialProcedure?: "1S1E" | "1S2E";
+}) {
   const { t } = useUiLang();
-  const dispatch = useDispatch();
-  const { procedure, setProcedure } = useStoreSlice();
+  const queryClient = useQueryClient();
+  const localStore = useStore("v2");
 
   // Initialize state from props, localStorage, or sample data
-  const { activeId, projects, data, office, step, docTab } = useStore();
+  const { activeId, projects, data, office, step, docTab, procedure } =
+    useStore("eval");
 
-  // Sync localStorage on data/office/step/docTab changes
+  // Override with initial data if provided
   useEffect(() => {
-    saveProjectToLocal(data, office);
-  }, [data, office]);
+    if (initialData) {
+      localStore.setData(initialData);
+    }
+  }, [initialData, localStore]);
+
+  useEffect(() => {
+    if (initialProcedure) {
+      localStore.setProcedure(initialProcedure);
+    }
+  }, [initialProcedure, localStore]);
+
+  // Sync localStorage on data/office/step/docTab/procedure changes
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        "procurement-evaluation-v2",
+        JSON.stringify({
+          activeId: localStore.activeId,
+          projects: localStore.projects,
+          data: localStore.data,
+          office: localStore.office,
+          step: localStore.step,
+          docTab: localStore.docTab,
+          procedure: localStore.procedure,
+        })
+      );
+    } catch (error) {
+      console.error("localStorage sync error:", error);
+    }
+  }, [
+    localStore.activeId,
+    localStore.projects,
+    localStore.data,
+    localStore.office,
+    localStore.step,
+    localStore.docTab,
+    localStore.procedure,
+  ]);
 
   // Derived values mirroring legacy evaluation logic
   const p = data.project;
@@ -695,8 +740,7 @@ export function EvaluationWorkspace({
 
   const legalPass = data.bidders.filter((b) => status(b.legal) === "Pass");
   const passers = legalPass.filter(
-    (b) =>
-      completeStatus(b) === "Pass" || completeStatus(b) === "NA"
+    (b) => completeStatus(b) === "Pass" || completeStatus(b) === "NA"
   );
 
   // ============= 1S1E / 1S2E MODE TOGGLE =============
@@ -720,7 +764,11 @@ export function EvaluationWorkspace({
     idx: number,
     val: Answer
   ) {
-    patchBidder(bidderId, { [key]: [...(patchBidder(bidderId, {})?.?.[key] || []).map((x, i) => i === idx ? val : x)] });
+    patchBidder(bidderId, {
+      [key]: [
+        ...(patchBidder(bidderId, {}).?.[key] || []).map((x, i) => i === idx ? val : x),
+      ],
+    });
   }
 
   function completeStatus(b: Bidder): "Pass" | "Fail" | "NA" {
@@ -747,7 +795,7 @@ export function EvaluationWorkspace({
           </div>
         </CardHeader>
         <CardContent>
-          <Letterhead settings={headerSettings} />
+          <Letterhead settings={office} />
           {/* Bidder selection */}
           <div className="mt-4">
             <h3 className="font-bold text-sm uppercase tracking-wider mb-3">
@@ -888,7 +936,7 @@ export function EvaluationWorkspace({
           </div>
         </CardHeader>
         <CardContent>
-          <Letterhead settings={headerSettings} />
+          <Letterhead settings={office} />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {data.bidders.map((b) => (
               <div
@@ -931,10 +979,7 @@ export function EvaluationWorkspace({
                       <label className="block text-xs font-medium text-slate-700 mb-1">
                         {t("technical-competence")}
                       </label>
-                      <select
-                        className={field}
-                        defaultValue=""
-                      >
+                      <select className={field} defaultValue="">
                         <option value="">Select</option>
                         <option value="Yes">Yes</option>
                         <option value="No">No</option>
@@ -944,10 +989,7 @@ export function EvaluationWorkspace({
                       <label className="block text-xs font-medium text-slate-700 mb-1">
                         {t("technical-conformance")}
                       </label>
-                      <select
-                        className={field}
-                        defaultValue=""
-                      >
+                      <select className={field} defaultValue="">
                         <option value="">Select</option>
                         <option value="Yes">Yes</option>
                         <option value="No">No</option>
@@ -965,8 +1007,8 @@ export function EvaluationWorkspace({
                   </div>
                 </CardContent>
               </Card>
-            )}
-          }
+            )
+          )}
 
           {/* Bidder details panel */}
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -977,8 +1019,8 @@ export function EvaluationWorkspace({
               {data.bidders.map((b) => (
                 <div
                   key={b.id}
-                  className={`p-3 rounded border ${activeId === b.id ? "border-teal-300" : "border-slate-200"} ${activeId === b.id ? "bg-teal-50" : "bg-slate-50"}`
-                }>
+                  className={`p-3 rounded border ${activeId === b.id ? "border-teal-300" : "border-slate-200"} ${activeId === b.id ? "bg-teal-50" : "bg-slate-50"}`}
+                >
                   <p className="font-medium text-slate-800">{t(b.name)}</p>
                   <p className="text-xs text-slate-500">{t(b.address)}</p>
                   <div className="grid gap-2 mt-2">
@@ -989,9 +1031,7 @@ export function EvaluationWorkspace({
                       />
                     </div>
                     <div>
-                      <span className="text-xs font-semibold text-slate-600">
-                        {t("completeness")}
-                      </span>
+                      <span className="text-xs font-semibold text-slate-600">{t("completeness")}</span>
                       <Status
                         value={outcomes.find((o) => o.b.id === b.id)?.complete}
                       />
@@ -1059,7 +1099,7 @@ export function EvaluationWorkspace({
           </div>
         </CardHeader>
         <CardContent>
-          <Letterhead settings={headerSettings} />
+          <Letterhead settings={office} />
           <div className="mt-4">
             <h3 className="font-bold text-sm uppercase tracking-wider mb-3">
               {t("bid-comparison")}
@@ -1089,7 +1129,8 @@ export function EvaluationWorkspace({
                         <td className="font-bold text-teal-600">{rank}</td>
                         <td>
                           <span
-                            className={`inline-block rounded px-2 py-1 text-[10px] ${status === "Qualified" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}`}>
+                            className={`inline-block rounded px-2 py-1 text-[10px] ${status === "Qualified" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}`
+                          }>
                             {status}
                           </span>
                         </td>
@@ -1164,7 +1205,7 @@ export function EvaluationWorkspace({
           </div>
         </CardHeader>
         <CardContent>
-          <Letterhead settings={headerSettings} />
+          <Letterhead settings={office} />
           <div className="mt-4">
             <h3 className="font-bold text-sm uppercase tracking-wider mb-3">
               {t("evaluation-and-classification")}
@@ -1185,19 +1226,14 @@ export function EvaluationWorkspace({
                   const avgRate = totalRate / totalQty;
                   const estimated = p.estimate;
                   const deviation = ((avgRate - estimated) / estimated) * 100;
-                  const rank = qualifiedBidders.findIndex(
-                    (qb) => qb.id === b.id
-                  ) + 1;
+                  const rank = qualifiedBidders.findIndex((qb) => qb.id === b.id) + 1;
                   const status =
                     outcomes.find((o) => o.b.id === b.id)?.legal === "Pass"
                       ? "Passed"
                       : "Disqualified";
 
                   return (
-                    <Card
-                      key={b.id}
-                      className="p-4 rounded border-boder-slate-200"
-                    >
+                    <Card key={b.id} className="p-4 rounded border-boder-slate-200">
                       <div className="grid gap-2">
                         <div>
                           <p className="font-medium text-slate-800">{t(b.name)}</p>
@@ -1245,7 +1281,8 @@ export function EvaluationWorkspace({
                     <p className="font-bold">
                       {money(
                         qualifiedBidders.reduce(
-                          (sum, b) => sum + b.rates.reduce((s, r) => s + r, 0), 0
+                          (sum, b) => sum + b.rates.reduce((s, r) => s + r, 0),
+                          0
                         ) / qualifiedBidders.length
                       )}
                     </p>
@@ -1316,7 +1353,7 @@ export function EvaluationWorkspace({
           </div>
         </CardHeader>
         <CardContent>
-          <Letterhead settings={headerSettings} />
+          <Letterhead settings={office} />
           <div className="mt-4">
             <h3 className="font-bold text-sm uppercase tracking-wider mb-3">
               {t("decision-and-download")}
@@ -1373,10 +1410,7 @@ export function EvaluationWorkspace({
                     <label className="block text-xs font-medium text-slate-700 mb-1">
                       {t("recommended-bidder")}
                     </label>
-                    <select
-                      className={field}
-                      defaultValue=""
-                    >
+                    <select className={field} defaultValue="">
                       <option value="">Select</option>
                       {qualified.map((b) => (
                         <option key={b.id} value={t(b.name)}>
@@ -1404,21 +1438,21 @@ export function EvaluationWorkspace({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => exportToExcel(data, p, qualified)}
+                onClick={() => setToast("export-excel")}
               >
                 {t("export-excel")}
               </Button>
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setToast("PDF export initiated")}
+                onClick={() => setToast("pdf-export")}
               >
                 {t("print-save-pdf")}
               </Button>
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setData(loadDharakholaBenchmark())}
+                onClick={() => setData(sample)}
               >
                 {t("load-sample")}
               </Button>
@@ -1471,7 +1505,7 @@ export function EvaluationWorkspace({
           </div>
         </CardHeader>
         <CardContent>
-          <Letterhead settings={headerSettings} />
+          <Letterhead settings={office} />
           <div className="mt-4">
             <h3 className="font-bold text-sm uppercase tracking-wider mb-3">
               {t("contract-forms")}
@@ -1483,47 +1517,51 @@ export function EvaluationWorkspace({
             )}
             {qualified.length > 0 && (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {qualified.map((b) => (
-                  <Card
-                    key={b.id}
-                    className="p-4 rounded border border-slate-200"
-                  >
-                    <CardHeader>
-                      <CardTitle>{t("section-ix", { bid: t(b.name) })}</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-sm text-slate-600">
-                        {t("contract-form-content")}
-                      </p>
-                      {/* Contract form fields */}
-                      <div className="grid gap-3 mt-3">
-                        <div>
-                          <label className="block text-xs font-medium text-slate-700 mb-1">
-                            {t("contract-price")}
-                          </label>
-                          <p className="font-bold text-teal-600">{money(totalRate)}</p>
+                {qualified.map((b) => {
+                  const totalRate = b.rates.reduce((s, r) => s + r, 0);
+
+                  return (
+                    <Card
+                      key={b.id}
+                      className="p-4 rounded border border-slate-200"
+                    >
+                      <CardHeader>
+                        <CardTitle>{t("section-ix", { bid: t(b.name) })}</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <p className="text-sm text-slate-600">
+                          {t("contract-form-content")}
+                        </p>
+                        {/* Contract form fields */}
+                        <div className="grid gap-3 mt-3">
+                          <div>
+                            <label className="block text-xs font-medium text-slate-700 mb-1">
+                              {t("contract-price")}
+                            </label>
+                            <p className="font-bold text-teal-600">{money(totalRate)}</p>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-slate-700 mb-1">
+                              {t("performance-security")}
+                            </label>
+                            <p className="text-xs text-slate-500">
+                              {money(p.security)} ({p.securityDays} days)
+                            </p>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-slate-700 mb-1">
+                              {t("completion-date")}
+                            </label>
+                            <input
+                              className={`${field}`}
+                              placeholder="2084/01/10"
+                            />
+                          </div>
                         </div>
-                        <div>
-                          <label className="block text-xs font-medium text-slate-700 mb-1">
-                            {t("performance-security")}
-                          </label>
-                          <p className="text-xs text-slate-500">
-                            {money(p.security)} ({p.securityDays} days)
-                          </p>
-                        </div>
-                        <div>
-                          <label className="block text-xs font-medium text-slate-700 mb-1">
-                            {t("completion-date")}
-                          </label>
-                          <input
-                            className={`${field}`}
-                            placeholder="2084/01/10"
-                          />
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
+                      </CardContent>
+                    </Card>
+                  );
+                }))
               </div>
             )}
 
@@ -1602,13 +1640,7 @@ export function EvaluationWorkspace({
     </Button>
   );
 
-  // ============= Toast =============
-  useEffect(() => {
-    if (toast) {
-      setTimeout(() => setToast(""), 3000);
-    }
-  }, [toast]);
-
+  // ============= Render =============
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Header Bar */}
@@ -1616,13 +1648,13 @@ export function EvaluationWorkspace({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             {/* Letterhead */}
-            {headerSettings.line1 && (
+            {office.line1 && (
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-teal-600">
-                  {headerSettings.line1}
+                  {office.line1}
                 </span>
                 <span className="text-xs text-slate-500">
-                  {headerSettings.line2}
+                  {office.line2}
                 </span>
               </div>
             )}
@@ -1635,16 +1667,6 @@ export function EvaluationWorkspace({
               </span>
             </div>
           </div>
-
-          {/* Office header settings button */}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="hidden sm:block"
-            onClick={() => setHeaderModal(true)}
-          >
-            {Plus}
-          </Button>
 
           {/* Step indicator */}
           <div className="flex flex-wrap gap-1 px-2 py-1 rounded bg-slate-100 text-xs text-slate-600">
@@ -1664,68 +1686,14 @@ export function EvaluationWorkspace({
         {step >= 0 && step <= 5 ? <CurrentStep /> : null}
       </main>
 
-      {/* Footer / Toast */}
-      {toast && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 rounded-lg border px-4 py-2 text-sm font-medium text-teal-600 bg-white shadow-md animate-in fade-in-0">
-          {t(toast)}
+      {/* Footer */}
+      <footer className="mt-8 p-4 bg-white shadow-sm">
+        <div className="max-w-7xl mx-auto">
+          <p className="text-slate-500 text-xs">
+            Bid & Technical Evaluation System · PPA 2063, Second Amendment 2083
+          </p>
         </div>
-      )}
+      </footer>
     </div>
   );
-}
-
-/* ============= Export ============= */
-export function exportToExcel(data: Data, project: Project, bidders: Bidder[]) {
-  const worksheet: XLSX.WorkSheet = XLSX.utils.json_to_sheet([
-    ...data.items.map((it) => ({
-      Item: it.id.slice(0, 8),
-      Description: t(it.description),
-      Unit: it.unit,
-      Qty: it.qty,
-      Rate: money(it.rate),
-      Total: money(it.qty * it.rate),
-    })),
-    {
-      "Bidder Name": bidders.map((b) => t(b.name)),
-      "Total Rate": bidders.map((b) =>
-        b.rates.reduce((s, r) => s + r, 0)
-      ),
-      "Status": bidders.map((b) =>
-        outcomes.find((o) => o.b.id === b.id)?.legal === "Pass"
-          ? "Qualified"
-          : "Disqualified"
-      ),
-    },
-  ]);
-  const workbook: XLSX.WorkBook = { Sheets: { eval: worksheet }, SheetNames: ["eval"] };
-  XLSX.write(workbook, { bookType: "xlsx", bookSST: true });
-  const blob = new Blob([XLSX.write(workbook, { bookType: "xlsx" })], {
-    type: "application/octet-stream",
-  });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${project.contract}-evaluation.xlsx`;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
-/* ============= Legacy LocalStorage helpers (keep compatible) ============= */
-function loadProjectFromLocal(): Data {
-  try {
-    return JSON.parse(
-      localStorage.getItem("procurement-evaluation-v2") || "null") || {
-        project: emptyProject,
-        bidders: [],
-        items: [],
-      };
-  } catch {
-    return { project: emptyProject, bidders: [], items: [] };
-  }
-}
-
-function saveProjectToLocal(data: Data, office: Office) {
-  try {
-    localStorage.setItem("procurement-evaluation-v2", JSON.stringify({ data, office }));
-  } catch {}
 }
