@@ -434,10 +434,10 @@ function FormELI3({ ctx, combined }: { ctx: PrintCtx; combined: ReturnType<typeo
           })
         } />
         <p className="print-value tracking-normal" style={{ marginTop: "2mm", fontSize: "8pt", lineHeight: 1.5 }}>
-          * Source of Fund: GoN = Government of Nepal; DP = Development Partner (Foreign Assistance).
-          ** Status: Ongoing / Substantially Completed / Completed.
-          *** Taking-Over Certificate date (if applicable).
-          Footnote (2078-12-03 B.S / Rule 117): Contracts where (i) LoA date is before 2078-12-03 B.S (2022-03-17 A.D), (ii) Rule 117 Work Acceptance Report is approved, or (iii) Foreign Assistance (DP) funded are EXCLUDED from the count.
+          * Mention GON funded or DP funded or Other PE (Insert name) funded
+          ** Mention "Yet to sign" if contract is not signed, "Running" if contract has been signed and contract is running and "Substantially completed" if taking over certificate has been issued.
+          *** Insert date of issuance of taking over certificate if the awarded contract has been substantially completed and taking over certificate has been issued.
+          ****Note: Following Procurement of Works contracts shall not be counted for this purpose: a) The works for which tender were invited or contracts accepted before 2078-12-03 B.S (March 17, 2022 A.D). b) The works for which tender have been invited and contracts accepted after 2078-12-03 B.S (March 17, 2022 A.D) but the work acceptance report has been approved according to Rule 117 of PPR. c) The works for which tenders were invited or contracts accepted under all types of foreign assistance.
           {ctx.partners.map((p, pi) => {
             const calc = combined.perPartner[pi];
             return (
@@ -715,50 +715,66 @@ function FormBoQ({ ctx }: { ctx: PrintCtx }) {
   );
 }
 
+/** Bilingual Self-Declaration (स्व-घोषणापत्र) */
+function FormSelfDeclaration({ ctx }: { ctx: PrintCtx }) {
+  const firmEn = opt(ctx.firmEn);
+  const firmNp = opt(ctx.firmNp);
+  return (
+    <Page key="self-decl" ctx={ctx} title="Self-Declaration (स्व-घोषणापत्र)" subtitle="Section IV — Mandatory Compliance">
+      <Sec label="Declaration:">
+        {`We, ${val(ctx.firmEn)}${firmNp ? ` (${firmNp})` : ""}, hereby declare that:
+        1. We are not blacklisted under the Public Procurement Act and Rules.
+        2. We have no conflict of interest in the proposed procurement proceedings.
+        3. We have not been punished for an offense relating to the concerned profession or business.
+        4. All information submitted in this Bid is true and correct.`}
+      </Sec>
+      <div className="print-sign-block" style={{ marginTop: "10mm" }}>
+        <div className="print-sign-inner">
+          <div className="print-sign-col">
+            <div className="print-sig-rule" />
+            <div className="print-sig-label">
+              <span className="print-sig-name">{val(ctx.proprietor)}</span>
+              <br />
+              {val(ctx.designation)}
+            </div>
+          </div>
+        </div>
+      </div>
+    </Page>
+  );
+}
+
 /** Power of Attorney — Bilingual with Citizenship No. & District, two signature boxes, NO attachments */
 function FormPoA({ ctx }: { ctx: PrintCtx }) {
   const firmNp = opt(ctx.firmNp);
-  const repCitizenship = opt(ctx.perDetails?.["0"]?.citizenshipNo) || ""; // from perDetails or fallback
-  const repMobile = ""; // Mobile not in current ctx, will be passed separately if needed
+  const repCitizenship = opt(ctx.perDetails?.["0"]?.citizenshipNo) || "";
   
   return (
-    <Page key="poa" ctx={ctx} title="Power of Attorney (PoA)" subtitle="Section IV — Auto-generated · Technical Bid Item A7">
+    <Page key="poa" ctx={ctx} title="Power of Attorney (अख्तियारनामा)" subtitle="Section IV — Auto-generated">
       <Sec label="">
-        {`We, ${val(ctx.firmEn)}${firmNp ? ` (${firmNp})` : ""}, having its registered office at ${val(ctx.address)}, Registration No. ${val(ctx.regNo)} and PAN/VAT No. ${val(ctx.panVat)}, do hereby appoint and authorize ${val(ctx.authorizedRepName)}${opt(ctx.authorizedRepDesignation) ? `, ${opt(ctx.authorizedRepDesignation)}` : ""}, as our true and lawful attorney-in-fact.
+        {`पत्र संख्या: ${BLANK}
+        We, ${val(ctx.firmEn)}${firmNp ? ` (${firmNp})` : ""}, having its registered office at ${val(ctx.address)}, do hereby appoint and authorize ${val(ctx.authorizedRepName)}${opt(ctx.authorizedRepDesignation) ? `, ${opt(ctx.authorizedRepDesignation)}` : ""}, as our true and lawful attorney-in-fact.
         <br />
         <strong>Representative Details:</strong>
         <br />
-        Full Name: ${val(ctx.authorizedRepName)}
+        Name: ${val(ctx.authorizedRepName)}
         <br />
-        Designation: ${opt(ctx.authorizedRepDesignation) || "—"}
+        Citizenship No.: ${repCitizenship || BLANK}
         <br />
-        Citizenship No. & Issuing District: ${repCitizenship || "________________________"}
-        <br />
-        Mobile No.: ${repMobile || "________________________"}
-        </p>
+        District: ${BLANK}
+        `}
       </Sec>
-      <Sec label="">{`The Authorized Representative is hereby granted full authority to sign, submit, modify, withdraw and execute, on our behalf, the Bid and all related documents for Contract Identification No. ${val(ctx.contractId)} — ${val(ctx.projectName)} — including the Letter of Technical Bid, Letter of Price Bid, Bill of Quantities, Bid Security and all Section IV forms.`}</Sec>
-      <Sec label="">{`This Power of Attorney shall remain valid for the bid validity period of ${ctx.bidValidity} days from the date of bid submission and, if our Bid is accepted, until execution of the Contract.`}</Sec>
+      <Sec label="">{`The Authorized Representative is hereby granted full authority to sign, submit, modify, withdraw and execute, on our behalf, the Bid and all related documents for Contract Identification No. ${val(ctx.contractId)} — ${val(ctx.projectName)}.`}</Sec>
+      <Sec label="">{`This Power of Attorney shall remain valid for the bid validity period of ${ctx.bidValidity} days.`}</Sec>
       <Sec label="">{`Executed at ${val(ctx.poaPlace)} on ${val(ctx.poaDate)}.`}</Sec>
-      {/* Two Specimen Signature Boxes at the bottom - no attachments section */}
-      <div className="print-sign-block">
+      <div className="print-sign-block" style={{ marginTop: "10mm" }}>
         <div className="print-sign-inner">
           <div className="print-sign-col">
-            <div className="print-sig-img" style={{ height: "12mm", width: "100%" }} /> {/* Specimen Sig 1 */}
-            <div className="print-sig-rule" /> {/* Rule line */}
+            <div className="print-sig-rule" />
             <div className="print-sig-label">
-              <span className="print-sig-name">Authorized Signature 1</span>
-              <span className="print-sig-rule" /> {/* Rule line */}
-              <span className="print-sig-name">Authorized Signature 2</span>
-            </div>
-          </div>
-          <div className="print-sign-col">
-            <div className="print-sig-img" style={{ height: "12mm", width: "100%" }} /> {/* Specimen Sig 2 */}
-            <div className="print-sig-rule" /> {/* Rule line */}
-            <div className="print-sig-label">
-              <span className="print-sig-name">Authorized Signature 1</span>
-              <span className="print-sig-rule" /> {/* Rule line */}
-              <span className="print-sig-name">Authorized Signature 2</span>
+              <span className="print-sig-name">{val(ctx.proprietor)}</span>
+              <br />
+              {val(ctx.designation)}
             </div>
           </div>
         </div>
@@ -870,6 +886,7 @@ export function renderAllPrintPages(ctx: PrintCtx): ReactNode {
   }
 
   pages.push(<FormBoQ key="boq" ctx={ctx} />);
+  pages.push(<FormSelfDeclaration key="self-decl" ctx={ctx} />);
   pages.push(<FormPoA key="poa" ctx={ctx} />);
 
   if (ctx.isJV) {
