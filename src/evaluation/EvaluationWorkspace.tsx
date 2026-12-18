@@ -1,700 +1,698 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { useStore, useToast, useRoute } from "@/evaluation/context";
+import React, { useState, useCallback } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-  Button,
-  Alert,
-  AlertTitle,
-  AlertDescription,
-  Input,
   Select,
   SelectContent,
   SelectItem,
-  SelectSeparator,
-  Progress,
-  ProgressBar,
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
-  Dialog,
-  DialogHeader,
-  DialogTitle,
-  DialogContent,
-  DialogFooter,
-  FormLabel,
-  FormControl,
-} from "@/components/ui";
-import { useRouter } from "next/navigation";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  trash,
-  check,
-  times,
-  arrowRight,
-  pencil,
-  download,
-  upload,
-  folder,
-  eye,
-  search,
-  info,
-  cog,
-  plus,
-} from "lucide-react";
-import { xlxsExport } from "@/evaluation/utils/evaluationHelpers";
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Progress } from "@/components/ui/progress";
+import { Folder } from "lucide-react";
 
-export interface EvaluationStepData {
-  step: number;
-  title: string;
-  description: string;
-}
+// Step 1: Tender Parameters
+const Step1TenderParams = ({ state, setState }: { state: any; setState: (data: any) => void }) => {
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Tender Information</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <Label htmlFor="tenderName">Tender Name</Label>
+            <Input
+              id="tenderName"
+              value={state.tenderName ?? ""}
+              onChange={e => setState({ ...state, tenderName: e.target.value })}
+              placeholder="Enter tender name"
+              className="mt-2"
+            />
+          </div>
+          <div>
+            <Label htmlFor="tenderReference">Tender Reference</Label>
+            <Input
+              id="tenderReference"
+              value={state.tenderReference ?? ""}
+              onChange={e => setState({ ...state, tenderReference: e.target.value })}
+              placeholder="Enter reference number"
+              className="mt-2"
+            />
+          </div>
+          <div>
+            <Label htmlFor="estimateAmount">Estimate Amount (NPR)</Label>
+            <Input
+              id="estimateAmount"
+              type="number"
+              value={state.estimateAmount ?? 0}
+              onChange={e => setState({ ...state, estimateAmount: parseFloat(e.target.value) || 0 })}
+              placeholder="0"
+              className="mt-2"
+            />
+          </div>
+          <div>
+            <Label htmlFor="validityDays">Validity Days</Label>
+            <Input
+              id="validityDays"
+              type="number"
+              value={state.validityDays ?? 30}
+              onChange={e => setState({ ...state, validityDays: parseInt(e.target.value) || 0 })}
+              placeholder="30"
+              className="mt-2"
+            />
+          </div>
+          <div>
+            <Label htmlFor="publishingDate">Publishing Date</Label>
+            <Input
+              id="publishingDate"
+              type="date"
+              value={state.publishingDate ?? ""}
+              onChange={e => setState({ ...state, publishingDate: e.target.value })}
+              className="mt-2"
+            />
+          </div>
+          <div>
+            <Label htmlFor="submissionDeadline">Submission Deadline</Label>
+            <Input
+              id="submissionDeadline"
+              type="datetime-local"
+              value={state.submissionDeadline ?? ""}
+              onChange={e => setState({ ...state, submissionDeadline: e.target.value })}
+              className="mt-2"
+            />
+          </div>
+          <div>
+            <Label htmlFor="tenderType">Tender Type</Label>
+            <Select
+              value={state.tenderType ?? "open"}
+              onValueChange={value => setState({ ...state, tenderType: value })}
+            >
+              <SelectTrigger className="mt-2">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="open">Open Tender</SelectItem>
+                <SelectItem value="limited">Limited Tender</SelectItem>
+                <SelectItem value="single">Single Stage</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label htmlFor="budgetSource">Budget Source</Label>
+            <Select
+              value={state.budgetSource ?? "government"}
+              onValueChange={value => setState({ ...state, budgetSource: value })}
+            >
+              <SelectTrigger className="mt-2">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="government">Government</SelectItem>
+                <SelectItem value="donor">Donor Funded</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
 
-export interface AnswerGroup {
-  id: string;
-  name: string;
-  questions: {
-    id: string;
-    text: string;
-    type: "numeric" | "checkbox" | "radio";
-    options?: string[];
-    value?: number | string;
-  }[];
-}
+// Step 2: Legal and Completeness Examination
+const Step2LegalCompliance = ({ state, setState, onNext }: { state: any; setState: (data: any) => void; onNext: () => void }) => {
+  const completenessScore = state.documents?.length
+    ? Math.round((state.documents.filter((d: any) => d.isValid).length / state.documents.length) * 100)
+    : 0;
 
-export const EvaluationWorkspace: React.FC = () => {
-  const { state, setState, setOffice } = useStore();
-  const { addToast, setToast } = useToast();
-  const { push } = useRoute();
-  const router = useRouter();
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Document Checklist</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div>
+              <Label>Submitted Documents</Label>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+                {state.documents?.map((doc: any, idx: number) => (
+                  <div
+                    key={doc.id}
+                    className={`p-3 rounded border ${doc.isValid ? "bg-green-50 border-green-200" : "bg-red-50 border-red-200"} text-sm`}
+                  >
+                    <div className="font-medium">{doc.name}</div>
+                    <div>{doc.isValid ? "✓ Valid" : "✗ Invalid/Missing"}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
 
-  // Initialize state from context or defaults
-    const { step, data, setData, selectedOption, setSelectedOption,
-      officeId, setOffice: setOfficeStore,
-      bidAmount, setBidAmount,
-      legalPass, setLegalPass,
-      technicalPass, setTechnicalPass,
-      evaluationResult, setEvaluationResult,
-      decisionNotes, setDecisionNotes,
-      is1S1EVal, setIs1S1EVal,
-      procedureStatus, setProcedureStatus,
-      officeName, setOfficeName,
-      contractForms, setContractForms,
-      financialRanking, setFinancialRanking,
-      technicalRanking, setTechnicalRanking,
-      activeTab, setActiveTab
-    } = useStore();
-  
-  // Sync office from store
-  useEffect(() => {
-    if (officeId && officeName) {
-      setOfficeStore(officeId);
-    }
-  }, [officeId, officeName, setOfficeStore]);
+            <div>
+              <Label>Legal Checklist</Label>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+                {state.legalChecklist?.map((item: any) => (
+                  <div
+                    key={item.id}
+                    className={`p-3 rounded border text-sm ${item.passed ? "bg-green-50 border-green-200" : "bg-amber-50 border-amber-200"}`}
+                  >
+                    <div className="font-medium">{item.name}</div>
+                    <div>{item.passed ? "✓ Passed" : "✗ Failed"}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
 
-  // Helper to safely get step data
-  const getStepData = useCallback((stepNum: number) => {
-    const step = state.steps.find((s: any) => s.step === stepNum);
-    return step ? step.data : {};
-  }, [state.steps]);
+            <div>
+              <Label>Technical Completeness</Label>
+              <Progress value={completenessScore} className="h-3 w-full mb-3" />
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-slate-600">{completenessScore}% Complete</span>
+                <Select
+                  value={state.is1S1EVal ?? "1S1E"}
+                  onValueChange={value => setState({ ...state, is1S1EVal: value })}
+                >
+                  <SelectTrigger className="w-32">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1S1E">1S1E Mode (Sequential)</SelectItem>
+                    <SelectItem value="1S2E">1S2E Mode (Parallel)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
-  // Navigation functions
+      <Button
+        onClick={onNext}
+        disabled={completenessScore < 80}
+        className="w-full"
+        variant={completenessScore < 80 ? "destructive" : "default"}
+      >
+        {completenessScore < 80
+          ? `Complete ${completenessScore}% of document verification (80% required)`
+          : "Continue to Rate Comparison"}
+      </Button>
+    </div>
+  );
+};
+
+// Step 3: Rate Comparison Table
+const Step3RateComparison = ({ state, setState, onNext }: { state: any; setState: (data: any) => void; onNext: () => void }) => {
+  const calculateStats = () => {
+    if (!state.rateTable?.length) return { mean: 0, threshold: 0 };
+
+    const total = state.rateTable.reduce((sum: number, row: any) => sum + (row.rate || 0), 0);
+    const mean = Number((total / state.rateTable.length).toFixed(2));
+    const threshold = Math.max(mean * 0.7, 500000);
+
+    return { mean, threshold };
+  };
+
+  const { mean, threshold } = calculateStats();
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Rate Comparison</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {state.rateTable?.map((row: any) => (
+              <div
+                key={row.id}
+                className="p-4 rounded border border-slate-200 bg-slate-50"
+              >
+                <div className="flex justify-between items-baseline">
+                  <span className="font-medium">{row.description || "Item"}</span>
+                  <span className="text-lg font-bold">NPR {row.rate?.toLocaleString() || "0"}</span>
+                </div>
+                <small className="text-sm text-slate-500">{row.unit || "per unit"}</small>
+              </div>
+            ))}
+
+            {state.rateTable && state.rateTable.length > 0 && (
+              <div className="mt-4 p-4 rounded bg-green-50 border border-green-200">
+                <h4 className="font-medium mb-3">Evaluation Statistics</h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                  <div>
+                    <div className="text-slate-600">Mean Bid</div>
+                    <div className="font-mono text-lg">NPR {mean?.toLocaleString() || "0"}</div>
+                  </div>
+                  <div>
+                    <div className="text-slate-600">70% Threshold</div>
+                    <div className="font-mono text-lg">NPR {threshold?.toLocaleString() || "0"}</div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="flex gap-3">
+        <Button
+          onClick={() => setState({
+            ...state,
+            comparisonResults: state.rateTable.map((r: any) => ({
+              description: r.description,
+              rate: r.rate,
+              unit: r.unit
+            }))
+          })}
+          disabled={!state.rateTable || state.rateTable.length === 0}
+          variant="outline"
+          className="flex-1"
+        >
+          Export Comparison
+        </Button>
+        <Button
+          onClick={onNext}
+          disabled={!state.rateTable || state.rateTable.length === 0}
+          className="flex-1"
+        >
+          Continue to Evaluation
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+// Step 4: Evaluation and Ranking
+const Step4Evaluation = ({ state, setState, onNext }: { state: any; setState: (data: any) => void; onNext: () => void }) => {
+  // Calculate scores for each bid (lower is better)
+  const scoredBids = React.useMemo(() => {
+    if (!state.evaluatedBids?.length) return [];
+
+    return state.evaluatedBids.map((bid: any) => {
+      const { rate, discount, qualityFactor = 1 } = bid;
+      const baseScore = rate || 0;
+      const discountAmount = discount || 0;
+      const finalScore = Number(((baseScore * qualityFactor) - discountAmount).toFixed(2));
+
+      return {
+        id: bid.id,
+        bidderName: bid.bidderName || `Bidder`,
+        rate: baseScore,
+        discount: discountAmount,
+        qualityFactor,
+        score: finalScore,
+      };
+    });
+  }, [state.evaluatedBids]);
+
+  // Sort and rank bids
+  const rankedBids = React.useMemo(() => {
+    if (!scoredBids.length) return [];
+    const sorted = [...scoredBids].sort((a: any, b: any) => a.score - b.score);
+    return sorted.map((bid: any, idx: number) => ({ ...bid, rank: idx + 1 }));
+  }, [scoredBids]);
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Evaluation Results</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="evaluationCriteria">Evaluation Criteria</Label>
+              <Select
+                value={state.evaluationCriteria ?? "cost"}
+                onValueChange={value => setState({ ...state, evaluationCriteria: value })}
+              >
+                <SelectTrigger className="mt-2">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="cost">Cost-Based (L1)</SelectItem>
+                  <SelectItem value="quality">Quality & Cost</SelectItem>
+                  <SelectItem value="technical">Technical Compliance</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {rankedBids.length > 0 && (
+              <div className="overflow-x-auto">
+                <table className="w-full border rounded-lg">
+                  <thead>
+                    <tr className="border-b bg-slate-50">
+                      <th className="p-3 text-left">Bidder</th>
+                      <th className="p-3 text-right">Evaluated Rate</th>
+                      <th className="p-3 text-right">Discount</th>
+                      <th className="p-3 text-right">Quality Factor</th>
+                      <th className="p-3 text-right">Score</th>
+                      <th className="p-3 text-center">Rank</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rankedBids.map((bid: any, idx: number) => (
+                      <tr key={bid.id} className="border-b last:border-0">
+                        <td className="p-3 font-medium">{bid.bidderName || `Bidder ${idx + 1}`}</td>
+                        <td className="p-3 text-right">NPR {bid.rate?.toLocaleString() || "0"}</td>
+                        <td className="p-3 text-right">NPR {bid.discount?.toLocaleString() || "0"}</td>
+                        <td className="p-3">
+                          <Input
+                            type="number"
+                            value={bid.qualityFactor || 1}
+                            onChange={e => {
+                              const newBids = [...rankedBids];
+                              const idx2 = newBids.findIndex((b: any) => b.id === bid.id);
+                              if (idx2 !== -1) {
+                                const newBid = { ...newBids[idx2], qualityFactor: parseFloat(e.target.value) || 1 };
+                                newBids[idx2] = newBid;
+                                const newScore = Number(((newBid.rate * newBid.qualityFactor) - newBid.discount).toFixed(2));
+                                newBids[idx2] = { ...newBid, score: newScore };
+                                setState({ ...state, evaluatedBids: newBids });
+                              }
+                            }}
+                            min="0"
+                            step="0.1"
+                            className="w-20"
+                          />
+                        </td>
+                        <td className="p-3 text-right font-mono">NPR {bid.score?.toLocaleString() || "0"}</td>
+                        <td className="p-3 text-center">
+                          <span className={`px-2 py-1 rounded text-xs font-medium ${bid.rank === 1 ? "bg-green-100 text-green-800" : "bg-slate-100 text-slate-800"}`}
+                          >
+                            #{bid.rank}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {rankedBids.length === 0 && (
+              <div className="text-center py-8 text-slate-500">
+                No evaluation data yet. Enter bid rates first.
+              </div>
+            )}
+
+            <Button
+              onClick={onNext}
+              disabled={rankedBids.length === 0}
+              className="w-full"
+            >
+              Continue to Decision Notes
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+// Step 5: Decision Notes
+const Step5DecisionNotes = ({ state, setState }: { state: any; setState: (data: any) => void }) => {
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Decision Notes</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <Label htmlFor="decisionNotes">Decision Notes</Label>
+            <textarea
+              id="decisionNotes"
+              value={state.decisionNotes ?? ""}
+              onChange={e => setState({ ...state, decisionNotes: e.target.value })}
+              placeholder="Enter decision notes..."
+              rows={4}
+              className="w-full rounded-md border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors mt-2"
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="evaluationResult">Evaluation Result</Label>
+            <Select
+              value={state.evaluationResult ?? "pending"}
+              onValueChange={value => setState({ ...state, evaluationResult: value })}
+            >
+              <SelectTrigger className="mt-2">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="pending">Pending</SelectItem>
+                <SelectItem value="approved">Approved</SelectItem>
+                <SelectItem value="rejected">Rejected</SelectItem>
+                <SelectItem value="returned">Returned for Revision</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <Label htmlFor="technicalPass">Technical Pass</Label>
+            <Select
+              value={state.technicalPass ?? "pending"}
+              onValueChange={value => setState({ ...state, technicalPass: value })}
+            >
+              <SelectTrigger className="mt-2">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="pass">Pass</SelectItem>
+                <SelectItem value="fail">Fail</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <Label htmlFor="legalPass">Legal Pass</Label>
+            <Select
+              value={state.legalPass ?? "pending"}
+              onValueChange={value => setState({ ...state, legalPass: value })}
+            >
+              <SelectTrigger className="mt-2">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="pass">Pass</SelectItem>
+                <SelectItem value="fail">Fail</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex gap-3 pt-4">
+            <Button
+              variant="outline"
+              onClick={() => {}}
+              className="flex-1"
+            >
+              Generate Report
+            </Button>
+            <Button
+              disabled={!state.decisionNotes}
+              className="flex-1"
+            >
+              Download Report
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+// Step 6: Contract Forms
+const Step6ContractForms = ({ state, setState, onNext }: { state: any; setState: (data: any) => void; onNext: () => void }) => {
+  const formTypes = [
+    { value: "form1", label: "Form 1 - Cover Letter" },
+    { value: "form2", label: "Form 2 - Bid Form" },
+    { value: "form3", label: "Form 3 - Bill of Quantities" },
+    { value: "form4", label: "Form 4 - Performance Security" },
+    { value: "form5", label: "Form 5 - Bank Guarantee" },
+    { value: "form6", label: "Form 6 - Corruption Declaration" },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Section IX: Contract Forms</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {formTypes.map((form) => (
+                <div
+                  key={form.value}
+                  onClick={() => {
+                    const current = state.contractForms || [];
+                    if (current.includes(form.value)) {
+                      setState({ ...state, contractForms: current.filter(f => f !== form.value) });
+                    } else {
+                      setState({ ...state, contractForms: [...current, form.value] });
+                    }
+                  }}
+                  className={`p-4 rounded border cursor-pointer transition-all ${state.contractForms?.includes(form.value) ? "bg-blue-50 border-blue-500" : "border-slate-300 hover:bg-slate-50"}`}
+                >
+                  <div className="flex justify-between items-center">
+                    <div className="font-medium">{form.label}</div>
+                    {state.contractForms?.includes(form.value) ? (
+                      <span className="text-blue-600 text-xl">✓</span>
+                    ) : (
+                      <span className="text-slate-300">○</span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <p className="text-sm text-slate-500 mt-2">
+              Select all applicable contract forms for this tender. These correspond to
+              Section IX of the standard bidding document (SBD).
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Button
+        onClick={onNext}
+        disabled={!state.contractForms || state.contractForms.length === 0}
+        className="w-full"
+      >
+        Process Complete
+      </Button>
+    </div>
+  );
+};
+
+// Main Evaluation Workspace Component
+const EvaluationWorkspace: React.FC = () => {
+  const [step, setStep] = useState(1);
+  const [state, setState] = useState({
+    step1Data: {},
+    step2Data: {
+      documents: [],
+      legalChecklist: [],
+      is1S1EVal: "1S1E" as string,
+    },
+    step3Data: {
+      rateTable: [],
+    },
+    step4Data: {
+      evaluatedBids: [],
+      evaluationCriteria: "cost" as string,
+    },
+    step5Data: {
+      decisionNotes: "",
+      evaluationResult: "pending" as string,
+      technicalPass: "pending" as string,
+      legalPass: "pending" as string,
+    },
+    step6Data: {
+      contractForms: [] as string[],
+    },
+  });
+
   const goToStep = useCallback((stepNum: number) => {
-    setState({ step: stepNum });
-    addToast({ title: `Step ${stepNum} loaded`, variant: "default" });
-  }, [setState, addToast]);
+    setStep(stepNum);
+  }, []);
 
   const nextStep = useCallback(() => {
-    if (step < 6) {
-      goToStep(step + 1);
-    }
+    if (step < 6) goToStep(step + 1);
   }, [step, goToStep]);
 
   const prevStep = useCallback(() => {
-    if (step > 1) {
-      goToStep(step - 1);
-    }
+    if (step > 1) goToStep(step - 1);
   }, [step, goToStep]);
 
-  // Initialize steps if not already set
-  useEffect(() => {
-    if (state.steps.length === 0) {
-      const initialSteps: EvaluationStepData[] = [
-        { step: 1, title: "१ बोलपत्र विवरण", description: " tender parameters" },
-        { step: 2, title: "२ कानुलीय तथा पूर्णता परीक्षण", description: " Legal and completeness examination" },
-        { step: 3, title: "३ दररेट तुलना तालिका", description: " Rate comparison table" },
-        { step: 4, title: "४ मूल्याङ्कन तथा श्रेणीकरण", description: " Evaluation and ranking" },
-        { step: 5, title: "५ निर्णय टिप्पणी तथा डाउनलोड", description: " Decision notes and download" },
-        { step: 6, title: "६ Contract Forms · Section IX", description: " Contract forms section" },
-      ];
-      setState({ steps: initialSteps });
-    }
-  }, [state.steps.length, setState]);
-
-  // Step 1: Tender Parameters
-  const step1 = () => {
-    const { tenderName, setTenderName, tenderReference, setTenderReference,
-      estimateAmount, setEstimateAmount, validityDays, setValidityDays,
-      publishingDate, setPublishingDate, submissionDeadline, setSubmissionDeadline,
-      tenderType, setTenderType, budgetSource, setBudgetSource } = getStepData(1);
-
-    return (
-      <div className="space-y-4">
-        <FormLabel>Tender Name</FormLabel>
-        <Input
-          value={tenderName ?? ""}
-          onChange={e => setTenderName(e.target.value)}
-          placeholder="Enter tender name"
-        />
-        <FormLabel>Tender Reference</FormLabel>
-        <Input
-          value={tenderReference ?? ""}
-          onChange={e => setTenderReference(e.target.value)}
-          placeholder="Enter reference number"
-        />
-        <FormLabel>Estimate Amount (NPR)</FormLabel>
-        <Input
-          type="number"
-          value={estimateAmount ?? ""}
-          onChange={e => setEstimateAmount(parseFloat(e.target.value) || 0)}
-          placeholder="0"
-        />
-        <FormLabel>Validity Days</FormLabel>
-        <Input
-          type="number"
-          value={validityDays ?? ""}
-          onChange={e => setValidityDays(parseInt(e.target.value) || 0)}
-          placeholder="30"
-        />
-        <FormLabel>Publishing Date</FormLabel>
-        <Input
-          type="date"
-          value={publishingDate ?? ""}
-          onChange={e => setPublishingDate(e.target.value)}
-        />
-        <FormLabel>Submission Deadline</FormLabel>
-        <Input
-          type="datetime-local"
-          value={submissionDeadline ?? ""}
-          onChange={e => setSubmissionDeadline(e.target.value)}
-        />
-        <FormLabel>Tender Type</FormLabel>
-        <Select
-          value={tenderType ?? "open"}
-          onValueChange={setTenderType}
-        >
-          <SelectItem value="open">Open Tender</SelectItem>
-          <SelectItem value="limited">Limited Tender</SelectItem>
-          <SelectItem value="single">Single Stage</SelectItem>
-        </Select>
-        <FormLabel>Budget Source</FormLabel>
-        <Select
-          value={budgetSource ?? "government"}
-          onValueChange={setBudgetSource}
-        >
-          <SelectItem value="government">Government</SelectItem>
-          <SelectItem value="donor">Donor Funded</SelectItem>
-        </Select>
-      </div>
-    );
+  const handleProcessComplete = () => {
+    alert("Evaluation process completed successfully!");
   };
 
-  // Step 2: Legal and Completeness Examination
-  const step2 = () => {
-    const { 
-      documents, setDocuments,
-      legalChecklist, setLegalChecklist,
-      technicalCompleteness, setTechnicalCompleteness,
-      is1S1EVal, setIs1S1EVal,
-      financialRanking, setFinancialRanking,
-      technicalRanking, setTechnicalRanking
-    } = getStepData(2);
-
-    // Calculate completeness score
-    const completenessScore = documents?.length 
-      ? Math.round((documents.filter(d => d.isValid).length / documents.length) * 100)
-      : 0;
-
-    return (
-      <div className="space-y-4">
-        <FormLabel>Submitted Documents</FormLabel>
-        <div className="grid grid-cols-2 gap-2">
-          {documents?.map((doc, idx) => (
-            <div
-              key={doc.id}
-              className={`p-3 rounded ${doc.isValid ? "bg-green-100" : "bg-red-100"} text-sm`}
-            >
-              <div>{doc.name}</div>
-              <div className="mt-1">{doc.isValid ? "✓ Valid" : "✗ Missing"}</div>
-            </div>
-          ))}
-        </div>
-        
-        <FormLabel>Legal Checklist Completion</FormLabel>
-        <div className="grid grid-cols-2 gap-2">
-          {legalChecklist?.map((item, idx) => (
-            <div
-              key={item.id}
-              className={`p-2 rounded ${item.passed ? "bg-green-100" : "bg-yellow-100"} text-sm`}
-            >
-              <div>{item.name}</div>
-              <div className="mt-1">{item.passed ? "✓ Passed" : "✗ Failed"}</div>
-            </div>
-          ))}
-        </div>
-
-        <FormLabel>Technical Completeness</FormLabel>
-        <ProgressBar
-          value={completenessScore}
-          className="h-2"
-          aria-label={`${completenessScore}% complete`}
-        >
-          <span className="sr-only">{completenessScore}%</span>
-        </ProgressBar>
-
-        <div className="flex items-center justify-between">
-          <span className="text-sm text-gray-600">
-            {completenessScore}% Complete
-          </span>
-          <Select
-            value={is1S1EVal ?? "1S1E"}
-            onValueChange={setIs1S1EVal}
-            className="w-32"
-          >
-            <SelectItem value="1S1E">1S1E Mode (Sequential)</SelectItem>
-            <SelectItem value="1S2E">1S2E Mode (Parallel Financial Ranking)</SelectItem>
-          </Select>
-        </div>
-
-        {/* Technical Envelope Examination Panel - Only in 1S1E mode */}
-        {is1S1EVal === "1S1E" && (
-          <div className="mt-4 p-3 rounded bg-blue-50 border border-blue-200">
-            <h3 className="font-medium text-blue-800 mb-2">Technical Envelope Examination</h3>
-            <p className="text-sm text-blue-700">
-              In 1S1E mode, the technical envelope is examined first. Financial 
-              rankings are revealed only after technical clearance.
-            </p>
-            <ul className="list-disc pl-5 space-y-1 text-sm text-blue-700">
-              <li>All documents must be validated</li>
-              <li>Legal compliance verified</li>
-              <li>Technical specifications confirmed</li>
-              <li>Cost reasonableness checked</li>
-            </ul>
-          </div>
-        )}
-
-        {/* Financial Ranking Panel - Only in 1S2E mode */}
-        {is1S1EVal === "1S2E" && financialRanking && (
-          <div className="mt-4 p-3 rounded bg-purple-50 border border-purple-200">
-            <h3 className="font-medium text-purple-800 mb-2">Financial Ranking</h3>
-            <p className="text-sm text-purple-700">
-              In 1S2E mode, financial ranking is calculated alongside technical 
-              evaluation.
-            </p>
-            <ul className="list-disc pl-5 space-y-1 text-sm text-purple-700">
-              <li>Bids ranked by evaluated amount</li>
-              <li>Lowest evaluated bid gets rank 1</li>
-              <li>Rank displayed alongside technical pass/fail</li>
-            </ul>
-          </div>
-        )}
-
-        <Button
-          onClick={nextStep}
-          disabled={completenessScore < 80}
-          className="w-full"
-        >
-          {completenessScore < 80 ? (
-            <span className="text-red-600">
-              Complete {completenessScore}% of document verification (80% required)
-            </span>
-          ) : (
-            "Continue to Rate Comparison"
-          )}
-        </Button>
-      </div>
-    );
-  };
-
-  // Step 3: Rate Comparison Table
-  const step3 = () => {
-    const { 
-      rateTable, setRateTable,
-      comparisonResults, setComparisonResults,
-      dharakholaBenchmark, setDharakholaBenchmark
-    } = getStepData(3);
-
-    // Calculate mean and threshold
-    const calculateStats = useCallback(() => {
-      if (!rateTable?.length) return { mean: 0, threshold: 0 };
-      
-      const total = rateTable.reduce((sum, row) => sum + (row.rate || 0), 0);
-      const mean = Number((total / rateTable.length).toFixed(2));
-      
-      // 70% threshold floor per PPA 2063 Section 25(5a)/(5b)
-      const threshold = Math.max(mean * 0.7, 500000);
-      
-      return { mean, threshold };
-    }, [rateTable]);
-
-    const { mean, threshold } = calculateStats();
-
-    return (
-      <div className="space-y-4">
-        <FormLabel>Rate Comparison Table</FormLabel>
-        
-        {rateTable?.map((row, idx) => (
-          <div
-            key={row.id}
-            className="p-3 rounded border border-gray-200 mb-2"
-          >
-            <div className="flex justify-between align-baseline">
-              <span className="font-medium">{row.description || `Item ${idx + 1}`}</span>
-              <span className="text-lg font-bold">₨{row.rate?.toLocaleString() || "0"}</span>
-            </div>
-            <small className="text-sm text-gray-500">
-              {row.unit || "per unit"}
-            </small>
-          </div>
-        ))}
-
-        {rateTable && rateTable.length > 0 && (
-          <div className="mt-4 p-3 rounded bg-green-50 border border-green-200">
-            <h4 className="font-medium mb-2">Evaluation Statistics</h4>
-            <div className="grid grid-cols-2 gap-2 text-sm">
-              <div>
-                <div>Mean Bid</div>
-                <div className="font-mono">₨{mean?.toLocaleString() || "0"}</div>
-              </div>
-              <div>
-                <div>70% Threshold</div>
-                <div className="font-mono">₨{threshold?.toLocaleString() || "0"}</div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {rateTable && rateTable.length > 0 && (
-          <Button onClick={() => setComparisonResults(rateTable.map(r => ({
-            description: r.description,
-            rate: r.rate,
-            unit: r.unit
-          })))} className="w-full mt-2">
-            Export Comparison Results
-          </Button>
-        )}
-
-        <Button onClick={nextStep} disabled={!rateTable || rateTable.length === 0} className="w-full">
-          {rateTable && rateTable.length > 0 ? "Continue to Evaluation" : "Enter Rate Data First"}
-        </Button>
-      </div>
-    );
-  };
-
-  // Step 4: Evaluation and Ranking
-  const step4 = () => {
-    const { 
-      evaluatedBids, setEvaluatedBids,
-      rankingResults, setRankingResults,
-      evaluationCriteria, setEvaluationCriteria
-    } = getStepData(4);
-
-    // Calculate evaluation scores
-    const calculateScores = useCallback(() => {
-      if (!evaluatedBids?.length) return [];
-      
-      return evaluatedBids.map(bid => {
-        const { rate, discount, qualityFactor = 1 } = bid;
-        const baseScore = rate || 0;
-        const discountAmount = discount || 0;
-        const finalScore = Number(((baseScore * qualityFactor) - discountAmount).toFixed(2));
-        
-        return {
-          ...bid,
-          score: finalScore,
-          rank: 0 // Will be set below
-        };
-      });
-    }, [evaluatedBids]);
-
-    const scoredBids = useMemo(() => calculateScores(), [calculateScores]);
-
-    // Rank bids (lowest score gets rank 1)
-    useEffect(() => {
-      if (!scoredBids?.length) return;
-      
-      const sorted = [...scoredBids].sort((a, b) => a.score - b.score);
-      const ranked = sorted.map((bid, idx) => ({
-        ...bid,
-        rank: idx + 1
-      }));
-      
-      setRankingResults(ranked);
-    }, [scoredBids, setRankingResults]);
-
-    return (
-      <div className="space-y-4">
-        <FormLabel>Evaluation Criteria</FormLabel>
-        <Select
-          value={evaluationCriteria ?? "cost"}
-          onValueChange={setEvaluationCriteria}
-        >
-          <SelectItem value="cost">Cost-Based (L1)</SelectItem>
-          <SelectItem value="quality">Quality & Cost</SelectItem>
-          <SelectItem value="technical">Technical Compliance</SelectItem>
-        </Select>
-
-        {scoredBids?.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="w-full border rounded">
-              <thead>
-                <tr className="border-b">
-                  <th className="p-2">Bidder</th>
-                  <th className="p-2 text-right">Evaluated Rate</th>
-                  <th className="p-2 text-right">Discount</th>
-                  <th className="p-2 text-right">Quality Factor</th>
-                  <th className="p-2 text-right">Score</th>
-                  <th className="p-2 text-center">Rank</th>
-                </tr>
-              </thead>
-              <tbody>
-                {scoredBids.map((bid, idx) => (
-                  <tr key={bid.id} className="border-b">
-                    <td className="p-2 font-medium">{bid.bidderName || `Bidder ${idx + 1}`}</td>
-                    <td className="p-2 text-right">₨{bid.rate?.toLocaleString() || "0"}</td>
-                    <td className="p-2 text-right">₨{((bid.discount || 0)).toLocaleString()}</td>
-                    <td className="p-2 text-right">
-                      <Input
-                        type="number"
-                        value={bid.qualityFactor || 1}
-                        onChange={e => {
-                          const idx2 = scoredBids?.findIndex(b => b.id === bid.id);
-                          if (idx2 !== undefined) {
-                            const newBids = [...scoredBids!];
-                            newBids[idx2].qualityFactor = parseFloat(e.target.value);
-                            setEvaluatedBids(newBids);
-                          }
-                        }}
-                        min="0"
-                        step="0.1"
-                      />
-                    </td>
-                    <td className="p-2 text-right font-mono">₨{bid.score?.toLocaleString() || "0"}</td>
-                    <td className="p-2 text-center">
-                      {bid.rank || "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        <Button onClick={nextStep} disabled={!scoredBids?.length} className="w-full">
-          {scoredBids?.length ? "Continue to Decision Notes" : "Enter Bids First"}
-        </Button>
-      </div>
-    );
-  };
-
-  // Step 5: Decision Notes and Download
-  const step5 = () => {
-    const { 
-      decisionNotes, setDecisionNotes,
-      evaluationResult, setEvaluationResult,
-      technicalPass, setTechnicalPass,
-      legalPass, setLegalPass
-    } = getStepData(5);
-
-    return (
-      <div className="space-y-4">
-        <FormLabel>Decision Notes</FormLabel>
-        <Textarea
-          value={decisionNotes ?? ""}
-          onChange={e => setDecisionNotes(e.target.value)}
-          placeholder="Enter decision notes..."
-          rows={4}
-        />
-
-        <FormLabel>Evaluation Result</FormLabel>
-        <Select
-          value={evaluationResult ?? "pending"}
-          onValueChange={setEvaluationResult}
-        >
-          <SelectItem value="pending">Pending</SelectItem>
-          <SelectItem value="approved">Approved</SelectItem>
-          <SelectItem value="rejected">Rejected</SelectItem>
-          <SelectItem value="returned">Returned for Revision</SelectItem>
-        </Select>
-
-        <FormLabel>Technical Pass</FormLabel>
-        <Select
-          value={technicalPass ?? "pending"}
-          onValueChange={setTechnicalPass}
-        >
-          <SelectItem value="pass">Pass</SelectItem>
-          <SelectItem value="fail">Fail</SelectItem>
-        </Select>
-
-        {legalPass !== undefined && (
-                  <>
-                    <FormLabel>Legal Pass</FormLabel>
-                    <Select
-                      value={legalPass ?? "pending"}
-                      onValueChange={setLegalPass}
-                    >
-                      <SelectItem value="pass">Pass</SelectItem>
-                      <SelectItem value="fail">Fail</SelectItem>
-                    </Select>
-                  </>
-                )}
-
-        <div className="mt-4">
-          <Button onClick={() => addToast({ title: "Exporting...", variant: "default" })} className="me-2">
-            Generate Report
-          </Button>
-          <Button
-            onClick={() => {
-              const reportData = {
-                decisionNotes,
-                evaluationResult,
-                technicalPass,
-                legalPass,
-                timestamp: new Date().toISOString()
-              };
-              xlxsExport(reportData);
-              addToast({ title: "Report exported successfully", variant: "default" });
-            }}
-            disabled={!decisionNotes}
-            className="ml-2"
-          >
-            Download Report
-          </Button>
-        </div>
-      </div>
-    );
-  };
-
-  // Step 6: Contract Forms - Section IX
-  const step6 = () => {
-    const { 
-      contractForms, setContractForms,
-      selectedOption, setSelectedOption
-    } = getStepData(6);
-
-    // Contract form types
-    const formTypes = [
-      { value: "form1", label: "Form 1 - Cover Letter" },
-      { value: "form2", label: "Form 2 - Bid Form" },
-      { value: "form3", label: "Form 3 - Bill of Quantities" },
-      { value: "form4", label: "Form 4 - Performance Security" },
-      { value: "form5", label: "Form 5 - Bank Guarantee" },
-      { value: "form6", label: "Form 6 - Corruption Declaration" },
-    ];
-
-    return (
-      <div className="space-y-4">
-        <FormLabel>Section IX: Contract Forms</FormLabel>
-
-        <div className="grid grid-cols-2 gap-3">
-          {formTypes.map((form, idx) => (
-            <div
-              key={form.value}
-              className={`p-3 rounded border ${contractForms?.includes(form.value) ? "bg-blue-100 border-blue-500" : "border-gray-300"} cursor-pointer transition-colors`}
-              onClick={() => setContractForms(prev => {
-                if (prev.includes(form.value)) {
-                  return prev.filter(f => f !== form.value);
-                }
-                return [...prev, form.value];
-              })}
-            >
-              <div className="font-medium">{form.label}</div>
-              <div className="text-sm text-gray-500">{form.description || ""}</div>
-              <Check
-                className="mt-2 absolute right-2 top-2"
-                stroke={contractForms?.includes(form.value) ? "currentColor" : "gray-300"}
-              />
-            </div>
-          ))}
-        </div>
-
-        <p className="text-sm text-gray-500">
-          Select all applicable contract forms for this tender. These correspond to
-          Section IX of the standard bidding document (SBD).
-        </p>
-
-        <Button onClick={nextStep} disabled={!contractForms?.length} className="w-full">
-          {contractForms?.length ? "Process Complete" : "Select Contract Forms"}
-        </Button>
-      </div>
-    );
-  };
-
-  // Render steps
   const stepsMap: Record<number, () => JSX.Element> = {
-    1: step1,
-    2: step2,
-    3: step3,
-    4: step4,
-    5: step5,
-    6: step6,
+    1: () => (
+      <Step1TenderParams
+        state={state.step1Data || {}}
+        setState={data => setState({ ...state, step1Data: data })}
+      />
+    ),
+    2: () => (
+      <Step2LegalCompliance
+        state={state.step2Data || {}}
+        setState={data => setState({ ...state, step2Data: data })}
+        onNext={nextStep}
+      />
+    ),
+    3: () => (
+      <Step3RateComparison
+        state={state.step3Data || {}}
+        setState={data => setState({ ...state, step3Data: data })}
+        onNext={nextStep}
+      />
+    ),
+    4: () => (
+      <Step4Evaluation
+        state={state.step4Data || {}}
+        setState={data => setState({ ...state, step4Data: data })}
+        onNext={nextStep}
+      />
+    ),
+    5: () => (
+      <Step5DecisionNotes
+        state={state.step5Data || {}}
+        setState={data => setState({ ...state, step5Data: data })}
+      />
+    ),
+    6: () => (
+      <Step6ContractForms
+        state={state.step6Data || {}}
+        setState={data => setState({ ...state, step6Data: data })}
+        onNext={handleProcessComplete}
+      />
+    ),
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-slate-50">
       {/* Header Bar */}
-      <header className="bg-white shadow-sm border-b border-gray-200 p-4">
+      <header className="bg-white shadow-sm border-b border-slate-200 px-4 py-3">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <FontAwesomeIcon icon={folder} className="text-blue-600 size-5" />
-            <h1 className="text-xl font-bold text-gray-900">
+            <div className="rounded-xl bg-blue-500/20 p-2 text-blue-600">
+                          <Folder className="size-5" />
+                        </div>
+            <h1 className="text-xl font-bold text-slate-900">
               Bid & Technical Evaluation System
             </h1>
           </div>
 
-          <div className="flex items-center gap-4">
-            {/* Language Toggle */}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setIs1S1EVal(!is1S1EVal)}
-            >
-              {is1S1EVal === "1S1E" ? "1S1E Mode" : "1S2E Mode"}
-            </Button>
-
+          <div className="flex items-center gap-3">
             {/* Step Progress */}
-            <div className="flex gap-2">
-              {["1", "2", "3", "4", "5", "6"].map((s, i) => (
+            <div className="flex gap-1">
+              {["1", "2", "3", "4", "5", "6"].map((s) => (
                 <Button
                   key={s}
-                  variant={s <= step ? "default" : "outline"}
+                  variant={parseInt(s) <= step ? "default" : "outline"}
                   size="sm"
                   onClick={() => goToStep(parseInt(s))}
+                  className="text-xs"
                 >
                   {s}
                 </Button>
               ))}
             </div>
-
-            {/* User Menu */}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => router.push("/dashboard")}
-            >
-              <FontAwesomeIcon icon={cog} className="size-4" />
-            </Button>
           </div>
         </div>
       </header>
 
       {/* Main Content Area */}
-      <main className="max-w-7xl mx-auto p-4">
+      <main className="max-w-7xl mx-auto px-4 py-6">
         {/* Step Content */}
-        <div className="mt-6">
+        <div className="mb-6">
           {stepsMap[step] ? stepsMap[step]() : (
             <Alert variant="destructive">
               <AlertTitle>Step Not Found</AlertTitle>
@@ -706,20 +704,19 @@ export const EvaluationWorkspace: React.FC = () => {
         </div>
 
         {/* Navigation Controls */}
-        <div className="mt-6 flex justify-between items-center">
+        <div className="flex justify-between items-center pt-4">
           <Button
             variant="outline"
             onClick={prevStep}
             disabled={step === 1}
           >
-            ← Previous Step
+            ← Previous
           </Button>
           <Button
-            onClick={nextStep}
+            onClick={step === 6 ? handleProcessComplete : nextStep}
             disabled={step === 6}
-            className="bg-primary-600 hover:bg-primary-700"
           >
-            {step === 6 ? "Process Complete" : "Next Step"}
+            {step === 6 ? "Process Complete" : "Next Step →"}
           </Button>
         </div>
       </main>
@@ -727,30 +724,4 @@ export const EvaluationWorkspace: React.FC = () => {
   );
 };
 
-/* Helper Components */
-
-/* Textarea wrapper for decision notes */
-const Textarea = React.forwardRef(({ value, onChange, ...props }, ref) => (
-  <textarea
-    value={value ?? ""}
-    onChange={e => onChange(e.target.value)}
-    ref={ref}
-    className="w-full rounded border border-gray-300 p-2 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
-    {...props}
-  />
-));
-
-/* Check icon for form selection */
-const Check = ({ stroke }: { stroke: string }) => (
-  <svg
-    width="1em"
-    height="1em"
-    viewBox="0 0 24 24"
-    fill="none"
-    strokeWidth={2}
-    stroke={stroke}
-    className="size-4"
-  >
-    <path d="M5 13l4 4L19 7" />
-  </svg>
-);
+export default EvaluationWorkspace;
