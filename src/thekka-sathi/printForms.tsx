@@ -68,7 +68,7 @@ const BLANK = "________________________";
 /** Value or clean blank line (for required legal fields). */
 function val(v: string | undefined | null): string {
   const t = (v || "").trim();
-  return t ? stripSoftHynds(t) : BLANK;
+  return t ? stripSoftHyphens(t) : BLANK;
 }
 /** Trimmed value or "" (for optional fields that are omitted when empty). */
 function opt(v: string | undefined | null): string {
@@ -231,21 +231,21 @@ function FormLetterOfTechnicalBid({ ctx, bidderLine }: { ctx: PrintCtx; bidderLi
 
 (b) We offer to execute in conformity with the Bidding Documents the following Works: ${val(ctx.projectName)};
 
-(c) The total price of our Bid, excluding any discounts offered in item (d) below is: NRs. ${fmt(ctx.quoted)} (${amountInWords(String(ctx.quoted))});
+(c) The total price of our Bid, excluding any discounts offered in item (d) below is: ${ctx.quoted !== "" && ctx.quoted !== undefined ? `NRs. ${fmt(ctx.quoted)} (${amountInWords(String(ctx.quoted))}` : "as indicated in the Bill of Quantities"};
 
-(d) The discounts offered and the methodology for their application are: None;
+(d) The discounts offered and the methodology for their application are: Nil / Not Applicable;
 
-(e) Our Bid shall be valid for a period of ${ctx.bidValidity} days from the date fixed for the Bid submission deadline in accordance with the Bidding Documents, and it shall remain binding upon us and may be accepted at any time before the expiration of that period;
+(e) Our bid shall be valid for a period of Ninety (90) days (or BDS specified days) from the date fixed for the bid submission deadline in accordance with the Bidding Documents, and it shall remain binding upon us and may be accepted at any time before the expiration of that period;
 
-(f) If our Bid is accepted, we commit to obtain a Performance Security in accordance with the Bidding Documents;
+(f) If our bid is accepted, we commit to obtain a performance security in accordance with the Bidding Document;
 
-(g) We are not a government owned entity;
+(g) Our firm, including any subcontractors or suppliers for any part of the Contract, have nationalities from eligible countries: Nepal;
 
-(h) We have no conflict of interest in accordance with ITB 4.3;
+(h) We, including any subcontractors or suppliers for any part of the contract, do not have any conflict of interest in accordance with ITB 4.3;
 
-(i) We are not participating, as a Bidder, in more than one Bid in this bidding process in accordance with ITB 4.3;
+(i) We are not participating, as a Bidder or as a subcontractor, in more than one bid in this bidding process in accordance with ITB 4.3;
 
-(j) We have not been declared ineligible by the Public Procurement Monitoring Office (PPMO) in accordance with ITB 4.4;
+(j) Our firm, its affiliates or subsidiaries, including any Subcontractors or Suppliers for any part of the contract, has not been declared ineligible, under the Employer's country laws or official regulations or by an act of compliance with a decision of the United Nations Security Council;
 
 (k) We, including any subcontractors or suppliers for any part of the Contract, have not been debarred by the World Bank or the Asian Development Bank or any other international financing institution in accordance with ITB 4.5;
 
