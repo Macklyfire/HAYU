@@ -174,7 +174,7 @@ export function EvaluationWorkspace() {
                   )}
 
                   {/* Step 5: Recommendation */}
-                  {step === 4 && (
+                  {false && (
                     <div className="mt-8 p-6 bg-slate-50 rounded-xl border border-slate-200">
                       <p className="text-sm font-medium text-slate-700">Evaluation Recommendation</p>
                       <p className="text-slate-800 mt-2">{np ? "सिफारिश: स्वीकार्य" : "Recommendation: Acceptable"}</p>
