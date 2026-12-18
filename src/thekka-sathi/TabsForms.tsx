@@ -103,9 +103,15 @@ export function FormsTab(props: FormsTabProps) {
   const setPer = (idx: number, field: keyof PerDetail, v: string) =>
     setPerDetails((prev) => ({ ...prev, [String(idx)]: { ...(prev[String(idx)] || { dob: "", citizenshipNo: "", fatherName: "", address: "", education: "", employmentHistory: "", training: "", languages: "" }), [field]: v } }));
   const setEqu = (idx: number, field: keyof EquDetail, v: string) =>
-    setEquDetails((prev) => ({ ...prev, [String(idx)]: { ...(prev[String(idx)] || { ownership: "Owned", makeModel: "", year: "", location: "", condition: "" }), [field]: v } }));
-
-  return (
+      setEquDetails((prev) => ({ ...prev, [String(idx)]: { ...(prev[String(idx)] || { ownership: "Owned", makeModel: "", year: "", location: "", condition: "" }), [field]: v } }));
+  
+    const updateCommission = (idx: number, field: keyof CommissionRow, value: string) =>
+      setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, [field]: value } : x));
+  
+    const updateCommissionAmount = (idx: number, value: string) =>
+      setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, commissionAmount: value.replace(new RegExp("[^0-9.]", "g"), "") } : x));
+  
+    return (
     <div className="space-y-6" onFocus={onInputFocus} onBlur={onInputBlur}>
       <div className={cn("rounded-xl border px-6 py-4 text-sm leading-relaxed", isTierA ? "border-emerald-800 bg-emerald-900/30 text-emerald-100" : isTierB ? "border-indigo-800 bg-indigo-900/30 text-indigo-100" : "border-violet-800 bg-violet-900/30 text-violet-100")}>
         <span className="font-semibold">{TIER_LABELS[procurementTier]}: </span>
@@ -273,13 +279,13 @@ export function FormsTab(props: FormsTabProps) {
                     <Button type="button" variant="outline" size="sm" onClick={() => setCommissions((p) => [...p, { lot: "", commissionPct: "", commissionAmount: "" }])}><Plus className="w-3 h-3 mr-1" /> {np ? "कमिसन पङ्क्ति थप्नुहोस्" : "Add Commission Row"}</Button>
                   </div>
                   {commissions.map((c, idx) => (
-                    <div key={idx} className="grid grid-cols-1 md:grid-cols-4 gap-5 rounded-lg border border-slate-200 p-3 mb-2">
-                      <div className="space-y-1"><Label className="break-words leading-relaxed">{np ? "लट (Lot)" : "Lot"}</Label><Input value={c.lot} onChange={(e) => setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, lot: e.target.value } : x))} placeholder={np ? "लट १ / एकल" : "Lot 1 / Single"} /></div>
-                      <div className="space-y-1"><Label className="break-words leading-relaxed">{np ? "कमिसन %" : "Commission %"}</Label><Input type="number" step="0.01" value={c.commissionPct} onChange={(e) => setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, commissionPct: e.target.value } : x))} className="text-right" placeholder="0" /></div>
-                      <div className="space-y-1"><Label className="break-words leading-relaxed">{np ? "कमिसन रकम (NRs.)" : "Commission Amount (NRs.)"}</Label><Input type="text" value={c.commissionAmount} onChange={(e) => setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, commissionAmount: e.target.value.replace(new RegExp("[^0-9.]", "g"), "") : x))} className="text-right" placeholder="0" /></div>
-                      <div className="flex items-end"><Button type="button" variant="outline" size="sm" onClick={() => setCommissions((prev) => prev.filter((_, i) => i !== idx))}><Trash2 className="w-3 h-3 mr-1" /> {np ? "हटाउनुहोस्" : "Remove"}</Button></div>
-                    </div>
-                  ))}
+                                      <div key={idx} className="grid grid-cols-1 md:grid-cols-4 gap-5 rounded-lg border border-slate-200 p-3 mb-2">
+                                        <div className="space-y-1"><Label className="break-words leading-relaxed">{np ? "लट (Lot)" : "Lot"}</Label><Input value={c.lot} onChange={(e) => updateCommission(idx, "lot", e.target.value)} placeholder={np ? "लट १ / एकल" : "Lot 1 / Single"} /></div>
+                                        <div className="space-y-1"><Label className="break-words leading-relaxed">{np ? "कमिसन %" : "Commission %"}</Label><Input type="number" step="0.01" value={c.commissionPct} onChange={(e) => updateCommission(idx, "commissionPct", e.target.value)} className="text-right" placeholder="0" /></div>
+                                        <div className="space-y-1"><Label className="break-words leading-relaxed">{np ? "कमिसन रकम (NRs.)" : "Commission Amount (NRs.)"}</Label><Input type="text" value={c.commissionAmount} onChange={(e) => updateCommissionAmount(idx, e.target.value)} className="text-right" placeholder="0" /></div>
+                                        <div className="flex items-end"><Button type="button" variant="outline" size="sm" onClick={() => setCommissions((prev) => prev.filter((_, i) => i !== idx))}><Trash2 className="w-3 h-3 mr-1" /> {np ? "हटाउनुहोस्" : "Remove"}</Button></div>
+                                      </div>
+                                    ))}
                   {commissions.length === 0 && <p className="text-xs text-slate-500">{np ? "कमिसन घोषणा गरिएको छैन। यो बोलपत्रसँग सम्बन्धित कमिसन तिर्नुपर्ने भए मात्र पङ्क्ति थप्नुहोस्." : "No commissions declared. Add rows only if commissions are payable in connection with this Bid."}</p>}
                 </div>
                 <div className="bg-primary/5 border border-primary/10 rounded-lg p-4">
