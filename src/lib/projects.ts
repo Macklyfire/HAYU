@@ -1792,17 +1792,18 @@ export const computeProjectFinancials = (
      `[Norms <ref> · Spec: <dorCode>]` bracket (dorCode/nrmId from
      OFFICIAL_CODE_BY_REF when missing). Idempotent; qty × rate untouched. */
   const deptItems: IpcBoqItem[] = flat.map((r) => ({
-    rowId: r.id,
-    desc: withNormSpecBracket(r.norm!.desc, {
-      desc: r.norm!.desc,
-      normRefCode: r.norm!.normRefCode,
-      dorCode: r.norm!.dorCode,
-      nrmId: r.norm!.nrmId,
-    }),
-    unit: r.norm!.unit,
-    qty: safeNumber(r.quantity),
-    rate: unitCost(r.norm!),
-  }));
+      rowId: r.id,
+      desc: withNormSpecBracket(r.norm!.desc, {
+        desc: r.norm!.desc,
+        normRefCode: r.norm!.normRefCode,
+        dorCode: r.norm!.dorCode,
+        nrmId: r.norm!.nrmId,
+      }),
+      unit: r.norm!.unit,
+      qty: safeNumber(r.quantity),
+      rate: unitCost(r.norm!),
+      amount: safeNumber(r.quantity) * unitCost(r.norm!),
+    }));
   const vatableShare = subTotal > 0 ? vatableCost / subTotal : 1;
   const contract = computeContractBoq(deptItems, safeWorkspace.quotedRates, { executionMode, publicContributionPct, vatableShare });
   const contractGrand = contract.grandTotal;

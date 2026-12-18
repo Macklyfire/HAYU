@@ -136,7 +136,7 @@ export interface IpcBill {
 /** IPC measurement mode per row. */
 export type IpcMeasureMode = "lump" | "rows";
 
-/** IPC BOQ item for billing. */
+/** Extended IPC BOQ item with billing computation fields. */
 export interface IpcBoqItem {
   rowId: string;
   desc: string;
@@ -147,6 +147,32 @@ export interface IpcBoqItem {
   amount: number;
   breakdownSources?: BreakdownSource[];
   spec_id?: string;
+  // Billing computation fields (added by computeIpcItems)
+  item?: { rowId: string; desc: string; unit: string };
+  agreementQty?: number;
+  previousQty?: number;
+  currentQty?: number;
+  upToDateQty?: number;
+  previousAmount?: number;
+  currentAmount?: number;
+  upToDateAmount?: number;
+  remainingQty?: number;
+  agreementAmount?: number;
+  executedQty?: number;
+  executedAmount?: number;
+  variationQty?: number;
+  variationRate?: number;
+  variationAmount?: number;
+  variationPct?: number;
+  boqQty?: number;
+  boqRate?: number;
+  boqAmount?: number;
+  uptoQty?: number;
+  uptoAmount?: number;
+  thisQty?: number;
+  thisAmount?: number;
+  sn?: number;
+  remarks?: string;
 }
 
 /** Breakdown source from measurements/cross-sections. */
@@ -233,6 +259,9 @@ export interface ProjectDetail {
   completionDate?: string;
   scope?: string;
   photos?: Record<string, string>;
+  /** Additional fields used in components */
+  contractorName?: string;
+  contractAgreementNo?: string;
 }
 
 /* ------------------------------------------------------------------ */
@@ -484,6 +513,173 @@ export const hasCrossSection = (cs: CrossSectionData | undefined): boolean => {
 };
 
 /* ------------------------------------------------------------------ */
+/* IPC computation types                                              */
+/* ------------------------------------------------------------------ */
+
+export interface IpcSummary {
+  totalBilledGross: number;
+  netPaid: number;
+  financialProgressPct: number;
+  physicalProgressPct: number;
+  upToDateGross: number;
+  previousCertified: number;
+  currentGross: number;
+  vat: number;
+  mobAdvanceRecovery: number;
+  netPayable: number;
+  publicContribution: number;
+}
+
+export interface CompletionItem {
+  rowId: string;
+  desc: string;
+  unit: string;
+  qty: number;
+  rate: number;
+  amount: number;
+  billedQty: number;
+  billedAmount: number;
+  balanceQty: number;
+  balanceAmount: number;
+}
+
+export interface CompletionTotals {
+  totalQty: number;
+  totalAmount: number;
+  totalBilledQty: number;
+  totalBilledAmount: number;
+  totalBalanceQty: number;
+  totalBalanceAmount: number;
+}
+
+export interface ExecutiveSummary {
+  totalBilledGross: number;
+  netPaid: number;
+  financialProgressPct: number;
+  physicalProgressPct: number;
+  agreementAmount: number;
+  totalVat: number;
+  totalRetention: number;
+  totalTds: number;
+  totalMobRecovery: number;
+  netMunicipalityPayable: number;
+  totalPublicContribution: number;
+}
+
+export interface FinalBillSummary {
+  retentionRelease: number;
+  retentionHeld: number;
+  dlpMonths: number;
+  otherAdjustments: number;
+  finalBillDate: string;
+  finalBillRemarks: string;
+  grandTotal: number;
+  totalGross: number;
+  totalVat: number;
+  totalRetention: number;
+  totalTds: number;
+  totalMobRecovery: number;
+  netPaidRunning: number;
+  totalPublicContribution: number;
+  netMunicipalityPayable: number;
+  finalPayable: number;
+  totalSettled: number;
+}
+
+export interface OfficialIpcSummary {
+  grossTotal: number;
+  netTotal: number;
+  netPayable: number;
+  retention: number;
+  tds: number;
+  partA: number;
+  partB: number;
+  vat: number;
+  civilWithVat: number;
+  grandTotal: number;
+  vatDeduction: number;
+  mobAdvance: number;
+  otherDeductions: number;
+  contingency3: number;
+  completionPct: number;
+}
+
+export interface VariationOrderRow {
+  rowId: string;
+  desc: string;
+  unit: string;
+  qty: number;
+  rate: number;
+  amount: number;
+  sn?: number;
+  item?: { desc: string; unit: string };
+  initialQty?: number;
+  initialRate?: number;
+  revisedQty?: number;
+  increasePct?: number;
+  upto125Qty?: number;
+  upto125Amount?: number;
+  above25Qty?: number;
+  above25Rate?: number;
+  above25Amount?: number;
+  variationAmount?: number;
+  exceeds25?: boolean;
+  remarks?: string;
+}
+
+export interface VariationOrderSummary {
+  totalQty: number;
+  totalAmount: number;
+  initialContractAmount: number;
+  variationContractAmount: number;
+  changeInAmount: number;
+  pctChangeAgainstContract: number;
+  subTotalCivilWorks: number;
+  vat13: number;
+  provisionalSum: number;
+  grandTotalIncludingPsVat: number;
+}
+
+export interface CompletionReportRow {
+  rowId: string;
+  desc: string;
+  unit: string;
+  contractQty: number;
+  billedQty: number;
+  balanceQty: number;
+  rate: number;
+  contractAmount: number;
+  billedAmount: number;
+  balanceAmount: number;
+  sn?: number;
+  item?: { desc: string; unit: string };
+  agreementQty?: number;
+  agreementRate?: number;
+  agreementAmount?: number;
+  variationQty?: number;
+  variationRate?: number;
+  variationAmount?: number;
+  actualQty?: number;
+  actualRate?: number;
+  actualAmount?: number;
+  diffInitialQty?: number;
+  diffInitialAmount?: number;
+  diffVariationQty?: number;
+  diffVariationAmount?: number;
+  pctVsAgreement?: number;
+  pctVsVariation?: number;
+}
+
+export type MeasureField = "no" | "length" | "breadth" | "height";
+export type MeasureRefField = "no" | "length" | "breadth" | "height" | "qty";
+export type ResolvedMeasureRow = MeasureRow & { resolved: Record<string, number>; hasRefError?: boolean };
+/** Resolution result from resolveMeasureFormulas — maps measureId to resolved measurement rows. */
+export type MeasureResolution = {
+  byMeasureId: Map<string, MeasureRow[]>;
+  cellErrors: Set<string>;
+};
+
+/* ------------------------------------------------------------------ */
 /* IPC computation (stubs — implementations to be completed)          */
 /* ------------------------------------------------------------------ */
 
@@ -501,19 +697,7 @@ export const computeIpcSummary = (_args: {
   vatableShare: number;
   executionMode: ExecutionMode;
   publicContributionPct: number;
-}): {
-  totalBilledGross: number;
-  netPaid: number;
-  financialProgressPct: number;
-  physicalProgressPct: number;
-  upToDateGross: number;
-  previousCertified: number;
-  currentGross: number;
-  vat: number;
-  mobAdvanceRecovery: number;
-  netPayable: number;
-  publicContribution: number;
-} => ({
+}): IpcSummary => ({
   totalBilledGross: 0,
   netPaid: 0,
   financialProgressPct: 0,
@@ -530,27 +714,9 @@ export const computeIpcSummary = (_args: {
 export const computeCompletionItems = (
   _items: IpcBoqItem[],
   _bills: IpcBill[],
-): Array<{
-  rowId: string;
-  desc: string;
-  unit: string;
-  qty: number;
-  rate: number;
-  amount: number;
-  billedQty: number;
-  billedAmount: number;
-  balanceQty: number;
-  balanceAmount: number;
-}> => [];
+): CompletionItem[] => [];
 
-export const computeCompletionTotals = (_rows: ReturnType<typeof computeCompletionItems>): {
-  totalQty: number;
-  totalAmount: number;
-  totalBilledQty: number;
-  totalBilledAmount: number;
-  totalBalanceQty: number;
-  totalBalanceAmount: number;
-} => ({
+export const computeCompletionTotals = (_rows: CompletionItem[]): CompletionTotals => ({
   totalQty: 0,
   totalAmount: 0,
   totalBilledQty: 0,
@@ -566,33 +732,27 @@ export const computeExecutiveSummary = (_args: {
   vatableShare: number;
   executionMode: ExecutionMode;
   publicContributionPct: number;
-}): {
-  totalBilledGross: number;
-  netPaid: number;
-  financialProgressPct: number;
-  physicalProgressPct: number;
-} => ({
+}): ExecutiveSummary => ({
   totalBilledGross: 0,
   netPaid: 0,
   financialProgressPct: 0,
   physicalProgressPct: 0,
+  agreementAmount: 0,
+  totalVat: 0,
+  totalRetention: 0,
+  totalTds: 0,
+  totalMobRecovery: 0,
+  netMunicipalityPayable: 0,
+  totalPublicContribution: 0,
 });
 
 export const computeFinalBill = (_args: {
-  completionRows: ReturnType<typeof computeCompletionItems>;
-  completionTotals: ReturnType<typeof computeCompletionTotals>;
+  completionRows: CompletionItem[];
+  completionTotals: CompletionTotals;
   finalBillSettings: FinalBillSettings;
   ipcBills: IpcBill[];
   executionMode: ExecutionMode;
-}): {
-  retentionRelease: number;
-  retentionHeld: number;
-  dlpMonths: number;
-  otherAdjustments: number;
-  finalBillDate: string;
-  finalBillRemarks: string;
-  grandTotal: number;
-} => ({
+}): FinalBillSummary => ({
   retentionRelease: 0,
   retentionHeld: 0,
   dlpMonths: 12,
@@ -600,6 +760,16 @@ export const computeFinalBill = (_args: {
   finalBillDate: "",
   finalBillRemarks: "",
   grandTotal: 0,
+  totalGross: 0,
+  totalVat: 0,
+  totalRetention: 0,
+  totalTds: 0,
+  totalMobRecovery: 0,
+  netPaidRunning: 0,
+  totalPublicContribution: 0,
+  netMunicipalityPayable: 0,
+  finalPayable: 0,
+  totalSettled: 0,
 });
 
 export const buildIpcBillFromEstimate = (_args: {
@@ -655,9 +825,9 @@ export const buildBreakdownSources = (_args: {
   crossSection?: CrossSectionData;
 }): BreakdownSource[] => [];
 
-export const ipcEffectiveQtyForItem = (item: IpcBoqItem, bill: IpcBill): number => item.qty;
+export const ipcEffectiveQtyForItem = (item: IpcBoqItem, _bill: IpcBill): number => item.qty;
 
-export const ipcItemModeForItem = (item: IpcBoqItem, bill: IpcBill): IpcMeasureMode => "lump";
+export const ipcItemModeForItem = (_item: IpcBoqItem, _bill: IpcBill): IpcMeasureMode => "lump";
 
 export const computeOfficialIpcRows = (_args: {
   items: IpcBoqItem[];
@@ -669,53 +839,47 @@ export const computeOfficialIpcSummary = (_args: {
   items: IpcBoqItem[];
   bill: IpcBill;
   executionMode: ExecutionMode;
-}): {
-  grossTotal: number;
-  netTotal: number;
-  netPayable: number;
-  retention: number;
-  tds: number;
-} => ({
+}): OfficialIpcSummary => ({
   grossTotal: 0,
   netTotal: 0,
   netPayable: 0,
   retention: 0,
   tds: 0,
+  partA: 0,
+  partB: 0,
+  vat: 0,
+  civilWithVat: 0,
+  grandTotal: 0,
+  vatDeduction: 0,
+  mobAdvance: 0,
+  otherDeductions: 0,
+  contingency3: 0,
+  completionPct: 0,
 });
 
 export const computeVariationOrderRows = (_args: {
   items: IpcBoqItem[];
   completion: CompletionSettings;
-}): Array<{
-  rowId: string;
-  desc: string;
-  unit: string;
-  qty: number;
-  rate: number;
-  amount: number;
-}> => [];
+}): VariationOrderRow[] => [];
 
-export const computeVariationOrderSummary = (_rows: ReturnType<typeof computeVariationOrderRows>): {
-  totalQty: number;
-  totalAmount: number;
-} => ({ totalQty: 0, totalAmount: 0 });
+export const computeVariationOrderSummary = (_rows: VariationOrderRow[]): VariationOrderSummary => ({
+  totalQty: 0,
+  totalAmount: 0,
+  initialContractAmount: 0,
+  variationContractAmount: 0,
+  changeInAmount: 0,
+  pctChangeAgainstContract: 0,
+  subTotalCivilWorks: 0,
+  vat13: 0,
+  provisionalSum: 0,
+  grandTotalIncludingPsVat: 0,
+});
 
 export const computeCompletionReportRows = (_args: {
   items: IpcBoqItem[];
   bills: IpcBill[];
   completion: CompletionSettings;
-}): Array<{
-  rowId: string;
-  desc: string;
-  unit: string;
-  contractQty: number;
-  billedQty: number;
-  balanceQty: number;
-  rate: number;
-  contractAmount: number;
-  billedAmount: number;
-  balanceAmount: number;
-}> => [];
+}): CompletionReportRow[] => [];
 
 export const addDaysToBsDate = (bsDate: string, days: number): string => bsDate;
 
@@ -749,6 +913,8 @@ export const normalizeProjectDetail = (v: unknown): ProjectDetail => {
     completionDate: typeof o.completionDate === "string" ? o.completionDate : "",
     scope: typeof o.scope === "string" ? o.scope : "",
     photos: o.photos && typeof o.photos === "object" ? (o.photos as Record<string, string>) : {},
+    contractorName: typeof o.contractorName === "string" ? o.contractorName : "",
+    contractAgreementNo: typeof o.contractAgreementNo === "string" ? o.contractAgreementNo : "",
   };
 };
 
@@ -807,24 +973,21 @@ export const computeContractBoq = (
   items: IpcBoqItem[];
   subtotal: number;
   grandTotal: number;
+  vat: number;
+  publicContribution: number;
+  netPayable: number;
 } => ({
   items: _items,
   subtotal: 0,
   grandTotal: 0,
+  vat: 0,
+  publicContribution: 0,
+  netPayable: 0,
 });
 
 /* ------------------------------------------------------------------ */
 /* Measurement formula utilities (stubs)                              */
 /* ------------------------------------------------------------------ */
-
-export type MeasureField = { key: string; formula: string; dependencies: string[] };
-export type MeasureRefField = "no" | "length" | "breadth" | "height" | "qty";
-export type ResolvedMeasureRow = MeasureRow & { resolved: Record<string, number> };
-/** Resolution result from resolveMeasureFormulas — maps measureId to resolved measurement rows. */
-export type MeasureResolution = {
-  byMeasureId: Map<string, MeasureRow[]>;
-  cellErrors: Set<string>;
-};
 
 export const isRebarNorm = (_normDesc: string): boolean => /rebar|reinforcement|steel/i.test(_normDesc);
 
@@ -845,9 +1008,9 @@ export const rebarWeight = (dia: number, length: number, bars: number): number =
 
 export const isExpression = (v: string): boolean => /^[=+*/().\d\s]+$/.test(v.trim());
 
-export const evalExpression = (expr: string, ctx: Record<string, number>): number => {
+export const evalExpression = (expr: string, ctx?: Record<string, number>): number => {
   try {
-    const safeExpr = expr.replace(/[A-Za-z_]+/g, (m) => String(ctx[m] ?? 0));
+    const safeExpr = expr.replace(/[A-Za-z_]+/g, (m) => String(ctx?.[m] ?? 0));
     return Function(`"use strict"; return (${safeExpr})`)();
   } catch {
     return 0;
@@ -872,15 +1035,43 @@ export const formatCellValueBlank = (n: number, precision = 2): string => {
 
 export const parsePastedMeasurements = (_text: string): PastedMeasureRow[] => [];
 
-export const computeCrossSection = (_rows: CrossSectionRow[]): { cutVolume: number; fillVolume: number } => ({
-  cutVolume: 0,
-  fillVolume: 0,
-});
+export const computeCrossSection = (rows: CrossSectionRow[] | undefined): Array<{
+  row: CrossSectionRow;
+  interval: number;
+  meanCut: number;
+  cutVol: number;
+  meanFill: number;
+  fillVol: number;
+}> => {
+  const safe = Array.isArray(rows) ? rows : [];
+  return safe.map((r, i) => {
+    const prev = i > 0 ? safe[i - 1] : undefined;
+    const interval = i === 0 ? 0 : (Number(r.chainage) || 0) - (Number(prev?.chainage) || 0);
+    const meanCut = i === 0 ? 0 : ((Number(prev?.cutArea) || 0) + (Number(r.cutArea) || 0)) / 2;
+    const meanFill = i === 0 ? 0 : ((Number(prev?.fillArea) || 0) + (Number(r.fillArea) || 0)) / 2;
+    return {
+      row: r,
+      interval,
+      meanCut,
+      cutVol: meanCut * interval,
+      meanFill,
+      fillVol: meanFill * interval,
+    };
+  });
+};
 
-export const crossSectionTotals = (cs: CrossSectionData): { cutVolume: number; fillVolume: number } => ({
-  cutVolume: cs.linkTo === "cut" ? crossSectionLinkedQty(cs) : 0,
-  fillVolume: cs.linkTo === "fill" ? crossSectionLinkedQty(cs) : 0,
-});
+export const crossSectionTotals = (cs: CrossSectionData | CrossSectionRow[] | undefined): { cutVolume: number; fillVolume: number } => {
+  const data: CrossSectionData | undefined = Array.isArray(cs)
+    ? { linkTo: "cut", rows: cs }
+    : cs && typeof cs === "object"
+      ? cs
+      : undefined;
+  if (!data) return { cutVolume: 0, fillVolume: 0 };
+  return {
+    cutVolume: data.linkTo === "cut" ? crossSectionLinkedQty(data) : 0,
+    fillVolume: data.linkTo === "fill" ? crossSectionLinkedQty(data) : 0,
+  };
+};
 
 export const formatChainage = (chainage: number): string => chainage.toFixed(3);
 
@@ -892,17 +1083,24 @@ export const parsePastedCrossSections = (_text: string): PastedCrossSectionRow[]
 
 export const classifyAocHead = (_desc: string, _sheet: 1 | 2): number => 1;
 
-export const hasRReference = (_row: MeasureRow): boolean => false;
+export const hasRReference = (expr: string): boolean => /^[=+*/().\d\s]+$/.test(expr.trim()) && expr.includes("=");
 
-export const measureFieldFormula = (_key: string): string => "";
+export const measureFieldFormula = (_row: MeasureRow, _field: MeasureField): string => "";
 
-export const translateRFormulaToExcel = (_formula: string): string => _formula;
+export const translateRFormulaToExcel = (_formula: string, _field: MeasureField, _qeCellOf: Record<string, string>): string => _formula;
 
-export const measureFieldRaw = (_key: string): string => "";
+export const measureFieldRaw = (_row: MeasureRow, _field: MeasureField): string => "";
 
-export const linkedCellLabel = (_key: string): string => "";
+export const linkedCellLabel = (_formula: string, _field: MeasureField): string => "";
 
-export const flattenMeasureRows = (_rows: MeasureRow[]): MeasureRow[] => _rows;
+export const flattenMeasureRows = (_rows: MeasureRow[]): Array<{ row: MeasureRow; rNumber: number }> => {
+  const rows = Array.isArray(_rows) ? _rows : [];
+  const rNumbers: Record<string, number> = {};
+  rows.forEach((row, i) => {
+    rNumbers[row.id] = i + 1;
+  });
+  return rows.map((row) => ({ row, rNumber: rNumbers[row.id] || 0 }));
+};
 
 export const resolveMeasureFormulas = (_items: Array<{ rowId: string; measurements: MeasureRow[] }>): {
   byMeasureId: Map<string, MeasureRow[]>;
