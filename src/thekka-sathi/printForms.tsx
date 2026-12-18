@@ -52,7 +52,9 @@ export interface PrintCtx {
   showVerifyQr?: boolean;
   /** Deterministic verification code (TS-{CONTRACT_ID}-{HASH}). */
   verificationCode?: string;
-    yearOfConstitution: string; employerSsfNo: string;
+  yearOfConstitution: string;
+  employerSsfNo: string;
+  declarationYear: string;
   /** Full verification URL encoded in the QR code. */
   verificationUrl?: string;
 }
@@ -287,20 +289,25 @@ function FormSelfDeclaration({ ctx }: { ctx: PrintCtx }) {
   return (
     <Page key="self-decl" ctx={ctx} title="Self-Declaration (स्व-घोषणापत्र)" subtitle="Section IV — Mandatory Compliance">
       {headBlock(ctx)}
-      <Sec label="Declaration:">
-        {`We, ${val(ctx.firmEn)}${opt(ctx.firmNp) ? ` (${opt(ctx.firmNp)})` : ""}, hereby declare that:
-        1. We are not blacklisted under the Public Procurement Act and Rules.
-        2. We have no conflict of interest in the proposed procurement proceedings.
-        3. We have not been punished for an offense relating to the concerned profession or business.
-        4. All information submitted in this Bid is true and correct.`}
+      <Sec label="Declaration / घोषणा:">
+        <div style={{ textAlign: "justify", lineHeight: 1.6 }}>
+          <p>We, {val(ctx.firmEn)}{opt(ctx.firmNp) ? ` (${opt(ctx.firmNp)})` : ""}, hereby declare that / हामी, {val(ctx.firmEn)}{opt(ctx.firmNp) ? ` (${opt(ctx.firmNp)})` : ""}, यसद्वारा घोषणा गर्दछौं कि:</p>
+          <ol style={{ marginLeft: "5mm" }}>
+            <li>We are not blacklisted under the Public Procurement Act and Rules. / हामी सार्वजनिक खरिद ऐन तथा नियमावली बमोजिम कालोसूचीमा परेका छैनौं।</li>
+            <li>We have no conflict of interest in the proposed procurement proceedings. / हामीले प्रस्तावित खरिद प्रक्रियामा कुनै पनि स्वार्थ बाझिएको छैन।</li>
+            <li>We have not been punished for an offense relating to the concerned profession or business. / हामीलाई सम्बन्धित पेशा वा व्यवसायसँग सम्बन्धित कसुरमा कारबाही भएको छैन।</li>
+            <li>All information submitted in this Bid is true and correct. / यस बोलपत्रमा पेश गरिएका सम्पूर्ण जानकारीहरू सत्य र तथ्य छन्।</li>
+          </ol>
+        </div>
       </Sec>
       <div className="print-section">
+        <p className="print-label">पत्र संख्या: {val(ctx.declarationYear)}</p>
         <p className="print-label">Signature Block:</p>
-        <div className="print-value tracking-normal" style={{ whiteSpace: "pre-line", lineHeight: 1.8 }}>
-          {`Authorized Signature: [Signature]
-Name: ${val(ctx.proprietor)}
-Designation: ${val(ctx.designation)}
-Date: [Date]`}
+        <div className="print-value tracking-normal" style={{ whiteSpace: "pre-line", lineHeight: 1.8, textAlign: "justify" }}>
+          {`Authorized Signature / आधिकारिक हस्ताक्षर: [Signature]
+Name / नाम: ${val(ctx.proprietor)}
+Designation / पद: ${val(ctx.designation)}
+Date / मिति: ${val(ctx.declarationDate)}`}
         </div>
       </div>
     </Page>
