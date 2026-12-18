@@ -1,1 +1,1 @@
-/* vite environment types */
+/// <reference types="vite/client" />

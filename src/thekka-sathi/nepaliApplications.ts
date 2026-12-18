@@ -1,15 +1,12 @@
 import { amountInWords, fmt, parseMoney } from "./types";
 
-/**
- * Official Nepali Contractor Application Generator — template registry.
- *
- * All 11 standard contractor applications (सम्झौता, रनिङ/फाइनल बिल, पेस्की,
- * धरौटी/रिटेन्सन फुकुवा, म्याद थप, कार्यसम्पन्न प्रमाणपत्र) live here as pure
- * data + body builders. The UI (TabsNepaliApplications.tsx) supplies the
- * auto-filled variables (employer, project, contract ID, firm details from
- * contractor_profiles) plus the template-specific editable fields, and the
- * builders render the formal Nepali body text. `buildApplicationPrintHtml`
- * produces the standalone clean-A4 print document (Noto Sans Devanagari).
+/** Official Nepali Contractor Application Generator — template registry.
+ * All 12 contractor applications live here as pure data + body builders.
+ * The UI (TabsNepaliApplications.tsx) supplies the auto-filled variables
+ * (employer, project, contract ID, firm details from contractor_profiles)
+ * plus the template-specific editable fields, and the builders render the
+ * formal Nepali body text. `buildApplicationPrintHtml` produces the
+ * standalone clean-A4 print document (Noto Sans Devanagari).
  */
 
 export type SalutationId = "chief" | "office-head";
@@ -54,7 +51,8 @@ export type AppTemplateId =
   | "retention-guarantee"
   | "retention-payment"
   | "time-extension"
-  | "completion-certificate";
+  | "completion-certificate"
+  | "experience-certificate";
 
 export interface AppTemplate {
   id: AppTemplateId;
@@ -83,7 +81,19 @@ export function amountWordsFor(fields: Vars, key: string): string {
   return amountInWords(fields[key] || "");
 }
 
-const BILL_NO_OPTIONS = ["पहिलो", "दोस्रो", "तेस्रो", "चौथो", "पाँचौं", "छैटौं", "सातौं", "आठौं"];
+/** Bill no options for running/final bill applications. */
+export const BILL_NO_OPTIONS = [
+  "पहिलो",
+  "दोस्रो",
+  "तेस्रो",
+  "चौथो",
+  "पाँचौं",
+  "छैटौं",
+  "सातौं",
+  "आठौं",
+];
+
+/** ── 12 application templates ─────────────────────────────────────── */
 
 export const APPLICATION_TEMPLATES: AppTemplate[] = [
   {
@@ -170,26 +180,26 @@ export const APPLICATION_TEMPLATES: AppTemplate[] = [
     body: (v) =>
       [
         `यस कार्यालयको च.नं. ${val(v.letterNo)}, प.सं. ${val(v.letterRef)}, मिति ${val(v.letterDate)} को पत्रानुसार आ.व. ${val(v.fiscalYear)} मा ${val(v.projectName)} (Contract ID: ${val(v.contractId)}) निर्माण कार्यमा ${val(v.workItem)} कार्य गर्नुपर्ने भएकोले उक्त कार्यको दररेट पेस गर्न अनुरोध गरिएकोमा,`,
-        `यस फर्मले उक्त कार्यको लागि देहाय बमोजिम दररेट पेस गरेको छ: ${val(v.rateDetail)}`,
+        `यस फर्मले उक्त कार्यको लागि देहाय बमोजिम दररेट पेस गरेको छ: ${val(v.rateDetail}`,
         `तसर्थ, पेस गरिएको दररेट स्वीकृत गरी कार्य अगाडि बढाउन अनुमति प्रदान गरिदिनुहुन सादर अनुरोध गर्दछौं।`,
       ].join("\n\n"),
   },
   {
     id: "bid-bond-release",
-    titleNp: "धरौटी (Bid Bond) फुकुवा सम्बन्धमा",
+    titleNp: "धरौती (Bid Bond) फुकुवा सम्बन्धमा",
     titleEn: "Bid Bond Release",
     fields: [
       { key: "bankName", labelNp: "बैंकको नाम (धरौटी जारी गर्ने)", labelEn: "Bank Name (Issuing Bank)", placeholder: "जस्तै Nabil Bank Ltd.", kind: "text" },
-      { key: "bondNo", labelNp: "धरौटी नं.", labelEn: "Bid Bond No.", placeholder: "जस्तै BB-2025-00456", kind: "text" },
-      { key: "bondAmount", labelNp: "धरौटी रकम (रु.)", labelEn: "Bid Bond Amount (NRs.)", placeholder: "जस्तै 500000", kind: "text", amount: true },
+      { key: "bondNo", labelNp: "धरौती नं.", labelEn: "Bid Bond No.", placeholder: "जस्तै BB-2025-00456", kind: "text" },
+      { key: "bondAmount", labelNp: "धरौति रकम (रु.)", labelEn: "Bid Bond Amount (NRs.)", placeholder: "जस्तै 500000", kind: "text", amount: true },
       { key: "releaseBankName", labelNp: "फुकुवा रकम प्राप्त गर्ने बैंक", labelEn: "Release Bank Name", placeholder: "जस्तै Nabil Bank Ltd., शाखा कार्यालय", kind: "text" },
     ],
-    subject: (v) => `${val(v.projectName)} निर्माण कार्यको धरौटी (Bid Bond) फुकुवा सम्बन्धमा।`,
+    subject: (v) => `${val(v.projectName)} निर्माण कार्यको धरौती (Bid Bond) फुकुवा सम्बन्धमा।`,
     body: (v) =>
       [
-        `यस फर्मले आ.व. ${val(v.fiscalYear)} मा प्रकाशित ${val(v.projectName)} (Contract ID: ${val(v.contractId)}) निर्माण कार्यको बोलपत्रमा भाग लिँदा ${val(v.bankName)} बाट जारी गरिएको धरौटी (Bid Bond) नं. ${val(v.bondNo)}, रकम रु. ${amt(v.bondAmount)} (${val(v.bondAmountWords)}) पेस गरेको थियो।`,
-        `हाल उक्त बोलपत्रको प्रक्रिया सम्पन्न भइसकेकोले उक्त धरौटी फुकुवा गरी ${val(v.releaseBankName)} मार्फत फिर्ता गरिदिनुहुन अनुरोध गर्दछौं।`,
-        `तसर्थ, उक्त धरौटी फुकुवा गरिदिनुहुन सादर अनुरोध गर्दछौं।`,
+        `यस फर्मले आ.व. ${val(v.fiscalYear)} मा प्रकाशित ${val(v.projectName)} (Contract ID: ${val(v.contractId)}) निर्माण कार्यको बोलपत्रमा भाग लिँदा ${val(v.bankName)} बाट जारी गरिएको धरौती (Bid Bond) नं. ${val(v.bondNo)}, रकम रु. ${amt(v.bondAmount)} (${val(v.bondAmountWords)}) पेस गरेको थियो।`,
+        `हाल उक्त बोलपत्रको प्रक्रिया सम्पन्न भइसकेकोले उक्त धरौती फुकुवा गरी ${val(v.releaseBankName)} मार्फत फिर्ता गरिदिनुहुन अनुरोध गर्दछौं।`,
+        `तसर्थ, उक्त धरौती फुकुवा गरिदिनुहुन सादर अनुरोध गर्दछौं।`,
       ].join("\n\n"),
   },
   {
@@ -247,7 +257,7 @@ export const APPLICATION_TEMPLATES: AppTemplate[] = [
     titleEn: "Time Extension Request",
     fields: [
       { key: "agreementDate", labelNp: "सम्झौता मिति", labelEn: "Agreement Date", placeholder: "२०८२/०९/१५", kind: "text" },
-      { key: "originalCompletionDate", labelNp: "मूल कार्य सम्पन्न मिति", labelEn: "Original Completion Date", placeholder: "२०८३/०३/१४", kind: "text" },
+      { key: "originalCompletionDate", labelNp: "मूल कार्य सम्पन्न मिति", labelEn: "Original Completion Date", placeholder: "२०८३/०३/१४", kind: "text", defaultValue: "३ महिना" },
       { key: "extensionDuration", labelNp: "म्याद थप अवधि", labelEn: "Extension Duration", placeholder: "जस्तै ३ महिना", kind: "text", defaultValue: "३ महिना" },
       { key: "reason1", labelNp: "तपसिल १ — कारण", labelEn: "Reason 1", placeholder: "जस्तै: वर्षातका कारण कार्य ढिलो भएको", kind: "textarea" },
       { key: "reason2", labelNp: "तपसिल २ — कारण", labelEn: "Reason 2", placeholder: "जस्तै: निर्माण सामग्री आपूर्तिमा ढिलाइ भएको", kind: "textarea" },
@@ -259,8 +269,8 @@ export const APPLICATION_TEMPLATES: AppTemplate[] = [
         .map((r) => (r || "").trim())
         .filter(Boolean);
       const tapasil = reasons.length
-        ? `तपसिल:\n${reasons.map((r, i) => `${["१", "२", "३", "४", "५"][i] || `${i + 1}`}. ${r}`).join("\n")}`
-        : `तपसिल:\n१. ${BLANK}\n२. ${BLANK}\n३. ${BLANK}`;
+        ? `तपसिल:\\n${reasons.map((r, i) => `${["१", "२", "३", "४", "५"][i] || `${i + 1}`}. ${r}`).join("\\n")}`
+        : `तपसिल:\\n१. ${BLANK}\\n२. ${BLANK}\\n३. ${BLANK}`;
       return [
         `यस कार्यालय र यस फर्मबीच मिति ${val(v.agreementDate)} मा भएको सम्झौता बमोजिम ${val(v.projectName)} (Contract ID: ${val(v.contractId)}) निर्माण कार्य ${val(v.originalCompletionDate)} भित्र सम्पन्न गर्नुपर्ने थियो।`,
         `तर देहायका कारणहरूले गर्दा कार्य निर्धारित समयमा सम्पन्न हुन नसकेकोले ${val(v.extensionDuration)} म्याद थप गरिदिनुहुन अनुरोध गर्दछौं:`,
@@ -284,7 +294,44 @@ export const APPLICATION_TEMPLATES: AppTemplate[] = [
         `तसर्थ, उक्त कार्य सम्पन्न भएको आधिकारिक कार्य सम्पन्न प्रमाणपत्र (Work Completion / Experience Certificate) उपलब्ध गराइदिनुहुन सादर अनुरोध गर्दछौं।`,
       ].join("\n\n"),
   },
+  // 12TH TEMPLATE: Work Experience Certificate Request
+  {
+    id: "experience-certificate",
+    titleNp: "निर्माण कार्यको अनुभव प्रमाणपत्र माग निवेदन",
+    titleEn: "Work Experience Certificate Request",
+    subject: (v) =>
+      `${val(v.projectName)} निर्माण कार्यको अनुभव प्रमाणपत्र उपलब्ध गराइदिने सम्बन्धमा।`,
+    body: (v) => {
+      const agreedDate = val(v.agreementDate);
+      const contractId = val(v.contractId);
+      const projName = val(v.projectName);
+      const firmName = val(v.firmNameEn); // editable firm name
+
+      return [
+        `प्रस्तुत विषयमा तहाँ कार्यालय र यस फर्म/कम्पनीबीच मिति ${agreedDate} मा सम्झौता भई कार्यान्वयन गरिएको ${projName} (ठेक्का नं. ${contractId}) अन्तर्गतको निर्माण कार्य सम्पन्न गरी सम्बन्धित कार्यालयमा आवश्यक कागजातहरू पेस गरिएको व्यहोरा अनुरोध गर्दछु।`,
+        `उक्त निर्माण कार्य सम्पन्न गरेको अनुभव यस फर्म/कम्पनीको आगामी निर्माण व्यवसायसम्बन्धी बोलपत्र तथा अन्य आवश्यक प्रयोजनमा उपयोग गर्नुपर्ने भएकाले कार्यालयको अभिलेखानुसार आयोजनाको नाम, ठेक्का नम्बर, सम्झौता रकम, सम्पन्न कार्यको मूल्य, कार्य सुरु तथा सम्पन्न मिति र निर्माण कार्यको विवरणसहितको निर्माण कार्यको अनुभव प्रमाणपत्र (Work Experience Certificate) उपलब्ध गराइदिनुहुन अनुरोध गर्दछु।`,
+        `धन्यवाद।`,
+        ``,
+        `हस्ताक्षर:`,
+        `नाम:`,
+        `पद:`,
+        `फर्म/कम्पनीको छाप:`,
+      ].join("\n\n");
+    },
+    fields: [
+      { key: "letterNo", labelNp: "कार्यालय पत्र च.नं.", labelEn: "Office Letter No. (च.नं.)", placeholder: "जस्तै १२३४", kind: "text" },
+      { key: "letterRef", labelNp: "प.सं.", labelEn: "Ref. No. (प.सं.)", placeholder: "जस्तै ०५६/०८२/८३", kind: "text" },
+      { key: "letterDate", labelNp: "पत्र मिति", labelEn: "Letter Date", placeholder: "२०८२/०९/१०", kind: "text" },
+      { key: "agreementDate", labelNp: "सम्झौता मिति", labelEn: "Agreement Date", placeholder: "२०८२/०९/१५", kind: "text" },
+      { key: "contractId", labelNp: "ठेक्का नं.", labelEn: "Contract No.", placeholder: "जस्तै NCB-01/083-84", kind: "text" },
+      { key: "projectName", labelNp: "प्रोजेक्ट नाम", labelEn: "Project Name", placeholder: "जस्तै जल निगम सञ्चालित योजना", kind: "text" },
+      { key: "firmNameEn", labelNp: "फर्म/कम्पनीको नाम (English)", labelEn: "Firm/Company Name (English)", placeholder: "जस्तै Contractor Pvt. Ltd.", kind: "text" },
+      { key: "firmNameNp", labelNp: "फर्म/कम्पनीको नाम (नेपाली)", labelEn: "Firm/Company Name (Nepali)", placeholder: "जस्तै contracting कम्पनी", kind: "text" },
+    ],
+  },
 ];
+
+/** Clean blank line used instead of raw placeholders in the letter body. */
 
 export function getTemplate(id: AppTemplateId): AppTemplate {
   return APPLICATION_TEMPLATES.find((t) => t.id === id) || APPLICATION_TEMPLATES[0];
@@ -317,6 +364,7 @@ export function todayBs(): string {
   return "";
 }
 
+/** Escape HTML. */
 function esc(s: string): string {
   return s
     .replace(/&/g, "&amp;")
@@ -325,6 +373,7 @@ function esc(s: string): string {
     .replace(/"/g, "&quot;");
 }
 
+/** Application print input interface. */
 export interface ApplicationPrintInput {
   letterheadOn: boolean;
   firmNp: string;
@@ -347,11 +396,7 @@ export interface ApplicationPrintInput {
   showSignStamp: boolean;
 }
 
-/**
- * Standalone clean-A4 print document for one Nepali application.
- * Opened in a fresh window so the Section IV print CSS in Main.tsx can
- * never interfere; the letter is the only content on the page.
- */
+/** Standalone clean-A4 print document for one Nepali application. */
 export function buildApplicationPrintHtml(input: ApplicationPrintInput): string {
   const firmNp = input.firmNp.trim();
   const firmEn = input.firmEn.trim();
