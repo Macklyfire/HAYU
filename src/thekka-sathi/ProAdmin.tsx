@@ -317,14 +317,14 @@ export function ProAdminDrawer({ open, onOpenChange, className }: Props) {
                   <Button size="sm" className="rounded-full bg-[#0B1F3A] hover:bg-[#12305c] text-white font-bold" onClick={() => applyExpiryAndStatus(t)}>
                     {np ? "म्याद र स्थिति सेभ गर्नुहोस्" : "Save Expiry & Status"}
                   </Button>
-                  {/* is_approved toggle for Super Admin */}
+                  {/* isApproved toggle for Super Admin */}
                   <Button
                     size="sm"
-                    className={t.is_approved ? "rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold" : "rounded-full bg-emerald-300 hover:bg-emerald-400 text-emerald-900 font-bold"}
+                    className={t.isApproved ? "rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold" : "rounded-full bg-emerald-300 hover:bg-emerald-400 text-emerald-900 font-bold"}
                     onClick={() => toggleApproval(t)}
                   >
                     <BadgeCheck className="h-3.5 w-3.5 mr-1" />
-                    {t.is_approved ? (np ? "स्वीकृतिको हटाउनुहोस्" : "Revoke Approval") : (np ? "स्वीकृति दिनुहोस्" : "Approve")}
+                    {t.isApproved ? (np ? "स्वीकृतिको हटाउनुहोस्" : "Revoke Approval") : (np ? "स्वीकृति दिनुहोस्" : "Approve")}
                   </Button>
                 </div>
 

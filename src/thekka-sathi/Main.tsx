@@ -957,7 +957,7 @@ export default function ThekkaSathiMain() {
       } catch { toast.error(uiLang === "np" ? "लोगो अपलोड गर्न असफल भयो" : "Failed to upload logo"); }
       finally { setUploadingLogo(false); e.currentTarget.value = ""; }
     };
-  
+ 
     const handleSignatureUpload = async (e: ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0]; if (!file) return;
           // 5 MB max file size validation
@@ -1070,7 +1070,7 @@ export default function ThekkaSathiMain() {
       egpScore: egpBuilt.score, egpReady: egpBuilt.readyForScore, egpTotal: egpBuilt.totalForScore, egpRisk: egpBuilt.nonResponsiveRisk,
       egpTechItems: egpBuilt.techItems, egpPriceItems: egpBuilt.priceItems, jvPartnerDocs: egp.jvPartnerDocs,
       belowPct, isLowBidDisqualified,
-      performanceSecurityAmount, bidSecurityCalc, bidSecurityRate: bidSecurityRateNum,
+      performanceSecurityCalc: performanceSecurityAmount, bidSecurityCalc, bidSecurityRate: bidSecurityRateNum,
       frontLoadingAdditional,
       lots: settings.lots.map((l) => ({ name: l.name, estimateV: l.estimateV, quoted: l.quoted })),
       commissions,
@@ -1154,7 +1154,7 @@ export default function ThekkaSathiMain() {
       egpScore: egpBuilt.score, egpReady: egpBuilt.readyForScore, egpTotal: egpBuilt.totalForScore, egpRisk: egpBuilt.nonResponsiveRisk,
       egpTechItems: egpBuilt.techItems, egpPriceItems: egpBuilt.priceItems, jvPartnerDocs: egp.jvPartnerDocs,
       belowPct, isLowBidDisqualified,
-      performanceSecurityAmount, bidSecurityCalc, bidSecurityRate: bidSecurityRateNum,
+      performanceSecurityCalc: performanceSecurityAmount, bidSecurityCalc, bidSecurityRate: bidSecurityRateNum,
       frontLoadingAdditional,
       lots: settings.lots.map((l) => ({ name: l.name, estimateV: l.estimateV, quoted: l.quoted })),
       commissions,
@@ -1279,7 +1279,7 @@ export default function ThekkaSathiMain() {
       egpScore: egpBuilt.score, egpReady: egpBuilt.readyForScore, egpTotal: egpBuilt.totalForScore, egpRisk: egpBuilt.nonResponsiveRisk,
       egpTechItems: egpBuilt.techItems, egpPriceItems: egpBuilt.priceItems, jvPartnerDocs: egp.jvPartnerDocs,
       belowPct, isLowBidDisqualified,
-      performanceSecurityAmount, bidSecurityCalc, bidSecurityRate: bidSecurityRateNum,
+      performanceSecurityCalc: performanceSecurityAmount, bidSecurityCalc, bidSecurityRate: bidSecurityRateNum,
       frontLoadingAdditional,
       lots: settings.lots.map((l) => ({ name: l.name, estimateV: l.estimateV, quoted: l.quoted })),
       commissions,
@@ -1353,10 +1353,10 @@ export default function ThekkaSathiMain() {
       if (doc.dataUrl) return doc.dataUrl;
       return null;
     };
-  
+ 
     const [resolvedSigUrl, setResolvedSigUrl] = useState<string | null>(null);
     const [resolvedStampUrl, setResolvedStampUrl] = useState<string | null>(null);
-  
+ 
     useEffect(() => {
       let cancelled = false;
       (async () => {
@@ -1369,7 +1369,7 @@ export default function ThekkaSathiMain() {
       })();
       return () => { cancelled = true; };
     }, [contractor.signatureDoc, contractor.stampDoc]);
-  
+ 
     const printCtx: PrintCtx = {
           firmEn: contractor.firmNameEn, firmNp: contractor.firmNameNp, address: contractor.address,
           proprietor: contractor.proprietorName, designation: contractor.proprietorDesignation,
@@ -1391,7 +1391,7 @@ export default function ThekkaSathiMain() {
       experienceRequired: bidForm.experienceRequired,
       egpScore: egpBuilt.score, egpReady: egpBuilt.readyForScore, egpTotal: egpBuilt.totalForScore, egpRisk: egpBuilt.nonResponsiveRisk,
       egpTechItems: egpBuilt.techItems, egpPriceItems: egpBuilt.priceItems, jvPartnerDocs: egp.jvPartnerDocs,
-      belowPct, isLowBidDisqualified, performanceSecurityAmount, bidSecurityCalc, bidSecurityRate: bidSecurityRateNum,
+      belowPct, isLowBidDisqualified, performanceSecurityCalc: performanceSecurityAmount, bidSecurityCalc, bidSecurityRate: bidSecurityRateNum,
       frontLoadingAdditional,
       lots: settings.lots.map((l) => ({ name: l.name, estimateV: l.estimateV, quoted: l.quoted })),
       commissions,
@@ -1626,6 +1626,7 @@ export default function ThekkaSathiMain() {
                 saturationPass={saturationPass} runningContractsNum={runningContractsNum}
                 jvShareTotal={jvShareTotal} jvShareValid={jvShareValid}
                 quotedBidNum={quotedBidNum} estimatedCostNum={estimatedCostNum}
+                employerSsfNo={contractor.employerSsfNo}
                 flushLocalSave={flushLocalSave}
                 isTypingRef={isTypingRef}
               />
@@ -1778,7 +1779,7 @@ export default function ThekkaSathiMain() {
                     }}
                     className="rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold"
                   >
-                    {uiLang === "np" ? "सेभ गरेर अर्को" : "Save & Next"} {`→`}
+                    {uiLang === "np" ? "सेभ गरेर अर्को" : "Save & Next"} {"→"}
                   </Button>
                 </div>
               </div>
@@ -1904,3 +1905,4 @@ export default function ThekkaSathiMain() {
       </LangProvider>
     );
   }
+}
