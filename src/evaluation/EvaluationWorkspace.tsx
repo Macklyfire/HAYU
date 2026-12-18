@@ -540,15 +540,17 @@ export const EvaluationWorkspace: React.FC = () => {
         </Select>
 
         {legalPass !== undefined && (
-          <FormLabel>Legal Pass</FormLabel>
-          <Select
-            value={legalPass ?? "pending"}
-            onValueChange={setLegalPass}
-          >
-            <SelectItem value="pass">Pass</SelectItem>
-            <SelectItem value="fail">Fail</SelectItem>
-          </Select>
-        )}
+                  <>
+                    <FormLabel>Legal Pass</FormLabel>
+                    <Select
+                      value={legalPass ?? "pending"}
+                      onValueChange={setLegalPass}
+                    >
+                      <SelectItem value="pass">Pass</SelectItem>
+                      <SelectItem value="fail">Fail</SelectItem>
+                    </Select>
+                  </>
+                )}
 
         <div className="mt-4">
           <Button onClick={() => addToast({ title: "Exporting...", variant: "default" })} className="me-2">
