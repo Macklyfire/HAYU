@@ -147,11 +147,11 @@ export function EvaluationWorkspace() {
                         <div className="flex items-center justify-between mb-6">
                           <div>
                             <p className="text-2xl font-bold text-red-600 font-mono">Rs. {meanBidRanking.upperThreshold.toLocaleString()}</p>
-                            <p className="text-xs text-red-600">Bids > this → Excluded</p>
+                            <p className="text-xs text-red-600">{"Bids > this → Excluded"}</p>
                           </div>
                           <div>
                             <p className="text-2xl font-bold text-orange-600 font-mono">Rs. {meanBidRanking.lowerThreshold.toLocaleString()}</p>
-                            <p className="text-xs text-orange-600">Bids < this → Excluded</p>
+                            <p className="text-xs text-orange-600">{"Bids < this → Excluded"}</p>
                           </div>
                         </div>
 
