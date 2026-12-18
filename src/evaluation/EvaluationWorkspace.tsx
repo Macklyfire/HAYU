@@ -18,7 +18,7 @@ import {
   Gavel,
   Search,
   ClipboardList,
-  Table,
+  Table as TableIcon,
   BarChart2,
   PenTool,
   Save,
@@ -1131,18 +1131,18 @@ function Step4BOQAnalysis({
   const biddersWithEntries = data.bidders.filter((b) => financialBidEntries[b.id] && (financialBidEntries[b.id].quotedBidAmount > 0 || financialBidEntries[b.id].evaluatedBidAmount > 0));
 
   if (biddersWithEntries.length === 0) {
-    return (
-      <div className="space-y-6">
-        <StepHeader title={np ? "BOQ दर तुलना" : "BOQ Rate Comparison"} description={np ? "बोल्दारहरूको BOQ दरहरूको तुलनात्मक विश्लेषण" : "Comparative analysis of BOQ rates across bidders"} icon={Table} />
-        <Card>
-          <CardContent className="p-12 text-center">
-            <Table className="mx-auto mb-4 w-12 h-12 text-slate-400" />
-            <h3 className="text-lg font-semibold text-slate-900 mb-2">{np ? "कुनै आर्थिक बोल प्रविष्ट नभएको" : "No Financial Bids Entered"}</h3>
-            <p className="text-slate-600 mb-6 max-w-md mx-auto">{np ? "कृपया पहिले आर्थिक बोल प्रस्ताव चरणमा बोल रकमहरू प्रविष्ट गर्नुहोस्।" : "Please enter bid amounts in the Financial Bid Proposal step first."}</p>
-          </CardContent>
-        </Card>
-      </div>
-    );
+return (
+  <div className="space-y-6">
+    <StepHeader title={np ? "BOQ दर तुलना" : "BOQ Rate Comparison"} description={np ? "बोल्दारहरूको BOQ दरहरूको तुलनात्मक विश्लेषण" : "Comparative analysis of BOQ rates across bidders"} icon={TableIcon} />
+    <Card>
+      <CardContent className="p-12 text-center">
+        <TableIcon className="mx-auto mb-4 w-12 h-12 text-slate-400" />
+        <h3 className="text-lg font-semibold text-slate-900 mb-2">{np ? "कुनै आर्थिक बोल प्रविष्ट नभएको" : "No Financial Bids Entered"}</h3>
+        <p className="text-slate-600 mb-6 max-w-md mx-auto">{np ? "कृपया पहिले आर्थिक बोल प्रस्ताव चरणमा बोल रकमहरू प्रविष्ट गर्नुहोस्।" : "Please enter bid amounts in the Financial Bid Proposal step first."}</p>
+      </CardContent>
+    </Card>
+  </div>
+);
   }
 
   // For now, show a comparative table of bid amounts
@@ -1152,7 +1152,7 @@ function Step4BOQAnalysis({
       <StepHeader
         title={np ? "BOQ दर तुलनात्मक विश्लेषण" : "Comparative BOQ Rate Analysis"}
         description={np ? "बोल्दारहरूको दरहरूको तुलनात्मक विश्लेषण र असामान्य दरहरूको पहिचान" : "Comparative analysis of bidder rates and identification of abnormal rates"}
-        icon={Table}
+        icon={TableIcon}
       />
 
       <Card>
@@ -2225,7 +2225,7 @@ export function EvaluationWorkspace() {
         { id: 1, label: np ? "कानूनी परीक्षण" : "Legal Exam", icon: Gavel },
         { id: 2, label: np ? "पूर्णता परीक्षण" : "Completeness", icon: ClipboardList },
         { id: 3, label: np ? "आर्थिक बोल" : "Financial Bids", icon: Calculator },
-        { id: 4, label: np ? "BOQ तुलना" : "BOQ Analysis", icon: Table },
+        { id: 4, label: np ? "BOQ तुलना" : "BOQ Analysis", icon: TableIcon },
         { id: 5, label: np ? "औसत कबोल" : "Mean Bid", icon: Award },
         { id: 6, label: np ? "अनुमोदन" : "Approval", icon: Shield },
         { id: 7, label: np ? "निर्यात" : "Export", icon: Download },
@@ -2236,7 +2236,7 @@ export function EvaluationWorkspace() {
         { id: 1, label: np ? "प्राविधिक परीक्षण" : "Technical Exam", icon: ClipboardCheck },
         { id: 2, label: np ? "आर्थिक अङ्क" : "Financial Scores", icon: Calculator },
         { id: 3, label: np ? "आर्थिक बोल" : "Financial Bids", icon: Calculator },
-        { id: 4, label: np ? "BOQ तुलना" : "BOQ Analysis", icon: Table },
+        { id: 4, label: np ? "BOQ तुलना" : "BOQ Analysis", icon: TableIcon },
         { id: 5, label: np ? "औसत कबोल" : "Mean Bid", icon: Award },
         { id: 6, label: np ? "अनुमोदन" : "Approval", icon: Shield },
         { id: 7, label: np ? "निर्यात" : "Export", icon: Download },

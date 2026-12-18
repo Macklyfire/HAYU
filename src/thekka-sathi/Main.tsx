@@ -1384,6 +1384,7 @@ export default function ThekkaSathiMain() {
       boqRows, boqAdjustPct, authorizedRepName, authorizedRepDesignation,
       poaPlace: egp.poaPlace, poaDate: egp.poaDate, jvAgreementDate: egp.jvAgreementDate, jvAgreementPlace: egp.jvAgreementPlace,
       declarationDate: declaration.declarationDate, declarationPlace: declaration.declarationPlace,
+      declarationYear: declaration.fiscalYear,
       // Contractor's OWN signature/stamp only (contractor_profiles via profileToContractor).
       // Never PMS user_profiles — thekka-sathi print must not leak PMS signatories.
       letterheadMode, printMode, signatureDataUrl: resolvedSigUrl, stampDataUrl: resolvedStampUrl,
@@ -1724,10 +1725,8 @@ export default function ThekkaSathiMain() {
                             procurementTier={procurementTier} isTierA={isTierA} isTierB={isTierB} isTierC={isTierC}
                             contractorComplete={letterheadComplete}
                             hasSignature={!!contractor.signatureDoc} hasStamp={!!contractor.stampDoc}
-                            aactPass={aactPass} aact={combined.combinedAact} aactRequired={combined.requiredAact} aactGap={combined.combinedAact - combined.requiredAact} bestK={bestK}
+                            aactPass={aactPass} aact={combined.combinedAact} aactRequired={combined.requiredAact}
                             expPass={expPass} expValue={combined.maxExpEscalated} expThreshold={combined.expOneRequired}
-                            expRuleRef={combined.expOnePct === 0.6 ? "PPMO SBD Sep 2026 — >NRs. 100M (60%)" : "PPMO SBD Sep 2026 — up to NRs. 100M (40%)"}
-                            productionRate={combined.perPartner.every((c) => c.expRatePass) ? "PASS (all key activities ≥80%)" : "FAIL (some key activity <80%)"}
                             financialPass={financialPass} financialResources={combined.combinedFin3} requiredLiquid={combined.requiredCashFlow}
                             bidCapacityPass={bidCapacityPass} bidCapacityVal={combined.combinedBidCapacity} quotedBidNum={combined.requiredBidCapacity}
                             saturationPass={saturationPass} runningContractsNum={runningContractsNum}
@@ -1737,7 +1736,7 @@ export default function ThekkaSathiMain() {
                             bidSecurityValidityPass={bidSecurityValidityPass} bidSecurityValidityDaysNum={bidSecurityValidityDaysNum} minBidSecurityValidity={minBidSecurityValidity}
                             taxDocsPass={!!contractor.panVatNo && !!contractor.registrationNo}
                             egpScore={egpBuilt.score} egpReady={egpBuilt.readyForScore} egpTotal={egpBuilt.totalForScore} egpRisk={egpBuilt.nonResponsiveRisk}
-                            eqcAllPass={eqcAllPass} eqcDetail={eqcDetail}
+                            eqcAllPass={eqcAllPass}
                             licenseRenewalPass={profile?.licenseRenewalStatus === "Renewed" && !!profile?.licenseRenewalDoc}
                             ssfPass={!!contractor.employerSsfNo?.trim()}
                             withoutQualification={withoutQualification}
@@ -1905,4 +1904,3 @@ export default function ThekkaSathiMain() {
       </LangProvider>
     );
   }
-}
