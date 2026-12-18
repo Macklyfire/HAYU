@@ -31,7 +31,7 @@ function isEqualWithinTolerance(a: number, b: number, tolerance = 0.01): boolean
  * Per BDS ITB 35.2(a) / PPA 2063 Sec 25(5a): E = Approved Estimate EXCLUDING PS & VAT (estimateExclPsExclVat)
  * Falls back to legacy approvedEstimate for backward compatibility.
  */
-export function getEvaluationEstimate(data: EvaluationData): number { // Ensure export is picked up by build
+function getEvaluationEstimate(data: EvaluationData): number {
   // Use estimateExclPsExclVat if available, otherwise fall back to approvedEstimate (legacy)
   return data.project.estimateExclPsExclVat > 0
     ? data.project.estimateExclPsExclVat

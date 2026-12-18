@@ -1,0 +1,7 @@
+/* Evaluation module — scoped styles only. The standalone app's global
+   overrides (body font, #root, .brand-mark, .nav-item, .primary-button,
+   .timer-card, .agenda-row, .modal-input, @keyframes wave) were dropped
+   so they cannot conflict with the root app's Tailwind CSS. The single
+   rule below is load-bearing: it hides the completeness panel until the
+   legal examination passes. */
+.evaluation-app .pointer-events-none.opacity-45 { display: none !important; }

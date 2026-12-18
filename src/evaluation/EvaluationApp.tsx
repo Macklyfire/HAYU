@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { EvaluationWorkspace } from "./EvaluationWorkspace";
+import EvaluationWorkspace from "./EvaluationWorkspace";
 import "./evaluation.css";
 import { Users, Shield, Loader2, LogOut, RefreshCw, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";

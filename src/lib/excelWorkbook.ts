@@ -610,10 +610,12 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
       /* Global R number for this measurement row (display order across all
          items) — the pre-pass above already mapped it to this Excel row. */
       const resolvedM = qeResolution.byMeasureId.get(m.id) ?? m;
-      // Mirror rowQty(): an all-blank No×L×B×H row contributes 0 (not 1);
+            // Normalize to MeasureRow (resolution map may return MeasureRow[]; take first)
+            const resolvedRow = Array.isArray(resolvedM) ? resolvedM[0] : resolvedM;
+            // Mirror rowQty(): an all-blank No×L×B×H row contributes 0 (not 1);
       // otherwise blank/0 dimensions count as 1. Rebar: bars × cutLength ×
       // (dia²/162) / 1000, 0 when bars/cutLength are blank.
-      const allBlank = !isRebar && num(resolvedM.no) === 0 && num(resolvedM.length) === 0 && num(resolvedM.breadth) === 0 && num(resolvedM.height) === 0;
+      const allBlank = !isRebar && num(resolvedRow.no) === 0 && num(resolvedRow.length) === 0 && num(resolvedRow.breadth) === 0 && num(resolvedRow.height) === 0;
       const qtyFormula = isRebar
         ? `IF(OR(ISBLANK(E${r}),ISBLANK(F${r})),0,ROUND(E${r}*F${r}*(G${r}^2/162)/1000,3))`
         : allBlank
@@ -624,8 +626,8 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
       const cachedQty = isRebar
         ? (num(m.bars) * num(m.cutLength) * ((num(m.dia) || 12) ** 2 / 162)) / 1000
         : allBlank
-          ? 0
-          : (num(resolvedM.no) || 1) * (num(resolvedM.length) || 1) * (num(resolvedM.breadth) || 1) * (num(resolvedM.height) || 1);
+                  ? 0
+                  : (num(resolvedRow.no) || 1) * (num(resolvedRow.length) || 1) * (num(resolvedRow.breadth) || 1) * (num(resolvedRow.height) || 1);
       const signedCached = m.deduction ? -cachedQty : cachedQty;
       sectionTotal += signedCached;
       qeFormulas.push({ row: r, formula: signed, cached: signedCached });
@@ -640,11 +642,11 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
           const excelFormula = translateRFormulaToExcel(rawFormula, field, qeCellOf);
           if (!excelFormula) return;
           qeCellFormulas.push({
-            row: r,
-            col: qeFieldCol[field],
-            formula: excelFormula,
-            cached: num0(Number(resolvedM[field]) || 0),
-          });
+                      row: r,
+                      col: qeFieldCol[field],
+                      formula: excelFormula,
+                      cached: num0(Number(resolvedRow[field]) || 0),
+                    });
         });
       }
       qeRows.push([
@@ -652,10 +654,10 @@ export const buildEstimateWorkbook = (input: WorkbookInput): XLSX.WorkBook => {
         desc,
         unit,
         `${m.description || ""}${isRebar ? ` (Ø${num(m.dia) || 12}mm × ${num(m.bars)} bars × ${num(m.cutLength)} m)` : ""}`,
-        isRebar ? num(m.bars) : num(resolvedM.no) === 0 ? "" : num(resolvedM.no),
-        isRebar ? num(m.cutLength) : num(resolvedM.length) === 0 ? "" : num(resolvedM.length),
-        isRebar ? num(m.dia) || 12 : num(resolvedM.breadth) === 0 ? "" : num(resolvedM.breadth),
-        isRebar ? "" : num(resolvedM.height) === 0 ? "" : num(resolvedM.height),
+        isRebar ? num(m.bars) : num(resolvedRow.no) === 0 ? "" : num(resolvedRow.no),
+                isRebar ? num(m.cutLength) : num(resolvedRow.length) === 0 ? "" : num(resolvedRow.length),
+                isRebar ? num(m.dia) || 12 : num(resolvedRow.breadth) === 0 ? "" : num(resolvedRow.breadth),
+                isRebar ? "" : num(resolvedRow.height) === 0 ? "" : num(resolvedRow.height),
         signedCached,
         m.remarks || "",
       ]);
