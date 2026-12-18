@@ -363,30 +363,6 @@ export function ProAdminDrawer({ open, onOpenChange, className }: Props) {
                     >
                       📋 Copy
                     </Button>
-                      <Button size="sm" className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-8 text-[11px]">
-                        💬 WhatsApp
-                      </Button>
-                    </a>
-                    <a href={smsUrl(t.phone, buildReminderMessage(t))} onClick={() => recordReminder(t, "sms")}>
-                      <Button size="sm" variant="outline" className="rounded-full bg-white font-bold h-8 text-[11px] border-emerald-300 text-emerald-700 hover:bg-emerald-50">
-                        📱 SMS
-                      </Button>
-                    </a>
-                    <a href={mailtoUrl(t.emailContact || t.email, buildReminderSubject(t), buildReminderMessage(t))} onClick={() => recordReminder(t, "email")}>
-                      <Button size="sm" variant="outline" className="rounded-full bg-white font-bold h-8 text-[11px] border-emerald-300 text-emerald-700 hover:bg-emerald-50">
-                        ✉️ Email
-                      </Button>
-                    </a>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="rounded-full bg-white font-bold h-8 text-[11px] border-emerald-300 text-emerald-700 hover:bg-emerald-50"
-                      onClick={async () => {
-                        try { await navigator.clipboard.writeText(buildReminderMessage(t)); toast.success(np ? "सन्देश कपी भयो 📋" : "Message copied 📋"); recordReminder(t, "copy"); } catch { toast.error(np ? "कपी गर्न सकिएन" : "Copy failed"); }
-                      }}
-                    >
-                      📋 Copy
-                    </Button>
                   </div>
                 </div>
                 {!t.isActive && <p className="text-xs font-semibold text-red-600 flex items-center gap-1"><X className="h-3 w-3" /> {np ? "कम्पनी निष्क्रिय छ" : "Tenant is deactivated"}</p>}
