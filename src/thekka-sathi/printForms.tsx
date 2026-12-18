@@ -52,6 +52,7 @@ export interface PrintCtx {
   showVerifyQr?: boolean;
   /** Deterministic verification code (TS-{CONTRACT_ID}-{HASH}). */
   verificationCode?: string;
+    yearOfConstitution: string; employerSsfNo: string;
   /** Full verification URL encoded in the QR code. */
   verificationUrl?: string;
 }
@@ -223,11 +224,11 @@ function FormLetterOfTechnicalBid({ ctx, bidderLine }: { ctx: PrintCtx; bidderLi
       )}
       <Sec label="Bid Validity:">{ctx.bidValidity} days from date of submission</Sec>
       <div className="print-section">
-        <p className="print-label">Declarations (PPMO Sep 2026):</p>
+        <p className="print-label">Declarations (PPMO Dec 2026):</p>
         <div className="print-value tracking-normal" style={{ textAlign: "justify", whiteSpace: "pre-line", lineHeight: 1.6 }}>
           {`We, the undersigned, declare that:
 
-(a) We have examined and have no reservations to the Bidding Documents, including Addenda issued in accordance with ITB 8;
+(a) We have examined and have no reservations to the Bidding Documents, including Addenda issued in accordance with Instructions to Bidders (ITB) Clause 8;
 
 (b) We offer to execute in conformity with the Bidding Documents the following Works: ${val(ctx.projectName)};
 
@@ -247,11 +248,21 @@ function FormLetterOfTechnicalBid({ ctx, bidderLine }: { ctx: PrintCtx; bidderLi
 
 (j) Our firm, its affiliates or subsidiaries, including any Subcontractors or Suppliers for any part of the contract, has not been declared ineligible, under the Employer's country laws or official regulations or by an act of compliance with a decision of the United Nations Security Council;
 
-(k) We, including any subcontractors or suppliers for any part of the Contract, have not been debarred by the World Bank or the Asian Development Bank or any other international financing institution in accordance with ITB 4.5;
+(k) We are not a government owned entity;
 
-(l) We declare that we have not yet secured five (5) number of construction contract (in open competitive bidding) as described in ITB Sub-Clause 4.9.
+(l) We understand that this bid, together with your written acceptance thereof included in your notification of award, shall constitute a binding contract between us, until a formal contract is prepared and executed;
 
-Footnote: The condition in (l) above applies to contracts where (i) Notice/Letter of Acceptance is dated after 2078-12-03 B.S (March 17, 2022 A.D), (ii) the works are not completed and accepted under Rule 117 of PPR, and (iii) the works are not financed by Foreign Assistance (DP).`}
+(m) We declare that, we have not been blacklisted as per ITB 3.4 and no conflict of interest in the proposed procurement proceedings and we have not been punished for an offense relating to the concerned profession or business;
+
+(n) We declare that we have not yet secured five (5) number of construction contracts (in open competitive bidding) as described in ITB Sub-Clause 4.9;
+
+(o) We understand that you are not bound to accept the bid closest to the Average Bid Price or any other bid that you may receive;
+
+(p) If awarded the contract, the person named below shall act as Contractor's Representative: ${val(ctx.proprietor) || "________________________"};
+
+(q) We agree to permit the Employer/DP or its representative to inspect our accounts and records and other documents relating to the bid submission and to have them audited by auditors appointed by the Employer; and
+
+(r) We declare that we are solely responsible for the authenticity of the documents submitted by us. The document and information submitted by us are true and correct. If any document/information given is found to be concealed at a later date, we shall accept any legal actions by the Employer.`}
         </div>
       </div>
       <Sec label="Bid Security:">NRs. {fmt(parseMoney(ctx.bidSecurityAmount) > 0 ? parseMoney(ctx.bidSecurityAmount) : ctx.bidSecurityCalc)} (validity: {ctx.bidSecurityValidity} days)</Sec>
@@ -330,16 +341,17 @@ function FormELI1({ ctx }: { ctx: PrintCtx }) {
       <div className="print-section">
         <p className="print-label">Bidder's Information Sheet (ELI-1):</p>
         <Tbl head={[ "Item", "Details" ]} rows={[
-          [<span>Bidder's legal name</span>, <span>{val(ctx.firmEn)}${opt(ctx.firmNp) ? ` (${opt(ctx.firmNp)})` : ""}</span>],
-          [<span>In case of JV, legal name of each partner</span>, <span>{ctx.isJV ? ctx.partners.map((p, i) => <span key={i}>{p.name.trim() || `Partner ${i + 1}`}</span>) : "Single Entity — Not applicable"}</span>],
-          [<span>Bidder's country of constitution</span>, <span>Nepal</span>],
-          [<span>Bidder's year of constitution</span>, <span>{opt(ctx.regNo) || BLANK}</span>],
-          [<span>Bidder's legal address</span>, <span>{val(ctx.address)}</span>],
-          [<span>Bidder's authorized representative</span>, <span>{val(ctx.proprietor)}${opt(ctx.designation) ? `, ${opt(ctx.designation)}` : ""}</span>],
-        ]} />
-        <p className="print-value tracking-normal" style={{ marginTop: "2mm", fontSize: "9pt" }}>
-          Attached are copies of original documents of: (1) Firm Registration Certificate, (2) PAN/VAT Registration Certificate, (3) Power of Attorney, (4) Authorization for Signatory.
-        </p>
+                  [<span>Bidder's legal name</span>, <span>{val(ctx.firmEn)}${opt(ctx.firmNp) ? ` (${opt(ctx.firmNp)})` : ""}</span>],
+                  [<span>In case of JV, legal name of each partner</span>, <span>{ctx.isJV ? ctx.partners.map((p, i) => <span key={i}>{p.name.trim() || `Partner ${i + 1}`}</span>) : "Single Entity — Not applicable"}</span>],
+                  [<span>Bidder's country of constitution</span>, <span>Nepal</span>],
+                  [<span>Bidder's year of constitution</span>, <span>{val(ctx.yearOfConstitution) || BLANK}</span>],
+                  [<span>Bidder's legal address</span>, <span>{val(ctx.address)}</span>],
+                  [<span>Bidder's authorized representative</span>, <span>{val(ctx.proprietor)}${opt(ctx.designation) ? `, ${opt(ctx.designation)}` : ""}</span>],
+                  [<span>Employer SSF No.</span>, <span>{val(ctx.employerSsfNo) || BLANK}</span>],
+                ]} />
+                <p className="print-value tracking-normal" style={{ marginTop: "2mm", fontSize: "9pt" }}>
+                  Attached are copies of original documents of: (1) Articles of incorporation/constitution, (2) Authorization to represent per ITB 17.2, (3) In case of JV, letter of intent or JV agreement per ITB 4.1, (4) Government-owned entity documents per ITB 4.5
+                </p>
       </div>
     </Page>
   );
@@ -353,7 +365,7 @@ function FormELI2({ ctx }: { ctx: PrintCtx }) {
       {headBlock(ctx)}
       <div className="print-section">
         <p className="print-label">JV Information Sheet (ELI-2):</p>
-        <Tbl head={[ "Partner", "Share %", "Designation", "Legal Name", "Country", "Year of Constitution", "Legal Address", "Authorized Representative" ]} rows={
+        <Tbl head={[ "Bidder's legal name", "JV Partner's or Subcontractor's legal name", "Country of constitution", "Year of constitution", "Legal address in country of constitution", "Authorized representative information" ]} rows={
           ctx.partners.map((p, i) => [
             <span>{i === 0 ? "Lead Partner" : `Partner ${i + 1}`}</span>,
             <span>{p.share || "—"}</span>,

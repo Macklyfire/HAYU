@@ -50,7 +50,7 @@ export interface FormsTabProps {
   setEgp: (u: (p: EgpChecklistData) => EgpChecklistData) => void;
   authorizedRepName: string;
   authorizedRepDesignation: string;
-  belowPct: number;
+  belowPct: number; employerSsfNo: string;
   isLowBidDisqualified: boolean;
   boqTotal: number;
   boqAdjustedTotal: number;
@@ -348,8 +348,9 @@ export function FormsTab(props: FormsTabProps) {
             <div className="space-y-1"><Label>{np ? "दर्ता नम्बर" : "Registration No."}</Label><Input value={contractor.registrationNo} onChange={(e) => setC({ registrationNo: e.target.value })} /></div>
             <div className="space-y-1"><Label>{np ? "प्रोप्राइटर / अधिकृत प्रतिनिधि" : "Proprietor / Authorized Representative"}</Label><Input value={contractor.proprietorName} onChange={(e) => setC({ proprietorName: e.target.value })} /></div>
             <div className="space-y-1"><Label>{np ? "पद" : "Designation"}</Label><Input value={contractor.proprietorDesignation} onChange={(e) => setC({ proprietorDesignation: e.target.value })} /></div>
-          </div>
-          <Separator orientation="horizontal" />
+                        <div className="space-y-1"><Label>{np ? "Employer SSF No." : "Employer SSF No."}</Label><Input value={contractor.employerSsfNo} onChange={(e) => setC({ employerSsfNo: e.target.value })} placeholder={np ? "जस्तै १२३४५" : "e.g. 12345"} /></div>
+                      </div>
+                      <Separator orientation="horizontal" />
           <div className="flex items-center justify-between">
             <Label className="font-semibold">{np ? "JV पार्टनरहरू — ELI-2 (BDS ITB 4.1(a) अनुसार बढीमा ३)" : "Joint Venture (JV) Partners — ELI-2 (max 3 per BDS ITB 4.1(a))"}</Label>
             <Button type="button" variant="outline" size="sm" disabled={partners.length >= 3} onClick={() => setPartners((p) => [...p, blankPartner(`p${p.length + 1}`)])}><Plus className="w-3 h-3 mr-1" /> {np ? "पार्टनर थप्नुहोस्" : "Add Partner"}</Button>

@@ -1371,11 +1371,12 @@ export default function ThekkaSathiMain() {
     }, [contractor.signatureDoc, contractor.stampDoc]);
   
     const printCtx: PrintCtx = {
-      firmEn: contractor.firmNameEn, firmNp: contractor.firmNameNp, address: contractor.address,
-      proprietor: contractor.proprietorName, designation: contractor.proprietorDesignation,
-      phone: contractor.phone, email: contractor.email, panVat: contractor.panVatNo, regNo: contractor.registrationNo,
-      employer: contractor.employerName, contractId: contractor.contractId, projectName: contractor.projectName,
-      estimate: estimatedCostNum, quoted: quotedBidNum,
+          firmEn: contractor.firmNameEn, firmNp: contractor.firmNameNp, address: contractor.address,
+          proprietor: contractor.proprietorName, designation: contractor.proprietorDesignation,
+          phone: contractor.phone, email: contractor.email, panVat: contractor.panVatNo, regNo: contractor.registrationNo,
+          employer: contractor.employerName, contractId: contractor.contractId, projectName: contractor.projectName,
+          yearOfConstitution: contractor.yearOfConstitution, employerSsfNo: contractor.employerSsfNo,
+          estimate: estimatedCostNum, quoted: quotedBidNum,
       bidValidity: bidForm.bidValidityDays, bidSecurityValidity: bidForm.bidSecurityValidityDays,
       bidSecurityAmount: bidForm.bidSecurityAmount, performanceSecurityAmount: bidForm.performanceSecurityAmount,
       tierLabel: TIER_LABELS[procurementTier], isTwoEnvelope, isTierA, isJV,
