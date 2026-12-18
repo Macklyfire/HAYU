@@ -107,26 +107,26 @@ export function FormsTab(props: FormsTabProps) {
 
   return (
     <div className="space-y-6" onFocus={onInputFocus} onBlur={onInputBlur}>
-      <div className={cn("rounded-xl border px-6 py-4 text-sm leading-relaxed", isTierA ? "border-emerald-200 bg-emerald-50 text-emerald-950" : isTierB ? "border-indigo-200 bg-indigo-50 text-indigo-950" : "border-violet-200 bg-violet-50 text-violet-950")}>
+      <div className={cn("rounded-xl border px-6 py-4 text-sm leading-relaxed", isTierA ? "border-emerald-800 bg-emerald-900/30 text-emerald-100" : isTierB ? "border-indigo-800 bg-indigo-900/30 text-indigo-100" : "border-violet-800 bg-violet-900/30 text-violet-100")}>
         <span className="font-semibold">{TIER_LABELS[procurementTier]}: </span>
         {isTierA ? (np ? "Sealed Quotation (NRs. २० लाखसम्म) — बोलपत्र म्याद 45 दिन, धरौटी म्याद 75 दिन (45+30). तलका Section IV फारमहरू रोजगारदाता, Contract ID र प्रोजेक्ट नामबाट आफैं भरिन्छन्." : "Sealed Quotation (up to NRs. 2 Million) — Bid Validity 45 days, Bid Security Validity 75 days (45+30). Section IV forms below auto-populate from Employer, Contract ID and Project Name.") : isTierB ? (np ? "NCB 1S1E (NRs. २ करोडसम्म, एउटै खाम) — बोलपत्र म्याद 90 दिन, धरौटी म्याद 120 दिन (90+30)। पूर्ण Section IV फारमहरूसहित एउटै Letter of Bid." : "NCB 1S1E (up to NRs. 20 Million, Single Envelope) — Bid Validity 90 days, Bid Security Validity 120 days (90+30). Single Letter of Bid with full Section IV forms.") : (np ? "NCB 1S2E (NRs. २ करोडभन्दा माथि, दुई खाम) — बोलपत्र म्याद 90 दिन, धरौटी म्याद 120 दिन (90+30)। तल छुट्टै Letter of Technical Bid (दररेट नखुलाउने) र Letter of Price Bid." : "NCB 1S2E (above NRs. 20 Million, Two Envelope) — Bid Validity 90 days, Bid Security Validity 120 days (90+30). Separate Letter of Technical Bid (no price disclosed) and Letter of Price Bid below.")}
       </div>
 
       {isLowBidDisqualified && (
-        <div className="rounded-xl border-2 border-red-600 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-950">
-          <span className="flex items-center gap-2 font-bold text-red-700"><AlertTriangle className="w-5 h-5 shrink-0" /> {np ? "अनुमानभन्दा ३०% तल — कानुनी अयोग्यता चेतावनी (ITB 32.2 / 35.2)" : "30% BELOW ESTIMATE — LEGAL DISQUALIFICATION ALERT (ITB 32.2 / 35.2)"}</span>
+        <div className="rounded-xl border-2 border-red-500 bg-red-950/50 px-4 py-3 text-sm leading-relaxed text-red-100">
+          <span className="flex items-center gap-2 font-bold text-red-300"><AlertTriangle className="w-5 h-5 shrink-0" /> {np ? "अनुमानभन्दा ३०% तल — कानुनी अयोग्यता चेतावनी (ITB 32.2 / 35.2)" : "30% BELOW ESTIMATE — LEGAL DISQUALIFICATION ALERT (ITB 32.2 / 35.2)"}</span>
           <p className="mt-1 font-semibold">{np ? `तपाईंको कबोल रकम स्वीकृत अनुमानित लागतभन्दा ${belowPct.toFixed(2)}% तल छ — ३०% भन्दा बढी तल। ITB 32.2 / 35.2 (PPMO SBD Sep 2026) अनुसार यस्तो बोलपत्र अयोग्य हुन सक्छ। पेस गर्नुअघि दर बढाउनुहोस् वा कारण कागजातमा लेख्नुहोस्.` : `Your quoted bid is ${belowPct.toFixed(2)}% below the Approved Estimated Cost — more than 30% below estimate. Per ITB 32.2 / 35.2 (PPMO SBD Sep 2026), such bids are liable to disqualification. Raise your price or document justification before submission.`}</p>
         </div>
       )}
 
       {!isTwoEnvelope ? (
-        <Card className="border-indigo-200 bg-indigo-50 shadow-sm">
+        <Card className="border-indigo-800 bg-[#1e293b] shadow-sm">
           <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <Layout className="w-5 h-5 text-indigo-700" />
+            <CardTitle className="flex items-center gap-2 text-lg text-slate-100">
+              <Layout className="w-5 h-5 text-indigo-300" />
               {np ? "🚀 Quick-Start: 4 Core Fields" : "🚀 Quick-Start: 4 Core Fields"}
             </CardTitle>
-            <CardDescription className="text-sm">
+            <CardDescription className="text-sm text-slate-400">
               {np
                 ? "यी ४ फिल्डहरू मात्र भर्नुहोस् — सबै Section IV फारमहरू (Letter of Bid, ELI-1/2/3, PoA, JV) आफैं भरिन्छन्। अनुभव नभएको NCB 1S1E (≤ २ करोड) को लागि EXP-1/2 फारमहरू स्वतः छुट्टै हुन्छन्।"
                 : "Enter just these 4 fields — all Section IV forms (Letter of Bid, ELI-1/2/3, PoA, JV) auto-populate instantly. For NCB 1S1E (≤ 20M) experience forms are automatically omitted."}
@@ -135,7 +135,7 @@ export function FormsTab(props: FormsTabProps) {
           <CardContent className="space-y-4 p-6 pt-0">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="space-y-1.5">
-                <Label className="text-sm font-semibold text-slate-700">{np ? "ठेक्काको नाम (Name of Contract)" : "Name of Contract"}</Label>
+                <Label className="text-sm font-semibold text-slate-300">{np ? "ठेक्काको नाम (Name of Contract)" : "Name of Contract"}</Label>
                 <Input
                   value={bidForm.contractName || contractor.projectName}
                   onChange={(e) => {
@@ -150,7 +150,7 @@ export function FormsTab(props: FormsTabProps) {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-sm font-semibold text-slate-700">{np ? "IFB / Contract No. (Invitation for Bid No.)" : "IFB / Contract No."}</Label>
+                <Label className="text-sm font-semibold text-slate-300">{np ? "IFB / Contract No. (Invitation for Bid No.)" : "IFB / Contract No."}</Label>
                 <Input
                   value={bidForm.ifbNo || contractor.contractId}
                   onChange={(e) => {
@@ -165,7 +165,7 @@ export function FormsTab(props: FormsTabProps) {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-sm font-semibold text-slate-700">{np ? "रोजगारदाता / कार्यालयको नाम (Employer Name)" : "Employer / Office Name"}</Label>
+                <Label className="text-sm font-semibold text-slate-300">{np ? "रोजगारदाता / कार्यालयको नाम (Employer Name)" : "Employer / Office Name"}</Label>
                 <Input
                   value={bidForm.employerName || contractor.employerName}
                   onChange={(e) => {
@@ -180,7 +180,7 @@ export function FormsTab(props: FormsTabProps) {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-sm font-semibold text-slate-700">{np ? "बोलपत्र म्याद (दिन) — ९०" : "Bid Validity (Days) — 90"}</Label>
+                <Label className="text-sm font-semibold text-slate-300">{np ? "बोलपत्र म्याद (दिन) — ९०" : "Bid Validity (Days) — 90"}</Label>
                 <Input
                   type="number"
                   value={bidForm.bidValidityDays}
@@ -296,13 +296,13 @@ export function FormsTab(props: FormsTabProps) {
           </>
         )}
 
-        <Card className="border-indigo-200 bg-indigo-50 shadow-sm">
+        <Card className="border-indigo-800 bg-[#1e293b] shadow-sm">
           <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <Calculator className="w-5 h-5 text-indigo-700" />
+            <CardTitle className="flex items-center gap-2 text-lg text-slate-100">
+              <Calculator className="w-5 h-5 text-indigo-300" />
               {np ? "मूल्य समायोजन तालिका (GCC 53.1 र GCC 53.6)" : "Table of Price Adjustment Data (GCC 53.1 & GCC 53.6)"}
             </CardTitle>
-            <CardDescription className="text-sm">{np ? "Non-Adjustable 0.15 + ज्याला + सामग्री + मेसिन = 1.00 हुनुपर्छ। लाइभ जाँच हुन्छ।" : "Non-Adjustable 0.15 + Labor + Materials + Equipment must = 1.00. Auto-validated live."}</CardDescription>
+            <CardDescription className="text-sm text-slate-400">{np ? "Non-Adjustable 0.15 + ज्याला + सामग्री + मेसिन = 1.00 हुनुपर्छ। लाइभ जाँच हुन्छ।" : "Non-Adjustable 0.15 + Labor + Materials + Equipment must = 1.00. Auto-validated live."}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5 p-6">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
