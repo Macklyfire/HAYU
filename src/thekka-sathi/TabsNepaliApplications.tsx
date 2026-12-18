@@ -678,26 +678,27 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
                   )}
                 >
                   <Printer className="h-4 w-4 mr-2" />
-                  {isLocked
-                    ? (np ? "छाप्न बन्द छ — नवीकरण गर्नुहोस्" : "Print Locked — Renew")
-                    : (np ? "A4 छाप्नुहोस् / PDF सेभ गर्नुहोस्" : "Print A4 / Save PDF")
-                  }
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleCopy}
-                  className="flex-1 rounded-full h-11 font-bold text-sm border-slate-300"
-                >
-                  <Copy className="h-4 w-4 mr-2" />
-                  {copied
-                    ? (np ? "प्रतिलिपि भयो ✓" : "Copied ✓")
-                    : (np ? "पाठ Pratilipi garnu hos" : "Copy Text")
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </CardContent>
+                                    {isLocked
+                                      ? (np ? "छाप्न बन्द छ — नवीकरण गर्नुहोस्" : "Print Locked — Renew")
+                                      : (np ? "A4 छाप्नुहोस् / PDF सेभ गर्नुहोस्" : "Print A4 / Save PDF")
+                                    }
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={handleCopy}
+                                    className="flex-1 rounded-full h-11 font-bold text-sm border-slate-300"
+                                  >
+                                    <Copy className="h-4 w-4 mr-2" />
+                                    {copied
+                                      ? (np ? "प्रतिलिपि भयो ✓" : "Copied ✓")
+                                      : (np ? "पाठ Pratilipi garnu hos" : "Copy Text")
+                                    }
+                                  </Button>
+                                </div>
+                              </CardContent>
+                            </Card>
+                          </CardContent>
       </Card>
 
       {/* ── Live editable preview ──────────────────────────────────── */}
@@ -829,35 +830,36 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
           </div>
 
           {/* Actions */}
-          <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
-            <Button
-              type="button"
-              onClick={handlePrint}
-              className={cn(
-                "flex-1 rounded-full h-11 font-bold text-sm",
-                isLocked ? "bg-red-600 text-white hover:bg-red-700" : "bg-[#0B1F3A] text-white hover:bg-[#12305c]",
-              )}
-            >
-              <Printer className="h-4 w-4 mr-2" />
-              {isLocked
-                ? (np ? "छाप्न बन्द छ — नवीकरण गर्नुहोस्" : "Print Locked — Renew")
-                : (np ? "A4 छाप्नुहोस् / PDF सेभ गर्नुहोस्" : "Print A4 / Save PDF")
-              }
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleCopy}
-              className="flex-1 rounded-full h-11 font-bold text-sm border-slate-300"
-            >
-              <Copy className="h-4 w-4 mr-2" />
-              {copied
-                ? (np ? "प्रतिलिपि भयो ✓" : "Copied ✓")
-                : (np ? "पाठ Pratilipi garnu hos" : "Copy Text")
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
+                    <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+                      <Button
+                        type="button"
+                        onClick={handlePrint}
+                        className={cn(
+                          "flex-1 rounded-full h-11 font-bold text-sm",
+                          isLocked ? "bg-red-600 text-white hover:bg-red-700" : "bg-[#0B1F3A] text-white hover:bg-[#12305c]",
+                        )}
+                      >
+                        <Printer className="h-4 w-4 mr-2" />
+                        {isLocked
+                          ? (np ? "छाप्न बन्द छ — नवीकरण गर्नुहोस्" : "Print Locked — Renew")
+                          : (np ? "A4 छाप्नुहोस् / PDF सेभ गर्नुहोस्" : "Print A4 / Save PDF")
+                        }
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handleCopy}
+                        className="flex-1 rounded-full h-11 font-bold text-sm border-slate-300"
+                      >
+                        <Copy className="h-4 w-4 mr-2" />
+                        {copied
+                          ? (np ? "प्रतिलिपि भयो ✓" : "Copied ✓")
+                          : (np ? "पाठ Pratilipi garnu hos" : "Copy Text")
+                        }
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            );
 }
