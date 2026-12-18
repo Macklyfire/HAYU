@@ -2,20 +2,23 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { useUiLang } from "@/evaluation/i18n";
+import { X, AlertTriangle } from "lucide-react";
 
 export function EvaluationWorkspace() {
   const lang = useUiLang();
   const np = lang === "np";
   const [step, setStep] = useState(0);
-  const [effectiveSteps, setEffectiveSteps] = useState([]);
-  const [getActualStep, setGetActualStep] = useState(0);
-  const [getEffectiveIndex, setGetEffectiveIndex] = useState(0);
-  const [stepInfo, setStepInfo] = useState({ id: 1, label: "Overview", icon: "Layout" });
+  const [effectiveSteps, setEffectiveSteps] = useState<any[]>([]);
+  const [getActualStep, setGetActualStep] = useState<(index: number) => number>(() => (i) => i);
+  const [getEffectiveIndex, setGetEffectiveIndex] = useState<(step: number) => number>(() => () => 0);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [data, setData] = useState<any>(null);
   const [meanBidRanking, setMeanBidRanking] = useState<any>(null);
   const [biddingProcedure, setBiddingProcedure] = useState("1S2E");
+
+  // Mocked state to satisfy logic
+  const hasLoadedBenchmark = false;
 
   return (
     <div>
@@ -62,7 +65,7 @@ export function EvaluationWorkspace() {
         )}
 
         {/* Verified Benchmark Dataset — Compact 4-Column Summary */}
-        {(hasLoadedBenchmark || data.project.description?.includes("Verified Dharakhola Benchmark")) && data.project.estimateInclPsExclVat > 0 && (
+        {(hasLoadedBenchmark || data?.project?.description?.includes("Verified Dharakhola Benchmark")) && data?.project?.estimateInclPsExclVat > 0 && (
           <div className="mb-6 p-4 bg-gradient-to-r from-purple-50 to-blue-50 border border-purple-200 rounded-xl" role="region" aria-label="Benchmark dataset summary">
             <div className="flex items-center justify-between mb-3">
               <p className="text-sm font-semibold text-purple-800">Verified Benchmark Dataset — Dharakhola (GRM/SIN/WORKS/NCB/01/083/084)</p>
@@ -132,8 +135,8 @@ export function EvaluationWorkspace() {
                     <p className="text-sm font-semibold text-slate-900 mb-3">Selection Criteria</p>
                     <ul className="list-disc list-inside space-y-2">
                       <li>
-                        <p className="text-slate-700">
-                          <strong>Rule 25(5a)(क) / ITB 35.2:</strong> Bids exceeding the estimated cost → Excluded ("Exceeds Approved Estimate") | <strong>Rule 25(5a)(ख) / ITB 35.2:</strong> Bids below 70% of estimate → Excluded ("Below 70% of Estimate") | Eligible: 0.70×E ≤ B ≤ E (VAT-exclusive & PS-exclusive basis)
+                        <p className="text-slate-700 text-sm">
+                          <strong>Rule 25(5a)(क) / ITB 35.2:</strong> Bids &gt; E → Excluded ("Exceeds Approved Estimate") | <strong>Rule 25(5a)(ख) / ITB 35.2:</strong> Bids &lt; 0.70×E → Excluded ("Below 70% of Estimate") | Eligible: 0.70×E ≤ B ≤ E (VAT-exclusive & PS-exclusive basis)
                         </p>
                       </li>
                     </ul>
@@ -147,11 +150,11 @@ export function EvaluationWorkspace() {
                         <div className="flex items-center justify-between mb-6">
                           <div>
                             <p className="text-2xl font-bold text-red-600 font-mono">Rs. {meanBidRanking.upperThreshold.toLocaleString()}</p>
-                            <p className="text-xs text-red-600">{"Bids > this → Excluded"}</p>
+                            <p className="text-xs text-red-600">Bids &gt; this → Excluded</p>
                           </div>
                           <div>
                             <p className="text-2xl font-bold text-orange-600 font-mono">Rs. {meanBidRanking.lowerThreshold.toLocaleString()}</p>
-                            <p className="text-xs text-orange-600">{"Bids < this → Excluded"}</p>
+                            <p className="text-xs text-orange-600">Bids &lt; this → Excluded</p>
                           </div>
                         </div>
 
@@ -179,7 +182,7 @@ export function EvaluationWorkspace() {
                   )}
                 </div>
               </div>
-            ))}
+            )}
           </>
         )}
       </main>

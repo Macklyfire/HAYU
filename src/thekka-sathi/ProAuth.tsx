@@ -26,36 +26,30 @@ export function ProAuthGate({ onAuthenticated }: Props) {
   const pendingEmailRef = useRef("");
 
   const finish = async (userId: string | null, em: string, isDemo: boolean) => {
-    // Super Admin email always gets full access
     const isSuperAdmin = em.toLowerCase() === SUPER_ADMIN_EMAIL;
     let approved = false;
 
     if (isSuperAdmin) {
       approved = true;
     } else {
-      // Check contractor_profiles for is_approved status
       try {
         const profile = await fetchProfileByUser(userId ?? "");
         if (profile) {
           approved = (profile as any).is_approved === true;
         }
       } catch {
-        // If we can't fetch the profile, default to pending
         approved = false;
       }
     }
 
     if (!approved) {
-      // User is not super admin and not approved — show pending screen
       setBusy(false);
-      // Navigate to pending approval screen by setting session to null and showing UI
       onAuthenticated({
         userId: null,
         email: em,
         isDemo,
         isSuperAdmin: false,
       });
-      // Store the pending email for the pending screen
       pendingEmailRef.current = em;
       setMode("pending");
       return;
@@ -79,7 +73,6 @@ export function ProAuthGate({ onAuthenticated }: Props) {
       const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (error) throw error;
       await finish(data.user?.id ?? null, email.trim(), false);
-      // If finish set mode to "pending", the UI will show the pending screen
       if (mode === "pending") return;
       toast.success(np ? "ठेक्का साथी Pro मा फेरि स्वागत छ!" : "Welcome back to ठेक्का साथी Pro!");
     } catch (e) {
@@ -260,7 +253,6 @@ export function ProAuthGate({ onAuthenticated }: Props) {
                     variant="destructive"
                     className="w-full text-red-600 border-red-200 hover:bg-red-50 mt-2"
                     onClick={() => {
-                      // Sign out the user completely
                       supabase.auth.signOut();
                       setMode("login");
                       pendingEmailRef.current = "";

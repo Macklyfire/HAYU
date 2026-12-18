@@ -375,8 +375,13 @@ export function FormsTab(props: FormsTabProps) {
         </CardHeader>
         <CardContent className="space-y-5 p-6">
           <div className="bg-muted/50 rounded-lg p-4 border border-border/50">
-            <p className="text-sm text-muted-foreground italic">{np ? declarationTexts.npBlacklist : declarationTexts.enBlacklist}</p>
-            <p className="text-sm text-muted-foreground mt-2">{np ? declarationTexts.npShort : declarationTexts.enShort}</p>
+            <h4 className="text-sm font-semibold text-primary mb-2">Self-Declaration Content (As printed in Section IV)</h4>
+            <div className="text-sm text-muted-foreground space-y-2">
+              <p>1. In accordance with Section 63 of the Public Procurement Act, 2063 and the Public Procurement Rules, 2064, we declare that this firm/company and its directors/proprietors are not blacklisted by the Public Procurement Monitoring Office (PPMO) or under prevailing Nepali law, and have committed no offense leading to blacklisting.</p>
+              <p>2. We declare no conflict of interest in the proposed procurement process and that we have not engaged in any action to influence the bid evaluation process.</p>
+              <p>3. We certify that we have not been penalized for any professional or business-related offense and that we have fewer than 5 (five) active construction contracts in accordance with the Public Procurement Rules (as amended).</p>
+              <p>4. All certificates, licenses, tax clearances, and details submitted with this bid are true, factual, and accurate. If any information is found to be false or if we are found to be blacklisted later, we hereby accept any action taken against us, including forfeiture of bid security, under prevailing laws.</p>
+            </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             <div className="space-y-1"><Label>{np ? "चलिरहेका खुला प्रतिस्पर्धात्मक ठेक्का (सङ्ख्या)" : "Running Open-Competitive Contracts (count)"}</Label><Input type="number" value={declaration.runningContracts} onChange={(e) => setDeclaration((p) => ({ ...p, runningContracts: e.target.value }))} placeholder="0" /></div>
