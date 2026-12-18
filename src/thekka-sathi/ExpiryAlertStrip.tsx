@@ -63,23 +63,23 @@ export function ExpiryAlertStrip({ profile, onReminded, compact = false }: Props
           {!compact && (
             <div className="flex flex-wrap gap-1.5 pt-1">
               <a href={wa} target="_blank" rel="noreferrer" onClick={() => onReminded?.("whatsapp")}>
-                <Button size="sm" className="rounded-full bg-white text-emerald-700 hover:bg-emerald-50 font-bold h-7 text-[11px] border-0">
-                  <MessageCircle className="h-3.5 w-3.5 mr-1" /> 💬 WhatsApp मा पठाउनुहोस्
-                </Button>
-              </a>
-              <a href={sms} onClick={() => onReminded?.("sms")}>
-                <Button size="sm" className="rounded-full bg-white text-indigo-700 hover:bg-indigo-50 font-bold h-7 text-[11px] border-0">
-                  <Smartphone className="h-3.5 w-3.5 mr-1" /> 📱 SMS
-                </Button>
-              </a>
-              <a href={mail} onClick={() => onReminded?.("email")}>
-                <Button size="sm" className="rounded-full bg-white text-slate-700 hover:bg-slate-50 font-bold h-7 text-[11px] border-0">
-                  <Mail className="h-3.5 w-3.5 mr-1" /> ✉️ Email मा पठाउनुहोस्
-                </Button>
-              </a>
-              <Button size="sm" onClick={copyMsg} className="rounded-full bg-white/20 hover:bg-white/30 text-white font-bold h-7 text-[11px] border border-white/40">
-                <Copy className="h-3.5 w-3.5 mr-1" /> 📋 सन्देश कपी गर्नुहोस् (Copy Reminder)
-              </Button>
+                <Button size="sm" className="rounded-full bg-emerald-900/50 border border-emerald-600 text-emerald-300 font-bold h-7 text-[11px] border-0">
+                                  <MessageCircle className="h-3.5 w-3.5 mr-1" /> 💬 WhatsApp मा पठाउनुहोस्
+                                </Button>
+                              </a>
+                              <a href={sms} onClick={() => onReminded?.("sms")}>
+                                <Button size="sm" className="rounded-full bg-indigo-900/50 border border-indigo-600 text-indigo-300 font-bold h-7 text-[11px] border-0">
+                                  <Smartphone className="h-3.5 w-3.5 mr-1" /> 📱 SMS
+                                </Button>
+                              </a>
+                              <a href={mail} onClick={() => onReminded?.("email")}>
+                                <Button size="sm" className="rounded-full bg-slate-900/50 border border-slate-600 text-slate-300 font-bold h-7 text-[11px] border-0">
+                                  <Mail className="h-3.5 w-3.5 mr-1" /> ✉️ Email मा पठाउनुहोस्
+                                </Button>
+                              </a>
+                              <Button size="sm" onClick={copyMsg} className="rounded-full bg-slate-800/50 border border-slate-700 text-white font-bold h-7 text-[11px] hover:bg-slate-900/60">
+                                <Copy className="h-3.5 w-3.5 mr-1" /> 📋 सन्देश कपी गर्नुहोस् (Copy Reminder)
+                              </Button>
               {phone && <span className="text-[11px] opacity-80 self-center">{`→ ${normalizeNepaliPhone(phone)}`}</span>}
             </div>
           )}
