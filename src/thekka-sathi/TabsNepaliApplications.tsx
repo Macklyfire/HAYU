@@ -442,7 +442,7 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
                 <div key={t.id} className="border-b border-slate-100 pb-3 last:pb-0">
                   <div className="flex justify-between items-start mb-1">
                     <div className="font-medium text-slate-700">{title}</div>
-                    <Select value={status || "not-verified"} onValueChange={(v) => setField(statusKey, v as any)} style={{ minWidth: "120px" }}>
+                    <Select value={status || "not-verified"} onValueChange={(v) => setField(statusKey, v as any)}>
                       <SelectTrigger className="w-full text-[10px]">
                         <SelectValue />
                       </SelectTrigger>
