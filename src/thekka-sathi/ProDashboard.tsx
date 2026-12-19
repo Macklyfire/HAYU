@@ -20,8 +20,11 @@ import {
   Search,
   Plus,
 } from "lucide-react";
-import { TenderRecord, TenderStatus } from "./proTypes";
+import type { TenderRecord, TenderStatus } from "./proTypes";
 import { formatNum as formatNumber } from "@/lib/format";
+
+// Runtime status values matching TenderStatus type definition
+const TENDER_STATUSES: TenderStatus[] = ["draft", "submitted", "won", "lost", "cancelled"];
 import { useUiLang } from "./i18n";
 
 interface ProDashboardProps {
@@ -78,21 +81,21 @@ export function ProDashboard({
     });
   }, [tenders, searchQuery, statusFilter]);
 
-  const statusColors = {
-    [TenderStatus.draft]: "bg-slate-100 text-slate-800",
-    [TenderStatus.submitted]: "bg-blue-100 text-blue-800",
-    [TenderStatus.won]: "bg-emerald-100 text-emerald-800",
-    [TenderStatus.lost]: "bg-red-100 text-red-800",
-    [TenderStatus.cancelled]: "bg-amber-100 text-amber-800",
-  };
-
-  const statusLabels = {
-    [TenderStatus.draft]: np ? "मस्यौदा" : "Draft",
-    [TenderStatus.submitted]: np ? "पेस गरिएको" : "Submitted",
-    [TenderStatus.won]: np ? "जीतियो" : "Won",
-    [TenderStatus.lost]: np ? "हारियो" : "Lost",
-    [TenderStatus.cancelled]: np ? "रद्द गरिएको" : "Cancelled",
-  };
+  const statusColors: Record<TenderStatus, string> = {
+      "draft": "bg-slate-100 text-slate-800",
+      "submitted": "bg-blue-100 text-blue-800",
+      "won": "bg-emerald-100 text-emerald-800",
+      "lost": "bg-red-100 text-red-800",
+      "cancelled": "bg-amber-100 text-amber-800",
+    };
+  
+    const statusLabels: Record<TenderStatus, string> = {
+      "draft": np ? "मस्यौदा" : "Draft",
+      "submitted": np ? "पेस गरिएको" : "Submitted",
+      "won": np ? "जीतियो" : "Won",
+      "lost": np ? "हारियो" : "Lost",
+      "cancelled": np ? "रद्द गरिएको" : "Cancelled",
+    };
 
   const handleDelete = (id: string) => {
     setDeletePendingId(id);
@@ -132,7 +135,7 @@ export function ProDashboard({
         <div className="bg-slate-800/40 rounded-lg p-3">
           <div className="text-xs text-slate-400 mb-1">{np ? "अवस्था" : "Status"}</div>
           <div className="flex flex-wrap gap-1 text-xs">
-            {["all", ...Object.values(TenderStatus)].map((s) => (
+            {["all", ...TENDER_STATUSES].map((s) => (
               <Button
                 key={s}
                 variant={statusFilter === s ? "default" : "ghost"}
@@ -183,10 +186,10 @@ export function ProDashboard({
               <div
                 key={t.id}
                 className={cn(
-                  "bg-slate-800/40 rounded-xl p-4 border border-slate-700/50 hover:bg-slate-800/60 transition-colors",
-                  t.status === TenderStatus.submitted && "border-blue-500/50",
-                  t.status === TenderStatus.won && "border-emerald-500/50"
-                )}
+                                  "bg-slate-800/40 rounded-xl p-4 border border-slate-700/50 hover:bg-slate-800/60 transition-colors",
+                                  t.status === "submitted" && "border-blue-500/50",
+                                  t.status === "won" && "border-emerald-500/50"
+                                )}
               >
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
