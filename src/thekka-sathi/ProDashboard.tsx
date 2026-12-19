@@ -41,7 +41,7 @@ interface ProDashboardProps {
   isDemo: boolean;
 }
 
-export default function ProDashboard({
+export function ProDashboard({
   profile,
   onProfileChange,
   partners,
