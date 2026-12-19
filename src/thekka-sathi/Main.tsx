@@ -401,101 +401,101 @@ export default function ThekkaSathiMain() {
       return () => clearTimeout(timer);
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [contractor]);
-  
-    // Cloud auto-sync via offline queue: debounced enqueue after bootstrap.
-    // Skips the initial load (vaultBootstrappedRef) so login never overwrites
-    // cloud data with stale local state. Demo stays local-only.
-    useEffect(() => {
-      if (!session || session.isDemo || !profile || !vaultBootstrappedRef.current || isTypingRef.current) return;
-      const normalizedPartners = normalizePartners(partners);
-      const sig = JSON.stringify({ p: profile, pt: normalizedPartners });
-      if (sig === vaultSyncedSigRef.current) return;
-      if (vaultSyncTimerRef.current) clearTimeout(vaultSyncTimerRef.current);
-      setVaultSyncState("syncing");
-            vaultSyncTimerRef.current = setTimeout(() => {
-              // Enqueue profile upsert
-              const profileRow = profileToRow(profile);
-              enqueueSync("contractor_profile", profile.id || "new", "upsert", profileRow);
-      
+    
+        // Cloud auto-sync via offline queue: debounced enqueue after bootstrap.
+        // Skips the initial load (vaultBootstrappedRef) so login never overwrites
+        // cloud data with stale local state. Demo stays local-only.
+        useEffect(() => {
+          if (!session || session.isDemo || !profile || !vaultBootstrappedRef.current || isTypingRef.current) return;
+          const normalizedPartners = normalizePartners(partners);
+          const sig = JSON.stringify({ p: profile, pt: normalizedPartners });
+          if (sig === vaultSyncedSigRef.current) return;
+          if (vaultSyncTimerRef.current) clearTimeout(vaultSyncTimerRef.current);
+          setVaultSyncState("syncing");
+          vaultSyncTimerRef.current = setTimeout(() => {
+            // Enqueue profile upsert
+            const profileRow = profileToRow(profile);
+            enqueueSync("contractor_profile", profile.id || "new", "upsert", profileRow);
+    
             // Enqueue partners sync (each partner as individual upsert)
             normalizedPartners.forEach((p, i) => {
-          const partnerRow = {
-            profile_id: profile.id,
-            user_id: session.userId,
-            sort_order: i,
-            name: p.name,
-            share: p.share,
-            fin1: p.fin1,
-            fin2: p.fin2,
-            fin3: p.fin3,
-            fin5: p.fin5,
-            exp: p.exp,
-            running: p.running,
-            lit: p.lit,
-            a_override: p.aOverride,
+              const partnerRow = {
+                profile_id: profile.id,
+                user_id: session.userId,
+                sort_order: i,
+                name: p.name,
+                share: p.share,
+                fin1: p.fin1,
+                fin2: p.fin2,
+                fin3: p.fin3,
+                fin5: p.fin5,
+                exp: p.exp,
+                running: p.running,
+                lit: p.lit,
+                a_override: p.aOverride,
+              };
+              enqueueSync("contractor_partners", `${profile.id}:${i}`, "upsert", partnerRow);
+            });
+    
+            vaultSyncedSigRef.current = sig;
+            setVaultSyncState("synced");
+            // Update queue stats
+            setSyncQueueStats(getQueueStats());
+          }, 1500);
+          return () => {
+            if (vaultSyncTimerRef.current) clearTimeout(vaultSyncTimerRef.current);
           };
-          enqueueSync("contractor_partners", `${profile.id}:${i}`, "upsert", partnerRow);
-        });
-  
-        vaultSyncedSigRef.current = sig;
-        setVaultSyncState("synced");
-        // Update queue stats
-        setSyncQueueStats(getQueueStats());
-      }, 1500);
-      return () => {
-        if (vaultSyncTimerRef.current) clearTimeout(vaultSyncTimerRef.current);
-      };
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [profile, partners, session?.userId]);
+          // eslint-disable-next-line react-hooks/exhaustive-deps
+        }, [profile, partners, session?.userId]);
   
     const handleSaveVault = useCallback(async () => {
-      if (!profile || !session) return;
-      const normalizedPartners = normalizePartners(partners);
-      setSavingVault(true);
-      try {
-              saveLocalProfile(profile);
-              saveLocalPartners(normalizedPartners);
-              if (!session.isDemo) {
-                // Enqueue to offline sync queue for immediate processing
-                const profileRow = profileToRow(profile);
-                enqueueSync("contractor_profile", profile.id || "new", "upsert", profileRow);
-      
-                // Enqueue partners sync
-                normalizedPartners.forEach((p, i) => {
-                  const partnerRow = {
-                    profile_id: profile.id,
-              user_id: session.userId,
-              sort_order: i,
-              name: p.name,
-              share: p.share,
-              fin1: p.fin1,
-              fin2: p.fin2,
-              fin3: p.fin3,
-              fin5: p.fin5,
-              exp: p.exp,
-              running: p.running,
-              lit: p.lit,
-              a_override: p.aOverride,
-            };
-            enqueueSync("contractor_partners", `${profile.id}:${i}`, "upsert", partnerRow);
-          });
-
-        // Trigger immediate flush if online
-        if (navigator.onLine) {
-          void flushSyncQueue();
-        }
-
-        toast.success(uiLang === "np" ? "भल्ट क्लाउडमा सिङ्क भयो ☁️" : "Vault synced to cloud ☁️");
-      } else {
-        toast.success(uiLang === "np" ? "भल्ट स्थानीय रूपमा सेभ भयो (Demo Sandbox) 💾" : "Vault saved locally (Demo Sandbox) 💾");
-      }
-    } catch {
-      toast.error(uiLang === "np" ? "क्लाउड सिङ्क असफल — डाटा स्थानीय रूपमा राखिएको छ। जडान जाँचेर फेरि प्रयास गर्नुहोस्।" : "Cloud sync failed — data kept locally. Check connection and retry.");
-    } finally {
-      setSavingVault(false);
-      setSyncQueueStats(getQueueStats());
-    }
-  }, [profile, partners, session, uiLang]);
+          if (!profile || !session) return;
+          const normalizedPartners = normalizePartners(partners);
+          setSavingVault(true);
+          try {
+            saveLocalProfile(profile);
+            saveLocalPartners(normalizedPartners);
+            if (!session.isDemo) {
+              // Enqueue to offline sync queue for immediate processing
+              const profileRow = profileToRow(profile);
+              enqueueSync("contractor_profile", profile.id || "new", "upsert", profileRow);
+    
+              // Enqueue partners sync
+              normalizedPartners.forEach((p, i) => {
+                const partnerRow = {
+                  profile_id: profile.id,
+                  user_id: session.userId,
+                  sort_order: i,
+                  name: p.name,
+                  share: p.share,
+                  fin1: p.fin1,
+                  fin2: p.fin2,
+                  fin3: p.fin3,
+                  fin5: p.fin5,
+                  exp: p.exp,
+                  running: p.running,
+                  lit: p.lit,
+                  a_override: p.aOverride,
+                };
+                enqueueSync("contractor_partners", `${profile.id}:${i}`, "upsert", partnerRow);
+              });
+    
+              // Trigger immediate flush if online
+              if (navigator.onLine) {
+                void flushSyncQueue();
+              }
+    
+              toast.success(uiLang === "np" ? "भल्ट क्लाउडमा सिङ्क भयो ☁️" : "Vault synced to cloud ☁️");
+            } else {
+              toast.success(uiLang === "np" ? "भल्ट स्थानीय रूपमा सेभ भयो (Demo Sandbox) 💾" : "Vault saved locally (Demo Sandbox) 💾");
+            }
+          } catch {
+            toast.error(uiLang === "np" ? "क्लाउड सिङ्क असफल — डाटा स्थानीय रूपमा राखिएको छ। जडान जाँचेर फेरि प्रयास गर्नुहोस्।" : "Cloud sync failed — data kept locally. Check connection and retry.");
+          } finally {
+            setSavingVault(false);
+            setSyncQueueStats(getQueueStats());
+          }
+        }, [profile, partners, session, uiLang]);
 
   const applyTenderToWorkspace = useCallback((t: TenderRecord) => {
     setContractor((prev) => ({
@@ -793,65 +793,66 @@ export default function ThekkaSathiMain() {
   });
 
   const handleLogoUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0]; if (!file) return;
-          // 5 MB max file size validation
-          const maxBytes = 5 * 1024 * 1024;
-          if (file.size > maxBytes) {
-            toast.error(uiLang === "np" ? `लोगो फाइल 5MB बाट बड़ी छ — अधिकतम 5MB मात्र अनुमत छ।` : `Logo file exceeds 5MB — maximum 5MB allowed.`);
-            setUploadingLogo(false); e.currentTarget.value = "";
-            return;
-          }
-          setUploadingLogo(true);
-      try {
-        const doc = await uploadLogo(file, { userId: session.userId, isDemo: session.isDemo });
-        setContractor((prev) => ({ ...prev, logoDoc: doc }));
-        toast.success(uiLang === "np" ? `कम्पनी लोगो भल्टमा अपलोड भयो ☁️` : `Company logo uploaded to vault ☁️`);
-      } catch { toast.error(uiLang === "np" ? "लोगो अपलोड गर्न असफल भयो" : "Failed to upload logo"); }
-      finally { setUploadingLogo(false); e.currentTarget.value = ""; }
-    };
- 
-    const handleSignatureUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0]; if (!file) return;
-          // 5 MB max file size validation
-          const maxBytes = 5 * 1024 * 1024;
-          if (file.size > maxBytes) {
-            toast.error(uiLang === "np" ? `सही फाइल 5MB बाट बड़ी छ — अधिकतम 5MB मात्र अनुमत छ।` : `Signature file exceeds 5MB — maximum 5MB allowed.`);
-            setUploadingSig(false); e.currentTarget.value = "";
-            return;
-          }
-          setUploadingSig(true);
-      try {
-        const result = await removeWhiteBackground(file);
-        const res = await fetch(result.dataUrl);
-        const blob = await res.blob();
-        const fileToUpload = new File([blob], `signature-${Date.now()}.png`, { type: "image/png" });
-        const doc = await uploadSignature(fileToUpload, { userId: session.userId, isDemo: session.isDemo });
-        setContractor((prev) => ({ ...prev, signatureDoc: doc }));
-        toast.success(uiLang === "np" ? `सही भल्टमा अपलोड भयो ☁️ (${result.sizeKB} KB)` : `Signature uploaded to vault ☁️ (${result.sizeKB} KB)`);
-      } catch { toast.error(uiLang === "np" ? "सहीको तस्बिर प्रशोधन वा अपलोड गर्न असफल भयो" : "Failed to process or upload signature image"); }
-      finally { setUploadingSig(false); e.currentTarget.value = ""; }
-    };
-    const handleStampUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0]; if (!file) return;
-          // 5 MB max file size validation
-          const maxBytes = 5 * 1024 * 1024;
-          if (file.size > maxBytes) {
-            toast.error(uiLang === "np" ? `छाप फाइल 5MB बाट बड़ी छ — अधिकतम 5MB मात्र अनुमत छ।` : `Stamp file exceeds 5MB — maximum 5MB allowed.`);
-            setUploadingStamp(false); e.currentTarget.value = "";
-            return;
-          }
-          setUploadingStamp(true);
-      try {
-        const result = await removeWhiteBackground(file);
-        const res = await fetch(result.dataUrl);
-        const blob = await res.blob();
-        const fileToUpload = new File([blob], `stamp-${Date.now()}.png`, { type: "image/png" });
-        const doc = await uploadStamp(fileToUpload, { userId: session.userId, isDemo: session.isDemo });
-        setContractor((prev) => ({ ...prev, stampDoc: doc }));
-        toast.success(uiLang === "np" ? `कम्पनी छाप भल्टमा अपलोड भयो ☁️ (${result.sizeKB} KB)` : `Company stamp uploaded to vault ☁️ (${result.sizeKB} KB)`);
-      } catch { toast.error(uiLang === "np" ? "छापको तस्बिर प्रशोधन वा अपलोड गर्न असफल भयो" : "Failed to process or upload stamp image"); }
-      finally { setUploadingStamp(false); e.currentTarget.value = ""; }
-    };
+        const file = e.target.files?.[0]; if (!file) return;
+        // 5 MB max file size validation
+        const maxBytes = 5 * 1024 * 1024;
+        if (file.size > maxBytes) {
+          toast.error(uiLang === "np" ? `लोगो फाइल 5MB बाट बड़ी छ — अधिकतम 5MB मात्र अनुमत छ।` : `Logo file exceeds 5MB — maximum 5MB allowed.`);
+          setUploadingLogo(false); e.currentTarget.value = "";
+          return;
+        }
+        setUploadingLogo(true);
+        try {
+          const doc = await uploadLogo(file, { userId: session.userId, isDemo: session.isDemo });
+          setContractor((prev) => ({ ...prev, logoDoc: doc }));
+          toast.success(uiLang === "np" ? `कम्पनी लोगो भल्टमा अपलोड भयो ☁️` : `Company logo uploaded to vault ☁️`);
+        } catch { toast.error(uiLang === "np" ? "लोगो अपलोड गर्न असफल भयो" : "Failed to upload logo"); }
+        finally { setUploadingLogo(false); e.currentTarget.value = ""; }
+      };
+  
+      const handleSignatureUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0]; if (!file) return;
+        // 5 MB max file size validation
+        const maxBytes = 5 * 1024 * 1024;
+        if (file.size > maxBytes) {
+          toast.error(uiLang === "np" ? `सही फाइल 5MB बाट बड़ी छ — अधिकतम 5MB मात्र अनुमत छ।` : `Signature file exceeds 5MB — maximum 5MB allowed.`);
+          setUploadingSig(false); e.currentTarget.value = "";
+          return;
+        }
+        setUploadingSig(true);
+        try {
+          const result = await removeWhiteBackground(file);
+          const res = await fetch(result.dataUrl);
+          const blob = await res.blob();
+          const fileToUpload = new File([blob], `signature-${Date.now()}.png`, { type: "image/png" });
+          const doc = await uploadSignature(fileToUpload, { userId: session.userId, isDemo: session.isDemo });
+          setContractor((prev) => ({ ...prev, signatureDoc: doc }));
+          toast.success(uiLang === "np" ? `सही भल्टमा अपलोड भयो ☁️ (${result.sizeKB} KB)` : `Signature uploaded to vault ☁️ (${result.sizeKB} KB)`);
+        } catch { toast.error(uiLang === "np" ? "सहीको तस्बिर प्रशोधन वा अपलोड गर्न असफल भयो" : "Failed to process or upload signature image"); }
+        finally { setUploadingSig(false); e.currentTarget.value = ""; }
+      };
+  
+      const handleStampUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0]; if (!file) return;
+        // 5 MB max file size validation
+        const maxBytes = 5 * 1024 * 1024;
+        if (file.size > maxBytes) {
+          toast.error(uiLang === "np" ? `छाप फाइल 5MB बाट बड़ी छ — अधिकतम 5MB मात्र अनुमत छ।` : `Stamp file exceeds 5MB — maximum 5MB allowed.`);
+          setUploadingStamp(false); e.currentTarget.value = "";
+          return;
+        }
+        setUploadingStamp(true);
+        try {
+          const result = await removeWhiteBackground(file);
+          const res = await fetch(result.dataUrl);
+          const blob = await res.blob();
+          const fileToUpload = new File([blob], `stamp-${Date.now()}.png`, { type: "image/png" });
+          const doc = await uploadStamp(fileToUpload, { userId: session.userId, isDemo: session.isDemo });
+          setContractor((prev) => ({ ...prev, stampDoc: doc }));
+          toast.success(uiLang === "np" ? `कम्पनी छाप भल्टमा अपलोड भयो ☁️ (${result.sizeKB} KB)` : `Company stamp uploaded to vault ☁️ (${result.sizeKB} KB)`);
+        } catch { toast.error(uiLang === "np" ? "छापको तस्बिर प्रशोधन वा अपलोड गर्न असफल भयो" : "Failed to process or upload stamp image"); }
+        finally { setUploadingStamp(false); e.currentTarget.value = ""; }
+      };
   const plan = profile ? planStatus(profile) : null;
   const isLocked = plan ? (plan.expired || plan.suspended) : false;
 
@@ -1205,10 +1206,10 @@ export default function ThekkaSathiMain() {
       if (doc.dataUrl) return doc.dataUrl;
       return null;
     };
- 
+  
     const [resolvedSigUrl, setResolvedSigUrl] = useState<string | null>(null);
     const [resolvedStampUrl, setResolvedStampUrl] = useState<string | null>(null);
- 
+  
     useEffect(() => {
       let cancelled = false;
       (async () => {
@@ -1221,14 +1222,14 @@ export default function ThekkaSathiMain() {
       })();
       return () => { cancelled = true; };
     }, [contractor.signatureDoc, contractor.stampDoc]);
- 
+  
     const printCtx: PrintCtx = {
-          firmEn: contractor.firmNameEn, firmNp: contractor.firmNameNp, address: contractor.address,
-          proprietor: contractor.proprietorName, designation: contractor.proprietorDesignation,
-          phone: contractor.phone, email: contractor.email, panVat: contractor.panVatNo, regNo: contractor.registrationNo,
-          employer: contractor.employerName, contractId: contractor.contractId, projectName: contractor.projectName,
-          yearOfConstitution: contractor.yearOfConstitution, employerSsfNo: contractor.employerSsfNo,
-          estimate: estimatedCostNum, quoted: quotedBidNum,
+      firmEn: contractor.firmNameEn, firmNp: contractor.firmNameNp, address: contractor.address,
+      proprietor: contractor.proprietorName, designation: contractor.proprietorDesignation,
+      phone: contractor.phone, email: contractor.email, panVat: contractor.panVatNo, regNo: contractor.registrationNo,
+      employer: contractor.employerName, contractId: contractor.contractId, projectName: contractor.projectName,
+      yearOfConstitution: contractor.yearOfConstitution, employerSsfNo: contractor.employerSsfNo,
+      estimate: estimatedCostNum, quoted: quotedBidNum,
       bidValidity: bidForm.bidValidityDays, bidSecurityValidity: bidForm.bidSecurityValidityDays,
       bidSecurityAmount: bidForm.bidSecurityAmount, performanceSecurityAmount: bidForm.performanceSecurityAmount,
       tierLabel: TIER_LABELS[procurementTier], isTwoEnvelope, isTierA, isJV,
