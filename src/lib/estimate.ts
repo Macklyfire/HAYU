@@ -528,6 +528,7 @@ export interface IpcSummary {
   mobAdvanceRecovery: number;
   netPayable: number;
   publicContribution: number;
+  netMunicipalityPayable: number;
 }
 
 export interface CompletionItem {
@@ -541,6 +542,14 @@ export interface CompletionItem {
   billedAmount: number;
   balanceQty: number;
   balanceAmount: number;
+  // Extended fields used in BillingCompletionBundle
+  agreementQty?: number;
+  executedQty?: number;
+  variationQty?: number;
+  agreementAmount?: number;
+  executedAmount?: number;
+  variationAmount?: number;
+  variationPct?: number;
 }
 
 export interface CompletionTotals {
@@ -550,6 +559,11 @@ export interface CompletionTotals {
   totalBilledAmount: number;
   totalBalanceQty: number;
   totalBalanceAmount: number;
+  // Extended fields used in BillingCompletionBundle
+  agreementTotal?: number;
+  executedTotal?: number;
+  variationTotal?: number;
+  variationPct?: number;
 }
 
 export interface ExecutiveSummary {
@@ -709,6 +723,7 @@ export const computeIpcSummary = (_args: {
   mobAdvanceRecovery: 0,
   netPayable: 0,
   publicContribution: 0,
+  netMunicipalityPayable: 0,
 });
 
 export const computeCompletionItems = (
@@ -831,14 +846,14 @@ export const ipcItemModeForItem = (_item: IpcBoqItem, _bill: IpcBill): IpcMeasur
 
 export const computeOfficialIpcRows = (_args: {
   items: IpcBoqItem[];
-  bill: IpcBill;
-  executionMode: ExecutionMode;
+  bills: IpcBill[];
+  billIndex: number;
+  completion: CompletionSettings;
 }): IpcBoqItem[] => _args.items;
 
 export const computeOfficialIpcSummary = (_args: {
   items: IpcBoqItem[];
   bill: IpcBill;
-  executionMode: ExecutionMode;
 }): OfficialIpcSummary => ({
   grossTotal: 0,
   netTotal: 0,

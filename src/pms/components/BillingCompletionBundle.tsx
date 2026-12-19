@@ -492,7 +492,7 @@ function BillingPaymentSection(props: BillingBundleProps, ctx: Ctx) {
     billIndex: activeIndex,
     completion: props.completion,
   });
-  const official = computeOfficialIpcSummary({ rows: officialRows, bill });
+  const official = computeOfficialIpcSummary({ items: officialRows, bill });
   const extraLine = bill
     ? `${bill.label}${bill.date ? ` — ${bill.date}` : ""}${bill.note ? ` · ${bill.note}` : ""}`
     : undefined;
@@ -670,10 +670,10 @@ function BillingCompletionSection(props: BillingBundleProps, ctx: Ctx) {
           </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={r.item.rowId}>
-              <td>{i + 1}</td>
-              <td>{r.item.desc}</td>
-              <td>{r.item.unit}</td>
+                      <tr key={r.rowId}>
+                        <td>{i + 1}</td>
+                        <td>{r.desc}</td>
+                        <td>{r.unit}</td>
               <td className="num">{fmt(r.agreementQty)}</td>
               <td className="num strong">{fmt(r.executedQty)}</td>
               <td className="num strong">{signed(r.variationQty)}</td>
