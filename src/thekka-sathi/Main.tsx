@@ -122,37 +122,38 @@ export default function ThekkaSathiMain() {
     experienceRequired: false,
   });
   const [egp, setEgp] = useState<EgpChecklistData>(DEFAULT_EGP);
-  const printRef = useRef<HTMLDivElement>(null);
-  const renewalShownRef = useRef(false);
-  const tenderOpenedRef = useRef(false);
-  const vaultBootstrappedRef = useRef(false);
-  const vaultSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const vaultSyncedSigRef = useRef<string>("");
-  const localSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const profileSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isTypingRef = useRef(false);
-
-  /* Dynamic browser tab title from the logged-in contractor's firm name
-     (contractor_profiles) + active Pro tab; generic fallback when
-     logged out or unnamed. */
-  useEffect(() => {
-    const firmName = (profile?.firmNameEn || profile?.firmNameNp || "").trim();
-    const base = firmName ? `ठेक्का साथी Pro — ${firmName}` : "ठेक्का साथी Pro | Contractor SaaS";
-    const tabLabels: Record<string, string> = {
-      dashboard: "Executive Dashboard",
-      vault: "Firm Profile & 3-Step Vault",
-      letterhead: "Tender & Letterhead",
-      forms: "Section IV Forms",
-      evaluation: "EQC & JV Solver",
-      "egp-checklist": "e-GP Audit Checklist",
-      "nepali-applications": "नेपाली निवेदन (Applications)",
-      "live-egp": "Live e-GP Tenders",
-      "print-export": "Print & Export",
-      checklist: "Final Checklist",
-    };
-    const viewLabel = tabLabels[proTab] || "";
-    document.title = viewLabel ? `${base} · ${viewLabel}` : base;
-  }, [profile?.firmNameEn, profile?.firmNameNp, proTab]);
+    const printRef = useRef<HTMLDivElement>(null);
+    const renewalShownRef = useRef(false);
+    const tenderOpenedRef = useRef(false);
+    const vaultBootstrappedRef = useRef(false);
+    const vaultSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const vaultSyncedSigRef = useRef<string>("");
+    const localSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const profileSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const isTypingRef = useRef(false);
+    const createBidDocsInProgressRef = useRef<string | null>(null);
+  
+    /* Dynamic browser tab title from the logged-in contractor's firm name
+       (contractor_profiles) + active Pro tab; generic fallback when
+       logged out or unnamed. */
+    useEffect(() => {
+      const firmName = (profile?.firmNameEn || profile?.firmNameNp || "").trim();
+      const base = firmName ? `ठेक्का साथी Pro — ${firmName}` : "ठेक्का साथी Pro | Contractor SaaS";
+      const tabLabels: Record<string, string> = {
+        dashboard: "Executive Dashboard",
+        vault: "Firm Profile & 3-Step Vault",
+        letterhead: "Tender & Letterhead",
+        forms: "Section IV Forms",
+        evaluation: "EQC & JV Solver",
+        "egp-checklist": "e-GP Audit Checklist",
+        "nepali-applications": "नेपाली निवेदन (Applications)",
+        "live-egp": "Live e-GP Tenders",
+        "print-export": "Print & Export",
+        checklist: "Final Checklist",
+      };
+      const viewLabel = tabLabels[proTab] || "";
+      document.title = viewLabel ? `${base} · ${viewLabel}` : base;
+    }, [profile?.firmNameEn, profile?.firmNameNp, proTab]);
 
   useEffect(() => {
     try {
@@ -1064,25 +1065,39 @@ export default function ThekkaSathiMain() {
        (Power of Attorney / Self-Declaration / JV live there).
        
        Flow:
-       1. Check for existing TenderRecord with same contractId
-       2. If found, open it; if not, create a new one
-       3. Open the Forms workspace with the selected tender */
+       1. Prevent rapid duplicate clicks via processing ref
+       2. Check for existing TenderRecord with same contractId AND userId
+       3. If found, restore complete workspace state; else create new
+       4. Open the Forms workspace with the selected tender */
     const handleCreateBidDocs = useCallback(async (t: TrackedTender) => {
       if (!profile || !session) return;
       
-      // Step 1: Check if a TenderRecord with this contractId already exists
-      const existingId = tenders.find((x) => x.contractId === t.contractId)?.id;
+      // Deduplicate: prevent rapid clicks from creating duplicate tenders
+      if (createBidDocsInProgressRef.current === t.id) return;
+      createBidDocsInProgressRef.current = t.id;
+      
+      // Step 1: Check for existing TenderRecord with same contractId AND userId
+      const existingTender = tenders.find((x) =>
+        x.contractId === t.contractId && x.userId === session.userId
+      );
       
       let targetId: string;
       
-      if (existingId) {
-        // Reuse existing tender
-        targetId = existingId;
+      if (existingTender) {
+        // Reuse existing tender - restore complete workspace state
+        tenderOpenedRef.current = true;
+        applyTenderToWorkspace(existingTender);
+        targetId = existingTender.id;
+        setProTab("forms");
+        toast.success(uiLang === "np"
+          ? `अभी उपलब्ध ठेक्का खोलियो: ${t.projectTitle}`
+          : `Opened existing tender: ${t.projectTitle}`);
       } else {
         // Create new TenderRecord through existing mechanism
         const st = planStatus(profile);
         if (st.expired || st.suspended) {
           setRenewalModalOpen(true);
+          createBidDocsInProgressRef.current = null;
           return;
         }
         
@@ -1111,28 +1126,30 @@ export default function ThekkaSathiMain() {
             // Local copy retained on failure
             targetId = newTender.id;
             toast.error(uiLang === "np" ? "टेंडर सेभ गर्न विफल भयो" : "Failed to save tender");
+            createBidDocsInProgressRef.current = null;
             return;
           }
         } else {
           targetId = newTender.id;
         }
+        
+        // Pre-fill contractor with tracked tender data
+        setContractor((prev) => ({
+          ...prev,
+          contractId: t.contractId || prev.contractId,
+          projectName: t.projectTitle || prev.projectName,
+          employerName: t.procuringEntity || prev.employerName,
+        }));
+        
+        setProTab("forms");
+        toast.success(uiLang === "np"
+          ? `टेंडर खोलियो — फार्महरू तयार भएका छन्: ${t.projectTitle}`
+          : `Tender opened — forms ready: ${t.projectTitle}`);
       }
       
-      // Open the Forms workspace for the selected tender
-      setContractor((prev) => ({
-        ...prev,
-        contractId: t.contractId || prev.contractId,
-        projectName: t.projectTitle || prev.projectName,
-        employerName: t.procuringEntity || prev.employerName,
-      }));
-      
-      tenderOpenedRef.current = true;
-      setActiveTenderId(targetId);
-      setProTab("forms");
-      toast.success(uiLang === "np"
-        ? `टेंडर खोलियो — फार्महरू तयार भएका छन्: ${t.projectTitle}`
-        : `Tender opened — forms ready: ${t.projectTitle}`);
-    }, [uiLang, profile, session, tenders, setTenders, saveLocalTenders, tenderOpenedRef, setActiveTenderId, planStatus, blankTender, upsertTender, setContractor, setProTab, setRenewalModalOpen, isDemo]);
+      // Clear processing ref on completion
+      createBidDocsInProgressRef.current = null;
+    }, [uiLang, profile, session, tenders, setTenders, saveLocalTenders, tenderOpenedRef, setActiveTenderId, planStatus, blankTender, upsertTender, setContractor, setProTab, setRenewalModalOpen, applyTenderToWorkspace]);
 
   /* Sidebar "+ New Tender" shortcut: jump to the dashboard create dialog. */
   const handleSidebarNewTender = useCallback(() => {
