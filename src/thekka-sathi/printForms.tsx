@@ -1,5 +1,5 @@
 import React from "react";
-type PrintMode = "poa" | "selfDeclaration" | "technicalBidLetter" | "priceBidLetter";
+export type PrintMode = "poa" | "selfDeclaration" | "technicalBidLetter" | "priceBidLetter";
 
 export type PrintCtx = {
   mode: PrintMode;
@@ -66,7 +66,7 @@ export type PrintCtx = {
   includeFullEqc?: boolean;
   experienceRequired?: boolean;
   egpScore?: number;
-  egpReady?: boolean;
+    egpReady?: number;
   egpTotal?: number;
   egpRisk?: number;
   egpTechItems?: any[];

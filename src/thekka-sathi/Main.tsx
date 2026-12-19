@@ -1791,7 +1791,7 @@ export default function ThekkaSathiMain() {
 
       <div id="print-root" className="print-root">
         <div className="print-layout" ref={printRef}>
-          {renderAllPrintPages(printCtx)}
+          {renderAllPrintPages({ mode: printMode, ctx: printCtx })}
         </div>
       </div>
 
