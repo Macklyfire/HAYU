@@ -542,14 +542,24 @@ export interface CompletionItem {
   billedAmount: number;
   balanceQty: number;
   balanceAmount: number;
+  item?: { rowId: string; desc: string; unit: string };
   // Extended fields used in BillingCompletionBundle
   agreementQty?: number;
-  executedQty?: number;
-  variationQty?: number;
+  agreementRate?: number;
   agreementAmount?: number;
+  executedQty?: number;
+  executedRate?: number;
   executedAmount?: number;
+  variationQty?: number;
+  variationRate?: number;
   variationAmount?: number;
   variationPct?: number;
+  diffInitialQty?: number;
+  diffInitialAmount?: number;
+  diffVariationQty?: number;
+  diffVariationAmount?: number;
+  pctVsAgreement?: number;
+  pctVsVariation?: number;
 }
 
 export interface CompletionTotals {
@@ -564,6 +574,8 @@ export interface CompletionTotals {
   executedTotal?: number;
   variationTotal?: number;
   variationPct?: number;
+  excessTotal?: number;
+  savingTotal?: number;
 }
 
 export interface ExecutiveSummary {
@@ -626,7 +638,8 @@ export interface VariationOrderRow {
   rate: number;
   amount: number;
   sn?: number;
-  item?: { desc: string; unit: string };
+  item?: { rowId: string; desc: string; unit: string };
+  breakdownSources?: BreakdownSource[];
   initialQty?: number;
   initialRate?: number;
   revisedQty?: number;
@@ -666,7 +679,7 @@ export interface CompletionReportRow {
   billedAmount: number;
   balanceAmount: number;
   sn?: number;
-  item?: { desc: string; unit: string };
+  item?: { rowId: string; desc: string; unit: string };
   agreementQty?: number;
   agreementRate?: number;
   agreementAmount?: number;
@@ -762,18 +775,20 @@ export const computeExecutiveSummary = (_args: {
 });
 
 export const computeFinalBill = (_args: {
-  completionRows: CompletionItem[];
-  completionTotals: CompletionTotals;
-  finalBillSettings: FinalBillSettings;
-  ipcBills: IpcBill[];
+  items: IpcBoqItem[];
+  bills: IpcBill[];
+  vatMode: "selective" | "full";
+  vatableShare: number;
+  settings: FinalBillSettings;
   executionMode: ExecutionMode;
+  publicContributionPct: number;
 }): FinalBillSummary => ({
-  retentionRelease: 0,
-  retentionHeld: 0,
-  dlpMonths: 12,
-  otherAdjustments: 0,
-  finalBillDate: "",
-  finalBillRemarks: "",
+  retentionRelease: Number.isFinite(_args.settings.retentionRelease) ? _args.settings.retentionRelease : 0,
+  retentionHeld: Number.isFinite(_args.settings.retentionHeld) ? _args.settings.retentionHeld : 0,
+  dlpMonths: Number.isFinite(_args.settings.dlpMonths) ? _args.settings.dlpMonths : 12,
+  otherAdjustments: Number.isFinite(_args.settings.otherAdjustments) ? _args.settings.otherAdjustments : 0,
+  finalBillDate: _args.settings.finalBillDate ?? "",
+  finalBillRemarks: _args.settings.finalBillRemarks ?? "",
   grandTotal: 0,
   totalGross: 0,
   totalVat: 0,
@@ -877,7 +892,10 @@ export const computeVariationOrderRows = (_args: {
   completion: CompletionSettings;
 }): VariationOrderRow[] => [];
 
-export const computeVariationOrderSummary = (_rows: VariationOrderRow[]): VariationOrderSummary => ({
+export const computeVariationOrderSummary = (_args: {
+  rows: VariationOrderRow[];
+  provisionalSum: number;
+}): VariationOrderSummary => ({
   totalQty: 0,
   totalAmount: 0,
   initialContractAmount: 0,
@@ -886,7 +904,7 @@ export const computeVariationOrderSummary = (_rows: VariationOrderRow[]): Variat
   pctChangeAgainstContract: 0,
   subTotalCivilWorks: 0,
   vat13: 0,
-  provisionalSum: 0,
+  provisionalSum: Number.isFinite(_args.provisionalSum) ? _args.provisionalSum : 0,
   grandTotalIncludingPsVat: 0,
 });
 

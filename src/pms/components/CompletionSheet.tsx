@@ -570,13 +570,13 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
                     <td className="num">{money(r.initialRate)}</td>
                     <td className="num">
                       <DecimalInput
-                        className="measure-input xl-cell vo-qty-input print:hidden"
-                        value={r.revisedQty || 0}
-                        placeholder={fmt(r.initialQty)}
-                        title={isUserCommittee ? "संशोधित परिमाण — खाली = प्रारम्भिक BOQ परिमाण" : "Revised quantity — blank = initial BoQ quantity"}
-                        onChange={(n) => patchVariationQty(r.item, n)}
-                        aria-label={isUserCommittee ? `संशोधित परिमाण: ${r.item.desc}` : `Revised quantity for ${r.item.desc}`}
-                      />
+                                              className="measure-input xl-cell vo-qty-input print:hidden"
+                                              value={r.revisedQty || 0}
+                                              placeholder={fmt(r.initialQty)}
+                                              title={isUserCommittee ? "संशोधित परिमाण — खाली = प्रारम्भिक BOQ परिमाण" : "Revised quantity — blank = initial BoQ quantity"}
+                                              onChange={(n) => patchVariationQty(r as unknown as IpcBoqItem, n)}
+                                              aria-label={isUserCommittee ? `संशोधित परिमाण: ${r.item.desc}` : `Revised quantity for ${r.item.desc}`}
+                                            />
                       <span className="vo-qty-print">{fmt(r.revisedQty)}</span>
                     </td>
                     <td className={`num ${r.increasePct > 25 ? "var-excess-text" : ""}`}>{r.initialQty !== 0 ? `${signed(r.increasePct)}%` : "—"}</td>
@@ -587,13 +587,13 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
                       {r.above25Qty > 0 ? (
                         <>
                           <DecimalInput
-                            className="measure-input xl-cell vo-rate-input print:hidden"
-                            value={r.above25Rate || 0}
-                            placeholder="—"
-                            title={isUserCommittee ? "BOQ को १२५% भन्दा बढी परिमाणको लागि नयाँ विश्लेषित दर" : "New Analyzed Rate for the quantity above 125% of BoQ"}
-                            onChange={(n) => patchVoAbove25Rate(r.item, n)}
-                            aria-label={isUserCommittee ? `नयाँ विश्लेषित दर: ${r.item.desc}` : `New analyzed rate for ${r.item.desc}`}
-                          />
+                                                      className="measure-input xl-cell vo-rate-input print:hidden"
+                                                      value={r.above25Rate || 0}
+                                                      placeholder="—"
+                                                      title={isUserCommittee ? "BOQ को १२५% भन्दा बढी परिमाणको लागि नयाँ विश्लेषित दर" : "New Analyzed Rate for the quantity above 125% of BoQ"}
+                                                      onChange={(n) => patchVoAbove25Rate(r as unknown as IpcBoqItem, n)}
+                                                      aria-label={isUserCommittee ? `नयाँ विश्लेषित दर: ${r.item.desc}` : `New analyzed rate for ${r.item.desc}`}
+                                                    />
                           <span className="vo-rate-print">{money(r.above25Rate)}</span>
                         </>
                       ) : (
@@ -603,16 +603,16 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
                     <td className="num">{r.above25Qty > 0 ? money(r.above25Amount) : "—"}</td>
                     <td className="num strong">{money(r.variationAmount)}</td>
                     <td>
-                      <input
-                        className="measure-input xl-cell vo-remarks-input print:hidden"
-                        value={r.remarks}
-                        placeholder="Remarks…"
-                        onFocus={(e) => e.currentTarget.select()}
-                        onChange={(e) => patchVariationRemark(r.item, e.target.value)}
-                        aria-label={`Variation remarks for ${r.item.desc}`}
-                      />
-                      <span className="vo-remarks-print">{r.remarks}</span>
-                    </td>
+                                          <input
+                                            className="measure-input xl-cell vo-remarks-input print:hidden"
+                                            value={r.remarks}
+                                            placeholder="Remarks…"
+                                            onFocus={(e) => e.currentTarget.select()}
+                                            onChange={(e) => patchVariationRemark(r as unknown as IpcBoqItem, e.target.value)}
+                                            aria-label={`Variation remarks for ${r.item.desc}`}
+                                          />
+                                          <span className="vo-remarks-print">{r.remarks}</span>
+                                        </td>
                   </tr>
                 ))}
                 {!voRows.length && (
@@ -827,13 +827,13 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
                     <td className="num">{fmt(r.variationQty)}</td>
                     <td className="num">
                       <DecimalInput
-                        className="measure-input xl-cell vo-rate-input print:hidden"
-                        value={r.variationRate || 0}
-                        placeholder="—"
-                        title={isUserCommittee ? "स्वीकृत भेरिएसन दर — प्रारम्भिक सम्झौता दर पूर्वनिर्धारित" : "Approved variation rate — defaults to the initial contract rate"}
-                        onChange={(n) => patchVariationRate(r.item, n)}
-                        aria-label={isUserCommittee ? `स्वीकृत भेरिएसन दर: ${r.item.desc}` : `Approved variation rate for ${r.item.desc}`}
-                      />
+                                              className="measure-input xl-cell vo-rate-input print:hidden"
+                                              value={r.variationRate || 0}
+                                              placeholder="—"
+                                              title={isUserCommittee ? "स्वीकृत भेरिएसन दर — प्रारम्भिक सम्झौता दर पूर्वनिर्धारित" : "Approved variation rate — defaults to the initial contract rate"}
+                                              onChange={(n) => patchVariationRate(r as unknown as IpcBoqItem, n)}
+                                              aria-label={isUserCommittee ? `स्वीकृत भेरिएसन दर: ${r.item.desc}` : `Approved variation rate for ${r.item.desc}`}
+                                            />
                       <span className="vo-rate-print">{money(r.variationRate)}</span>
                     </td>
                     <td className="num">{money(r.variationAmount)}</td>
