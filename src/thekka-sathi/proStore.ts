@@ -76,24 +76,26 @@ export function saveLocalSession(s: ProSession | null) {
 
 /** Database-safe projection: return Storage metadata only, null for local/demo docs. */
 /** Database-safe projection for company registration docs: returns Storage
- * metadata only (without dataUrl), null for local/demo docs. */
+ * metadata only (without dataUrl), null for local/docs, or undefined for local/demo docs
+ * (so the key is omitted and any existing cloud value is preserved). */
 function docForDb(doc: ContractorProfile["companyRegDoc"]) {
   if (!doc) return null;
   if (doc.source === "storage") {
     const { dataUrl: _drop, ...rest } = doc;
     return rest;
   }
-  return null;
+  return undefined;
 }
 
-/** Same as docForDb but for logo/signature/stamp docs. */
+/** Same as docForDb but for logo/signature/stamp docs: returns undefined
+ * for local/demo docs (so the key is omitted and any existing cloud value is preserved). */
 function docForDbImage(doc: ContractorProfile["logoDoc"]) {
   if (!doc) return null;
   if (doc.source === "storage") {
     const { dataUrl: _drop, ...rest } = doc;
     return rest;
   }
-  return null;
+  return undefined;
 }
 
 function rowToProfile(r: Record<string, unknown>): ContractorProfile {
