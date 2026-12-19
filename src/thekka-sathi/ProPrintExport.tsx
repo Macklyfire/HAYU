@@ -6,12 +6,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import type { PrintMode } from "./state";
+import type { StampPrintMode } from "./state";
 import { useUiLang } from "./i18n";
 
 interface Props {
-  printMode: PrintMode;
-  onPrintModeChange: (mode: PrintMode) => void;
+  printMode: StampPrintMode;
+  onPrintModeChange: (mode: StampPrintMode) => void;
   letterheadMode: "letterhead" | "blank";
   onLetterheadModeChange: (mode: "letterhead" | "blank") => void;
   includeFullEqc: boolean;

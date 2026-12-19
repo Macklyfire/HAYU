@@ -2,7 +2,7 @@ import { blankPartner, type PartnerEqc } from "./types";
 import type { VaultDoc } from "./docStore";
 
 export type LetterheadMode = "letterhead" | "blank";
-export type PrintMode = "with-sign-stamp" | "without-sign-stamp";
+export type StampPrintMode = "with-sign-stamp" | "without-sign-stamp";
 export type ProcurementTier = "tierA-sealed" | "tierB-1s1e" | "tierC-1s2e";
 export type TabId = "letterhead" | "forms" | "evaluation" | "egp-checklist" | "checklist";
 export type BiddingMode = "single" | "jv";

@@ -259,7 +259,7 @@ export interface ProjectDetail {
   startDate?: string;
   completionDate?: string;
   scope?: string;
-  photos?: Record<string, string>;
+  photos?: { pre: string; mid: string; final: string };
   /** Additional fields used in components */
   contractorName?: string;
   contractAgreementNo?: string;
@@ -308,7 +308,7 @@ export const DEFAULT_PROJECT_DETAIL: ProjectDetail = {
   startDate: "",
   completionDate: "",
   scope: "",
-  photos: {},
+  photos: { pre: "", mid: "", final: "" },
 };
 
 /** Execution mode labels for UI. */
@@ -944,6 +944,7 @@ export const ipcDeductionsForMode = (mode: ExecutionMode): { retentionPct: numbe
 
 export const normalizeProjectDetail = (v: unknown): ProjectDetail => {
   const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
+  const rawPhotos = o.photos && typeof o.photos === "object" ? (o.photos as Partial<Record<string, string>>) : {};
   return {
     budgetHead: typeof o.budgetHead === "string" ? o.budgetHead : "",
     agreementNo: typeof o.agreementNo === "string" ? o.agreementNo : "",
@@ -951,7 +952,11 @@ export const normalizeProjectDetail = (v: unknown): ProjectDetail => {
     startDate: typeof o.startDate === "string" ? o.startDate : "",
     completionDate: typeof o.completionDate === "string" ? o.completionDate : "",
     scope: typeof o.scope === "string" ? o.scope : "",
-    photos: o.photos && typeof o.photos === "object" ? (o.photos as Record<string, string>) : {},
+    photos: {
+      pre: rawPhotos["pre"] ?? "",
+      mid: rawPhotos["mid"] ?? "",
+      final: rawPhotos["final"] ?? "",
+    },
     contractorName: typeof o.contractorName === "string" ? o.contractorName : "",
     contractAgreementNo: typeof o.contractAgreementNo === "string" ? o.contractAgreementNo : "",
   };

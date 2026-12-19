@@ -1,5 +1,5 @@
 import type { PartnerEqc } from "./types";
-import type { ContractorData, SiteData, PersonnelRow, EquipmentRow, BoqRow, CommissionRow, BankGuaranteeData, DeclarationData, EgpChecklistData, BidFormData, ProcurementTier, LetterheadMode, PrintMode } from "./state";
+import type { ContractorData, SiteData, PersonnelRow, EquipmentRow, BoqRow, CommissionRow, BankGuaranteeData, DeclarationData, EgpChecklistData, BidFormData, ProcurementTier, LetterheadMode, StampPrintMode } from "./state";
 import type { EqcSettings, PriceAdjData, PerDetail, EquDetail } from "./types";
 import type { VaultDoc } from "./docStore";
 
@@ -139,7 +139,7 @@ export interface TenderRecord {
   egp: EgpChecklistData;
   bidSecurityRate: string;
   letterheadMode: LetterheadMode;
-  printMode: PrintMode;
+    printMode: StampPrintMode;
   /** Print bundle: include full Section III EQC forms (LIT-1, FIN-1..5,
    *  EXP-1/2). Default false for NCB 1S1E (≤ 20M) per PPMO SBD Revised Dec 2026.
    *  Set true only for NCB 1S2E (> 20M) or Sealed Quotation.

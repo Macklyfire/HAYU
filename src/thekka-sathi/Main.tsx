@@ -18,7 +18,7 @@ import {
   DEFAULT_CONTRACTOR, DEFAULT_BG, DEFAULT_DECLARATION, DEFAULT_SITE,
   DEFAULT_PERSONNEL, DEFAULT_EQUIPMENT, DEFAULT_BOQ, DEFAULT_EGP,
   migrateLegacyToPartners, removeWhiteBackground,
-  type LetterheadMode, type PrintMode, type ProcurementTier,
+  type LetterheadMode, type StampPrintMode, type ProcurementTier,
   type ContractorData, type BidFormData, type BankGuaranteeData, type DeclarationData,
   type SiteData, type PersonnelRow, type EquipmentRow, type BoqRow, type CommissionRow,
   type EgpChecklistData,
@@ -81,7 +81,7 @@ export default function ThekkaSathiMain() {
   const [vaultSyncState, setVaultSyncState] = useState<"idle" | "syncing" | "synced" | "error">("idle");
   const [syncQueueStats, setSyncQueueStats] = useState<{ pending: number; syncing: number; error: number; total: number }>({ pending: 0, syncing: 0, error: 0, total: 0 });
   const [letterheadMode, setLetterheadMode] = useState<LetterheadMode>("letterhead");
-  const [printMode, setPrintMode] = useState<PrintMode>("with-sign-stamp");
+  const [printMode, setPrintMode] = useState<StampPrintMode>("with-sign-stamp");
   const [procurementTier, setProcurementTier] = useState<ProcurementTier>("tierB-1s1e");
   // Full Section III EQC forms (LIT-1, FIN-1..5, EXP-1/2) in the print bundle.
   // Default: true ONLY for NCB 1S2E (> 20M); false for Sealed Quotation & NCB 1S1E.
@@ -194,7 +194,7 @@ export default function ThekkaSathiMain() {
       if (p.bidForm) setBidForm((prev) => ({ ...prev, ...(p.bidForm as BidFormData) }));
       if (p.egp) setEgp((prev) => ({ ...prev, ...(p.egp as EgpChecklistData), jvPartnerDocs: (p.egp as EgpChecklistData).jvPartnerDocs || {} }));
       setLetterheadMode((p.letterheadMode as LetterheadMode) || "letterhead");
-      setPrintMode((p.printMode as PrintMode) || "with-sign-stamp");
+      setPrintMode((p.printMode as StampPrintMode) || "with-sign-stamp");
       const tier = p.procurementTier as string;
       if (tier === "tierA-sealed" || tier === "tierC-1s2e" || tier === "tierB-1s1e") setProcurementTier(tier);
       // Print bundle toggle: persisted in settings JSON (round-trips to
@@ -1341,10 +1341,10 @@ export default function ThekkaSathiMain() {
       declarationYear: declaration.fiscalYear,
       // Contractor's OWN signature/stamp only (contractor_profiles via profileToContractor).
       // Never PMS user_profiles — thekka-sathi print must not leak PMS signatories.
-      letterheadMode, printMode, signatureDataUrl: resolvedSigUrl, stampDataUrl: resolvedStampUrl,
+      letterheadMode, signatureDataUrl: resolvedSigUrl, stampDataUrl: resolvedStampUrl,
       procurementTier, includeFullEqc,
       experienceRequired: bidForm.experienceRequired,
-      egpScore: egpBuilt.score, egpReady: egpBuilt.readyForScore, egpTotal: egpBuilt.totalForScore, egpRisk: egpBuilt.nonResponsiveRisk,
+      egpScore: egpBuilt.score, egpReady: egpBuilt.readyForScore, egpTotal: egpBuilt.totalForScore, egpRisk: egpBuilt.nonResponsiveRisk ? 1 : 0,
       egpTechItems: egpBuilt.techItems, egpPriceItems: egpBuilt.priceItems, jvPartnerDocs: egp.jvPartnerDocs,
       belowPct, isLowBidDisqualified, performanceSecurityCalc: performanceSecurityAmount, bidSecurityCalc, bidSecurityRate: bidSecurityRateNum,
       frontLoadingAdditional,
@@ -1790,10 +1790,10 @@ export default function ThekkaSathiMain() {
       )}
 
       <div id="print-root" className="print-root">
-        <div className="print-layout" ref={printRef}>
-          {renderAllPrintPages({ mode: printMode, ctx: printCtx })}
-        </div>
-      </div>
+              <div className="print-layout" ref={printRef}>
+                {renderAllPrintPages({ mode: printMode, ctx: printCtx })}
+              </div>
+            </div>
 
       <style>{`
         .print-root { display: none; }

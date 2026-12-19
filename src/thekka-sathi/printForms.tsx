@@ -1,8 +1,10 @@
 import React from "react";
-export type PrintMode = "poa" | "selfDeclaration" | "technicalBidLetter" | "priceBidLetter";
+import type { StampPrintMode } from "./state";
+
+export type PrintMode = StampPrintMode | "poa" | "selfDeclaration" | "technicalBidLetter" | "priceBidLetter";
 
 export type PrintCtx = {
-  mode: PrintMode;
+  mode?: PrintMode;
   tenderData?: any;
   perDetails?: Record<string, { 
     dob: string; 
