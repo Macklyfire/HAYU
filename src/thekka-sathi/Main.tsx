@@ -1059,21 +1059,80 @@ export default function ThekkaSathiMain() {
   }, [tenders, isLocked, applyTenderToWorkspace, contractor, eqcAllPass, estimatedCostNum, bidForm, procurementTier, TIER_LABELS, isTwoEnvelope, isTierA, isJV, partners, settings, priceAdj, personnel, equipment, perDetails, equDetails, boqRows, boqAdjustPct, authorizedRepName, authorizedRepDesignation, egp, declaration, includeFullEqc, egpBuilt, belowPct, isLowBidDisqualified, performanceSecurityAmount, bidSecurityCalc, bidSecurityRateNum, frontLoadingAdditional, commissions, siteData, printMode, letterheadMode]);
 
   /* Live e-GP Bid Tracker → "Create Bid Docs": pre-fill the document
-     generator (Contract ID / Project Name / Procuring Entity) from the
-     tracked tender and jump straight to the Section IV forms tab
-     (Power of Attorney / Self-Declaration / JV live there). */
-  const handleCreateBidDocs = useCallback((t: TrackedTender) => {
-    setContractor((prev) => ({
-      ...prev,
-      contractId: t.contractId || prev.contractId,
-      projectName: t.projectTitle || prev.projectName,
-      employerName: t.procuringEntity || prev.employerName,
-    }));
-    setProTab("forms");
-    toast.success(uiLang === "np"
-      ? `बिड कागजात तयार — Contract ID, Project र Entity भरियो: ${t.contractId}`
-      : `Bid docs ready — Contract ID, Project and Entity pre-filled: ${t.contractId}`);
-  }, [uiLang]);
+       generator (Contract ID / Project Name / Procuring Entity) from the
+       tracked tender and jump straight to the Section IV forms tab
+       (Power of Attorney / Self-Declaration / JV live there).
+       
+       Flow:
+       1. Check for existing TenderRecord with same contractId
+       2. If found, open it; if not, create a new one
+       3. Open the Forms workspace with the selected tender */
+    const handleCreateBidDocs = useCallback(async (t: TrackedTender) => {
+      if (!profile || !session) return;
+      
+      // Step 1: Check if a TenderRecord with this contractId already exists
+      const existingId = tenders.find((x) => x.contractId === t.contractId)?.id;
+      
+      let targetId: string;
+      
+      if (existingId) {
+        // Reuse existing tender
+        targetId = existingId;
+      } else {
+        // Create new TenderRecord through existing mechanism
+        const st = planStatus(profile);
+        if (st.expired || st.suspended) {
+          setRenewalModalOpen(true);
+          return;
+        }
+        
+        const newTender = blankTender(profile.id || null, session.userId);
+        newTender.contractId = t.contractId;
+        newTender.projectName = t.projectTitle;
+        newTender.employerName = t.procuringEntity;
+        newTender.submissionDeadline = t.submissionDeadline || null;
+        newTender.userId = session.userId;
+        
+        const next = [newTender, ...tenders];
+        setTenders(next);
+        saveLocalTenders(next);
+        tenderOpenedRef.current = true;
+        setActiveTenderId(newTender.id);
+        
+        // Cloud sync for real users
+        if (!session.isDemo) {
+          try {
+            const saved = await upsertTender(newTender);
+            setTenders((prev) => prev.map((x) => (x.id === saved.id ? saved : x)));
+            saveLocalTenders(next.map((x) => (x.id === saved.id ? saved : x)));
+            setActiveTenderId(saved.id);
+            targetId = saved.id;
+          } catch {
+            // Local copy retained on failure
+            targetId = newTender.id;
+            toast.error(uiLang === "np" ? "टेंडर सेभ गर्न विफल भयो" : "Failed to save tender");
+            return;
+          }
+        } else {
+          targetId = newTender.id;
+        }
+      }
+      
+      // Open the Forms workspace for the selected tender
+      setContractor((prev) => ({
+        ...prev,
+        contractId: t.contractId || prev.contractId,
+        projectName: t.projectTitle || prev.projectName,
+        employerName: t.procuringEntity || prev.employerName,
+      }));
+      
+      tenderOpenedRef.current = true;
+      setActiveTenderId(targetId);
+      setProTab("forms");
+      toast.success(uiLang === "np"
+        ? `टेंडर खोलियो — फार्महरू तयार भएका छन्: ${t.projectTitle}`
+        : `Tender opened — forms ready: ${t.projectTitle}`);
+    }, [uiLang, profile, session, tenders, setTenders, saveLocalTenders, tenderOpenedRef, setActiveTenderId, planStatus, blankTender, upsertTender, setContractor, setProTab, setRenewalModalOpen, isDemo]);
 
   /* Sidebar "+ New Tender" shortcut: jump to the dashboard create dialog. */
   const handleSidebarNewTender = useCallback(() => {
