@@ -413,7 +413,7 @@ function BillingIpcSection(props: BillingBundleProps, ctx: Ctx) {
               <td className="num">{fmt(c.previousQty)}</td>
               <td className="num">{fmt(c.currentQty)}</td>
               <td className="num strong">{fmt(c.upToDateQty)}</td>
-              <td className="num">{money(c.item.rate)}</td>
+                            <td className="num">{money(c.rate)}</td>
               <td className="num">{money(c.previousAmount)}</td>
               <td className="num">{money(c.currentAmount)}</td>
               <td className="num strong">{money(c.upToDateAmount)}</td>
@@ -588,14 +588,12 @@ function BillingCompletionSection(props: BillingBundleProps, ctx: Ctx) {
   const rows = computeCompletionItems(items, bills);
   const totals = computeCompletionTotals(rows);
   const fb = computeFinalBill({
-    items,
-    bills,
-    vatMode: effectiveVatMode,
-    vatableShare: props.vatableShare,
-    settings: props.finalBill,
-    executionMode: execMode,
-    publicContributionPct: props.publicContributionPct,
-  });
+      completionRows: rows,
+      completionTotals: totals,
+      finalBillSettings: props.finalBill,
+      ipcBills: bills,
+      executionMode: execMode,
+    });
   const comp = props.completion && typeof props.completion === "object" ? props.completion : ({} as CompletionSettings);
   const photos = [
     { src: props.photos?.pre, label: L("काम सुरु हुनु अघि", "Pre-Project") },

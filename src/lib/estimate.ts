@@ -1087,7 +1087,7 @@ export const hasRReference = (expr: string): boolean => /^[=+*/().\d\s]+$/.test(
 
 export const measureFieldFormula = (_row: MeasureRow, _field: MeasureField): string => "";
 
-export const translateRFormulaToExcel = (_formula: string, _field: MeasureField, _qeCellOf: Record<string, string>): string => _formula;
+export const translateRFormulaToExcel = (_formula: string, _field: MeasureField, _qeCellOf: (rNumber: number, field: MeasureRefField) => string | null): string => _formula;
 
 export const measureFieldRaw = (_row: MeasureRow, _field: MeasureField): string => "";
 

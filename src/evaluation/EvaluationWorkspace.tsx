@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from "react";
+import type { ReactElement } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
@@ -615,7 +616,7 @@ const EvaluationWorkspace: React.FC = () => {
     alert("Evaluation process completed successfully!");
   };
 
-  const stepsMap: Record<number, () => JSX.Element> = {
+  const stepsMap: Record<number, () => ReactElement> = {
     1: () => (
       <Step1TenderParams
         state={state.step1Data || {}}
