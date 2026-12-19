@@ -21,7 +21,7 @@ import {
   Plus,
 } from "lucide-react";
 import { TenderRecord, TenderStatus } from "./proTypes";
-import { formatNumber } from "@/utils/format";
+import { formatNum as formatNumber } from "@/lib/format";
 import { useUiLang } from "./i18n";
 
 interface ProDashboardProps {
