@@ -808,15 +808,17 @@ export default function ThekkaSathiMain() {
                 return;
               }
               setUploadingLogo(true);
-              try {
-                const doc = await uploadLogo(file, { userId: session.userId, isDemo: session.isDemo });
-                setContractor((prev) => ({ ...prev, logoDoc: doc }));
-                toast.success(
-                  doc.source === "storage"
-                    ? (uiLang === "np" ? `कम्पनी लोगो भल्टमा अपलोड भयो ☁️` : `Company logo uploaded to secure vault ☁️`)
-                    : (uiLang === "np" ? `कम्पनी लोगो स्थानीय रूपमा सेभ भयो (डेमो) 💾` : `Company logo saved locally (Demo) 💾`)
-                );
-              } catch { toast.error(uiLang === "np" ? "लोगो अपलोड गर्न असफल भयो" : "Failed to upload logo"); }
+                            try {
+                              const doc = await uploadLogo(file, { userId: session.userId, isDemo: session.isDemo });
+                              setContractor((prev) => ({ ...prev, logoDoc: doc }));
+                              toast.success(
+                                doc.source === "storage"
+                                  ? (uiLang === "np" ? `कागजात सुरक्षित भल्टमा अपलोड भयो।` : `Document safely stored in cloud vault.`)
+                                  : session.isDemo
+                                  ? (uiLang === "np" ? `कागजात डेमोमा स्थानीय रूपमा सुरक्षित भयो।` : `Document saved locally in demo mode.`)
+                                  : (uiLang === "np" ? `कागजात यस उपकरणमा मात्र सुरक्षित भयो। क्लाउडमा अपलोड भएको छैन।` : `Document saved only on this device. Not uploaded to cloud.`)
+                              );
+                            } catch { toast.error(uiLang === "np" ? "लोगो अपलोड गर्न असफल भयो" : "Failed to upload logo"); }
               finally { setUploadingLogo(false); e.currentTarget.value = ""; }
             };
           
@@ -835,14 +837,16 @@ export default function ThekkaSathiMain() {
                 const res = await fetch(result.dataUrl);
                 const blob = await res.blob();
                 const fileToUpload = new File([blob], `signature-${Date.now()}.png`, { type: "image/png" });
-                const doc = await uploadSignature(fileToUpload, { userId: session.userId, isDemo: session.isDemo });
-                setContractor((prev) => ({ ...prev, signatureDoc: doc }));
-                toast.success(
-                  doc.source === "storage"
-                    ? (uiLang === "np" ? `सही भल्टमा अपलोड भयो ☁️ (${result.sizeKB} KB)` : `Signature uploaded to secure vault ☁️ (${result.sizeKB} KB)`)
-                    : (uiLang === "np" ? `सही स्थानीय रूपमा सेभ भयो (डेमो) 💾 (${result.sizeKB} KB)` : `Signature saved locally (Demo) 💾 (${result.sizeKB} KB)`)
-                );
-              } catch { toast.error(uiLang === "np" ? "सहीको तस्बिर प्रशोधन वा अपलोड गर्न असफल भयो" : "Failed to process or upload signature image"); }
+                                const doc = await uploadSignature(fileToUpload, { userId: session.userId, isDemo: session.isDemo });
+                                setContractor((prev) => ({ ...prev, signatureDoc: doc }));
+                                toast.success(
+                                  doc.source === "storage"
+                                    ? (uiLang === "np" ? `सही भल्टमा अपलोड भयो। (${result.sizeKB} KB)` : `Signature safely stored in cloud vault. (${result.sizeKB} KB)`)
+                                    : session.isDemo
+                                    ? (uiLang === "np" ? `सही डेमोमा स्थानीय रूपमा सुरक्षित भयो। (${result.sizeKB} KB)` : `Signature saved locally in demo mode. (${result.sizeKB} KB)`)
+                                    : (uiLang === "np" ? `सही यस उपकरणमा मात्र सुरक्षित भयो। क्लाउडमा अपलोड भएको छैन। (${result.sizeKB} KB)` : `Signature saved only on this device. Not uploaded to cloud. (${result.sizeKB} KB)`)
+                                );
+                              } catch { toast.error(uiLang === "np" ? "सहीको तस्बिर प्रशोधन वा अपलोड गर्न असफल भयो" : "Failed to process or upload signature image"); }
               finally { setUploadingSig(false); e.currentTarget.value = ""; }
             };
           
@@ -861,14 +865,16 @@ export default function ThekkaSathiMain() {
                 const res = await fetch(result.dataUrl);
                 const blob = await res.blob();
                 const fileToUpload = new File([blob], `stamp-${Date.now()}.png`, { type: "image/png" });
-                const doc = await uploadStamp(fileToUpload, { userId: session.userId, isDemo: session.isDemo });
-                setContractor((prev) => ({ ...prev, stampDoc: doc }));
-                toast.success(
-                  doc.source === "storage"
-                    ? (uiLang === "np" ? `कम्पनी छाप भल्टमा अपलोड भयो ☁️ (${result.sizeKB} KB)` : `Company stamp uploaded to secure vault ☁️ (${result.sizeKB} KB)`)
-                    : (uiLang === "np" ? `कम्पनी छाप स्थानीय रूपमा सेभ भयो (डेमो) 💾 (${result.sizeKB} KB)` : `Company stamp saved locally (Demo) 💾 (${result.sizeKB} KB)`)
-                );
-              } catch { toast.error(uiLang === "np" ? "छापको तस्बिर प्रशोधन वा अपलोड गर्न असफल भयो" : "Failed to process or upload stamp image"); }
+                                const doc = await uploadStamp(fileToUpload, { userId: session.userId, isDemo: session.isDemo });
+                                setContractor((prev) => ({ ...prev, stampDoc: doc }));
+                                toast.success(
+                                  doc.source === "storage"
+                                    ? (uiLang === "np" ? `छाप सुरक्षित भल्टमा अपलोड भयो। (${result.sizeKB} KB)` : `Stamp safely stored in cloud vault. (${result.sizeKB} KB)`)
+                                    : session.isDemo
+                                    ? (uiLang === "np" ? `छाप डेमोमा स्थानीय रूपमा सुरक्षित भयो। (${result.sizeKB} KB)` : `Stamp saved locally in demo mode. (${result.sizeKB} KB)`)
+                                    : (uiLang === "np" ? `छाप यस उपकरणमा मात्र सुरक्षित भयो। क्लाउडमा अपलोड भएको छैन। (${result.sizeKB} KB)` : `Stamp saved only on this device. Not uploaded to cloud. (${result.sizeKB} KB)`)
+                                );
+                              } catch { toast.error(uiLang === "np" ? "छापको तस्बिर प्रशोधन वा अपलोड गर्न असफल भयो" : "Failed to process or upload stamp image"); }
               finally { setUploadingStamp(false); e.currentTarget.value = ""; }
             };
           
