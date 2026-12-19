@@ -588,11 +588,13 @@ function BillingCompletionSection(props: BillingBundleProps, ctx: Ctx) {
   const rows = computeCompletionItems(items, bills);
   const totals = computeCompletionTotals(rows);
   const fb = computeFinalBill({
-      completionRows: rows,
-      completionTotals: totals,
-      finalBillSettings: props.finalBill,
-      ipcBills: bills,
+      items,
+      bills,
+      vatMode: effectiveVatMode,
+      vatableShare: props.vatableShare,
+      settings: props.finalBill,
       executionMode: execMode,
+      publicContributionPct: props.publicContributionPct,
     });
   const comp = props.completion && typeof props.completion === "object" ? props.completion : ({} as CompletionSettings);
   const photos = [

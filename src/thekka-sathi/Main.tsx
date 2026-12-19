@@ -1343,8 +1343,8 @@ export default function ThekkaSathiMain() {
             // Never PMS user_profiles — thekka-sathi print must not leak PMS signatories.
             mode: printMode, letterheadMode, signatureDataUrl: resolvedSigUrl, stampDataUrl: resolvedStampUrl,
             procurementTier, includeFullEqc,
-      experienceRequired: bidForm.experienceRequired,
-      egpScore: egpBuilt.score, egpReady: egpBuilt.readyForScore, egpTotal: egpBuilt.totalForScore, egpRisk: egpBuilt.nonResponsiveRisk,
+                  experienceRequired: bidForm.experienceRequired,
+                  egpScore: egpBuilt.score as boolean, egpReady: egpBuilt.readyForScore as number, egpTotal: egpBuilt.totalForScore, egpRisk: egpBuilt.nonResponsiveRisk,
       egpTechItems: egpBuilt.techItems, egpPriceItems: egpBuilt.priceItems, jvPartnerDocs: egp.jvPartnerDocs,
       belowPct, isLowBidDisqualified, performanceSecurityCalc: performanceSecurityAmount, bidSecurityCalc, bidSecurityRate: bidSecurityRateNum,
       frontLoadingAdditional,

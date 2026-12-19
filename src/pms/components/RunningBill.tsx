@@ -806,15 +806,15 @@ export default function RunningBill({
                     /* Consolidated line: expand to every source Tab 2 row's
                        sub-measurements (each tagged with its source id) so
                        nothing is hidden and edits stay keyed by source. */
-                    const srcIds = boqSourceIds(c.item);
+                    const srcIds = boqSourceIds(c.item as IpcBoqItem);
                     const subGroups = srcIds.map((id) => ({
                       sourceId: id,
                       rows: bill.measurements?.[id] || [],
                     }));
                     const subRows = subGroups.flatMap((g) => g.rows);
-                    const mode = ipcItemModeForItem(bill, c.item);
+                    const mode = ipcItemModeForItem(bill, c.item as IpcBoqItem);
                     const synced = srcIds.some((id) => (bill.syncedRowIds || []).includes(id));
-                    const thisQty = ipcEffectiveQtyForItem(bill, c.item);
+                    const thisQty = ipcEffectiveQtyForItem(bill, c.item as IpcBoqItem);
                     return (
                       <>
                         <tr
@@ -884,7 +884,7 @@ export default function RunningBill({
                           </td>
                           <td className="num strong">{fmt(c.upToDateQty)}</td>
                           <td className={`num ${c.remainingQty < 0 ? "ipc-negative" : ""}`}>{fmt(c.remainingQty)}</td>
-                          <td className="num">{money(c.item.rate)}</td>
+                          <td className="num">{money((c.item as IpcBoqItem).rate)}</td>
                           <td className="num strong">{money(c.upToDateAmount)}</td>
                         </tr>
                         {isOpen && (
@@ -902,7 +902,7 @@ export default function RunningBill({
                                       role="tab"
                                       aria-selected={mode === "rows"}
                                       className={`ipc-mode-btn ${mode === "rows" ? "active" : ""}`}
-                                      onClick={() => setMode(c.item, "rows")}
+                                      onClick={() => setMode(c.item as IpcBoqItem, "rows")}
                                     >
                                       <Ruler size={12} /> {isUserCommittee ? "विस्तृत (No × L × B × H)" : "Detailed (No × L × B × H)"}
                                     </button>
@@ -911,7 +911,7 @@ export default function RunningBill({
                                       role="tab"
                                       aria-selected={mode === "lump"}
                                       className={`ipc-mode-btn ${mode === "lump" ? "active" : ""}`}
-                                      onClick={() => setMode(c.item, "lump")}
+                                      onClick={() => setMode(c.item as IpcBoqItem, "lump")}
                                     >
                                       {isUserCommittee ? "एकमुष्ट परिमाण" : "Lump Sum Qty"}
                                     </button>
@@ -960,7 +960,7 @@ export default function RunningBill({
                                               {isUserCommittee ? `स्रोत ${si + 1} — यो बिलको परिमाण (${c.item.unit})` : `Source ${si + 1} — This Bill Qty (${c.item.unit})`}
                                             </span>
                                             <DecimalInput
-                                              value={ipcEffectiveQty(bill, id) || 0}
+                                              value={ipcEffectiveQty(bill as IpcBoqItem, id) || 0}
                                               placeholder="—"
                                               onChange={(n) => onUpdateQty(activeIndex, id, n)}
                                             />
@@ -1226,9 +1226,9 @@ export default function RunningBill({
                             onFocus={(e) => e.currentTarget.select()}
                             onChange={(e) => {
                               const nextRemarks = { ...(bill.remarks || {}) };
-                              boqSourceIds(r.item).forEach((id) => {
-                                nextRemarks[id] = e.target.value;
-                              });
+                              boqSourceIds(r.item as IpcBoqItem).forEach((id) => {
+                                                              nextRemarks[id] = e.target.value;
+                                                            });
                               onUpdateBill(activeIndex, { remarks: nextRemarks });
                             }}
                             aria-label={`Remarks for ${r.item.desc}`}

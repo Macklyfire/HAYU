@@ -1,5 +1,5 @@
 import React from "react";
-import { PrintMode } from "@/thekka-sathi/types";
+type PrintMode = "poa" | "selfDeclaration" | "technicalBidLetter" | "priceBidLetter";
 
 export type PrintCtx = {
   mode: PrintMode;

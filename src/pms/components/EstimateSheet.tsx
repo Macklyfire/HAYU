@@ -307,7 +307,10 @@ export default function EstimateSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [items],
   );
-  const resolvedRowFor = (r: MeasureRow): ResolvedMeasureRow => localResolution.byMeasureId?.get(r.id) ?? r;
+  const resolvedRowFor = (r: MeasureRow): ResolvedMeasureRow => {
+      const resolved = localResolution.byMeasureId?.get(r.id ?? '');
+      return resolved ?? ({ ...r } as ResolvedMeasureRow);
+    };
 
   /* ---- Smart norm picker data -------------------------------------------
      Every norm (132 standard + custom Admin norms) enriched with its
@@ -997,15 +1000,15 @@ export default function EstimateSheet({
                     {/* Totals in <tbody> (not <tfoot>) so they print exactly
                         ONCE at the very bottom — a <tfoot> repeats on every page. */}
                     <tr>
-                      <td colSpan={6}>{isUC ? "कुल खन्ने आयतन (घनमि.)" : "Total Cutting Volume (Cum)"}</td>
-                      <td className="num strong">{fmt(csTotals.cut)}</td>
-                      <td colSpan={3} className="print:hidden">
-                        {(item.crossSection?.linkTo || "cut") === "cut" ? <span className="linked-badge"><Link2 size={11} /> {isUC ? "BOQ मा सिङ्क गरिएको" : "Synced to BOQ"}</span> : <span className="muted-cell">{isUC ? "लिङ्क गरिएको छैन" : "Not linked"}</span>}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td colSpan={6}>{isUC ? "कुल भर्ने आयतन (घनमि.)" : "Total Filling Volume (Cum)"}</td>
-                      <td className="num strong">{fmt(csTotals.fill)}</td>
+                                          <td colSpan={6}>{isUC ? "कुल खन्ने आयतन (घनमि.)" : "Total Cutting Volume (Cum)"}</td>
+                                          <td className="num strong">{fmt(csTotals.cutVolume)}</td>
+                                          <td colSpan={3} className="print:hidden">
+                                            {(item.crossSection?.linkTo || "cut") === "cut" ? <span className="linked-badge"><Link2 size={11} /> {isUC ? "BOQ मा सिङ्क गरिएको" : "Synced to BOQ"}</span> : <span className="muted-cell">{isUC ? "लिङ्क गरिएको छैन" : "Not linked"}</span>}
+                                          </td>
+                                        </tr>
+                                        <tr>
+                                          <td colSpan={6}>{isUC ? "कुल भर्ने आयतन (घनमि.)" : "Total Filling Volume (Cum)"}</td>
+                                          <td className="num strong">{fmt(csTotals.fillVolume)}</td>
                       <td colSpan={3} className="print:hidden">
                         {(item.crossSection?.linkTo || "cut") === "fill" ? <span className="linked-badge"><Link2 size={11} /> {isUC ? "BOQ मा सिङ्क गरिएको" : "Synced to BOQ"}</span> : <span className="muted-cell">{isUC ? "लिङ्क गरिएको छैन" : "Not linked"}</span>}
                       </td>
@@ -1213,7 +1216,10 @@ export function PrintMeasurementSheet({
       ),
     [items],
   );
-  const printRowFor = (r: MeasureRow): ResolvedMeasureRow => printResolution.byMeasureId?.get(r.id) ?? r;
+  const printRowFor = (r: MeasureRow): ResolvedMeasureRow => {
+      const resolved = printResolution.byMeasureId?.get(r.id ?? '');
+      return resolved ?? ({ ...r } as ResolvedMeasureRow);
+    };
   /* Execution mode from the provider. */
   const { mode, language, signatureLabels } = useExecutionMode();
   const isUC = mode === "user_committee";
@@ -1291,9 +1297,9 @@ export function PrintMeasurementSheet({
                 {/* Totals in <tbody> (not <tfoot>) so they print once. */}
                 <tr>
                   <td colSpan={5}>{pickPrintLabel(mode, "कुल खन्ने आयतन (घनमि.)", "Total Cutting Volume (Cum)")}</td>
-                  <td className="num strong">{fmt(crossSectionTotals(item.crossSection?.rows).cut)}</td>
+                  <td className="num strong">{fmt(crossSectionTotals(item.crossSection?.rows).cutVolume)}</td>
                   <td colSpan={1}>{pickPrintLabel(mode, "कुल भर्ने आयतन (घनमि.)", "Total Filling Volume (Cum)")}</td>
-                  <td className="num strong">{fmt(crossSectionTotals(item.crossSection?.rows).fill)}</td>
+                  <td className="num strong">{fmt(crossSectionTotals(item.crossSection?.rows).fillVolume)}</td>
                 </tr>
                 <tr>
                   <td colSpan={8}>
