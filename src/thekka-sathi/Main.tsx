@@ -383,84 +383,41 @@ export default function ThekkaSathiMain() {
   // Letterhead identity edits flow back into the vault profile (debounced)
   // so the Master Vault never shows stale identity after a workspace edit.
   const identitySigRef = useRef<string>("");
-  useEffect(() => {
-    if (!profile || !vaultBootstrappedRef.current || isTypingRef.current) return;
-    const patch = contractorToProfilePatch(contractor);
-    const sig = JSON.stringify(patch);
-    if (sig === identitySigRef.current) return;
-    identitySigRef.current = sig;
-    const timer = setTimeout(() => {
-      if (isTypingRef.current) return;
-      setProfile((prev) => {
-        if (!prev) return prev;
-        const next = { ...prev, ...patch };
-        saveLocalProfile(next);
-        return next;
-      });
-    }, 800);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [contractor]);
-
-  // Cloud auto-sync via offline queue: debounced enqueue after bootstrap.
-  // Skips the initial load (vaultBootstrappedRef) so login never overwrites
-  // cloud data with stale local state. Demo stays local-only.
-  useEffect(() => {
-    if (!session || session.isDemo || !profile || !vaultBootstrappedRef.current || isTypingRef.current) return;
-    const normalizedPartners = normalizePartners(partners);
-    const sig = JSON.stringify({ p: profile, pt: normalizedPartners });
-    if (sig === vaultSyncedSigRef.current) return;
-    if (vaultSyncTimerRef.current) clearTimeout(vaultSyncTimerRef.current);
-    setVaultSyncState("syncing");
-    vaultSyncTimerRef.current = setTimeout(() => {
-          // Enqueue profile upsert
-          const profileRow = profileToRow(profile);
-          enqueueSync("contractor_profile", profile.id || "new", "upsert", profileRow);
-
-      // Enqueue partners sync (each partner as individual upsert)
-      normalizedPartners.forEach((p, i) => {
-        const partnerRow = {
-          profile_id: profile.id,
-          user_id: session.userId,
-          sort_order: i,
-          name: p.name,
-          share: p.share,
-          fin1: p.fin1,
-          fin2: p.fin2,
-          fin3: p.fin3,
-          fin5: p.fin5,
-          exp: p.exp,
-          running: p.running,
-          lit: p.lit,
-          a_override: p.aOverride,
-        };
-        enqueueSync("contractor_partners", `${profile.id}:${i}`, "upsert", partnerRow);
-      });
-
-      vaultSyncedSigRef.current = sig;
-      setVaultSyncState("synced");
-      // Update queue stats
-      setSyncQueueStats(getQueueStats());
-    }, 1500);
-    return () => {
+    useEffect(() => {
+      if (!profile || !vaultBootstrappedRef.current || isTypingRef.current) return;
+      const patch = contractorToProfilePatch(contractor);
+      const sig = JSON.stringify(patch);
+      if (sig === identitySigRef.current) return;
+      identitySigRef.current = sig;
+      const timer = setTimeout(() => {
+        if (isTypingRef.current) return;
+        setProfile((prev) => {
+          if (!prev) return prev;
+          const next = { ...prev, ...patch };
+          saveLocalProfile(next);
+          return next;
+        });
+      }, 800);
+      return () => clearTimeout(timer);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [contractor]);
+  
+    // Cloud auto-sync via offline queue: debounced enqueue after bootstrap.
+    // Skips the initial load (vaultBootstrappedRef) so login never overwrites
+    // cloud data with stale local state. Demo stays local-only.
+    useEffect(() => {
+      if (!session || session.isDemo || !profile || !vaultBootstrappedRef.current || isTypingRef.current) return;
+      const normalizedPartners = normalizePartners(partners);
+      const sig = JSON.stringify({ p: profile, pt: normalizedPartners });
+      if (sig === vaultSyncedSigRef.current) return;
       if (vaultSyncTimerRef.current) clearTimeout(vaultSyncTimerRef.current);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile, partners, session?.userId]);
-
-  const handleSaveVault = useCallback(async () => {
-    if (!profile || !session) return;
-    const normalizedPartners = normalizePartners(partners);
-    setSavingVault(true);
-    try {
-      saveLocalProfile(profile);
-      saveLocalPartners(normalizedPartners);
-      if (!session.isDemo) {
-              // Enqueue to offline sync queue for immediate processing
-              const profileRow = profileToRow(profile);
-              enqueueSync("contractor_profile", profile.id || "new", "upsert", profileRow);
-
-        // Enqueue partners sync
+      setVaultSyncState("syncing");
+      vaultSyncTimerRef.current = setTimeout(() => {
+        // Enqueue profile upsert
+        const profileRow = profileToRow(profile);
+        enqueueSync("contractor_profile", profile.id || "new", "upsert", profileRow);
+  
+        // Enqueue partners sync (each partner as individual upsert)
         normalizedPartners.forEach((p, i) => {
           const partnerRow = {
             profile_id: profile.id,
@@ -479,6 +436,49 @@ export default function ThekkaSathiMain() {
           };
           enqueueSync("contractor_partners", `${profile.id}:${i}`, "upsert", partnerRow);
         });
+  
+        vaultSyncedSigRef.current = sig;
+        setVaultSyncState("synced");
+        // Update queue stats
+        setSyncQueueStats(getQueueStats());
+      }, 1500);
+      return () => {
+        if (vaultSyncTimerRef.current) clearTimeout(vaultSyncTimerRef.current);
+      };
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [profile, partners, session?.userId]);
+  
+    const handleSaveVault = useCallback(async () => {
+      if (!profile || !session) return;
+      const normalizedPartners = normalizePartners(partners);
+      setSavingVault(true);
+      try {
+        saveLocalProfile(profile);
+        saveLocalPartners(normalizedPartners);
+        if (!session.isDemo) {
+          // Enqueue to offline sync queue for immediate processing
+          const profileRow = profileToRow(profile);
+          enqueueSync("contractor_profile", profile.id || "new", "upsert", profileRow);
+  
+          // Enqueue partners sync
+          normalizedPartners.forEach((p, i) => {
+            const partnerRow = {
+              profile_id: profile.id,
+              user_id: session.userId,
+              sort_order: i,
+              name: p.name,
+              share: p.share,
+              fin1: p.fin1,
+              fin2: p.fin2,
+              fin3: p.fin3,
+              fin5: p.fin5,
+              exp: p.exp,
+              running: p.running,
+              lit: p.lit,
+              a_override: p.aOverride,
+            };
+            enqueueSync("contractor_partners", `${profile.id}:${i}`, "upsert", partnerRow);
+          });
 
         // Trigger immediate flush if online
         if (navigator.onLine) {
