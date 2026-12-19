@@ -75,7 +75,9 @@ export function saveLocalSession(s: ProSession | null) {
 }
 
 /** Database-safe projection: return Storage metadata only, null for local/demo docs. */
-export function docForDb(doc: ContractorProfile["companyRegDoc"]) {
+/** Database-safe projection for company registration docs: returns Storage
+ * metadata only (without dataUrl), null for local/demo docs. */
+function docForDb(doc: ContractorProfile["companyRegDoc"]) {
   if (!doc) return null;
   if (doc.source === "storage") {
     const { dataUrl: _drop, ...rest } = doc;
@@ -85,7 +87,7 @@ export function docForDb(doc: ContractorProfile["companyRegDoc"]) {
 }
 
 /** Same as docForDb but for logo/signature/stamp docs. */
-export function docForDbImage(doc: ContractorProfile["logoDoc"]) {
+function docForDbImage(doc: ContractorProfile["logoDoc"]) {
   if (!doc) return null;
   if (doc.source === "storage") {
     const { dataUrl: _drop, ...rest } = doc;
@@ -275,10 +277,10 @@ export async function fetchAllProfiles(): Promise<ContractorProfile[]> {
     .select("*")
     .order("created_at", { ascending: false });
   if (error || !data) return [];
-  return (data as Record<string, unknown[]>).map(rowToProfile);
-}
-
-export async function upsertProfile(p: ContractorProfile): Promise<ContractorProfile> {
+    return (data as Record<string, unknown>[]).map(rowToProfile);
+  }
+  
+  export async function upsertProfile(p: ContractorProfile): Promise<ContractorProfile> {
   const row = profileToRow(p);
   if (p.id) {
     const { data, error } = await supabase
@@ -306,10 +308,10 @@ export async function fetchPartners(profileId: string): Promise<PartnerEqc[]> {
     .eq("profile_id", profileId)
     .order("sort_order", { ascending: true });
   if (error || !data) return [];
-  return normalizePartners((data as Record<string, unknown[]>).map(rowToPartner));
-}
-
-export async function syncPartners(profileId: string, userId: string | null, partners: PartnerEqc[]): Promise<void> {
+    return normalizePartners((data as Record<string, unknown>[]).map(rowToPartner));
+  }
+  
+  export async function syncPartners(profileId: string, userId: string | null, partners: PartnerEqc[]): Promise<void> {
   const normalized = normalizePartners(partners);
   await supabase.from("contractor_partners").delete().eq("profile_id", profileId);
   if (normalized.length === 0) return;
@@ -404,10 +406,10 @@ export async function fetchTenders(profileId: string | null, userId: string | nu
   else if (userId) q = q.eq("user_id", userId);
   const { data, error } = await q;
   if (error || !data) return [];
-  return (data as Record<string, unknown[]>).map(rowToTender);
-}
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    return (data as Record<string, unknown>[]).map(rowToTender);
+  }
+  
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function upsertTender(t: TenderRecord): Promise<TenderRecord> {
   const row = tenderToRow(t);

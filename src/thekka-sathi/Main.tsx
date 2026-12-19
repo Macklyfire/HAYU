@@ -381,8 +381,8 @@ export default function ThekkaSathiMain() {
   }, [profile]);
 
   // Letterhead identity edits flow back into the vault profile (debounced)
-  // so the Master Vault never shows stale identity after a workspace edit.
-  const identitySigRef = useRef<string>("");
+    // so the Master Vault never shows stale identity after a workspace edit.
+    const identitySigRef = useRef<string>("");
     useEffect(() => {
       if (!profile || !vaultBootstrappedRef.current || isTypingRef.current) return;
       const patch = contractorToProfilePatch(contractor);
@@ -412,13 +412,13 @@ export default function ThekkaSathiMain() {
       if (sig === vaultSyncedSigRef.current) return;
       if (vaultSyncTimerRef.current) clearTimeout(vaultSyncTimerRef.current);
       setVaultSyncState("syncing");
-      vaultSyncTimerRef.current = setTimeout(() => {
-        // Enqueue profile upsert
-        const profileRow = profileToRow(profile);
-        enqueueSync("contractor_profile", profile.id || "new", "upsert", profileRow);
-  
-        // Enqueue partners sync (each partner as individual upsert)
-        normalizedPartners.forEach((p, i) => {
+            vaultSyncTimerRef.current = setTimeout(() => {
+              // Enqueue profile upsert
+              const profileRow = profileToRow(profile);
+              enqueueSync("contractor_profile", profile.id || "new", "upsert", profileRow);
+      
+            // Enqueue partners sync (each partner as individual upsert)
+            normalizedPartners.forEach((p, i) => {
           const partnerRow = {
             profile_id: profile.id,
             user_id: session.userId,
@@ -453,17 +453,17 @@ export default function ThekkaSathiMain() {
       const normalizedPartners = normalizePartners(partners);
       setSavingVault(true);
       try {
-        saveLocalProfile(profile);
-        saveLocalPartners(normalizedPartners);
-        if (!session.isDemo) {
-          // Enqueue to offline sync queue for immediate processing
-          const profileRow = profileToRow(profile);
-          enqueueSync("contractor_profile", profile.id || "new", "upsert", profileRow);
-  
-          // Enqueue partners sync
-          normalizedPartners.forEach((p, i) => {
-            const partnerRow = {
-              profile_id: profile.id,
+              saveLocalProfile(profile);
+              saveLocalPartners(normalizedPartners);
+              if (!session.isDemo) {
+                // Enqueue to offline sync queue for immediate processing
+                const profileRow = profileToRow(profile);
+                enqueueSync("contractor_profile", profile.id || "new", "upsert", profileRow);
+      
+                // Enqueue partners sync
+                normalizedPartners.forEach((p, i) => {
+                  const partnerRow = {
+                    profile_id: profile.id,
               user_id: session.userId,
               sort_order: i,
               name: p.name,
