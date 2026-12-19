@@ -142,11 +142,12 @@ export interface IpcBoqItem {
   desc: string;
   unit: string;
   qty: number;
-  rate: number;
-  quotedRate?: number;
-  amount: number;
-  breakdownSources?: BreakdownSource[];
-  spec_id?: string;
+    rate: number;
+    quotedRate?: number;
+    deptRate?: number;
+    amount: number;
+    breakdownSources?: BreakdownSource[];
+    spec_id?: string;
   // Billing computation fields (added by computeIpcItems)
   item?: { rowId: string; desc: string; unit: string };
   agreementQty?: number;
@@ -529,6 +530,8 @@ export interface IpcSummary {
   netPayable: number;
   publicContribution: number;
   netMunicipalityPayable: number;
+  retention: number;
+  tds: number;
 }
 
 export interface CompletionItem {
@@ -699,7 +702,7 @@ export interface CompletionReportRow {
 
 export type MeasureField = "no" | "length" | "breadth" | "height";
 export type MeasureRefField = "no" | "length" | "breadth" | "height" | "qty";
-export type ResolvedMeasureRow = MeasureRow & { resolved: Record<string, number>; hasRefError?: boolean };
+export type ResolvedMeasureRow = MeasureRow & { resolved?: Record<string, number>; hasRefError?: boolean };
 /** Resolution result from resolveMeasureFormulas — maps measureId to resolved measurement rows. */
 export type MeasureResolution = {
   byMeasureId: Map<string, MeasureRow[]>;
@@ -737,6 +740,8 @@ export const computeIpcSummary = (_args: {
   netPayable: 0,
   publicContribution: 0,
   netMunicipalityPayable: 0,
+  retention: 0,
+  tds: 0,
 });
 
 export const computeCompletionItems = (
@@ -867,7 +872,8 @@ export const computeOfficialIpcRows = (_args: {
 }): IpcBoqItem[] => _args.items;
 
 export const computeOfficialIpcSummary = (_args: {
-  items: IpcBoqItem[];
+  items?: IpcBoqItem[];
+  rows?: IpcBoqItem[];
   bill: IpcBill;
 }): OfficialIpcSummary => ({
   grossTotal: 0,
@@ -1126,13 +1132,19 @@ export const measureFieldRaw = (_row: MeasureRow, _field: MeasureField): string 
 
 export const linkedCellLabel = (_formula: string, _field: MeasureField): string => "";
 
-export const flattenMeasureRows = (_rows: MeasureRow[]): Array<{ row: MeasureRow; rNumber: number }> => {
-  const rows = Array.isArray(_rows) ? _rows : [];
+export const flattenMeasureRows = (_items: Array<{ rowId: string; measurements: MeasureRow[] }>): Array<{ row: MeasureRow; rNumber: number; rowId: string }> => {
+  const items = Array.isArray(_items) ? _items : [];
+  const rows: MeasureRow[] = [];
+  items.forEach((item) => {
+    if (Array.isArray(item.measurements)) {
+      rows.push(...item.measurements);
+    }
+  });
   const rNumbers: Record<string, number> = {};
   rows.forEach((row, i) => {
     rNumbers[row.id] = i + 1;
   });
-  return rows.map((row) => ({ row, rNumber: rNumbers[row.id] || 0 }));
+  return rows.map((row) => ({ row, rNumber: rNumbers[row.id] || 0, rowId: items.find((it) => it.measurements?.includes(row))?.rowId ?? "" }));
 };
 
 export const resolveMeasureFormulas = (_items: Array<{ rowId: string; measurements: MeasureRow[] }>): {
