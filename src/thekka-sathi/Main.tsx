@@ -413,35 +413,41 @@ export default function ThekkaSathiMain() {
           if (vaultSyncTimerRef.current) clearTimeout(vaultSyncTimerRef.current);
           setVaultSyncState("syncing");
           vaultSyncTimerRef.current = setTimeout(() => {
-            // Enqueue profile upsert
-            const profileRow = profileToRow(profile);
-            enqueueSync("contractor_profile", profile.id || "new", "upsert", profileRow);
-    
-            // Enqueue partners sync (each partner as individual upsert)
-            normalizedPartners.forEach((p, i) => {
-              const partnerRow = {
-                profile_id: profile.id,
-                user_id: session.userId,
-                sort_order: i,
-                name: p.name,
-                share: p.share,
-                fin1: p.fin1,
-                fin2: p.fin2,
-                fin3: p.fin3,
-                fin5: p.fin5,
-                exp: p.exp,
-                running: p.running,
-                lit: p.lit,
-                a_override: p.aOverride,
-              };
-              enqueueSync("contractor_partners", `${profile.id}:${i}`, "upsert", partnerRow);
-            });
-    
-            vaultSyncedSigRef.current = sig;
-            setVaultSyncState("synced");
-            // Update queue stats
-            setSyncQueueStats(getQueueStats());
-          }, 1500);
+                      try {
+                        // Enqueue profile upsert
+                        const profileRow = profileToRow(profile);
+                        enqueueSync("contractor_profile", profile.id || "new", "upsert", profileRow);
+                
+                        // Enqueue partners sync (each partner as individual upsert)
+                        normalizedPartners.forEach((p, i) => {
+                          const partnerRow = {
+                            profile_id: profile.id,
+                            user_id: session.userId,
+                            sort_order: i,
+                            name: p.name,
+                            share: p.share,
+                            fin1: p.fin1,
+                            fin2: p.fin2,
+                            fin3: p.fin3,
+                            fin5: p.fin5,
+                            exp: p.exp,
+                            running: p.running,
+                            lit: p.lit,
+                            a_override: p.aOverride,
+                          };
+                          enqueueSync("contractor_partners", `${profile.id}:${i}`, "upsert", partnerRow);
+                        });
+                
+                        vaultSyncedSigRef.current = sig;
+                        setVaultSyncState("synced");
+                        // Update queue stats
+                        setSyncQueueStats(getQueueStats());
+                      } catch (err) {
+                        setVaultSyncState("error");
+                        toast.error(uiLang === "np" ? "सिङ्क विफल भयो — कृपया पुनःकोशा प्रयास गर्नुहोस्।" : "Sync failed — please try again.");
+                        console.error("Vault sync error:", err);
+                      }
+                    }, 1500);
           return () => {
             if (vaultSyncTimerRef.current) clearTimeout(vaultSyncTimerRef.current);
           };
@@ -790,71 +796,84 @@ export default function ThekkaSathiMain() {
     partnerNames: partners.map((p) => p.name),
     jvShareValid, jvShareTotal,
     vault: vaultGate,
-  });
-
-  const handleLogoUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+      });
+    
+      const handleLogoUpload = async (e: ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0]; if (!file) return;
         // 5 MB max file size validation
         const maxBytes = 5 * 1024 * 1024;
         if (file.size > maxBytes) {
           toast.error(uiLang === "np" ? `लोगो फाइल 5MB बाट बड़ी छ — अधिकतम 5MB मात्र अनुमत छ।` : `Logo file exceeds 5MB — maximum 5MB allowed.`);
           setUploadingLogo(false); e.currentTarget.value = "";
-          return;
-        }
-        setUploadingLogo(true);
-        try {
-          const doc = await uploadLogo(file, { userId: session.userId, isDemo: session.isDemo });
-          setContractor((prev) => ({ ...prev, logoDoc: doc }));
-          toast.success(uiLang === "np" ? `कम्पनी लोगो भल्टमा अपलोड भयो ☁️` : `Company logo uploaded to vault ☁️`);
-        } catch { toast.error(uiLang === "np" ? "लोगो अपलोड गर्न असफल भयो" : "Failed to upload logo"); }
-        finally { setUploadingLogo(false); e.currentTarget.value = ""; }
-      };
-  
-      const handleSignatureUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0]; if (!file) return;
-        // 5 MB max file size validation
-        const maxBytes = 5 * 1024 * 1024;
-        if (file.size > maxBytes) {
-          toast.error(uiLang === "np" ? `सही फाइल 5MB बाट बड़ी छ — अधिकतम 5MB मात्र अनुमत छ।` : `Signature file exceeds 5MB — maximum 5MB allowed.`);
-          setUploadingSig(false); e.currentTarget.value = "";
-          return;
-        }
-        setUploadingSig(true);
-        try {
-          const result = await removeWhiteBackground(file);
-          const res = await fetch(result.dataUrl);
-          const blob = await res.blob();
-          const fileToUpload = new File([blob], `signature-${Date.now()}.png`, { type: "image/png" });
-          const doc = await uploadSignature(fileToUpload, { userId: session.userId, isDemo: session.isDemo });
-          setContractor((prev) => ({ ...prev, signatureDoc: doc }));
-          toast.success(uiLang === "np" ? `सही भल्टमा अपलोड भयो ☁️ (${result.sizeKB} KB)` : `Signature uploaded to vault ☁️ (${result.sizeKB} KB)`);
-        } catch { toast.error(uiLang === "np" ? "सहीको तस्बिर प्रशोधन वा अपलोड गर्न असफल भयो" : "Failed to process or upload signature image"); }
-        finally { setUploadingSig(false); e.currentTarget.value = ""; }
-      };
-  
-      const handleStampUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0]; if (!file) return;
-        // 5 MB max file size validation
-        const maxBytes = 5 * 1024 * 1024;
-        if (file.size > maxBytes) {
-          toast.error(uiLang === "np" ? `छाप फाइल 5MB बाट बड़ी छ — अधिकतम 5MB मात्र अनुमत छ।` : `Stamp file exceeds 5MB — maximum 5MB allowed.`);
-          setUploadingStamp(false); e.currentTarget.value = "";
-          return;
-        }
-        setUploadingStamp(true);
-        try {
-          const result = await removeWhiteBackground(file);
-          const res = await fetch(result.dataUrl);
-          const blob = await res.blob();
-          const fileToUpload = new File([blob], `stamp-${Date.now()}.png`, { type: "image/png" });
-          const doc = await uploadStamp(fileToUpload, { userId: session.userId, isDemo: session.isDemo });
-          setContractor((prev) => ({ ...prev, stampDoc: doc }));
-          toast.success(uiLang === "np" ? `कम्पनी छाप भल्टमा अपलोड भयो ☁️ (${result.sizeKB} KB)` : `Company stamp uploaded to vault ☁️ (${result.sizeKB} KB)`);
-        } catch { toast.error(uiLang === "np" ? "छापको तस्बिर प्रशोधन वा अपलोड गर्न असफल भयो" : "Failed to process or upload stamp image"); }
-        finally { setUploadingStamp(false); e.currentTarget.value = ""; }
-      };
-  const plan = profile ? planStatus(profile) : null;
-  const isLocked = plan ? (plan.expired || plan.suspended) : false;
+                return;
+              }
+              setUploadingLogo(true);
+              try {
+                const doc = await uploadLogo(file, { userId: session.userId, isDemo: session.isDemo });
+                setContractor((prev) => ({ ...prev, logoDoc: doc }));
+                toast.success(
+                  doc.source === "storage"
+                    ? (uiLang === "np" ? `कम्पनी लोगो भल्टमा अपलोड भयो ☁️` : `Company logo uploaded to secure vault ☁️`)
+                    : (uiLang === "np" ? `कम्पनी लोगो स्थानीय रूपमा सेभ भयो (डेमो) 💾` : `Company logo saved locally (Demo) 💾`)
+                );
+              } catch { toast.error(uiLang === "np" ? "लोगो अपलोड गर्न असफल भयो" : "Failed to upload logo"); }
+              finally { setUploadingLogo(false); e.currentTarget.value = ""; }
+            };
+          
+            const handleSignatureUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+              const file = e.target.files?.[0]; if (!file) return;
+              // 5 MB max file size validation
+              const maxBytes = 5 * 1024 * 1024;
+              if (file.size > maxBytes) {
+                toast.error(uiLang === "np" ? `सही फाइल 5MB बाट बड़ी छ — अधिकतम 5MB मात्र अनुमत छ।` : `Signature file exceeds 5MB — maximum 5MB allowed.`);
+                setUploadingSig(false); e.currentTarget.value = "";
+                return;
+              }
+              setUploadingSig(true);
+              try {
+                const result = await removeWhiteBackground(file);
+                const res = await fetch(result.dataUrl);
+                const blob = await res.blob();
+                const fileToUpload = new File([blob], `signature-${Date.now()}.png`, { type: "image/png" });
+                const doc = await uploadSignature(fileToUpload, { userId: session.userId, isDemo: session.isDemo });
+                setContractor((prev) => ({ ...prev, signatureDoc: doc }));
+                toast.success(
+                  doc.source === "storage"
+                    ? (uiLang === "np" ? `सही भल्टमा अपलोड भयो ☁️ (${result.sizeKB} KB)` : `Signature uploaded to secure vault ☁️ (${result.sizeKB} KB)`)
+                    : (uiLang === "np" ? `सही स्थानीय रूपमा सेभ भयो (डेमो) 💾 (${result.sizeKB} KB)` : `Signature saved locally (Demo) 💾 (${result.sizeKB} KB)`)
+                );
+              } catch { toast.error(uiLang === "np" ? "सहीको तस्बिर प्रशोधन वा अपलोड गर्न असफल भयो" : "Failed to process or upload signature image"); }
+              finally { setUploadingSig(false); e.currentTarget.value = ""; }
+            };
+          
+            const handleStampUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+              const file = e.target.files?.[0]; if (!file) return;
+              // 5 MB max file size validation
+              const maxBytes = 5 * 1024 * 1024;
+              if (file.size > maxBytes) {
+                toast.error(uiLang === "np" ? `छाप फाइल 5MB बाट बड़ी छ — अधिकतम 5MB मात्र अनुमत छ।` : `Stamp file exceeds 5MB — maximum 5MB allowed.`);
+                setUploadingStamp(false); e.currentTarget.value = "";
+                return;
+              }
+              setUploadingStamp(true);
+              try {
+                const result = await removeWhiteBackground(file);
+                const res = await fetch(result.dataUrl);
+                const blob = await res.blob();
+                const fileToUpload = new File([blob], `stamp-${Date.now()}.png`, { type: "image/png" });
+                const doc = await uploadStamp(fileToUpload, { userId: session.userId, isDemo: session.isDemo });
+                setContractor((prev) => ({ ...prev, stampDoc: doc }));
+                toast.success(
+                  doc.source === "storage"
+                    ? (uiLang === "np" ? `कम्पनी छाप भल्टमा अपलोड भयो ☁️ (${result.sizeKB} KB)` : `Company stamp uploaded to secure vault ☁️ (${result.sizeKB} KB)`)
+                    : (uiLang === "np" ? `कम्पनी छाप स्थानीय रूपमा सेभ भयो (डेमो) 💾 (${result.sizeKB} KB)` : `Company stamp saved locally (Demo) 💾 (${result.sizeKB} KB)`)
+                );
+              } catch { toast.error(uiLang === "np" ? "छापको तस्बिर प्रशोधन वा अपलोड गर्न असफल भयो" : "Failed to process or upload stamp image"); }
+              finally { setUploadingStamp(false); e.currentTarget.value = ""; }
+            };
+          
+            const plan = profile ? planStatus(profile) : null;
+            const isLocked = plan ? (plan.expired || plan.suspended) : false;
 
   const handlePrint = useCallback(() => {
     if (isLocked) {
