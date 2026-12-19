@@ -74,14 +74,14 @@ export function saveLocalSession(s: ProSession | null) {
   }
 }
 
-/** Strip the demo-mode data URL before persisting a storage doc to the DB. */
+/** Database-safe projection: return Storage metadata only, null for local/demo docs. */
 function docForDb(doc: ContractorProfile["companyRegDoc"]) {
   if (!doc) return null;
   if (doc.source === "storage") {
     const { dataUrl: _drop, ...rest } = doc;
     return rest;
   }
-  return doc;
+  return null;
 }
 
 /** Same as docForDb but for logo/signature/stamp docs. */
@@ -91,8 +91,8 @@ function docForDbImage(doc: ContractorProfile["logoDoc"]) {
     const { dataUrl: _drop, ...rest } = doc;
     return rest;
   }
-  return doc;
-}
+  return null;
+}</arg_value>
 
 function rowToProfile(r: Record<string, unknown>): ContractorProfile {
   return {
