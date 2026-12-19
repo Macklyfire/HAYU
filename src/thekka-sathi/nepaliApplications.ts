@@ -180,7 +180,7 @@ export const APPLICATION_TEMPLATES: AppTemplate[] = [
     body: (v) =>
       [
         `यस कार्यालयको च.नं. ${val(v.letterNo)}, प.सं. ${val(v.letterRef)}, मिति ${val(v.letterDate)} को पत्रानुसार आ.व. ${val(v.fiscalYear)} मा ${val(v.projectName)} (Contract ID: ${val(v.contractId)}) निर्माण कार्यमा ${val(v.workItem)} कार्य गर्नुपर्ने भएकोले उक्त कार्यको दररेट पेस गर्न अनुरोध गरिएकोमा,`,
-        `यस फर्मले उक्त कार्यको लागि देहाय बमोजिम दररेट पेस गरेको छ: ${val(v.rateDetail}`,
+        `यस फर्मले उक्त कार्यको लागि देहाय बमोजिम दररेट पेस गरेको छ: ${val(v.rateDetail)}`,
         `तसर्थ, पेस गरिएको दररेट स्वीकृत गरी कार्य अगाडि बढाउन अनुमति प्रदान गरिदिनुहुन सादर अनुरोध गर्दछौं।`,
       ].join("\n\n"),
   },
