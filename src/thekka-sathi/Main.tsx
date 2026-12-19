@@ -1339,12 +1339,12 @@ export default function ThekkaSathiMain() {
       poaPlace: egp.poaPlace, poaDate: egp.poaDate, jvAgreementDate: egp.jvAgreementDate, jvAgreementPlace: egp.jvAgreementPlace,
       declarationDate: declaration.declarationDate, declarationPlace: declaration.declarationPlace,
       declarationYear: declaration.fiscalYear,
-            // Contractor's OWN signature/stamp only (contractor_profiles via profileToContractor).
-            // Never PMS user_profiles — thekka-sathi print must not leak PMS signatories.
-            mode: printMode, letterheadMode, signatureDataUrl: resolvedSigUrl, stampDataUrl: resolvedStampUrl,
-            procurementTier, includeFullEqc,
-                  experienceRequired: bidForm.experienceRequired,
-                  egpScore: egpBuilt.score as boolean, egpReady: egpBuilt.readyForScore as number, egpTotal: egpBuilt.totalForScore, egpRisk: egpBuilt.nonResponsiveRisk,
+      // Contractor's OWN signature/stamp only (contractor_profiles via profileToContractor).
+      // Never PMS user_profiles — thekka-sathi print must not leak PMS signatories.
+      letterheadMode, printMode, signatureDataUrl: resolvedSigUrl, stampDataUrl: resolvedStampUrl,
+      procurementTier, includeFullEqc,
+      experienceRequired: bidForm.experienceRequired,
+      egpScore: egpBuilt.score, egpReady: egpBuilt.readyForScore, egpTotal: egpBuilt.totalForScore, egpRisk: egpBuilt.nonResponsiveRisk,
       egpTechItems: egpBuilt.techItems, egpPriceItems: egpBuilt.priceItems, jvPartnerDocs: egp.jvPartnerDocs,
       belowPct, isLowBidDisqualified, performanceSecurityCalc: performanceSecurityAmount, bidSecurityCalc, bidSecurityRate: bidSecurityRateNum,
       frontLoadingAdditional,
@@ -1790,10 +1790,10 @@ export default function ThekkaSathiMain() {
       )}
 
       <div id="print-root" className="print-root">
-              <div className="print-layout" ref={printRef}>
-                {renderAllPrintPages({ mode: printMode, ctx: printCtx })}
-              </div>
-            </div>
+        <div className="print-layout" ref={printRef}>
+          {renderAllPrintPages(printCtx)}
+        </div>
+      </div>
 
       <style>{`
         .print-root { display: none; }
