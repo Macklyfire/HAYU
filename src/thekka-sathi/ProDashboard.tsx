@@ -194,18 +194,27 @@ export function ProDashboard({
         <div className="bg-slate-800/40 rounded-lg p-3">
           <div className="text-xs text-slate-400 mb-1">{np ? "अवस्था" : "Status"}</div>
           <div className="flex flex-wrap gap-1 text-xs">
-            {[...TENDER_STATUSES].map((s) => (
-              <Button
-                key={s}
-                variant={statusFilter === s ? "default" : "ghost"}
-                size="sm"
-                className="h-6 px-2 text-xs"
-                onClick={() => setStatusFilter(s as TenderStatus | "all")}
-              >
-                {s === "all" ? (np ? "सबै" : "All") : statusLabels[s as TenderStatus]}
-              </Button>
-            ))}
-          </div>
+                        <Button
+                          key="all"
+                          variant={statusFilter === "all" ? "default" : "ghost"}
+                          size="sm"
+                          className="h-6 px-2 text-xs"
+                          onClick={() => setStatusFilter("all")}
+                        >
+                          {np ? "सबै" : "All"}
+                        </Button>
+                        {[...TENDER_STATUSES].map((s) => (
+                          <Button
+                            key={s}
+                            variant={statusFilter === s ? "default" : "ghost"}
+                            size="sm"
+                            className="h-6 px-2 text-xs"
+                            onClick={() => setStatusFilter(s)}
+                          >
+                            {statusLabels[s]}
+                          </Button>
+                        ))}
+                      </div>
         </div>
         <div className="bg-slate-800/40 rounded-lg p-3">
           <div className="text-xs text-slate-400 mb-1">{np ? "खोजी" : "Search"}</div>
