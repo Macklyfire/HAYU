@@ -178,9 +178,9 @@ export function ProPrintExport({
           {isLocked && (
             <div className="rounded-2xl border border-red-700/70 bg-red-950/50 px-4 py-3 text-sm font-bold text-red-300 flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 shrink-0" />
-              {np ? "सदस्यता बन्द छ — PDF छाप्ने र Excel निकाल्ने सुविधा खोल्न वार्षिक Pro योजना नवीकरण गर्नुहोस्।" : "Subscription locked — renew your Annual Pro Plan to unlock PDF printing and Excel export."
-        </div>
-      )}
+                            {np ? "सदस्यता बन्द छ — PDF छाप्ने र Excel निकाल्ने सुविधा खोल्न वार्षिक Pro योजना नवीकरण गर्नुहोस्।" : "Subscription locked — renew your Annual Pro Plan to unlock PDF printing and Excel export."}
+                      </div>
+                    )}
 
           {/* Actions */}
           <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
