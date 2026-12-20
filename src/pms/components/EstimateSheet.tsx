@@ -303,13 +303,15 @@ export default function EstimateSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items]);
   const localResolution = useMemo(
-      () => resolveMeasureFormulas(safeItems.map((it) => ({ rowId: it.rowId, measurements: Array.isArray(it.measurements) ? it.measurements : [] }))),
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-      [items],
-    );
-  const resolvedRowFor = (r: MeasureRow): ResolvedMeasureRow => {
+        () => resolveMeasureFormulas(safeItems.map((it) => ({ rowId: it.rowId, measurements: Array.isArray(it.measurements) ? it.measurements : [] }))),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [items],
+      );
+    const resolvedRowFor = (r: MeasureRow): ResolvedMeasureRow => {
       const resolved = localResolution.byMeasureId?.get(r.id ?? '');
-      return resolved ?? ({ ...r } as ResolvedMeasureRow);
+      if (!resolved) return { ...r } as ResolvedMeasureRow;
+      // Resolution map may return MeasureRow[] or ResolvedMeasureRow, take first if array
+      return (Array.isArray(resolved) ? resolved[0] : resolved) ?? ({ ...r } as ResolvedMeasureRow);
     };
 
   /* ---- Smart norm picker data -------------------------------------------
@@ -1210,15 +1212,17 @@ export function PrintMeasurementSheet({
      formulas globally (same numbering as the grid / Excel export) so a
      linked cell prints its value (e.g. 10.50), never the raw =R1 text. */
   const printResolution = useMemo(
-      () =>
-        resolveMeasureFormulas(
-          (Array.isArray(items) ? items : []).map((it) => ({ rowId: it.rowId, measurements: Array.isArray(it.measurements) ? it.measurements : [] })),
-        ),
-      [items],
-    );
-  const printRowFor = (r: MeasureRow): ResolvedMeasureRow => {
+        () =>
+          resolveMeasureFormulas(
+            (Array.isArray(items) ? items : []).map((it) => ({ rowId: it.rowId, measurements: Array.isArray(it.measurements) ? it.measurements : [] })),
+          ),
+        [items],
+      );
+    const printRowFor = (r: MeasureRow): ResolvedMeasureRow => {
       const resolved = printResolution.byMeasureId?.get(r.id ?? '');
-      return resolved ?? ({ ...r } as ResolvedMeasureRow);
+      if (!resolved) return { ...r } as ResolvedMeasureRow;
+      // Resolution map may return MeasureRow[] or ResolvedMeasureRow, take first if array
+      return (Array.isArray(resolved) ? resolved[0] : resolved) ?? ({ ...r } as ResolvedMeasureRow);
     };
   /* Execution mode from the provider. */
   const { mode, language, signatureLabels } = useExecutionMode();
