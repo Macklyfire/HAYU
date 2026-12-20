@@ -26,8 +26,7 @@ export interface EvaluationTabProps {
   isLowBidDisqualified: boolean;
   isJV: boolean;
   bidSecurityCalc: number;
-    performanceSecurityCalc?: number;
-    performanceSecurityAmount: number;
+  performanceSecurityAmount: number;
   bidSecurityValidityPass: boolean;
   minBidSecurityValidity: number;
   bidSecurityValidityDaysNum: number;
@@ -47,7 +46,7 @@ export function EvaluationTab(props: EvaluationTabProps) {
   const {
     procurementTier, isTierA, isTierB, isTierC, partners, setPartners, settings, setSettings,
     estimateV, quotedBid, belowPct, isLowBidDisqualified, isJV,
-    bidSecurityCalc, performanceSecurityCalc, bidSecurityValidityPass, minBidSecurityValidity,
+    bidSecurityCalc, bidSecurityValidityPass, minBidSecurityValidity,
     bidSecurityValidityDaysNum, bidValidityDaysNum, bidSecurityRate, setBidSecurityRate,
   } = props;
   const lang = useUiLang();
@@ -232,7 +231,7 @@ export function EvaluationTab(props: EvaluationTabProps) {
           <div className="bg-muted rounded-lg p-4 border border-border/50">
             <div className="flex justify-between text-sm mb-1"><span>{np ? "बोलपत्र जमानत (२.५%–३%):" : "Bid Security (2.5%–3%):"}</span><span className="font-mono font-semibold">{fmt(bidSecurityCalc)} NRs.</span></div>
             <div className="flex justify-between text-sm mb-1"><span>{np ? "सूत्र:" : "Formula:"}</span><span className="font-mono text-primary">{np ? "कबोल रकम × दर ÷ १००" : "Bid Amount × Rate ÷ 100"}</span></div>
-            <div className="flex justify-between text-sm mb-1 border-t border-border/50 pt-2"><span>{np ? "कार्यसम्पादन जमानत:" : "Performance Security:"}</span><span className="font-mono font-semibold">{fmt(performanceSecurityCalc)} NRs.</span></div>
+            <div className="flex justify-between text-sm mb-1 border-t border-border/50 pt-2"><span>{np ? "कार्यसम्पादन जमानत:" : "Performance Security:"}</span><span className="font-mono font-semibold">{fmt(performanceSecurityAmount)} NRs.</span></div>
             <div className="flex justify-between text-sm mb-1"><span>{np ? "सूत्र:" : "Formula:"}</span><span className="font-mono text-primary text-right">{belowPct > 15 ? "(0.05 × Bid) + 0.50 × ((0.85 × Estimate) − Bid)  [>15% below]" : "0.05 × BidAmount  [≤15% below estimate]"}</span></div>
             <div className="flex justify-between text-sm mb-1"><span>{np ? "अनुमानभन्दा तल % (ITB 32.2 / 35.2):" : "Below % vs Estimate (ITB 32.2 / 35.2):"}</span><span className={cn("font-mono font-bold", isLowBidDisqualified ? "text-red-700" : "text-slate-900")}>{belowPct.toFixed(2)}% {np ? "तल" : "below"}{isLowBidDisqualified ? (np ? " — अयोग्य (>३०%)" : " — DISQUALIFIED (>30%)") : ""}</span></div>
             <div className="flex justify-between text-sm"><span>{np ? "बोलपत्र जमानतको म्याद:" : "Bid Security Validity:"}</span><span className={cn("font-mono font-semibold", bidSecurityValidityPass ? "text-emerald-700" : "text-red-700")}>{bidSecurityValidityDaysNum}d vs min {minBidSecurityValidity}d ({bidValidityDaysNum}d + 30d) — {bidSecurityValidityPass ? (np ? "पुग्यो" : "PASS") : (np ? "अपुग" : "FAIL")}</span></div>
