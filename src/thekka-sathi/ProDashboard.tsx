@@ -22,6 +22,7 @@ import {
   FileText,
 } from "lucide-react";
 import type { TenderRecord, TenderStatus } from "./proTypes";
+import { tenderDeadlineInfo } from "./proTypes";
 import { formatNum as formatNumber } from "@/lib/format";
 
 // Runtime status values matching TenderStatus type definition
@@ -85,6 +86,16 @@ export function ProDashboard({
       return matchesSearch && matchesStatus;
     });
   }, [tenders, searchQuery, statusFilter]);
+
+  const urgentDeadlinesInfo = useMemo(() => {
+    const activeDrafts = tenders.filter((t) => t.status === "draft" && t.submissionDeadline);
+    const withInfo = activeDrafts.map((t) => {
+      const info = tenderDeadlineInfo(t);
+      return { t, info };
+    });
+    const valid = withInfo.filter((item) => item.info.daysLeft != null && !Number.isNaN(item.info.daysLeft));
+    return valid.sort((a, b) => a.info.daysLeft - b.info.daysLeft);
+  }, [tenders]);
 
   const statusColors: Record<TenderStatus, string> = {
     "draft": "bg-slate-100 text-slate-800",
@@ -170,7 +181,7 @@ export function ProDashboard({
 
       {/* Quick Actions - D-Class Contractor Dashboard */}
       <div className="px-4 pb-2">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           <Button
             className="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold h-12 text-sm"
             onClick={() => onCreateTender("", "", "", "", "single")}
