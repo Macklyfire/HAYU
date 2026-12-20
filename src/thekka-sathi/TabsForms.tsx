@@ -1,8 +1,37 @@
+import { useState } from "react";
+import { Plus, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { parseMoney, fmt } from "./types";
+import type { BidFormData, BankGuaranteeData, DeclarationData, PersonnelRow, EquipmentRow, BoqRow } from "./state";
+import { useUiLang } from "./i18n";
+
+export interface FormsTabProps {
+  bidForm: BidFormData;
+  setBidForm: (u: (p: BidFormData) => BidFormData) => void;
+  declaration: DeclarationData;
+  setDeclaration: (u: (p: DeclarationData) => DeclarationData) => void;
+  bankGuarantee: BankGuaranteeData;
+  setBankGuarantee: (u: (p: BankGuaranteeData) => BankGuaranteeData) => void;
+  personnel: PersonnelRow;
+  equipment: EquipmentRow;
+  boqRows: BoqRow;
+  setBoqRows: (u: (p: BoqRow) => BoqRow) => void;
+  boqTotal: number;
+  flushLocalSave: () => void;
+  isTypingRef: { current: boolean };
+  [key: string]: unknown;
+}
+
 export function FormsTab({
   bidForm,
   setBidForm,
   declaration,
+  setDeclaration,
   bankGuarantee,
+  setBankGuarantee,
   setBankGuarantee,
   personnel,
   equipment,
