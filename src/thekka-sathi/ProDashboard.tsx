@@ -192,12 +192,12 @@ export function ProDashboard({
             {np ? "मेरो कागजात" : "My Documents"}
           </Button>
           <Button
-            className="rounded-xl bg-slate-800/60 hover:bg-slate-700/60 text-slate-200 font-bold h-12 text-sm border border-slate-600"
-            onClick={onGoForms}
-          >
-            <FileText className="h-4 w-4 mr-1.5" />
-            {np ? "निवेदन तयार गर्ने" : "Prepare Application"}
-          </Button>
+                      className="rounded-xl bg-slate-800/60 hover:bg-slate-700/60 text-slate-200 font-bold h-12 text-sm border border-slate-600"
+                      onClick={() => { window.location.hash = "nepali-applications"; }}
+                    >
+                      <FileText className="h-4 w-4 mr-1.5" />
+                      {np ? "निवेदन तयार गर्ने" : "Prepare Application"}
+                    </Button>
         </div>
       </div>
 
