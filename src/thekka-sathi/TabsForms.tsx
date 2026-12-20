@@ -15,10 +15,10 @@ export interface FormsTabProps {
   setDeclaration: (u: (p: DeclarationData) => DeclarationData) => void;
   bankGuarantee: BankGuaranteeData;
   setBankGuarantee: (u: (p: BankGuaranteeData) => BankGuaranteeData) => void;
-  personnel: PersonnelRow;
-  equipment: EquipmentRow;
-  boqRows: BoqRow;
-  setBoqRows: (u: (p: BoqRow) => BoqRow) => void;
+  personnel: PersonnelRow[];
+  equipment: EquipmentRow[];
+  boqRows: BoqRow[];
+  setBoqRows: (u: (p: BoqRow[]) => BoqRow[]) => void;
   boqTotal: number;
   flushLocalSave: () => void;
   isTypingRef: { current: boolean };
