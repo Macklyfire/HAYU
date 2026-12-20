@@ -125,21 +125,20 @@ export function FormsTab({
             </div>
 
             <div>
-              <Label>
-                {np ? "चालु ठेक्का संख्या (ELI-3)" : "Running Contracts (ELI-3)"}
-              </Label>
-              <Input
-                className="border-slate-700 bg-slate-900"
-                value={declaration.runningContracts}
-                onChange={(event) =>
-                  setBidForm((previous) => ({
-                    ...previous,
-                    // Declaration remains unchanged here; this field is rendered from it.
-                    ...previous,
-                  }))
-                }
-              />
-            </div>
+                          <Label>
+                            {np ? "चालु ठेक्का संख्या (ELI-3)" : "Running Contracts (ELI-3)"}
+                          </Label>
+                          <Input
+                            className="border-slate-700 bg-slate-900"
+                            value={declaration.runningContracts}
+                            onChange={(event) =>
+                              setDeclaration((previous) => ({
+                                ...previous,
+                                runningContracts: event.target.value,
+                              }))
+                            }
+                          />
+                        </div>
 
             <div className="sm:col-span-2 rounded-lg border border-slate-700 bg-slate-900/60 p-3 text-xs text-slate-300">
               {np
