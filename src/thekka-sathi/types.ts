@@ -101,10 +101,27 @@ export function parseMoney(s: string): number {
   return parseFloat((s || "").replace(/,/g, "")) || 0;
 }
 export function fmt(n: number): string {
-  return n.toLocaleString("en-NP", { maximumFractionDigits: 2 });
+  try {
+    return n.toLocaleString("en-NP", { maximumFractionDigits: 2 });
+  } catch {
+    return n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  }
 }
 export function fmt0(n: number): string {
-  return Math.round(n).toLocaleString("en-NP");
+  try {
+    return Math.round(n).toLocaleString("en-NP");
+  } catch {
+    return Math.round(n).toLocaleString(undefined);
+  }
+}
+
+/** Format a date in Nepali locale format, with fallback to default locale */
+export function fmtDate(date: Date, options: Intl.DateTimeFormatOptions): string {
+  try {
+    return date.toLocaleString("en-NP", options);
+  } catch {
+    return date.toLocaleString(undefined, options);
+  }
 }
 export function stripSoftHyphens(s: string): string {
   return (s || "").replace(/\u00AD/g, "");

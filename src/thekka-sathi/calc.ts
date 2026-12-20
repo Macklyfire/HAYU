@@ -208,5 +208,9 @@ export function gapLabel(required: number, actual: number): { text: string; pass
   return { text: gap >= 0 ? `पुग ${fmtNum(gap)}` : `अपुग ${fmtNum(Math.abs(gap))}`, pass: gap >= 0, gap };
 }
 export function fmtNum(n: number): string {
-  return n.toLocaleString("en-NP", { maximumFractionDigits: 2 });
+  try {
+    return n.toLocaleString("en-NP", { maximumFractionDigits: 2 });
+  } catch {
+    return n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  }
 }

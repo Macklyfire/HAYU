@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
-import { fmt } from "./types";
+import { fmt, fmtDate } from "./types";
 import {
   resolveVerification, type VerificationVerdict,
 } from "./verify";
@@ -124,13 +124,13 @@ export function VerifyView({ code, data }: { code: string; data: string | null }
       value: getString(official?.reg_no),
     },
     {
-      icon: CalendarClock,
-      label: "Registered Timestamp (दर्ता मिति)",
-      value: officialTimestamp ? new Date(String(officialTimestamp)).toLocaleString("en-NP", {
-        year: "numeric", month: "short", day: "numeric",
-        hour: "2-digit", minute: "2-digit",
-      }) : "—",
-    },
+          icon: CalendarClock,
+          label: "Registered Timestamp (दर्ता मिति)",
+          value: officialTimestamp ? fmtDate(new Date(String(officialTimestamp)), {
+            year: "numeric", month: "short", day: "numeric",
+            hour: "2-digit", minute: "2-digit",
+          }) : "—",
+        },
   ];
 
   const isOfficial = !!official;
@@ -326,7 +326,7 @@ function buildSnapshotHtml(rec: Record<string, unknown>, code: string): string {
   const snapshot = (rec.snapshot_json as Record<string, unknown> | null) || {};
   const fmtMoney = (v: unknown): string => {
     const n = typeof v === "number" ? v : typeof v === "string" ? parseFloat(v.replace(/,/g, "")) || 0 : 0;
-    return n.toLocaleString("en-NP", { maximumFractionDigits: 2 });
+    return fmt(n);
   };
   const esc = (s: unknown): String =>
     String(s ?? "—").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
