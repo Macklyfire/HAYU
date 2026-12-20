@@ -75,8 +75,11 @@ export function ProDashboard({
   const [metaDraft, setMetaDraft] = useState<{ deadline: string; quoted: string; note: string }>{ deadline: "", quoted: "", note: "" };
   const [deletePendingId, setDeletePendingId] = useState<string | null>(null);
   const [deletePendingTender, setDeletePendingTender] = useState<TenderRecord | null>(null);
-
-  const filteredTenders = useMemo(() => {
+    const [newTenderOpen, setNewTenderOpen] = useState(false);
+    const [newTenderError, setNewTenderError] = useState("");
+    const [newTenderForm, setNewTenderForm] = useState<{ contractId: string; projectName: string; employerName: string; estimatedCost: string; mode: "single" | "jv"; submissionDeadline: string }>({ contractId: "", projectName: "", employerName: "", estimatedCost: "", mode: "single", submissionDeadline: "" });
+  
+    const filteredTenders = useMemo(() => {
     return tenders.filter((t) => {
       const matchesSearch =
         t.projectName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -149,7 +152,7 @@ export function ProDashboard({
     setDeletePendingTender(null);
   };
 
-  return (
+  const handleCreateTender = () => {\n    if (!newTenderForm.projectName.trim()) {\n      setNewTenderError(np ? \"कामको नाम जरुरी छ।\" : \"Project name is required.\");\n      return;\n    }\n    onCreateTender(\n      newTenderForm.contractId.trim(),\n      newTenderForm.projectName.trim(),\n      newTenderForm.employerName.trim(),\n      newTenderForm.estimatedCost.trim(),\n      newTenderForm.mode,\n      newTenderForm.submissionDeadline || null\n    );\n    setNewTenderForm({ contractId: \"\", projectName: \"\", employerName: \"\", estimatedCost: \"\", mode: \"single\", submissionDeadline: \"\" });\n    setNewTenderError(\"\");\n    setNewTenderOpen(false);\n  };\n  return (
     <div className="flex-1 flex flex-col overflow-hidden">
       {/* Header Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 p-4 bg-slate-900/50">
@@ -208,10 +211,10 @@ export function ProDashboard({
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           <Button
-            className="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold h-12 text-sm"
-            onClick={() => onCreateTender("", "", "", "", "single")}
-            data-new-tender-cta
-          >
+                      className="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold h-12 text-sm"
+                      onClick={() => { setNewTenderError(""); setNewTenderOpen(true); }}"
+                      data-new-tender-cta
+                    >
             <Plus className="h-4 w-4 mr-1.5" />
             {np ? "नयाँ ठेक्का तयार गर्ने" : "Create New Tender"}
           </Button>
@@ -370,7 +373,7 @@ export function ProDashboard({
             </Button>
           </DialogFooter>
         </DialogContent>
-      </Dialog>
+      <Dialog open={newTenderOpen} onOpenChange={(open) => { if (!open) { setNewTenderError(""); setNewTenderOpen(false); }}} className="bg-[#1e293b] border border-slate-700 text-slate-100">\n        <DialogContent className="sm:max-w-[500px] bg-[#1e293b] border-slate-700 text-slate-100">\n          <DialogHeader className="bg-[#1e293b] border-b border-slate-700 text-slate-100">\n            <DialogTitle className="text-xl font-medium text-slate-100">{np ? "नयाँ ठेक्का तयार गर्ने" : "Create New Tender"</DialogTitle>\n            <DialogDescription className="text-sm text-slate-400">नए ठेक्काको विवरण भएर जम्मा गर्नुहोस्।</DialogDescription>\n          </DialogHeader>\n          <DialogFooter className="bg-[#1e293b] border-t border-slate-700 text-slate-100 justify-between">\n            <Button variant="secondary" onClick={() => { setNewTenderError(""); setNewTenderOpen(false); }}>\n              {np ? "रद्द गर्नुहोस्" : "Cancel"}\n            </Button>\n            <Button variant="primary" onClick={handleCreateTender}>\n              {np ? "ठेका तयार गर्ने" : "Create Tender"}\n            </Button>\n          </DialogFooter>\n          <div className="p-4 space-y-4">\n            <div>\n              <label className="block text-sm font-medium text-slate-200 mb-1">{np ? "कामको नाम / Project Name" : "Project Name"} *</label>\n              <Input\n                value={newTenderForm.projectName}\n                onChange={(e) => setNewTenderForm({ ...newTenderForm, projectName: e.target.value })}\n                placeholder={np ? "ठेक्काको नाम" : "Tender name"}\n                className="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-md py-2 px-3 focus:outline-none focus:border-emerald-500"\n              />\n              {newTenderError && (\n                <p className="text-xs text-red-500 mt-1">{np ? "कामको नाम जरुरी छ।" : "Project name is required."}</p>\n              )}\n            </div>\n            <div>\n              <label className="block text-sm font-medium text-slate-200 mb-1">{np ? "ठेका नम्बर / Contract ID (IFB No.)" : "Contract ID (IFB No.)"}</label>\n              <Input\n                value={newTenderForm.contractId}\n                onChange={(e) => setNewTenderForm({ ...newTenderForm, contractId: e.target.value })}\n                placeholder={np ? "IFB नं." : "IFB No."}\n                className="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-md py-2 px-3 focus:outline-none focus:border-emerald-500"\n              />\n            </div>\n            <div>\n              <label className="block text-sm font-medium text-slate-200 mb-1">{np ? "कार्यालयको नाम / Procuring Entity" : "Procuring Entity"}</label>\n              <Input\n                value={newTenderForm.employerName}\n                onChange={(e) => setNewTenderForm({ ...newTenderForm, employerName: e.target.value })}\n                placeholder={np ? "कार्यालयको नाम" : "Employer name"}\n                className="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-md py-2 px-3 focus:outline-none focus:border-emerald-500"\n              />\n            </div>\n            <div>\n              <label className="block text-sm font-medium text-slate-200 mb-1">{np ? "अनुमानित लागत (रकम, रु.) / Estimated Cost (optional)" : "Estimated Cost (optional)"}</label>\n              <Input\n                type=\"number\"\n                value={newTenderForm.estimatedCost}\n                onChange={(e) => setNewTenderForm({ ...newTenderForm, estimatedCost: e.target.value })}\n                placeholder={np ? "वैकल्पिक" : "Optional"}\n                className="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-md py-2 px-3 focus:outline-none focus:border-emerald-500"\n              />\n            </div>\n            <div className="space-y-2">\n              <label className="block text-sm font-medium text-slate-200">{np ? "बोलपत्र प्रकार: एकल (Single) / संयुक्त उपक्रम (JV)" : "Tender Type: Single / JV"}</label>\n              <div className="flex space-x-4">\n                <Button\n                  variant={newTenderForm.mode === "single" ? "default" : "ghost"}\n                  size=\"sm\"\n                  onClick={() => setNewTenderForm({ ...newTenderForm, mode: "single" })}\n                >\n                  {np ? "एकल (Single)" : "Single"}\n                </Button>\n                <Button\n                  variant={newTenderForm.mode === "jv" ? "default" : "ghost"}\n                  size=\"sm\"\n                  onClick={() => setNewTenderForm({ ...newTenderForm, mode: "jv" })}\n                >\n                  {np ? "संयुक्त उपक्रम (JV)" : "JV"}\n                </Button>\n              </div>\n            </div>\n            <div>\n              <label className="block text-sm font-medium text-slate-200 mb-1">{np ? "पेश गर्ने अन्तिम मिति / Submission Deadline" : "Submission Deadline"}</label>\n              <Input\n                type=\"date\"\n                value={newTenderForm.submissionDeadline}\n                onChange={(e) => setNewTenderForm({ ...newTenderForm, submissionDeadline: e.target.value })}\n                className="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-md py-2 px-3 focus:outline-none focus:border-emerald-500"\n              />\n            </div>\n            <p className="text-xs text-slate-500/80">{np ? "ठेक्काको प्रकार र योग्यता सर्त आधिकारिक SBD/BDS अनुसार ठेक्का भित्र मिलाउन सकिनेछ।" : "Tender type and eligibility criteria according to official SBD/BDS."}</p>\n          </div>\n        </DialogContent>\n      </Dialog>
     </div>
   );
 }
