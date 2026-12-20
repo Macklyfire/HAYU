@@ -93,9 +93,26 @@ export function ProDashboard({
       const info = tenderDeadlineInfo(t);
       return { t, info };
     });
-    const valid = withInfo.filter((item) => item.info.daysLeft != null && !Number.isNaN(item.info.daysLeft));
-    return valid.sort((a, b) => a.info.daysLeft - b.info.daysLeft);
+    const valid = withInfo.filter((item) => item.info.daysLeft !== null && !Number.isNaN(item.info.daysLeft));
+    return valid.sort((a, b) => (a.info.daysLeft ?? 0) - (b.info.daysLeft ?? 0));
   }, [tenders]);
+
+  const urgentDeadlines = urgentDeadlinesInfo.filter((item) => (item.info.daysLeft ?? 999) <= 7);
+  const nearestDeadline = urgentDeadlinesInfo[0] ?? null;
+  const profileIncomplete = !(profile?.firmNameEn?.trim() || profile?.firmNameNp?.trim()) || !profile?.panVatNo?.trim();
+  const guidanceText = profileIncomplete
+    ? (np ? "पहिले 'मेरो कागजात' मा गएर फर्मको नाम र PAN/VAT विवरण पूरा गर्नुहोस्।" : "Complete your firm name and PAN/VAT details in My Documents first.")
+    : tenders.length === 0
+      ? (np ? "सुरु गर्न 'नयाँ ठेक्का तयार गर्ने' थिच्नुहोस्।" : "Click 'Create New Tender' to get started.")
+      : urgentDeadlines.length > 0 && nearestDeadline
+        ? (nearestDeadline.info.daysLeft ?? 0) < 0
+          ? (np ? `सावधान: ${urgentDeadlines.length} ठेक्काको म्याद सकिएको वा नजिक छ।` : `Alert: ${urgentDeadlines.length} tender deadline(s) overdue or due soon.`)
+          : (nearestDeadline.info.daysLeft ?? 0) === 0
+            ? (np ? `आज अन्तिम म्याद: ${nearestDeadline.t.projectName || nearestDeadline.t.contractId || "ठेक्का"}` : `Due today: ${nearestDeadline.t.projectName || nearestDeadline.t.contractId || "Tender"}`)
+            : (np ? `सबैभन्दा नजिकको म्याद: ${nearestDeadline.info.daysLeft} दिन बाँकी (${nearestDeadline.t.submissionDeadline})` : `Nearest deadline: ${nearestDeadline.info.daysLeft} day(s) left (${nearestDeadline.t.submissionDeadline})`)
+        : activeTenderId
+          ? (np ? "तयारी जारी राख्न 'मेरो चालु ठेक्का' खोल्नुहोस्।" : "Open 'My Active Tender' to continue preparing.")
+          : (np ? "काम सुरु गर्न तलको सूचीबाट कुनै ठेक्का खोल्नुहोस्।" : "Open a tender from the list below to continue.");
 
   const statusColors: Record<TenderStatus, string> = {
     "draft": "bg-slate-100 text-slate-800",
@@ -180,7 +197,15 @@ export function ProDashboard({
       </div>
 
       {/* Quick Actions - D-Class Contractor Dashboard */}
-      <div className="px-4 pb-2">
+      <div className="px-4 pb-2 space-y-2.5">
+        <div className={cn(
+          "rounded-xl border px-3.5 py-2.5 text-xs font-medium",
+          urgentDeadlines.length > 0
+            ? "bg-amber-500/10 border-amber-500/40 text-amber-200"
+            : "bg-slate-800/50 border-slate-700/70 text-slate-300"
+        )}>
+          {guidanceText}
+        </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           <Button
             className="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold h-12 text-sm"
@@ -211,6 +236,24 @@ export function ProDashboard({
           >
             <FileText className="h-4 w-4 mr-1.5" />
             {np ? "निवेदन तयार गर्ने" : "Prepare Application"}
+          </Button>
+          <Button
+            className={cn(
+              "rounded-xl font-bold h-12 text-sm border",
+              urgentDeadlines.length > 0
+                ? "bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border-amber-500/50"
+                : "bg-slate-800/60 hover:bg-slate-700/60 text-slate-200 border-slate-600"
+            )}
+            onClick={() => nearestDeadline && onOpenTender(nearestDeadline.t.id)}
+            disabled={!nearestDeadline}
+          >
+            <Calendar className="h-4 w-4 mr-1.5 shrink-0" />
+            <span className="truncate">{np ? "म्याद सकिन लागेका काम" : "Upcoming Deadlines"}</span>
+            {urgentDeadlines.length > 0 && (
+              <span className="ml-1.5 rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-extrabold text-slate-950">
+                {urgentDeadlines.length}
+              </span>
+            )}
           </Button>
         </div>
       </div>
