@@ -847,8 +847,8 @@ export default function RunningBill({
                               isUC={isUserCommittee}
                               onClick={() => setSpecItem({ desc: c.item.desc, unit: c.item.unit })}
                             />
-                            {!isOpen && newEstimateRowCount(c.item) > 0 && (
-                              <button
+                            {!isOpen && newEstimateRowCount(c.item as IpcBoqItem) > 0 && (
+                                                          <button
                                 type="button"
                                 className="btn btn-outline ipc-row-pull print:hidden"
                                 onClick={() => handlePullItem(c.item, "add")}
