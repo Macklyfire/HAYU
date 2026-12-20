@@ -265,7 +265,7 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
             <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1 text-[12px] text-slate-700">
               <p><span className="font-bold text-slate-500">{np ? "कार्यालय:" : "Office:"}</span> {officeName.trim() || "—"}</p>
               <p><span className="font-bold text-slate-500">{np ? "प्रोजेक्ट:" : "Project:"}</span> {contractor.projectName.trim() || "—"}</p>
-              <p><span className="font-bold text-slate-500">Contract ID:</span> {contractor.contractId.trim() || "—"}</p>
+              <p><span className="font-bold text-slate-500">{np ? "ठेक्का नं.:" : "Contract ID:"}</span> {contractor.contractId.trim() || "—"}</p>
               <p><span className="font-bold text-slate-500">{np ? "फर्म:" : "Firm:"}</span> {firmDisplay}</p>
               <p><span className="font-bold text-slate-500">PAN/VAT:</span> {contractor.panVatNo.trim() || "—"}</p>
               <p><span className="font-bold text-slate-500">{np ? "सही गर्ने व्यक्ति:" : "Signatory:"}</span> {contractor.proprietorName.trim() || "—"}</p>
