@@ -150,10 +150,10 @@ export function ProPrintExport({
                 {np ? "योग्यता जाँच (Section III EQC)" : "Section III EQC"}
               </p>
               <p className={cn("mt-1 text-sm font-extrabold", eqcAllPass ? "text-emerald-300" : "text-red-300")}>
-                {eqcAllPass ? (np ? "सबै पुग्यो ✓" : "ALL PASS") : (np ? "अपुग छ — जाँच्नुहोस्" : "CHECK GAPS")
-          </p>
-            </div>
-            <div className={cn("rounded-2xl border p-3.5", egpRisk ? "border-red-700/70 bg-red-950/50" : "border-emerald-700/70 bg-emerald-950/50")}>
+                              {eqcAllPass ? (np ? "सबै पुग्यो ✓" : "ALL PASS") : (np ? "अपुग छ — जाँच्नुहोस्" : "CHECK GAPS")}
+                        </p>
+                          </div>
+                          <div className={cn("rounded-2xl border p-3.5", egpRisk ? "border-red-700/70 bg-red-950/50" : "border-emerald-700/70 bg-emerald-950/50")}>
               <p className="text-[11px] font-bold uppercase tracking-wide text-slate-300 flex items-center gap-1.5">
                 <ShieldCheck className="h-3.5 w-3.5 text-indigo-600" /> {np ? "e-GP जाँच सूची" : "e-GP Checklist"}
               </p>

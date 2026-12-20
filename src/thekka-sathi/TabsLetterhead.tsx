@@ -207,28 +207,55 @@ export function LetterheadTab(props: LetterheadTabProps) {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {TIER_PILL.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => selectTier(t.id)}
-                aria-pressed={procurementTier === t.id}
-                className={cn(
-                  "text-left rounded-xl border-2 p-5 transition-all bg-white",
-                  procurementTier === t.id
-                    ? `ring-2 ring-${t.color}-200 border-${t.color}-500 shadow-sm`
-                    : "border-slate-200 hover:border-slate-300"
-                )}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <span className="font-semibold text-sm text-slate-900">{np ? t.short : t.short}</span>
-                  {procurementTier === t.id && <Badge className={cn("bg-" + t.color + "-600 text-white")}>{np ? "छानियो" : "Selected"}</Badge>}
-                </div>
-                <p className="block text-xs text-slate-600 mt-2 leading-relaxed">{np ? t.descNp : t.desc}</p>
-              </button>
-            ))}
-          </div>
-
-          {/* Selected tier info */}
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => selectTier(t.id)}
+                            aria-pressed={procurementTier === t.id}
+                            className={cn(
+                              "text-left rounded-xl border-2 p-5 transition-all bg-white",
+                              procurementTier === t.id
+                                ? `ring-2 ring-${t.color}-200 border-${t.color}-500 shadow-sm`
+                                : "border-slate-200 hover:border-slate-300"
+                            )}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <span className="font-semibold text-sm text-slate-900">{np ? t.short : t.short}</span>
+                              {procurementTier === t.id && <Badge className={cn("bg-" + t.color + "-600 text-white")}>{np ? "छानियो" : "Selected"}</Badge>}
+                            </div>
+                            <p className="block text-xs text-slate-600 mt-2 leading-relaxed">{np ? t.descNp : t.desc}</p>
+                          </button>
+                        ))}
+                      </div>
+            
+                      {/* Tier B 1S1E Experience Required Toggle */}
+                      {procurementTier === "tierB-1s1e" && (
+                        <div className="space-y-3 mt-4">
+                          <Label className="font-semibold text-slate-900 text-sm">{np ? "बोलपत्र अनुभव आवश्यकता" : "Bid Experience Required"}</Label>
+                          <div className="flex bg-slate-100 rounded-xl border border-slate-200 overflow-hidden">
+                            <Button
+                              type="button"
+                              variant={!bidForm.experienceRequired ? "default" : "outline"}
+                              size="sm"
+                              onClick={() => setBidForm((p) => ({ ...p, experienceRequired: false }))}
+                              className={cn("flex-1 px-3 text-sm font-medium", !bidForm.experienceRequired && "bg-slate-900 hover:bg-slate-800 text-white", bidForm.experienceRequired && "bg-emerald-600 hover:bg-emerald-700 text-white")}
+                            >
+                              {np ? "🟢 योग्यता नचाहिने (Without Qualification — सामान्य कार्य)" : "🟢 Without Qualification (Normal Works)"}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant={bidForm.experienceRequired ? "default" : "outline"}
+                              size="sm"
+                              onClick={() => setBidForm((p) => ({ ...p, experienceRequired: true }))}
+                              className={cn("flex-1 px-3 text-sm font-medium", bidForm.experienceRequired && "bg-slate-900 hover:bg-slate-800 text-white", !bidForm.experienceRequired && "bg-amber-600 hover:bg-amber-700 text-white")}
+                            >
+                              {np ? "🟡 योग्यता चाहिने (With Qualification — विशेष/जटिल कार्य)" : "🟡 With Qualification (Complex Works)"}
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+            
+                      {/* Selected tier info */}
           {(isTierA || isTierB || isTierC) && (
             <p className={cn("text-xs leading-relaxed rounded-lg px-3 py-2", isTierA && "text-emerald-900 bg-emerald-50 border border-emerald-200", isTierB && "text-indigo-900 bg-indigo-50 border border-indigo-200", isTierC && "text-violet-900 bg-violet-50 border border-violet-200")}>
               {isTierA && (np ? "Tier A — Sealed Quotation (NRs. २० लाखसम्म): बोलपत्र म्याद ४५ दिन, धरौटी म्याद ७५ दिन (४५+३०)।" : "Tier A — Sealed Quotation (up to NRs. 2M): Bid Validity 45 days, Bid Security 75 days (45+30).")}
