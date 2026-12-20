@@ -12,6 +12,7 @@ import type { PartnerEqc, PriceAdjData, PerDetail, EquDetail } from "./types";
 import type { ContractorData, BidFormData, BankGuaranteeData, DeclarationData, SiteData, PersonnelRow, EquipmentRow, BoqRow, CommissionRow, EgpChecklistData } from "./state";
 import { TIER_LABELS, type ProcurementTier } from "./state";
 import { useUiLang } from "./i18n";
+import { useState } from "react";
 
 export interface FormsTabProps {
   contractor: ContractorData;
@@ -87,11 +88,12 @@ export function FormsTab(props: FormsTabProps) {
     saturationPass, runningContractsNum, jvShareTotal, jvShareValid,
     quotedBidNum, estimatedCostNum,
     flushLocalSave, isTypingRef,
-  } = props;
-  const onInputFocus = () => { isTypingRef.current = true; };
-  const onInputBlur = () => { isTypingRef.current = false; flushLocalSave(); };
-  const lang = useUiLang();
-  const np = lang === "np";
+      } = props;
+      const [activeSection, setActiveSection] = useState<"section4" | "section6">("section4");
+      const onInputFocus = () => { isTypingRef.current = true; };
+      const onInputBlur = () => { isTypingRef.current = false; flushLocalSave(); };
+      const lang = useUiLang();
+      const np = lang === "np";
   const setC = (patch: Partial<ContractorData>) => setContractor((p) => ({ ...p, ...patch }));
     const setB = (patch: Partial<BidFormData>) => setBidForm((p) => ({ ...p, ...patch }));
     const setEgpReady = (field: keyof EgpChecklistData, v: boolean) => setEgp((p) => ({ ...p, [field]: v }));
@@ -108,8 +110,26 @@ export function FormsTab(props: FormsTabProps) {
     setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, commissionAmount: value.replace(/[^0-9.]/g, "") } : x));
 
   return (
-    <div className="space-y-6" onFocus={onInputFocus} onBlur={onInputBlur}>
-      <CardContent>
+      <div className="space-y-6" onFocus={onInputFocus} onBlur={onInputBlur}>
+        {/* Sub-tab switcher */}
+        <div className="flex gap-4 mb-6">
+          <Button
+            variant={activeSection === "section4" ? "default" : "outline"}
+            onClick={() => setActiveSection("section4")}
+            className="flex-1"
+          >
+            {np ? "Section IV: बोलपत्र फारमहरू (Letter of Bid / ELI / PER / EQU)" : "Section IV: Bidding Forms (Letter of Bid / ELI / PER / EQU)"}
+          </Button>
+          <Button
+            variant={activeSection === "section6" ? "default" : "outline"}
+            onClick={() => setActiveSection("section6")}
+            className="flex-1"
+          >
+            {np ? "Section VI: दररेट तालिका (BOQ)" : "Section VI: Bill of Quantities (BOQ)"}
+          </Button>
+        </div>
+  
+        <CardContent>
         {/* Simplified table structure to resolve parsing errors */}
         <table className="w-full text-sm border-collapse min-w-[640px]">
           <thead>
