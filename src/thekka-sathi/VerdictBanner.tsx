@@ -59,7 +59,7 @@ export function VerdictBanner({ data }: { data: VerdictData }) {
     return (
       <section
         aria-label={np ? "तपाईंको ठेक्काको निचोड" : "Your tender verdict"}
-        className={cn("print:hidden rounded-2xl border border-slate-700/80 bg-[#1e293b]/90 px-4 py-3.5 shadow-sm space-y-2.5")}
+        className="print:hidden rounded-2xl border border-slate-700/80 bg-[#1e293b]/90 px-4 py-3.5 shadow-sm space-y-2.5"
       >
         <p className={cn("flex items-start gap-2 text-[15px] font-extrabold leading-snug", qualified ? "text-emerald-300" : "text-amber-300")}>
           <Calculator className="h-5 w-5 shrink-0 mt-0.5 text-sky-400" />
@@ -106,7 +106,7 @@ export function VerdictBanner({ data }: { data: VerdictData }) {
           {np ? (
             "PPMO SBD (डिसेम्बर २०२६) — रु. २ करोडसम्मका NCB कार्य: योग्यता मापदण्ड (AACT / Cash Flow / Bid Capacity / EXP-1 / FIN-1) लागू हुँदैन। अनिवार्य: < 5 चलिरहेका ठेक्का (ELI-3), दर्ता प्रमाणपत्र, इजाजतपत्र नवीकरण, PAN/VAT, कर चुक्ता, SSF नं., र १२० दिन म्यादको २%–३% बोलपत्र जमानत। यो प्रणालीले बोलपत्र तयारीमा सहयोग गर्छ। अन्तिम आवश्यकताका लागि सम्बन्धित SBD/BDS जाँच्नुहोस्।"
           ) : (
-            "PPMO SBD (Dec 2026) — NCB Works up to NRs. 20M: qualification criteria (AACT / Cash Flow / Bid Capacity / EXP-1 / FIN-1) do NOT apply. Statutory only: < 5 running contracts (ELI-3), valid registration, license renewal, PAN/VAT, tax clearance, SSF no., and 2%–3% Bid Security valid 120 days."
+            "PPMO SBD (Dec 2026) — NCB Works up to NRs. 20M: qualification criteria (AACT / Cash Flow / Bid Capacity / EXP-1 / FIN-1) do NOT apply. Statutory only: < 5 running contracts (ELI-3), valid registration, license renewal, PAN/VAT, tax clearance, SSF no., and 2%–3% Bid Security valid 120 days. This system aids letter preparation; final legal requirements (BDS/SBD) must still be obtained from the relevant office."
           )}
         </p>
       )}
@@ -126,7 +126,7 @@ export function VerdictBanner({ data }: { data: VerdictData }) {
           )}
         </p>
         <p className="text-xs text-slate-400 mt-1">
-          {np ? "बोलपत्र जमानतको रकम र मान्य अवधि\nसम्बन्धित बोलपत्रको BDS अनुसार जाँच्नुहोस्।" : "Check Bid Security amount and validity against BDS requirements."}
+          {np ? "बोलपत्र जमानतको रकम र मान्य अवधि सम्बन्धित बोलपत्रको BDS अनुसार जाँच्नुहोस्।" : "Check Bid Security amount and validity against BDS requirements."}
         </p>
         <p className="rounded-xl bg-[#0f172a]/70 border border-slate-700/80 px-3 py-2 text-slate-200">
           {np ? (
@@ -142,7 +142,7 @@ export function VerdictBanner({ data }: { data: VerdictData }) {
           )}
         </p>
         <p className="text-xs text-slate-400 mt-1">
-          {np ? "कार्यसम्पादन जमानतसम्बन्धी रकम र सर्त समझौता तथा लागू खरिद कागजातअनुसार जाँच्नुहोस्." : "Check Performance Security amount and contract against applicable purchase documents."}
+          {np ? "कार्यसम्पादन जमानतसम्बन्धी रकम र सर्त समझौता तथा लागू खरिद कागजातअनुसार जाँच्नुहोस्।" : "Check Performance Security amount and contract against applicable purchase documents."}
         </p>
       </div>
 
