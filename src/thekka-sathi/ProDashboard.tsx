@@ -19,6 +19,7 @@ import {
   Calendar,
   Search,
   Plus,
+  FileText,
 } from "lucide-react";
 import type { TenderRecord, TenderStatus } from "./proTypes";
 import { formatNum as formatNumber } from "@/lib/format";
@@ -39,6 +40,7 @@ interface ProDashboardProps {
   onUpdateTenderMeta: (id: string, patch: Partial<TenderRecord>) => void;
   onGoVault: () => void;
   onGoWorkspace: () => void;
+  onGoForms: () => void;
   onPrintTender: (id: string) => void;
   userId: string | null;
   isDemo: boolean;
@@ -56,6 +58,7 @@ export function ProDashboard({
   onUpdateTenderMeta,
   onGoVault,
   onGoWorkspace,
+  onGoForms,
   onPrintTender,
   userId,
   isDemo,
@@ -66,7 +69,7 @@ export function ProDashboard({
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<TenderStatus | "all">("all");
   const [editingMetaId, setEditingMetaId] = useState<string | null>(null);
-  const [metaDraft, setMetaDraft] = useState<{ deadline: string; quoted: string; note: string }>({ deadline: "", quoted: "", note: "" });
+  const [metaDraft, setMetaDraft] = useState<{ deadline: string; quoted: string; note: string }>{ deadline: "", quoted: "", note: "" };
   const [deletePendingId, setDeletePendingId] = useState<string | null>(null);
   const [deletePendingTender, setDeletePendingTender] = useState<TenderRecord | null>(null);
 
@@ -82,20 +85,20 @@ export function ProDashboard({
   }, [tenders, searchQuery, statusFilter]);
 
   const statusColors: Record<TenderStatus, string> = {
-      "draft": "bg-slate-100 text-slate-800",
-      "submitted": "bg-blue-100 text-blue-800",
-      "won": "bg-emerald-100 text-emerald-800",
-      "lost": "bg-red-100 text-red-800",
-      "cancelled": "bg-amber-100 text-amber-800",
-    };
+    "draft": "bg-slate-100 text-slate-800",
+    "submitted": "bg-blue-100 text-blue-800",
+    "won": "bg-emerald-100 text-emerald-800",
+    "lost": "bg-red-100 text-red-800",
+    "cancelled": "bg-amber-100 text-amber-800",
+  };
   
-    const statusLabels: Record<TenderStatus, string> = {
-      "draft": np ? "मस्यौदा" : "Draft",
-      "submitted": np ? "पेस गरिएको" : "Submitted",
-      "won": np ? "जीतियो" : "Won",
-      "lost": np ? "हारियो" : "Lost",
-      "cancelled": np ? "रद्द गरिएको" : "Cancelled",
-    };
+  const statusLabels: Record<TenderStatus, string> = {
+    "draft": np ? "मस्यौदा" : "Draft",
+    "submitted": np ? "पेस गरिएको" : "Submitted",
+    "won": np ? "जीतियो" : "Won",
+    "lost": np ? "हारियो" : "Lost",
+    "cancelled": np ? "रद्द गरिएको" : "Cancelled",
+  };
 
   const handleDelete = (id: string) => {
     setDeletePendingId(id);
@@ -135,7 +138,7 @@ export function ProDashboard({
         <div className="bg-slate-800/40 rounded-lg p-3">
           <div className="text-xs text-slate-400 mb-1">{np ? "अवस्था" : "Status"}</div>
           <div className="flex flex-wrap gap-1 text-xs">
-            {["all", ...TENDER_STATUSES].map((s) => (
+            {[...TENDER_STATUSES].map((s) => (
               <Button
                 key={s}
                 variant={statusFilter === s ? "default" : "ghost"}
@@ -163,15 +166,39 @@ export function ProDashboard({
         </div>
       </div>
 
-      {/* New Tender Button */}
+      {/* Quick Actions - D-Class Contractor Dashboard */}
       <div className="px-4 pb-2">
-        <Button
-          className="w-full sm:w-auto rounded-full bg-emerald-500 hover:bg-emerald-400 text-white font-bold"
-          data-new-tender-cta
-          onClick={() => onCreateTender("", "", "", "", "single")}
-        >
-          <Plus className="h-4 w-4 mr-1" /> {np ? "नयाँ ठेक्का सिर्जना गर्नुहोस्" : "Create New Tender"}
-        </Button>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <Button
+            className="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold h-12 text-sm"
+            onClick={() => onCreateTender("", "", "", "", "single")}
+          >
+            <Plus className="h-4 w-4 mr-1.5" />
+            {np ? "नयाँ ठेक्का तयार गर्ने" : "Create New Tender"}
+          </Button>
+          <Button
+            className="rounded-xl bg-slate-800/60 hover:bg-slate-700/60 text-slate-200 font-bold h-12 text-sm border border-slate-600"
+            onClick={() => activeTenderId && onOpenTender(activeTenderId)}
+            disabled={!activeTenderId}
+          >
+            <LayoutDashboard className="h-4 w-4 mr-1.5" />
+            {np ? "मेरो चालु ठेक्का" : "My Active Tender"}
+          </Button>
+          <Button
+            className="rounded-xl bg-slate-800/60 hover:bg-slate-700/60 text-slate-200 font-bold h-12 text-sm border border-slate-600"
+            onClick={onGoVault}
+          >
+            <FileText className="h-4 w-4 mr-1.5" />
+            {np ? "मेरो कागजात" : "My Documents"}
+          </Button>
+          <Button
+            className="rounded-xl bg-slate-800/60 hover:bg-slate-700/60 text-slate-200 font-bold h-12 text-sm border border-slate-600"
+            onClick={onGoForms}
+          >
+            <FileText className="h-4 w-4 mr-1.5" />
+            {np ? "निवेदन तयार गर्ने" : "Prepare Application"}
+          </Button>
+        </div>
       </div>
 
       {/* Tenders List */}

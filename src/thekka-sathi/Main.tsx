@@ -1495,24 +1495,25 @@ export default function ThekkaSathiMain() {
             )}
 
             {proTab === "dashboard" && (
-              profile ? (
-                <ProDashboard
-                  profile={profile}
-                  onProfileChange={persistProfileLocal}
-                  partners={partners}
-                  tenders={tenders}
-                  activeTenderId={activeTenderId}
-                  onCreateTender={handleCreateTender}
-                  onOpenTender={handleOpenTender}
-                  onDeleteTender={handleDeleteTender}
-                  onUpdateTenderMeta={handleUpdateTenderMeta}
-                  onGoVault={() => setProTab("vault")}
-                  onGoWorkspace={() => setProTab("letterhead")}
-                  onPrintTender={handlePrintTender}
-                  userId={session.userId}
-                  isDemo={session.isDemo}
-                />
-              ) : (
+                          profile ? (
+                            <ProDashboard
+                              profile={profile}
+                              onProfileChange={persistProfileLocal}
+                              partners={partners}
+                              tenders={tenders}
+                              activeTenderId={activeTenderId}
+                              onCreateTender={handleCreateTender}
+                              onOpenTender={handleOpenTender}
+                              onDeleteTender={handleDeleteTender}
+                              onUpdateTenderMeta={handleUpdateTenderMeta}
+                              onGoVault={() => setProTab("vault")}
+                              onGoWorkspace={() => setProTab("letterhead")}
+                              onGoForms={() => setProTab("forms")}
+                              onPrintTender={handlePrintTender}
+                              userId={session.userId}
+                              isDemo={session.isDemo}
+                            />
+                          ) : (
                 <div className="flex items-center justify-center py-16 text-slate-500"><Loader2 className="h-5 w-5 animate-spin mr-2" /> Loading your vault…</div>
               )
             )}
