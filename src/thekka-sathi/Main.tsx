@@ -1077,9 +1077,15 @@ export default function ThekkaSathiMain() {
       createBidDocsInProgressRef.current = t.id;
       
       // Step 1: Check for existing TenderRecord with same contractId AND userId
-      const existingTender = tenders.find((x) =>
-        x.contractId === t.contractId && x.userId === session.userId
-      );
+          // Harden: skip lookup if contractId is empty/whitespace to prevent false matches
+          const normalizedContractId = (t.contractId || "").trim();
+          const existingTender = normalizedContractId
+            ? tenders.find(
+                (x) =>
+                  (x.contractId || "").trim() === normalizedContractId &&
+                  x.userId === session.userId,
+              )
+            : undefined;
       
       let targetId: string;
       
