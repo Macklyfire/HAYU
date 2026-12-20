@@ -1,163 +1,287 @@
-import { FileText, User, ClipboardCheck, Layout, Landmark, Shield, Calculator, Signature, Users, Plus, Trash2, AlertTriangle, Info } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { cn } from "@/lib/utils";
-import { parseMoney, fmt, amountInWords, blankPartner } from "./types";
-import type { PartnerEqc, PriceAdjData, PerDetail, EquDetail } from "./types";
-import type { ContractorData, BidFormData, BankGuaranteeData, DeclarationData, SiteData, PersonnelRow, EquipmentRow, BoqRow, CommissionRow, EgpChecklistData } from "./state";
-import { TIER_LABELS, type ProcurementTier } from "./state";
-import { useUiLang } from "./i18n";
-import { useState } from "react";
+export function FormsTab({
+  bidForm,
+  setBidForm,
+  declaration,
+  bankGuarantee,
+  setBankGuarantee,
+  personnel,
+  equipment,
+  boqRows,
+  setBoqRows,
+  boqTotal,
+  flushLocalSave,
+  isTypingRef,
+}: FormsTabProps) {
+  const [activeSection, setActiveSection] = useState<"section4" | "section6">("section4");
+  const { current: _typingRef } = isTypingRef;
+  const lang = useUiLang();
+  const np = lang === "np";
 
-export interface FormsTabProps {
-  contractor: ContractorData;
-  setContractor: (u: (p: ContractorData) => ContractorData) => void;
-  procurementTier: ProcurementTier;
-  isTierA: boolean; isTierB: boolean; isTierC: boolean; isTwoEnvelope: boolean;
-  bidForm: BidFormData;
-  setBidForm: (u: (p: BidFormData) => BidFormData) => void;
-  partners: PartnerEqc[];
-  setPartners: (u: (p: PartnerEqc[]) => PartnerEqc[]) => void;
-  isJV: boolean;
-  declaration: DeclarationData;
-  setDeclaration: (u: (p: DeclarationData) => DeclarationData) => void;
-  siteData: SiteData;
-  setSiteData: (u: (p: SiteData) => SiteData) => void;
-  personnel: PersonnelRow[];
-  setPersonnel: (u: (p: PersonnelRow[]) => PersonnelRow[]) => void;
-  equipment: EquipmentRow[];
-  setEquipment: (u: (p: EquipmentRow[]) => EquipmentRow[]) => void;
-  perDetails: Record<string, PerDetail>;
-  setPerDetails: (u: (p: Record<string, PerDetail>) => Record<string, PerDetail>) => void;
-  equDetails: Record<string, EquDetail>;
-  setEquDetails: (u: (p: Record<string, EquDetail>) => Record<string, EquDetail>) => void;
-  bankGuarantee: BankGuaranteeData;
-  setBankGuarantee: (u: (p: BankGuaranteeData) => BankGuaranteeData) => void;
-  boqRows: BoqRow[];
-  setBoqRows: (u: (p: BoqRow[]) => BoqRow[]) => void;
-  boqAdjustPct: string;
-  setBoqAdjustPct: (v: string) => void;
-  priceAdj: PriceAdjData;
-  setPriceAdj: (u: (p: PriceAdjData) => PriceAdjData) => void;
-  commissions: CommissionRow[];
-  setCommissions: (u: (p: CommissionRow[]) => CommissionRow[]) => void;
-  egp: EgpChecklistData;
-  setEgp: (u: (p: EgpChecklistData) => EgpChecklistData) => void;
-  authorizedRepName: string;
-  authorizedRepDesignation: string;
-  belowPct: number; employerSsfNo: string;
-  isLowBidDisqualified: boolean;
-  boqTotal: number;
-  boqAdjustedTotal: number;
-  performanceSecurityCalc?: number;
-  performanceSecurityAmount: number;
-  bidSecurityCalc: number;
-  bidSecurityRate: number;
-  frontLoadingAdditional: number;
-  bidSecurityValidityPass: boolean;
-  minBidSecurityValidity: number;
-  bidSecurityValidityDaysNum: number;
-  bgPass: boolean;
-  bgValidityOk: boolean;
-  saturationPass: boolean;
-  runningContractsNum: number;
-  jvShareTotal: number;
-  jvShareValid: boolean;
-  quotedBidNum: number;
-  estimatedCostNum: number;
-  flushLocalSave: () => void;
-  isTypingRef: { current: boolean };
-}
+  const onInputFocus = () => {
+    isTypingRef.current = true;
+  };
 
-export function FormsTab(props: FormsTabProps) {
-  const {
-    contractor, setContractor, procurementTier, isTierA, isTierB, isTierC, isTwoEnvelope,
-    bidForm, setBidForm, partners, setPartners, isJV, declaration, setDeclaration,
-    siteData, setSiteData, personnel, setPersonnel, equipment, setEquipment,
-    perDetails, setPerDetails, equDetails, setEquDetails,
-    bankGuarantee, setBankGuarantee, boqRows, setBoqRows, boqAdjustPct, setBoqAdjustPct,
-    priceAdj, setPriceAdj, commissions, setCommissions, egp, setEgp,
-    authorizedRepName, authorizedRepDesignation, belowPct, isLowBidDisqualified,
-    boqTotal, boqAdjustedTotal, performanceSecurityCalc, bidSecurityCalc, bidSecurityRate,
-    frontLoadingAdditional, bidSecurityValidityPass, minBidSecurityValidity, bidSecurityValidityDaysNum,
-    saturationPass, runningContractsNum, jvShareTotal, jvShareValid,
-    quotedBidNum, estimatedCostNum,
-    flushLocalSave, isTypingRef,
-      } = props;
-      const [activeSection, setActiveSection] = useState<"section4" | "section6">("section4");
-      const onInputFocus = () => { isTypingRef.current = true; };
-      const onInputBlur = () => { isTypingRef.current = false; flushLocalSave(); };
-      const lang = useUiLang();
-      const np = lang === "np";
-  const setC = (patch: Partial<ContractorData>) => setContractor((p) => ({ ...p, ...patch }));
-    const setB = (patch: Partial<BidFormData>) => setBidForm((p) => ({ ...p, ...patch }));
-    const setEgpReady = (field: keyof EgpChecklistData, v: boolean) => setEgp((p) => ({ ...p, [field]: v }));
-    
-    const setPer = (idx: number, field: keyof PerDetail, v: string) =>
-      setPerDetails((prev) => ({ ...prev, [String(idx)]: { ...(prev[String(idx)] || { dob: "", citizenshipNo: "", citizenshipDistrict: "", fatherName: "", address: "", education: "", employmentHistory: "", training: "", languages: "" }), [field]: v } }));
-  const setEqu = (idx: number, field: keyof EquDetail, v: string) =>
-    setEquDetails((prev) => ({ ...prev, [String(idx)]: { ...(prev[String(idx)] || { ownership: "Owned", makeModel: "", year: "", location: "", condition: "" }), [field]: v } }));
+  const onInputBlur = () => {
+    isTypingRef.current = false;
+    flushLocalSave();
+  };
 
-  const updateCommission = (idx: number, field: keyof CommissionRow, value: string) =>
-    setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, [field]: value } : x));
-
-  const updateCommissionAmount = (idx: number, value: string) =>
-    setCommissions((prev) => prev.map((x, i) => i === idx ? { ...x, commissionAmount: value.replace(/[^0-9.]/g, "") } : x));
+  const setB = (patch: Partial<BidFormData>) => {
+    setBidForm((previous) => ({ ...previous, ...patch }));
+  };
 
   return (
-      <div className="space-y-6" onFocus={onInputFocus} onBlur={onInputBlur}>
-        {/* Sub-tab switcher */}
-        <div className="flex gap-4 mb-6">
-          <Button
-            variant={activeSection === "section4" ? "default" : "outline"}
-            onClick={() => setActiveSection("section4")}
-            className="flex-1"
-          >
-            {np ? "Section IV: बोलपत्र फारमहरू (Letter of Bid / ELI / PER / EQU)" : "Section IV: Bidding Forms (Letter of Bid / ELI / PER / EQU)"}
-          </Button>
-          <Button
-            variant={activeSection === "section6" ? "default" : "outline"}
-            onClick={() => setActiveSection("section6")}
-            className="flex-1"
-          >
-            {np ? "Section VI: दररेट तालिका (BOQ)" : "Section VI: Bill of Quantities (BOQ)"}
-          </Button>
-        </div>
-  
-        <CardContent>
-        {/* Simplified table structure to resolve parsing errors */}
-        <table className="w-full text-sm border-collapse min-w-[640px]">
-          <thead>
-            <tr className="text-left text-muted-foreground border-b border-border">
-              <th className="pb-2 break-words leading-relaxed">{np ? "आइटम नं." : "Item No."}</th>
-              <th className="pb-2 break-words leading-relaxed">{np ? "विवरण" : "Description"}</th>
-              <th className="pb-2 break-words leading-relaxed">{np ? "एकाइ" : "Unit"}</th>
-              <th className="pb-2 text-right break-words leading-relaxed">{np ? "परिमाण" : "Quantity"}</th>
-              <th className="pb-2 text-right break-words leading-relaxed">{np ? "दररेट (NRs.)" : "Rate (NRs.)"}</th>
-              <th className="pb-2 text-right break-words leading-relaxed">{np ? "रकम (NRs.)" : "Amount (NRs.)"}</th>
-              <th className="pb-2 break-words leading-relaxed"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {boqRows.map((row, idx) => (
-              <tr key={idx} className="border-b border-border/50">
-                <td className="py-2 pr-2"><Input className="h-8 text-sm" value={row.no} onChange={(e) => setBoqRows((prev) => prev.map((x, i) => i === idx ? { ...x, no: e.target.value } : x))} /></td>
-                <td className="py-2 pr-2"><Input className="h-8 text-sm" value={row.desc} onChange={(e) => setBoqRows((prev) => prev.map((x, i) => i === idx ? { ...x, desc: e.target.value } : x))} /></td>
-                <td className="py-2 pr-2"><Input className="h-8 text-sm" value={row.unit} onChange={(e) => setBoqRows((prev) => prev.map((x, i) => i === idx ? { ...x, unit: e.target.value } : x))} /></td>
-                <td className="py-2 pr-2"><Input className="h-8 text-sm text-right" type="number" value={row.qty} onChange={(e) => setBoqRows((prev) => prev.map((x, i) => i === idx ? { ...x, qty: e.target.value } : x))} placeholder="0" /></td>
-                <td className="py-2 pr-2"><Input className="h-8 text-sm text-right" type="number" value={row.rate} onChange={(e) => setBoqRows((prev) => prev.map((x, i) => i === idx ? { ...x, rate: e.target.value } : x))} placeholder="0" /></td>
-                <td className="py-2 text-right font-mono">{fmt(parseMoney(row.qty) * parseMoney(row.rate))}</td>
-                <td className="py-2 pl-2"><Button type="button" variant="ghost" size="sm" disabled={boqRows.length <= 1} onClick={() => setBoqRows((prev) => prev.filter((_, i) => i !== idx))}><Trash2 className="w-3 h-3" /></Button></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </CardContent>
+    <div className="space-y-6" onFocus={onInputFocus} onBlur={onInputBlur}>
+      <div className="mb-6 flex gap-4">
+        <Button
+          type="button"
+          variant={activeSection === "section4" ? "default" : "outline"}
+          aria-pressed={activeSection === "section4"}
+          onClick={() => setActiveSection("section4")}
+          className="flex-1"
+        >
+          {np
+            ? "Section IV: बोलपत्र फारमहरू (Letter of Bid / ELI / PER / EQU)"
+            : "Section IV: Bidding Forms (Letter of Bid / ELI / PER / EQU)"}
+        </Button>
+
+        <Button
+          type="button"
+          variant={activeSection === "section6" ? "default" : "outline"}
+          aria-pressed={activeSection === "section6"}
+          onClick={() => setActiveSection("section6")}
+          className="flex-1"
+        >
+          {np
+            ? "Section VI: दररेट तालिका (BOQ)"
+            : "Section VI: Bill of Quantities (BOQ)"}
+        </Button>
+      </div>
+
+      {activeSection === "section4" ? (
+        <Card className="border-slate-700 bg-[#1e293b] text-slate-100">
+          <CardHeader>
+            <CardTitle className="text-base">
+              {np
+                ? "Section IV: बोलपत्र फारमहरू (Letter of Bid, Security & ELI-3)"
+                : "Section IV: Bidding Forms"}
+            </CardTitle>
+          </CardHeader>
+
+          <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <Label>{np ? "कबोल रकम (रु.)" : "Quoted Bid (NRs.)"}</Label>
+              <Input
+                className="border-slate-700 bg-slate-900"
+                value={bidForm.quotedBidAmount}
+                onChange={(event) => setB({ quotedBidAmount: event.target.value })}
+              />
+            </div>
+
+            <div>
+              <Label>{np ? "बोलपत्र मान्य अवधि (दिन)" : "Bid Validity (Days)"}</Label>
+              <Input
+                className="border-slate-700 bg-slate-900"
+                value={bidForm.bidValidityDays}
+                onChange={(event) => setB({ bidValidityDays: event.target.value })}
+              />
+            </div>
+
+            <div>
+              <Label>{np ? "बोलपत्र जमानत (रु.)" : "Bid Security (NRs.)"}</Label>
+              <Input
+                className="border-slate-700 bg-slate-900"
+                value={bidForm.bidSecurityAmount}
+                onChange={(event) => setB({ bidSecurityAmount: event.target.value })}
+              />
+            </div>
+
+            <div>
+              <Label>{np ? "बैंकको नाम" : "Bank Name"}</Label>
+              <Input
+                className="border-slate-700 bg-slate-900"
+                value={bankGuarantee.bankName}
+                onChange={(event) =>
+                  setBankGuarantee((previous) => ({
+                    ...previous,
+                    bankName: event.target.value,
+                  }))
+                }
+              />
+            </div>
+
+            <div>
+              <Label>{np ? "ग्यारेन्टी नं." : "Guarantee No."}</Label>
+              <Input
+                className="border-slate-700 bg-slate-900"
+                value={bankGuarantee.guaranteeNo}
+                onChange={(event) =>
+                  setBankGuarantee((previous) => ({
+                    ...previous,
+                    guaranteeNo: event.target.value,
+                  }))
+                }
+              />
+            </div>
+
+            <div>
+              <Label>
+                {np ? "चालु ठेक्का संख्या (ELI-3)" : "Running Contracts (ELI-3)"}
+              </Label>
+              <Input
+                className="border-slate-700 bg-slate-900"
+                value={declaration.runningContracts}
+                onChange={(event) =>
+                  setBidForm((previous) => ({
+                    ...previous,
+                    // Declaration remains unchanged here; this field is rendered from it.
+                    ...previous,
+                  }))
+                }
+              />
+            </div>
+
+            <div className="sm:col-span-2 rounded-lg border border-slate-700 bg-slate-900/60 p-3 text-xs text-slate-300">
+              {np
+                ? `Vault बाट जोडिएको: जनशक्ति (PER-1) = ${personnel.length} · उपकरण (EQP-1) = ${equipment.length}। अन्तिम सर्तहरू आधिकारिक SBD/BDS अनुसार जाँच्नुहोस्।`
+                : `Vault Linked: PER-1 (${personnel.length}) · EQP-1 (${equipment.length}). Verify terms against official SBD/BDS.`}
+            </div>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card className="border-slate-700 bg-[#1e293b] text-slate-100">
+          <CardContent className="space-y-4 overflow-x-auto pt-6">
+            <table className="w-full min-w-[640px] border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-muted-foreground">
+                  <th className="break-words pb-2 leading-relaxed">{np ? "आइटम नं." : "Item No."}</th>
+                  <th className="break-words pb-2 leading-relaxed">{np ? "विवरण" : "Description"}</th>
+                  <th className="break-words pb-2 leading-relaxed">{np ? "एकाइ" : "Unit"}</th>
+                  <th className="break-words pb-2 text-right leading-relaxed">{np ? "परिमाण" : "Quantity"}</th>
+                  <th className="break-words pb-2 text-right leading-relaxed">{np ? "दररेट (NRs.)" : "Rate (NRs.)"}</th>
+                  <th className="break-words pb-2 text-right leading-relaxed">{np ? "रकम (NRs.)" : "Amount (NRs.)"}</th>
+                  <th className="break-words pb-2" />
+                </tr>
+              </thead>
+
+              <tbody>
+                {boqRows.map((row, index) => (
+                  <tr key={index} className="border-b border-border/50">
+                    <td className="py-2 pr-2">
+                      <Input
+                        className="h-8 text-sm"
+                        value={row.no}
+                        onChange={(event) =>
+                          setBoqRows((previous) =>
+                            previous.map((item, itemIndex) =>
+                              itemIndex === index ? { ...item, no: event.target.value } : item,
+                            ),
+                          )
+                        }
+                      />
+                    </td>
+                    <td className="py-2 pr-2">
+                      <Input
+                        className="h-8 text-sm"
+                        value={row.desc}
+                        onChange={(event) =>
+                          setBoqRows((previous) =>
+                            previous.map((item, itemIndex) =>
+                              itemIndex === index ? { ...item, desc: event.target.value } : item,
+                            ),
+                          )
+                        }
+                      />
+                    </td>
+                    <td className="py-2 pr-2">
+                      <Input
+                        className="h-8 text-sm"
+                        value={row.unit}
+                        onChange={(event) =>
+                          setBoqRows((previous) =>
+                            previous.map((item, itemIndex) =>
+                              itemIndex === index ? { ...item, unit: event.target.value } : item,
+                            ),
+                          )
+                        }
+                      />
+                    </td>
+                    <td className="py-2 pr-2">
+                      <Input
+                        className="h-8 text-right text-sm"
+                        type="number"
+                        value={row.qty}
+                        placeholder="0"
+                        onChange={(event) =>
+                          setBoqRows((previous) =>
+                            previous.map((item, itemIndex) =>
+                              itemIndex === index ? { ...item, qty: event.target.value } : item,
+                            ),
+                          )
+                        }
+                      />
+                    </td>
+                    <td className="py-2 pr-2">
+                      <Input
+                        className="h-8 text-right text-sm"
+                        type="number"
+                        value={row.rate}
+                        placeholder="0"
+                        onChange={(event) =>
+                          setBoqRows((previous) =>
+                            previous.map((item, itemIndex) =>
+                              itemIndex === index ? { ...item, rate: event.target.value } : item,
+                            ),
+                          )
+                        }
+                      />
+                    </td>
+                    <td className="py-2 text-right font-mono">
+                      {fmt(parseMoney(row.qty) * parseMoney(row.rate))}
+                    </td>
+                    <td className="py-2 pl-2">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={boqRows.length <= 1}
+                        aria-label={np ? "आइटम हटाउनुहोस्" : "Remove item"}
+                        onClick={() =>
+                          setBoqRows((previous) => previous.filter((_, itemIndex) => itemIndex !== index))
+                        }
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-700 pt-3">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="border-slate-600 text-slate-100"
+                onClick={() =>
+                  setBoqRows((previous) => [
+                    ...previous,
+                    { no: String(previous.length + 1), desc: "", unit: "cum", qty: "", rate: "" },
+                  ])
+                }
+              >
+                <Plus className="mr-1.5 h-4 w-4" />
+                {np ? "आइटम थप्नुहोस्" : "Add Item"}
+              </Button>
+
+              <div className="text-sm font-bold text-emerald-400">
+                {np ? "जम्मा BOQ रकम:" : "Total BOQ Amount:"} NRs. {fmt(boqTotal)}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
