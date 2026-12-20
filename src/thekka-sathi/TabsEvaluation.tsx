@@ -44,11 +44,11 @@ function statusBadge(pass: boolean) {
 
 export function EvaluationTab(props: EvaluationTabProps) {
   const {
-    procurementTier, isTierA, isTierB, isTierC, partners, setPartners, settings, setSettings,
-    estimateV, quotedBid, belowPct, isLowBidDisqualified, isJV,
-    bidSecurityCalc, bidSecurityValidityPass, minBidSecurityValidity,
-    bidSecurityValidityDaysNum, bidValidityDaysNum, bidSecurityRate, setBidSecurityRate,
-  } = props;
+      procurementTier, isTierA, isTierB, isTierC, partners, setPartners, settings, setSettings,
+      estimateV, quotedBid, belowPct, isLowBidDisqualified, isJV,
+      bidSecurityCalc, performanceSecurityAmount, bidSecurityValidityPass, minBidSecurityValidity,
+      bidSecurityValidityDaysNum, bidValidityDaysNum, bidSecurityRate, setBidSecurityRate,
+    } = props;
   const lang = useUiLang();
   const np = lang === "np";
   const combined = calcCombined(partners, settings, estimateV, quotedBid);

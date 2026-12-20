@@ -54,16 +54,16 @@ export function ProPrintExport({
       : (np ? "NCB 1S1E: पूर्वनिर्धारित रूपमा मुख्य फारमहरू मात्र" : "NCB 1S1E: core only by default");
 
   const segBtn = (active: boolean) =>
-    cn(
-      "flex-1 rounded-xl border px-3 py-2.5 text-xs font-bold transition-colors",
-      active ? "bg-[#0B1F3A] text-white border-[#0B1F3A]" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400",
-    );
+      cn(
+        "flex-1 rounded-xl border px-3 py-2.5 text-xs font-bold transition-colors",
+        active ? "bg-slate-900/60 text-white border-slate-700" : "bg-slate-900/60 text-slate-300 border-slate-700 hover:border-slate-500",
+      );
 
   return (
-    <div className="space-y-5">
-      <Card className="rounded-2xl border-slate-200 shadow-sm">
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-base text-slate-900">
+      <div className="space-y-5">
+        <Card className="rounded-2xl border-slate-700 shadow-sm bg-[#1e293b] text-slate-100">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base text-slate-100">
             <Printer className="h-5 w-5 text-indigo-600" /> {np ? "छाप्ने र निकाल्ने — Section IV कागजात प्याक" : "Print & Export — Section IV Document Pack"}
           </CardTitle>
           <p className="text-xs font-medium text-slate-500">
