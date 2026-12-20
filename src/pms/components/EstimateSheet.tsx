@@ -303,10 +303,10 @@ export default function EstimateSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items]);
   const localResolution = useMemo(
-    () => resolveMeasureFormulas(safeItems.map((it) => ({ rowId: it.rowId, measurements: it.measurements }))),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [items],
-  );
+      () => resolveMeasureFormulas(safeItems.map((it) => ({ rowId: it.rowId, measurements: Array.isArray(it.measurements) ? it.measurements : [] }))),
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      [items],
+    );
   const resolvedRowFor = (r: MeasureRow): ResolvedMeasureRow => {
       const resolved = localResolution.byMeasureId?.get(r.id ?? '');
       return resolved ?? ({ ...r } as ResolvedMeasureRow);

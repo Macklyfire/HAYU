@@ -813,8 +813,8 @@ export default function RunningBill({
                     }));
                     const subRows = subGroups.flatMap((g) => g.rows);
                     const mode = ipcItemModeForItem(bill, c.item as IpcBoqItem);
-                    const synced = srcIds.some((id) => (bill.syncedRowIds || []).includes(id));
-                    const thisQty = ipcEffectiveQtyForItem(bill, c.item as IpcBoqItem);
+                                        const synced = srcIds.some((id) => (bill.syncedRowIds || []).includes(id));
+                                        const thisQty = ipcEffectiveQtyForItem(bill, { ...c.item, qty: (c.item as any).qty || 0 } as IpcBoqItem);
                     return (
                       <>
                         <tr
@@ -960,7 +960,7 @@ export default function RunningBill({
                                               {isUserCommittee ? `स्रोत ${si + 1} — यो बिलको परिमाण (${c.item.unit})` : `Source ${si + 1} — This Bill Qty (${c.item.unit})`}
                                             </span>
                                             <DecimalInput
-                                              value={ipcEffectiveQty(bill as IpcBoqItem, id) || 0}
+                                              value={ipcEffectiveQty(c.item as IpcBoqItem, bill) || 0}
                                               placeholder="—"
                                               onChange={(n) => onUpdateQty(activeIndex, id, n)}
                                             />

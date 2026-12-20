@@ -59,7 +59,7 @@ export function VerdictBanner({ data }: { data: VerdictData }) {
     return (
       <section
         aria-label={np ? "तपाईंको ठेक्काको निचोड" : "Your tender verdict"}
-        className="print:hidden rounded-2xl border border-slate-700/80 bg-[#1e293b]/90 px-4 py-3.5 shadow-sm space-y-2.5"
+        className={cn("print:hidden rounded-2xl border border-slate-700/80 bg-[#1e293b]/90 px-4 py-3.5 shadow-sm space-y-2.5")}
       >
         <p className={cn("flex items-start gap-2 text-[15px] font-extrabold leading-snug", qualified ? "text-emerald-300" : "text-amber-300")}>
           <Calculator className="h-5 w-5 shrink-0 mt-0.5 text-sky-400" />
@@ -103,10 +103,11 @@ export function VerdictBanner({ data }: { data: VerdictData }) {
 
       {withoutQualification && (
         <p className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-[12.5px] font-semibold text-sky-200">
-          {np
-            ? "PPMO SBD (डिसेम्बर २०२६) — रु. २ करोडसम्मका NCB कार्य: योग्यता मापदण्ड (AACT / Cash Flow / Bid Capacity / EXP-1 / FIN-1) लागू हुँदैन। अनिवार्य: < 5 चलिरहेका ठेक्का (ELI-3), दर्ता प्रमाणपत्र, इजाजतपत्र नवीकरण, PAN/VAT, कर चुक्ता, SSF नं., र १२० दिन म्यादको २%–३% बोलपत्र जमानत। केवल यो प्रणाली बोलपत्र तयारीमा सहजीकरण गर्दछ; अन्तिम कानुनी सर्त (BDS/SBD) सम्बन्धित कार्यालयबाट लिनुपर्होला।"
-            : "PPMO SBD (Dec 2026) — NCB Works up to NRs. 20M: qualification criteria (AACT / Cash Flow / Bid Capacity / EXP-1 / FIN-1) do NOT apply. Statutory only: < 5 running contracts (ELI-3), valid registration, license renewal, PAN/VAT, tax clearance, SSF no., and 2%–3% Bid Security valid 120 days. This system aids letter preparation; final legal requirements (BDS/SBD) must still be obtained from the relevant office."
-          }
+          {np ? (
+            "PPMO SBD (डिसेम्बर २०२६) — रु. २ करोडसम्मका NCB कार्य: योग्यता मापदण्ड (AACT / Cash Flow / Bid Capacity / EXP-1 / FIN-1) लागू हुँदैन। अनिवार्य: < 5 चलिरहेका ठेक्का (ELI-3), दर्ता प्रमाणपत्र, इजाजतपत्र नवीकरण, PAN/VAT, कर चुक्ता, SSF नं., र १२० दिन म्यादको २%–३% बोलपत्र जमानत। यो प्रणालीले बोलपत्र तयारीमा सहयोग गर्छ। अन्तिम आवश्यकताका लागि सम्बन्धित SBD/BDS जाँच्नुहोस्।"
+          ) : (
+            "PPMO SBD (Dec 2026) — NCB Works up to NRs. 20M: qualification criteria (AACT / Cash Flow / Bid Capacity / EXP-1 / FIN-1) do NOT apply. Statutory only: < 5 running contracts (ELI-3), valid registration, license renewal, PAN/VAT, tax clearance, SSF no., and 2%–3% Bid Security valid 120 days."
+          )}
         </p>
       )}
 
@@ -125,7 +126,7 @@ export function VerdictBanner({ data }: { data: VerdictData }) {
           )}
         </p>
         <p className="text-xs text-slate-400 mt-1">
-          {np ? "सुरक्षापत्र: बैंक ग्यारेन्टी या पोस्टल ऑर्डर। रकम २%–३% होइनु Paryapt छ।" : "Bid Security: Bank guarantee or postal order. Amount should be 2%–3%."}
+          {np ? "बोलपत्र जमानतको रकम र मान्य अवधि\nसम्बन्धित बोलपत्रको BDS अनुसार जाँच्नुहोस्।" : "Check Bid Security amount and validity against BDS requirements."}
         </p>
         <p className="rounded-xl bg-[#0f172a]/70 border border-slate-700/80 px-3 py-2 text-slate-200">
           {np ? (
@@ -141,7 +142,7 @@ export function VerdictBanner({ data }: { data: VerdictData }) {
           )}
         </p>
         <p className="text-xs text-slate-400 mt-1">
-          {np ? "कार्यसम्पादन जमानत: प्रोजेक्ट सफलता आश्वासनको लागि आवश्यक। रकम progetto प्रकार अनुसार बदलिन्छ।" : "Performance Security: Required for project assurance. Amount varies by project type."}
+          {np ? "कार्यसम्पादन जमानतसम्बन्धी रकम र सर्त समझौता तथा लागू खरिद कागजातअनुसार जाँच्नुहोस्." : "Check Performance Security amount and contract against applicable purchase documents."}
         </p>
       </div>
 
