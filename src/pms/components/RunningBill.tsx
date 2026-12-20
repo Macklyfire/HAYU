@@ -808,13 +808,13 @@ export default function RunningBill({
                        nothing is hidden and edits stay keyed by source. */
                     const srcIds = boqSourceIds(c.item as IpcBoqItem);
                     const subGroups = srcIds.map((id) => ({
-                      sourceId: id,
-                      rows: bill.measurements?.[id] || [],
-                    }));
-                    const subRows = subGroups.flatMap((g) => g.rows);
-                    const mode = ipcItemModeForItem(bill, c.item as IpcBoqItem);
+                                          sourceId: id,
+                                          rows: bill.measurements?.[id] || [],
+                                        }));
+                                        const subRows = subGroups.flatMap((g) => g.rows);
+                                        const mode = ipcItemModeForItem(c.item as IpcBoqItem, bill);
                                         const synced = srcIds.some((id) => (bill.syncedRowIds || []).includes(id));
-                                        const thisQty = ipcEffectiveQtyForItem(bill, { ...c.item, qty: (c.item as any).qty || 0 } as IpcBoqItem);
+                                        const thisQty = ipcEffectiveQtyForItem({ ...c.item, qty: (c.item as any).qty || 0 } as IpcBoqItem, bill);
                     return (
                       <>
                         <tr

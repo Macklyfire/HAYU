@@ -93,11 +93,11 @@ export function FormsTab(props: FormsTabProps) {
   const lang = useUiLang();
   const np = lang === "np";
   const setC = (patch: Partial<ContractorData>) => setContractor((p) => ({ ...p, ...patch }));
-  const setB = (patch: Partial<BidFormData>) => setBidForm((p) => ({ ...p, ...patch }));
-  const setEgpReady = (field: keyof EgpChecklistData, v: boolean) => setEgp((p) => ({ ...p, [field]: v }));
-  
-  const setPer = (idx: number, field: keyof PerDetail, v: string) =>
-    setPerDetails((prev) => ({ ...prev, [String(idx)]: { ...(prev[String(idx)] || { dob: "", citizenshipNo: "", fatherName: "", address: "", education: "", employmentHistory: "", training: "", languages: "" }), [field]: v } }));
+    const setB = (patch: Partial<BidFormData>) => setBidForm((p) => ({ ...p, ...patch }));
+    const setEgpReady = (field: keyof EgpChecklistData, v: boolean) => setEgp((p) => ({ ...p, [field]: v }));
+    
+    const setPer = (idx: number, field: keyof PerDetail, v: string) =>
+      setPerDetails((prev) => ({ ...prev, [String(idx)]: { ...(prev[String(idx)] || { dob: "", citizenshipNo: "", citizenshipDistrict: "", fatherName: "", address: "", education: "", employmentHistory: "", training: "", languages: "" }), [field]: v } }));
   const setEqu = (idx: number, field: keyof EquDetail, v: string) =>
     setEquDetails((prev) => ({ ...prev, [String(idx)]: { ...(prev[String(idx)] || { ownership: "Owned", makeModel: "", year: "", location: "", condition: "" }), [field]: v } }));
 

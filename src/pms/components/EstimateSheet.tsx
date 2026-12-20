@@ -1210,12 +1210,12 @@ export function PrintMeasurementSheet({
      formulas globally (same numbering as the grid / Excel export) so a
      linked cell prints its value (e.g. 10.50), never the raw =R1 text. */
   const printResolution = useMemo(
-    () =>
-      resolveMeasureFormulas(
-        (Array.isArray(items) ? items : []).map((it) => ({ rowId: it.rowId, measurements: it.measurements })),
-      ),
-    [items],
-  );
+      () =>
+        resolveMeasureFormulas(
+          (Array.isArray(items) ? items : []).map((it) => ({ rowId: it.rowId, measurements: Array.isArray(it.measurements) ? it.measurements : [] })),
+        ),
+      [items],
+    );
   const printRowFor = (r: MeasureRow): ResolvedMeasureRow => {
       const resolved = printResolution.byMeasureId?.get(r.id ?? '');
       return resolved ?? ({ ...r } as ResolvedMeasureRow);
