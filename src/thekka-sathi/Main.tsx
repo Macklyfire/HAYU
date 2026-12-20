@@ -1477,14 +1477,14 @@ export default function ThekkaSathiMain() {
                         )}
                       >
                         <Icon className="h-3.5 w-3.5 shrink-0" />
-                        <span className="hidden sm:inline">{`${t.num}. ${t.label}`}</span>
-                        <span className="sm:hidden">{t.label}</span>
+                        <span className="hidden sm:inline">{`${t.num}. ${uiLang === "np" ? t.labelNp : t.label}`}</span>
+                        <span className="sm:hidden">{uiLang === "np" ? t.labelNp : t.label}</span>
                         {t.id === "egp-checklist" && (
                           <span className={cn(
                             "rounded-full px-1.5 py-0 text-[9px] font-extrabold",
                             egpBuilt.nonResponsiveRisk ? "bg-red-600 text-white" : "bg-emerald-600 text-white",
                           )}>
-                            {egpBuilt.nonResponsiveRisk ? "RISK" : `${egpBuilt.score}%`}
+                            {egpBuilt.nonResponsiveRisk ? (uiLang === "np" ? "जोखिम" : "RISK") : `${egpBuilt.score}%`}
                           </span>
                         )}
                       </button>
@@ -1703,7 +1703,7 @@ export default function ThekkaSathiMain() {
                           />
                         )}
 
-            <p className="print:hidden text-xs text-slate-500 mt-5">{`Active view: ${proTab} · EQC: ${eqcAllPass ? "ALL PASS" : "CHECK GAPS"} · e-GP: ${egpBuilt.score}%`}</p>
+            <p className="print:hidden text-xs text-slate-500 mt-5">{uiLang === "np" ? `सक्रिय ट्याब: ${WORKSPACE_TABS.find((t) => t.id === proTab)?.labelNp ?? proTab} · योग्यता (EQC): ${eqcAllPass ? "सबै पूरा" : "अपुग जाँच्नुहोस्"} · e-GP: ${egpBuilt.score}%` : `Active view: ${proTab} · EQC: ${eqcAllPass ? "ALL PASS" : "CHECK GAPS"} · e-GP: ${egpBuilt.score}%`}</p>
 
             {/* Bottom ← Previous / Save & Next → navigation (workspace only).
                 Save & Next keeps the debounced auto-save and advances the
@@ -1725,7 +1725,7 @@ export default function ThekkaSathiMain() {
                     {"←"} {uiLang === "np" ? "अघिल्लो" : "Previous"}
                   </Button>
                   <p className="hidden sm:block text-[12px] font-semibold text-slate-400 truncate">
-                    {`${WORKSPACE_TABS.find((t) => t.id === proTab)?.num ?? ""}. ${WORKSPACE_TABS.find((t) => t.id === proTab)?.label ?? "Final Checklist"}`}
+                    {`${WORKSPACE_TABS.find((t) => t.id === proTab)?.num ?? ""}. ${(uiLang === "np" ? WORKSPACE_TABS.find((t) => t.id === proTab)?.labelNp : WORKSPACE_TABS.find((t) => t.id === proTab)?.label) ?? (uiLang === "np" ? "अन्तिम जाँचसूची" : "Final Checklist")}`}
                   </p>
                   <Button
                     type="button"
