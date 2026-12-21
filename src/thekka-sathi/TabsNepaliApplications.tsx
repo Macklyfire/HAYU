@@ -704,7 +704,6 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
                                 </div>
                               </CardContent>
             </Card>
-          </div>
     </div>
   );
 }
