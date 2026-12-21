@@ -1,4 +1,4 @@
-import { Scale, Calculator, Shield, AlertTriangle, Plus, Trash2 } from "lucide-react";
+﻿import { Scale, Calculator, Shield, AlertTriangle, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -70,8 +70,8 @@ export function EvaluationTab(props: EvaluationTabProps) {
             {helper && <HelperText np={helper.np} en={helper.en} />}
           </div>
           <div className="text-right">
-            <p className={cn("text-sm font-bold", gap >= 0 ? "text-emerald-700" : "text-red-700")}>
-              {gap >= 0 ? `पुग (Surplus): NRs. ${fmt(gap)}` : `अपुग (Shortfall): NRs. ${fmt(Math.abs(gap))}`}
+            <p className={cn("text-sm font-bold", gap &gt;= 0 ? "text-emerald-700" : "text-red-700")}>
+              {gap &gt;= 0 ? `पुग (Surplus): NRs. ${fmt(gap)}` : `अपुग (Shortfall): NRs. ${fmt(Math.abs(gap))}`}
             </p>
           </div>
           {statusBadge(pass)}
@@ -100,14 +100,13 @@ export function EvaluationTab(props: EvaluationTabProps) {
                         )
                     ) : (!isTierC ? (
                         <div className="text-sm leading-relaxed">
-                            धारा III मूल्याङ्कन तथा योग्यता मापदण्ड (EQC — ठेका नाफा २०० करोड माथि उन्नत):Combined १००% · हरेक पार्टनर >= {eachPct}% · एक पार्टनर >= {onePct}% (मिलाउन मिल्ने)। साधारण काम: एक पार्टनर {combined.expOnePct * 100}% (रु. १००M सम्म ४०% / १००M भन्दा माथि ६०%)। जटिल काममा हरेक पार्टनर १०% थपिन्छ। अनिवार्य: १०० मिलियन उपर ६०% माध्य वार्षिक कारोबार।
+                            धारा III मूल्याङ्कन तथा योग्यता मापदण्ड (EQC — ठेका नाफा २०० करोड माथि उन्नत):Combined १००% · हरेक पार्टनर &gt;= {eachPct}% · एक पार्टनर &gt;= {onePct}% (मिलाउन मिल्ने)। साधारण काम: एक पार्टनर {combined.expOnePct * 100}% (रु. १००M सम्म ४०% / १००M भन्दा माथि ६०%)। जटिल काममा हरेक पार्टनर १०% थपिन्छ। अनिवार्य: १०० मिलियन उपर ६०% माध्य वार्षिक कारोबार।
                         </div>
                     ) : (
                         <div className="text-sm leading-relaxed">
-                            धारा III मूल्याङ्कन तथा योग्यता मापदण्ड (EQC): Combined १००% · प्रत्येक पार्टनर >= {eachPct}% · एक पार्टनर >= {onePct}% (सुविधा अनुसार)। साधारण काम: एक पार्टनर {combined.expOnePct * 100}% (रु. १००M सम्म ४०% / १००M भन्दा माथि ६०%)। जटिल काममा हरेक पार्टनर १०% थपिन्छ।
+                            धारा III मूल्याङ्कन तथा योग्यता मापदण्ड (EQC): Combined १००% · प्रत्येक पार्टनर &gt;= {eachPct}% · एक पार्टनर &gt;= {onePct}% (सुविधा अनुसार)। साधारण काम: एक पार्टनर {combined.expOnePct * 100}% (रु. १००M सम्म ४०% / १००M भन्दा माथि ६०%)। जटिल काममा हरेक पार्टनर १०% थपिन्छ।
                         </div>
-                    )
-                    )"}
+                    ) : (
             <div className="text-sm leading-relaxed">
               Section III Evaluation & Qualification Criteria (EQC) — per-partner engine for Single Entity & JV (up to 3 partners). Rules: Combined 100% · Each Partner &gt;= {eachPct}% (configurable) · One Partner &gt;= {onePct}% (configurable). Normal Works: One Partner {combined.expOnePct * 100}% (40% up to NRs. 100M / 60% above 100M). Complex Works adds Each Partner 10%.
             </div>
@@ -147,17 +146,17 @@ export function EvaluationTab(props: EvaluationTabProps) {
             <CardDescription className="text-sm">{np ? "चाहिने रकम · तपाईंको हिसाब · पुग्यो (पुग) वा अपुग · Combined (१००%), हरेक पार्टनर ({eachPct}%) र एक पार्टनर ({onePct}%) का लागि पुग्यो / अपुग।" : "Required · Bidder Calculated · Surplus (पुग) or Shortfall (अपुग) · PASS / SHORTFALL for Combined (100%), Each Partner ({eachPct}%) and One Partner ({onePct}%)."}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
-            {gapRow(np ? "औसत वार्षिक कारोबार (AACT) — Combined (100%)" : "2.3.2 AACT — Combined (100%)", combined.requiredAact, combined.combinedAact, combined.combinedAact >= combined.requiredAact, { np: EQC_HELPERS.aactNp, en: EQC_HELPERS.aactEn })}
-            {isJV && gapRow(np ? `औसत वार्षिक कारोबार (AACT) — हरेक पार्टनर (${eachPct}%)` : `2.3.2 AACT — Each Partner (${eachPct}%)`, combined.requiredAact * eachPct / 100, minAact, minAact >= combined.requiredAact * eachPct / 100)}
-            {isJV && gapRow(np ? `औसत वार्षिक कारोबार (AACT) — एक पार्टनर (${onePct}%)` : `2.3.2 AACT — One Partner (${onePct}%)`, combined.requiredAact * onePct / 100, combined.maxAact, combined.maxAact >= combined.requiredAact * onePct / 100)}
-            {gapRow(np ? "नगद प्रवाह / बैंक क्रेडिट (Cash Flow - FIN-3) — Combined (100%)" : "2.3.3 Cash Flow — Combined (100%)", combined.requiredCashFlow, combined.combinedFin3, combined.combinedFin3 >= combined.requiredCashFlow, { np: EQC_HELPERS.liquidNp, en: EQC_HELPERS.liquidEn })}
-            {isJV && gapRow(np ? `नगद प्रवाह (Cash Flow - FIN-3) — हरेक पार्टनर (${eachPct}%)` : `2.3.3 Cash Flow — Each Partner (${eachPct}%)`, combined.requiredCashFlow * eachPct / 100, minFin3, minFin3 >= combined.requiredCashFlow * eachPct / 100)}
-            {isJV && gapRow(np ? `नगद प्रवाह (Cash Flow - FIN-3) — एक पार्टनर (${onePct}%)` : `2.3.3 Cash Flow — One Partner (${onePct}%)`, combined.requiredCashFlow * onePct / 100, combined.maxFin3, combined.maxFin3 >= combined.requiredCashFlow * onePct / 100)}
-            {gapRow(np ? "बोलपत्र क्षमता (Bid Capacity) — Combined (100%)" : "2.3.4 Bid Capacity — Combined (100%)", combined.requiredBidCapacity, combined.combinedBidCapacity, combined.combinedBidCapacity >= combined.requiredBidCapacity, { np: EQC_HELPERS.bidCapacityNp, en: EQC_HELPERS.bidCapacityEn })}
-            {isJV && gapRow(np ? `बोलपत्र क्षमता (Bid Capacity) — हरेक पार्टनर (${eachPct}%)` : `2.3.4 Bid Capacity — Each Partner (${eachPct}%)`, combined.requiredBidCapacity * eachPct / 100, minBidCap, minBidCap >= combined.requiredBidCapacity * eachPct / 100)}
-            {isJV && gapRow(np ? `बोलपत्र क्षमता (Bid Capacity) — एक पार्टनर (${onePct}%)` : `2.3.4 Bid Capacity — One Partner (${onePct}%)`, combined.requiredBidCapacity * onePct / 100, combined.maxBidCapacity, combined.maxBidCapacity >= combined.requiredBidCapacity * onePct / 100)}
-            {gapRow(np ? (isJV ? "समान प्रकृतिको कामको अनुभव (Specific Experience - EXP-1) — एक पार्टनर (" + combined.expOnePct * 100 + "%)" : "समान प्रकृतिको कामको अनुभव (Specific Experience - EXP-1) — Single (100%)") : (isJV ? "2.4.2(a) Specific Experience — One Partner (" + combined.expOnePct * 100 + "%)" : "2.4.2(a) Specific Experience — Single (100%)"), combined.expOneRequired, combined.maxExpEscalated, combined.maxExpEscalated >= combined.expOneRequired && combined.perPartner.every((c) => c.expRatePass))}
-            {settings.complexWork && isJV && gapRow(np ? "जटिल कामको थप अनुभव (Complex Work) — हरेक पार्टनर (१०%)" : "2.4.2(a) Complex Work Additional Experience — Each Partner (10%)", combined.expEachRequired, combined.minExpEachEscalated, combined.minExpEachEscalated >= combined.expEachRequired)}
+            {gapRow(np ? "औसत वार्षिक कारोबार (AACT) — Combined (100%)" : "2.3.2 AACT — Combined (100%)", combined.requiredAact, combined.combinedAact, combined.combinedAact &gt;= combined.requiredAact, { np: EQC_HELPERS.aactNp, en: EQC_HELPERS.aactEn })}
+            {isJV && gapRow(np ? `औसत वार्षिक कारोबार (AACT) — हरेक पार्टनर (${eachPct}%)` : `2.3.2 AACT — Each Partner (${eachPct}%)`, combined.requiredAact * eachPct / 100, minAact, minAact &gt;= combined.requiredAact * eachPct / 100)}
+            {isJV && gapRow(np ? `औसत वार्षिक कारोबार (AACT) — एक पार्टनर (${onePct}%)` : `2.3.2 AACT — One Partner (${onePct}%)`, combined.requiredAact * onePct / 100, combined.maxAact, combined.maxAact &gt;= combined.requiredAact * onePct / 100)}
+            {gapRow(np ? "नगद प्रवाह / बैंक क्रेडिट (Cash Flow - FIN-3) — Combined (100%)" : "2.3.3 Cash Flow — Combined (100%)", combined.requiredCashFlow, combined.combinedFin3, combined.combinedFin3 &gt;= combined.requiredCashFlow, { np: EQC_HELPERS.liquidNp, en: EQC_HELPERS.liquidEn })}
+            {isJV && gapRow(np ? `नगद प्रवाह (Cash Flow - FIN-3) — हरेक पार्टनर (${eachPct}%)` : `2.3.3 Cash Flow — Each Partner (${eachPct}%)`, combined.requiredCashFlow * eachPct / 100, minFin3, minFin3 &gt;= combined.requiredCashFlow * eachPct / 100)}
+            {isJV && gapRow(np ? `नगद प्रवाह (Cash Flow - FIN-3) — एक पार्टनर (${onePct}%)` : `2.3.3 Cash Flow — One Partner (${onePct}%)`, combined.requiredCashFlow * onePct / 100, combined.maxFin3, combined.maxFin3 &gt;= combined.requiredCashFlow * onePct / 100)}
+            {gapRow(np ? "बोलपत्र क्षमता (Bid Capacity) — Combined (100%)" : "2.3.4 Bid Capacity — Combined (100%)", combined.requiredBidCapacity, combined.combinedBidCapacity, combined.combinedBidCapacity &gt;= combined.requiredBidCapacity, { np: EQC_HELPERS.bidCapacityNp, en: EQC_HELPERS.bidCapacityEn })}
+            {isJV && gapRow(np ? `बोलपत्र क्षमता (Bid Capacity) — हरेक पार्टनर (${eachPct}%)` : `2.3.4 Bid Capacity — Each Partner (${eachPct}%)`, combined.requiredBidCapacity * eachPct / 100, minBidCap, minBidCap &gt;= combined.requiredBidCapacity * eachPct / 100)}
+            {isJV && gapRow(np ? `बोलपत्र क्षमता (Bid Capacity) — एक पार्टनर (${onePct}%)` : `2.3.4 Bid Capacity — One Partner (${onePct}%)`, combined.requiredBidCapacity * onePct / 100, combined.maxBidCapacity, combined.maxBidCapacity &gt;= combined.requiredBidCapacity * onePct / 100)}
+            {gapRow(np ? (isJV ? "समान प्रकृतिको कामको अनुभव (Specific Experience - EXP-1) — एक पार्टनर (" + combined.expOnePct * 100 + "%)" : "समान प्रकृतिको कामको अनुभव (Specific Experience - EXP-1) — Single (100%)") : (isJV ? "2.4.2(a) Specific Experience — One Partner (" + combined.expOnePct * 100 + "%)" : "2.4.2(a) Specific Experience — Single (100%)"), combined.expOneRequired, combined.maxExpEscalated, combined.maxExpEscalated &gt;= combined.expOneRequired && combined.perPartner.every((c) => c.expRatePass))}
+            {settings.complexWork && isJV && gapRow(np ? "जटिल कामको थप अनुभव (Complex Work) — हरेक पार्टनर (१०%)" : "2.4.2(a) Complex Work Additional Experience — Each Partner (10%)", combined.expEachRequired, combined.minExpEachEscalated, combined.minExpEachEscalated &gt;= combined.expEachRequired)}
           </CardContent>
         </Card>
       )}
