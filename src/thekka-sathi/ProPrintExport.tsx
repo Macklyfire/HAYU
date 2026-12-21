@@ -138,7 +138,7 @@ export function ProPrintExport({
             <p className="text-[11px] font-medium text-slate-400">
                           {np
                             ? "खुला हुँदा हरेक छापिएको Section IV फारममा 72px QR कोड र प्रमाणीकरण कोड छापिन्छ — मूल्याङ्कन अधिकारीले मोबाइलले स्क्यान गरेर प्रामाणिकता जाँच्न सक्छन्।" + (verificationCode ? " कोड: " + verificationCode : "")
-                            : "When on, every printed Section IV form carries a 72px QR code + verification code — an evaluating officer can scan it on mobile to confirm authenticity." + (verificationCode ? " Code: " + verificationCode : "")
+                            : "When on, every printed Section IV form carries a 72px QR code + verification code — an evaluating officer can scan it on mobile to confirm authenticity." + (verificationCode ? " Code: " + verificationCode : "")}
                         </p>
           </div>
 
