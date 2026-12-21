@@ -90,7 +90,7 @@ export function EvaluationTab(props: EvaluationTabProps) {
         <span className="font-semibold">{TIER_LABELS[procurementTier]}: </span>
         {np ? (
             <div className="text-sm leading-relaxed">
-              धारा III मूल्याङ्कन तथा योग्यता मापदण्ड (EQC) — एकल फर्म र JV (३ पार्टनरसम्म) का लागि पार्टनर-अनुसार इन्जिन। नियम: Combined १००% · हरेक पार्टनर >= {eachPct}% (मिलाउन मिल्ने) · एक पार्टनर >= {onePct}% (मिलाउन मिल्ने)। साधारण काम: एक पार्टनर {combined.expOnePct * 100}% (रु. १००M सम्म ४०% / १००M भन्दा माथि ६०%)। जटिल काममा हरेक पार्टनर १०% थपिन्छ।
+            धारा III मूल्याङ्कन तथा योग्यता मापदण्ड (EQC) — एकल फर्म र JV (३ पार्टनरसम्म) का लागि पार्टनर-अनुसार इन्जिन। नियम: Combined १००% · हरेक पार्टनर >= {eachPct}% (मिलाउन मिल्ने) · एक पार्टनर >= {onePct}% (मिलाउन मिल्ने)। साधारण काम: एक पार्टनर {combined.expOnePct * 100}% (रु. १००M सम्म ४०% / १००M भन्दा माथि ६०%)। जटिल काममा हरेक पार्टनर १०% थपिन्छ।
             </div>
           ) : (
             <div className="text-sm leading-relaxed">
