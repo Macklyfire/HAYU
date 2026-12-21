@@ -134,3 +134,9 @@ export function EvaluationTab(props: EvaluationTabProps) {
             {isJV && gapRow(np ? `बोलपत्र क्षमता (Bid Capacity) — एक पार्टनर (${onePct}%)` : `2.3.4 Bid Capacity — One Partner (${onePct}%)`, combined.requiredBidCapacity * onePct / 100, combined.maxBidCapacity, combined.maxBidCapacity >= combined.requiredBidCapacity * onePct / 100)}
             {gapRow(np ? (isJV ? "समान प्रकृतिको कामको अनुभव (Specific Experience - EXP-1) — एक पार्टनर (" + combined.expOnePct * 100 + "%)" : "समान प्रकृतिको कामको अनुभव (Specific Experience - EXP-1) — Single (100%)") : (isJV ? "2.4.2(a) Specific Experience — One Partner (" + combined.expOnePct * 100 + "%)" : "2.4.2(a) Specific Experience — Single (100%)"), combined.expOneRequired, combined.maxExpEscalated, combined.maxExpEscalated >= combined.expOneRequired && combined.perPartner.every((c) => c.expRatePass))}
             {settings.complexWork && isJV && gapRow(np ? "जटिल कामको थप अनुभव (Complex Work) — हरेक पार्टनर (१०%)" : "2.4.2(a) Complex Work Additional Experience — Each Partner (10%)", combined.expEachRequired, combined.minExpEachEscalated, combined.minExpEachEscalated >= combined.expEachRequired)}
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
