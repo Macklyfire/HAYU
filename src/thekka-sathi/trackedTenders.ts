@@ -1,3 +1,4 @@
+import { scopedKey } from "./browserStorage";
 import { supabase } from "@/integrations/supabase/client";
 
 /**
@@ -44,29 +45,29 @@ export const TRACKED_STATUS_LABELS: Record<TrackedTenderStatus, { en: string; np
 
 const LS_KEY = "thekka_pro_tracked_tenders";
 
-function lsGet(): TrackedTender[] {
+function lsGet(scope: string): TrackedTender[] {
   try {
-    const raw = localStorage.getItem(LS_KEY);
+    const raw = localStorage.getItem(scopedKey(scope, LS_KEY));
     return raw ? (JSON.parse(raw) as TrackedTender[]) : [];
   } catch {
     return [];
   }
 }
 
-function lsSet(list: TrackedTender[]) {
+function lsSet(scope: string, list: TrackedTender[]) {
   try {
-    localStorage.setItem(LS_KEY, JSON.stringify(list));
+    localStorage.setItem(scopedKey(scope, LS_KEY), JSON.stringify(list));
   } catch {
     /* quota */
   }
 }
 
-export function loadLocalTrackedTenders(): TrackedTender[] {
-  return lsGet();
+export function loadLocalTrackedTenders(scope: string): TrackedTender[] {
+  return lsGet(scope);
 }
 
-export function saveLocalTrackedTenders(list: TrackedTender[]): void {
-  lsSet(list);
+export function saveLocalTrackedTenders(scope: string, list: TrackedTender[]): void {
+  lsSet(scope, list);
 }
 
 function normalizeStatus(raw: unknown): TrackedTenderStatus {

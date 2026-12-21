@@ -3,7 +3,7 @@
 // Invoked by:
 //   1. GitHub Actions daily cron  -> Authorization: Bearer <SUPABASE_SERVICE_ROLE_KEY>
 //   2. Super Admin dashboard      -> supabase.functions.invoke('daily-expiry-reminders')
-//                                    signed in as sudiphayu@gmail.com
+//                                    verified active Super Admin
 //
 // Sends bilingual (Nepali + English) expiry emails via Resend for:
 //   - Business license  (contractor_profiles.license_expiry_date)
@@ -126,12 +126,11 @@ async function sendViaResend(payload: { to: string; subject: string; html: strin
       body: JSON.stringify({ from, to: [payload.to], subject: payload.subject, html: payload.html }),
     });
     if (!res.ok) {
-      const text = await res.text().catch(() => "");
-      return { ok: false, error: `Resend HTTP ${res.status}: ${text.slice(0, 300)}` };
+      return { ok: false, error: `Resend HTTP ${res.status}` };
     }
     return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  } catch {
+    return { ok: false, error: "Could not reach email provider" };
   }
 }
 
@@ -232,18 +231,15 @@ function buildAdminSummaryHtml(sent: ReminderDetail[], today: string): string {
 }
 
 /** GitHub Actions (service-role Bearer) or Super Admin user JWT are authorized. */
-async function isAuthorized(req: Request, admin: any): Promise<boolean> {
+async function callerType(req: Request, admin: any): Promise<"scheduled" | "admin" | null> {
   const authHeader = req.headers.get("Authorization") || "";
   const token = authHeader.replace(/^Bearer\s+/i, "").trim();
-  if (!token) return false;
+  if (!token) return null;
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-  if (serviceKey && token === serviceKey) return true;
+  if (serviceKey && token === serviceKey) return "scheduled";
   try {
     const { data, error } = await admin.auth.getUser(token);
-    if (error || !data?.user) return false;
-    
-    const email = (data.user.email || "").toLowerCase();
-    if (email !== ADMIN_EMAIL) return false;
+    if (error || !data?.user) return null;
     
     // Verify the user has super_admin role in user_profiles table
     const { data: profile, error: profileError } = await admin
@@ -252,10 +248,10 @@ async function isAuthorized(req: Request, admin: any): Promise<boolean> {
       .eq("id", data.user.id)
       .single();
     
-    if (profileError || !profile) return false;
-    return profile.role === "super_admin" && profile.is_active === true;
+    if (profileError || !profile) return null;
+    return profile.role === "super_admin" && profile.is_active === true ? "admin" : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -312,14 +308,13 @@ async function fetchCandidates(admin: any, today: string): Promise<ContractorRow
     });
   }
 
-  console.warn("[daily-expiry-reminders] get_expiring_contractors RPC unavailable, falling back to direct query", rpcRes.error?.message || "");
+  console.warn("[daily-expiry-reminders] get_expiring_contractors RPC unavailable, falling back to direct query");
   const q: any = await admin
     .from("contractor_profiles")
     .select(PROFILE_COLUMNS)
     .or(`last_auto_reminded_on.is.null,last_auto_reminded_on.lt.${today}`);
   if (q.error) {
-    console.error("[daily-expiry-reminders] contractor_profiles query failed", q.error.message);
-    return [];
+    throw new Error("Contractor query failed");
   }
   return (q.data || []) as ContractorRow[];
 }
@@ -339,8 +334,8 @@ async function markReminded(admin: any, row: ContractorRow, today: string): Prom
       const { error } = await admin.from("contractor_profiles").update(patch).eq("email", row.email);
       return !error;
     }
-  } catch (err) {
-    console.error("[daily-expiry-reminders] markReminded failed", err instanceof Error ? err.message : String(err));
+  } catch {
+    return false;
   }
   return false;
 }
@@ -391,12 +386,15 @@ serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const authorized = await isAuthorized(req, supabaseAdmin);
-  if (!authorized) {
+  if (req.method !== "POST") return json({ success: false, error: "Method not allowed" }, 405);
+  const caller = await callerType(req, supabaseAdmin);
+  if (!caller) {
     console.warn("[daily-expiry-reminders] unauthorized invocation attempt");
-    return json({ success: false, error: "Unauthorized. Service role or Super Admin (sudiphayu@gmail.com) required." }, 401);
+    return json({ success: false, error: "Unauthorized. Service role or active Super Admin required." }, 401);
   }
 
+  const runId = crypto.randomUUID();
+  let unstamped = 0;
   const today = new Date().toISOString().slice(0, 10);
   const warnings: string[] = [];
   if (!Deno.env.get("RESEND_API_KEY")) {
@@ -454,18 +452,14 @@ serve(async (req) => {
         baseDetail.status = "failed";
         baseDetail.error = sendRes.error || "Email send failed";
         details.push(baseDetail);
-        console.error("[daily-expiry-reminders] contractor email failed", email, baseDetail.error);
         continue;
       }
 
       const marked = await markReminded(supabaseAdmin, row, today);
-      if (!marked) {
-        console.warn("[daily-expiry-reminders] sent but could not stamp last_auto_reminded_on", email);
-      }
+      if (!marked) unstamped++;
       baseDetail.status = "sent";
       details.push(baseDetail);
       sentDetails.push(baseDetail);
-      console.log("[daily-expiry-reminders] reminder sent", email, items.map((i) => `${i.key}:${i.daysRemaining}d`).join(", "));
     }
 
     const reminded = sentDetails.length;
@@ -476,18 +470,22 @@ serve(async (req) => {
         subject: `📬 Daily Auto-Email Summary — ${reminded} contractor(s) reminded (${today})`,
         html: buildAdminSummaryHtml(sentDetails, today),
       });
-      if (!summaryRes.ok) {
-        warnings.push(`Admin summary email to ${ADMIN_EMAIL} failed: ${summaryRes.error || "unknown error"}`);
-        console.error("[daily-expiry-reminders] admin summary email failed", summaryRes.error || "");
-      } else {
-        console.log("[daily-expiry-reminders] admin summary sent to", ADMIN_EMAIL, `(${reminded} contractor(s))`);
-      }
+      if (!summaryRes.ok) warnings.push("Admin summary email failed.");
     }
 
-    console.log("[daily-expiry-reminders] run complete", { today, checked, reminded });
-    return json({ success: true, checked, reminded, details, ...(warnings.length ? { warnings } : {}) });
-  } catch (err) {
-    console.error("[daily-expiry-reminders] fatal error", err instanceof Error ? err.message : String(err));
-    return json({ success: false, error: err instanceof Error ? err.message : "Internal error" }, 500);
+    const summary = {
+      success: true,
+      runId,
+      checked,
+      reminded,
+      failed: details.filter((detail) => detail.status === "failed").length,
+      skipped: details.filter((detail) => detail.status === "skipped").length,
+      unstamped,
+    };
+    console.log("[daily-expiry-reminders] run complete", summary);
+    return json(caller === "admin" ? { ...summary, details, warnings } : summary);
+  } catch {
+    console.error("[daily-expiry-reminders] run failed", { runId });
+    return json({ success: false, runId, error: "Reminder run failed" }, 500);
   }
 });

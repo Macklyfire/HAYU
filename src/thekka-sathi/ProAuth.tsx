@@ -6,13 +6,22 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
-import { SUPER_ADMIN_EMAIL, type ProSession } from "./proTypes";
+import { type ProSession } from "./proTypes";
 import { useUiLang } from "./i18n";
 import { PwaInstallButton } from "./PwaInstallButton";
 import { fetchProfileByUser } from "./proStore";
 
 interface Props {
   onAuthenticated: (session: ProSession) => void;
+}
+
+export async function getVerifiedContractorSession(): Promise<ProSession | null> {
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error || !user?.email) return null;
+  const { data: staff } = await supabase.from("user_profiles").select("role, is_active").eq("id", user.id).maybeSingle();
+  const isSuperAdmin = staff?.role === "super_admin" && staff?.is_active === true;
+  if (!isSuperAdmin && !(await fetchProfileByUser(user.id))?.isApproved) return null;
+  return { userId: user.id, email: user.email, isDemo: false, isSuperAdmin };
 }
 
 export function ProAuthGate({ onAuthenticated }: Props) {
@@ -25,42 +34,15 @@ export function ProAuthGate({ onAuthenticated }: Props) {
   const [busy, setBusy] = useState(false);
   const pendingEmailRef = useRef("");
 
-  const finish = async (userId: string | null, em: string, isDemo: boolean) => {
-    const isSuperAdmin = em.toLowerCase() === SUPER_ADMIN_EMAIL;
-    let approved = false;
-
-    if (isSuperAdmin) {
-      approved = true;
-    } else {
-      try {
-        const profile = await fetchProfileByUser(userId ?? "");
-        if (profile) {
-          approved = (profile as any).is_approved === true;
-        }
-      } catch {
-        approved = false;
-      }
-    }
-
-    if (!approved) {
-      setBusy(false);
-      onAuthenticated({
-        userId: null,
-        email: em,
-        isDemo,
-        isSuperAdmin: false,
-      });
-      pendingEmailRef.current = em;
+  const finish = async () => {
+    const session = await getVerifiedContractorSession();
+    if (!session) {
+      pendingEmailRef.current = email.trim();
       setMode("pending");
-      return;
+      return false;
     }
-
-    onAuthenticated({
-      userId,
-      email: em,
-      isDemo,
-      isSuperAdmin,
-    });
+    onAuthenticated(session);
+    return true;
   };
 
   const handleLogin = async () => {
@@ -70,10 +52,9 @@ export function ProAuthGate({ onAuthenticated }: Props) {
     }
     setBusy(true);
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (error) throw error;
-      await finish(data.user?.id ?? null, email.trim(), false);
-      if (mode === "pending") return;
+      if (!(await finish())) return;
       toast.success(np ? "ठेक्का साथी Pro मा फेरि स्वागत छ!" : "Welcome back to ठेक्का साथी Pro!");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : (np ? "लगइन असफल। फेरि प्रयास गर्नुहोस् वा Demo Sandbox प्रयोग गर्नुहोस्।" : "Login failed. Try again or use Demo Sandbox."));
@@ -104,7 +85,7 @@ export function ProAuthGate({ onAuthenticated }: Props) {
       });
       if (error) throw error;
       if (data.session) {
-        finish(data.user?.id ?? null, email.trim(), false);
+        if (!(await finish())) return;
         toast.success(np ? "खाता बन्यो — ठेक्का साथी Pro मा स्वागत छ!" : "Account created — welcome to ठेक्का साथी Pro!");
       } else {
         toast.success(np ? "दर्ता सफल भयो! पुष्टि गर्न इमेल हेर्नुहोस्, त्यसपछि लगइन गर्नुहोस्।" : "Registration successful! Check your email to confirm, then log in.");
@@ -118,7 +99,7 @@ export function ProAuthGate({ onAuthenticated }: Props) {
   };
 
   const handleDemo = () => {
-    finish(null, "demo@thekka-sathi.local", true);
+    onAuthenticated({ userId: null, email: "demo@thekka-sathi.local", isDemo: true, isSuperAdmin: false });
     toast.success(np ? "Demo Sandbox सक्रिय छ — तपाईंको डाटा यसै डिभाइसमा सुरक्षित हुन्छ।" : "Demo Sandbox active — your data is saved locally on this device.");
   };
 

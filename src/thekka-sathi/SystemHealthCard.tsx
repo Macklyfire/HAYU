@@ -4,8 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
-import { SUPER_ADMIN_EMAIL } from "./proTypes";
-import { getQueueStats, clearStuckQueue } from "./offlineSync";
+import { getVerifiedContractorSession } from "./ProAuth";
+import { createSyncQueue } from "./offlineSync";
 
 type CheckStatus = "idle" | "checking" | "pass" | "fail";
 
@@ -63,16 +63,14 @@ export function SystemHealthCard({ np }: { np: boolean }) {
 
     // 1. Auth & Super Admin Session
     try {
-      const { data, error } = await supabase.auth.getSession();
-      if (error) throw error;
-      const session = data.session;
-      if (!session?.user) {
+      const session = await getVerifiedContractorSession();
+      if (!session) {
         results[0] = { ...results[0], status: "fail", message: "FAIL — No active session" };
-      } else if (session.user.email !== SUPER_ADMIN_EMAIL) {
+      } else if (!session.isSuperAdmin) {
         results[0] = {
           ...results[0],
           status: "fail",
-          message: `FAIL — Session user is ${session.user.email}, expected ${SUPER_ADMIN_EMAIL}`,
+          message: "FAIL — Active Super Admin role required",
         };
       } else {
         results[0] = { ...results[0], status: "pass", message: "PASS — Super Admin session active" };
@@ -168,7 +166,9 @@ export function SystemHealthCard({ np }: { np: boolean }) {
         try {
           const swSupported = "serviceWorker" in navigator;
           // Inspect actual sync queue for stuck items (error/syncing status)
-          const stats = getQueueStats();
+          const { data: { user } } = await supabase.auth.getUser();
+          if (!user) throw new Error("No authenticated user");
+          const stats = createSyncQueue(user.id).getQueueStats();
           const stuckCount = stats.error + stats.syncing;
     
           if (!swSupported) {
@@ -268,8 +268,10 @@ export function SystemHealthCard({ np }: { np: boolean }) {
                                       <Button
                                         size="sm"
                                         variant="outline"
-                                        onClick={() => {
-                                          const cleared = clearStuckQueue();
+                                        onClick={async () => {
+                                          const { data: { user } } = await supabase.auth.getUser();
+                                          if (!user) return;
+                                          const cleared = createSyncQueue(user.id).clearStuckQueue();
                                           // Re-run the check after clearing
                                           void runSystemCheck();
                                         }}

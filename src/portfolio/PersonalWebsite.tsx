@@ -1002,39 +1002,16 @@ export default function PersonalWebsite() {
      keyframes are injected inline in the ribbon markup below. */
   const marqueeItems = cms.marqueeItems.map((x) => x.trim()).filter(Boolean);
 
-  /* Load live CMS content (falls back to rich defaults when unsaved). */
   useEffect(() => {
     let cancelled = false;
-    void fetchPortfolioCms().then((data) => {
-      if (!cancelled) setCms(data);
-    });
-    return () => {
-      cancelled = true;
+    const refreshCms = () => {
+      void fetchPortfolioCms().then((data) => { if (!cancelled) setCms(data); });
     };
-  }, []);
-
-  /* Live updates: reflect Super Admin saves from any tab/device. */
-  useEffect(() => {
-    let channel: { unsubscribe: () => void } | undefined;
-    let cancelled = false;
-    void (async () => {
-      const { supabase } = await import("@/lib/supabase");
-      if (!supabase || cancelled) return;
-      channel = supabase
-        .channel("portfolio-cms-live")
-        .on(
-          "postgres_changes",
-          { event: "UPDATE", schema: "public", table: "master_settings", filter: "id=eq.global_config" },
-          (payload) => {
-            const next = (payload.new as Record<string, unknown> | null)?.portfolio_cms;
-            if (next) setCms(normalizePortfolioCms(next));
-          },
-        )
-        .subscribe();
-    })();
+    refreshCms();
+    window.addEventListener("focus", refreshCms);
     return () => {
       cancelled = true;
-      channel?.unsubscribe();
+      window.removeEventListener("focus", refreshCms);
     };
   }, []);
 

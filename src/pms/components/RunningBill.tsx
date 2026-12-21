@@ -166,7 +166,10 @@ export default function RunningBill({
   /* Pure-language headings by execution mode (no mixed bilingual labels). */
   const billTitle = isUserCommittee ? "उपभोक्ता समिति बिल" : "Thekka Bill";
   const measureTitle = isUserCommittee ? "रनिङ बिल नापी खाता" : "Running Bill — IPC Measurement Sheet";
-  const calcs = computeIpcItems(safeItems, safeBills, safeActiveIndex);
+  const calcs = computeIpcItems(safeItems, safeBills, safeActiveIndex).map((calc) => ({
+    ...calc,
+    item: { ...calc, ...calc.item },
+  }));
   const summary = computeIpcSummary({ items: calcs, bills: safeBills, billIndex: safeActiveIndex, vatMode: effectiveVatMode, vatableShare, executionMode: execMode, publicContributionPct });
   /* Official contract-mode figures (16-col table + Summary of IPC). Computed
      unconditionally but only RENDERED when executionMode === 'contract' —
@@ -806,15 +809,15 @@ export default function RunningBill({
                     /* Consolidated line: expand to every source Tab 2 row's
                        sub-measurements (each tagged with its source id) so
                        nothing is hidden and edits stay keyed by source. */
-                    const srcIds = boqSourceIds(c.item as IpcBoqItem);
+                    const srcIds = boqSourceIds(c.item);
                     const subGroups = srcIds.map((id) => ({
-                                          sourceId: id,
-                                          rows: bill.measurements?.[id] || [],
-                                        }));
-                                        const subRows = subGroups.flatMap((g) => g.rows);
-                                        const mode = ipcItemModeForItem(c.item as IpcBoqItem, bill);
-                                        const synced = srcIds.some((id) => (bill.syncedRowIds || []).includes(id));
-                                        const thisQty = ipcEffectiveQtyForItem({ ...c.item, qty: (c.item as any).qty || 0 } as IpcBoqItem, bill);
+                      sourceId: id,
+                      rows: bill.measurements?.[id] || [],
+                    }));
+                    const subRows = subGroups.flatMap((g) => g.rows);
+                    const mode = ipcItemModeForItem(c.item, bill);
+                    const synced = srcIds.some((id) => (bill.syncedRowIds || []).includes(id));
+                    const thisQty = ipcEffectiveQtyForItem(c.item, bill);
                     return (
                       <>
                         <tr

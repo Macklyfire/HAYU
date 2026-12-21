@@ -35,9 +35,7 @@ export interface EvaluationTabProps {
   setBidSecurityRate: (v: string) => void;
   /** PPMO SBD Revised Dec 2026 — for NCB Works ≤ 20M (Without Qualification
    *  Requirement) hide FIN-1/2/3/5/EXP warning rows and settings cards. */
-  withoutQualification?: boolean;
-  /** Bid form state from LetterheadTab — experienceRequired toggle. */
-  bidForm: { experienceRequired: boolean }; setBidForm: (u: (p: { experienceRequired: boolean }) => { experienceRequired: boolean }) => void;
+  withoutQualification: boolean;
 }
 
 function statusBadge(pass: boolean) {
@@ -50,7 +48,7 @@ export function EvaluationTab(props: EvaluationTabProps) {
       estimateV, quotedBid, belowPct, isLowBidDisqualified, isJV,
       bidSecurityCalc, performanceSecurityAmount, bidSecurityValidityPass, minBidSecurityValidity,
       bidSecurityValidityDaysNum, bidValidityDaysNum, bidSecurityRate, setBidSecurityRate,
-      bidForm, setBidForm,
+      withoutQualification,
     } = props;
   const lang = useUiLang();
   const np = lang === "np";
@@ -80,9 +78,6 @@ export function EvaluationTab(props: EvaluationTabProps) {
         </div>
       );
   };
-
-  // Use the withoutQualification prop for NCB 1S1E mode
-  const showNoticeCard = withoutQualification;
 
   return (
     <div className="space-y-6">

@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { ContractorProfile, TenderRecord, ProSession } from "./proTypes";
+import type { ContractorProfile, TenderRecord } from "./proTypes";
 import { DEFAULT_PROFILE, partnerToRow, rowToPartner } from "./proTypes";
+import { scopedKey } from "./browserStorage";
 import { normalizePartners } from "./partnerUtils";
 import type { PartnerEqc, EqcSettings, PriceAdjData } from "./types";
 import { DEFAULT_EQC_SETTINGS, DEFAULT_PRICE_ADJ } from "./types";
@@ -12,7 +13,6 @@ import {
 const LS_PROFILE = "thekka_pro_profile";
 const LS_PARTNERS = "thekka_pro_partners";
 const LS_TENDERS = "thekka_pro_tenders";
-const LS_SESSION = "thekka_pro_session";
 
 function lsGet<T>(key: string): T | null {
   try {
@@ -31,25 +31,25 @@ function lsSet(key: string, value: unknown) {
   }
 }
 
-export function loadLocalProfile(): ContractorProfile | null {
-  return lsGet<ContractorProfile>(LS_PROFILE);
+export function loadLocalProfile(scope: string): ContractorProfile | null {
+  return lsGet<ContractorProfile>(scopedKey(scope, LS_PROFILE));
 }
 
-export function saveLocalProfile(p: ContractorProfile) {
-  lsSet(LS_PROFILE, p);
+export function saveLocalProfile(scope: string, p: ContractorProfile) {
+  lsSet(scopedKey(scope, LS_PROFILE), p);
 }
 
-export function loadLocalPartners(): PartnerEqc[] | null {
-  const partners = lsGet<PartnerEqc[]>(LS_PARTNERS);
+export function loadLocalPartners(scope: string): PartnerEqc[] | null {
+  const partners = lsGet<PartnerEqc[]>(scopedKey(scope, LS_PARTNERS));
   return partners ? normalizePartners(partners) : null;
 }
 
-export function saveLocalPartners(partners: PartnerEqc[]) {
-  lsSet(LS_PARTNERS, partners);
+export function saveLocalPartners(scope: string, partners: PartnerEqc[]) {
+  lsSet(scopedKey(scope, LS_PARTNERS), partners);
 }
 
-export function loadLocalTenders(): TenderRecord[] {
-  const raw = lsGet<TenderRecord[]>(LS_TENDERS) || [];
+export function loadLocalTenders(scope: string): TenderRecord[] {
+  const raw = lsGet<TenderRecord[]>(scopedKey(scope, LS_TENDERS)) || [];
   return raw.map((t) => ({
     ...t,
     submissionDeadline: t.submissionDeadline ?? null,
@@ -59,19 +59,8 @@ export function loadLocalTenders(): TenderRecord[] {
   }));
 }
 
-export function saveLocalTenders(tenders: TenderRecord[]) {
-  lsSet(LS_TENDERS, tenders);
-}
-
-export function loadLocalSession(): ProSession | null {
-  return lsGet<ProSession>(LS_SESSION);
-}
-
-export function saveLocalSession(s: ProSession | null) {
-  if (s) lsSet(LS_SESSION, s);
-  else {
-    try { localStorage.removeItem(LS_SESSION); } catch { /* ignore */ }
-  }
+export function saveLocalTenders(scope: string, tenders: TenderRecord[]) {
+  lsSet(scopedKey(scope, LS_TENDERS), tenders);
 }
 
 /** Database-safe projection: return Storage metadata only, null for local/demo docs. */
@@ -403,9 +392,9 @@ function tenderToRow(t: TenderRecord) {
 }
 
 export async function fetchTenders(profileId: string | null, userId: string | null): Promise<TenderRecord[]> {
-  let q = supabase.from("contractor_tenders").select("*").order("updated_at", { ascending: false });
+  if (!userId) return [];
+  let q = supabase.from("contractor_tenders").select("*").eq("user_id", userId).order("updated_at", { ascending: false });
   if (profileId) q = q.eq("profile_id", profileId);
-  else if (userId) q = q.eq("user_id", userId);
   const { data, error } = await q;
   if (error || !data) return [];
   return (data as Record<string, unknown>[]).map(rowToTender);
@@ -440,49 +429,6 @@ export async function deleteTender(id: string): Promise<void> {
 
 export function newTenderId(): string {
   return `t_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-}
-
-/** Upsert the official document snapshot into `public.verified_documents`
- *  keyed by `verify_code` (TS-...). Called on every Print/PDF export so
- *  the public QR verification portal can retrieve the registered record. */
-export async function upsertVerifiedDocument(params: {
-  verifyCode: string;
-  contractId: string;
-  projectTitle?: string | null;
-  procuringEntity?: string | null;
-  firmNameEn?: string | null;
-  firmNameNp?: string | null;
-  panVat?: string | null;
-  regNo?: string | null;
-  signatoryName?: string | null;
-  quotedAmount?: number | null;
-  snapshotJson: Record<string, unknown>;
-}): Promise<void> {
-  try {
-    const { data, error } = await supabase
-      .from("verified_documents")
-      .upsert(
-        {
-          verify_code: params.verifyCode,
-          contract_id: params.contractId,
-          project_title: params.projectTitle ?? null,
-          procuring_entity: params.procuringEntity ?? null,
-          firm_name_en: params.firmNameEn ?? null,
-          firm_name_np: params.firmNameNp ?? null,
-          pan_vat: params.panVat ?? null,
-          reg_no: params.regNo ?? null,
-          signatory_name: params.signatoryName ?? null,
-          quoted_amount: params.quotedAmount ?? 0,
-          snapshot_json: params.snapshotJson,
-          created_at: new Date().toISOString(),
-        },
-        { onConflict: "verify_code" },
-      )
-      .select();
-    if (error) throw error;
-  } catch {
-    // Best-effort: public verify view falls back to local registry / payload.
-  }
 }
 
 export function blankTender(profileId: string | null, userId: string | null): TenderRecord {

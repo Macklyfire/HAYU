@@ -18,10 +18,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Invoke daily-expiry-reminders Edge Function
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
-          curl --fail-with-body -sS -X POST "${{ secrets.SUPABASE_URL }}/functions/v1/daily-expiry-reminders" \
-            -H "Authorization: Bearer ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" \
-            -H "apikey: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" \
+          curl --fail --silent --show-error --output /dev/null \
+            -X POST "${SUPABASE_URL}/functions/v1/daily-expiry-reminders" \
+            -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
             -H "Content-Type: application/json" \
             -d '{}' \
-            -w "\nHTTP %{http_code}\n"
+            -w "HTTP %{http_code}\n"

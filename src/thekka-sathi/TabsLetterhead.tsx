@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
-import { TIER_LABELS, type ContractorData, type EgpChecklistData, type ProcurementTier } from "./state";
+import { TIER_LABELS, type BidFormData, type ContractorData, type EgpChecklistData, type ProcurementTier } from "./state";
 import { useUiLang, HelperText, EQC_HELPERS } from "./i18n";
 import { removeWhiteBackground } from "./state";
 import { uploadLogo, uploadSignature, uploadStamp, removeVaultDoc, resolveDocUrl, type VaultDoc } from "./docStore";
@@ -19,6 +19,8 @@ import { DOC_BUCKET } from "./docStore";
 export interface LetterheadTabProps {
   contractor: ContractorData;
   setContractor: (updater: (p: ContractorData) => ContractorData) => void;
+  bidForm: BidFormData;
+  setBidForm: (updater: (p: BidFormData) => BidFormData) => void;
   procurementTier: ProcurementTier;
   selectTier: (t: ProcurementTier) => void;
   isTierA: boolean; isTierB: boolean; isTierC: boolean;
@@ -42,7 +44,7 @@ const TIER_PILL: { id: ProcurementTier; short: string; full: string; color: stri
 ];
 
 export function LetterheadTab(props: LetterheadTabProps) {
-  const { contractor, setContractor, procurementTier, selectTier, isTierA, isTierB, isTierC, egp, setEgp, isJV, uploadingSig, uploadingStamp, uploadingLogo, userId, isDemo, onLogoUpload, onSignatureUpload, onStampUpload, flushLocalSave, isTypingRef } = props;
+  const { contractor, setContractor, bidForm, setBidForm, procurementTier, selectTier, isTierA, isTierB, isTierC, egp, setEgp, isJV, uploadingSig, uploadingStamp, uploadingLogo, userId, isDemo, onLogoUpload, onSignatureUpload, onStampUpload, flushLocalSave, isTypingRef } = props;
   const lang = useUiLang();
   const np = lang === "np";
   const setC = (patch: Partial<ContractorData>) => setContractor((p) => ({ ...p, ...patch }));

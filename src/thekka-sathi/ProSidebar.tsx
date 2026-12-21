@@ -84,6 +84,7 @@ const NAV_SECTIONS = [
 interface Props {
   profile: ContractorProfile | null;
   sessionEmail: string;
+  isSuperAdmin: boolean;
   tenders: TenderRecord[];
   activeTenderId: string | null;
   proTab: ProTabId;
@@ -112,7 +113,7 @@ export function ProSidebar({
   profile, sessionEmail, tenders, activeTenderId, proTab,
   collapsed, mobileOpen, onToggleCollapse, onCloseMobile,
   onGoDashboard, onGoVault, onSelectTab, onOpenTender, onNewTender,
-  onOpenAdmin, onLogout,
+  onOpenAdmin, onLogout, isSuperAdmin,
 }: Props) {
   const lang = useUiLang();
   const np = lang === "np";
@@ -121,7 +122,6 @@ export function ProSidebar({
   const panVat = profile?.panVatNo?.trim() || "";
   const userName = profile?.proprietorName?.trim() || sessionEmail.split("@")[0] || "Contractor";
   const userRole = profile?.proprietorDesignation?.trim() || "Authorized Signatory";
-  const isSuperAdmin = sessionEmail.toLowerCase() === "sudiphayu@gmail.com";
   const activeTender = tenders.find((t) => t.id === activeTenderId) || null;
   const inWorkspace = WORKSPACE_IDS.includes(proTab) || proTab === "checklist";
 

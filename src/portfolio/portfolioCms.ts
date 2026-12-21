@@ -20,7 +20,6 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { isSuperAdminEmail } from "@/lib/auth";
 import {
   PROJECT_MEDIA_BUCKET,
   blobToDataUrl,
@@ -743,13 +742,9 @@ export const normalizePortfolioCms = (raw: unknown): PortfolioCmsData => {
 export const fetchPortfolioCms = async (): Promise<PortfolioCmsData> => {
   if (!supabase) return normalizePortfolioCms(null);
   try {
-    const { data, error } = await supabase
-      .from("master_settings")
-      .select("portfolio_cms")
-      .eq("id", PORTFOLIO_CMS_ROW_ID)
-      .maybeSingle();
+    const { data, error } = await supabase.rpc("get_public_portfolio_cms");
     if (error || !data) return normalizePortfolioCms(null);
-    return normalizePortfolioCms((data as Record<string, unknown>).portfolio_cms);
+    return normalizePortfolioCms(data);
   } catch {
     return normalizePortfolioCms(null);
   }
@@ -841,7 +836,9 @@ export function useSuperAdminSession(): { isSuperAdmin: boolean; userEmail: stri
     if (!supabase) return;
     let cancelled = false;
 
+    let revision = 0;
     const check = async (email: string | null | undefined, userId?: string) => {
+      const call = ++revision;
       if (!email) {
         if (!cancelled) {
           setIsSuperAdmin(false);
@@ -849,20 +846,21 @@ export function useSuperAdminSession(): { isSuperAdmin: boolean; userEmail: stri
         }
         return;
       }
-      let superAdmin = isSuperAdminEmail(email);
-      if (!superAdmin && userId && supabase) {
+      let superAdmin = false;
+      if (userId && supabase) {
         try {
           const { data } = await supabase
             .from("user_profiles")
-            .select("role")
+            .select("role, is_active")
             .eq("id", userId)
             .maybeSingle();
-          superAdmin = (data as { role?: string } | null)?.role === "super_admin";
+          const profile = data as { role?: string; is_active?: boolean } | null;
+          superAdmin = profile?.role === "super_admin" && profile?.is_active === true;
         } catch {
-          /* keep email-based result */
+          /* fail closed */
         }
       }
-      if (!cancelled) {
+      if (!cancelled && call === revision) {
         setIsSuperAdmin(superAdmin);
         setUserEmail(email);
       }

@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef, type ChangeEvent } from "react";
+import { useState, useCallback, useEffect, useRef, useMemo, type ChangeEvent } from "react";
 import {
   Loader2, AlertTriangle,
 } from "lucide-react";
@@ -14,10 +14,10 @@ import { exportThekkaExcel } from "./excel";
 import { renderAllPrintPages, type PrintCtx } from "./printForms";
 import { buildEgpItems } from "./egp";
 import {
-  STORAGE_KEY_V3, STORAGE_KEY_V2, TIER_LABELS, TIER_DEFAULTS,
+  STORAGE_KEY_V3, TIER_LABELS, TIER_DEFAULTS,
   DEFAULT_CONTRACTOR, DEFAULT_BG, DEFAULT_DECLARATION, DEFAULT_SITE,
   DEFAULT_PERSONNEL, DEFAULT_EQUIPMENT, DEFAULT_BOQ, DEFAULT_EGP,
-  migrateLegacyToPartners, removeWhiteBackground,
+  removeWhiteBackground,
   type LetterheadMode, type StampPrintMode, type ProcurementTier,
   type ContractorData, type BidFormData, type BankGuaranteeData, type DeclarationData,
   type SiteData, type PersonnelRow, type EquipmentRow, type BoqRow, type CommissionRow,
@@ -31,7 +31,7 @@ import { ChecklistTab } from "./TabsChecklist";
 import { NepaliApplicationsTab } from "./TabsNepaliApplications";
 import { LiveEgpTab } from "./TabsLiveEgp";
 import type { TrackedTender } from "./trackedTenders";
-import { ProAuthGate } from "./ProAuth";
+import { ProAuthGate, getVerifiedContractorSession } from "./ProAuth";
 import { ProVault } from "./ProVault";
 import { ProDashboard } from "./ProDashboard";
 import { ProAdminDrawer } from "./ProAdmin";
@@ -42,27 +42,83 @@ import type { ContractorProfile, TenderRecord, ProSession } from "./proTypes";
 import { profileToContractor, contractorToProfilePatch, planStatus, vaultDocBlockers } from "./proTypes";
 import {
   loadLocalProfile, saveLocalProfile, loadLocalPartners, saveLocalPartners,
-  loadLocalTenders, saveLocalTenders, loadLocalSession, saveLocalSession,
+  loadLocalTenders, saveLocalTenders,
   fetchProfileByUser, fetchPartners, fetchTenders, upsertProfile, syncPartners,
   upsertTender, deleteTender as deleteTenderRemote, blankTender, defaultProfileFor,
-  upsertVerifiedDocument, profileToRow,
+  profileToRow,
 } from "./proStore";
 import { supabase } from "@/lib/supabase";
 import { LangProvider, type UiLang } from "./i18n";
 import { VerdictBanner } from "./VerdictBanner";
-import { buildVerificationRecord, registerVerification } from "./verify";
+import { createBidReference } from "./verify";
+import { QrCodeSvg } from "./QrCodeSvg";
+import { accountScope, DEMO_SCOPE, removeUnscopedData, scopedKey } from "./browserStorage";
 import { uploadLogo, uploadSignature, uploadStamp, compressImageForUpload, type VaultDoc, DOC_BUCKET } from "./docStore";
-import {
-  enqueueSync,
-  flushSyncQueue,
-  getQueueStats,
-  manualSync,
-  type SyncEntityType,
-  type SyncOperation,
-} from "./offlineSync";
+import { createSyncQueue } from "./offlineSync";
+
+const ACTIVE_SCOPE_KEY = "thekka:active-workspace";
 
 export default function ThekkaSathiMain() {
-  const [session, setSession] = useState<ProSession | null>(() => loadLocalSession());
+  const [session, setSession] = useState<ProSession | null>(null);
+  const sessionRef = useRef<ProSession | null>(null);
+  const generation = useRef(0);
+  const authBusy = useRef(false);
+
+  const openWorkspace = useCallback((next: ProSession | null) => {
+    generation.current++;
+    sessionRef.current = next;
+    setSession(next);
+    try {
+      if (next?.isDemo) localStorage.setItem(ACTIVE_SCOPE_KEY, DEMO_SCOPE);
+      else if (next?.userId) localStorage.setItem(ACTIVE_SCOPE_KEY, accountScope(next.userId));
+      else localStorage.removeItem(ACTIVE_SCOPE_KEY);
+    } catch { /* browser storage may be disabled */ }
+  }, []);
+
+  useEffect(() => {
+    removeUnscopedData();
+    let saved: string | null = null;
+    try { saved = localStorage.getItem(ACTIVE_SCOPE_KEY); } catch { /* storage disabled */ }
+    const currentGeneration = ++generation.current;
+    if (saved === DEMO_SCOPE) {
+      openWorkspace({ userId: null, email: "demo@thekka-sathi.local", isDemo: true, isSuperAdmin: false });
+    } else if (saved?.startsWith("account:")) {
+      void getVerifiedContractorSession().then((restored) => {
+        if (generation.current === currentGeneration && restored?.userId && accountScope(restored.userId) === saved) openWorkspace(restored);
+      }).catch(() => {});
+    }
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, authSession) => {
+      if (event === "INITIAL_SESSION") return;
+      const active = sessionRef.current;
+      if (active && !active.isDemo && active.userId !== authSession?.user.id) openWorkspace(null);
+      else if (!active && event === "SIGNED_OUT") generation.current++;
+    });
+    return () => { generation.current++; subscription.unsubscribe(); };
+  }, [openWorkspace]);
+
+  const handleLogout = async () => {
+    const wasDemo = sessionRef.current?.isDemo;
+    authBusy.current = true;
+    openWorkspace(null);
+    try { if (!wasDemo) await supabase.auth.signOut({ scope: "local" }); }
+    finally { authBusy.current = false; }
+  };
+
+  if (!session) {
+    let lang: UiLang = "np";
+    try { if (localStorage.getItem("thekka-pro-ui-lang") === "en") lang = "en"; } catch { /* storage disabled */ }
+    return <LangProvider lang={lang}><ProAuthGate onAuthenticated={(next) => { if (!authBusy.current) openWorkspace(next); }} /><Toaster /></LangProvider>;
+  }
+  const scope = session.isDemo ? DEMO_SCOPE : accountScope(session.userId!);
+  return <ContractorWorkspace key={scope} scope={scope} session={session} onLogout={handleLogout} />;
+}
+
+function ContractorWorkspace({ scope, session, onLogout }: { scope: string; session: ProSession; onLogout: () => void }) {
+  const workspaceKey = scopedKey(scope, STORAGE_KEY_V3);
+  const queue = useMemo(() => session.userId ? createSyncQueue(session.userId) : null, [session.userId]);
+  useEffect(() => queue?.start(), [queue]);
+  const [bidReference] = useState(createBidReference);
+  const verificationUrl = new URL("/thekka-sathi?verify=" + bidReference, window.location.origin).href;
   const [profile, setProfile] = useState<ContractorProfile | null>(null);
   const [tenders, setTenders] = useState<TenderRecord[]>([]);
   const [activeTenderId, setActiveTenderId] = useState<string | null>(null);
@@ -122,6 +178,7 @@ export default function ThekkaSathiMain() {
     experienceRequired: false,
   });
   const [egp, setEgp] = useState<EgpChecklistData>(DEFAULT_EGP);
+    const printTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const printRef = useRef<HTMLDivElement>(null);
     const renewalShownRef = useRef(false);
     const tenderOpenedRef = useRef(false);
@@ -157,20 +214,10 @@ export default function ThekkaSathiMain() {
 
   useEffect(() => {
     try {
-      let raw = localStorage.getItem(STORAGE_KEY_V3);
-      let isV3 = !!raw;
-      if (!raw) {
-        const v2 = localStorage.getItem(STORAGE_KEY_V2);
-        if (v2) { raw = v2; isV3 = false; }
-      }
-      if (!raw) {
-        const legacy = localStorage.getItem("thekka_sathi_data");
-        if (legacy) { raw = legacy; isV3 = false; }
-      }
+      const raw = localStorage.getItem(workspaceKey);
       if (!raw) return;
       const p = JSON.parse(raw) as Record<string, unknown>;
       if (p.contractor) setContractor((prev) => ({ ...prev, ...(p.contractor as ContractorData) }));
-      if (isV3) {
         if (Array.isArray(p.partners) && p.partners.length) setPartners(normalizePartners(p.partners as PartnerEqc[]));
         if (p.settings) setSettings((prev) => ({ ...prev, ...(p.settings as EqcSettings) }));
         if (p.priceAdj) setPriceAdj((prev) => ({ ...prev, ...(p.priceAdj as PriceAdjData) }));
@@ -178,12 +225,6 @@ export default function ThekkaSathiMain() {
         if (p.perDetails) setPerDetails(p.perDetails as Record<string, PerDetail>);
         if (p.equDetails) setEquDetails(p.equDetails as Record<string, EquDetail>);
         if (typeof p.bidSecurityRate === "string") setBidSecurityRate(p.bidSecurityRate);
-      } else {
-        setPartners(normalizePartners(migrateLegacyToPartners(p)));
-        const turnover = (p.turnover || {}) as Record<string, string>;
-        if (turnover.bestK) setSettings((prev) => ({ ...prev, bestK: turnover.bestK }));
-        if (turnover.requiredMinimum) setSettings((prev) => ({ ...prev, requiredAact: turnover.requiredMinimum }));
-      }
       if (p.bankGuarantee) setBankGuarantee((prev) => ({ ...prev, ...(p.bankGuarantee as BankGuaranteeData) }));
       if (p.declaration) setDeclaration((prev) => ({ ...prev, ...(p.declaration as DeclarationData) }));
       if (p.siteData) setSiteData((prev) => ({ ...prev, ...(p.siteData as SiteData) }));
@@ -219,7 +260,7 @@ export default function ThekkaSathiMain() {
       localSaveTimerRef.current = null;
     }
     try {
-      localStorage.setItem(STORAGE_KEY_V3, JSON.stringify({
+      localStorage.setItem(workspaceKey, JSON.stringify({
         contractor, partners, settings, priceAdj, commissions, perDetails, equDetails,
         bankGuarantee, declaration, siteData, personnel, equipment, boqRows, boqAdjustPct,
         bidForm, bidSecurityRate, letterheadMode, printMode, procurementTier, egp,
@@ -231,7 +272,7 @@ export default function ThekkaSathiMain() {
     if (localSaveTimerRef.current) clearTimeout(localSaveTimerRef.current);
     localSaveTimerRef.current = setTimeout(() => {
       try {
-        localStorage.setItem(STORAGE_KEY_V3, JSON.stringify({
+        localStorage.setItem(workspaceKey, JSON.stringify({
           contractor, partners, settings, priceAdj, commissions, perDetails, equDetails,
           bankGuarantee, declaration, siteData, personnel, equipment, boqRows, boqAdjustPct,
           bidForm, bidSecurityRate, letterheadMode, printMode, procurementTier, egp,
@@ -270,7 +311,7 @@ export default function ThekkaSathiMain() {
     if (!session) return;
     let cancelled = false;
     (async () => {
-      let prof: ContractorProfile | null = loadLocalProfile();
+      let prof: ContractorProfile | null = loadLocalProfile(scope);
       if (!session.isDemo && session.userId) {
         try {
           const remote = await fetchProfileByUser(session.userId);
@@ -281,7 +322,7 @@ export default function ThekkaSathiMain() {
         prof = defaultProfileFor(session.email, session.userId);
         // Seed identity from legacy workspace data if present
         try {
-          const raw = localStorage.getItem(STORAGE_KEY_V3);
+          const raw = localStorage.getItem(workspaceKey);
           if (raw) {
             const p = JSON.parse(raw) as Record<string, unknown>;
             if (p.contractor) {
@@ -293,7 +334,7 @@ export default function ThekkaSathiMain() {
       }
       if (cancelled) return;
       setProfile(prof);
-      saveLocalProfile(prof);
+      saveLocalProfile(scope, prof);
       // Subscription lock: expired or suspended → lock print/export, show modal.
       // Guarded by a ref so the modal auto-opens once per login (not on every
       // profile refresh) and never reads stale state.
@@ -326,7 +367,7 @@ export default function ThekkaSathiMain() {
           if (remote.length) vaultPartners = remote;
         } catch { /* ignore */ }
       }
-      if (!vaultPartners) vaultPartners = loadLocalPartners();
+      if (!vaultPartners) vaultPartners = loadLocalPartners(scope);
       if (vaultPartners && vaultPartners.length && !cancelled) {
         setPartners(normalizePartners(vaultPartners));
       }
@@ -336,39 +377,30 @@ export default function ThekkaSathiMain() {
       if (!session.isDemo) {
         try { remoteTenders = await fetchTenders(prof.id || null, session.userId); } catch { /* ignore */ }
       }
-      const localTenders = loadLocalTenders();
+      const localTenders = loadLocalTenders(scope);
       const merged = remoteTenders.length ? remoteTenders : localTenders;
       if (!cancelled) {
         setTenders(merged);
         if (merged.length) setActiveTenderId(merged[0].id);
       }
-      vaultBootstrappedRef.current = true;
+      if (!cancelled) vaultBootstrappedRef.current = true;
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.userId, session?.email]);
 
-  const handleAuthenticated = (s: ProSession) => {
-    setSession(s);
-    saveLocalSession(s);
-  };
-
-  const handleLogout = async () => {
-    try { await supabase.auth.signOut(); } catch { /* ignore */ }
-    setSession(null);
-    saveLocalSession(null);
-    setProfile(null);
-    setTenders([]);
-    setActiveTenderId(null);
-  };
-
   const persistProfileLocal = useCallback((p: ContractorProfile) => {
     setProfile(p);
     if (profileSaveTimerRef.current) clearTimeout(profileSaveTimerRef.current);
     profileSaveTimerRef.current = setTimeout(() => {
-      saveLocalProfile(p);
+      saveLocalProfile(scope, p);
       profileSaveTimerRef.current = null;
     }, 1500);
+  }, [scope]);
+
+  useEffect(() => () => {
+    if (profileSaveTimerRef.current) clearTimeout(profileSaveTimerRef.current);
+    if (printTimer.current) clearTimeout(printTimer.current);
   }, []);
 
   const flushProfileSave = useCallback(() => {
@@ -377,7 +409,7 @@ export default function ThekkaSathiMain() {
       profileSaveTimerRef.current = null;
     }
     if (profile) {
-      saveLocalProfile(profile);
+      saveLocalProfile(scope, profile);
     }
   }, [profile]);
 
@@ -395,7 +427,7 @@ export default function ThekkaSathiMain() {
         setProfile((prev) => {
           if (!prev) return prev;
           const next = { ...prev, ...patch };
-          saveLocalProfile(next);
+          saveLocalProfile(scope, next);
           return next;
         });
       }, 800);
@@ -417,7 +449,7 @@ export default function ThekkaSathiMain() {
                       try {
                         // Enqueue profile upsert
                         const profileRow = profileToRow(profile);
-                        enqueueSync("contractor_profile", profile.id || "new", "upsert", profileRow);
+                        queue?.enqueueSync("contractor_profile", profile.id || "new", "upsert", profileRow);
                 
                         // Enqueue partners sync (each partner as individual upsert)
                         normalizedPartners.forEach((p, i) => {
@@ -436,13 +468,13 @@ export default function ThekkaSathiMain() {
                             lit: p.lit,
                             a_override: p.aOverride,
                           };
-                          enqueueSync("contractor_partners", `${profile.id}:${i}`, "upsert", partnerRow);
+                          queue?.enqueueSync("contractor_partners", `${profile.id}:${i}`, "upsert", partnerRow);
                         });
                 
                         vaultSyncedSigRef.current = sig;
                         setVaultSyncState("synced");
                         // Update queue stats
-                        setSyncQueueStats(getQueueStats());
+                        if (queue) setSyncQueueStats(queue.getQueueStats());
                       } catch (err) {
                         setVaultSyncState("error");
                         toast.error(uiLang === "np" ? "सिङ्क विफल भयो — कृपया पुनःकोशा प्रयास गर्नुहोस्।" : "Sync failed — please try again.");
@@ -460,12 +492,12 @@ export default function ThekkaSathiMain() {
           const normalizedPartners = normalizePartners(partners);
           setSavingVault(true);
           try {
-            saveLocalProfile(profile);
-            saveLocalPartners(normalizedPartners);
+            saveLocalProfile(scope, profile);
+            saveLocalPartners(scope, normalizedPartners);
             if (!session.isDemo) {
               // Enqueue to offline sync queue for immediate processing
               const profileRow = profileToRow(profile);
-              enqueueSync("contractor_profile", profile.id || "new", "upsert", profileRow);
+              queue?.enqueueSync("contractor_profile", profile.id || "new", "upsert", profileRow);
     
               // Enqueue partners sync
               normalizedPartners.forEach((p, i) => {
@@ -484,12 +516,12 @@ export default function ThekkaSathiMain() {
                   lit: p.lit,
                   a_override: p.aOverride,
                 };
-                enqueueSync("contractor_partners", `${profile.id}:${i}`, "upsert", partnerRow);
+                queue?.enqueueSync("contractor_partners", `${profile.id}:${i}`, "upsert", partnerRow);
               });
     
               // Trigger immediate flush if online
               if (navigator.onLine) {
-                void flushSyncQueue();
+                void queue?.flushSyncQueue();
               }
     
               toast.success(uiLang === "np" ? "भल्ट क्लाउडमा सिङ्क भयो ☁️" : "Vault synced to cloud ☁️");
@@ -500,7 +532,7 @@ export default function ThekkaSathiMain() {
             toast.error(uiLang === "np" ? "क्लाउड सिङ्क असफल — डाटा स्थानीय रूपमा राखिएको छ। जडान जाँचेर फेरि प्रयास गर्नुहोस्।" : "Cloud sync failed — data kept locally. Check connection and retry.");
           } finally {
             setSavingVault(false);
-            setSyncQueueStats(getQueueStats());
+            if (queue) setSyncQueueStats(queue.getQueueStats());
           }
         }, [profile, partners, session, uiLang]);
 
@@ -594,14 +626,14 @@ export default function ThekkaSathiMain() {
     }
     const next = [t, ...tenders];
     setTenders(next);
-    saveLocalTenders(next);
+    saveLocalTenders(scope, next);
     tenderOpenedRef.current = true;
     setActiveTenderId(t.id);
     if (!session.isDemo) {
       try {
         const saved = await upsertTender(t);
         setTenders((prev) => prev.map((x) => (x.id === t.id ? saved : x)));
-        saveLocalTenders(next.map((x) => (x.id === t.id ? saved : x)));
+        saveLocalTenders(scope, next.map((x) => (x.id === t.id ? saved : x)));
         setActiveTenderId(saved.id);
       } catch { /* local copy retained */ }
     }
@@ -620,7 +652,7 @@ export default function ThekkaSathiMain() {
   const handleUpdateTenderMeta = useCallback(async (id: string, patch: Partial<TenderRecord>) => {
     const next = tenders.map((x) => (x.id === id ? { ...x, ...patch, updatedAt: new Date().toISOString() } : x));
     setTenders(next);
-    saveLocalTenders(next);
+    saveLocalTenders(scope, next);
     const updated = next.find((x) => x.id === id);
     if (updated && session && !session.isDemo) {
       try { await upsertTender(updated); } catch { /* local retained */ }
@@ -630,7 +662,7 @@ export default function ThekkaSathiMain() {
   const handleDeleteTender = useCallback(async (id: string) => {
     const next = tenders.filter((x) => x.id !== id);
     setTenders(next);
-    saveLocalTenders(next);
+    saveLocalTenders(scope, next);
     if (activeTenderId === id) setActiveTenderId(next[0]?.id ?? null);
     if (session && !session.isDemo) {
       try { await deleteTenderRemote(id); } catch { /* ignore */ }
@@ -651,7 +683,7 @@ export default function ThekkaSathiMain() {
         if (!base) return prev;
         const updated = collectWorkspaceTender(base);
         const next = prev.map((x) => (x.id === updated.id ? updated : x));
-        saveLocalTenders(next);
+        saveLocalTenders(scope, next);
         if (!session.isDemo) {
           // Enqueue to offline sync queue for idempotent upsert
           const tenderRow = {
@@ -685,8 +717,8 @@ export default function ThekkaSathiMain() {
             quoted_amount: updated.quotedAmount || "",
             result_note: updated.resultNote || "",
           };
-          enqueueSync("contractor_tender", updated.id, "upsert", tenderRow);
-          setSyncQueueStats(getQueueStats());
+          queue?.enqueueSync("contractor_tender", updated.id, "upsert", tenderRow);
+          if (queue) setSyncQueueStats(queue.getQueueStats());
         }
         return next;
       });
@@ -887,95 +919,12 @@ export default function ThekkaSathiMain() {
       setRenewalModalOpen(true);
       return;
     }
-    // QR Verification Ownership Guard: ensure the active tender belongs to
-    // the authenticated contractor profile before upserting to verified_documents.
-    const activeTender = tenders.find((t) => t.id === activeTenderId);
-    if (!activeTender || (!activeTender.profileId && !activeTender.userId)) {
-      toast.error(uiLang === "np" ? "सक्रिय ठेक्का यहाँ छैन — कृपया ठेक्का खोलीं गर्नुहोस्।" : "No active tender — please open a tender first.");
-      return;
-    }
-    if (activeTender.profileId && activeTender.profileId !== profile.id) {
-      toast.error(uiLang === "np" ? "त्यो ठेक्का तपाईंको नाहीं छ — केवल ठेक्काको मालिकले छाप र निर्यात गर्न सक्छ।" : "That tender does not belong to you — only the tender owner can print/export.");
-      return;
-    }
-    if (activeTender.userId && activeTender.userId !== session.userId) {
-      toast.error(uiLang === "np" ? "त्यो ठेक्का तपाईंको नाहीं छ — केवल ठेक्काको मालिकले छाप र निर्यात गर्न सक्छ।" : "That tender does not belong to you — only the tender owner can print/export.");
-      return;
-    }
-    // Build deterministic verification record and upsert to public
-    // verified_documents table (keyed by verify_code = TS-...). This is
-    // the source of truth for the public QR verification portal.
-    const rec = buildVerificationRecord({
-      firmName: contractor.firmNameEn || contractor.firmNameNp,
-      panVat: contractor.panVatNo,
-      contractId: contractor.contractId,
-      employer: contractor.employerName,
-      quotedAmount: quotedBidNum,
-      eqcPass: eqcAllPass,
-    });
-    try {
-      registerVerification(rec);
-    } catch { /* ignore */ }
-    // Upsert full snapshot to Supabase verified_documents (best-effort).
-    const snapshot = {
-      contractId: contractor.contractId,
-      projectName: contractor.projectName,
-      employerName: contractor.employerName,
-      firmNameEn: contractor.firmNameEn,
-      firmNameNp: contractor.firmNameNp,
-      panVat: contractor.panVatNo,
-      regNo: contractor.registrationNo,
-      proprietor: contractor.proprietorName,
-      designation: contractor.proprietorDesignation,
-      phone: contractor.phone,
-      email: contractor.email,
-      address: contractor.address,
-      estimate: estimatedCostNum,
-      quoted: quotedBidNum,
-      bidValidity: bidForm.bidValidityDays,
-      bidSecurityValidity: bidForm.bidSecurityValidityDays,
-      bidSecurityAmount: bidForm.bidSecurityAmount,
-      performanceSecurityAmount: bidForm.performanceSecurityAmount,
-      tierLabel: TIER_LABELS[procurementTier],
-      isTwoEnvelope, isTierA, isJV,
-      partners, settings, priceAdj,
-      personnel, equipment, perDetails, equDetails,
-      boqRows, boqAdjustPct,
-      authorizedRepName, authorizedRepDesignation,
-      poaPlace: egp.poaPlace, poaDate: egp.poaDate,
-      jvAgreementDate: egp.jvAgreementDate, jvAgreementPlace: egp.jvAgreementPlace,
-      declarationDate: declaration.declarationDate, declarationPlace: declaration.declarationPlace,
-      procurementTier, includeFullEqc,
-      egpScore: egpBuilt.score, egpReady: egpBuilt.readyForScore, egpTotal: egpBuilt.totalForScore, egpRisk: egpBuilt.nonResponsiveRisk,
-      egpTechItems: egpBuilt.techItems, egpPriceItems: egpBuilt.priceItems, jvPartnerDocs: egp.jvPartnerDocs,
-      belowPct, isLowBidDisqualified,
-      performanceSecurityCalc: performanceSecurityAmount, bidSecurityCalc, bidSecurityRate: bidSecurityRateNum,
-      frontLoadingAdditional,
-      lots: settings.lots.map((l) => ({ name: l.name, estimateV: l.estimateV, quoted: l.quoted })),
-      commissions,
-      methodStatement: siteData.methodStatement, mobilizationSchedule: siteData.mobilizationSchedule,
-      printMode, letterheadMode,
-    };
-    try {
-      upsertVerifiedDocument({
-        verifyCode: rec.code,
-        contractId: contractor.contractId,
-        projectTitle: contractor.projectName || null,
-        procuringEntity: contractor.employerName || null,
-        firmNameEn: contractor.firmNameEn || null,
-        firmNameNp: contractor.firmNameNp || null,
-        panVat: contractor.panVatNo || null,
-        regNo: contractor.registrationNo || null,
-        signatoryName: contractor.proprietorName || null,
-        quotedAmount: quotedBidNum || null,
-        snapshotJson: snapshot,
-      });
-    } catch { /* ignore */ }
     setIsPrinting(true);
     // 350ms gives the async SVG QR generation time to paint before the
     // print snapshot is taken (same pattern as handlePrintTender).
-    setTimeout(() => { window.print(); setIsPrinting(false); }, 350);
-  }, [isLocked, contractor, quotedBidNum, eqcAllPass, estimatedCostNum, bidForm, procurementTier, TIER_LABELS, isTwoEnvelope, isTierA, isJV, partners, settings, priceAdj, personnel, equipment, perDetails, equDetails, boqRows, boqAdjustPct, authorizedRepName, authorizedRepDesignation, egp, declaration, includeFullEqc, egpBuilt, belowPct, isLowBidDisqualified, performanceSecurityAmount, bidSecurityCalc, bidSecurityRateNum, frontLoadingAdditional, commissions, siteData, printMode, letterheadMode]);
+    if (printTimer.current) clearTimeout(printTimer.current);
+    printTimer.current = setTimeout(() => { window.print(); setIsPrinting(false); }, 350);
+  }, [isLocked]);
 
   /* Print a specific tender from the dashboard table: open it into the
      workspace (auto-save guard keeps the stored record intact), then
@@ -990,74 +939,10 @@ export default function ThekkaSathiMain() {
     tenderOpenedRef.current = true;
     applyTenderToWorkspace(t);
     setProTab("print-export");
-    const rec = buildVerificationRecord({
-      firmName: contractor.firmNameEn || contractor.firmNameNp,
-      panVat: contractor.panVatNo,
-      contractId: t.contractId,
-      employer: t.employerName,
-      quotedAmount: parseMoney(t.bidForm.quotedBidAmount),
-      eqcPass: eqcAllPass,
-    });
-    try {
-      registerVerification(rec);
-    } catch { /* ignore */ }
-    const snapshot = {
-      contractId: t.contractId,
-      projectName: t.projectName,
-      employerName: t.employerName,
-      firmNameEn: contractor.firmNameEn,
-      firmNameNp: contractor.firmNameNp,
-      panVat: contractor.panVatNo,
-      regNo: contractor.registrationNo,
-      proprietor: contractor.proprietorName,
-      designation: contractor.proprietorDesignation,
-      phone: contractor.phone,
-      email: contractor.email,
-      address: contractor.address,
-      estimate: estimatedCostNum,
-      quoted: parseMoney(t.bidForm.quotedBidAmount),
-      bidValidity: bidForm.bidValidityDays,
-      bidSecurityValidity: bidForm.bidSecurityValidityDays,
-      bidSecurityAmount: bidForm.bidSecurityAmount,
-      performanceSecurityAmount: bidForm.performanceSecurityAmount,
-      tierLabel: TIER_LABELS[procurementTier],
-      isTwoEnvelope, isTierA, isJV,
-      partners, settings, priceAdj,
-      personnel, equipment, perDetails, equDetails,
-      boqRows, boqAdjustPct,
-      authorizedRepName, authorizedRepDesignation,
-      poaPlace: egp.poaPlace, poaDate: egp.poaDate,
-      jvAgreementDate: egp.jvAgreementDate, jvAgreementPlace: egp.jvAgreementPlace,
-      declarationDate: declaration.declarationDate, declarationPlace: declaration.declarationPlace,
-      procurementTier, includeFullEqc,
-      egpScore: egpBuilt.score, egpReady: egpBuilt.readyForScore, egpTotal: egpBuilt.totalForScore, egpRisk: egpBuilt.nonResponsiveRisk,
-      egpTechItems: egpBuilt.techItems, egpPriceItems: egpBuilt.priceItems, jvPartnerDocs: egp.jvPartnerDocs,
-      belowPct, isLowBidDisqualified,
-      performanceSecurityCalc: performanceSecurityAmount, bidSecurityCalc, bidSecurityRate: bidSecurityRateNum,
-      frontLoadingAdditional,
-      lots: settings.lots.map((l) => ({ name: l.name, estimateV: l.estimateV, quoted: l.quoted })),
-      commissions,
-      methodStatement: siteData.methodStatement, mobilizationSchedule: siteData.mobilizationSchedule,
-      printMode, letterheadMode,
-    };
-    try {
-      upsertVerifiedDocument({
-        verifyCode: rec.code,
-        contractId: t.contractId,
-        projectTitle: t.projectName || null,
-        procuringEntity: t.employerName || null,
-        firmNameEn: contractor.firmNameEn || null,
-        firmNameNp: contractor.firmNameNp || null,
-        panVat: contractor.panVatNo || null,
-        regNo: contractor.registrationNo || null,
-        signatoryName: contractor.proprietorName || null,
-        quotedAmount: parseMoney(t.bidForm.quotedBidAmount) || null,
-        snapshotJson: snapshot,
-      });
-    } catch { /* ignore */ }
     setIsPrinting(true);
-    setTimeout(() => { window.print(); setIsPrinting(false); }, 350);
-  }, [tenders, isLocked, applyTenderToWorkspace, contractor, eqcAllPass, estimatedCostNum, bidForm, procurementTier, TIER_LABELS, isTwoEnvelope, isTierA, isJV, partners, settings, priceAdj, personnel, equipment, perDetails, equDetails, boqRows, boqAdjustPct, authorizedRepName, authorizedRepDesignation, egp, declaration, includeFullEqc, egpBuilt, belowPct, isLowBidDisqualified, performanceSecurityAmount, bidSecurityCalc, bidSecurityRateNum, frontLoadingAdditional, commissions, siteData, printMode, letterheadMode]);
+    if (printTimer.current) clearTimeout(printTimer.current);
+    printTimer.current = setTimeout(() => { window.print(); setIsPrinting(false); }, 350);
+  }, [tenders, isLocked, applyTenderToWorkspace]);
 
   /* Live e-GP Bid Tracker → "Create Bid Docs": pre-fill the document
          generator (Contract ID / Project Name / Procuring Entity) from the
@@ -1111,85 +996,9 @@ export default function ThekkaSathiMain() {
       setRenewalModalOpen(true);
       return;
     }
-    // QR Verification Ownership Guard: ensure the active tender belongs to
-    // the authenticated contractor profile before upserting to verified_documents.
-    const activeTender = tenders.find((t) => t.id === activeTenderId);
-    if (!activeTender || (!activeTender.profileId && !activeTender.userId)) {
-      toast.error(uiLang === "np" ? "सक्रिय ठेक्का यहाँ छैन — कृपया ठेक्का खोलीं गर्नुहोस्।" : "No active tender — please open a tender first.");
-      return;
-    }
-    if (activeTender.profileId && activeTender.profileId !== profile.id) {
-      toast.error(uiLang === "np" ? "त्यो ठेक्का तपाईंको नाहींछ — केवल ठेक्काको मालिकले छाप र निर्यात गर्न सक्छ।" : "That tender does not belong to you — only the tender owner can print/export.");
-      return;
-    }
-    if (activeTender.userId && activeTender.userId !== session.userId) {
-      toast.error(uiLang === "np" ? "त्यो ठेक्का तपाईंको नाहींछ — केवल ठेक्काको मालिकले छाप र निर्यात गर्न सक्छ।" : "That tender does not belong to you — only the tender owner can print/export.");
-      return;
-    }
-    const rec = buildVerificationRecord({
-      firmName: contractor.firmNameEn || contractor.firmNameNp,
-      panVat: contractor.panVatNo,
-      contractId: contractor.contractId,
-      employer: contractor.employerName,
-      quotedAmount: quotedBidNum,
-      eqcPass: eqcAllPass,
-    });
-    const snapshot = {
-      contractId: contractor.contractId,
-      projectName: contractor.projectName,
-      employerName: contractor.employerName,
-      firmNameEn: contractor.firmNameEn,
-      firmNameNp: contractor.firmNameNp,
-      panVat: contractor.panVatNo,
-      regNo: contractor.registrationNo,
-      proprietor: contractor.proprietorName,
-      designation: contractor.proprietorDesignation,
-      phone: contractor.phone,
-      email: contractor.email,
-      address: contractor.address,
-      estimate: estimatedCostNum,
-      quoted: quotedBidNum,
-      bidValidity: bidForm.bidValidityDays,
-      bidSecurityValidity: bidForm.bidSecurityValidityDays,
-      bidSecurityAmount: bidForm.bidSecurityAmount,
-      performanceSecurityAmount: bidForm.performanceSecurityAmount,
-      tierLabel: TIER_LABELS[procurementTier],
-      isTwoEnvelope, isTierA, isJV,
-      partners, settings, priceAdj,
-      personnel, equipment, perDetails, equDetails,
-      boqRows, boqAdjustPct,
-      authorizedRepName, authorizedRepDesignation,
-      poaPlace: egp.poaPlace, poaDate: egp.poaDate,
-      jvAgreementDate: egp.jvAgreementDate, jvAgreementPlace: egp.jvAgreementPlace,
-      declarationDate: declaration.declarationDate, declarationPlace: declaration.declarationPlace,
-      procurementTier, includeFullEqc,
-      egpScore: egpBuilt.score, egpReady: egpBuilt.readyForScore, egpTotal: egpBuilt.totalForScore, egpRisk: egpBuilt.nonResponsiveRisk,
-      egpTechItems: egpBuilt.techItems, egpPriceItems: egpBuilt.priceItems, jvPartnerDocs: egp.jvPartnerDocs,
-      belowPct, isLowBidDisqualified,
-      performanceSecurityCalc: performanceSecurityAmount, bidSecurityCalc, bidSecurityRate: bidSecurityRateNum,
-      frontLoadingAdditional,
-      lots: settings.lots.map((l) => ({ name: l.name, estimateV: l.estimateV, quoted: l.quoted })),
-      commissions,
-      methodStatement: siteData.methodStatement, mobilizationSchedule: siteData.mobilizationSchedule,
-      printMode, letterheadMode,
-    };
-    try {
-      upsertVerifiedDocument({
-        verifyCode: rec.code,
-        contractId: contractor.contractId,
-        projectTitle: contractor.projectName || null,
-        procuringEntity: contractor.employerName || null,
-        firmNameEn: contractor.firmNameEn || null,
-        firmNameNp: contractor.firmNameNp || null,
-        panVat: contractor.panVatNo || null,
-        regNo: contractor.registrationNo || null,
-        signatoryName: contractor.proprietorName || null,
-        quotedAmount: quotedBidNum || null,
-        snapshotJson: snapshot,
-      });
-    } catch { /* ignore */ }
     setIsExporting(true);
-    setTimeout(() => {
+    if (printTimer.current) clearTimeout(printTimer.current);
+    printTimer.current = setTimeout(() => {
       try {
         exportThekkaExcel({
           firmEn: contractor.firmNameEn, firmNp: contractor.firmNameNp, address: contractor.address,
@@ -1213,19 +1022,6 @@ export default function ThekkaSathiMain() {
       } finally { setIsExporting(false); }
     }, 100);
   }, [contractor, bidForm, partners, settings, priceAdj, boqRows, boqAdjustPct, procurementTier, isJV, includeFullEqc, estimatedCostNum, quotedBidNum, bidValidityDaysNum, bidSecurityValidityDaysNum, bidSecurityRateNum, performanceSecurityAmount, belowPct, egpBuilt, profile, eqcAllPass, egp, declaration, siteData, printMode, letterheadMode, TIER_LABELS, isTwoEnvelope, isTierA]);
-
-  /* Deterministic QR verification record for the active tender. The
-     timestamp is stable per (firm|PAN|contract|employer|quoted|EQC) so
-     re-printing the same tender yields the same code; editing any field
-     produces a fresh tamper-evident code. Registered locally on print. */
-  const verificationRecord = buildVerificationRecord({
-    firmName: contractor.firmNameEn || contractor.firmNameNp,
-    panVat: contractor.panVatNo,
-    contractId: contractor.contractId,
-    employer: contractor.employerName,
-    quotedAmount: quotedBidNum,
-    eqcPass: eqcAllPass,
-  });
 
   // Resolve signature/stamp URLs from VaultDoc for print context
     const resolveVaultDocUrl = async (doc: VaultDoc | null): Promise<string | null> => {
@@ -1285,21 +1081,12 @@ export default function ThekkaSathiMain() {
       commissions,
       methodStatement: siteData.methodStatement, mobilizationSchedule: siteData.mobilizationSchedule,
       showVerifyQr,
-      verificationCode: verificationRecord.code,
-      verificationUrl: verificationRecord.url,
+      verificationCode: bidReference,
+      verificationUrl: verificationUrl,
     };
 
   const letterheadComplete = !!(contractor.firmNameEn && contractor.firmNameNp && contractor.address && contractor.proprietorName && contractor.proprietorDesignation && contractor.phone && contractor.email && contractor.panVatNo && contractor.registrationNo && contractor.employerName && contractor.contractId && contractor.projectName && contractor.estimatedCost);
   const eqcDetail = `Combined AACT NRs. ${fmt(combined.combinedAact)} vs Req NRs. ${fmt(combined.requiredAact)} · Each (${eachPct}%) min NRs. ${fmt(minAact)} · One (${onePct}%) max NRs. ${fmt(combined.maxAact)} · EXP One NRs. ${fmt(combined.maxExpEscalated)} vs Req NRs. ${fmt(combined.expOneRequired)} · BidCap Combined NRs. ${fmt(combined.combinedBidCapacity)} vs Req NRs. ${fmt(combined.requiredBidCapacity)}`;
-
-  if (!session) {
-    return (
-      <LangProvider lang={uiLang}>
-        <ProAuthGate onAuthenticated={handleAuthenticated} />
-        <Toaster />
-      </LangProvider>
-    );
-  }
 
   const activeTender = tenders.find((t) => t.id === activeTenderId) || null;
   const breadcrumb = proTab === "dashboard"
@@ -1319,6 +1106,7 @@ export default function ThekkaSathiMain() {
         <ProSidebar
           profile={profile}
           sessionEmail={session.email}
+          isSuperAdmin={session.isSuperAdmin}
           tenders={tenders}
           activeTenderId={activeTenderId}
           proTab={proTab}
@@ -1332,7 +1120,7 @@ export default function ThekkaSathiMain() {
           onOpenTender={handleOpenTender}
           onNewTender={handleSidebarNewTender}
           onOpenAdmin={() => setAdminOpen(true)}
-          onLogout={handleLogout}
+          onLogout={onLogout}
         />
 
         <div className="flex-1 min-w-0">
@@ -1460,7 +1248,7 @@ export default function ThekkaSathiMain() {
                   flushProfileSave={flushProfileSave}
                   isTypingRef={isTypingRef}
                   partners={partners}
-                  onPartnersChange={(next) => { const normalized = normalizePartners(next); setPartners(normalized); saveLocalPartners(normalized); }}
+                  onPartnersChange={(next) => { const normalized = normalizePartners(next); setPartners(normalized); saveLocalPartners(scope, normalized); }}
                   onSave={handleSaveVault}
                   saving={savingVault}
                   syncState={vaultSyncState}
@@ -1475,6 +1263,7 @@ export default function ThekkaSathiMain() {
             {proTab === "letterhead" && (
               <LetterheadTab
                 contractor={contractor} setContractor={setContractor}
+                bidForm={bidForm} setBidForm={setBidForm}
                 procurementTier={procurementTier} selectTier={selectTier}
                 isTierA={isTierA} isTierB={isTierB} isTierC={isTierC}
                 egp={egp} setEgp={setEgp} isJV={isJV}
@@ -1533,6 +1322,7 @@ export default function ThekkaSathiMain() {
                 bidSecurityValidityPass={bidSecurityValidityPass} minBidSecurityValidity={minBidSecurityValidity}
                 bidSecurityValidityDaysNum={bidSecurityValidityDaysNum} bidValidityDaysNum={bidValidityDaysNum}
                 bidSecurityRate={bidSecurityRate} setBidSecurityRate={setBidSecurityRate}
+                withoutQualification={withoutQualification}
               />
             )}
 
@@ -1564,6 +1354,7 @@ export default function ThekkaSathiMain() {
 
             {proTab === "nepali-applications" && (
               <NepaliApplicationsTab
+                 storageScope={scope}
                 contractor={contractor}
                 isLocked={isLocked}
                 onLockedPrint={() => setRenewalModalOpen(true)}
@@ -1589,7 +1380,7 @@ export default function ThekkaSathiMain() {
                             onIncludeFullEqcChange={handleSetIncludeFullEqc}
                             showVerifyQr={showVerifyQr}
                             onShowVerifyQrChange={handleSetShowVerifyQr}
-                            verificationCode={verificationRecord.code}
+                            verificationCode={bidReference}
                             isTierA={isTierA}
                             isTierB={isTierB}
                             isTierC={isTierC}
@@ -1679,7 +1470,7 @@ export default function ThekkaSathiMain() {
         </div>
       </div>
 
-      <ProAdminDrawer open={adminOpen} onOpenChange={setAdminOpen} className="print:hidden" />
+      {session.isSuperAdmin && <ProAdminDrawer open={adminOpen} onOpenChange={setAdminOpen} className="print:hidden" />}
 
       {/* Subscription Renewal Modal — shown when print/export is locked.
           Rendered ONLY while open: an always-mounted fixed overlay would
@@ -1727,6 +1518,10 @@ export default function ThekkaSathiMain() {
       <div id="print-root" className="print-root">
               <div className="print-layout" ref={printRef}>
                 {renderAllPrintPages({ mode: printMode, ctx: printCtx })}
+                 {showVerifyQr && <div className="flex items-center gap-3 border-t border-slate-300 p-3 text-xs">
+                   <QrCodeSvg value={verificationUrl} size={72} />
+                   <span>Document reference: {bidReference}<br />A QR reference alone does not authenticate this bid.</span>
+                 </div>}
               </div>
             </div>
 

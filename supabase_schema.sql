@@ -24,96 +24,9 @@
 -- ---------------------------------------------------------------------
 -- 1. Extensions & helper functions
 -- ---------------------------------------------------------------------
-create extension if not exists "pgcrypto";
+begin;
 
--- Returns the app role of the currently authenticated user (or null).
-create or replace function public.current_app_role()
-returns text
-language sql
-stable
-as $$
-  select role from public.user_profiles where id = auth.uid();
-$$;
-
--- True when the current user is an Engineer (Admin) OR the Super Admin.
--- (The Super Admin has full engineer_admin powers plus exclusive rights.)
-create or replace function public.is_engineer_admin()
-returns boolean
-language sql
-stable
-as $$
-  select coalesce(public.current_app_role() in ('engineer_admin', 'super_admin'), false);
-$$;
-
--- True only for the Super Admin: the creator email (sudiphayu@gmail.com)
--- OR the stored 'super_admin' role.
-create or replace function public.is_super_admin()
-returns boolean
-language sql
-stable
-as $$
-  select coalesce(
-    public.current_app_role() = 'super_admin'
-    or exists (
-      select 1 from public.user_profiles
-      where id = auth.uid() and lower(email) = 'sudiphayu@gmail.com'
-    ),
-    false
-  );
-$$;
-
--- Admin Instant Password Reset (no email — bypasses Supabase's
--- 2-email/hour free rate limit). Only an ACTIVE engineer_admin may call
--- it; the function then sets the target user's password directly in
--- auth.users. Called from the app via:
---   supabase.rpc('admin_reset_user_password', { target_user_id, new_password })
-create or replace function public.admin_reset_user_password(target_user_id uuid, new_password text)
-returns void
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_caller_role text;
-  v_caller_email text;
-  v_target_email text;
-begin
-  select role, email into v_caller_role, v_caller_email
-  from public.user_profiles where id = auth.uid() and is_active = true;
-
-  if v_caller_role is null then
-    raise exception 'Only Engineer (Admin) can reset passwords';
-  end if;
-
-  -- Super Admin = creator email OR super_admin role.
-  if not (v_caller_role in ('engineer_admin', 'super_admin') or lower(v_caller_email) = 'sudiphayu@gmail.com') then
-    raise exception 'Only Engineer (Admin) can reset passwords';
-  end if;
-
-  if new_password is null or length(new_password) < 6 then
-    raise exception 'Password must be at least 6 characters';
-  end if;
-
-  if not exists (select 1 from auth.users where id = target_user_id) then
-    raise exception 'Target user not found';
-  end if;
-
-  -- An Engineer (Admin) may never reset the Super Admin's password.
-  select email into v_target_email from public.user_profiles where id = target_user_id;
-  if lower(coalesce(v_target_email, '')) = 'sudiphayu@gmail.com'
-     and not (v_caller_role = 'super_admin' or lower(v_caller_email) = 'sudiphayu@gmail.com') then
-    raise exception 'Only Super Admin can reset the Super Admin password';
-  end if;
-
-  -- pgcrypto lives in the `extensions` schema on Supabase (search_path is
-  -- locked to '' above), so qualify crypt/gen_salt explicitly.
-  -- Use bcrypt with cost factor 12 (stronger than default ~6)
-  update auth.users
-  set encrypted_password = extensions.crypt(new_password, extensions.gen_salt('bf', 12)),
-      updated_at = now()
-  where id = target_user_id;
-end;
-$$;
+create extension if not exists "pgcrypto" with schema extensions;
 
 -- Keep updated_at fresh on every row change.
 create or replace function public.touch_updated_at()
@@ -135,46 +48,78 @@ create table if not exists public.user_profiles (
   role        text not null check (role in ('super_admin', 'sub_engineer', 'engineer_admin', 'cao')),
   full_name   text not null default '',
   designation text not null default '',
-  is_active   boolean not null default true,
+  is_active   boolean not null default false,
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
 );
 
--- Older databases created before is_active existed: add + backfill + lock.
-alter table public.user_profiles add column if not exists is_active boolean not null default true;
-update public.user_profiles set is_active = true where is_active is null;
-alter table public.user_profiles alter column is_active set not null;
+alter table public.user_profiles
+  add column if not exists is_active boolean not null default false,
+  add column if not exists municipal_staff boolean not null default false,
+  add column if not exists signature_url text;
+alter table public.user_profiles alter column is_active set default false;
 
--- Digital signature image (transparent PNG stored in the `project-media`
--- bucket at signatures/<user_id>.png, upserted so replacing a signature
--- overwrites the old file). Nullable: users without one leave the signing
--- space blank on print for a manual wet-ink signature.
-ALTER TABLE public.user_profiles ADD COLUMN IF NOT EXISTS signature_url text;
+-- Caller identity comes from Auth; staff membership and roles can only be set by trusted administration.
+create or replace function public.current_app_role()
+returns text language sql stable security definer set search_path = ''
+as $$
+  select role from public.user_profiles where id = auth.uid() and is_active;
+$$;
 
-comment on table public.user_profiles is
-  'Staff profiles: role (super_admin | sub_engineer | engineer_admin | cao), full_name, designation.';
+create or replace function public.is_super_admin()
+returns boolean language sql stable set search_path = ''
+as $$ select coalesce(public.current_app_role() = 'super_admin', false); $$;
 
--- Auto-create a profile row on Email & Password signup.
--- SECURITY: role is HARDCODED to 'sub_engineer' and is_active to true —
--- auth metadata can never self-assign engineer_admin/cao. Only the
--- Engineer (Admin) changes roles later (Settings → Users / Staff Accounts).
--- (The app also upserts the profile right after sign-in, so this is a safety net.)
-create or replace function public.handle_new_user()
-returns trigger
-language plpgsql
-security definer
-set search_path = public
+create or replace function public.is_municipal_staff()
+returns boolean language sql stable security definer set search_path = ''
+as $$
+  select exists (
+    select 1 from public.user_profiles
+    where id = auth.uid() and is_active and (municipal_staff or role = 'super_admin')
+  );
+$$;
+
+create or replace function public.is_engineer_admin()
+returns boolean language sql stable set search_path = ''
+as $$
+  select public.is_municipal_staff() and coalesce(public.current_app_role() in ('engineer_admin', 'super_admin'), false);
+$$;
+
+revoke execute on function public.current_app_role(), public.is_super_admin(), public.is_municipal_staff(), public.is_engineer_admin() from public, anon;
+grant execute on function public.current_app_role(), public.is_super_admin(), public.is_municipal_staff(), public.is_engineer_admin() to authenticated, service_role;
+
+create or replace function public.admin_reset_user_password(target_user_id uuid, new_password text)
+returns void language plpgsql security definer set search_path = ''
 as $$
 begin
-  insert into public.user_profiles (id, email, full_name, designation, role, is_active)
-  values (
-    new.id,
-    new.email,
-    coalesce(new.raw_user_meta_data ->> 'full_name', split_part(new.email, '@', 1)),
-    coalesce(new.raw_user_meta_data ->> 'designation', 'Sub-Engineer / Operator'),
-    'sub_engineer',
-    true
-  )
+  if not public.is_engineer_admin() then
+    raise exception 'Active municipal Engineer Admin required' using errcode = '42501';
+  end if;
+  if not exists (
+    select 1 from public.user_profiles
+    where id = target_user_id and (municipal_staff or role = 'super_admin')
+      and (public.is_super_admin() or role not in ('super_admin', 'engineer_admin'))
+  ) then
+    raise exception 'Not authorized to reset this account' using errcode = '42501';
+  end if;
+  if new_password is null or length(new_password) < 6 or octet_length(new_password) > 72 then
+    raise exception 'Password must contain at least 6 characters and at most 72 bytes';
+  end if;
+  update auth.users
+  set encrypted_password = extensions.crypt(new_password, extensions.gen_salt('bf', 12)), updated_at = now()
+  where id = target_user_id;
+end;
+$$;
+
+-- Signup creates a pending profile only. Never trust auth user metadata for privileges.
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+begin
+  insert into public.user_profiles (id, email, full_name, designation, role, is_active, municipal_staff)
+  values (new.id, new.email,
+    coalesce(new.raw_user_meta_data ->> 'full_name', split_part(coalesce(new.email, ''), '@', 1)),
+    coalesce(new.raw_user_meta_data ->> 'designation', ''), 'sub_engineer', false, false)
   on conflict (id) do nothing;
   return new;
 end;
@@ -258,7 +203,11 @@ create trigger master_settings_touch_updated_at
 -- ---------------------------------------------------------------------
 -- Data API grants (RLS alone is not enough — the role also needs table
 -- privileges to reach the API at all).
-grant select, insert, update, delete on table public.user_profiles   to authenticated, service_role;
+revoke all on public.user_profiles from public, anon, authenticated;
+grant select, delete on public.user_profiles to authenticated;
+grant update (full_name, designation, role, is_active, municipal_staff, signature_url) on public.user_profiles to authenticated;
+grant select, insert, update, delete on public.user_profiles to service_role;
+revoke all on public.projects, public.master_settings from public, anon;
 grant select, insert, update, delete on table public.projects        to authenticated, service_role;
 grant select, insert, update, delete on table public.master_settings to authenticated, service_role;
 
@@ -272,149 +221,191 @@ alter table public.user_profiles   enable row level security;
 alter table public.projects        enable row level security;
 alter table public.master_settings enable row level security;
 
--- user_profiles --------------------------------------------------------
--- Everyone signed in can read the staff directory (names print on bills).
+-- Staff directory is office-wide; non-staff can see only their own profile.
 drop policy if exists "profiles readable by signed-in staff" on public.user_profiles;
-create policy "profiles readable by signed-in staff"
-  on public.user_profiles for select
-  to authenticated
-  using (true);
+drop policy if exists "profile read boundary" on public.user_profiles;
+create policy "profile read boundary" on public.user_profiles as restrictive for select to authenticated
+  using (id = auth.uid() or public.is_municipal_staff());
+create policy "profiles readable by signed-in staff" on public.user_profiles for select to authenticated
+  using (id = auth.uid() or public.is_municipal_staff());
 
--- A user may insert their own profile (first sign-in bootstrap).
 drop policy if exists "users can create own profile" on public.user_profiles;
 drop policy if exists "users can insert own profile" on public.user_profiles;
 drop policy if exists "Allow users to insert own profile" on public.user_profiles;
-create policy "users can insert own profile"
-  on public.user_profiles for insert
-  to authenticated
-  with check (auth.uid() = id);
-
--- A user may update their own profile (name/designation). Role and
--- is_active changes are blocked by the guard trigger below — only the
--- Engineer (Admin) may change them (defense in depth: RLS + trigger).
-drop policy if exists "users can update own profile" on public.user_profiles;
-create policy "users can update own profile"
-  on public.user_profiles for update
-  to authenticated
-  using (auth.uid() = id)
-  with check (auth.uid() = id);
-
--- Drop any legacy permissive policies from older setups (USING (true)
--- FOR ALL let ANY signed-in user update/delete ANY profile — a hole).
 drop policy if exists "Allow admin update delete profiles" on public.user_profiles;
+drop policy if exists "engineer admin manages all profiles" on public.user_profiles;
+drop policy if exists "users can update own profile" on public.user_profiles;
+create policy "users can update own profile" on public.user_profiles for update to authenticated
+  using (id = auth.uid() or public.is_engineer_admin())
+  with check (id = auth.uid() or public.is_engineer_admin());
+drop policy if exists "staff admin deletes non-privileged profile" on public.user_profiles;
+create policy "staff admin deletes non-privileged profile" on public.user_profiles for delete to authenticated
+  using (public.is_engineer_admin() and id <> auth.uid() and role <> 'super_admin'
+    and (public.is_super_admin() or role <> 'engineer_admin'));
 
--- Guard trigger: non-admins can never change role / is_active, even on
--- their own row via a direct API call. Engineer (Admin) and the
--- service_role bypass. This is the server-side enforcement behind the
--- Admin User Management panel and the is_active login gate.
 create or replace function public.guard_profile_privileges()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
+returns trigger language plpgsql security definer set search_path = ''
 as $$
-declare
-  v_caller_role text;
-  v_caller_email text;
-  v_caller_is_super boolean;
 begin
-  -- Protect Super Admin account from being demoted or deactivated by anyone
-  if lower(old.email) = 'sudiphayu@gmail.com' then
-    if new.role is distinct from 'super_admin' or new.is_active = false then
-      raise exception 'Super Admin account cannot be demoted or deactivated';
+  if auth.uid() is null then
+    return case when tg_op = 'DELETE' then old else new end;
+  end if;
+  if tg_op = 'INSERT' then
+    raise exception 'Profiles are created by the Auth signup trigger' using errcode = '42501';
+  end if;
+  if tg_op = 'DELETE' then
+    if not public.is_engineer_admin() or old.id = auth.uid() or old.role = 'super_admin'
+      or (old.role = 'engineer_admin' and not public.is_super_admin()) then
+      raise exception 'Not authorized to delete this profile' using errcode = '42501';
+    end if;
+    return old;
+  end if;
+  if new.id is distinct from old.id or new.email is distinct from old.email
+    or new.created_at is distinct from old.created_at then
+    raise exception 'Profile identity is server-managed' using errcode = '42501';
+  end if;
+  if old.id <> auth.uid() and not public.is_engineer_admin() then
+    raise exception 'Not authorized to edit this profile' using errcode = '42501';
+  end if;
+  if (new.role, new.is_active, new.municipal_staff) is distinct from (old.role, old.is_active, old.municipal_staff) then
+    if old.id = auth.uid() or not public.is_engineer_admin() or 'super_admin' in (old.role, new.role)
+      or (not public.is_super_admin() and ('engineer_admin' in (old.role, new.role)
+        or new.municipal_staff is distinct from old.municipal_staff)) then
+      raise exception 'Not authorized to change these privileges' using errcode = '42501';
     end if;
   end if;
-
-  -- Allow direct SQL Editor / service_role execution when auth.uid() is NULL
-  if auth.uid() is null then
-    return new;
+  if new.signature_url is distinct from old.signature_url and (
+    not public.is_municipal_staff() or
+    (new.signature_url is not null and new.signature_url <> 'signatures/' || new.id::text || '.png')
+    or (old.role = 'super_admin' and old.id <> auth.uid())
+  ) then
+    raise exception 'Invalid signature reference' using errcode = '42501';
   end if;
-
-  -- Check caller's role from user_profiles
-  select role, email into v_caller_role, v_caller_email
-  from public.user_profiles
-  where id = auth.uid() and is_active = true;
-
-  v_caller_is_super := (v_caller_role = 'super_admin' or lower(coalesce(v_caller_email, '')) = 'sudiphayu@gmail.com');
-
-  -- Allow if role/is_active didn't change (user updating own name/designation)
-  if new.role is not distinct from old.role and new.is_active is not distinct from old.is_active then
-    return new;
-  end if;
-
-  -- Only super_admin or engineer_admin can change roles or active status
-  if v_caller_role not in ('super_admin', 'engineer_admin') and not v_caller_is_super then
-    raise exception 'Only Super Admin or Engineer (Admin) can change roles';
-  end if;
-
-  -- Only super_admin can assign or revoke 'super_admin' or 'engineer_admin'
-  if (new.role in ('super_admin', 'engineer_admin') or old.role in ('super_admin', 'engineer_admin'))
-     and not v_caller_is_super then
-    raise exception 'Only Super Admin can assign or revoke Engineer (Admin) privileges';
-  end if;
-
   return new;
 end;
 $$;
 
 drop trigger if exists user_profiles_guard_privileges on public.user_profiles;
-create trigger user_profiles_guard_privileges
-  before update on public.user_profiles
+create trigger user_profiles_guard_privileges before insert or update or delete on public.user_profiles
   for each row execute function public.guard_profile_privileges();
 
--- Engineer (Admin) manages every profile (create staff, fix roles).
-drop policy if exists "engineer admin manages all profiles" on public.user_profiles;
-create policy "engineer admin manages all profiles"
-  on public.user_profiles for all
-  to authenticated
-  using (public.is_engineer_admin())
-  with check (public.is_engineer_admin());
-
--- projects -------------------------------------------------------------
--- All signed-in staff share the same project portfolio (office-wide).
+-- All authorized staff share this single municipality's project portfolio.
+drop policy if exists "project staff boundary" on public.projects;
+create policy "project staff boundary" on public.projects as restrictive for all to authenticated
+  using (public.is_municipal_staff()) with check (public.is_municipal_staff());
 drop policy if exists "staff can read projects" on public.projects;
-create policy "staff can read projects"
-  on public.projects for select
-  to authenticated
-  using (true);
-
+create policy "staff can read projects" on public.projects for select to authenticated
+  using (public.is_municipal_staff());
 drop policy if exists "staff can create projects" on public.projects;
-create policy "staff can create projects"
-  on public.projects for insert
-  to authenticated
-  with check (auth.uid() is not null);
-
+create policy "staff can create projects" on public.projects for insert to authenticated
+  with check (public.is_municipal_staff());
 drop policy if exists "staff can update projects" on public.projects;
-create policy "staff can update projects"
-  on public.projects for update
-  to authenticated
-  using (true)
-  with check (auth.uid() is not null);
-
+create policy "staff can update projects" on public.projects for update to authenticated
+  using (public.is_municipal_staff()) with check (public.is_municipal_staff());
 drop policy if exists "engineer admin can delete projects" on public.projects;
-create policy "engineer admin can delete projects"
-  on public.projects for delete
-  to authenticated
-  using (public.is_engineer_admin());
+drop policy if exists "projects_delete_owner_only" on public.projects;
+create policy "projects_delete_owner_only" on public.projects as permissive for delete to authenticated
+  using (created_by = auth.uid() and workflow_status <> 'Approved by CAO' and public.current_app_role() <> 'cao');
+drop policy if exists "project deletion boundary" on public.projects;
+create policy "project deletion boundary" on public.projects as restrictive for delete to authenticated
+  using (created_by = auth.uid() and workflow_status <> 'Approved by CAO' and public.current_app_role() <> 'cao');
 
--- master_settings ------------------------------------------------------
--- Everyone signed in reads the shared rates/norms instantly…
-drop policy if exists "staff can read master settings" on public.master_settings;
-create policy "staff can read master settings"
-  on public.master_settings for select
-  to authenticated
-  using (true);
+create or replace function public.guard_project_workflow()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+declare
+  actor_role text := public.current_app_role();
+  draft constant text := 'Draft (Sub-Engineer)';
+  submitted constant text := 'Submitted to Engineer';
+  checked constant text := 'Checked by Engineer (Sent to CAO)';
+  approved constant text := 'Approved by CAO';
+  stage text;
+  event_field text;
+  event_action text;
+  actor_name text;
+  actor_designation text;
+  actor_signature text;
+  remarks text;
+  event_data jsonb;
+  workflow jsonb;
+begin
+  if auth.uid() is null then return new; end if;
+  if not public.is_municipal_staff() then
+    raise exception 'Active municipal staff required' using errcode = '42501';
+  end if;
+  if tg_op = 'INSERT' then
+    if actor_role = 'cao' or new.workflow_status <> draft then
+      raise exception 'Only a new draft may be created' using errcode = '42501';
+    end if;
+    new.created_by := auth.uid();
+    new.workspace_state := jsonb_set(new.workspace_state, '{workflow}', jsonb_build_object('status', draft));
+    return new;
+  end if;
+  if (new.id, new.created_by, new.created_at) is distinct from (old.id, old.created_by, old.created_at) then
+    raise exception 'Project identity cannot change' using errcode = '42501';
+  end if;
+  workflow := coalesce(old.workspace_state -> 'workflow', '{}'::jsonb);
+  if old.workflow_status = approved or (actor_role = 'sub_engineer' and old.workflow_status in (submitted, checked)) then
+    if ((to_jsonb(new) - array['workflow_status','workspace_state','updated_at','updated_by'])
+        is distinct from (to_jsonb(old) - array['workflow_status','workspace_state','updated_at','updated_by']))
+        or (new.workspace_state - 'workflow') is distinct from (old.workspace_state - 'workflow') then
+      raise exception 'Project is locked until it is returned or unlocked' using errcode = '42501';
+    end if;
+  end if;
+  if new.workflow_status = old.workflow_status then
+    new.workspace_state := jsonb_set(new.workspace_state, '{workflow}', workflow || jsonb_build_object('status', old.workflow_status));
+    return new;
+  end if;
 
--- Public visitors on `/` read portfolio_cms (the public portfolio
--- website content) — SELECT only; UPDATE stays restricted below
--- (engineer_admin via RLS, portfolio_cms writes additionally require
--- Super Admin inside the merge RPC AND in the guard trigger below).
-grant select on table public.master_settings to anon;
+  if actor_role = 'sub_engineer' and old.workflow_status = draft and new.workflow_status = submitted then
+    stage := 'subeng'; event_field := 'submittedBy'; event_action := submitted;
+    workflow := workflow - 'reviewRemarks';
+  elsif actor_role in ('engineer_admin', 'super_admin') and old.workflow_status = submitted and new.workflow_status in (draft, checked) then
+    stage := 'engineer';
+    event_field := case when new.workflow_status = checked then 'checkedBy' else 'returnedBy' end;
+    event_action := case when new.workflow_status = checked then 'Verified & Forwarded to CAO' else 'Returned to Sub-Engineer' end;
+    remarks := nullif(left(btrim(new.workspace_state #>> '{workflow,reviewRemarks}'), 2000), '');
+    workflow := (workflow - 'reviewRemarks') || jsonb_strip_nulls(jsonb_build_object('reviewRemarks', remarks));
+  elsif actor_role = 'cao' and old.workflow_status = checked and new.workflow_status = approved then
+    stage := 'cao'; event_field := 'approvedBy'; event_action := 'Approved Estimate / Bill';
+  elsif actor_role = 'cao' and old.workflow_status = approved and new.workflow_status = draft then
+    stage := 'cao'; event_field := 'unlockedBy'; event_action := 'Unlocked for Revision';
+    workflow := workflow - 'approvedBy' - 'checkedBy' - 'submittedBy';
+  else
+    raise exception 'Invalid project approval transition' using errcode = '42501';
+  end if;
+  select full_name, designation, signature_url into actor_name, actor_designation, actor_signature
+    from public.user_profiles where id = auth.uid();
+  event_data := jsonb_strip_nulls(jsonb_build_object(
+    'userId', auth.uid(), 'role', stage, 'action', event_action, 'name', actor_name, 'designation', actor_designation,
+    'signatureUrl', case when actor_signature = 'signatures/' || auth.uid()::text || '.png' then actor_signature end,
+    'date', to_char(now() at time zone 'Asia/Kathmandu', 'DD/MM/YYYY'), 'remarks', remarks));
+  if new.workflow_status = draft then workflow := workflow - 'submittedBy' - 'checkedBy' - 'approvedBy'; end if;
+  workflow := workflow || jsonb_build_object('status', new.workflow_status, event_field, event_data,
+    'events', (case when jsonb_typeof(workflow -> 'events') = 'array' then workflow -> 'events' else '[]'::jsonb end) || jsonb_build_array(event_data));
+  new.workspace_state := jsonb_set(new.workspace_state, '{workflow}', workflow);
+  return new;
+end;
+$$;
+
+drop trigger if exists project_workflow_guard on public.projects;
+create trigger project_workflow_guard before insert or update on public.projects
+  for each row execute function public.guard_project_workflow();
+
+-- Only this specific document, not the table or its Realtime rows, is public.
 drop policy if exists "Public read master_settings" on public.master_settings;
-create policy "Public read master_settings"
-  on public.master_settings for select
-  to anon
-  using (true);
+drop policy if exists "staff can read master settings" on public.master_settings;
+drop policy if exists "master settings staff boundary" on public.master_settings;
+create policy "master settings staff boundary" on public.master_settings as restrictive for all to authenticated
+  using (public.is_municipal_staff()) with check (public.is_municipal_staff());
+create policy "staff can read master settings" on public.master_settings for select to authenticated
+  using (public.is_municipal_staff());
+
+create or replace function public.get_public_portfolio_cms()
+returns jsonb language sql stable security definer set search_path = ''
+as $$ select portfolio_cms from public.master_settings where id = 'global_config'; $$;
+revoke execute on function public.get_public_portfolio_cms() from public;
+grant execute on function public.get_public_portfolio_cms() to anon, authenticated;
 
 -- …but only the Engineer (Admin) may change them.
 drop policy if exists "engineer admin can update master settings" on public.master_settings;
@@ -443,8 +434,10 @@ security definer
 set search_path to 'pg_catalog', 'public', 'auth'
 as $function$
 begin
-  if new.portfolio_cms is distinct from old.portfolio_cms
-     and not public.is_super_admin() then
+  if auth.uid() is not null and not public.is_super_admin() and (
+    (tg_op = 'INSERT' and new.portfolio_cms <> '{}'::jsonb)
+    or (tg_op = 'UPDATE' and new.portfolio_cms is distinct from old.portfolio_cms)
+  ) then
     raise exception 'Unauthorized: Super Admin required to edit website content' using errcode = '42501';
   end if;
   return new;
@@ -453,7 +446,7 @@ $function$;
 
 drop trigger if exists master_settings_guard_portfolio_cms on public.master_settings;
 create trigger master_settings_guard_portfolio_cms
-  before update on public.master_settings
+  before insert or update on public.master_settings
   for each row execute function public.guard_portfolio_cms_write();
 
 -- ---------------------------------------------------------------------
@@ -475,7 +468,10 @@ declare
   v_role text;
   v_norm jsonb;
 begin
-  select role into v_role from public.user_profiles where id = auth.uid();
+  v_role := public.current_app_role();
+  if not public.is_municipal_staff() then
+    raise exception 'Active municipal staff required' using errcode = '42501';
+  end if;
   if v_role is distinct from 'sub_engineer' then
     raise exception 'Only Sub-Engineer can propose norms';
   end if;
@@ -713,14 +709,10 @@ begin
   if p_value is null or p_value = 'null'::jsonb then
     raise exception 'Settings payload cannot be NULL';
   end if;
-  if auth.uid() is null or not exists (
-    select 1 from public.user_profiles
-    where id = auth.uid() and role in ('engineer_admin', 'super_admin') and is_active = true
-  ) then
+  if not public.is_engineer_admin() then
     raise exception 'Unauthorized: Active engineer_admin required' using errcode = '42501';
   end if;
   -- portfolio_cms (public portfolio website content) is Super Admin ONLY:
-  -- the creator email (sudiphayu@gmail.com) OR the stored super_admin role.
   if p_key = 'portfolio_cms' and not public.is_super_admin() then
     raise exception 'Unauthorized: Super Admin required to edit website content' using errcode = '42501';
   end if;
@@ -862,29 +854,3 @@ create policy "project-media authenticated delete"
   to authenticated
   using (bucket_id = 'project-media');
 
--- =====================================================================
--- OPTIONAL: seed the first Engineer (Admin) account
--- =====================================================================
--- 1) Supabase Dashboard → Authentication → Users → Add user
---    (email + password, "Auto Confirm User" ON).
--- 2) Run ONE of the statements below with that user's email:
---
---    update public.user_profiles
---       set role = 'super_admin', full_name = 'Sudip Hayu', designation = 'System Creator & Super Admin'
---     where email = 'sudiphayu@gmail.com';
---
---    update public.user_profiles
---       set role = 'engineer_admin', full_name = 'Engineer', designation = 'Engineer (6th/7th Level)'
---     where email = 'engineer@demo.gov.np';
---
---    update public.user_profiles
---       set role = 'cao', full_name = 'Chief Administrative Officer', designation = 'Chief Administrative Officer (CAO)'
---     where email = 'cao@demo.gov.np';
---
---    update public.user_profiles
---       set role = 'sub_engineer', full_name = 'Sub-Engineer', designation = 'Sub-Engineer (5th Level)'
---     where email = 'subeng@demo.gov.np';
---
--- After that, the Engineer (Admin) can create further staff accounts
--- directly from the app: Settings → Staff Accounts (Supabase).
--- =====================================================================

@@ -1,3 +1,4 @@
+import { accountScope, DEMO_SCOPE } from "./browserStorage";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   AlarmClock, CalendarClock, CheckCircle2, ClipboardList, CloudUpload, ExternalLink,
@@ -261,6 +262,7 @@ export function LiveEgpTab({ profileId, userId, isDemo, onCreateBidDocs }: Props
   const lang = useUiLang();
   const [items, setItems] = useState<TrackedTender[]>([]);
   const [loading, setLoading] = useState(true);
+  const scope = isDemo ? DEMO_SCOPE : accountScope(userId!);
   const [syncState, setSyncState] = useState<"synced" | "local" | "syncing" | "error">(isDemo ? "local" : "synced");
   const [form, setForm] = useState({ contractId: "", projectTitle: "", procuringEntity: "", procurementType: "NCB" as ProcurementType, submissionDeadline: "", status: "preparing" as TrackedTenderStatus, notes: "" });
   const [adding, setAdding] = useState(false);
@@ -273,7 +275,7 @@ export function LiveEgpTab({ profileId, userId, isDemo, onCreateBidDocs }: Props
     let cancelled = false;
     (async () => {
       setLoading(true);
-      let list = loadLocalTrackedTenders();
+      let list = loadLocalTrackedTenders(scope);
       if (!isDemo) {
         try {
           const remote = await fetchTrackedTenders(profileId, userId);
@@ -292,7 +294,7 @@ export function LiveEgpTab({ profileId, userId, isDemo, onCreateBidDocs }: Props
 
   const persist = (next: TrackedTender[]) => {
     setItems(next);
-    saveLocalTrackedTenders(next);
+    saveLocalTrackedTenders(scope, next);
   };
 
   const syncOne = async (t: TrackedTender) => {
@@ -302,7 +304,7 @@ export function LiveEgpTab({ profileId, userId, isDemo, onCreateBidDocs }: Props
       const saved = await upsertTrackedTender(t);
       setItems((prev) => {
         const next = prev.map((x) => (x.id === t.id ? saved : x));
-        saveLocalTrackedTenders(next);
+        saveLocalTrackedTenders(scope, next);
         return next;
       });
       setSyncState("synced");
