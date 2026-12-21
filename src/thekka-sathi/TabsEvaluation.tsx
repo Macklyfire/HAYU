@@ -90,11 +90,11 @@ export function EvaluationTab(props: EvaluationTabProps) {
         <span className="font-semibold">{TIER_LABELS[procurementTier]}: </span>
         {np ? (
             <div className="text-sm leading-relaxed">
-            धारा III मूल्याङ्कन तथा योग्यता मापदण्ड (EQC) — एकल फर्म र JV (३ पार्टनरसम्म) का लागि पार्टनर-अनुसार इन्जिन। नियम: Combined १००% · हरेक पार्टनर >= {eachPct}% (मिलाउन मिल्ने) · एक पार्टनर >= {onePct}% (मिलाउन मिल्ने)। साधारण काम: एक पार्टनर {combined.expOnePct * 100}% (रु. १००M सम्म ४०% / १००M भन्दा माथि ६०%)। जटिल काममा हरेक पार्टनर १०% थपिन्छ।
+            धारा III मूल्याङ्कन तथा योग्यता मापदण्ड (EQC) — एकल फर्म र JV (३ पार्टनरसम्म) का लागि पार्टनर-अनुसार इन्जिन। नियम: Combined १००% · हरेक पार्टनर &gt;= {eachPct}% (मिलाउन मिल्ने) · एक पार्टनर &gt;= {onePct}% (मिलाउन मिल्ने)। साधारण काम: एक पार्टनर {combined.expOnePct * 100}% (रु. १००M सम्म ४०% / १००M भन्दा माथि ६०%)। जटिल काममा हरेक पार्टनर १०% थपिन्छ।
             </div>
           ) : (
             <div className="text-sm leading-relaxed">
-              Section III Evaluation & Qualification Criteria (EQC) — per-partner engine for Single Entity & JV (up to 3 partners). Rules: Combined 100% · Each Partner >= {eachPct}% (configurable) · One Partner >= {onePct}% (configurable). Normal Works: One Partner {combined.expOnePct * 100}% (40% up to NRs. 100M / 60% above 100M). Complex Works adds Each Partner 10%.
+              Section III Evaluation & Qualification Criteria (EQC) — per-partner engine for Single Entity & JV (up to 3 partners). Rules: Combined 100% · Each Partner &gt;= {eachPct}% (configurable) · One Partner &gt;= {onePct}% (configurable). Normal Works: One Partner {combined.expOnePct * 100}% (40% up to NRs. 100M / 60% above 100M). Complex Works adds Each Partner 10%.
             </div>
           )}
       </div>
