@@ -52,7 +52,7 @@ import { LangProvider, type UiLang } from "./i18n";
 import { VerdictBanner } from "./VerdictBanner";
 import { createBidReference } from "./verify";
 import { QrCodeSvg } from "./QrCodeSvg";
-import { accountScope, DEMO_SCOPE, removeUnscopedData, scopedKey } from "./browserStorage";
+import { accountScope, DEMO_SCOPE, removeUnscopedData, scopedKey, clearAccountScopeData } from "./browserStorage";
 import { uploadLogo, uploadSignature, uploadStamp, compressImageForUpload, type VaultDoc, DOC_BUCKET } from "./docStore";
 import { createSyncQueue } from "./offlineSync";
 
@@ -97,12 +97,16 @@ export default function ThekkaSathiMain() {
   }, [openWorkspace]);
 
   const handleLogout = async () => {
-    const wasDemo = sessionRef.current?.isDemo;
-    authBusy.current = true;
-    openWorkspace(null);
-    try { if (!wasDemo) await supabase.auth.signOut({ scope: "local" }); }
-    catch { /* The workspace is already closed. */ }
-    finally { authBusy.current = false; }
+      const wasDemo = sessionRef.current?.isDemo;
+      const userId = sessionRef.current?.userId;
+      authBusy.current = true;
+      // Clear account-scoped local storage before closing workspace
+      // This prevents data from one user leaking to another on shared browsers
+      if (!wasDemo && userId) clearAccountScopeData(userId);
+      openWorkspace(null);
+      try { if (!wasDemo) await supabase.auth.signOut({ scope: "local" }); }
+      catch { /* The workspace is already closed. */ }
+      finally { authBusy.current = false; }
   };
 
   if (!session) {
