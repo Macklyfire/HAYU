@@ -18,7 +18,6 @@ import {
 } from "./nepaliApplications";
 import { useUiLang } from "./i18n";
 import { resolveDocUrl } from "./docStore";
-
 export interface NepaliApplicationsTabProps {
   contractor: ContractorData;
   storageScope: string;
@@ -189,7 +188,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
       setCopied(true);
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
       copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
-      toast.success(np ? "निवेदनको पाठ प्रतिलिपि भयो।" : "Application text copied.");
+      toast.success(np ? "निवेदनको पाठ Pratilipi गर्नुहोस् भयो।" : "Application text copied.");
     } catch {
       toast.error(np ? "प्रतिलिपि गर्न असफल भयो।" : "Copy failed.");
     }
@@ -254,7 +253,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
           </CardTitle>
           <CardDescription>
             {np
-              ? "सम्झौता, रनिङ/फाइनल बिल, पेस्की, धरौटी/रिटेन्सन फुकुवा, म्याद थप र कार्यसम्पन्न प्रमाणपत्र — १२ वटा आधिकारिक नेपाली निवेदनहरू सक्रिय ठेक्का र फर्म प्रोफाइलबाट आफैं भरिन्छन्। मुख्य भाग छाप्नुअघि सिधै सम्पादन गर्न सकिन्छ।"
+              ? "सम्झौता, रनिङ/फाइनल बिल, पेस्की, धरौटी/रिटेन्सन फुकुवा, म्याद थप र कार्यसम्पन्न प्रमाणपत्र — १२ वटा आधिकारिक नेपाली निवेदनहरू सक्रिय ठेक्का र फर्म प्रोफाइलबाट आफैं भरिन्छन्। मुख्य भाग छाप्नुअघि सिधे सम्पादन गर्न सकिन्छ।"
               : "12 official Nepali contractor applications — agreement, running/final bill, mobilization advance, bid bond/retention release, time extension, work completion and experience certificate — auto-filled from the active tender and your firm profile. Edit the body directly before printing."
             }
           </CardDescription>
@@ -427,7 +426,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
                 "निर्माण कार्यको म्याद थप": "Check: Original completion date, Requested extension duration, Reasons for delay, Supporting evidence, Applicable contract provisions.",
                 "निर्माण कार्य सम्पन्न": "Distinguish: Work completion, Completion Certificate, Taking-Over Certificate, Defects Liability Period expiry, Final acceptance, where applicable. Do not assume these are identical events.",
                 "अनुभव प्रमाणपत्र माग निवेदन": "Verify: Project identity, Contract number, Employer details, Agreement date, Actual completed work, Relevant completion information, Experience Certificate request wording. The review guidance must not be presented as a legally conclusive determination. Use the applicable verified contract, procurement document and user records.",
-              }[t.titleNp] : {
+              }[title] : {
                 "Contract Agreement Request": "Check agreement request, Letter of Acceptance reference, contract identification and applicable required documents.",
                 "Running Bill Payment": "Check running bill number, completed work and relevant payment-period information.",
                 "Final Bill Payment": "Check completed work details, final measurement and applicable final payment requirements.",
@@ -440,7 +439,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
                 "Time Extension Request": "Check: Original completion date, Requested extension duration, Reasons for delay, Supporting evidence, Applicable contract provisions.",
                 "Work Completion / Experience Certificate": "Distinguish: Work completion, Completion Certificate, Taking-Over Certificate, Defects Liability Period expiry, Final acceptance, where applicable. Do not assume these are identical events.",
                 "Work Experience Certificate Request": "Verify: Project identity, Contract number, Employer details, Agreement date, Actual completed work, Relevant completion information, Experience Certificate request wording. The review guidance must not be presented as a legally conclusive determination. Use the applicable verified contract, procurement document and user records.",
-              }[t.titleNp];
+              }[title];
               const statusKey = `reviewStatus-${t.id}`;
               const status = fields[statusKey] as "pass" | "review-required" | "not-verified" | undefined;
               return (
@@ -557,7 +556,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
                     {np ? "सम्पादन गरिएको" : "EDITED"}
                   </span>
                 )
-              </div>
+              }
               <CardDescription>
                 {np
                   ? "मुख्य भाग सिधै सम्पादन गर्न सकिन्छ। विवरण परिवर्तन गर्दा पाठ आफैं अपडेट हुन्छ — हातले सम्पादन गरेपछि पुनः बनाउन तलको बटन थिच्नुहोस्।"
