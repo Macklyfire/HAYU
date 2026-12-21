@@ -125,19 +125,35 @@ export default function EvaluationApp() {
     setLoadingApprovals(false);
   };
 
+  const isCurrentUserSuperAdmin = async (): Promise<boolean> => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return false;
+    const { data: admin } = await supabase.rpc("is_super_admin");
+    return admin === true;
+  };
+
   const handleApprove = async (userId: string) => {
+    const isAdmin = await isCurrentUserSuperAdmin();
+    if (!isAdmin) {
+      toast.error("Only Super Admin can approve evaluation access");
+      return;
+    }
     const { error } = await supabase.rpc("set_evaluation_approval", { p_user_id: userId, p_approved: true });
 
     if (error) {
       toast.error("Failed to approve user");
     } else {
       toast.success("User approved");
-          const isAdmin = await isCurrentUserSuperAdmin();
       fetchPendingUsers();
     }
   };
 
   const handleRevoke = async (userId: string) => {
+    const isAdmin = await isCurrentUserSuperAdmin();
+    if (!isAdmin) {
+      toast.error("Only Super Admin can revoke evaluation access");
+      return;
+    }
     const { error } = await supabase.rpc("set_evaluation_approval", { p_user_id: userId, p_approved: false });
 
     if (error) {

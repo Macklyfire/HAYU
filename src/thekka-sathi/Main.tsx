@@ -601,6 +601,17 @@ function ContractorWorkspace({ scope, session, onLogout }: { scope: string; sess
       setRenewalModalOpen(true);
       return;
     }
+    const normalizedId = contractId.trim().toLowerCase();
+    if (normalizedId) {
+      const existing = tenders.find((t) => (t.contractId || "").trim().toLowerCase() === normalizedId);
+      if (existing) {
+        setActiveTenderId(existing.id);
+        tenderOpenedRef.current = true;
+        setProTab("dashboard");
+        toast("यो ठेक्का नं. को बोलपत्र पहिले नै छ; पुरानो फाइल खोलियो / Tender with this Contract ID already exists; opened existing record.");
+        return;
+      }
+    }
     const t = blankTender(profile.id || null, session.userId);
     t.contractId = contractId;
     t.projectName = projectName;
