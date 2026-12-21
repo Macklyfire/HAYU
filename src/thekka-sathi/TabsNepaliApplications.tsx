@@ -697,15 +697,14 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
                 >
                   <Copy className="h-4 w-4 mr-2" />
                   {copied
-                    ? (np ? "प्रतिलिपि भयो ✓" : "Copied ✓")
-                    : (np ? "पाठ प्रतिलिपि गर्नुहोस्" : "Copy Text")
-                }
-                </div>
-              </CardContent>
+                                      ? (np ? "प्रतिलिपि भयो ✓" : "Copied ✓")
+                                      : (np ? "पाठ प्रतिलिपि गर्नुहोस्" : "Copy Text")
+                                  }
+                                  </Button>
+                                </div>
+                              </CardContent>
             </Card>
           </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }
