@@ -1,7 +1,7 @@
 /**
  * Centralized constants for the PMS — single source of truth for all
- * statutory percentages, execution-mode configuration, super-admin email,
- * and spec IDs. Replace every magic number / hardcoded string in
+ * statutory percentages, execution-mode configuration, and spec IDs.
+ * Replace every magic number / hardcoded string in
  * estimate.ts, RunningBill.tsx, FullEstimateBundle.tsx, auth.ts,
  * specLookup.ts, cloudSync.ts with imports from here.
  */
@@ -91,9 +91,6 @@ export const normalizeExecutionMode = (mode: unknown): ExecutionMode =>
 
 export type ExecutionMode = keyof typeof EXECUTION_MODE_CONFIG;
 export type ExecutionModeConfig = typeof EXECUTION_MODE_CONFIG[ExecutionMode];
-
-/** Super Admin email — single source of truth (used in schema, auth.ts, cloudSync.ts). */
-export const SUPER_ADMIN_EMAIL = "sudiphayu@gmail.com";
 
 /** Spec IDs used in specLookup.ts keyword rules — typed enum prevents typos. */
 export const SPEC_ID = {

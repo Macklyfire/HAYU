@@ -163,8 +163,6 @@ export interface ProSession {
   isSuperAdmin: boolean;
 }
 
-export const SUPER_ADMIN_EMAIL = "sudiphayu@gmail.com";
-
 export const DEFAULT_PROFILE: ContractorProfile = {
   id: "",
   userId: null,

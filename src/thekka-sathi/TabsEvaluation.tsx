@@ -105,7 +105,7 @@ export function EvaluationTab(props: EvaluationTabProps) {
         // NCB 1S1E Without Qualification: hide EQC gap-analyzer cards, show notice card
         <Card className="border-emerald-700 bg-emerald-950/40 text-emerald-100">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Scale className="w-5 h-5" /> {np ? "NCB 1S1E Without Qualification — योग्यता आवश्यकता नाहीं" : "NCB 1S1E Without Qualification — No qualification required"}</CardTitle>
+            <CardTitle className="flex items-center gap-2"><Scale className="w-5 h-5" /> {np ? "NCB 1S1E — योग्यता नचाहिने बोलपत्र (Without Qualification)" : "NCB 1S1E — Without Qualification (No Qualification Required)"}</CardTitle>
             <CardDescription className="text-sm">{np ? "NCB 1S1E (Without Qualification) मा, AACT, Cash Flow, Bid Capacity र EXP लागू हुन आवश्यक छैन। केवल सांविधिक कागजात (ELI-3 &lt; ५ चलित ठेक्का, पँजीकरण, PAN/VAT, कर छुट्टी प्रमाणपत्र, SSF, बोलपत्र जमानत) अपेक्षित हुन्छ।" : "In NCB 1S1E (Without Qualification), AACT, Cash Flow, Bid Capacity and EXP are not required. Only statutory documents apply (ELI-3 &lt; 5 running contracts, Registration, PAN/VAT, Tax Clearance, SSF, Bid Security)."}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2 p-4 text-emerald-100">
