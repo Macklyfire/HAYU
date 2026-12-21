@@ -45,7 +45,6 @@ create policy "superadmin read all evaluation_access"
       select 1 from public.user_profiles
       where id = auth.uid() and role = 'super_admin'
     )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
   );
 
 -- Super Admin can update all (approve/revoke)
@@ -58,7 +57,6 @@ create policy "superadmin update all evaluation_access"
       select 1 from public.user_profiles
       where id = auth.uid() and role = 'super_admin'
     )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
   );
 
 -- 2. evaluation_projects - evaluation-specific projects
@@ -94,7 +92,6 @@ create policy "approved users read evaluation_projects"
       select 1 from public.user_profiles
       where id = auth.uid() and role = 'super_admin'
     )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
   );
 
 -- Approved users can insert projects
@@ -111,7 +108,6 @@ create policy "approved users insert evaluation_projects"
       select 1 from public.user_profiles
       where id = auth.uid() and role = 'super_admin'
     )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
   );
 
 -- Approved users can update projects
@@ -128,7 +124,6 @@ create policy "approved users update evaluation_projects"
       select 1 from public.user_profiles
       where id = auth.uid() and role = 'super_admin'
     )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
   )
   with check (
     exists (
@@ -139,7 +134,6 @@ create policy "approved users update evaluation_projects"
       select 1 from public.user_profiles
       where id = auth.uid() and role = 'super_admin'
     )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
   );
 
 -- Super Admin can delete
@@ -152,7 +146,6 @@ create policy "superadmin delete evaluation_projects"
       select 1 from public.user_profiles
       where id = auth.uid() and role = 'super_admin'
     )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
   );
 
 -- 3. evaluation_bidders - bidders for each project
@@ -190,7 +183,6 @@ create policy "approved users read evaluation_bidders"
       select 1 from public.user_profiles
       where id = auth.uid() and role = 'super_admin'
     )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
   );
 
 -- Approved users can insert bidders
@@ -207,7 +199,6 @@ create policy "approved users insert evaluation_bidders"
       select 1 from public.user_profiles
       where id = auth.uid() and role = 'super_admin'
     )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
   );
 
 -- Approved users can update bidders
@@ -224,7 +215,6 @@ create policy "approved users update evaluation_bidders"
       select 1 from public.user_profiles
       where id = auth.uid() and role = 'super_admin'
     )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
   )
   with check (
     exists (
@@ -235,7 +225,6 @@ create policy "approved users update evaluation_bidders"
       select 1 from public.user_profiles
       where id = auth.uid() and role = 'super_admin'
     )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
   );
 
 -- Super Admin can delete bidders
@@ -248,7 +237,6 @@ create policy "superadmin delete evaluation_bidders"
       select 1 from public.user_profiles
       where id = auth.uid() and role = 'super_admin'
     )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
   );
 
 -- 4. evaluation_criteria - evaluation criteria for each project
@@ -287,7 +275,6 @@ create policy "approved users read evaluation_criteria"
       select 1 from public.user_profiles
       where id = auth.uid() and role = 'super_admin'
     )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
   );
 
 -- Approved users can insert criteria
@@ -304,7 +291,6 @@ create policy "approved users insert evaluation_criteria"
       select 1 from public.user_profiles
       where id = auth.uid() and role = 'super_admin'
     )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
   );
 
 -- Approved users can update criteria
@@ -321,7 +307,6 @@ create policy "approved users update evaluation_criteria"
       select 1 from public.user_profiles
       where id = auth.uid() and role = 'super_admin'
     )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
   )
   with check (
     exists (
@@ -332,7 +317,6 @@ create policy "approved users update evaluation_criteria"
       select 1 from public.user_profiles
       where id = auth.uid() and role = 'super_admin'
     )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
   );
 
 -- Super Admin can delete criteria
@@ -345,7 +329,6 @@ create policy "superadmin delete evaluation_criteria"
       select 1 from public.user_profiles
       where id = auth.uid() and role = 'super_admin'
     )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
   );
 
 -- 5. evaluation_evaluators - evaluators for each project
@@ -380,7 +363,6 @@ create policy "approved users read evaluation_evaluators"
       select 1 from public.user_profiles
       where id = auth.uid() and role = 'super_admin'
     )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
   );
 
 -- Approved users can insert evaluators
@@ -397,7 +379,6 @@ create policy "approved users insert evaluation_evaluators"
       select 1 from public.user_profiles
       where id = auth.uid() and role = 'super_admin'
     )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
   );
 
 -- Approved users can update evaluators
@@ -414,7 +395,6 @@ create policy "approved users update evaluation_evaluators"
       select 1 from public.user_profiles
       where id = auth.uid() and role = 'super_admin'
     )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
   )
   with check (
     exists (
@@ -425,7 +405,6 @@ create policy "approved users update evaluation_evaluators"
       select 1 from public.user_profiles
       where id = auth.uid() and role = 'super_admin'
     )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
   );
 
 -- Super Admin can delete evaluators
@@ -438,7 +417,6 @@ create policy "superadmin delete evaluation_evaluators"
       select 1 from public.user_profiles
       where id = auth.uid() and role = 'super_admin'
     )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
   );
 
 -- 6. evaluation_scores - scores given by evaluators to bidders for criteria
@@ -478,7 +456,6 @@ create policy "approved users read evaluation_scores"
       select 1 from public.user_profiles
       where id = auth.uid() and role = 'super_admin'
     )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
   );
 
 -- Approved users can insert scores
@@ -495,7 +472,6 @@ create policy "approved users insert evaluation_scores"
       select 1 from public.user_profiles
       where id = auth.uid() and role = 'super_admin'
     )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
   );
 
 -- Approved users can update scores
@@ -512,7 +488,6 @@ create policy "approved users update evaluation_scores"
       select 1 from public.user_profiles
       where id = auth.uid() and role = 'super_admin'
     )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
   )
   with check (
     exists (
@@ -523,7 +498,6 @@ create policy "approved users update evaluation_scores"
       select 1 from public.user_profiles
       where id = auth.uid() and role = 'super_admin'
     )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
   );
 
 -- Super Admin can delete scores
@@ -536,7 +510,6 @@ create policy "superadmin delete evaluation_scores"
       select 1 from public.user_profiles
       where id = auth.uid() and role = 'super_admin'
     )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
   );
 
 -- 7. Updated at triggers for all evaluation tables

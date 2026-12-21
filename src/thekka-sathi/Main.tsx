@@ -316,30 +316,22 @@ function ContractorWorkspace({ scope, session, onLogout }: { scope: string; sess
     if (!session) return;
     let cancelled = false;
     (async () => {
-      let prof: ContractorProfile | null = loadLocalProfile(scope);
-      if (!session.isDemo && session.userId) {
-        try {
-          const remote = await fetchProfileByUser(session.userId);
-          if (remote) prof = remote;
-        } catch { /* offline — local fallback */ }
-      }
-      if (!prof) {
-        prof = defaultProfileFor(session.email, session.userId);
-        // Seed identity from legacy workspace data if present
-        try {
-          const raw = localStorage.getItem(workspaceKey);
-          if (raw) {
-            const p = JSON.parse(raw) as Record<string, unknown>;
-            if (p.contractor) {
-              const c = p.contractor as ContractorData;
-              prof = { ...prof, ...contractorToProfilePatch(c) };
-            }
+          let prof: ContractorProfile | null = loadLocalProfile(scope);
+          if (!session.isDemo && session.userId) {
+            try {
+              const remote = await fetchProfileByUser(session.userId);
+              if (remote) prof = remote;
+            } catch { /* offline — local fallback */ }
           }
-        } catch { /* ignore */ }
-      }
-      if (cancelled) return;
-      setProfile(prof);
-      saveLocalProfile(scope, prof);
+          if (!prof) {
+            // No cloud profile exists yet - create a new one from session data
+            // Use a simple default profile without seeding from legacy workspace data.
+            // This prevents data from one user/session leaking to another.
+            prof = defaultProfileFor(session.email, session.userId);
+          }
+          if (cancelled) return;
+          setProfile(prof);
+          saveLocalProfile(scope, prof);
       // Subscription lock: expired or suspended → lock print/export, show modal.
       // Guarded by a ref so the modal auto-opens once per login (not on every
       // profile refresh) and never reads stale state.

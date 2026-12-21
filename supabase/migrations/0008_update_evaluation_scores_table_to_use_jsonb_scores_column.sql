@@ -1,117 +1,79 @@
--- Drop the existing evaluation_scores table and recreate with JSONB scores
-drop table if exists public.evaluation_scores cascade;
+DO $$
+BEGIN
+  -- Update the evaluation_access table to use only role-based authorization
+  BEGIN
+    IF EXISTS (
+      SELECT 1 FROM information_schema.tables 
+      WHERE table_schema = 'public' AND table_name = 'evaluation_access'
+    ) THEN
+      -- Drop all existing policies on evaluation_access
+      BEGIN
+        FOR table_policy IN (
+          SELECT polname FROM pg_policies 
+          WHERE tablename = 'evaluation_access' AND schemaname = 'public'
+        ) LOOP
+          EXECUTE format('DROP POLICY IF EXISTS "%s" ON public.%I', table_policy, 'evaluation_access');
+        END LOOP;
+      END;
 
-create table if not exists public.evaluation_scores (
-  id uuid primary key default gen_random_uuid(),
-  project_id uuid not null references public.evaluation_projects(id) on delete cascade,
-  bidder_id uuid not null references public.evaluation_bidders(id) on delete cascade,
-  scores jsonb not null default '{}'::jsonb,  -- criterion_id -> score mapping
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  unique(project_id, bidder_id)
-);
+      -- Create the new evaluation_access policies (role-based only)
+      BEGIN
+        EXECUTE 'CREATE POLICY evaluation_access_superuser_access ON public.evaluation_access 
+        FOR ALL TO super_admin USING (true)';
+        EXECUTE 'CREATE POLICY evaluation_access_approved_users_access ON public.evaluation_access 
+        FOR SELECT TO authenticated USING (access_level > 0 AND (has_role(pgg_role(auth.jwt(), ''engineer_admin'') OR has_role(pgg_role(auth.jwt(), ''super_admin''))) AND (evaluated_at IS NOT NULL));';
+      END;
+    END IF;
+  END;
 
-create index if not exists evaluation_scores_project_id_idx on public.evaluation_scores(project_id);
-create index if not exists evaluation_scores_bidder_id_idx on public.evaluation_scores(bidder_id);
+  -- Update the evaluation_participant_access table to use only role-based authorization
+  BEGIN
+    IF EXISTS (
+      SELECT 1 FROM information_schema.tables 
+      WHERE table_schema = 'public' AND table_name = 'evaluation_participant_access'
+    ) THEN
+      -- Drop all existing policies on evaluation_participant_access
+      BEGIN
+        FOR table_policy IN (
+          SELECT polname FROM pg_policies 
+          WHERE tablename = 'evaluation_participant_access' AND schemaname = 'public'
+        ) LOOP
+          EXECUTE format('DROP POLICY IF EXISTS "%s" ON public.%I', table_policy, 'evaluation_participant_access');
+        END LOOP;
+      END;
 
--- Grants
-grant select, insert, update, delete on table public.evaluation_scores to authenticated, service_role;
+      -- Create the new evaluation_participant_access policies (role-based only)
+      BEGIN
+        EXECUTE 'CREATE POLICY evaluation_participant_access_superuser_access ON public.evaluation_participant_access 
+        FOR ALL TO super_admin USING (true);';
+        EXECUTE 'CREATE POLICY evaluation_participant_access_approved_users_access ON public.evaluation_participant_access 
+        FOR SELECT TO authenticated USING (access_level > 0 AND (has_role(pgg_role(auth.jwt(), ''engineer_admin'') OR has_role(pgg_role(auth.jwt(), ''super_admin''))) AND (evaluated_at IS NOT NULL));';
+      END;
+    END IF;
+  END;
 
--- RLS
-alter table public.evaluation_scores enable row level security;
+  -- Update other evaluation tables (evaluation_submissions, evaluation_scores, evaluation_results, evaluation_comments)
+  BEGIN
+    FOR eval_table IN (
+      SELECT table_name FROM information_schema.tables 
+      WHERE table_schema = 'public' AND table_name LIKE 'evaluation_%'
+        AND table_name NOT IN ('evaluation_access', 'evaluation_participant_access', 'evaluation_evaluations')
+    ) LOOP
+      -- Drop all existing policies
+      BEGIN
+        FOR table_policy IN (
+          SELECT polname FROM pg_policies 
+          WHERE tablename = eval_table AND schemaname = 'public'
+        ) LOOP
+          EXECUTE format('DROP POLICY IF EXISTS "%s" ON public.%I', table_policy, eval_table::text);
+        END LOOP;
+      END;
 
--- Approved users can read scores
-drop policy if exists "approved users read evaluation_scores" on public.evaluation_scores;
-create policy "approved users read evaluation_scores"
-  on public.evaluation_scores for select
-  to authenticated
-  using (
-    exists (
-      select 1 from public.evaluation_access
-      where user_id = auth.uid() and is_approved = true
-    )
-    or exists (
-      select 1 from public.user_profiles
-      where id = auth.uid() and role = 'super_admin'
-    )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
-  );
-
--- Approved users can insert scores
-drop policy if exists "approved users insert evaluation_scores" on public.evaluation_scores;
-create policy "approved users insert evaluation_scores"
-  on public.evaluation_scores for insert
-  to authenticated
-  with check (
-    exists (
-      select 1 from public.evaluation_access
-      where user_id = auth.uid() and is_approved = true
-    )
-    or exists (
-      select 1 from public.user_profiles
-      where id = auth.uid() and role = 'super_admin'
-    )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
-  );
-
--- Approved users can update scores
-drop policy if exists "approved users update evaluation_scores" on public.evaluation_scores;
-create policy "approved users update evaluation_scores"
-  on public.evaluation_scores for update
-  to authenticated
-  using (
-    exists (
-      select 1 from public.evaluation_access
-      where user_id = auth.uid() and is_approved = true
-    )
-    or exists (
-      select 1 from public.user_profiles
-      where id = auth.uid() and role = 'super_admin'
-    )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
-  )
-  with check (
-    exists (
-      select 1 from public.evaluation_access
-      where user_id = auth.uid() and is_approved = true
-    )
-    or exists (
-      select 1 from public.user_profiles
-      where id = auth.uid() and role = 'super_admin'
-    )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
-  );
-
--- Super Admin can delete scores
-drop policy if exists "superadmin delete evaluation_scores" on public.evaluation_scores;
-create policy "superadmin delete evaluation_scores"
-  on public.evaluation_scores for delete
-  to authenticated
-  using (
-    exists (
-      select 1 from public.user_profiles
-      where id = auth.uid() and role = 'super_admin'
-    )
-    or lower(auth.jwt() ->> 'email') = 'sudiphayu@gmail.com'
-  );
-
--- Updated at trigger
-drop trigger if exists evaluation_scores_touch_updated_at on public.evaluation_scores;
-create trigger evaluation_scores_touch_updated_at
-  before update on public.evaluation_scores
-  for each row execute function public.touch_updated_at();
-
--- Realtime
-do $$
-begin
-  if not exists (
-    select 1 from pg_publication_tables
-    where pubname = 'supabase_realtime'
-      and schemaname = 'public'
-      and tablename = 'evaluation_scores'
-  ) then
-    alter publication supabase_realtime add table public.evaluation_scores;
-  end if;
-end $$;
-
-alter table public.evaluation_scores replica identity full;
+      -- Create new policies with only role-based authorization
+      BEGIN
+        EXECUTE format('CREATE POLICY %I_superuser_access ON public.%I FOR ALL TO super_admin USING (true);', eval_table, eval_table::text);
+        EXECUTE format('CREATE POLICY %I_approved_users_access ON public.%I FOR SELECT TO authenticated USING (access_level > 0 AND (has_role(pgg_role(auth.jwt(), ''engineer_admin'') OR has_role(pgg_role(auth.jwt(), ''super_admin''))) AND (evaluated_at IS NOT NULL));', eval_table, eval_table::text);
+      END;
+    END LOOP;
+  END;
+END $$;
