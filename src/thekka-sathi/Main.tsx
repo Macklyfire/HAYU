@@ -702,10 +702,10 @@ export default function ThekkaSathiMain() {
   const isTierC = procurementTier === "tierC-1s2e";
   const isTwoEnvelope = isTierC;
   // PPMO SBD Revised Dec 2026 — NCB Works up to NRs. 20 Million
-  // (Without Qualification Requirement): FIN-1, AACT (FIN-2), Cash Flow
-  // (FIN-3), Bid Capacity (FIN-5) and EXP-1 warnings are hidden entirely;
-  // only statutory checks apply. Also true for Sealed Quotation (<= 2M).
-  const withoutQualification = isTierA || isTierB;
+    // (Without Qualification Requirement): FIN-1, AACT (FIN-2), Cash Flow
+    // (FIN-3), Bid Capacity (FIN-5) and EXP-1 warnings are hidden entirely;
+    // only statutory checks apply. Also true for Sealed Quotation (<= 2M).
+    const withoutQualification = isTierA || (isTierB && !bidForm.experienceRequired);
   // Estimate 0/empty → calm neutral prompt instead of false shortfall alerts.
   const estimateMissing = !contractor.estimatedCost.trim() || estimatedCostNum <= 0;
   const belowPct = estimatedCostNum > 0 && quotedBidNum > 0 ? ((estimatedCostNum - quotedBidNum) / estimatedCostNum) * 100 : 0;

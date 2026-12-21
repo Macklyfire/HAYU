@@ -81,8 +81,8 @@ export function EvaluationTab(props: EvaluationTabProps) {
       );
     };
 
-  // Determine if we are in NCB 1S1E Without Qualification mode
-  const isTierBNoQual = procurementTier === "tierB-1s1e" && !bidForm.experienceRequired;
+  // Use the withoutQualification prop for NCB 1S1E mode
+    const showNoticeCard = withoutQualification;
 
   return (
     <div className="space-y-6">

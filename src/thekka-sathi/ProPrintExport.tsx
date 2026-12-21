@@ -68,8 +68,8 @@ export function ProPrintExport({
           </CardTitle>
           <p className="text-xs font-medium text-slate-300">
             {np
-              ? "छाप्दा सफा A4 मात्र आउँछ: साइडबार, हेडर र ड्यासबोर्ड लुक्छ। मुख्य फारमहरू (Letter of Bid, ELI-1/2/3, PER, EQU, Method, BoQ, PoA, e-GP) सधैं छापिन्छन्। छापिने फारमहरू सधैं Official English मै हुन्छन् — नेपाली सहज मोडले छापाइलाई असर गर्दैन।"
-              : "Clean A4 output only: sidebar, header and dashboard chrome are hidden in print. Core forms (Letter of Bid, ELI-1/2/3, PER, EQU, Method, BoQ, PoA, e-GP) always print."
+                          ? "छाप्दा सफा A4 मात्र आउँछ: साइडबार, हेडर र ड्यासबोर्ड लुक्छ। मुख्य फारमहरू (Letter of Bid, ELI-1/2/3, PER, EQU, Method, BoQ, PoA, e-GP) सधैं छापिन्छन्। छापिने फारमहरू सधैं Official English मै हुन्छन् — नेपाली सहज मोडले छापाइलाई असर गर्दैन।"
+                          : "Clean A4 output only: sidebar, header and dashboard chrome are hidden in print. Core forms always print."
           </p>
         </CardHeader>
         <CardContent className="space-y-5">
