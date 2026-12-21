@@ -48,7 +48,7 @@ import type { LetterheadSettings } from "@/lib/letterhead";
 import { contractPlaceholderFor, DEFAULT_MUNICIPALITY, letterheadLinesFromMunicipality, normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
 import { buildWardOptions, normalizeTotalWards, normalizeWardLocation, UNASSIGNED_WARD_VALUE } from "@/lib/projects";
 import DecimalInput from "@/pms/components/DecimalInput";
-import { STATUTORY, WARD_DEFAULTS } from "@/lib/constants";
+import { STATUTORY } from "@/lib/constants";
 import { useExecutionMode } from "@/pms/context/ExecutionModeContext";
 
 type Props = {
@@ -180,7 +180,7 @@ export default function RunningBill({
   const headerLocked = isApproved;
   const billSequenceValue = bill?.billSequence || (safeActiveIndex === 0 ? "1st Running Bill" : `${safeActiveIndex + 1}th Running Bill`);
   const headerProjectName = bill?.projectName || printHeader?.projectName || "";
-  const headerWardLocation = normalizeWardLocation(bill?.wardLocation || printHeader?.location || "", totalWards ?? WARD_DEFAULTS.DEFAULT);
+  const headerWardLocation = normalizeWardLocation(bill?.wardLocation || printHeader?.location || "", totalWards);
   const headerContractorName = bill?.contractorName || completion?.contractorName || printHeader?.completion?.contractorName || "";
 
   /** Export the official Thekka Bill (16-column) + Summary of IPC sheets (.xlsx).
@@ -632,12 +632,12 @@ export default function RunningBill({
                 <label className="field">
                   <span>{PL("वडा नं.", "Ward No.")}</span>
                   <select
-                    value={normalizeWardLocation(headerWardLocation, totalWards ?? WARD_DEFAULTS.DEFAULT)}
+                    value={normalizeWardLocation(headerWardLocation, totalWards)}
                     disabled={headerLocked}
                     aria-label={PL("वडा नं.", "Ward No.")}
                     onChange={(e) => onUpdateBill(activeIndex, { wardLocation: e.target.value })}
                   >
-                    {buildWardOptions(normalizeTotalWards(totalWards ?? WARD_DEFAULTS.DEFAULT)).map((w) => (
+                    {buildWardOptions(normalizeTotalWards(totalWards)).map((w) => (
                       <option key={w} value={w}>{w}</option>
                     ))}
                     <option value={UNASSIGNED_WARD_VALUE}>{UNASSIGNED_WARD_VALUE}</option>

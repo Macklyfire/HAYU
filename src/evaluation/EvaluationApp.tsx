@@ -132,6 +132,7 @@ export default function EvaluationApp() {
       toast.error("Failed to approve user");
     } else {
       toast.success("User approved");
+          const isAdmin = await isCurrentUserSuperAdmin();
       fetchPendingUsers();
     }
   };

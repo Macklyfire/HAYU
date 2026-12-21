@@ -15,7 +15,7 @@
  *     Grand = Direct + T&P + Overhead + Contingency + PS + VAT
  */
 
-import { executionModeConfig, type ExecutionMode } from "./constants";
+import { executionModeConfig, STATUTORY, type ExecutionMode } from "./constants";
 export type { ExecutionMode } from "./constants";
 
 /* ------------------------------------------------------------------ */
@@ -271,10 +271,10 @@ export interface ProjectDetail {
 
 /** Default AOC settings — single source of truth for fallback values. */
 export const DEFAULT_AOC: AocSettings = {
-  contingencyPct: 4,
+  contingencyPct: STATUTORY.CONTINGENCY_DEFAULT_PCT,
   provisionalSum: 0,
   provisionalNote: "",
-  publicContributionPct: 10,
+  publicContributionPct: STATUTORY.PUBLIC_CONTRIBUTION_DEFAULT_PCT,
 };
 
 /** Default Completion settings. */
@@ -286,7 +286,7 @@ export const DEFAULT_COMPLETION: CompletionSettings = {
   workOrderNo: "",
   completionDate: "",
   remarks: "",
-  dlpDays: 365,
+  dlpDays: STATUTORY.DLP_DAYS,
   dlpInspectionStatus: "none",
 };
 
@@ -294,7 +294,7 @@ export const DEFAULT_COMPLETION: CompletionSettings = {
 export const DEFAULT_FINAL_BILL: FinalBillSettings = {
   retentionRelease: 0,
   retentionHeld: 0,
-  dlpMonths: 12,
+  dlpMonths: STATUTORY.DLP_MONTHS,
   otherAdjustments: 0,
   finalBillDate: "",
   finalBillRemarks: "",
@@ -349,13 +349,13 @@ export const REBAR_DIAS = [6, 8, 10, 12, 16, 20, 25, 32, 40] as const;
 
 /** Clamp contingency percentage to valid range (0–10%). */
 export const clampContingencyPct = (v: number): number => {
-  const n = Number.isFinite(v) ? v : 4;
+  const n = Number.isFinite(v) ? v : STATUTORY.CONTINGENCY_DEFAULT_PCT;
   return Math.max(0, Math.min(10, Math.round(n * 100) / 100));
 };
 
 /** Clamp public contribution percentage to statutory range (0–30%). */
 export const clampPublicContributionPct = (v: number): number => {
-  const n = Number.isFinite(v) ? v : 10;
+  const n = Number.isFinite(v) ? v : STATUTORY.PUBLIC_CONTRIBUTION_DEFAULT_PCT;
   return Math.max(0, Math.min(30, Math.round(n * 100) / 100));
 };
 
@@ -390,7 +390,7 @@ export const computeAocTotals = (args: {
     contingency = (direct * contingencyPct) / 100;
     const subTotal = direct + contingency + provisionalSum;
     const effectiveVatBase = subTotal;
-    const vat = Math.round((Number(effectiveVatBase) * 0.13 + Number.EPSILON) * 100) / 100;
+    const vat = Math.round((Number(effectiveVatBase) * STATUTORY.VAT_PCT / 100 + Number.EPSILON) * 100) / 100;
     const grand = direct + contingency + provisionalSum + vat;
     const publicContributionPct = clampPublicContributionPct(aoc.publicContributionPct);
     const publicContribution = executionModeConfig(a.executionMode).showPublicContribution
@@ -414,7 +414,7 @@ export const computeAocTotals = (args: {
     contingency = ((direct + tp + overhead) * contingencyPct) / 100;
     const effectiveVatBase = vatBase;
     const subTotal = direct + contingency + provisionalSum;
-    const vat = Math.round((Number(effectiveVatBase) * 0.13 + Number.EPSILON) * 100) / 100;
+    const vat = Math.round((Number(effectiveVatBase) * STATUTORY.VAT_PCT / 100 + Number.EPSILON) * 100) / 100;
     const grand = direct + tp + overhead + contingency + provisionalSum + vat;
     const publicContributionPct = clampPublicContributionPct(aoc.publicContributionPct);
     const publicContribution = executionModeConfig(a.executionMode).showPublicContribution
@@ -790,7 +790,7 @@ export const computeFinalBill = (_args: {
 }): FinalBillSummary => ({
   retentionRelease: Number.isFinite(_args.settings.retentionRelease) ? _args.settings.retentionRelease : 0,
   retentionHeld: Number.isFinite(_args.settings.retentionHeld) ? _args.settings.retentionHeld : 0,
-  dlpMonths: Number.isFinite(_args.settings.dlpMonths) ? _args.settings.dlpMonths : 12,
+  dlpMonths: Number.isFinite(_args.settings.dlpMonths) ? _args.settings.dlpMonths : STATUTORY.DLP_MONTHS,
   otherAdjustments: Number.isFinite(_args.settings.otherAdjustments) ? _args.settings.otherAdjustments : 0,
   finalBillDate: _args.settings.finalBillDate ?? "",
   finalBillRemarks: _args.settings.finalBillRemarks ?? "",
@@ -821,8 +821,8 @@ export const buildIpcBillFromEstimate = (_args: {
   measurements: {},
   measurementMode: {},
   syncedRowIds: [],
-  retentionPct: 5,
-  tdsPct: 1.5,
+  retentionPct: STATUTORY.RETENTION_PCT,
+  tdsPct: STATUTORY.TDS_PCT,
   mobAdvanceRecovery: 0,
 });
 
