@@ -246,9 +246,9 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
   return (
     <div className="space-y-5">
       {/* ── Header ─────────────────────────────────────────────────── */}
-      <Card className="rounded-2xl border-slate-200 shadow-sm">
+      <Card className="rounded-2xl border-slate-700 bg-[#1e293b] text-slate-100 shadow-sm">
         <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-base text-slate-900">
+          <CardTitle className="flex items-center gap-2 text-base text-slate-100">
             <FileText className="h-5 w-5 text-indigo-600" />
             {np ? "नेपाली निवेदन जेनेरेटर" : "Nepali Application Generator"}
           </CardTitle>
@@ -260,24 +260,24 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
         </CardHeader>
         <CardContent className="space-y-4">
           {/* Auto-fill summary */}
-          <div className="rounded-xl border border-indigo-100 bg-indigo-50/60 px-4 py-3">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-indigo-500">
+          <div className="rounded-xl border border-slate-700 bg-slate-900/60 px-4 py-3">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-sky-400">
               {np ? "स्वतः भरिएको विवरण (सक्रिय ठेक्का + contractor_profiles)" : "Auto-filled (active tender + contractor_profiles)"}
             </p>
-            <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1 text-[12px] text-slate-700">
-              <p><span className="font-bold text-slate-500">{np ? "कार्यालय:" : "Office:"}</span> {officeName.trim() || "—"}</p>
-              <p><span className="font-bold text-slate-500">{np ? "प्रोजेक्ट:" : "Project:"}</span> {contractor.projectName.trim() || "—"}</p>
-              <p><span className="font-bold text-slate-500">{np ? "ठेक्का नं.:" : "Contract ID:"}</span> {contractor.contractId.trim() || "—"}</p>
-              <p><span className="font-bold text-slate-500">{np ? "फर्म:" : "Firm:"}</span> {firmDisplay}</p>
-              <p><span className="font-bold text-slate-500">PAN/VAT:</span> {contractor.panVatNo.trim() || "—"}</p>
-              <p><span className="font-bold text-slate-500">{np ? "सही गर्ने व्यक्ति:" : "Signatory:"}</span> {contractor.proprietorName.trim() || "—"}</p>
+            <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1 text-[12px] text-slate-200">
+              <p><span className="font-bold text-slate-400">{np ? "कार्यालय:" : "Office:"}</span> {officeName.trim() || "—"}</p>
+              <p><span className="font-bold text-slate-400">{np ? "प्रोजेक्ट:" : "Project:"}</span> {contractor.projectName.trim() || "—"}</p>
+              <p><span className="font-bold text-slate-400">{np ? "ठेक्का नं.:" : "Contract ID:"}</span> {contractor.contractId.trim() || "—"}</p>
+              <p><span className="font-bold text-slate-400">{np ? "फर्म:" : "Firm:"}</span> {firmDisplay}</p>
+              <p><span className="font-bold text-slate-400">PAN/VAT:</span> {contractor.panVatNo.trim() || "—"}</p>
+              <p><span className="font-bold text-slate-400">{np ? "सही गर्ने व्यक्ति:" : "Signatory:"}</span> {contractor.proprietorName.trim() || "—"}</p>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Button type="button" variant="outline" size="sm" onClick={reseedFromTender} className="rounded-full text-[11px] font-bold">
                 <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
                 {np ? "सक्रिय ठेक्काबाट पुनः भर्नुहोस्" : "Re-fill from active tender"}
               </Button>
-              <span className="text-[11px] font-medium text-slate-500">
+              <span className="text-[11px] font-medium text-slate-400">
                 {np
                   ? "फर्मको नाम, ठेगाना, PAN/VAT, सही र छाप Tender & Letterhead / Vault बाट आउँछ।"
                   : "Firm name, address, PAN/VAT, signature and stamp come from Tender & Letterhead / Vault."}
@@ -340,20 +340,20 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
                     aria-pressed={active}
                     onClick={() => selectTemplate(t.id)}
                     className={cn(
-                      "text-left rounded-xl border-2 px-3 py-2.5 transition bg-white",
-                      active ? "border-indigo-600 ring-2 ring-indigo-100" : "border-slate-200 hover:border-slate-300",
+                      "text-left rounded-xl border-2 px-3 py-2.5 transition bg-slate-900/70",
+                      active ? "border-emerald-500 ring-2 ring-emerald-500/30 bg-slate-900" : "border-slate-700 hover:border-slate-500",
                     )}
                   >
                     <span className="flex items-center gap-2">
                       <span className={cn(
                         "flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[10px] font-extrabold",
-                        active ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-500",
+                        active ? "bg-indigo-600 text-white" : "bg-slate-800 text-slate-300",
                       )}>
                         {i + 1}
                       </span>
-                      <span className="text-[12.5px] font-bold leading-snug text-slate-900">{t.titleNp}</span>
+                      <span className="text-[12.5px] font-bold leading-snug text-slate-100">{t.titleNp}</span>
                     </span>
-                    <span className="block text-[11px] font-medium text-slate-500 mt-1 pl-7">{t.titleEn}</span>
+                    <span className="block text-[11px] font-medium text-slate-400 mt-1 pl-7">{t.titleEn}</span>
                   </button>
                 );
               })}
@@ -463,7 +463,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
 
           {/* Template-specific fields */}
           {template.fields.length > 0 && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+            <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-4 space-y-3">
               <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
                 {np ? "यस निवेदनका लागि विवरण" : "Details for this application"} — {template.titleNp}
               </p>
@@ -542,10 +542,10 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
           </div>
 
           {/* Live editable preview */}
-          <Card className="rounded-2xl border-slate-200 shadow-sm">
+          <Card className="rounded-2xl border-slate-700 bg-[#1e293b] text-slate-100 shadow-sm">
             <CardHeader className="pb-3">
               <div className="flex flex-wrap items-center gap-2">
-                <CardTitle className="flex items-center gap-2 text-base text-slate-900">
+                <CardTitle className="flex items-center gap-2 text-base text-slate-100">
                   <FileText className="h-5 w-5 text-indigo-600" />
                   {np ? "लाइभ पूर्वावलोकन — A4 आधिकारिक ढाँचा" : "Live Preview — Official A4 Layout"}
                 </CardTitle>
@@ -563,7 +563,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
             </CardHeader>
             <CardContent className="space-y-4">
               {/* A4 sheet preview */}
-              <div className="rounded-2xl border border-slate-200 bg-slate-100 p-3 sm:p-5 overflow-x-auto">
+              <div className="rounded-2xl border border-slate-700 bg-slate-950/70 p-3 sm:p-5 overflow-x-auto">
                 <div
                   className="mx-auto w-full max-w-[794px] bg-white shadow-md px-6 py-8 sm:px-10 sm:py-10 text-black"
                   style={{ fontFamily: "'Noto Sans Devanagari', 'Inter', sans-serif" }}
@@ -577,7 +577,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
                         <div className="text-[14px] font-bold text-slate-800 leading-snug">{contractor.firmNameEn}</div>
                       )}
                       {contractor.address.trim() && (
-                        <div className="text-[12px] text-slate-700">{contractor.address}</div>
+                        <div className="text-[12px] text-slate-200">{contractor.address}</div>
                       )}
                       {(contractor.phone.trim() || contractor.email.trim() || contractor.panVatNo.trim() || contractor.registrationNo.trim()) && (
                         <div className="text-[11px] text-slate-600 mt-1">
@@ -704,10 +704,10 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
       </Card>
 
       {/* ── Live editable preview ──────────────────────────────────── */}
-      <Card className="rounded-2xl border-slate-200 shadow-sm">
+      <Card className="rounded-2xl border-slate-700 bg-[#1e293b] text-slate-100 shadow-sm">
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center gap-2">
-            <CardTitle className="flex items-center gap-2 text-base text-slate-900">
+            <CardTitle className="flex items-center gap-2 text-base text-slate-100">
               <FileText className="h-5 w-5 text-indigo-600" />
               {np ? "लाइभ पूर्वावलोकन — A4 आधिकारिक ढाँचा" : "Live Preview — Official A4 Layout"}
             </CardTitle>
@@ -725,7 +725,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
         </CardHeader>
         <CardContent className="space-y-4">
           {/* A4 sheet preview */}
-          <div className="rounded-2xl border border-slate-200 bg-slate-100 p-3 sm:p-5 overflow-x-auto">
+          <div className="rounded-2xl border border-slate-700 bg-slate-950/70 p-3 sm:p-5 overflow-x-auto">
             <div
               className="mx-auto w-full max-w-[794px] bg-white shadow-md px-6 py-8 sm:px-10 sm:py-10 text-black"
               style={{ fontFamily: "'Noto Sans Devanagari', 'Inter', sans-serif" }}
@@ -739,7 +739,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
                     <div className="text-[14px] font-bold text-slate-800 leading-snug">{contractor.firmNameEn}</div>
                   )}
                   {contractor.address.trim() && (
-                    <div className="text-[12px] text-slate-700">{contractor.address}</div>
+                    <div className="text-[12px] text-slate-200">{contractor.address}</div>
                   )}
                   {(contractor.phone.trim() || contractor.email.trim() || contractor.panVatNo.trim() || contractor.registrationNo.trim()) && (
                     <div className="text-[11px] text-slate-600 mt-1">
@@ -865,4 +865,5 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
               </div>
             );
 }
+
 
