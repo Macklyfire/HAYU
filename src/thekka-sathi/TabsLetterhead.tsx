@@ -1,4 +1,4 @@
-import type { ChangeEvent } from "react";
+﻿import type { ChangeEvent } from "react";
 import { useEffect, useState } from "react";
 import { Building, Signature, Stamp, Trash2, Image as ImageIcon, Loader2, ChevronDown, ChevronUp, Info, HelpCircle, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -38,9 +38,9 @@ export interface LetterheadTabProps {
 }
 
 const TIER_PILL: { id: ProcurementTier; short: string; full: string; color: string; bg: string; text: string; border: string; desc: string; descNp: string }[] = [
-  { id: "tierA-sealed", short: "Tier A — Sealed Quotation", full: TIER_LABELS["tierA-sealed"], color: "emerald", bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200", desc: "Up to NRs. 2M · Bid Validity 45 days · Bid Security 75 days (45+30)", descNp: "NRs. २० लाखसम्म · बोलपत्र म्याद ४५ दिन · धरौटी म्याद ७५ दिन (४५+३०)" },
-  { id: "tierB-1s1e", short: "Tier B — NCB 1S1E", full: TIER_LABELS["tierB-1s1e"], color: "indigo", bg: "bg-indigo-50", text: "text-indigo-700", border: "border-indigo-200", desc: "Up to NRs. 20M — Single Envelope · Bid Validity 90 days · Bid Security 120 days (90+30)", descNp: "NRs. २ करोडसम्म — एउटै खाम · बोलपत्र म्याद ९० दिन · धरौटी म्याद १२० दिन (९०+३०)" },
-  { id: "tierC-1s2e", short: "Tier C — NCB 1S2E", full: TIER_LABELS["tierC-1s2e"], color: "violet", bg: "bg-violet-50", text: "text-violet-700", border: "border-violet-200", desc: "Above NRs. 20M — Two Envelope · Bid Validity 90 days · Bid Security 120 days (90+30)", descNp: "NRs. २ करोडभन्दा माथि — दुई खाम · बोलपत्र म्याद ९० दिन · धरौटी म्याद १२० दिन (९०+३०)" },
+  { id: "tierA-sealed", short: "Tier A — Sealed Quotation", full: TIER_LABELS["tierA-sealed"], color: "emerald", bg: "bg-emerald-950/40", text: "text-emerald-700", border: "border-emerald-200", desc: "Up to NRs. 2M · Bid Validity 45 days · Bid Security 75 days (45+30)", descNp: "NRs. २० लाखसम्म · बोलपत्र म्याद ४५ दिन · धरौटी म्याद ७५ दिन (४५+३०)" },
+  { id: "tierB-1s1e", short: "Tier B — NCB 1S1E", full: TIER_LABELS["tierB-1s1e"], color: "indigo", bg: "bg-indigo-950/40", text: "text-indigo-700", border: "border-indigo-200", desc: "Up to NRs. 20M — Single Envelope · Bid Validity 90 days · Bid Security 120 days (90+30)", descNp: "NRs. २ करोडसम्म — एउटै खाम · बोलपत्र म्याद ९० दिन · धरौटी म्याद १२० दिन (९०+३०)" },
+  { id: "tierC-1s2e", short: "Tier C — NCB 1S2E", full: TIER_LABELS["tierC-1s2e"], color: "violet", bg: "bg-violet-950/40", text: "text-violet-700", border: "border-violet-200", desc: "Above NRs. 20M — Two Envelope · Bid Validity 90 days · Bid Security 120 days (90+30)", descNp: "NRs. २ करोडभन्दा माथि — दुई खाम · बोलपत्र म्याद ९० दिन · धरौटी म्याद १२० दिन (९०+३०)" },
 ];
 
 export function LetterheadTab(props: LetterheadTabProps) {
@@ -83,15 +83,15 @@ export function LetterheadTab(props: LetterheadTabProps) {
 
   const field = (label: string, value: string, onChange: (v: string) => void, placeholder = "", type = "text", helperNp?: string, helperEn?: string) => (
     <div className="space-y-1.5">
-      <Label className="text-sm font-semibold text-slate-700">{label}</Label>
-      <Input type={type} value={value} onChange={(e) => onChange(e.target.value)} onFocus={onInputFocus} onBlur={onInputBlur} placeholder={placeholder} className="rounded-xl h-10" />
+      <Label className="text-sm font-semibold text-slate-200">{label}</Label>
+      <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-500" type={type} value={value} onChange={(e) => onChange(e.target.value)} onFocus={onInputFocus} onBlur={onInputBlur} placeholder={placeholder} className="rounded-xl h-10" />
       {(helperNp || helperEn) && <HelperText np={helperNp || ""} en={helperEn || ""} />}
     </div>
   );
 
   const selectField = (label: string, value: string, onChange: (v: string) => void, options: { value: string; label: string }[], helperNp?: string, helperEn?: string) => (
       <div className="space-y-1.5">
-        <Label className="text-sm font-semibold text-slate-700">{label}</Label>
+        <Label className="text-sm font-semibold text-slate-200">{label}</Label>
         <Select value={value} onValueChange={onChange}>
           <SelectTrigger className="rounded-xl h-10"><SelectValue placeholder={np ? "छान्नुहोस्" : "Select"} /></SelectTrigger>
           <SelectContent>{options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
@@ -103,7 +103,7 @@ export function LetterheadTab(props: LetterheadTabProps) {
   return (
     <div className="space-y-6 p-6">
       {/* ── Company Master Profile ───────────────────────────────── */}
-      <Card className="rounded-2xl border-slate-200 shadow-sm">
+      <Card className="rounded-2xl border-slate-700 bg-[#1e293b] text-slate-100 shadow-sm">
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-lg"><Building className="w-5 h-5 text-[#0B1F3A]" /> {np ? "कम्पनी लेटरहेड र मुख्य विवरण" : "Contractor Letterhead & Master Profile"}</CardTitle>
           <CardDescription className="text-base">{np ? "फर्मको विवरण एकपटक भर्नुहोस् — सबै Section IV फारममा आफैं भरिन्छ। PAN/VAT, दर्ता नम्बर, प्रोप्राइटर/सही गर्ने व्यक्ति, सही र छापको PNG।" : "Enter firm details once — auto-populated on every Section IV form. PAN/VAT, Reg. No., Proprietor/Signatory, Signature PNG and Company Stamp PNG."}</CardDescription>
@@ -170,10 +170,10 @@ export function LetterheadTab(props: LetterheadTabProps) {
 
           {/* Smart Tender Setup */}
           <div className="space-y-1.5">
-            <Label className="font-semibold text-slate-900 text-sm">{np ? "ठेक्का सेटअप — सबै Section IV फारम आफैं भरिन्छ" : "Smart Tender Setup — auto-populates all Section IV forms"}</Label>
+            <Label className="font-semibold text-slate-100 text-sm">{np ? "ठेक्का सेटअप — सबै Section IV फारम आफैं भरिन्छ" : "Smart Tender Setup — auto-populates all Section IV forms"}</Label>
             <HelperText np="रोजगारदाताको नाम, Contract ID र प्रोजेक्टको नाम भर्ने बित्तिकै तलका सबै फारम आफैं भरिन्छन्।" en="As soon as Employer Name, Contract Identification No. and Name of Contract / Project are entered, every form below fills automatically." />
           </div>
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-5 space-y-4">
+          <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-5 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {field(
                 np ? "रोजगारदाताको नाम (Employer)" : "Employer Name",
@@ -199,12 +199,12 @@ export function LetterheadTab(props: LetterheadTabProps) {
                 np ? "ठेक्काको अनुमानित लागत (रुपैयाँमा)" : "Estimated contract cost in NRs."
               )}
             </div>
-            <p className="text-xs text-slate-500">{np ? "हालको स्तर: " : "Current tier: "}<strong>{TIER_LABELS[procurementTier]}</strong></p>
+            <p className="text-xs text-slate-300">{np ? "हालको स्तर: " : "Current tier: "}<strong>{TIER_LABELS[procurementTier]}</strong></p>
           </div>
 
           {/* Procurement Tier Selector */}
           <div className="space-y-1.5">
-            <Label className="font-semibold text-slate-900 text-sm">{np ? "ठेक्काको स्तर छान्नुहोस् — PPMO SBD (Revised September 2026)" : "Procurement Tier Selector — PPMO SBD (Revised September 2026)"}</Label>
+            <Label className="font-semibold text-slate-100 text-sm">{np ? "ठेक्काको स्तर छान्नुहोस् — PPMO SBD (Revised September 2026)" : "Procurement Tier Selector — PPMO SBD (Revised September 2026)"}</Label>
             <HelperText np="Tier A = Sealed Quotation ≤ २० लाख · Tier B = NCB 1S1E ≤ २ करोड · Tier C = NCB 1S2E > २ करोड (छुट्टै Technical/Price खाम)" en="Tier A = Sealed Quotation ≤ 2M · Tier B = NCB 1S1E ≤ 20M · Tier C = NCB 1S2E > 20M (separate Technical/Price envelopes)" />
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -215,17 +215,17 @@ export function LetterheadTab(props: LetterheadTabProps) {
                             onClick={() => selectTier(t.id)}
                             aria-pressed={procurementTier === t.id}
                             className={cn(
-                              "text-left rounded-xl border-2 p-5 transition-all bg-white",
+                              "text-left rounded-xl border-2 p-5 transition-all bg-slate-900/75 text-slate-100",
                               procurementTier === t.id
                                 ? `ring-2 ring-${t.color}-200 border-${t.color}-500 shadow-sm`
-                                : "border-slate-200 hover:border-slate-300"
+                                : "border-slate-700 hover:border-slate-600"
                             )}
                           >
                             <div className="flex items-start justify-between gap-2">
-                              <span className="font-semibold text-sm text-slate-900">{np ? t.short : t.short}</span>
+                              <span className="font-semibold text-sm text-slate-100">{np ? t.short : t.short}</span>
                               {procurementTier === t.id && <Badge className={cn("bg-" + t.color + "-600 text-white")}>{np ? "छानियो" : "Selected"}</Badge>}
                             </div>
-                            <p className="block text-xs text-slate-600 mt-2 leading-relaxed">{np ? t.descNp : t.desc}</p>
+                            <p className="block text-xs text-slate-300 mt-2 leading-relaxed">{np ? t.descNp : t.desc}</p>
                           </button>
                         ))}
                       </div>
@@ -233,8 +233,8 @@ export function LetterheadTab(props: LetterheadTabProps) {
                       {/* Tier B 1S1E Experience Required Toggle */}
                       {procurementTier === "tierB-1s1e" && (
                         <div className="space-y-3 mt-4">
-                          <Label className="font-semibold text-slate-900 text-sm">{np ? "बोलपत्र अनुभव आवश्यकता" : "Bid Experience Required"}</Label>
-                          <div className="flex bg-slate-100 rounded-xl border border-slate-200 overflow-hidden">
+                          <Label className="font-semibold text-slate-100 text-sm">{np ? "बोलपत्र अनुभव आवश्यकता" : "Bid Experience Required"}</Label>
+                          <div className="flex bg-slate-800 rounded-xl border border-slate-700 overflow-hidden">
                             <Button
                               type="button"
                               variant={!bidForm.experienceRequired ? "default" : "outline"}
@@ -259,7 +259,7 @@ export function LetterheadTab(props: LetterheadTabProps) {
             
                       {/* Selected tier info */}
           {(isTierA || isTierB || isTierC) && (
-            <p className={cn("text-xs leading-relaxed rounded-lg px-3 py-2", isTierA && "text-emerald-900 bg-emerald-50 border border-emerald-200", isTierB && "text-indigo-900 bg-indigo-50 border border-indigo-200", isTierC && "text-violet-900 bg-violet-50 border border-violet-200")}>
+            <p className={cn("text-xs leading-relaxed rounded-lg px-3 py-2", isTierA && "text-emerald-900 bg-emerald-950/40 border border-emerald-200", isTierB && "text-indigo-900 bg-indigo-950/40 border border-indigo-200", isTierC && "text-violet-900 bg-violet-950/40 border border-violet-200")}>
               {isTierA && (np ? "Tier A — Sealed Quotation (NRs. २० लाखसम्म): बोलपत्र म्याद ४५ दिन, धरौटी म्याद ७५ दिन (४५+३०)।" : "Tier A — Sealed Quotation (up to NRs. 2M): Bid Validity 45 days, Bid Security 75 days (45+30).")}
               {isTierB && (np ? "Tier B — NCB 1S1E (NRs. २ करोडसम्म, एउटै खाम): बोलपत्र म्याद ९० दिन, धरौटी म्याद १२० दिन (९०+३०)।" : "Tier B — NCB 1S1E (up to NRs. 20M, Single Envelope): Bid Validity 90 days, Bid Security 120 days (90+30).")}
               {isTierC && (np ? "Tier C — NCB 1S2E (NRs. २ करोडभन्दा माथि, दुई खाम): छुट्टै Letter of Technical Bid (दररेट नखुलाउने) र Letter of Price Bid। बोलपत्र म्याद ९० दिन, धरौटी म्याद १२० दिन (९०+३०)।" : "Tier C — NCB 1S2E (above NRs. 20M, Two Envelope): separate Letter of Technical Bid (no price disclosed) and Letter of Price Bid. Bid Validity 90 days, Bid Security 120 days (90+30).")}
@@ -269,7 +269,7 @@ export function LetterheadTab(props: LetterheadTabProps) {
       </Card>
 
       {/* ── e-GP Tender Setup ────────────────────────────────────── */}
-      <Card className="rounded-2xl border-slate-200 shadow-sm">
+      <Card className="rounded-2xl border-slate-700 bg-[#1e293b] text-slate-100 shadow-sm">
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-lg"><Building className="w-5 h-5 text-[#0B1F3A]" /> {np ? "e-GP ठेक्का सेटअप" : "e-GP Tender Setup"}</CardTitle>
           <CardDescription className="text-base">{np ? "यी विकल्पहरूले e-GP जाँच सूची (ITB 21.1 / 23.1) मा अनिवार्य कागजातहरू आफैं खुला/बन्द गर्छन्।" : "These toggles auto-activate conditional-mandatory documents in the e-GP Submission Checklist (ITB 21.1 / 23.1)."}</CardDescription>
@@ -277,24 +277,24 @@ export function LetterheadTab(props: LetterheadTabProps) {
         <CardContent className="space-y-5 p-6 pt-0">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             <div className="space-y-1.5">
-              <Label className="text-sm font-semibold text-slate-700">{np ? "भाग लिने तरिका" : "Bidding Mode"}</Label>
-              <div className="flex bg-slate-100 rounded-xl border border-slate-200 overflow-hidden">
+              <Label className="text-sm font-semibold text-slate-200">{np ? "भाग लिने तरिका" : "Bidding Mode"}</Label>
+              <div className="flex bg-slate-800 rounded-xl border border-slate-700 overflow-hidden">
                 <Button type="button" variant={egp.biddingMode === "single" ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, biddingMode: "single" }))} className={cn("flex-1 px-3 text-sm font-medium", egp.biddingMode === "single" && "bg-slate-900 hover:bg-slate-800 text-white")}>{np ? "एक्लै फर्म" : "Single Entity"}</Button>
                 <Button type="button" variant={egp.biddingMode === "jv" ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, biddingMode: "jv" }))} className={cn("flex-1 px-3 text-sm font-medium", egp.biddingMode === "jv" && "bg-violet-600 hover:bg-violet-700 text-white")}>{np ? "JV (बढीमा ३ पार्टनर)" : "Joint Venture (JV — Up to 3 Partners)"}</Button>
               </div>
               <HelperText np={isJV ? "JV मोड: JV सम्झौता अनिवार्य हुन्छ + Note (b) पार्टनर अनुसारको जाँच खुल्छ।" : "एक्लै फर्म: JV सम्झौता लागू हुँदैन।"} en={isJV ? "JV mode: JV Agreement becomes Mandatory + Note (b) partner-wise verification rows activate." : "Single Entity: JV Agreement is N/A."} />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-sm font-semibold text-slate-700">{np ? "बोलपत्रदाताको प्रकार" : "Bidder Type"}</Label>
-              <div className="flex bg-slate-100 rounded-xl border border-slate-200 overflow-hidden">
+              <Label className="text-sm font-semibold text-slate-200">{np ? "बोलपत्रदाताको प्रकार" : "Bidder Type"}</Label>
+              <div className="flex bg-slate-800 rounded-xl border border-slate-700 overflow-hidden">
                 <Button type="button" variant={egp.domesticBidder ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, domesticBidder: true }))} className={cn("flex-1 px-3 text-sm font-medium", egp.domesticBidder && "bg-emerald-600 hover:bg-emerald-700 text-white")}>{np ? "स्वदेशी फर्म" : "Domestic Bidder"}</Button>
                 <Button type="button" variant={!egp.domesticBidder ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, domesticBidder: false }))} className={cn("flex-1 px-3 text-sm font-medium", !egp.domesticBidder && "bg-slate-900 hover:bg-slate-800 text-white")}>{np ? "विदेशी फर्म" : "Foreign Bidder"}</Button>
               </div>
               <HelperText np="VAT/PAN र कर चुक्ता स्वदेशी फर्मका लागि मात्र अनिवार्य हो।" en="VAT/PAN & Tax Clearance are Mandatory for domestic bidders only." />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-sm font-semibold text-slate-700">{np ? "मूल्य समायोजन (BDS ITB 14.6 / 15.4)" : "Price Adjustment (BDS ITB 14.6 / 15.4)"}</Label>
-              <div className="flex bg-slate-100 rounded-xl border border-slate-200 overflow-hidden">
+              <Label className="text-sm font-semibold text-slate-200">{np ? "मूल्य समायोजन (BDS ITB 14.6 / 15.4)" : "Price Adjustment (BDS ITB 14.6 / 15.4)"}</Label>
+              <div className="flex bg-slate-800 rounded-xl border border-slate-700 overflow-hidden">
                 <Button type="button" variant={!egp.priceAdjustmentApplicable ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, priceAdjustmentApplicable: false }))} className={cn("flex-1 px-3 text-sm font-medium", !egp.priceAdjustmentApplicable && "bg-slate-900 hover:bg-slate-800 text-white")}>{np ? "लागू हुँदैन" : "Not Applicable"}</Button>
                 <Button type="button" variant={egp.priceAdjustmentApplicable ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, priceAdjustmentApplicable: true }))} className={cn("flex-1 px-3 text-sm font-medium", egp.priceAdjustmentApplicable && "bg-amber-600 hover:bg-amber-700 text-white")}>{np ? "लागू हुन्छ — अनिवार्य" : "Applicable — Mandatory"}</Button>
               </div>
@@ -319,7 +319,7 @@ export function LetterheadTab(props: LetterheadTabProps) {
       </Card>
 
       {/* ── Signature, Stamp & Logo ────────────────────────────────────── */}
-      <Card className="rounded-2xl border-slate-200 shadow-sm">
+      <Card className="rounded-2xl border-slate-700 bg-[#1e293b] text-slate-100 shadow-sm">
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-lg"><Signature className="w-5 h-5 text-[#0B1F3A]" /> {np ? "हस्ताक्षर, छाप र लोगो (Signature, Stamp & Logo)" : "Signature, Stamp & Logo"}</CardTitle>
           <CardDescription className="text-base">{np ? "सही, कम्पनी छाप र लोगो अपलोड गर्नुहोस्। सेतो पृष्ठभूमि आफैं हट्छ। contractor-docs भल्टमा सुरक्षित सेभ हुन्छ।" : "Upload transparent PNG signature, company stamp and logo. White paper background is auto-removed. Saved securely in contractor-docs vault."}</CardDescription>
@@ -329,22 +329,22 @@ export function LetterheadTab(props: LetterheadTabProps) {
             {/* Logo */}
                         <div className="space-y-4">
                           <div className="flex items-center justify-between">
-                            <Label className="text-sm font-semibold text-slate-700">{np ? "कम्पनी लोगो (Logo)" : "Company Logo"}</Label>
+                            <Label className="text-sm font-semibold text-slate-200">{np ? "कम्पनी लोगो (Logo)" : "Company Logo"}</Label>
                             {contractor.logoDoc && <Button variant="outline" size="sm" onClick={() => setC({ logoDoc: null })} className="text-xs"><Trash2 className="w-3 h-3 mr-1" /> {np ? "हटाउनुहोस्" : "Clear"}</Button>}
                           </div>
-                          <div className="border border-slate-200 rounded-xl p-4 relative group">
+                          <div className="border border-slate-700 rounded-xl p-4 relative group">
                             {logoPreviewUrl ? (
                               <div className="relative">
-                                <img src={logoPreviewUrl} alt="Logo" className="max-w-full max-h-32 object-contain rounded border border-slate-200/50" />
-                                <button type="button" onClick={() => setC({ logoDoc: null })} className="absolute top-1 right-1 bg-red-500/90 text-white rounded-full p-1 hover:bg-red-600 transition" aria-label={np ? "लोगो हटाउनुहोस्" : "Remove logo"}><span className="text-xs px-1">✕</span></button>
+                                <img src={logoPreviewUrl} alt="Logo" className="max-w-full max-h-32 object-contain rounded border border-slate-700/50" />
+                                <button type="button" onClick={() => setC({ logoDoc: null })} className="absolute top-1 right-1 bg-red-950/400/90 text-white rounded-full p-1 hover:bg-red-600 transition" aria-label={np ? "लोगो हटाउनुहोस्" : "Remove logo"}><span className="text-xs px-1">✕</span></button>
                               </div>
                             ) : (
-                              <div className="flex flex-col items-center justify-center h-32 bg-slate-50/50 rounded border border-dashed border-slate-300">
+                              <div className="flex flex-col items-center justify-center h-32 bg-slate-900/60 rounded border border-dashed border-slate-600">
                                 <ImageIcon className="w-8 h-8 text-slate-400 mb-2" />
                                 <p className="text-xs text-slate-400">{np ? "लोगो अपलोड भएको छैन" : "No logo uploaded"}</p>
                                 <label className="cursor-pointer flex items-center gap-2 px-4 py-2 bg-[#0B1F3A] text-white rounded hover:bg-[#12305c] transition text-sm font-medium mt-2">
                                   <Upload className="w-3 h-3" /> {np ? "लोगो छान्नुहोस्" : "Choose Logo"}
-                                  <input type="file" accept="image/*" hidden onChange={onLogoUpload} disabled={uploadingLogo} />
+                                  <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-500" type="file" accept="image/*" hidden onChange={onLogoUpload} disabled={uploadingLogo} />
                                 </label>
                                 {uploadingLogo && <p className="text-xs text-indigo-600 mt-2 flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> {np ? "तयार हुँदैछ…" : "Processing…"}</p>}
                               </div>
@@ -356,22 +356,22 @@ export function LetterheadTab(props: LetterheadTabProps) {
             {/* Signature */}
                         <div className="space-y-4">
                           <div className="flex items-center justify-between">
-                            <Label className="text-sm font-semibold text-slate-700">{np ? "अधिकृत हस्ताक्षर (Signature)" : "Authorized Signature"}</Label>
+                            <Label className="text-sm font-semibold text-slate-200">{np ? "अधिकृत हस्ताक्षर (Signature)" : "Authorized Signature"}</Label>
                             {contractor.signatureDoc && <Button variant="outline" size="sm" onClick={() => setC({ signatureDoc: null })} className="text-xs"><Trash2 className="w-3 h-3 mr-1" /> {np ? "हटाउनुहोस्" : "Clear"}</Button>}
                           </div>
-                          <div className="border border-slate-200 rounded-xl p-4 relative group">
+                          <div className="border border-slate-700 rounded-xl p-4 relative group">
                             {sigPreviewUrl ? (
                               <div className="relative">
-                                <img src={sigPreviewUrl} alt="Signature" className="max-w-full max-h-32 object-contain rounded border border-slate-200/50" />
-                                <button type="button" onClick={() => setC({ signatureDoc: null })} className="absolute top-1 right-1 bg-red-500/90 text-white rounded-full p-1 hover:bg-red-600 transition" aria-label={np ? "सही हटाउनुहोस्" : "Remove signature"}><span className="text-xs px-1">✕</span></button>
+                                <img src={sigPreviewUrl} alt="Signature" className="max-w-full max-h-32 object-contain rounded border border-slate-700/50" />
+                                <button type="button" onClick={() => setC({ signatureDoc: null })} className="absolute top-1 right-1 bg-red-950/400/90 text-white rounded-full p-1 hover:bg-red-600 transition" aria-label={np ? "सही हटाउनुहोस्" : "Remove signature"}><span className="text-xs px-1">✕</span></button>
                               </div>
                             ) : (
-                              <div className="flex flex-col items-center justify-center h-32 bg-slate-50/50 rounded border border-dashed border-slate-300">
+                              <div className="flex flex-col items-center justify-center h-32 bg-slate-900/60 rounded border border-dashed border-slate-600">
                                 <ImageIcon className="w-8 h-8 text-slate-400 mb-2" />
                                 <p className="text-xs text-slate-400">{np ? "सही अपलोड भएको छैन" : "No signature uploaded"}</p>
                                 <label className="cursor-pointer flex items-center gap-2 px-4 py-2 bg-[#0B1F3A] text-white rounded hover:bg-[#12305c] transition text-sm font-medium mt-2">
                                   <ImageIcon className="w-3 h-3" /> {np ? "तस्बिर छान्नुहोस्" : "Choose Image"}
-                                  <input type="file" accept="image/*" hidden onChange={onSignatureUpload} disabled={uploadingSig} />
+                                  <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-500" type="file" accept="image/*" hidden onChange={onSignatureUpload} disabled={uploadingSig} />
                                 </label>
                                 {uploadingSig && <p className="text-xs text-indigo-600 mt-2 flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> {np ? "तयार हुँदैछ…" : "Processing…"}</p>}
                               </div>
@@ -383,22 +383,22 @@ export function LetterheadTab(props: LetterheadTabProps) {
             {/* Stamp */}
                         <div className="space-y-4">
                           <div className="flex items-center justify-between">
-                            <Label className="text-sm font-semibold text-slate-700">{np ? "कम्पनीको छाप (Stamp)" : "Company Stamp"}</Label>
+                            <Label className="text-sm font-semibold text-slate-200">{np ? "कम्पनीको छाप (Stamp)" : "Company Stamp"}</Label>
                             {contractor.stampDoc && <Button variant="outline" size="sm" onClick={() => setC({ stampDoc: null })} className="text-xs"><Trash2 className="w-3 h-3 mr-1" /> {np ? "हटाउनुहोस्" : "Clear"}</Button>}
                           </div>
-                          <div className="border border-slate-200 rounded-xl p-4 relative group">
+                          <div className="border border-slate-700 rounded-xl p-4 relative group">
                             {stampPreviewUrl ? (
                               <div className="relative">
-                                <img src={stampPreviewUrl} alt="Stamp" className="max-w-full max-h-32 object-contain rounded border border-slate-200/50" />
-                                <button type="button" onClick={() => setC({ stampDoc: null })} className="absolute top-1 right-1 bg-red-500/90 text-white rounded-full p-1 hover:bg-red-600 transition" aria-label={np ? "छाप हटाउनुहोस्" : "Remove stamp"}><span className="text-xs px-1">✕</span></button>
+                                <img src={stampPreviewUrl} alt="Stamp" className="max-w-full max-h-32 object-contain rounded border border-slate-700/50" />
+                                <button type="button" onClick={() => setC({ stampDoc: null })} className="absolute top-1 right-1 bg-red-950/400/90 text-white rounded-full p-1 hover:bg-red-600 transition" aria-label={np ? "छाप हटाउनुहोस्" : "Remove stamp"}><span className="text-xs px-1">✕</span></button>
                               </div>
                             ) : (
-                              <div className="flex flex-col items-center justify-center h-32 bg-slate-50/50 rounded border border-dashed border-slate-300">
+                              <div className="flex flex-col items-center justify-center h-32 bg-slate-900/60 rounded border border-dashed border-slate-600">
                                 <Stamp className="w-8 h-8 text-slate-400 mb-2" />
                                 <p className="text-xs text-slate-400">{np ? "छाप अपलोड भएको छैन" : "No stamp uploaded"}</p>
                                 <label className="cursor-pointer flex items-center gap-2 px-4 py-2 bg-[#0B1F3A] text-white rounded hover:bg-[#12305c] transition text-sm font-medium mt-2">
                                   <ImageIcon className="w-3 h-3" /> {np ? "तस्बिर छान्नुहोस्" : "Choose Image"}
-                                  <input type="file" accept="image/*" hidden onChange={onStampUpload} disabled={uploadingStamp} />
+                                  <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-500" type="file" accept="image/*" hidden onChange={onStampUpload} disabled={uploadingStamp} />
                                 </label>
                                 {uploadingStamp && <p className="text-xs text-indigo-600 mt-2 flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> {np ? "तयार हुँदैछ…" : "Processing…"}</p>}
                               </div>
@@ -411,7 +411,7 @@ export function LetterheadTab(props: LetterheadTabProps) {
       </Card>
 
       {/* ── Advanced Letterhead Settings (Collapsible) ───────────── */}
-      <Card className="rounded-2xl border-slate-200 shadow-sm">
+      <Card className="rounded-2xl border-slate-700 bg-[#1e293b] text-slate-100 shadow-sm">
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center gap-2 text-lg"><Building className="w-5 h-5 text-[#0B1F3A]" /> {np ? "उन्नत लेटरहेड सेटिङ्गहरू" : "Advanced Letterhead Settings"}</CardTitle>
@@ -420,7 +420,7 @@ export function LetterheadTab(props: LetterheadTabProps) {
               variant="ghost"
               size="sm"
               onClick={() => setShowAdvancedLetterhead(!showAdvancedLetterhead)}
-              className="flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
+              className="flex items-center gap-1.5 text-sm font-medium text-slate-300 hover:text-slate-100"
             >
               {showAdvancedLetterhead ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
               <span>{showAdvancedLetterhead ? (np ? "छिपाउनुहोस्" : "Hide") : (np ? "देखाउनुहोस्" : "Show")}</span>
