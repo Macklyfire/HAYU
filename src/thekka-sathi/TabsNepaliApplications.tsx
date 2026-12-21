@@ -64,7 +64,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
   const lang = useUiLang();
   const np = lang === "np";
 
-  const [persisted] = useState<Partial<PersistedState>>(loadPersisted);
+  const [persisted] = useState<Partial<PersistedState>>(() => loadPersisted(storageScope));
   const [templateId, setTemplateId] = useState<AppTemplateId>(persisted.templateId || "agreement");
   const [salutation, setSalutation] = useState<SalutationId>(persisted.salutation || "chief");
   const [officeName, setOfficeName] = useState(persisted.officeName ?? contractor.employerName ?? "");
@@ -249,7 +249,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
       <Card className="rounded-2xl border-slate-700 bg-[#1e293b] text-slate-100 shadow-sm">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-base text-slate-100">
-            <FileText className="h-5 w-5 text-indigo-600" />
+            <FileText className="h-5 w-5 text-sky-400" />
             {np ? "नेपाली निवेदन जेनेरेटर" : "Nepali Application Generator"}
           </CardTitle>
           <CardDescription>
@@ -290,7 +290,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
             <div className="space-y-1">
               <Label>{np ? "सम्बोधन (Salutation)" : "Salutation"}</Label>
               <Select value={salutation} onValueChange={(v) => setSalutation(v as SalutationId)}>
-                <SelectTrigger data-testid="nepali-salutation-select" className="w-full">
+                <SelectTrigger data-testid="nepali-salutation-select" className="w-full bg-slate-900 border-slate-700 text-slate-100">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -307,19 +307,19 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
             </div>
             <div className="space-y-1">
               <Label>{np ? "कार्यालयको नाम (Employer)" : "Office Name (Employer)"}</Label>
-              <Input value={officeName} onChange={(e) => setOfficeName(e.target.value)} placeholder={np ? "जस्तै गोलन्जोर गाउँपालिका" : "e.g. Golanjor Rural Municipality"} />
+              <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-500" value={officeName} onChange={(e) => setOfficeName(e.target.value)} placeholder={np ? "जस्तै गोलन्जोर गाउँपालिका" : "e.g. Golanjor Rural Municipality"} />
             </div>
             <div className="space-y-1">
               <Label>{np ? "कार्यालयको ठेगाना" : "Office Address"}</Label>
-              <Input value={officeAddress} onChange={(e) => setOfficeAddress(e.target.value)} placeholder={np ? "जस्तै वडा नं. ३, सिन्धुली" : "e.g. Ward No. 3, Sindhuli"} />
+              <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-500" value={officeAddress} onChange={(e) => setOfficeAddress(e.target.value)} placeholder={np ? "जस्तै वडा नं. ३, सिन्धुली" : "e.g. Ward No. 3, Sindhuli"} />
             </div>
             <div className="space-y-1">
               <Label>{np ? "आर्थिक वर्ष (आ.व.)" : "Fiscal Year (आ.व.)"}</Label>
-              <Input value={fiscalYear} onChange={(e) => setFiscalYear(e.target.value)} placeholder="२०८२/८३" />
+              <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-500" value={fiscalYear} onChange={(e) => setFiscalYear(e.target.value)} placeholder="२०८२/८३" />
             </div>
             <div className="space-y-1">
               <Label>{np ? "मिति (नेपाली मिति)" : "Date (BS)"}</Label>
-              <Input value={dateBs} onChange={(e) => setDateBs(e.target.value)} placeholder="२०८२/०९/१५" />
+              <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-500" value={dateBs} onChange={(e) => setDateBs(e.target.value)} placeholder="२०८२/०९/१५" />
               <p className="text-[11px] font-medium text-slate-400">
                 {np ? "पूर्वनिर्धारित: आजको नेपाली मिति" : "Default: today's Nepali (BS) date"}
               </p>
@@ -361,8 +361,8 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
           </div>
 
           {/* Review table - 12 applications */}
-          <div className="rounded-xl border border-indigo-200 bg-indigo-50/80 p-4 my-4">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-indigo-600">
+          <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-4 my-4">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-sky-400">
               {np ? "१२ वटा निवेदनको समीक्षा" : "Review of 12 Applications"}
             </p>
             <p className="text-[10px] font-medium text-slate-500 mb-3">
@@ -378,14 +378,14 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
                   <div key={t.id} className="flex items-center gap-3 p-3 rounded border border-slate-200">
                     <span className="flex-shrink-0">
                       <span className={cn(
-                        "h-3.5 w-3.5 rounded bg-indigo-100 text-indigo-600 flex items-center justify-center text-[9px] font-bold",
+                        "h-3.5 w-3.5 rounded bg-indigo-100 text-sky-400 flex items-center justify-center text-[9px] font-bold",
                         status === "pass" ? "bg-green-100 text-green-600" : status === "review-required" ? "bg-amber-100 text-amber-600" : "bg-gray-100 text-slate-500",
                       )}>
                         {i + 1}
                       </span>
                     </span>
                     <div className="flex-1 min-w-0">
-                      <div className="font-medium text-slate-700">{t.titleNp}</div>
+                      <div className="font-medium text-slate-200">{t.titleNp}</div>
                       <div className="text-[10px] text-slate-500">{t.titleEn}</div>
                     </div>
                     <Select value={status || "not-verified"} onValueChange={(v) => setField(statusKey, v as any)}>
@@ -405,7 +405,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
           </div>
 
           {/* Review guidance - 12 applications */}
-          <div className="rounded-xl border border-slate-300 bg-slate-50 p-4 my-4 space-y-3">
+          <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-4 my-4 space-y-3">
             <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
               {np ? "समीक्षा मार्गदर्शन" : "Review Guidance"}
             </p>
@@ -443,7 +443,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
               return (
                 <div key={t.id} className="border-b border-slate-100 pb-3 last:pb-0">
                   <div className="flex justify-between items-start mb-1">
-                    <div className="font-medium text-slate-700">{title}</div>
+                    <div className="font-medium text-slate-200">{title}</div>
                     <Select value={status || "not-verified"} onValueChange={(v) => setField(statusKey, v as any)}>
                       <SelectTrigger className="w-full text-[10px]">
                         <SelectValue />
@@ -500,7 +500,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
                       />
                     )}
                     {f.amount && (
-                      <p data-testid={`nepali-amount-words-${f.key}`} className="text-[11px] font-medium text-indigo-600">
+                      <p data-testid={`nepali-amount-words-${f.key}`} className="text-[11px] font-medium text-sky-400">
                         {np ? "शब्दमा:" : "In words:"} {amountWordsFor(fields, f.key)}
                       </p>
                     )}
@@ -527,7 +527,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
             </div>
             <div className="space-y-2">
               <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400 flex items-center gap-1.5">
-                <Stamp className="h-3.5 w-3.5 text-indigo-600" />
+                <Stamp className="h-3.5 w-3.5 text-sky-400" />
                 {np ? "सही र छाप" : "Signature & Stamp"}
               </p>
               <div className="flex gap-2">
@@ -546,7 +546,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
             <CardHeader className="pb-3">
               <div className="flex flex-wrap items-center gap-2">
                 <CardTitle className="flex items-center gap-2 text-base text-slate-100">
-                  <FileText className="h-5 w-5 text-indigo-600" />
+                  <FileText className="h-5 w-5 text-sky-400" />
                   {np ? "लाइभ पूर्वावलोकन — A4 आधिकारिक ढाँचा" : "Live Preview — Official A4 Layout"}
                 </CardTitle>
                 {bodyDirty && (
@@ -659,7 +659,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
                     setBodyDirty(true);
                   }}
                   rows={12}
-                  className="text-[13px] leading-relaxed"
+                  className="text-[13px] leading-relaxed bg-slate-900 border-slate-700 text-slate-100"
                   style={{ fontFamily: "'Noto Sans Devanagari', 'Inter', sans-serif" }}
                 />
                 <p className="text-[11px] font-medium text-slate-400">
@@ -708,7 +708,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center gap-2">
             <CardTitle className="flex items-center gap-2 text-base text-slate-100">
-              <FileText className="h-5 w-5 text-indigo-600" />
+              <FileText className="h-5 w-5 text-sky-400" />
               {np ? "लाइभ पूर्वावलोकन — A4 आधिकारिक ढाँचा" : "Live Preview — Official A4 Layout"}
             </CardTitle>
             {bodyDirty && (
@@ -821,7 +821,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
                 setBodyDirty(true);
               }}
               rows={12}
-              className="text-[13px] leading-relaxed"
+              className="text-[13px] leading-relaxed bg-slate-900 border-slate-700 text-slate-100"
               style={{ fontFamily: "'Noto Sans Devanagari', 'Inter', sans-serif" }}
             />
             <p className="text-[11px] font-medium text-slate-400">
@@ -865,5 +865,6 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
               </div>
             );
 }
+
 
 
