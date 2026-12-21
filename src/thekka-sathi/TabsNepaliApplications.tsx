@@ -188,7 +188,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
       setCopied(true);
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
       copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
-      toast.success(np ? "निवेदनको पाठ Pratilipi गर्नुहोस् भयो।" : "Application text copied.");
+      toast.success(np ? "निवेदनको पाठ प्रतिलिपि गर्नुहोस् भयो।" : "Application text copied.");
     } catch {
       toast.error(np ? "प्रतिलिपि गर्न असफल भयो।" : "Copy failed.");
     }
@@ -555,8 +555,8 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
                   <span className="rounded-full bg-amber-100 border border-amber-200 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">
                     {np ? "सम्पादन गरिएको" : "EDITED"}
                   </span>
-                )
-              }
+                )}
+              </div>
               <CardDescription>
                 {np
                   ? "मुख्य भाग सिधै सम्पादन गर्न सकिन्छ। विवरण परिवर्तन गर्दा पाठ आफैं अपडेट हुन्छ — हातले सम्पादन गरेपछि पुनः बनाउन तलको बटन थिच्नुहोस्।"
@@ -698,7 +698,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
                   <Copy className="h-4 w-4 mr-2" />
                   {copied
                     ? (np ? "प्रतिलिपि भयो ✓" : "Copied ✓")
-                    : (np ? "पाठ Pratilipi गर्नुहोस्" : "Copy Text")
+                    : (np ? "पाठ प्रतिलिपि गर्नुहोस्" : "Copy Text")
                 }
                 </div>
               </CardContent>

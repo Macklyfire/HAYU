@@ -119,11 +119,9 @@ export function ProTopHeader({
   );
 
   // More menu dropdown for secondary actions
-  const [moreOpen, setMoreOpen] = useState(false);
-  // Advanced tier toggle — reveals NCB 1S2E > 20M (२ करोडभन्दा माथि)
-  const [advancedTierOpen, setAdvancedTierOpen] = useState(false);
-
-  return (
+    const [moreOpen, setMoreOpen] = useState(false);
+  
+    return (
     <header className="print:hidden sticky top-0 z-30 bg-[#0f172a] border-b border-slate-800 backdrop-blur-sm">
       <div className="flex items-center justify-between h-16 px-4 md:px-6 flex-wrap gap-2 md:flex-nowrap md:h-16">
         {/* Left: Mobile menu + Active Tender Selector */}
