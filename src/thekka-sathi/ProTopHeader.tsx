@@ -32,9 +32,7 @@ interface Props {
   onUiLangChange: (lang: UiLang) => void;
 }
 
-/** PPMO SBD Revised Dec 2026: SQ <= 2M + NCB 1S1E (रु. २ करोडसम्म — Without
- *  Qualification Requirement) are the primary pills. NCB 1S2E > 20M is tucked
- *  behind an "Advanced / २ करोडभन्दा माथि" toggle. */
+/** PPMO SBD Revised Dec 2026: All tiers visible — Primary pills shown together */
 const TIER_PILL: { id: ProcurementTier; short: string; full: string }[] = [
   { id: "tierA-sealed", short: TIER_UI_LABELS["tierA-sealed"].short, full: TIER_LABELS["tierA-sealed"] },
   { id: "tierB-1s1e", short: TIER_UI_LABELS["tierB-1s1e"].short, full: TIER_LABELS["tierB-1s1e"] },

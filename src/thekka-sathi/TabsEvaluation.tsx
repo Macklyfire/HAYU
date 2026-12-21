@@ -127,7 +127,7 @@ export function EvaluationTab(props: EvaluationTabProps) {
           <CardContent className="space-y-2 p-4 text-emerald-100">
             <p className="font-medium">{np ? "NCB 1S1E (Without Qualification) को लागि आवश्यक कागजात:" : "Required documents for NCB 1S1E (Without Qualification):"}</p>
             <ul className="list-disc list-inside space-y-1 max-w-xs">
-              <li>{np ? "ELI-3: चलिरहेको सरकारी ठेक्का ५ माथि काम" : "ELI-3: Active GoN running contracts" } </li>
+                          <li>{np ? "ELI-3: चलिरहेको सरकारी ठेक्का ५ भन्दा कम" : "ELI-3: Active GoN running contracts fewer than 5" } </li>
               <li>{np ? "Registration: कम्पनी दर्ता नम्बर" : "Registration: Company registration number" } </li>
               <li>{np ? "PAN/VAT: कर दर्ता नम्बर" : "PAN/VAT: Tax registration number" } </li>
               <li>{np ? "Tax Clearance: कर छुट्टी प्रमाणपत्र" : "Tax Clearance: Tax clearance certificate" } </li>
