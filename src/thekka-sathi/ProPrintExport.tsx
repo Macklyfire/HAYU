@@ -117,8 +117,8 @@ export function ProPrintExport({
             </div>
             <p className="text-[11px] font-medium text-slate-400">
               {np
-                ? `${bundleHint} · पूर्ण EQC ले LIT-1, FIN-1..5 र EXP-1/2 छाप्ने प्याक र Excel मा थप्छ।`
-                : `${bundleHint} · Full EQC adds LIT-1, FIN-1..5 and EXP-1/2 to the print bundle and Excel workbook.`}
+                ? bundleHint + " · पूर्ण EQC ले LIT-1, FIN-1..5 र EXP-1/2 छाप्ने प्याक र Excel मा थप्छ।"
+                : bundleHint + " · Full EQC adds LIT-1, FIN-1..5 and EXP-1/2 to the print bundle and Excel workbook."}
             </p>
           </div>
 
@@ -136,10 +136,10 @@ export function ProPrintExport({
               </button>
             </div>
             <p className="text-[11px] font-medium text-slate-400">
-                          {np
-                            ? "खुला हुँदा हरेक छापिएको Section IV फारममा 72px QR कोड र प्रमाणीकरण कोड छापिन्छ — मूल्याङ्कन अधिकारीले मोबाइलले स्क्यान गरेर प्रामाणिकता जाँच्न सक्छन्।" + (verificationCode ? " कोड: " + verificationCode : "")
-                            : "When on, every printed Section IV form carries a 72px QR code + verification code — an evaluating officer can scan it on mobile to confirm authenticity." + (verificationCode ? " Code: " + verificationCode : "")}
-                        </p>
+              {np
+                ? "खुला हुँदा हरेक छापिएको Section IV फारममा 72px QR कोड र प्रमाणीकरण कोड छापिन्छ — मूल्याङ्कन अधिकारीले मोबाइलले स्क्यान गरेर प्रामाणिकता जाँच्न सक्छन्।" + (verificationCode ? " कोड: " + verificationCode : "")
+                : "When on, every printed Section IV form carries a 72px QR code + verification code — an evaluating officer can scan it on mobile to confirm authenticity." + (verificationCode ? " Code: " + verificationCode : "")}
+            </p>
           </div>
 
           {/* Readiness summary */}
@@ -158,7 +158,7 @@ export function ProPrintExport({
                 <ShieldCheck className="h-3.5 w-3.5 text-indigo-600" /> {np ? "e-GP जाँच सूची" : "e-GP Checklist"}
               </p>
               <p className={cn("mt-1 text-sm font-extrabold", egpRisk ? "text-red-300" : "text-emerald-300")}>
-                {np ? `${egpScore}% तयार (${egpReady}/${egpTotal})` : `${egpScore}% ready (${egpReady}/${egpTotal})`}
+                {np ? egpScore + "% तयार (" + egpReady + "/" + egpTotal + ")" : egpScore + "% ready (" + egpReady + "/" + egpTotal + ")"}
               </p>
             </div>
             <div className={cn("rounded-2xl border p-3.5", hasSignature && hasStamp ? "border-emerald-700/70 bg-emerald-950/50" : "border-amber-700/70 bg-amber-950/50")}>
@@ -169,10 +169,10 @@ export function ProPrintExport({
                 {hasSignature && hasStamp
                   ? (np ? "दुवै भल्टमा छ" : "Both on file")
                   : np
-                    ? `${hasSignature ? "सही ✓" : "सही ✗"} · ${hasStamp ? "छाप ✓" : "छाप ✗"}`
-                    : `${hasSignature ? "Signature ✓" : "Signature ✗"} · ${hasStamp ? "Stamp ✓" : "Stamp ✗"}`
-              }
-            </p>
+                    ? ((hasSignature ? "सही ✓" : "सही ✗") + " · " + (hasStamp ? "छाप ✓" : "छाप ✗"))
+                    : ((hasSignature ? "Signature ✓" : "Signature ✗") + " · " + (hasStamp ? "Stamp ✓" : "Stamp ✗"))}
+              </p>
+            </div>
           </div>
 
           {isLocked && (
@@ -217,10 +217,10 @@ export function ProPrintExport({
               <ClipboardCheck className="h-3.5 w-3.5" /> {np ? "पेस गर्नुअघिको पूर्ण जाँच सूची खोल्नुहोस्" : "Open Full Pre-Submission Checklist"}
             </button>
             <Badge variant="outline" className="rounded-full text-[11px] font-bold border-slate-700 bg-slate-900/60 text-slate-300">
-              {np ? `EQC: ${eqcAllPass ? "सबै पुग्यो" : "अपग छ"}` : `EQC: ${eqcAllPass ? "ALL PASS" : "CHECK GAPS"}`}
+              {np ? "EQC: " + (eqcAllPass ? "सबै पुग्यो" : "अपग छ") : "EQC: " + (eqcAllPass ? "ALL PASS" : "CHECK GAPS")}
             </Badge>
             <Badge variant="outline" className="rounded-full text-[11px] font-bold border-slate-700 bg-slate-900/60 text-slate-300">
-              {`e-GP: ${egpScore}%`}
+              {"e-GP: " + egpScore + "%"}
             </Badge>
             <Badge variant="outline" className="rounded-full text-[11px] font-bold border-slate-700 bg-slate-900/60 text-slate-300">
               {includeFullEqc ? (np ? "प्याक: पूर्ण EQC" : "Bundle: Full EQC") : (np ? "प्याक: मुख्य फारमहरू" : "Bundle: Core Forms")}
