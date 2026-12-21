@@ -389,7 +389,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
                       <div className="text-[10px] text-slate-500">{t.titleEn}</div>
                     </div>
                     <Select value={status || "not-verified"} onValueChange={(v) => setField(statusKey, v as any)}>
-                      <SelectTrigger className="w-full text-[10px]">
+                      <SelectTrigger className="w-[155px] shrink-0 bg-slate-900 border-slate-700 text-slate-100 text-[11px]">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -445,7 +445,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
                   <div className="flex justify-between items-start mb-1">
                     <div className="font-medium text-slate-200">{title}</div>
                     <Select value={status || "not-verified"} onValueChange={(v) => setField(statusKey, v as any)}>
-                      <SelectTrigger className="w-full text-[10px]">
+                      <SelectTrigger className="w-[155px] shrink-0 bg-slate-900 border-slate-700 text-slate-100 text-[11px]">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -865,6 +865,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
               </div>
             );
 }
+
 
 
 

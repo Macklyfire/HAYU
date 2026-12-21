@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { ShieldAlert, EyeOff, FileCheck2, FileText, Users, Calculator, Lock, Printer, Download, Loader2, CheckCircle2, XCircle, Eye, EyeOff as EyeOffIcon, Package, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -153,12 +153,12 @@ export function EgpChecklistTab(props: EgpTabProps) {
     const vaultDoc = docForItem(it.id);
     const isVaultRow = ["firmReg", "vatPan", "businessLicense", "taxClearance", "poa"].includes(it.id);
     return (
-      <div key={it.id} className={cn("flex flex-wrap items-start justify-between gap-3 rounded-xl border px-4 py-3", !it.active ? "border-slate-200 bg-slate-50 opacity-70" : it.ready ? "border-emerald-300 bg-emerald-50" : "border-red-300 bg-red-50")}>
+      <div key={it.id} className={cn("flex flex-wrap items-start justify-between gap-3 rounded-xl border px-4 py-3", !it.active ? "border-slate-700/70 bg-slate-900/50 opacity-75" : it.ready ? "border-emerald-300 bg-emerald-50" : "border-red-300 bg-red-50")}>
         <div className="flex items-start gap-3 min-w-[260px] flex-1">
           <input type="checkbox" checked={checked} disabled={!it.active || isVaultRow} onChange={(e) => field && setEgpReady(field, e.target.checked)} className="mt-1 h-5 w-5 accent-emerald-600 shrink-0" aria-label={`${part}${it.no} ${it.title} ready`} />
           <div>
-            <p className="text-sm font-semibold text-slate-900">{part}{it.no}. {np && it.titleNp ? it.titleNp : it.title}</p>
-            <p className="text-xs text-slate-600 mt-0.5">{it.note}</p>
+            <p className="text-sm font-semibold text-slate-100">{part}{it.no}. {np && it.titleNp ? it.titleNp : it.title}</p>
+            <p className="text-xs text-slate-300 mt-0.5">{it.note}</p>
             <div className="flex flex-wrap gap-1.5 mt-1.5">
               {reqBadge(it)}
               <Badge variant="outline">{it.format}</Badge>
@@ -351,8 +351,8 @@ export function EgpChecklistTab(props: EgpTabProps) {
               {np ? `JV सेयर जम्मा: ${jvShareTotal.toFixed(1)}% — ${jvShareValid ? "पुग्यो (१००% हुन्छ)" : "अपुग — पार्टनर सेयर १००% हुनुपर्छ (Section IV → ELI-2 मा मिलाउनुहोस्)"}` : `JV share total: ${jvShareTotal.toFixed(1)}% — ${jvShareValid ? "PASS (sums to 100%)" : "FAIL — partner shares must sum to 100% (edit shares in Section IV → ELI-2)"}`}
             </div>
             {jvPartnerIndices.map((pi) => (
-              <div key={pi} className="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
-                <p className="text-sm font-bold text-slate-900">{jvPartnerLabel(pi)}: <span className="font-semibold text-violet-800">{(partnerNames[pi] || "").trim() || (np ? `${jvPartnerLabel(pi)} (Section IV → ELI-2 मा नाम भर्नुहोस्)` : `${jvPartnerLabel(pi)} (enter name in Section IV → ELI-2)`)}</span> <span className="text-xs font-medium text-slate-500">{np ? `· सेयर: ${partnerShares[pi] || "—"}%${pi === 0 ? " · Lead Partner" : ""}` : `· Share: ${partnerShares[pi] || "—"}%${pi === 0 ? " · Lead Partner" : ""}`}</span></p>
+              <div key={pi} className="rounded-xl border border-slate-700 bg-[#1e293b] text-slate-100 p-4 space-y-2">
+                <p className="text-sm font-bold text-slate-100">{jvPartnerLabel(pi)}: <span className="font-semibold text-violet-800">{(partnerNames[pi] || "").trim() || (np ? `${jvPartnerLabel(pi)} (Section IV → ELI-2 मा नाम भर्नुहोस्)` : `${jvPartnerLabel(pi)} (enter name in Section IV → ELI-2)`)}</span> <span className="text-xs font-medium text-slate-500">{np ? `· सेयर: ${partnerShares[pi] || "—"}%${pi === 0 ? " · Lead Partner" : ""}` : `· Share: ${partnerShares[pi] || "—"}%${pi === 0 ? " · Lead Partner" : ""}`}</span></p>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
                   {JV_DOC_DEFS.map((d) => {
                     const k = `p${pi}-${d.key}`;
@@ -427,3 +427,4 @@ export function EgpChecklistTab(props: EgpTabProps) {
     </div>
   );
 }
+
