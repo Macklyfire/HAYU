@@ -1,4 +1,5 @@
-﻿import { useEffect, useMemo, useRef, useState } from "react";
+﻿import { scopedKey } from "./browserStorage";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Copy, FileText, Printer, RefreshCw, Stamp,
 } from "lucide-react";
@@ -20,6 +21,7 @@ import { resolveDocUrl } from "./docStore";
 
 export interface NepaliApplicationsTabProps {
   contractor: ContractorData;
+  storageScope: string;
   /** True when the subscription is expired/suspended (print locked). */
   isLocked: boolean;
   /** Opens the renewal modal when print is locked. */
@@ -40,9 +42,9 @@ interface PersistedState {
   fields: Vars;
 }
 
-function loadPersisted(): Partial<PersistedState> {
+function loadPersisted(storageScope: string): Partial<PersistedState> {
   try {
-    const raw = localStorage.getItem(LS_KEY);
+    const raw = localStorage.getItem(scopedKey(storageScope, LS_KEY));
     if (!raw) return {};
     return JSON.parse(raw) as Partial<PersistedState>;
   } catch {
@@ -58,7 +60,7 @@ function defaultFieldsFor(id: AppTemplateId): Vars {
   return out;
 }
 
-export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: NepaliApplicationsTabProps) {
+export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLockedPrint }: NepaliApplicationsTabProps) {
   const lang = useUiLang();
   const np = lang === "np";
 
@@ -142,7 +144,7 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
         templateId, salutation, officeName, officeAddress, fiscalYear, dateBs,
         letterheadOn, showSignStamp, fields,
       };
-      localStorage.setItem(LS_KEY, JSON.stringify(state));
+      localStorage.setItem(scopedKey(storageScope, LS_KEY), JSON.stringify(state));
     } catch { /* quota */ }
   }, [templateId, salutation, officeName, officeAddress, fiscalYear, dateBs, letterheadOn, showSignStamp, fields]);
 
@@ -863,3 +865,4 @@ export function NepaliApplicationsTab({ contractor, isLocked, onLockedPrint }: N
               </div>
             );
 }
+
