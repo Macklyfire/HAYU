@@ -1060,102 +1060,29 @@ export default function ThekkaSathiMain() {
   }, [tenders, isLocked, applyTenderToWorkspace, contractor, eqcAllPass, estimatedCostNum, bidForm, procurementTier, TIER_LABELS, isTwoEnvelope, isTierA, isJV, partners, settings, priceAdj, personnel, equipment, perDetails, equDetails, boqRows, boqAdjustPct, authorizedRepName, authorizedRepDesignation, egp, declaration, includeFullEqc, egpBuilt, belowPct, isLowBidDisqualified, performanceSecurityAmount, bidSecurityCalc, bidSecurityRateNum, frontLoadingAdditional, commissions, siteData, printMode, letterheadMode]);
 
   /* Live e-GP Bid Tracker → "Create Bid Docs": pre-fill the document
-       generator (Contract ID / Project Name / Procuring Entity) from the
-       tracked tender and jump straight to the Section IV forms tab
-       (Power of Attorney / Self-Declaration / JV live there).
-       
-       Flow:
-       1. Prevent rapid duplicate clicks via processing ref
-       2. Check for existing TenderRecord with same contractId AND userId
-       3. If found, restore complete workspace state; else create new
-       4. Open the Forms workspace with the selected tender */
-    const handleCreateBidDocs = useCallback(async (t: TrackedTender) => {
-      if (!profile || !session) return;
-      
-      // Deduplicate: prevent rapid clicks from creating duplicate tenders
-      if (createBidDocsInProgressRef.current === t.id) return;
-      createBidDocsInProgressRef.current = t.id;
-      
-      // Step 1: Check for existing TenderRecord with same contractId AND userId
-          // Harden: skip lookup if contractId is empty/whitespace to prevent false matches
-          const normalizedContractId = (t.contractId || "").trim();
-          const existingTender = normalizedContractId
-            ? tenders.find(
-                (x) =>
-                  (x.contractId || "").trim() === normalizedContractId &&
-                  x.userId === session.userId,
-              )
-            : undefined;
-      
-      let targetId: string;
-      
-      if (existingTender) {
-        // Reuse existing tender - restore complete workspace state
-        tenderOpenedRef.current = true;
-        applyTenderToWorkspace(existingTender);
-        targetId = existingTender.id;
-        setProTab("forms");
-        toast.success(uiLang === "np"
-          ? `अभी उपलब्ध ठेक्का खोलियो: ${t.projectTitle}`
-          : `Opened existing tender: ${t.projectTitle}`);
-      } else {
-        // Create new TenderRecord through existing mechanism
-        const st = planStatus(profile);
-        if (st.expired || st.suspended) {
-          setRenewalModalOpen(true);
-          createBidDocsInProgressRef.current = null;
-          return;
-        }
+         generator (Contract ID / Project Name / Procuring Entity) from the
+         tracked tender and jump straight to the Section IV forms tab
+         (Power of Attorney / Self-Declaration / JV live there).
+         
+         Safety UX-03: Prevents unsafe automatic TenderRecord matching and creation.
+         Must use Dashboard to select or create tenders explicitly. */
+      const handleCreateBidDocs = useCallback(async (t: TrackedTender) => {
+        if (!profile || !session) return;
         
-        const newTender = blankTender(profile.id || null, session.userId);
-        newTender.contractId = t.contractId;
-        newTender.projectName = t.projectTitle;
-        newTender.employerName = t.procuringEntity;
-        newTender.submissionDeadline = t.submissionDeadline || null;
-        newTender.userId = session.userId;
+        // Deduplicate: prevent rapid clicks from creating duplicate tenders
+        if (createBidDocsInProgressRef.current === t.id) return;
+        createBidDocsInProgressRef.current = t.id;
         
-        const next = [newTender, ...tenders];
-        setTenders(next);
-        saveLocalTenders(next);
-        tenderOpenedRef.current = true;
-        setActiveTenderId(newTender.id);
+        // Safety: Do NOT auto-match or auto-create TenderRecords from Tracker
+        // Only navigate to Dashboard with a clear message
+        setProTab("dashboard");
+        toast.warning(uiLang === "np"
+          ? "ठेक्काको सुरक्षित लिंक पुष्टि भएको छैन।\nकृपया ड्यासबोर्डबाट सही ठेक्का छान्नुहोस् वा नयाँ ठेक्का बनाउनुहोस्।"
+          : "Tender linking is not verified.\nSelect the correct tender or create a new one from the Dashboard.");
         
-        // Cloud sync for real users
-        if (!session.isDemo) {
-          try {
-            const saved = await upsertTender(newTender);
-            setTenders((prev) => prev.map((x) => (x.id === saved.id ? saved : x)));
-            saveLocalTenders(next.map((x) => (x.id === saved.id ? saved : x)));
-            setActiveTenderId(saved.id);
-            targetId = saved.id;
-          } catch {
-            // Local copy retained on failure
-            targetId = newTender.id;
-            toast.error(uiLang === "np" ? "टेंडर सेभ गर्न विफल भयो" : "Failed to save tender");
-            createBidDocsInProgressRef.current = null;
-            return;
-          }
-        } else {
-          targetId = newTender.id;
-        }
-        
-        // Pre-fill contractor with tracked tender data
-        setContractor((prev) => ({
-          ...prev,
-          contractId: t.contractId || prev.contractId,
-          projectName: t.projectTitle || prev.projectName,
-          employerName: t.procuringEntity || prev.employerName,
-        }));
-        
-        setProTab("forms");
-        toast.success(uiLang === "np"
-          ? `टेंडर खोलियो — फार्महरू तयार भएका छन्: ${t.projectTitle}`
-          : `Tender opened — forms ready: ${t.projectTitle}`);
-      }
-      
-      // Clear processing ref on completion
-      createBidDocsInProgressRef.current = null;
-    }, [uiLang, profile, session, tenders, setTenders, saveLocalTenders, tenderOpenedRef, setActiveTenderId, planStatus, blankTender, upsertTender, setContractor, setProTab, setRenewalModalOpen, applyTenderToWorkspace]);
+        // Clear processing ref on completion
+        createBidDocsInProgressRef.current = null;
+      }, [uiLang, profile, session, setProTab]);
 
   /* Sidebar "+ New Tender" shortcut: jump to the dashboard create dialog. */
   const handleSidebarNewTender = useCallback(() => {
