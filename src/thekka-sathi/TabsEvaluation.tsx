@@ -98,7 +98,7 @@ export function EvaluationTab(props: EvaluationTabProps) {
                                 धारा III मूल्याङ्कन तथा योग्यता मापदण्ड (EQC — संयुक्त उपक्रम / JV, अधिकतम ३ पार्टनर): सबै पार्टनर मिलेर (Combined) १००%, हरेक पार्टनरले कम्तीमा २५% र एक मुख्य पार्टनरले कम्तीमा ४०% मापदण्ड पूरा गर्नुपर्छ।
                             </div>
                         )
-                    ) : (!isTierC ? (
+                    ) : !isTierC ? (
                         <div className="text-sm leading-relaxed">
                             धारा III मूल्याङ्कन तथा योग्यता मापदण्ड (EQC — ठेका नाफा २०० करोड माथि उन्नत):Combined १००% · हरेक पार्टनर &gt;= {eachPct}% · एक पार्टनर &gt;= {onePct}% (मिलाउन मिल्ने)। साधारण काम: एक पार्टनर {combined.expOnePct * 100}% (रु. १००M सम्म ४०% / १००M भन्दा माथि ६०%)। जटिल काममा हरेक पार्टनर १०% थपिन्छ। अनिवार्य: १०० मिलियन उपर ६०% माध्य वार्षिक कारोबार।
                         </div>
@@ -163,4 +163,5 @@ export function EvaluationTab(props: EvaluationTabProps) {
     </div>
   );
 }
+
 
