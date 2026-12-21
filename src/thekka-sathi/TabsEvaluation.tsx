@@ -65,9 +65,9 @@ export function EvaluationTab(props: EvaluationTabProps) {
   const gapRow = (label: string, required: number, calculated: number, pass: boolean, helper?: { np: string; en: string }) => {
       const gap = calculated - required;
       return (
-        <div key={label} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
+        <div key={label} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-700 bg-[#0f172a] px-3 py-2">
           <div className="min-w-[240px] break-words leading-relaxed">
-            <p className="text-sm font-semibold text-slate-900 break-words leading-relaxed">{label}</p>
+            <p className="text-sm font-semibold text-slate-100 break-words leading-relaxed">{label}</p>
             <p className="text-xs text-slate-500">Required: NRs. {fmt(required)} · Bidder: NRs. {fmt(calculated)}</p>
             {helper && <HelperText np={helper.np} en={helper.en} />}
           </div>
@@ -117,7 +117,7 @@ export function EvaluationTab(props: EvaluationTabProps) {
           </CardContent>
         </Card>
       ) : (
-        <Card className="border-emerald-700 bg-emerald-950/40 text-emerald-100">
+        <Card className="border-slate-700 bg-[#1e293b] text-slate-100">
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><Scale className="w-5 h-5" /> {np ? "नियोक्ताको माग र तपाईंको स्थिति — EQC अपुग जाँच (पुग / अपुग)" : "Employer Requirement vs Bidder Status — EQC Gap Analyzer (पुग / अपुग)"}</CardTitle>
             <CardDescription className="text-sm">{np ? <>चाहिने रकम · तपाईंको हिसाब · पुग्यो (पुग) वा अपुग · Combined (१००%), हरेक पार्टनर ({eachPct}%) र एक पार्टनर ({onePct}%) का लागि पुग्यो / अपुग।</> : <>Required · Bidder Calculated · Surplus (पुग) or Shortfall (अपुग) · PASS / SHORTFALL for Combined (100%), Each Partner ({eachPct}%) and One Partner ({onePct}%).</>}</CardDescription>
@@ -132,4 +132,5 @@ export function EvaluationTab(props: EvaluationTabProps) {
             {gapRow(np ? "बोलपत्र क्षमता (Bid Capacity) — Combined (100%)" : "2.3.4 Bid Capacity — Combined (100%)", combined.requiredBidCapacity, combined.combinedBidCapacity, combined.combinedBidCapacity >= combined.requiredBidCapacity, { np: EQC_HELPERS.bidCapacityNp, en: EQC_HELPERS.bidCapacityEn })}
             {isJV && gapRow(np ? `बोलपत्र क्षमता (Bid Capacity) — हरेक पार्टनर (${eachPct}%)` : `2.3.4 Bid Capacity — Each Partner (${eachPct}%)`, combined.requiredBidCapacity * eachPct / 100, minBidCap, minBidCap >= combined.requiredBidCapacity * eachPct / 100)}
             {isJV && gapRow(np ? `बोलपत्र क्षमता (Bid Capacity) — एक पार्टनर (${onePct}%)` : `2.3.4 Bid Capacity — One Partner (${onePct}%)`, combined.requiredBidCapacity * onePct / 100, combined.maxBidCapacity, combined.maxBidCapacity >= combined.requiredBidCapacity * onePct / 100)}
-            {settings.complexWork && isJV && gapRow(np ? "समान प्रकृतिको कामको अनुभव (Specific Experience - EXP-1) — One Partner (${combined.expOnePct * 100}%)" : `2.4.2(a) Specific Experience — One Partner (${combined.expOnePct * 100}%)`, combined.expOneRequired, combined.maxExpEscalated, combined.maxExpEscalated >= combined.expOneRequired && combined.perPartner.every((c) => c.expRatePass))}
+            {gapRow(np ? `समान प्रकृतिको कामको अनुभव (Specific Experience - EXP-1) — ${isJV ? `एक पार्टनर (\${combined.expOnePct * 100}%)` : "Single (100%)"}` : `2.4.2(a) Specific Experience — ${isJV ? `One Partner (\${combined.expOnePct * 100}%)` : "Single (100%)"}`, combined.expOneRequired, combined.maxExpEscalated, combined.maxExpEscalated >= combined.expOneRequired && combined.perPartner.every((c) => c.expRatePass))}
+            {settings.complexWork && isJV && gapRow(np ? "जटिल कामको थप अनुभव (Complex Work) — हरेक पार्टनर (१०%)" : "2.4.2(a) Complex Work Additional Experience — Each Partner (10%)", combined.expEachRequired, combined.minExpEachEscalated, combined.minExpEachEscalated >= combined.expEachRequired)}
