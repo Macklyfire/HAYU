@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { parseMoney, fmt } from "./types";
 import type { BidFormData, BankGuaranteeData, DeclarationData, PersonnelRow, EquipmentRow, BoqRow } from "./state";
 import { useUiLang } from "./i18n";
@@ -107,13 +108,25 @@ export function FormsTab({
             </div>
 
             <div>
-              <Label>{np ? "बोलपत्र मान्य अवधि (दिन)" : "Bid Validity (Days)"}</Label>
-              <Input
-                className="border-slate-700 bg-slate-900"
-                value={bidForm.bidValidityDays}
-                onChange={(event) => setB({ bidValidityDays: event.target.value })}
-              />
-            </div>
+                          <Label>{np ? "बोलपत्र मान्य अवधि (दिन)" : "Bid Validity (Days)"}</Label>
+                          <Select
+                            value={bidForm.bidValidityDays || "90"}
+                            onValueChange={(val) => setB({ bidValidityDays: val })}
+                          >
+                            <SelectTrigger className="border-slate-700 bg-slate-900 text-slate-100">
+                              <SelectValue placeholder={np ? "९० दिन (90 Days)" : "90 Days"} />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="90">{np ? "९० दिन (90 Days)" : "90 Days"}</SelectItem>
+                              <SelectItem value="120">{np ? "१२० दिन (120 Days)" : "120 Days"}</SelectItem>
+                              {bidForm.bidValidityDays && !["90", "120"].includes(bidForm.bidValidityDays) && (
+                                <SelectItem value={bidForm.bidValidityDays}>
+                                  {np ? `${bidForm.bidValidityDays} दिन (Custom)` : `${bidForm.bidValidityDays} Days (Custom)`}
+                                </SelectItem>
+                              )}
+                            </SelectContent>
+                          </Select>
+                        </div>
 
             <div>
               <Label>{np ? "बोलपत्र जमानत (रु.)" : "Bid Security (NRs.)"}</Label>

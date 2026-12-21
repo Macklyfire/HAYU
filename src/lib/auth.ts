@@ -20,10 +20,6 @@
 /* (and an editable local Staff Directory fallback for print labels).  */
 /* ------------------------------------------------------------------ */
 
-import { SUPER_ADMIN_EMAIL } from "@/lib/constants";
-
-export { SUPER_ADMIN_EMAIL };
-
 export type RoleId = "subeng" | "engineer" | "cao";
 
 export type StaffProfile = {
