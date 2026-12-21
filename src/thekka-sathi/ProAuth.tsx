@@ -21,6 +21,8 @@ export async function getVerifiedContractorSession(): Promise<ProSession | null>
   const { data: staff } = await supabase.from("user_profiles").select("role, is_active").eq("id", user.id).maybeSingle();
   const isSuperAdmin = staff?.role === "super_admin" && staff?.is_active === true;
   if (!isSuperAdmin && !(await fetchProfileByUser(user.id))?.isApproved) return null;
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session?.user.id !== user.id) return null;
   return { userId: user.id, email: user.email, isDemo: false, isSuperAdmin };
 }
 

@@ -52,6 +52,9 @@ export function useThekkaPwa() {
     ensureHeadMeta("thekka-pwa-apple-status", "apple-mobile-web-app-status-bar-style", "black-translucent");
     ensureHeadLink("thekka-pwa-apple-icon", "apple-touch-icon", "/thekka-icon-192.png");
 
+    // Drop cached navigation URLs that can contain reversible legacy QR data.
+    if ("caches" in window) void window.caches.delete("thekka-navigations").catch(() => undefined);
+
     // Service worker — production only (devOptions disabled in vite.config).
     let cancelled = false;
     if (import.meta.env.PROD && "serviceWorker" in navigator) {

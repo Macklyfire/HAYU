@@ -55,10 +55,6 @@ import {
   normalizeMasterSpecifications,
   type MasterSpecification,
 } from "@/types/masterSpecification";
-import {
-  convertLegacyBase64Signature,
-  isLegacyBase64Signature,
-} from "@/lib/signature";
 
 export { isSupabaseConfigured };
 
@@ -190,8 +186,7 @@ const rowToProfile = (row: Record<string, unknown>): UserProfile => {
   const profile = normalizeUserProfile(row);
   return {
     ...profile,
-    // Missing column (older DB) → treat as active so nobody is locked out.
-    isActive: row.is_active === false ? false : true,
+    isActive: row.is_active === true && (row.municipal_staff === true || profile.role === "super_admin"),
   };
 };
 
@@ -218,84 +213,30 @@ export const fetchUserProfileDetailed = async (userId: string): Promise<FetchPro
   try {
     const { data, error } = await supabase
       .from("user_profiles")
-      .select("id, email, role, full_name, designation, is_active, signature_url")
+      .select("id, email, role, full_name, designation, is_active, municipal_staff, signature_url")
       .eq("id", userId)
       .maybeSingle();
     if (error) return { profile: null, error: error.message || "Profile fetch failed" };
     if (!data) return { profile: null, error: "Profile row not found" };
     const profile = rowToProfile(data as Record<string, unknown>);
-    // Background conversion for legacy Base64 signatures
-    if (isLegacyBase64Signature(profile.signatureUrl)) {
-      void convertAndUpdateSignature(userId, profile.signatureUrl!);
-    }
     return { profile, error: null };
   } catch (e) {
     return { profile: null, error: e instanceof Error ? e.message : "Network error" };
   }
 };
 
-/**
- * Background conversion of a legacy Base64 signature to Supabase Storage.
- * Runs fire-and-forget; updates the DB on success.
- */
-async function convertAndUpdateSignature(userId: string, base64Url: string): Promise<void> {
-  if (!supabase || !isSupabaseConfigured) return;
-  try {
-    const storageUrl = await convertLegacyBase64Signature(userId, base64Url);
-    if (storageUrl) {
-      await supabase.from("user_profiles").update({ signature_url: storageUrl }).eq("id", userId);
-    }
-  } catch {
-    // Silent failure — the legacy signature remains usable
-  }
-}
-
-/**
- * Create (or update) a `user_profiles` row for a staff account, seeding
- * role / full_name / designation from the supplied values.
- *
- * NOTE: Login uses `fetchUserProfileDetailed` and only signs out when the
- * DB explicitly confirms `is_active === false`; transient failures fall
- * back to user_metadata and retry in the background. This helper is only
- * for the Engineer (Admin) staff-creation flow in Settings.
- *
- * NEW: All newly created accounts start with `is_active: false` (pending
- * Super Admin approval). Only the Super Admin can activate them via the
- * Users Management page. The Super Admin's own account (sudiphayu@gmail.com)
- * is always created as active.
- */
+/** Auth creates a pending profile; an authorized staff administrator can set its role. */
 export const ensureUserProfile = async (
   userId: string,
-  email: string,
   role: SupabaseRole,
   fullName: string,
   designation: string,
 ): Promise<UserProfile | null> => {
   if (!supabase) return null;
-  try {
-    const isSuperAdminEmail = email.toLowerCase() === "sudiphayu@gmail.com";
-    const { data, error } = await supabase
-      .from("user_profiles")
-      .upsert(
-        {
-          id: userId,
-          email,
-          role,
-          full_name: fullName,
-          designation,
-          // Super Admin account is always active; all others start pending approval
-          is_active: isSuperAdminEmail,
-        },
-        { onConflict: "id" },
-      )
-      .select("id, email, role, full_name, designation, is_active, signature_url")
-      .maybeSingle();
-
-    if (error || !data) return null;
-    return rowToProfile(data as Record<string, unknown>);
-  } catch {
-    return null;
-  }
+  const { data, error } = await supabase.from("user_profiles")
+    .update({ role, full_name: fullName, designation }).eq("id", userId)
+    .select("id, email, role, full_name, designation, is_active, municipal_staff, signature_url").maybeSingle();
+  return error || !data ? null : rowToProfile(data as Record<string, unknown>);
 };
 
 /** All staff profiles (Engineer Admin can manage them; everyone can read). */
@@ -304,17 +245,10 @@ export const fetchAllUserProfiles = async (): Promise<UserProfile[]> => {
   try {
     const { data, error } = await supabase
       .from("user_profiles")
-      .select("id, email, role, full_name, designation, is_active, signature_url")
+      .select("id, email, role, full_name, designation, is_active, municipal_staff, signature_url")
       .order("created_at", { ascending: true });
     if (error || !data) return [];
-    const profiles = (data as Record<string, unknown>[]).map(rowToProfile);
-    // Background conversion for legacy Base64 signatures
-    for (const profile of profiles) {
-      if (isLegacyBase64Signature(profile.signatureUrl)) {
-        void convertAndUpdateSignature(profile.id, profile.signatureUrl!);
-      }
-    }
-    return profiles;
+    return (data as Record<string, unknown>[]).map(rowToProfile);
   } catch {
     return [];
   }
@@ -330,7 +264,10 @@ export const updateUserProfile = async (
   if (patch.role !== undefined) payload.role = patch.role;
   if (patch.fullName !== undefined) payload.full_name = patch.fullName;
   if (patch.designation !== undefined) payload.designation = patch.designation;
-  if (patch.isActive !== undefined) payload.is_active = patch.isActive;
+  if (patch.isActive !== undefined) {
+    payload.is_active = patch.isActive;
+    if (patch.isActive) payload.municipal_staff = true;
+  }
   if (patch.signatureUrl !== undefined) payload.signature_url = patch.signatureUrl;
   try {
     const { error } = await supabase.from("user_profiles").update(payload).eq("id", id);
@@ -1097,12 +1034,11 @@ export const fetchCloudProjects = async (): Promise<ProjectRecord[]> => {
   }
 };
 
-/** Upsert a single project row (create or update). */
+/** Save a project and use the server-authored approval history. */
 export const pushCloudProject = async (
   record: ProjectRecord,
-  userId: string | null,
-): Promise<boolean> => {
-  if (!supabase) return false;
+): Promise<ProjectRecord | null> => {
+  if (!supabase) return null;
   const ws = normalizeWorkspaceState(record.workspaceState);
   const payload: Record<string, unknown> = {
     id: record.id,
@@ -1119,26 +1055,14 @@ export const pushCloudProject = async (
     workflow_status: workflowStatusOf(ws),
     workspace_state: ws,
     signatures: ws.signatures,
-    /* Ownership: a NEW project is stamped with the creator (auth.uid());
-       an existing project keeps its original created_by — never
-       reassigned on update (the DB trigger also freezes it). */
-    created_by: record.createdBy ?? userId,
   };
-  // `updated_by` lets other clients ignore their own Realtime echo.
-  // (Column added by the live schema; harmless if an older DB lacks it —
-  //  the upsert is retried without it below.)
-  if (userId) payload.updated_by = userId;
   try {
-    let { error } = await supabase.from("projects").upsert(payload, { onConflict: "id" });
-    if (error && "updated_by" in payload) {
-      delete payload.updated_by;
-      ({ error } = await supabase.from("projects").upsert(payload, { onConflict: "id" }));
-    }
+    let { data, error } = await supabase.from("projects").update(payload).eq("id", record.id).select().maybeSingle();
+    if (!error && !data) ({ data, error } = await supabase.from("projects").insert(payload).select().single());
     if (error) console.warn("[cloudSync] pushCloudProject failed", error.message);
-    return !error;
-  } catch (e) {
-    console.warn("[cloudSync] pushCloudProject threw", e instanceof Error ? e.message : e);
-    return false;
+    return error || !data ? null : rowToProjectRecord(data as CloudProjectRow);
+  } catch {
+    return null;
   }
 };
 

@@ -20,7 +20,7 @@ import { useBodyScrollLock } from "@/lib/bodyScrollLock";
 import NormsManager from "@/pms/components/NormsManager";
 import { IMPORT_NORMS_EVENT, type ImportedNormRow } from "@/pms/components/NormsImporter";
 import WorkflowBar from "@/pms/components/WorkflowBar";
-import { ROLE_META, ROLE_ORDER, canEditMasterRates, isProjectLocked, makeWorkflowEvent, normalizeStaffDirectory, normalizeUserProfile, normalizeWorkflow, readStaffDirectory, writeStaffDirectory, workflowAuditTrail, workflowStatusLabel, MASTER_LOCK_TOOLTIP, supabaseRoleToAppRole, APP_ROLE_TO_SUPABASE, staffProfileFromUserProfile, isSuperAdminEmail, isSuperAdminProfile, isAdminProfile, formatRoleLabel, formatRoleLabelNe, type RoleId, type StaffDirectory, type WorkflowState, type UserProfile, type SupabaseRole } from "@/lib/auth";
+import { ROLE_META, ROLE_ORDER, canEditMasterRates, isProjectLocked, makeWorkflowEvent, normalizeStaffDirectory, normalizeUserProfile, normalizeWorkflow, readStaffDirectory, writeStaffDirectory, workflowAuditTrail, workflowStatusLabel, MASTER_LOCK_TOOLTIP, supabaseRoleToAppRole, APP_ROLE_TO_SUPABASE, staffProfileFromUserProfile, isSuperAdminProfile, isAdminProfile, formatRoleLabel, formatRoleLabelNe, type RoleId, type StaffDirectory, type WorkflowState, type UserProfile, type SupabaseRole } from "@/lib/auth";
 import { supabase, isSupabaseConfigured, createSecondarySupabaseClient } from "@/lib/supabase";
 import { fetchUserProfileDetailed, ensureUserProfile, fetchAllUserProfiles, fetchCloudProjects, fetchMasterSettings, pushCloudProject, pushMasterSettings, pushMasterSettingsPatch, pushDorEquipmentInputs, deleteCloudProject, subscribeToCloud, updateUserProfile, deleteUserProfile, sendPasswordResetEmail, updatePassword, adminResetUserPassword, proposePendingNorm, approvePendingNorm, rejectPendingNorm, patchApprovedNormSpecLink, patchPendingNormSpecLink, type CloudSyncStatus, type MasterSettingsPatch } from "@/lib/cloudSync";
 import { LanguageToggle } from "@/pms/components/LanguageToggle";
@@ -48,6 +48,7 @@ import { compressAndUploadImage, formatFileSize, dataUrlByteSize, LOGO_MAX_DIMEN
 import OfficialLetterhead from "@/pms/components/OfficialLetterhead";
 import PrintHeaderModeToggle, { readStoredPrintHeaderMode, storePrintHeaderMode, type PrintHeaderMode } from "@/pms/components/PrintHeaderModeToggle";
 import SignModeToggle, { readStoredSignMode, storeSignMode, type SignMode } from "@/pms/components/SignModeToggle";
+import { StaffSignatureImage } from "@/pms/components/StaffSignatureImage";
 import { uploadUserSignature, removeUserSignature, convertLegacyBase64Signature, isLegacyBase64Signature, SIGNATURE_ACCEPT } from "@/lib/signature";
 import GovernmentLoginPortal, { PortalLoadingScreen } from "@/pms/components/GovernmentLoginPortal";
 import { navigateSpa } from "@/lib/spaNavigate";
@@ -454,7 +455,7 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
     Admin maps to the internal "engineer" app role, so master-rate
     editing, workflow verify and cloud sync keep working for them. */
  const isSuperAdmin=isSuperAdminProfile(cloudProfile);
- const isAdmin=isAdminProfile(cloudProfile)||canEditMasterRates(currentRole);
+ const isAdmin=isAdminProfile(cloudProfile);
  /* Auth hydration gate: true until the initial getSession() + profile fetch
     resolves. While true, auth buttons render a neutral "checking session"
     state so there is no flicker between Login and the user pill, and no
@@ -627,7 +628,7 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
  const authSubmitting=loginBusy||signupBusy||resetBusy;
  const closeLoginModal=()=>{if(authSubmitting)return;setLoginOpen(false);setLoginPassword("");setLoginError("");setShowPassword(false);setResetMode("login");setResetMsg("");setResetError("");setNewPassword("");setConfirmPassword("");setSignupError("");setSignupMsg("");setLoginCaptcha("");setLoginCaptchaError("");setSignupCaptcha("");setSignupCaptchaError("");/* Closing the recovery modal without setting a password must NOT leave a half-open recovery session behind — sign out so the next visit starts clean at the login form. */if(isRecoverySession&&supabase){setIsRecoverySession(false);void supabase.auth.signOut().catch(()=>{});}};
  const handleForgotPassword=async()=>{if(resetBusy)return;const email=loginId.trim();if(!email){setResetError(language==="ne"?"पहिले आफ्नो इमेल लेख्नुहोस्, त्यसपछि पासवर्ड बिर्सनुभयो बटन थिच्नुहोस्।":"Enter your email first, then tap Forgot Password.");return;}setResetBusy(true);setResetError("");setResetMsg("");const res=await sendPasswordResetEmail(email);setResetBusy(false);if(res.ok){setResetMsg(language==="ne"?`पासवर्ड रिसेट लिङ्क ${email} मा पठाइयो — इमेल खोल्नुहोस् र लिङ्कमा क्लिक गर्नुहोस्।`:`Password reset link sent to ${email} — open the email and click the link.`);}else if(res.rateLimited){setResetError(language==="ne"?"इमेल पठाउने सीमा (२ इमेल/घण्टा) पूरा भयो। कृपया १ घण्टा पर्खनुहोस् वा इन्जिनियर (प्रशासक) मार्फत तुरुन्तै पासवर्ड रिसेट गराउनुहोस्।":"Email limit (2/hour) reached. Please wait 1 hour or ask the Engineer (Admin) to reset your password instantly.");}else{setResetError(language==="ne"?"रिसेट इमेल पठाउन असफल भयो — कृपया पुनः प्रयास गर्नुहोस्।":`Failed to send reset email: ${res.error||"Unknown error"}`);}};
- const handleSetNewPassword=async()=>{if(resetBusy)return;if(newPassword.length<6){setResetError(language==="ne"?"पासवर्ड कम्तीमा ६ अक्षरको हुनुपर्छ।":"Password must be at least 6 characters.");return;}if(newPassword!==confirmPassword){setResetError(language==="ne"?"पासवर्ड र पुष्टि पासवर्ड मेल खाँदैन।":"Passwords do not match.");return;}setResetBusy(true);setResetError("");const res=await updatePassword(newPassword);setResetBusy(false);if(res.ok){setIsRecoverySession(false);setResetMode("login");setNewPassword("");setConfirmPassword("");setLoginOpen(false);/* The recovery link already created a valid session — hydrate the profile so the user lands signed-in instead of being bounced back to the login form. */if(supabase){try{const {data}=await supabase.auth.getSession();const u=data.session?.user||null;if(u){const profile=await fetchProfileSafe(u.id);if(profile&&profile.isActive!==false){setCloudUserId(u.id);cloudUserIdRef.current=u.id;applyCloudProfile(profile);authHydratedRef.current=true;setAuthLoading(false);void refreshCloudProfiles();}else if(!profile){const fallback=fallbackProfileFromUser(u);setCloudUserId(u.id);cloudUserIdRef.current=u.id;applyCloudProfile(fallback);authHydratedRef.current=true;setAuthLoading(false);void retryProfileInBackground(u.id);void refreshCloudProfiles();}}}catch{}}showNotice(language==="ne"?"पासवर्ड परिवर्तन भयो — तपाईं लगइन हुनुभयो।":"Password changed — you are now signed in.");}else{setResetError(language==="ne"?"पासवर्ड परिवर्तन असफल भयो — कृपया पुनः प्रयास गर्नुहोस्।":`Password change failed: ${res.error||"Unknown error"}`);}};
+ const handleSetNewPassword=async()=>{if(resetBusy)return;if(newPassword.length<6){setResetError(language==="ne"?"पासवर्ड कम्तीमा ६ अक्षरको हुनुपर्छ।":"Password must be at least 6 characters.");return;}if(newPassword!==confirmPassword){setResetError(language==="ne"?"पासवर्ड र पुष्टि पासवर्ड मेल खाँदैन।":"Passwords do not match.");return;}setResetBusy(true);setResetError("");const res=await updatePassword(newPassword);setResetBusy(false);if(res.ok){setIsRecoverySession(false);setResetMode("login");setNewPassword("");setConfirmPassword("");setLoginOpen(false);/* The recovery link already created a valid session — hydrate the profile so the user lands signed-in instead of being bounced back to the login form. */if(supabase){try{const {data}=await supabase.auth.getSession();const u=data.session?.user||null;if(u){const profile=await fetchProfileSafe(u.id);if(profile&&profile.isActive!==false){setCloudUserId(u.id);cloudUserIdRef.current=u.id;applyCloudProfile(profile);authHydratedRef.current=true;setAuthLoading(false);void refreshCloudProfiles();}else{await supabase.auth.signOut({scope:"local"});}}}catch{}}showNotice(language==="ne"?"पासवर्ड परिवर्तन भयो।":"Password changed.");}else{setResetError(language==="ne"?"पासवर्ड परिवर्तन असफल भयो — कृपया पुनः प्रयास गर्नुहोस्।":`Password change failed: ${res.error||"Unknown error"}`);}};
  const applyCloudProfile=(profile:UserProfile)=>{const safeProfile=normalizeUserProfile(profile);const appRole=supabaseRoleToAppRole(safeProfile.role);setCloudProfile(safeProfile);setCurrentRole(appRole);currentRoleRef.current=appRole;setStaffDirectory(prev=>normalizeStaffDirectory({...prev,[appRole]:staffProfileFromUserProfile(safeProfile)}));};
  /* Merge every cloud profile's signature_url into the staff directory by
     role slot, so an admin uploading a signature for ANY user (sub_engineer /
@@ -648,23 +649,8 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
      return changed?normalizeStaffDirectory(next):prev;
    });
  },[cloudProfiles]);
- /* Fallback profile built from auth user_metadata when the DB profile fetch
-    fails transiently (network delay / timeout). Role defaults to
-    sub_engineer per spec; the real profile is retried in the background and
-    replaces this fallback as soon as it loads. NEVER used to bypass an
-    explicit is_active === false returned by the database. */
- const fallbackProfileFromUser=(user:{id:string;email?:string;user_metadata?:Record<string,unknown>}):UserProfile=>{
-   const meta=(user.user_metadata||{}) as Record<string,unknown>;
-   const metaRole=typeof meta.role==="string"?meta.role:"";
-   const email=String(user.email||"");
-   /* The Super Admin email is ALWAYS super_admin (never Sub-Engineer);
-      everyone else defaults safely to sub_engineer. */
-   const role:SupabaseRole=isSuperAdminEmail(email)?"super_admin":metaRole==="engineer_admin"||metaRole==="cao"?metaRole as SupabaseRole:"sub_engineer";
-   const rawName=typeof meta.full_name==="string"&&meta.full_name.trim()?meta.full_name:typeof meta.name==="string"&&meta.name.trim()?meta.name:"";
-   return normalizeUserProfile({id:user.id,email,role,fullName:rawName||email||"User",designation:typeof meta.designation==="string"?meta.designation:"",isActive:true});
- };
  /* Fetch the DB profile with in-flight de-duplication. Returns the profile,
-    or null on transient error (caller decides: fallback + background retry).
+    or null when staff access cannot be verified.
     An explicit is_active === false is returned as-is so callers can sign out. */
  const fetchProfileSafe=(userId:string):Promise<UserProfile|null>=>{
    const inFlight=profileFetchInFlightRef.current;
@@ -676,21 +662,6 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
    profileFetchInFlightRef.current={userId,promise};
    void promise.finally(()=>{if(profileFetchInFlightRef.current?.promise===promise)profileFetchInFlightRef.current=null;});
    return promise;
- };
- /* Background retry: keep trying to load the real DB profile (e.g. after a
-    transient failure at boot/login) without disturbing the UI. Stops when
-    the real profile arrives, the user changes, or the account is confirmed
-    inactive (then the session is ended). */
- const retryProfileInBackground=async(userId:string)=>{
-   for(let attempt=0;attempt<6;attempt++){
-     await new Promise(r=>window.setTimeout(r,1500*(attempt+1)));
-     if(cloudUserIdRef.current!==userId)return;
-     const profile=await fetchProfileSafe(userId);
-     if(profile){
-       if(profile.isActive===false){await supabase?.auth.signOut();return;}
-       applyCloudProfile(profile);setCloudUserId(userId);cloudUserIdRef.current=userId;void refreshCloudProfiles();return;
-     }
-   }
  };
  /* --- Supabase-only login: Email & Password via supabase.auth.signInWithPassword.
         Role (sub_engineer | engineer_admin | cao), full_name and designation are
@@ -724,17 +695,9 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
      }
      if(profile&&profile.isActive===false){await supabase.auth.signOut();setLoginError(language==="ne"?"तपाईंको खाता सुपर प्रशासकको स्वीकृति बाट बाँकी छ। कृपया सुपर प्रशासक (sudiphayu@gmail.com) सँग सम्पर्क गर्नुहोस्।":"Your account is pending Super Admin approval. Please contact the Super Admin (sudiphayu@gmail.com).");setLoginBusy(false);setLoginCaptcha("");setLoginCaptchaFailed(n=>n+1);setLoginTurnstileToken("");setLoginCaptchaRefresh(n=>n+1);return;}
      if(!profile){
-       /* Transient failure (network/timeout) OR genuinely missing row.
-          Fall back to user_metadata (sub_engineer) and keep the session —
-          the real profile is retried in the background. The modal closes
-          only now, after signIn resolved and a profile (real or fallback)
-          is in state. */
-       const fallback=fallbackProfileFromUser(authData.user);
-       applyCloudProfile(fallback);setCloudUserId(authData.user.id);cloudUserIdRef.current=authData.user.id;authHydratedRef.current=true;setAuthLoading(false);
-       setLoginOpen(false);setLoginId("");setLoginPassword("");setLoginBusy(false);
-       showNotice(language==="ne"?`☁️ लगइन भयो — ${formatRoleLabelNe(fallback.role)} मोड सक्रिय (${fallback.fullName||authData.user.email})`:`☁️ Logged in — ${formatRoleLabel(fallback.role)} mode active (${fallback.fullName||authData.user.email})`);
-       void retryProfileInBackground(authData.user.id);
-       return;
+       await supabase.auth.signOut();
+       setLoginError(language==="ne"?"कर्मचारी अनुमति पुष्टि गर्न सकिएन।":"Could not verify municipal staff access. Try again.");
+       setLoginBusy(false);setLoginCaptcha("");setLoginCaptchaRefresh(n=>n+1);return;
      }
      applyCloudProfile(profile);setCloudUserId(authData.user.id);cloudUserIdRef.current=authData.user.id;authHydratedRef.current=true;setAuthLoading(false);
      setLoginOpen(false);setLoginId("");setLoginPassword("");setLoginBusy(false);
@@ -777,12 +740,9 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
        setSignupBusy(false);setSignupForm({fullName:"",designation:"",email:"",password:""});setSignupCaptcha("");setSignupTurnstileToken("");setSignupCaptchaRefresh(n=>n+1);
        return;
      }
-     /* Email confirmation disabled → session exists → save profile + log in. */
-     const profile=await ensureUserProfile(newUser.id,email,"sub_engineer",fullName,designation);
-     if(!profile){setSignupError(language==="ne"?"खाता बन्यो तर प्रोफाइल सुरक्षित भएन — कृपया लगइन गरेर पुनः प्रयास गर्नुहोस्।":"Account created but profile could not be saved — please log in and retry.");setSignupBusy(false);setSignupCaptcha("");setSignupCaptchaFailed(n=>n+1);setSignupTurnstileToken("");setSignupCaptchaRefresh(n=>n+1);return;}
-     applyCloudProfile(profile);setCloudUserId(newUser.id);cloudUserIdRef.current=newUser.id;authHydratedRef.current=true;setAuthLoading(false);
-     setLoginOpen(false);setSignupForm({fullName:"",designation:"",email:"",password:""});setSignupBusy(false);
-     showNotice(language==="ne"?`दर्ता सफल भयो! तपाईंको खाता सुपर प्रशासकको स्वीकृति बाट बाँकी छ। कृपया सुपर प्रशासक (sudiphayu@gmail.com) सँग सम्पर्क गर्नुहोस्।`:`Registration successful! Your account is pending Super Admin approval. Please contact the Super Admin (sudiphayu@gmail.com).`);
+     await supabase.auth.signOut({ scope: "local" });
+     setSignupMsg(language==="ne"?"दर्ता सफल भयो — कर्मचारी स्वीकृति बाँकी छ।":"Registration successful — municipal staff approval is pending.");
+     setSignupForm({fullName:"",designation:"",email:"",password:""});setSignupBusy(false);
    }catch{setSignupError(language==="ne"?"दर्ता असफल भयो — नेटवर्क जाँच गर्नुहोस्।":"Sign up failed — check your connection.");setSignupBusy(false);setSignupCaptcha("");setSignupCaptchaFailed(n=>n+1);setSignupTurnstileToken("");setSignupCaptchaRefresh(n=>n+1);}};
  /* --- Supabase cloud: session restore, initial load, realtime, autosave --- */
  const applyCloudMaster=(settings:{rates:Record<string,number>;norms:unknown;vatOverrides:Record<string,boolean>;totalWards?:number;letterhead?:LetterheadSettings|null;municipality?:MunicipalityProfile|null;dorEquipmentInputs?:unknown;districtRates?:DistrictRatesPayload|null;pendingNorms?:PendingNorm[];specifications?:MasterSpecification[]})=>{
@@ -886,13 +846,11 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
      const user=sessionData?.data?.session?.user||null;if(cancelled)return;
      if(user){
        /* Hydrate the profile BEFORE revealing auth UI (authLoading gate).
-          Transient fetch failure → metadata fallback + background retry;
-          signOut ONLY on explicit is_active === false. */
+          Do not open the workspace until membership is verified. */
        const profile=await fetchProfileSafe(user.id);
        if(cancelled)return;
        if(profile&&profile.isActive===false){await supabase.auth.signOut();}
        else if(profile){setCloudUserId(user.id);cloudUserIdRef.current=user.id;applyCloudProfile(profile);}
-       else{const fallback=fallbackProfileFromUser(user);setCloudUserId(user.id);cloudUserIdRef.current=user.id;applyCloudProfile(fallback);void retryProfileInBackground(user.id);}
      }
      if(!cancelled)setAuthLoading(false);
      authHydratedRef.current=true;
@@ -924,8 +882,7 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
      const profile=await fetchProfileSafe(user.id);
      if(profile&&profile.isActive===false){await supabase.auth.signOut();setCloudUserId(null);cloudUserIdRef.current=null;setCloudProfile(null);setCurrentRole(null);currentRoleRef.current=null;setAuthLoading(false);return;}
      if(!profile){
-       if(!isNewSignIn)return; /* already signed in — keep current state, retry in background */
-       const fallback=fallbackProfileFromUser(user);setCloudUserId(user.id);cloudUserIdRef.current=user.id;applyCloudProfile(fallback);authHydratedRef.current=true;setAuthLoading(false);void retryProfileInBackground(user.id);void refreshCloudProfiles();return;
+       setCloudUserId(null);cloudUserIdRef.current=null;setCloudProfile(null);setCurrentRole(null);currentRoleRef.current=null;setAuthLoading(false);return;
      }
      setCloudUserId(user.id);cloudUserIdRef.current=user.id;applyCloudProfile(profile);authHydratedRef.current=true;setAuthLoading(false);void refreshCloudProfiles();
      /* Fresh sign-in: pull the office-wide cloud portfolio now (the boot load ran anonymously and RLS may have hidden rows). */
@@ -974,7 +931,18 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
    let ok=true;
    try{
      if(masterChanged&&currentRoleRef.current==="engineer"){const pushed=await pushMasterSettingsPatch(patch,cloudUserIdRef.current);if(pushed){lastMasterPushRef.current=masterKey;masterBaselineRef.current={...sectionKeys};}else ok=false;}
-     for(const rec of changedProjects){const pushed=await pushCloudProject(rec,cloudUserIdRef.current);if(pushed)lastProjectPushRef.current[rec.id]=JSON.stringify(rec);else ok=false;}
+     for(const rec of changedProjects){const pushed=await pushCloudProject(rec);if(pushed){
+        const sent=JSON.stringify(rec);
+        lastProjectPushRef.current[rec.id]=JSON.stringify(pushed);
+        setPortfolio(prev=>{
+          const current=prev.projectsList.find(project=>project.id===rec.id);
+          if(!current||JSON.stringify(current)!==sent)return prev;
+          const projectsList=prev.projectsList.map(project=>project.id===rec.id?pushed:project);
+          const globalData={...prev.globalData,projects:syncRegistry(projectsList)};
+          if(prev.activeProjectId===rec.id)setData(normalizeModeState(mergeState(globalData,pushed.workspaceState)));
+          return {...prev,projectsList,globalData};
+        });
+      }else ok=false;}
    }catch{ok=false;}
    cloudSyncingRef.current=false;setSyncInFlight(false);
    if(ok){cloudRetryRef.current=0;setCloudStatusBoth("synced");setLastSyncedAt(Date.now());setPendingSyncCount(0);dirtyFieldsRef.current.clear();}
@@ -1037,11 +1005,12 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
    try{
      const secondary=createSecondarySupabaseClient();
      if(!secondary)throw new Error("Cloud client unavailable");
-     const {data:created,error}=await secondary.auth.signUp({email,password,options:{data:{role:staffForm.role,full_name:staffForm.fullName.trim(),designation:staffForm.designation.trim()}}});
+     const {data:created,error}=await secondary.auth.signUp({email,password,options:{data:{full_name:staffForm.fullName.trim(),designation:staffForm.designation.trim()},emailRedirectTo:new URL("/pms",window.location.origin).href}});
      if(error)throw error;
      const newUserId=created.user?.id;
      if(newUserId){
-       await ensureUserProfile(newUserId,email,staffForm.role,staffForm.fullName.trim(),staffForm.designation.trim());
+       const profile=await ensureUserProfile(newUserId,staffForm.role,staffForm.fullName.trim(),staffForm.designation.trim());
+       if(!profile)throw new Error("The account was created, but its staff role could not be set.");
      }
      try{await secondary.auth.signOut();}catch{}
      const profiles=await fetchAllUserProfiles();
@@ -1094,6 +1063,7 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
  };
  const handleAdminToggleActive=async(profile:UserProfile)=>{
    if(!isAdmin||usersBusyId)return;
+   if(!profile.isActive&&!isSuperAdmin){showNotice(language==="ne"?"कर्मचारी स्वीकृति सुपर प्रशासकले मात्र दिन सक्छन्।":"Only Super Admin can approve municipal staff access.");return;}
    if(isSuperAdminProfile(profile)){showNotice(language==="ne"?"सुपर प्रशासक खाता निष्क्रिय गर्न मिल्दैन।":"The Super Admin account cannot be deactivated.");return;}
    if(cloudProfile&&profile.id===cloudProfile.id){showNotice(language==="ne"?"तपाईं आफ्नो खाता निष्क्रिय गर्न सक्नुहुन्न।":"You cannot deactivate your own account.");return;}
    const next=!profile.isActive;
@@ -1648,7 +1618,7 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
       <div className="my-signature-head"><span className="my-signature-title">{ne?"डिजिटल हस्ताक्षरहरू":"Digital Signatures"}</span><span className="my-signature-hint">{ne?"कुनै पनि प्रयोगकर्ताको हस्ताक्षर अपलोड / परिवर्तन / हटाउनुहोस् — सेतो पृष्ठभूमि स्वतः हटाइन्छ (~5–12 KB PNG)":"Upload, change or remove any user's signature — white background auto-removed (~5–12 KB PNG)"}</span></div>
       <div>{cloudProfiles.map(p=>{const busy=signatureBusyId===p.id;return <div key={p.id} className="user-signature-cell" style={{padding:"6px 0",borderTop:"1px solid #e2e8f0"}}>
         <span style={{minWidth:180}}><b>{p.fullName||p.email}</b><small style={{display:"block",color:"#64748b"}}>{p.email} · {formatRoleLabel(p.role)}</small></span>
-        {p.signatureUrl?<><img src={p.signatureUrl} alt="" className="user-signature-thumb" crossOrigin="anonymous"/>{signatureSizes[p.id]!==undefined&&<span className="media-size-badge">{formatFileSize(signatureSizes[p.id])}</span>}</>:<span className="user-signature-empty">{ne?"हस्ताक्षर छैन":"No signature"}</span>}
+        {p.signatureUrl?<><StaffSignatureImage key={signatureSizes[p.id]} path={p.signatureUrl} className="user-signature-thumb"/>{signatureSizes[p.id]!==undefined&&<span className="media-size-badge">{formatFileSize(signatureSizes[p.id])}</span>}</>:<span className="user-signature-empty">{ne?"हस्ताक्षर छैन":"No signature"}</span>}
         <span className="user-signature-actions">
           <label className={`btn btn-outline ${busy?"disabled":""}`}>{busy?<Loader2 size={13} className="spin-once"/>:<Upload size={13}/>} {busy?(ne?"अपलोड हुँदैछ…":"Uploading..."):p.signatureUrl?(ne?"परिवर्तन गर्नुहोस्":"Change"):(ne?"अपलोड गर्नुहोस्":"Upload")}<input type="file" accept={SIGNATURE_ACCEPT} hidden disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.currentTarget.value="";if(f)void handleUploadSignature(p,f);}}/></label>
           {p.signatureUrl && isLegacyBase64Signature(p.signatureUrl) && <button type="button" className="btn btn-outline" disabled={busy} onClick={()=>void handleConvertLegacySignature(p)}><RefreshCw size={13}/> {ne?"कनभर्ट गर्नुहोस्":"Convert"}</button>}
@@ -1673,7 +1643,7 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
     root.render(<div className="my-signature-card" style={{margin:"14px 18px 0"}}>
       <div className="my-signature-head"><span className="my-signature-title">{ne?"मेरो हस्ताक्षर":"My Signature"}</span><span className="my-signature-hint">{ne?"प्रिन्टमा अटो ई-साइन मोडमा तपाईंको हस्ताक्षर देखिन्छ — सेतो पृष्ठभूमि स्वतः हटाइन्छ (~5–12 KB)":"Shown on prints in Auto E-Sign mode — white background auto-removed (~5–12 KB)"}</span></div>
       <div className="my-signature-body">
-        {me.signatureUrl?<><img src={me.signatureUrl} alt="" className="my-signature-preview" crossOrigin="anonymous"/>{signatureSizes[me.id]!==undefined&&<span className="media-size-badge">{formatFileSize(signatureSizes[me.id])}</span>}</>:<span className="my-signature-empty">{ne?"हस्ताक्षर अपलोड गरिएको छैन — प्रिन्टमा हस्ताक्षर गर्ने ठाउँ खाली रहनेछ।":"No signature uploaded — the signing space stays blank on print."}</span>}
+        {me.signatureUrl?<><StaffSignatureImage key={signatureSizes[me.id]} path={me.signatureUrl} className="my-signature-preview"/>{signatureSizes[me.id]!==undefined&&<span className="media-size-badge">{formatFileSize(signatureSizes[me.id])}</span>}</>:<span className="my-signature-empty">{ne?"हस्ताक्षर अपलोड गरिएको छैन — प्रिन्टमा हस्ताक्षर गर्ने ठाउँ खाली रहनेछ।":"No signature uploaded — the signing space stays blank on print."}</span>}
         <span className="user-signature-actions">
           <label className={`btn btn-outline ${busy?"disabled":""}`}>{busy?<Loader2 size={14} className="spin-once"/>:<Upload size={14}/>} {busy?(ne?"अपलोड हुँदैछ…":"Uploading…"):me.signatureUrl?(ne?"हस्ताक्षर परिवर्तन गर्नुहोस्":"Change Signature"):(ne?"हस्ताक्षर अपलोड गर्नुहोस्":"Upload Signature")}<input type="file" accept={SIGNATURE_ACCEPT} hidden disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.currentTarget.value="";if(f)void handleUploadSignature(me,f);}}/></label>
           {me.signatureUrl && isLegacyBase64Signature(me.signatureUrl) && <button type="button" className="btn btn-outline" disabled={busy} onClick={()=>void handleConvertLegacySignature(me)}><RefreshCw size={14}/> {ne?"कनभर्ट गर्नुहोस्":"Convert"}</button>}
@@ -1743,7 +1713,7 @@ const App = ({ portfolio, setPortfolio }: { portfolio: PortfolioData; setPortfol
    /* Land on the Project List Dashboard after a restore (activeProjectId=null). */
    nextPortfolio.activeProjectId=null;
    setPortfolio(nextPortfolio);
-   if(supabase&&isSupabaseConfigured&&cloudUserIdRef.current){void (async()=>{for(const rec of nextPortfolio.projectsList){const pushed=await pushCloudProject(rec,cloudUserIdRef.current);if(pushed)lastProjectPushRef.current[rec.id]=JSON.stringify(rec);}if(currentRoleRef.current==="engineer"){const pushed=await pushMasterSettings(nextPortfolio.globalData,cloudUserIdRef.current);if(pushed){lastMasterPushRef.current=JSON.stringify({rates:nextPortfolio.globalData.rates,norms:nextPortfolio.globalData.norms,custom:nextPortfolio.globalData.custom,customRates:nextPortfolio.globalData.customRates,removedRateKeys:nextPortfolio.globalData.removedRateKeys,vatOverrides:nextPortfolio.globalData.vatOverrides,vatMode:nextPortfolio.globalData.vatMode,fees:nextPortfolio.globalData.fees,precision:nextPortfolio.globalData.precision,totalWards:nextPortfolio.globalData.totalWards,letterhead:nextPortfolio.globalData.letterhead,municipality:nextPortfolio.globalData.municipality,dorEquipmentInputs:nextPortfolio.globalData.dorEquipmentInputs});masterBaselineRef.current={rates:JSON.stringify(nextPortfolio.globalData.rates),norms:JSON.stringify({norms:nextPortfolio.globalData.norms,custom:nextPortfolio.globalData.custom,customRates:nextPortfolio.globalData.customRates,removedRateKeys:nextPortfolio.globalData.removedRateKeys,vatMode:nextPortfolio.globalData.vatMode,fees:nextPortfolio.globalData.fees,precision:nextPortfolio.globalData.precision}),vatOverrides:JSON.stringify(nextPortfolio.globalData.vatOverrides),letterhead:JSON.stringify(nextPortfolio.globalData.letterhead),totalWards:JSON.stringify(nextPortfolio.globalData.totalWards),municipality:JSON.stringify(nextPortfolio.globalData.municipality)};}}})();}
+   if(supabase&&isSupabaseConfigured&&cloudUserIdRef.current){void (async()=>{for(const rec of nextPortfolio.projectsList){const pushed=await pushCloudProject(rec);if(pushed)lastProjectPushRef.current[rec.id]=JSON.stringify(pushed);}if(currentRoleRef.current==="engineer"){const pushed=await pushMasterSettings(nextPortfolio.globalData,cloudUserIdRef.current);if(pushed){lastMasterPushRef.current=JSON.stringify({rates:nextPortfolio.globalData.rates,norms:nextPortfolio.globalData.norms,custom:nextPortfolio.globalData.custom,customRates:nextPortfolio.globalData.customRates,removedRateKeys:nextPortfolio.globalData.removedRateKeys,vatOverrides:nextPortfolio.globalData.vatOverrides,vatMode:nextPortfolio.globalData.vatMode,fees:nextPortfolio.globalData.fees,precision:nextPortfolio.globalData.precision,totalWards:nextPortfolio.globalData.totalWards,letterhead:nextPortfolio.globalData.letterhead,municipality:nextPortfolio.globalData.municipality,dorEquipmentInputs:nextPortfolio.globalData.dorEquipmentInputs});masterBaselineRef.current={rates:JSON.stringify(nextPortfolio.globalData.rates),norms:JSON.stringify({norms:nextPortfolio.globalData.norms,custom:nextPortfolio.globalData.custom,customRates:nextPortfolio.globalData.customRates,removedRateKeys:nextPortfolio.globalData.removedRateKeys,vatMode:nextPortfolio.globalData.vatMode,fees:nextPortfolio.globalData.fees,precision:nextPortfolio.globalData.precision}),vatOverrides:JSON.stringify(nextPortfolio.globalData.vatOverrides),letterhead:JSON.stringify(nextPortfolio.globalData.letterhead),totalWards:JSON.stringify(nextPortfolio.globalData.totalWards),municipality:JSON.stringify(nextPortfolio.globalData.municipality)};}}})();}
    const act=nextPortfolio.projectsList.find(x=>x.id===nextPortfolio.activeProjectId);
    setData(normalizeModeState(act?mergeState(nextPortfolio.globalData,act.workspaceState):initial));
    setRestorePending(null);

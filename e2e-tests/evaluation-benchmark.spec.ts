@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openEvaluation } from "./fixtures/security-auth";
 
 /**
  * Verified Dharakhola benchmark — loading the benchmark dataset must
@@ -9,7 +10,7 @@ import { test, expect } from "@playwright/test";
  *  - Rank 1: Jayabal Construction Pvt. Ltd., deviation Rs. 193,912.24
  */
 test("verified benchmark reproduces mean bid and Rank 1", async ({ page }) => {
-  await page.goto("/evaluation");
+  await openEvaluation(page);
 
   await page.getByRole("button", { name: /Load Verified Benchmark/i }).click();
 

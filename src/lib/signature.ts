@@ -9,22 +9,16 @@
 /*     prints like real pen ink with zero white-box artifacts.         */
 /*  3. Trim fully-transparent borders and export an optimized PNG.     */
 /*                                                                     */
-/* The PNG is uploaded to the existing `project-media` bucket at       */
-/* `signatures/<user_id>/signature-<timestamp>.png` with upsert:true   */
-/* — replacing a signature overwrites the old file and wastes zero     */
-/* extra storage. Only the public URL is stored                        */
-/* (user_profiles.signature_url).                                      */
-/* ------------------------------------------------------------------ */
+/* Store only the private object path in user_profiles.signature_url. */
 
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
-import { PROJECT_MEDIA_BUCKET } from "@/lib/imageCompressor";
+
+const SIGNATURE_BUCKET = "staff-signatures";
 
 /** Max signature canvas width (px). */
 export const SIGNATURE_MAX_WIDTH = 600;
 /** Max signature canvas height (px). */
 export const SIGNATURE_MAX_HEIGHT = 200;
-/** Storage folder inside the `project-media` bucket. */
-export const SIGNATURE_FOLDER = "signatures";
 /** Accepted file types for the signature picker. */
 export const SIGNATURE_ACCEPT = "image/*";
 
@@ -168,97 +162,42 @@ export const processSignatureImage = async (file: File): Promise<Blob> => {
   return blob;
 };
 
-/** Fixed Storage path for a user's signature with timestamp (upsert overwrites in place). */
-export const signatureStoragePath = (userId: string): string =>
-  `${SIGNATURE_FOLDER}/${userId}/signature-${Date.now()}.png`;
+export const signatureStoragePath = (userId: string): string => `signatures/${userId}.png`;
 
-export type SignatureUploadResult = {
-  /** Public URL (cache-busted with ?v=<ts> so replacements show instantly). */
-  url: string;
-  /** Processed PNG size in bytes (for the size badge). */
-  sizeBytes: number;
+export const isPrivateSignaturePath = (path: string | null | undefined): path is string =>
+  typeof path === "string" && /^signatures\/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}\.png$/i.test(path);
+
+export async function signStaffSignature(path: string): Promise<string | null> {
+  if (!supabase || !isPrivateSignaturePath(path)) return null;
+  const { data, error } = await supabase.storage.from(SIGNATURE_BUCKET).createSignedUrl(path, 120);
+  return error ? null : data.signedUrl;
+}
+
+export const uploadUserSignature = async (userId: string, file: File): Promise<{ url: string; sizeBytes: number }> => {
+  if (!supabase || !isSupabaseConfigured) throw new Error("Supabase is not configured.");
+  const blob = await processSignatureImage(file);
+  const path = signatureStoragePath(userId);
+  const { error } = await supabase.storage.from(SIGNATURE_BUCKET).upload(path, blob, {
+    contentType: "image/png", cacheControl: "0", upsert: true,
+  });
+  if (error) throw new Error("Signature upload failed.");
+  return { url: path, sizeBytes: blob.size };
 };
 
-/**
- * Convert a legacy Base64 `data:image/...` signature URL to a Storage URL.
- * Uploads the decoded PNG to `project-media/signatures/<userId>/signature-<ts>.png`
- * and returns the new public Storage URL (or null if conversion fails).
- */
-export const convertLegacyBase64Signature = async (
-  userId: string,
-  base64Url: string,
-): Promise<string | null> => {
-  if (!supabase || !isSupabaseConfigured) return null;
+export async function convertLegacyBase64Signature(userId: string, base64Url: string): Promise<string | null> {
+  const match = base64Url.match(/^data:image\/(png|jpeg);base64,(.+)$/i);
+  if (!match) return null;
   try {
-    // Expect data:image/png;base64,<data> or data:image/jpeg;base64,<data>
-    const match = base64Url.match(/^data:image\/(png|jpeg);base64,(.+)$/i);
-    if (!match) return null;
-    const mime = `image/${match[1].toLowerCase()}`;
-    const b64 = match[2];
-    const binary = atob(b64);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    const blob = new Blob([bytes], { type: mime });
-    // Process through the same pipeline (resize, remove background, etc.)
-    const processedBlob = await processSignatureImage(
-      new File([blob], "legacy-signature.png", { type: mime }),
-    );
-    const path = signatureStoragePath(userId);
-    const { error } = await supabase.storage
-      .from(PROJECT_MEDIA_BUCKET)
-      .upload(path, processedBlob, {
-        contentType: "image/png",
-        cacheControl: "3600",
-        upsert: true,
-      });
-    if (error) throw new Error(error.message || "Legacy signature conversion failed.");
-    const { data } = supabase.storage.from(PROJECT_MEDIA_BUCKET).getPublicUrl(path);
-    const base = data?.publicUrl || "";
-    if (!base) return null;
-    return `${base}?v=${Date.now()}`;
+    const bytes = Uint8Array.from(atob(match[2]), (char) => char.charCodeAt(0));
+    const { url } = await uploadUserSignature(userId, new File([bytes], "signature.png", { type: `image/${match[1]}` }));
+    return url;
   } catch {
     return null;
   }
-};
+}
 
-/**
- * Process + upload a user's signature to `project-media/signatures/<id>.png`
- * (upsert:true — replacing overwrites the old file, zero wasted storage).
- * Throws when Supabase is not configured or the upload fails.
- */
-export const uploadUserSignature = async (
-  userId: string,
-  file: File,
-): Promise<SignatureUploadResult> => {
-  if (!supabase || !isSupabaseConfigured) {
-    throw new Error("Supabase is not configured.");
-  }
-  const blob = await processSignatureImage(file);
-  const path = signatureStoragePath(userId);
-  const { error } = await supabase.storage
-    .from(PROJECT_MEDIA_BUCKET)
-    .upload(path, blob, {
-      contentType: "image/png",
-      cacheControl: "3600",
-      upsert: true,
-    });
-  if (error) throw new Error(error.message || "Signature upload failed.");
-  const { data } = supabase.storage.from(PROJECT_MEDIA_BUCKET).getPublicUrl(path);
-  const base = data?.publicUrl || "";
-  if (!base) throw new Error("Could not get the signature URL.");
-  return { url: `${base}?v=${Date.now()}`, sizeBytes: blob.size };
-};
-
-/**
- * Best-effort removal of the signature object from Storage. The caller
- * still clears `user_profiles.signature_url` even if this fails — the
- * fixed path is overwritten on the next upload anyway.
- */
-export const removeUserSignature = async (userId: string): Promise<void> => {
-  if (!supabase || !isSupabaseConfigured) return;
-  try {
-    await supabase.storage.from(PROJECT_MEDIA_BUCKET).remove([signatureStoragePath(userId)]);
-  } catch {
-    /* best effort — DB column is the source of truth */
-  }
-};
+export async function removeUserSignature(userId: string): Promise<void> {
+  if (!supabase) throw new Error("Supabase is not configured.");
+  const { error } = await supabase.storage.from(SIGNATURE_BUCKET).remove([signatureStoragePath(userId)]);
+  if (error) throw new Error("Signature removal failed.");
+}

@@ -14,8 +14,6 @@ import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
 
-const SUPER_ADMIN_EMAIL = "sudiphayu@gmail.com";
-
 type AccessStatus = "checking" | "unauthenticated" | "pending" | "approved" | "superadmin";
 
 interface PendingUser {
@@ -25,6 +23,7 @@ interface PendingUser {
   full_name: string | null;
   office_name: string | null;
   is_approved: boolean;
+  approval_reviewed: boolean;
   requested_at: string;
   approved_at: string | null;
 }
@@ -45,110 +44,66 @@ export default function EvaluationApp() {
   useEffect(() => {
     document.title = "Bid & Technical Evaluation System | Sudip Hayu";
 
+    let generation = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const checkAccess = async () => {
+      const check = ++generation;
       try {
-        const { data: { session } } = await supabase.auth.getSession();
-
-        if (!session?.user) {
+        const { data: { user: currentUser } } = await supabase.auth.getUser();
+        if (check !== generation) return;
+        if (!currentUser) {
+          setUser(null);
           setAccessStatus("unauthenticated");
           return;
         }
-
-        const currentUser = {
-          id: session.user.id,
-          email: session.user.email?.toLowerCase() || "",
-          user_metadata: session.user.user_metadata,
-        };
-        setUser(currentUser);
-
-        // Super Admin gets immediate access
-        if (currentUser.email === SUPER_ADMIN_EMAIL) {
+        setUser({ id: currentUser.id, email: currentUser.email || "", user_metadata: currentUser.user_metadata });
+        const { data: admin } = await supabase.rpc("is_super_admin");
+        if (check !== generation) return;
+        if (admin === true) {
           setAccessStatus("superadmin");
-          await fetchPendingCount();
+          void fetchPendingCount();
           return;
         }
-
-        // Check evaluation_access table for other users
-        const { data: access, error } = await supabase
-          .from("evaluation_access")
-          .select("*")
-          .eq("user_id", currentUser.id)
-          .maybeSingle();
-
-        if (error) {
-          console.error("Error checking evaluation access:", error);
-          setAccessStatus("unauthenticated");
-          return;
-        }
-
+        const { data: access, error } = await supabase.from("evaluation_access")
+          .select("is_approved, approval_reviewed").eq("user_id", currentUser.id)
+          .order("requested_at", { ascending: false }).limit(1).maybeSingle();
+        if (check !== generation) return;
+        if (error) throw error;
         if (!access) {
-          // No record exists - create pending request
-          const { error: insertError } = await supabase
-            .from("evaluation_access")
-            .insert({
-              user_id: currentUser.id,
-              email: currentUser.email,
-              full_name: currentUser.user_metadata?.full_name || "",
-              office_name: currentUser.user_metadata?.office_name || "",
-              is_approved: false,
-            });
-
-          if (insertError) {
-            console.error("Error creating access request:", insertError);
-            setAccessStatus("unauthenticated");
-            return;
-          }
-
-          setAccessStatus("pending");
-          return;
+          const { error: requestError } = await supabase.rpc("request_evaluation_access");
+          if (check !== generation) return;
+          if (requestError) throw requestError;
         }
-
-        if (access.is_approved) {
-          setAccessStatus("approved");
-        } else {
-          setAccessStatus("pending");
-        }
-      } catch (error) {
-        console.error("Access check failed:", error);
-        setAccessStatus("unauthenticated");
+        setAccessStatus(access?.is_approved && access.approval_reviewed ? "approved" : "pending");
+      } catch {
+        if (check === generation) setAccessStatus("unauthenticated");
       }
     };
 
-    checkAuthState();
-
-    checkAccess();
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_IN" && session?.user) {
-        // Re-check access on sign in
-        checkAccess();
-      } else if (event === "SIGNED_OUT") {
-        setAccessStatus("unauthenticated");
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event !== "INITIAL_SESSION" && event !== "SIGNED_IN" && event !== "SIGNED_OUT") return;
+      generation++;
+      clearTimeout(timer);
+      if (event === "SIGNED_OUT") {
         setUser(null);
+        setAccessStatus("unauthenticated");
+      } else {
+        timer = setTimeout(() => void checkAccess(), 0);
       }
     });
 
     return () => {
+      generation++;
+      clearTimeout(timer);
       subscription.unsubscribe();
     };
   }, []);
-
-  const checkAuthState = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (session?.user) {
-      setUser({
-        id: session.user.id,
-        email: session.user.email?.toLowerCase() || "",
-        user_metadata: session.user.user_metadata,
-      });
-    }
-  };
 
   const fetchPendingCount = async () => {
     const { count } = await supabase
       .from("evaluation_access")
       .select("*", { count: "exact", head: true })
-      .eq("is_approved", false);
+      .or("is_approved.eq.false,approval_reviewed.eq.false");
     setPendingCount(count || 0);
   };
 
@@ -163,17 +118,15 @@ export default function EvaluationApp() {
       console.error("Error fetching pending users:", error);
       toast.error("Failed to load user approvals");
     } else {
-      setPendingUsers(data || []);
-      setPendingCount(data?.filter(u => !u.is_approved).length || 0);
+      const reviewed = (data || []).map((row) => ({ ...row, is_approved: row.is_approved && row.approval_reviewed }));
+      setPendingUsers(reviewed);
+      setPendingCount(reviewed.filter((row) => !row.is_approved).length);
     }
     setLoadingApprovals(false);
   };
 
   const handleApprove = async (userId: string) => {
-    const { error } = await supabase
-      .from("evaluation_access")
-      .update({ is_approved: true, approved_at: new Date().toISOString() })
-      .eq("user_id", userId);
+    const { error } = await supabase.rpc("set_evaluation_approval", { p_user_id: userId, p_approved: true });
 
     if (error) {
       toast.error("Failed to approve user");
@@ -184,10 +137,7 @@ export default function EvaluationApp() {
   };
 
   const handleRevoke = async (userId: string) => {
-    const { error } = await supabase
-      .from("evaluation_access")
-      .update({ is_approved: false, approved_at: null })
-      .eq("user_id", userId);
+    const { error } = await supabase.rpc("set_evaluation_approval", { p_user_id: userId, p_approved: false });
 
     if (error) {
       toast.error("Failed to revoke access");
@@ -256,11 +206,12 @@ export default function EvaluationApp() {
       // Force re-check
       const { data: access } = await supabase
         .from("evaluation_access")
-        .select("is_approved")
+        .select("is_approved, approval_reviewed")
         .eq("user_id", session.user.id)
+        .order("requested_at", { ascending: false }).limit(1)
         .maybeSingle();
 
-      if (access?.is_approved) {
+      if (access?.is_approved && access.approval_reviewed) {
         setAccessStatus("approved");
       }
     }
@@ -473,7 +424,7 @@ function EvaluationWorkspaceWithAdminControls({
   handleApprove: (userId: string) => Promise<void>;
   handleRevoke: (userId: string) => Promise<void>;
 }) {
-  const isSuperAdmin = user?.email?.toLowerCase() === SUPER_ADMIN_EMAIL;
+  const isSuperAdmin = accessStatus === "superadmin";
 
   return (
     <>

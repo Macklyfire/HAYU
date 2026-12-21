@@ -1,6 +1,7 @@
 import type { StaffDirectory, WorkflowState } from "@/lib/auth";
 import { ROLE_META } from "@/lib/auth";
-import { isAutoSignMode } from "@/lib/signature";
+import { StaffSignatureImage } from "./StaffSignatureImage";
+import { isAutoSignMode, signatureStoragePath } from "@/lib/signature";
 import { DEFAULT_MUNICIPALITY, normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
 import type { ExecutionMode } from "@/lib/estimate";
 import { normalizeExecutionMode } from "@/lib/constants";
@@ -12,7 +13,7 @@ import {
   type SignatureKind,
 } from "@/lib/printLabels";
 
-type SigPerson = { name: string; designation: string; date?: string; signatureUrl?: string };
+type SigPerson = { name: string; designation: string; date?: string; signatureUrl?: string; userId?: string };
 
 type Props = {
   /** Staff directory (real names & designations from Settings). */
@@ -48,12 +49,11 @@ type Props = {
   variant?: "default" | "bundle";
 };
 
-const person = (p?: SigPerson, fallbackName = "", fallbackDesig = "", fallbackSig?: string): SigPerson => ({
+const person = (p?: SigPerson, fallbackName = "", fallbackDesig = ""): SigPerson => ({
   name: (typeof p?.name === "string" ? p.name.trim() : "") || fallbackName,
   designation: (typeof p?.designation === "string" ? p.designation.trim() : "") || fallbackDesig,
   date: (typeof p?.date === "string" ? p.date.trim() : "") || "",
-  signatureUrl:
-    (typeof p?.signatureUrl === "string" ? p.signatureUrl.trim() : "") || fallbackSig || undefined,
+  signatureUrl: p?.userId && p.signatureUrl === signatureStoragePath(p.userId) ? p.signatureUrl : undefined,
 });
 
 const dirPerson = (directory: StaffDirectory | undefined, role: "subeng" | "engineer" | "cao"): SigPerson => {
@@ -63,7 +63,6 @@ const dirPerson = (directory: StaffDirectory | undefined, role: "subeng" | "engi
     name: (typeof entry?.name === "string" ? entry.name : "") || meta?.defaultProfile?.name || "",
     designation: (typeof entry?.designation === "string" ? entry.designation : "") || meta?.defaultProfile?.designation || "",
     date: "",
-    signatureUrl: (typeof entry?.signatureUrl === "string" ? entry.signatureUrl.trim() : "") || undefined,
   };
 };
 
@@ -87,13 +86,12 @@ const autoSigSrc = (p: SigPerson, signed: boolean): string | undefined =>
  */
 const SigImage = ({ src }: { src?: string }) =>
   src ? (
-    <img
-      src={src}
+    <StaffSignatureImage
+      path={src}
       alt=""
       aria-hidden="true"
       className="sig-image h-9 object-contain mx-auto -mb-2"
       draggable={false}
-      crossOrigin="anonymous"
     />
   ) : (
     <span className="sig-image sig-image-empty" aria-hidden="true" />
@@ -137,19 +135,16 @@ export function EstimateSignatureBlock({ directory, workflow, signatures, execut
     workflow?.submittedBy ?? signatures?.prepared,
     subD.name,
     subD.designation,
-    subD.signatureUrl,
   );
   const eng = person(
     workflow?.checkedBy ?? signatures?.checked,
     engD.name,
     engD.designation,
-    engD.signatureUrl,
   );
   const cao = person(
     workflow?.approvedBy ?? signatures?.approved,
     caoD.name,
     caoD.designation,
-    caoD.signatureUrl,
   );
   /* If the CAO's name is identical to their designation (e.g. both are
      "Chief Administrative Officer"), leave the name line blank for a
@@ -224,9 +219,9 @@ export function IpcSignatureBlock({ directory, workflow, executionMode }: Props)
   const subD = dirPerson(directory, "subeng");
   const engD = dirPerson(directory, "engineer");
   const caoD = dirPerson(directory, "cao");
-  const sub = person(workflow?.submittedBy, subD.name, subD.designation, subD.signatureUrl);
-  const eng = person(workflow?.checkedBy, engD.name, engD.designation, engD.signatureUrl);
-  const cao = person(workflow?.approvedBy, caoD.name, caoD.designation, caoD.signatureUrl);
+  const sub = person(workflow?.submittedBy, subD.name, subD.designation);
+  const eng = person(workflow?.checkedBy, engD.name, engD.designation);
+  const cao = person(workflow?.approvedBy, caoD.name, caoD.designation);
   const people: Record<string, SigPerson> = { checked: sub, reviewed: eng, approved: cao };
   const signedBy: Record<string, boolean> = {
     checked: !!workflow?.submittedBy,
@@ -283,9 +278,9 @@ export function BillingSignatureBlock({ directory, workflow, executionMode }: Pr
   const subD = dirPerson(directory, "subeng");
   const engD = dirPerson(directory, "engineer");
   const caoD = dirPerson(directory, "cao");
-  const checked = person(workflow?.submittedBy, subD.name, subD.designation, subD.signatureUrl);
-  const reviewed = person(workflow?.checkedBy, engD.name, engD.designation, engD.signatureUrl);
-  const approved = person(workflow?.approvedBy, caoD.name, caoD.designation, caoD.signatureUrl);
+  const checked = person(workflow?.submittedBy, subD.name, subD.designation);
+  const reviewed = person(workflow?.checkedBy, engD.name, engD.designation);
+  const approved = person(workflow?.approvedBy, caoD.name, caoD.designation);
   const people: Record<string, SigPerson> = { checked, reviewed, approved };
   const signedBy: Record<string, boolean> = {
     checked: !!workflow?.submittedBy,
@@ -366,19 +361,16 @@ export function CompletionSignatureBlock({ directory, workflow, signatures, offi
     workflow?.submittedBy ?? signatures?.prepared,
     subD.name,
     subD.designation,
-    subD.signatureUrl,
   );
   const eng = person(
     workflow?.checkedBy ?? signatures?.checked,
     engD.name,
     engD.designation,
-    engD.signatureUrl,
   );
   const cao = person(
     workflow?.approvedBy ?? signatures?.approved,
     caoD.name,
     caoD.designation,
-    caoD.signatureUrl,
   );
   const people: Record<string, SigPerson> = { checked: sub, reviewed: eng, approved: cao };
   const signedBy: Record<string, boolean> = {

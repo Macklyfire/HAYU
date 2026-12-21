@@ -16,7 +16,7 @@ import {
   normalizeProjectRecord,
   type ProjectRecord,
 } from "@/lib/projects";
-import { ROLE_META, isSuperAdminEmail, roleBadgeLabelNe, type RoleId, type SupabaseRole } from "@/lib/auth";
+import { ROLE_META, roleBadgeLabelNe, type RoleId, type SupabaseRole } from "@/lib/auth";
 import { municipalityNameFor, normalizeMunicipality, type MunicipalityProfile } from "@/lib/municipality";
 import type { Language } from "@/lib/translations";
 import { useMasterSettings } from "@/pms/context/MasterSettingsContext";
@@ -134,7 +134,7 @@ export default function ProjectSidebar({
   /* Super Admin (system creator): the creator email OR the stored
      'super_admin' role. Shown as a clean amber "Super Admin" badge under
      the name — never "· Sub-Engineer" or a duplicated designation. */
-  const isSuperAdmin = isSuperAdminEmail(userEmail) || userSupabaseRole === "super_admin";
+  const isSuperAdmin = userSupabaseRole === "super_admin";
 
   /* Bottom profile card subtitle: show designation once when it duplicates
      the formatted role label (case-insensitive), otherwise "designation · role".

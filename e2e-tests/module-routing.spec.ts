@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openEvaluation } from "./fixtures/security-auth";
 
 /**
  * Module routing smoke test — the four cleanly separated modules under
@@ -31,7 +32,7 @@ test("Thekka Sathi renders at /thekka-sathi", async ({ page }) => {
 });
 
 test("Bid Evaluation renders at /evaluation", async ({ page }) => {
-  await page.goto("/evaluation");
+  await openEvaluation(page);
   // The evaluation workspace header (src/evaluation/EvaluationWorkspace.tsx)
   // shows "Public Procurement Evaluation System" + the subtitle
   // "Public Procurement Bid Evaluation · Single Envelope System".

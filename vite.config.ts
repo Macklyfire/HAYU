@@ -237,21 +237,9 @@ export default defineConfig(() => ({
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
+        // Precache only the shell, not navigations containing legacy QR payloads.
         navigateFallback: "/index.html",
         navigateFallbackAllowlist: [/^\/thekka-sathi(\/.*)?$/],
-        runtimeCaching: [
-          {
-            urlPattern: ({ url, request }) =>
-              request.mode === "navigate" &&
-              (url.pathname === "/thekka-sathi" ||
-                url.pathname.startsWith("/thekka-sathi/")),
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "thekka-navigations",
-              networkTimeoutSeconds: 5,
-            },
-          },
-        ],
       },
     }),
   ],

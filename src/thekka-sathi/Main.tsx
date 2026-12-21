@@ -47,7 +47,7 @@ import {
   upsertTender, deleteTender as deleteTenderRemote, blankTender, defaultProfileFor,
   profileToRow,
 } from "./proStore";
-import { supabase } from "@/lib/supabase";
+import { supabase } from "@/integrations/supabase/client";
 import { LangProvider, type UiLang } from "./i18n";
 import { VerdictBanner } from "./VerdictBanner";
 import { createBidReference } from "./verify";
@@ -101,6 +101,7 @@ export default function ThekkaSathiMain() {
     authBusy.current = true;
     openWorkspace(null);
     try { if (!wasDemo) await supabase.auth.signOut({ scope: "local" }); }
+    catch { /* The workspace is already closed. */ }
     finally { authBusy.current = false; }
   };
 
@@ -117,7 +118,7 @@ function ContractorWorkspace({ scope, session, onLogout }: { scope: string; sess
   const workspaceKey = scopedKey(scope, STORAGE_KEY_V3);
   const queue = useMemo(() => session.userId ? createSyncQueue(session.userId) : null, [session.userId]);
   useEffect(() => queue?.start(), [queue]);
-  const [bidReference] = useState(createBidReference);
+  const [bidReference, setBidReference] = useState(createBidReference);
   const verificationUrl = new URL("/thekka-sathi?verify=" + bidReference, window.location.origin).href;
   const [profile, setProfile] = useState<ContractorProfile | null>(null);
   const [tenders, setTenders] = useState<TenderRecord[]>([]);
@@ -372,6 +373,7 @@ function ContractorWorkspace({ scope, session, onLogout }: { scope: string; sess
         setPartners(normalizePartners(vaultPartners));
       }
 
+      if (cancelled) return;
       // Tenders
       let remoteTenders: TenderRecord[] = [];
       if (!session.isDemo) {
@@ -485,7 +487,7 @@ function ContractorWorkspace({ scope, session, onLogout }: { scope: string; sess
             if (vaultSyncTimerRef.current) clearTimeout(vaultSyncTimerRef.current);
           };
           // eslint-disable-next-line react-hooks/exhaustive-deps
-        }, [profile, partners, session?.userId]);
+        }, [profile, partners, session?.userId, queue]);
   
     const handleSaveVault = useCallback(async () => {
           if (!profile || !session) return;
@@ -919,6 +921,7 @@ function ContractorWorkspace({ scope, session, onLogout }: { scope: string; sess
       setRenewalModalOpen(true);
       return;
     }
+    setBidReference(createBidReference());
     setIsPrinting(true);
     // 350ms gives the async SVG QR generation time to paint before the
     // print snapshot is taken (same pattern as handlePrintTender).
@@ -939,6 +942,7 @@ function ContractorWorkspace({ scope, session, onLogout }: { scope: string; sess
     tenderOpenedRef.current = true;
     applyTenderToWorkspace(t);
     setProTab("print-export");
+    setBidReference(createBidReference());
     setIsPrinting(true);
     if (printTimer.current) clearTimeout(printTimer.current);
     printTimer.current = setTimeout(() => { window.print(); setIsPrinting(false); }, 350);

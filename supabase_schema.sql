@@ -12,7 +12,7 @@
 --   • projects        — one row per project (workspace_state JSONB)
 --   • master_settings — shared rates / norms / vat_overrides (JSONB)
 -- Roles (user_profiles.role):
---   • super_admin    — system creator only (sudiphayu@gmail.com): full
+--   • super_admin    — explicitly provisioned administrator: full
 --                      admin powers + exclusive right to assign/revoke
 --                      engineer_admin; account can never be demoted,
 --                      deactivated or deleted by anyone else
@@ -150,6 +150,8 @@ create table if not exists public.projects (
   updated_at      timestamptz not null default now()
 );
 
+alter table public.projects add column if not exists updated_by uuid references auth.users(id) on delete set null;
+
 comment on table public.projects is
   'Project portfolio rows. workspace_state holds the full per-project workbook JSON.';
 
@@ -248,10 +250,8 @@ returns trigger language plpgsql security definer set search_path = ''
 as $$
 begin
   if auth.uid() is null then
-    return case when tg_op = 'DELETE' then old else new end;
-  end if;
-  if tg_op = 'INSERT' then
-    raise exception 'Profiles are created by the Auth signup trigger' using errcode = '42501';
+    if tg_op = 'DELETE' then return old; end if;
+    return new;
   end if;
   if tg_op = 'DELETE' then
     if not public.is_engineer_admin() or old.id = auth.uid() or old.role = 'super_admin'
@@ -286,7 +286,7 @@ end;
 $$;
 
 drop trigger if exists user_profiles_guard_privileges on public.user_profiles;
-create trigger user_profiles_guard_privileges before insert or update or delete on public.user_profiles
+create trigger user_profiles_guard_privileges before update or delete on public.user_profiles
   for each row execute function public.guard_profile_privileges();
 
 -- All authorized staff share this single municipality's project portfolio.
@@ -333,6 +333,7 @@ begin
   if not public.is_municipal_staff() then
     raise exception 'Active municipal staff required' using errcode = '42501';
   end if;
+  new.updated_by := auth.uid();
   if tg_op = 'INSERT' then
     if actor_role = 'cao' or new.workflow_status <> draft then
       raise exception 'Only a new draft may be created' using errcode = '42501';
@@ -345,7 +346,12 @@ begin
     raise exception 'Project identity cannot change' using errcode = '42501';
   end if;
   workflow := coalesce(old.workspace_state -> 'workflow', '{}'::jsonb);
-  if old.workflow_status = approved or (actor_role = 'sub_engineer' and old.workflow_status in (submitted, checked)) then
+  if old.workflow_status = approved and actor_role = 'cao' and new.workflow_status = draft then
+    -- Unlock only. Never accept content edits in the same operation.
+    new := old;
+    new.workflow_status := draft;
+    new.updated_by := auth.uid();
+  elsif old.workflow_status = approved or (actor_role = 'sub_engineer' and old.workflow_status in (submitted, checked)) then
     if ((to_jsonb(new) - array['workflow_status','workspace_state','updated_at','updated_by'])
         is distinct from (to_jsonb(old) - array['workflow_status','workspace_state','updated_at','updated_by']))
         or (new.workspace_state - 'workflow') is distinct from (old.workspace_state - 'workflow') then
@@ -820,37 +826,208 @@ alter table public.master_settings replica identity full;
 alter table public.user_profiles   replica identity full;
 
 -- ---------------------------------------------------------------------
--- 7. Storage — `project-media` bucket (progress photos + letterhead logos)
---    The app compresses images client-side (compressImage) and uploads
---    here; only the public URL is stored. Public read + authenticated
---    write. Safe to re-run (idempotent).
+-- 7. Storage — never serve legacy signatures through a public bucket.
+-- Move verified legacy copies with the Storage API, then remove all of the old
+-- objects. Until then the entire legacy bucket fails closed for public URLs.
+-- Reapply after cleanup to restore ordinary public media URLs.
 -- ---------------------------------------------------------------------
 insert into storage.buckets (id, name, public)
-values ('project-media', 'project-media', true)
-on conflict (id) do nothing;
+values ('project-media', 'project-media', not exists (
+  select 1 from storage.objects where bucket_id = 'project-media' and name like 'signatures/%'
+))
+on conflict (id) do update set public = excluded.public;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('staff-signatures', 'staff-signatures', false, 65536, array['image/png'])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+create or replace function public.can_manage_staff_signature(object_name text)
+returns boolean language sql stable security definer set search_path = ''
+as $$
+  select public.is_municipal_staff() and exists (
+    select 1 from public.user_profiles p
+    where object_name = 'signatures/' || p.id::text || '.png'
+      and (p.municipal_staff or p.role = 'super_admin')
+      and (p.id = auth.uid() or public.is_super_admin()
+        or (public.is_engineer_admin() and p.role not in ('engineer_admin', 'super_admin')))
+  );
+$$;
+revoke execute on function public.can_manage_staff_signature(text) from public, anon;
+grant execute on function public.can_manage_staff_signature(text) to authenticated;
+
+-- Restrictive policies also contain older permissive policies on these buckets.
+drop policy if exists "signature object read boundary" on storage.objects;
+create policy "signature object read boundary" on storage.objects as restrictive for select to anon, authenticated
+  using (not (bucket_id = 'project-media' and name like 'signatures/%')
+    and (bucket_id <> 'staff-signatures' or auth.role() = 'authenticated'));
+create or replace function public.can_read_staff_signature(object_name text)
+returns boolean language sql stable security definer set search_path = ''
+as $$
+  select public.is_municipal_staff() and (
+    object_name = 'signatures/' || auth.uid()::text || '.png'
+    or public.is_engineer_admin()
+    or exists (
+      select 1 from public.projects p
+      where object_name in (
+        'signatures/' || (p.workspace_state #>> '{workflow,submittedBy,userId}') || '.png',
+        'signatures/' || (p.workspace_state #>> '{workflow,checkedBy,userId}') || '.png',
+        'signatures/' || (p.workspace_state #>> '{workflow,approvedBy,userId}') || '.png'
+      )
+    )
+  );
+$$;
+revoke execute on function public.can_read_staff_signature(text) from public, anon;
+grant execute on function public.can_read_staff_signature(text) to authenticated;
+
+drop policy if exists "staff signature read boundary" on storage.objects;
+create policy "staff signature read boundary" on storage.objects as restrictive for select to authenticated
+  using (bucket_id <> 'staff-signatures' or public.can_read_staff_signature(name));
+drop policy if exists "staff signatures read" on storage.objects;
+create policy "staff signatures read" on storage.objects for select to authenticated
+  using (bucket_id = 'staff-signatures' and public.can_read_staff_signature(name));
 
 drop policy if exists "project-media public read" on storage.objects;
-create policy "project-media public read"
-  on storage.objects for select
-  to public
-  using (bucket_id = 'project-media');
+create policy "project-media public read" on storage.objects for select to public
+  using (bucket_id = 'project-media' and name not like 'signatures/%');
+
+create or replace function public.can_write_protected_media(bucket text, object_name text, object_owner text, replacing boolean)
+returns boolean language sql stable set search_path = ''
+as $$
+  select case
+    when bucket = 'staff-signatures' then public.can_manage_staff_signature(object_name)
+    when bucket <> 'project-media' then true
+    when object_name like 'signatures/%' then false
+    when object_name like 'portfolio/%' then public.is_super_admin()
+    else public.is_municipal_staff() and (not replacing or object_owner = auth.uid()::text or public.is_engineer_admin())
+  end;
+$$;
+revoke execute on function public.can_write_protected_media(text,text,text,boolean) from public, anon;
+grant execute on function public.can_write_protected_media(text,text,text,boolean) to authenticated;
 
 drop policy if exists "project-media authenticated insert" on storage.objects;
-create policy "project-media authenticated insert"
-  on storage.objects for insert
-  to authenticated
-  with check (bucket_id = 'project-media');
-
 drop policy if exists "project-media authenticated update" on storage.objects;
-create policy "project-media authenticated update"
-  on storage.objects for update
-  to authenticated
-  using (bucket_id = 'project-media')
-  with check (bucket_id = 'project-media');
-
 drop policy if exists "project-media authenticated delete" on storage.objects;
-create policy "project-media authenticated delete"
-  on storage.objects for delete
-  to authenticated
-  using (bucket_id = 'project-media');
+do $$
+declare operation text; policy_name text; condition text;
+begin
+  foreach operation in array array['insert', 'update', 'delete'] loop
+    policy_name := 'protected media ' || operation;
+    execute format('drop policy if exists %I on storage.objects', policy_name);
+    execute format('drop policy if exists %I on storage.objects', policy_name || ' boundary');
+    execute format('drop policy if exists %I on storage.objects', policy_name || ' anonymous boundary');
+    condition := case operation
+      when 'insert' then 'with check (public.can_write_protected_media(bucket_id, name, owner_id::text, false))'
+      when 'update' then 'using (public.can_write_protected_media(bucket_id, name, owner_id::text, true)) with check (public.can_write_protected_media(bucket_id, name, owner_id::text, false))'
+      else 'using (public.can_write_protected_media(bucket_id, name, owner_id::text, true))'
+    end;
+    execute format('create policy %I on storage.objects as restrictive for %s to authenticated %s', policy_name || ' boundary', operation, condition);
+    execute format('create policy %I on storage.objects as restrictive for %s to anon %s', policy_name || ' anonymous boundary', operation,
+      case operation
+        when 'insert' then 'with check (bucket_id not in (''project-media'', ''staff-signatures''))'
+        when 'update' then 'using (bucket_id not in (''project-media'', ''staff-signatures'')) with check (bucket_id not in (''project-media'', ''staff-signatures''))'
+        else 'using (bucket_id not in (''project-media'', ''staff-signatures''))'
+      end);
+    execute format('create policy %I on storage.objects for %s to authenticated %s', policy_name, operation,
+      replace(condition, '(public.can_write_protected_media', '(bucket_id in (''project-media'', ''staff-signatures'') and public.can_write_protected_media'));
+  end loop;
+end $$;
 
+-- The evaluation workspace stores projects locally. Disable the unused cloud
+-- data plane entirely instead of treating an approved account as an assignment.
+create table if not exists public.evaluation_access (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  email text not null,
+  full_name text,
+  office_name text,
+  is_approved boolean not null default false,
+  requested_at timestamptz not null default now(),
+  approved_at timestamptz,
+  approved_by uuid references auth.users(id) on delete set null
+);
+alter table public.evaluation_access add column if not exists approval_reviewed boolean not null default false;
+alter table public.evaluation_access enable row level security;
+revoke all on public.evaluation_access from public, anon, authenticated;
+grant select on public.evaluation_access to authenticated;
+grant select, insert, update, delete on public.evaluation_access to service_role;
+drop policy if exists "users read own evaluation_access" on public.evaluation_access;
+drop policy if exists "users insert own evaluation_access" on public.evaluation_access;
+drop policy if exists "superadmin read all evaluation_access" on public.evaluation_access;
+drop policy if exists "superadmin update all evaluation_access" on public.evaluation_access;
+drop policy if exists "evaluation access read boundary" on public.evaluation_access;
+create policy "evaluation access read boundary" on public.evaluation_access as restrictive for select to authenticated
+  using (auth.uid() = user_id or public.is_super_admin());
+create policy "users read own evaluation_access" on public.evaluation_access for select to authenticated
+  using (auth.uid() = user_id or public.is_super_admin());
+
+create or replace function public.request_evaluation_access()
+returns void language plpgsql security definer set search_path = ''
+as $$
+begin
+  if auth.uid() is null then raise exception 'Authentication required' using errcode = '42501'; end if;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(auth.uid()::text, 0));
+  insert into public.evaluation_access (user_id, email, full_name, office_name, is_approved, approved_at, approved_by, approval_reviewed)
+  select id, coalesce(email, ''), raw_user_meta_data ->> 'full_name', raw_user_meta_data ->> 'office_name', false, null, null, false
+    from auth.users where id = auth.uid() and not exists (
+      select 1 from public.evaluation_access where user_id = auth.uid());
+end;
+$$;
+
+create or replace function public.set_evaluation_approval(p_user_id uuid, p_approved boolean)
+returns void language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not public.is_super_admin() then raise exception 'Active Super Admin required' using errcode = '42501'; end if;
+  update public.evaluation_access set is_approved = p_approved,
+    approved_at = case when p_approved then now() end,
+    approved_by = case when p_approved then auth.uid() end, approval_reviewed = p_approved
+    where user_id = p_user_id;
+  if not found then raise exception 'Access request not found'; end if;
+end;
+$$;
+revoke execute on function public.request_evaluation_access(), public.set_evaluation_approval(uuid, boolean) from public, anon;
+grant execute on function public.request_evaluation_access(), public.set_evaluation_approval(uuid, boolean) to authenticated;
+
+-- Revoke browser use of the legacy full-snapshot store and lookup. Retain
+-- existing records for a controlled incident review, not public lookup.
+do $$
+declare relation text; signature regprocedure;
+begin
+  foreach relation in array array['evaluation_projects', 'evaluation_bidders', 'evaluation_criteria',
+    'evaluation_evaluators', 'evaluation_scores', 'verified_documents'] loop
+    if to_regclass(format('public.%I', relation)) is not null then
+      execute format('revoke all on table public.%I from public, anon, authenticated', relation);
+      execute format('alter table public.%I enable row level security', relation);
+      execute format('drop policy if exists "legacy cloud data boundary" on public.%I', relation);
+      execute format('create policy "legacy cloud data boundary" on public.%I as restrictive for all to anon, authenticated using (false) with check (false)', relation);
+      if exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime'
+        and schemaname = 'public' and tablename = relation) then
+        execute format('alter publication supabase_realtime drop table public.%I', relation);
+      end if;
+    end if;
+  end loop;
+  for signature in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname = 'get_verified_document' and p.prokind = 'f' loop
+    execute format('revoke execute on function %s from public, anon, authenticated', signature);
+  end loop;
+end $$;
+
+-- Explicit server-side publication only. The verifier never receives bid data.
+create table if not exists public.published_bid_references (
+  code text primary key check (code ~ '^TS-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'),
+  published_at timestamptz not null default now()
+);
+alter table public.published_bid_references enable row level security;
+revoke all on public.published_bid_references from public, anon, authenticated;
+grant select, insert, delete on public.published_bid_references to service_role;
+
+create or replace function public.check_published_bid_reference(p_code text)
+returns boolean language sql stable security definer set search_path = ''
+as $$
+  select exists (select 1 from public.published_bid_references where code = p_code);
+$$;
+revoke execute on function public.check_published_bid_reference(text) from public;
+grant execute on function public.check_published_bid_reference(text) to anon, authenticated;
+
+commit;

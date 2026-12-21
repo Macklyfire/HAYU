@@ -61,13 +61,13 @@ test.describe("Thekka Sathi print bundle", () => {
     // Manually enable full EQC on the default NCB 1S1E tier, then reload.
     await fullEqc.click();
     // The toggle must be persisted into the workspace settings JSON
-    // (localStorage key thekka_sathi_data_v3_section34 → settings.includeFullEqc).
+    // (localStorage key thekka:demo:thekka_sathi_data_v3_section34 → settings.includeFullEqc).
     await expect
       .poll(
         async () =>
           page.evaluate(() => {
             try {
-              const raw = localStorage.getItem("thekka_sathi_data_v3_section34");
+              const raw = localStorage.getItem("thekka:demo:thekka_sathi_data_v3_section34");
               if (!raw) return null;
               const parsed = JSON.parse(raw) as { settings?: { includeFullEqc?: unknown } };
               return parsed.settings?.includeFullEqc ?? null;

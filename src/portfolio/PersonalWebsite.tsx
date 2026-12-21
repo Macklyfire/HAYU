@@ -1248,10 +1248,10 @@ export default function PersonalWebsite() {
         setLoginError(error.message);
         return;
       }
-      const userEmail = data.user?.email?.toLowerCase();
-      if (userEmail !== "sudiphayu@gmail.com") {
-        setLoginError("Access restricted to Super Admin only.");
-        await supabase.auth.signOut();
+      const { data: authorized } = await supabase.rpc("is_super_admin");
+      if (!data.user || authorized !== true) {
+        setLoginError("Access restricted to active Super Admin accounts.");
+        await supabase.auth.signOut({ scope: "local" });
         return;
       }
       setLoginModalOpen(false);

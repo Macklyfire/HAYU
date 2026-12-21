@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openEvaluation } from "./fixtures/security-auth";
 
 /**
  * Bid & Technical Evaluation System — the fourth module under `src/`
@@ -12,7 +13,7 @@ import { test, expect } from "@playwright/test";
  *    Selected Work card, FAQ, contact CTA and footer.
  */
 test("evaluation workspace renders at /evaluation", async ({ page }) => {
-  await page.goto("/evaluation");
+  await openEvaluation(page);
   await expect(page.getByText(/Public Procurement Evaluation System/i).first()).toBeVisible({ timeout: 20000 });
   await expect(page.getByText(/Public Procurement Bid Evaluation/i).first()).toBeVisible();
   await expect(page.getByText(/Demo Rural Municipality/i).first()).toBeVisible();
@@ -35,14 +36,14 @@ test("portfolio links to the evaluation system", async ({ page }) => {
   await expect(page.getByText(/Bid & Technical Evaluation System/i).first()).toBeVisible();
   await expect(page.locator(".pf-footer").getByRole("button", { name: /Bid Evaluation System/i })).toBeVisible();
 
-  // Clicking the hero launch button opens the workspace.
+  // Anonymous visitors land on the evaluation sign-in screen.
   await page.getByRole("button", { name: /Launch Bid Evaluation/i }).first().click();
   await expect(page).toHaveURL(/\/evaluation/, { timeout: 20000 });
-  await expect(page.getByText(/Public Procurement Evaluation System/i).first()).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole("button", { name: "Sign In", exact: true })).toBeVisible();
 });
 
 test("BOQ import: sample template download and smart CSV upload", async ({ page }) => {
-  await page.goto("/evaluation");
+  await openEvaluation(page);
 
   // Step 3 — Rate Comparison Chart.
   await page.getByRole("button", { name: /Rate Comparison Chart/i }).click();
@@ -77,7 +78,7 @@ test("BOQ import: sample template download and smart CSV upload", async ({ page 
 });
 
 test("rate comparison numeric inputs have no sticky leading zero", async ({ page }) => {
-  await page.goto("/evaluation");
+  await openEvaluation(page);
 
   // Step 3 — Rate Comparison Chart (sample data loads by default).
   await page.getByRole("button", { name: /Rate Comparison Chart/i }).click();
@@ -119,4 +120,12 @@ test("rate comparison numeric inputs have no sticky leading zero", async ({ page
   await expect(discountInput).toHaveAttribute("placeholder", "0");
   await discountInput.fill("25000");
   await expect(discountInput).toHaveValue("25000");
+});
+
+test("unreviewed legacy evaluation approval remains pending", async ({ page }) => {
+  await openEvaluation(page, false);
+  await expect(page.getByText("Verification Pending", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Refresh Status" }).click();
+  await expect(page.getByText("Verification Pending", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Rate Comparison Chart/i })).toHaveCount(0);
 });

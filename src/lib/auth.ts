@@ -59,6 +59,8 @@ export type WorkflowEvent = {
   designation: string;
   date: string;
   remarks?: string;
+  userId?: string;
+  signatureUrl?: string;
 };
 
 /** Per-project approval trail stored inside the workspace. */
@@ -231,13 +233,12 @@ export const MASTER_LOCK_TOOLTIP = "मुख्य सेटिङ तथा �
 export const canEditMasterRates = (role: RoleId | null): boolean => role === "engineer";
 
 /**
- * Editing lock: once a project is Approved by CAO it is locked for everyone
- * except the CAO (who may unlock it for revision). While a project sits with
+ * Editing lock: once approved, nobody may edit until the CAO unlocks it. While a project sits with
  * the Engineer or CAO for review, the Sub-Engineer can no longer edit it.
  */
 export const isProjectLocked = (workflow: WorkflowState | undefined, role: RoleId | null): boolean => {
   const status = workflow?.status ?? DEFAULT_WORKFLOW_STATUS;
-  if (status === "Approved by CAO") return role !== "cao";
+  if (status === "Approved by CAO") return true;
   if (status === "Checked by Engineer (Sent to CAO)") return role === "subeng";
   if (status === "Submitted to Engineer") return role === "subeng";
   return false;
@@ -329,12 +330,6 @@ export const workflowBadgeClass = (status: WorkflowStatus): string => {
 
 export type SupabaseRole = "super_admin" | "engineer_admin" | "sub_engineer" | "cao";
 
-/** The one and only Super Admin account (system creator) — single source of truth in lib/constants (re-exported above). */
-
-/** True when the given email belongs to the Super Admin account. */
-export const isSuperAdminEmail = (email: string | null | undefined): boolean =>
-  !!email && email.toLowerCase() === SUPER_ADMIN_EMAIL;
-
 export const SUPABASE_ROLE_TO_APP: Record<SupabaseRole, RoleId> = {
   super_admin: "engineer",
   engineer_admin: "engineer",
@@ -401,9 +396,7 @@ export const normalizeUserProfile = (v: unknown): UserProfile => {
   return {
     id: typeof o.id === "string" ? o.id : String(o.id ?? ""),
     email,
-    // The Super Admin email is ALWAYS super_admin, whatever the stored
-    // role says — the system creator can never fall back to Sub-Engineer.
-    role: isSuperAdminEmail(email) ? "super_admin" : normalizeSupabaseRole(o.role),
+    role: normalizeSupabaseRole(o.role),
     fullName,
     designation: typeof rawDesignation === "string" ? rawDesignation : "",
     isActive: o.isActive === false || o.is_active === false ? false : true,
@@ -413,24 +406,13 @@ export const normalizeUserProfile = (v: unknown): UserProfile => {
 };
 
 /* ------------------------------------------------------------------ */
-/* Super Admin / Admin recognition                                     */
-/*                                                                     */
-/* isSuperAdmin = the creator email (sudiphayu@gmail.com) OR the       */
-/* stored role is 'super_admin'. isAdmin = Super Admin OR              */
-/* 'engineer_admin'. Only the Super Admin may assign/revoke the        */
-/* 'engineer_admin' role (enforced in the Users panel + DB guard).     */
-/* ------------------------------------------------------------------ */
+/* Super Admin / Admin recognition uses the server-managed active role. */
 
-/** True when the profile is the Super Admin (creator email or role). */
-export const isSuperAdminProfile = (
-  p: Pick<UserProfile, "email" | "role"> | null | undefined,
-): boolean => !!p && (isSuperAdminEmail(p.email) || p.role === "super_admin");
+export const isSuperAdminProfile = (p: UserProfile | null | undefined): boolean =>
+  p?.isActive === true && p.role === "super_admin";
 
-/** True when the profile has admin powers (Super Admin or Engineer Admin). */
-export const isAdminProfile = (
-  p: Pick<UserProfile, "email" | "role"> | null | undefined,
-): boolean =>
-  !!p && (isSuperAdminProfile(p) || p.role === "engineer_admin");
+export const isAdminProfile = (p: UserProfile | null | undefined): boolean =>
+  p?.isActive === true && (p.role === "super_admin" || p.role === "engineer_admin");
 
 /**
  * Clean display label for any cloud role — 'super_admin' → 'Super Admin'
@@ -481,7 +463,7 @@ export const roleBadgeLabelNe = (role: RoleId | string | null | undefined): stri
   }
 };
 
-/** Display label for a profile — the Super Admin email always wins. */
+/** Display label for a profile’s stored role. */
 export const profileRoleLabel = (
   p: Pick<UserProfile, "email" | "role"> | null | undefined,
-): string => (isSuperAdminProfile(p) ? "Super Admin" : formatRoleLabel(p?.role));
+): string => formatRoleLabel(p?.role);
