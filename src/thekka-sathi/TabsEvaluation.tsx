@@ -84,10 +84,30 @@ export function EvaluationTab(props: EvaluationTabProps) {
       <div className={cn("rounded-xl border px-4 py-3 text-sm leading-relaxed", procurementTier === "tierB-1s1e" ? "bg-[#1e293b] border-slate-700 text-slate-100" : isTierA ? "border-emerald-800 bg-emerald-900/30 text-emerald-100" : isTierB ? "border-indigo-800 bg-indigo-900/30 text-indigo-100" : "border-violet-800 bg-violet-900/30 text-violet-100")}>
         <span className="font-semibold">{TIER_LABELS[procurementTier]}: </span>
         {np ? (
-            <div className="text-sm leading-relaxed">
-            धारा III मूल्याङ्कन तथा योग्यता मापदण्ड (EQC) — एकल फर्म र JV (३ पार्टनरसम्म) का लागि पार्टनर-अनुसार इन्जिन। नियम: Combined १००% · हरेक पार्टनर &gt;= {eachPct}% (मिलाउन मिल्ने) · एक पार्टनर &gt;= {onePct}% (मिलाउन मिल्ने)। साधारण काम: एक पार्टनर {combined.expOnePct * 100}% (रु. १००M सम्म ४०% / १००M भन्दा माथि ६०%)। जटिल काममा हरेक पार्टनर १०% थपिन्छ।
-            </div>
-          ) : (
+                    withoutQualification ? (
+                        <div className="text-sm leading-relaxed">
+                            धारा III मूल्याङ्कन तथा योग्यता मापदण्ड (EQC): यस बोलपत्रमा आर्थिक कारोबार (AACT), नगद प्रवाह (Cash Flow), बोलपत्र क्षमता (Bid Capacity) र कार्य अनुभव (EXP) को योग्यता मापदण्ड लागू हुँदैन। केवल तलका वैधानिक कागजात मात्र आवश्यक पर्छान।
+                        </div>
+                    ) : (!isTierB ? (
+                        !isJV ? (
+                            <div className="text-sm leading-relaxed">
+                                धारा III मूल्याङ्कन तथा योग्यता मापदण्ड (EQC — एकल फर्म): बोलपत्रदाताले आवश्यक औसत वार्षिक कारोबार (AACT), नगद प्रवाह (Cash Flow) र समान प्रकृतिको कार्य अनुभव (EXP) १००% पूरा गर्नुपर्छ।
+                            </div>
+                        ) : (
+                            <div className="text-sm leading-relaxed">
+                                धारा III मूल्याङ्कन तथा योग्यता मापदण्ड (EQC — संयुक्त उपक्रम / JV, अधिकतम ३ पार्टनर): सबै पार्टनर मिलेर (Combined) १००%, हरेक पार्टनरले कम्तीमा २५% र एक मुख्य पार्टनरले कम्तीमा ४०% मापदण्ड पूरा गर्नुपर्छ।
+                            </div>
+                        )
+                    ) : (!isTierC ? (
+                        <div className="text-sm leading-relaxed">
+                            धारा III मूल्याङ्कन तथा योग्यता मापदण्ड (EQC — ठेका नाफा २०० करोड माथि उन्नत):Combined १००% · हरेक पार्टनर >= {eachPct}% · एक पार्टनर >= {onePct}% (मिलाउन मिल्ने)। साधारण काम: एक पार्टनर {combined.expOnePct * 100}% (रु. १००M सम्म ४०% / १००M भन्दा माथि ६०%)। जटिल काममा हरेक पार्टनर १०% थपिन्छ। अनिवार्य: १०० मिलियन उपर ६०% माध्य वार्षिक कारोबार।
+                        </div>
+                    ) : (
+                        <div className="text-sm leading-relaxed">
+                            धारा III मूल्याङ्कन तथा योग्यता मापदण्ड (EQC): Combined १००% · प्रत्येक पार्टनर >= {eachPct}% · एक पार्टनर >= {onePct}% (सुविधा अनुसार)। साधारण काम: एक पार्टनर {combined.expOnePct * 100}% (रु. १००M सम्म ४०% / १००M भन्दा माथि ६०%)। जटिल काममा हरेक पार्टनर १०% थपिन्छ।
+                        </div>
+                    )
+                    )"}
             <div className="text-sm leading-relaxed">
               Section III Evaluation & Qualification Criteria (EQC) — per-partner engine for Single Entity & JV (up to 3 partners). Rules: Combined 100% · Each Partner &gt;= {eachPct}% (configurable) · One Partner &gt;= {onePct}% (configurable). Normal Works: One Partner {combined.expOnePct * 100}% (40% up to NRs. 100M / 60% above 100M). Complex Works adds Each Partner 10%.
             </div>
@@ -105,9 +125,9 @@ export function EvaluationTab(props: EvaluationTabProps) {
         // NCB 1S1E Without Qualification: hide EQC gap-analyzer cards, show notice card
         <Card className="border-emerald-700 bg-emerald-950/40 text-emerald-100">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Scale className="w-5 h-5" /> {np ? "NCB 1S1E — योग्यता नचाहिने बोलपत्र (Without Qualification)" : "NCB 1S1E — Without Qualification (No Qualification Required)"}</CardTitle>
-            <CardDescription className="text-sm">{np ? "NCB 1S1E (Without Qualification) मा, AACT, Cash Flow, Bid Capacity र EXP लागू हुन आवश्यक छैन। केवल सांविधिक कागजात (ELI-3 &lt; ५ चलित ठेक्का, पँजीकरण, PAN/VAT, कर छुट्टी प्रमाणपत्र, SSF, बोलपत्र जमानत) अपेक्षित हुन्छ।" : "In NCB 1S1E (Without Qualification), AACT, Cash Flow, Bid Capacity and EXP are not required. Only statutory documents apply (ELI-3 &lt; 5 running contracts, Registration, PAN/VAT, Tax Clearance, SSF, Bid Security)."}</CardDescription>
-          </CardHeader>
+                      <CardTitle className="flex items-center gap-2"><Scale className="w-5 h-5" /> {np ? "NCB 1S1E — योग्यता नचाहिने बोलपत्र (Without Qualification)" : "NCB 1S1E — Without Qualification (No Qualification Required)"}</CardTitle>
+                      <CardDescription className="text-sm">{np ? "आधिकारिक PPMO SBD (रु. २ करोडसम्मको सामान्य निर्माण कार्य) अनुसार यस ठेक्कामा AACT, Cash Flow, Bid Capacity र कार्य अनुभव (EXP) आवश्यक पर्दैन।" : "Official PPMO SBD (up to NRs. 20M): AACT, Cash Flow, Bid Capacity and EXP are required per the standard construction work."}</CardDescription>
+                    </CardHeader>
           <CardContent className="space-y-2 p-4 text-emerald-100">
             <p className="font-medium">{np ? "NCB 1S1E (Without Qualification) को लागि आवश्यक कागजात:" : "Required documents for NCB 1S1E (Without Qualification):"}</p>
             <ul className="list-disc list-inside space-y-1 max-w-xs">
