@@ -1,4 +1,4 @@
-import { ChevronRight, ChevronDown, Cloud, CloudOff, Globe, Loader2, Menu, MoreHorizontal, Printer, AlertTriangle, Save, Download, CheckCircle2, FileText, Smartphone } from "lucide-react";
+﻿import { ChevronRight, ChevronDown, Cloud, CloudOff, Globe, Loader2, Menu, MoreHorizontal, Printer, AlertTriangle, Save, Download, CheckCircle2, FileText, Smartphone } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -120,6 +120,7 @@ export function ProTopHeader({
 
   // More menu dropdown for secondary actions
     const [moreOpen, setMoreOpen] = useState(false);
+  const [advancedTierOpen, setAdvancedTierOpen] = useState(false);
   
     return (
     <header className="print:hidden sticky top-0 z-30 bg-[#0f172a] border-b border-slate-800 backdrop-blur-sm">
