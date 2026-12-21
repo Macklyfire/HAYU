@@ -1,4 +1,4 @@
-import { scopedKey } from "./browserStorage";
+﻿import { scopedKey } from "./browserStorage";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Copy, FileText, Printer, RefreshCw, Stamp,
@@ -188,7 +188,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
       setCopied(true);
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
       copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
-      toast.success(np ? "निवेदनको पाठ प्रतिलिपि गर्नुहोस् भयो।" : "Application text copied.");
+      toast.success(np ? "निवेदनको पाठ प्रतिलिपि भयो।" : "Application text copied.");
     } catch {
       toast.error(np ? "प्रतिलिपि गर्न असफल भयो।" : "Copy failed.");
     }
@@ -709,3 +709,4 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
     </div>
   );
 }
+
