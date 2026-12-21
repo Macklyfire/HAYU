@@ -105,7 +105,7 @@ export function EvaluationTab(props: EvaluationTabProps) {
           )
         ) : (
             <div className="text-sm leading-relaxed">
-              Section III Evaluation & Qualification Criteria (EQC) — per-partner engine for Single Entity & JV (up to 3 partners). Rules: Combined 100% · Each Partner >= {eachPct}% (configurable) · One Partner >= {onePct}% (configurable). Normal Works: One Partner {combined.expOnePct * 100}% (40% up to NRs. 100M / 60% above 100M). Complex Works adds Each Partner 10%.
+              Section III Evaluation & Qualification Criteria (EQC) — per-partner engine for Single Entity & JV (up to 3 partners). Rules: Combined 100% · Each Partner &gt;= {eachPct}% (configurable) · One Partner &gt;= {onePct}% (configurable). Normal Works: One Partner {combined.expOnePct * 100}% (40% up to NRs. 100M / 60% above 100M). Complex Works adds Each Partner 10%.
             </div>
           )}
       </div>
@@ -160,5 +160,6 @@ export function EvaluationTab(props: EvaluationTabProps) {
     </div>
   );
 }
+
 
 
