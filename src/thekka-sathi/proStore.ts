@@ -52,16 +52,13 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 export function loadLocalTenders(scope: string): TenderRecord[] {
   const raw = lsGet<TenderRecord[]>(scopedKey(scope, LS_TENDERS)) || [];
-  return raw.map((t) => {
-    const migrated = !UUID_RE.test(t.id) ? { ...t, id: crypto.randomUUID() } : t;
-    return {
-      ...migrated,
-      submissionDeadline: migrated.submissionDeadline ?? null,
-      status: migrated.status || "draft",
-      quotedAmount: migrated.quotedAmount || "",
-      resultNote: migrated.resultNote || "",
-    };
-  });
+  return raw.map((t) => ({
+    ...t,
+    submissionDeadline: t.submissionDeadline ?? null,
+    status: t.status || "draft",
+    quotedAmount: t.quotedAmount || "",
+    resultNote: t.resultNote || "",
+  }));
 }
 
 export function saveLocalTenders(scope: string, tenders: TenderRecord[]) {

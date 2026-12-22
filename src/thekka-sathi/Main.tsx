@@ -377,11 +377,24 @@ function ContractorWorkspace({ scope, session, onLogout }: { scope: string; sess
         try { remoteTenders = await fetchTenders(prof.id || null, session.userId); } catch { /* ignore */ }
       }
       const localTenders = loadLocalTenders(scope);
-      const merged = remoteTenders.length ? remoteTenders : localTenders;
-      if (!cancelled) {
-        setTenders(merged);
-        if (merged.length) setActiveTenderId(merged[0].id);
-      }
+            // Merge remote and local tenders using proven identity (tender ID).
+            // Remote tenders take priority by ID (server source of truth),
+            // but local-only records (IDs not in remote) are preserved —
+            // never discard local records just because remote exist.
+            const mergedIds = new Set(remoteTenders.map((t) => t.id));
+            const merged: TenderRecord[] = remoteTenders.map((t) => {
+              mergedIds.add(t.id);
+              return t;
+            });
+            localTenders.forEach((t) => {
+              if (!mergedIds.has(t.id)) {
+                merged.push(t);
+              }
+            });
+            if (!cancelled) {
+              setTenders(merged);
+              if (merged.length) setActiveTenderId(merged[0].id);
+            }
       if (!cancelled) vaultBootstrappedRef.current = true;
     })();
     return () => { cancelled = true; };
