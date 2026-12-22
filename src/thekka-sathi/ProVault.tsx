@@ -17,6 +17,7 @@ import { blankPartner, type PartnerEqc } from "./types";
 import { PartnerFinEditor, PartnerExpEditor, PartnerRunningEditor, PartnerLitEditor } from "./ProPartnerEditors";
 import { removeWhiteBackground, DEFAULT_PERSONNEL, DEFAULT_EQUIPMENT, type PersonnelRow, type EquipmentRow } from "./state";
 import { VaultDocUpload, uploadSignature, uploadStamp, removeVaultDoc, type VaultDoc } from "./docStore";
+import { BulkVaultUpload } from "./BulkVaultUpload";
 import { useUiLang, HelperText, EQC_HELPERS } from "./i18n";
 import { ExpiryAlertStrip, ReminderActions } from "./ExpiryAlertStrip";
 
@@ -182,9 +183,7 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
             {np ? "भल्ट सेभ गर्नुहोस्" : "Save Vault"}
           </Button>
         </div>
-      </div>
-
-      {/* ── STEP 1: Company Info ─────────────────────────────────── */}
+      </div>\n\n      {/* ── Bulk Vault Upload Bar ─────────────────────────────────────── */}\n      <BulkVaultUpload\n        profile={profile}\n        onProfileChange={onProfileChange}\n        userId={userId}\n        isDemo={isDemo}\n      />\n\n      {/* ── STEP 1: Company Info ─────────────────────────────────── */}
       {step === 1 && (
         <Card className="rounded-2xl border-slate-200 shadow-sm">
           <CardHeader>

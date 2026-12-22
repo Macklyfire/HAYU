@@ -56,6 +56,8 @@ export interface ContractorProfile {
   signatureDoc: VaultDoc | null;
   /** Company stamp stored in contractor-docs bucket. */
   stampDoc: VaultDoc | null;
+  /** Company letterpad stored in contractor-docs bucket. */
+  letterpadDoc: VaultDoc | null;
   licenseRenewalFy: string;
   licenseRenewalStatus: LicenseRenewalStatus;
   /** AD expiry of the renewed licence (YYYY-MM-DD). */
@@ -186,6 +188,7 @@ export const DEFAULT_PROFILE: ContractorProfile = {
   logoDoc: null,
   signatureDoc: null,
   stampDoc: null,
+  letterpadDoc: null,
   licenseRenewalFy: "2082/83",
   licenseRenewalStatus: "Renewed",
   licenseExpiryDate: "",
@@ -383,6 +386,7 @@ export function profileToContractor(p: ContractorProfile): ContractorData {
     signatureDoc: p.signatureDoc,
     stampDoc: p.stampDoc,
     logoDoc: p.logoDoc,
+    letterpadDoc: p.letterpadDoc,
     /** @deprecated Use signatureDoc via resolveDocUrl() for printing. */
     signatureDataUrl: p.signatureDataUrl,
     /** @deprecated Use stampDoc via resolveDocUrl() for printing. */

@@ -155,7 +155,7 @@ export function EgpChecklistTab(props: EgpTabProps) {
     return (
       <div key={it.id} className={cn("flex flex-wrap items-start justify-between gap-3 rounded-xl border px-4 py-3", !it.active ? "border-slate-700/70 bg-slate-900/50 opacity-75" : it.ready ? "border-emerald-700/70 bg-emerald-50" : "border-red-700/70 bg-red-50")}>
         <div className="flex items-start gap-3 min-w-[260px] flex-1">
-          <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-300" type="checkbox" checked={checked} disabled={!it.active || isVaultRow} onChange={(e) => field && setEgpReady(field, e.target.checked)} className="mt-1 h-5 w-5 accent-emerald-600 shrink-0" aria-label={`${part}${it.no} ${it.title} ready`} />
+          <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-300 mt-1 h-5 w-5 accent-emerald-600 shrink-0" type="checkbox" checked={checked} disabled={!it.active || isVaultRow} onChange={(e) => field && setEgpReady(field, e.target.checked)} aria-label={`${part}${it.no} ${it.title} ready`} />
           <div>
             <p className="text-sm font-semibold text-slate-100">{part}{it.no}. {np && it.titleNp ? it.titleNp : it.title}</p>
             <p className="text-xs text-slate-300 mt-0.5">{it.note}</p>
@@ -359,7 +359,7 @@ export function EgpChecklistTab(props: EgpTabProps) {
                     const checked = !!egp.jvPartnerDocs[k];
                     return (
                       <label key={d.key} className={cn("flex items-center gap-2 rounded-lg border px-3 py-2 text-sm cursor-pointer", checked ? "border-emerald-700/70 bg-emerald-50" : "border-red-700/70 bg-red-950/50 text-red-100")}>
-                        <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-300" type="checkbox" checked={checked} onChange={(e) => setEgp((p) => ({ ...p, jvPartnerDocs: { ...p.jvPartnerDocs, [k]: e.target.checked } }))} className="h-4 w-4 accent-emerald-600 shrink-0" />
+                        <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-300 h-4 w-4 accent-emerald-600 shrink-0" type="checkbox" checked={checked} onChange={(e) => setEgp((p) => ({ ...p, jvPartnerDocs: { ...p.jvPartnerDocs, [k]: e.target.checked } }))} />
                         <span className="flex-1">{np ? d.labelNp : d.label}</span>
                         {checked ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> : <XCircle className="w-4 h-4 text-red-600 shrink-0" />}
                       </label>
@@ -392,7 +392,7 @@ export function EgpChecklistTab(props: EgpTabProps) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2 rounded-lg border border-slate-700 p-3">
               <label className="flex items-center gap-2 text-sm font-semibold cursor-pointer">
-                <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-300" type="checkbox" checked={egp.techAdditionalApplicable} onChange={(e) => setEgp((p) => ({ ...p, techAdditionalApplicable: e.target.checked }))} className="h-4 w-4 accent-violet-600" />
+                <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-300 h-4 w-4 accent-violet-600" type="checkbox" checked={egp.techAdditionalApplicable} onChange={(e) => setEgp((p) => ({ ...p, techAdditionalApplicable: e.target.checked }))} />
                 {np ? "Technical Bid — ITB 11.2 (i) / 12.2 (h) लागू हुन्छ" : "Technical Bid — ITB 11.2 (i) / 12.2 (h) applies"}
               </label>
               <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-300" value={egp.techAdditionalNote} onChange={(e) => setEgp((p) => ({ ...p, techAdditionalNote: e.target.value }))} placeholder={np ? "जस्तै Manufacturer Authorization, Site Visit Certificate, Self-Declaration" : "e.g. Manufacturer Authorization, Site Visit Certificate, Self-Declaration"} disabled={!egp.techAdditionalApplicable} />
@@ -400,7 +400,7 @@ export function EgpChecklistTab(props: EgpTabProps) {
             </div>
             <div className="space-y-2 rounded-lg border border-slate-700 p-3">
               <label className="flex items-center gap-2 text-sm font-semibold cursor-pointer">
-                <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-300" type="checkbox" checked={egp.priceAdditionalApplicable} onChange={(e) => setEgp((p) => ({ ...p, priceAdditionalApplicable: e.target.checked }))} className="h-4 w-4 accent-violet-600" />
+                <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-300 h-4 w-4 accent-violet-600" type="checkbox" checked={egp.priceAdditionalApplicable} onChange={(e) => setEgp((p) => ({ ...p, priceAdditionalApplicable: e.target.checked }))} />
                 {np ? "Price Bid — ITB 11.3 (e) / 12.3 (c) लागू हुन्छ" : "Price Bid — ITB 11.3 (e) / 12.3 (c) applies"}
               </label>
               <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-300" value={egp.priceAdditionalNote} onChange={(e) => setEgp((p) => ({ ...p, priceAdditionalNote: e.target.value }))} placeholder={np ? "BDS ले मागेको थप Price Bid कागजात लेख्नुहोस्" : "Describe extra price-bid document(s) specified in BDS"} disabled={!egp.priceAdditionalApplicable} />
