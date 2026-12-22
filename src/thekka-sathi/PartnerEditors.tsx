@@ -10,24 +10,36 @@ import type { PartnerEqc, EqcSettings } from "./types";
 import { calcPartner, fin5EffectiveB } from "./calc";
 import { EQC_HELPERS, HelperText, useUiLang } from "./i18n";
 
+// Contrast sweep styles
+const inputCls = "w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-400 h-8 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-900/40";
+const labelCls = "block text-xs font-semibold text-slate-300 mb-1";
+const selectTriggerCls = "h-8 text-xs w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-900/40";
+const tableHeaderCls = "text-left text-slate-400 border-b border-slate-700 py-1 pr-2";
+const tableRowCls = "border-b border-slate-700";
+const tableCellCls = "py-1 pr-2";
+const badgeActiveCls = "rounded-full border-emerald-500 bg-emerald-500 text-slate-950 font-bold shadow-sm";
+const badgeInactiveCls = "rounded-full border border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white";
+const passBadgeCls = "rounded-full border-emerald-500 bg-emerald-500 text-slate-950 font-bold";
+const failBadgeCls = "rounded-full border-red-500 bg-red-500 text-white font-bold";
+
 function money(v: string, onChange: (x: string) => void, label: string, ph = "0") {
   return (
     <div className="space-y-1">
-      <Label className="text-xs">{label}</Label>
-      <Input type="text" value={v} onChange={(e) => onChange(e.target.value.replace(/[^0-9.]/g, ""))} className="text-right h-8 text-sm" placeholder={ph} />
+      <Label className={labelCls}>{label}</Label>
+      <Input type="text" value={v} onChange={(e) => onChange(e.target.value.replace(/[^0-9.]/g, ""))} className={cn(inputCls, "text-right")} placeholder={ph} />
     </div>
   );
 }
 function txt(v: string, onChange: (x: string) => void, label: string, ph = "") {
   return (
     <div className="space-y-1">
-      <Label className="text-xs">{label}</Label>
-      <Input value={v} onChange={(e) => onChange(e.target.value)} className="h-8 text-sm" placeholder={ph} />
+      <Label className={labelCls}>{label}</Label>
+      <Input value={v} onChange={(e) => onChange(e.target.value)} className={inputCls} placeholder={ph} />
     </div>
   );
 }
 function passBadge(pass: boolean, passText = "PASS", failText = "FAIL") {
-  return pass ? <Badge variant="success">{passText}</Badge> : <Badge variant="destructive">{failText}</Badge>;
+  return pass ? <Badge className={passBadgeCls}>{passText}</Badge> : <Badge className={failBadgeCls}>{failText}</Badge>;
 }
 
 export function PartnerEditor({
@@ -55,9 +67,9 @@ export function PartnerEditor({
     set({ lit: partner.lit.map((r, j) => (j === i ? { ...r, [field]: v } : r)) });
 
   return (
-    <div className="rounded-xl border-2 border-slate-200 bg-white p-4 space-y-5">
+    <div className="rounded-2xl border-2 border-slate-700 bg-slate-900/60 p-4 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="font-bold text-slate-900">{np ? `पार्टनर ${index + 1}` : `Partner ${index + 1}`}: {partner.name || (np ? "(नाम लेख्नुहोस्)" : "(enter name)")}</p>
+        <p className="font-bold text-slate-100">{np ? `पार्टनर ${index + 1}` : `Partner ${index + 1}`}: {partner.name || (np ? "(नाम लेख्नुहोस्)" : "(enter name)")}</p>
         <div className="flex flex-wrap gap-1.5">
           {passBadge(calc.netWorthPass, np ? "FIN-1 खुद सम्पत्ति पुग्यो" : "FIN-1 NW PASS", np ? "FIN-1 खुद सम्पत्ति अपुग" : "FIN-1 NW FAIL")}
           {passBadge(calc.runningPass, np ? "ELI-3 पुग्यो" : "ELI-3 PASS", np ? "ELI-3 अयोग्य" : "ELI-3 DISQUALIFIED")}
@@ -73,10 +85,10 @@ export function PartnerEditor({
 
       {/* FIN-1 */}
       <div>
-        <p className="text-sm font-semibold text-slate-900 mb-1">{np ? "FIN-1 — विगतको आर्थिक विवरण (३–५ वर्ष) · खुद सम्पत्ति = सम्पत्ति − दायित्व" : "FIN-1 — Historical Financial Performance (3–5 years) · Net Worth = Assets − Liabilities"}</p>
+        <p className="text-sm font-semibold text-slate-200 mb-1">{np ? "FIN-1 — विगतको आर्थिक विवरण (३–५ वर्ष) · खुद सम्पत्ति = सम्पत्ति − दायित्व" : "FIN-1 — Historical Financial Performance (3–5 years) · Net Worth = Assets − Liabilities"}</p>
         <div className="overflow-x-auto">
           <table className="w-full text-xs border-collapse min-w-[900px]">
-            <thead><tr className="text-left text-slate-500 border-b">
+            <thead><tr className={tableHeaderCls}>
               <th className="py-1 pr-2">{np ? "आर्थिक वर्ष" : "Fiscal Year"}</th><th className="py-1 pr-2">{np ? "जम्मा सम्पत्ति" : "Total Assets"}</th><th className="py-1 pr-2">{np ? "जम्मा दायित्व" : "Total Liabilities"}</th>
               <th className="py-1 pr-2">{np ? "खुद सम्पत्ति (आफैं)" : "Net Worth (auto)"}</th><th className="py-1 pr-2">{np ? "चालु सम्पत्ति" : "Current Assets"}</th><th className="py-1 pr-2">{np ? "चालु दायित्व" : "Current Liabilities"}</th>
               <th className="py-1 pr-2">{np ? "जम्मा आम्दानी" : "Total Revenues"}</th><th className="py-1 pr-2">{np ? "करअघि नाफा" : "Profit Before Tax"}</th><th className="py-1 pr-2">{np ? "करपछि नाफा" : "Profit After Tax"}</th>
@@ -85,37 +97,37 @@ export function PartnerEditor({
               {partner.fin1.map((y, i) => {
                 const nw = parseMoney(y.totalAssets) - parseMoney(y.totalLiabilities);
                 return (
-                  <tr key={i} className="border-b border-slate-100">
-                    <td className="py-1 pr-2"><Input className="h-7 text-xs" value={y.fy} onChange={(e) => setFin1(i, "fy", e.target.value)} /></td>
-                    <td className="py-1 pr-2">{money(y.totalAssets, (v) => setFin1(i, "totalAssets", v), "")}</td>
-                    <td className="py-1 pr-2">{money(y.totalLiabilities, (v) => setFin1(i, "totalLiabilities", v), "")}</td>
-                    <td className={cn("py-1 pr-2 font-mono font-semibold", nw > 0 ? "text-emerald-700" : "text-red-700")}>{fmt(nw)}</td>
-                    <td className="py-1 pr-2">{money(y.currentAssets, (v) => setFin1(i, "currentAssets", v), "")}</td>
-                    <td className="py-1 pr-2">{money(y.currentLiabilities, (v) => setFin1(i, "currentLiabilities", v), "")}</td>
-                    <td className="py-1 pr-2">{money(y.totalRevenues, (v) => setFin1(i, "totalRevenues", v), "")}</td>
-                    <td className="py-1 pr-2">{money(y.profitBeforeTax, (v) => setFin1(i, "profitBeforeTax", v), "")}</td>
-                    <td className="py-1">{money(y.profitAfterTax, (v) => setFin1(i, "profitAfterTax", v), "")}</td>
+                  <tr key={i} className={tableRowCls}>
+                    <td className={tableCellCls}><Input className={cn(inputCls, "h-7 text-xs")} value={y.fy} onChange={(e) => setFin1(i, "fy", e.target.value)} /></td>
+                    <td className={tableCellCls}>{money(y.totalAssets, (v) => setFin1(i, "totalAssets", v), "")}</td>
+                    <td className={tableCellCls}>{money(y.totalLiabilities, (v) => setFin1(i, "totalLiabilities", v), "")}</td>
+                    <td className={cn(tableCellCls, "font-mono font-semibold", nw > 0 ? "text-emerald-400" : "text-red-400")}>{fmt(nw)}</td>
+                    <td className={tableCellCls}>{money(y.currentAssets, (v) => setFin1(i, "currentAssets", v), "")}</td>
+                    <td className={tableCellCls}>{money(y.currentLiabilities, (v) => setFin1(i, "currentLiabilities", v), "")}</td>
+                    <td className={tableCellCls}>{money(y.totalRevenues, (v) => setFin1(i, "totalRevenues", v), "")}</td>
+                    <td className={tableCellCls}>{money(y.profitBeforeTax, (v) => setFin1(i, "profitBeforeTax", v), "")}</td>
+                    <td className={tableCellCls}>{money(y.profitAfterTax, (v) => setFin1(i, "profitAfterTax", v), "")}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
         </div>
-        <p className="text-xs mt-1">{np ? <>पछिल्लो वर्षको खुद सम्पत्ति: <strong className={calc.netWorthPass ? "text-emerald-700" : "text-red-700"}>रु. {fmt(calc.netWorthLatest)}</strong> — ० भन्दा बढी हुनुपर्छ {passBadge(calc.netWorthPass, "पुग्यो", "अपुग")}</> : <>Latest Year Net Worth: <strong className={calc.netWorthPass ? "text-emerald-700" : "text-red-700"}>NRs. {fmt(calc.netWorthLatest)}</strong> — must be &gt; 0 {passBadge(calc.netWorthPass)}</>}</p>
+        <p className="text-xs mt-1">{np ? <>पछिल्लो वर्षको खुद सम्पत्ति: <strong className={calc.netWorthPass ? "text-emerald-400" : "text-red-400"}>रु. {fmt(calc.netWorthLatest)}</strong> — ० भन्दा बढी हुनुपर्छ {passBadge(calc.netWorthPass, "पुग्यो", "अपुग")}</> : <>Latest Year Net Worth: <strong className={calc.netWorthPass ? "text-emerald-400" : "text-red-400"}>NRs. {fmt(calc.netWorthLatest)}</strong> — must be &gt; 0 {passBadge(calc.netWorthPass)}</>}</p>
       </div>
 
       {/* FIN-2 */}
       <div>
-        <p className="text-sm font-semibold text-slate-900 mb-1">{np ? `औसत वार्षिक कारोबार (AACT) — FIN-2 · १० वर्षको कारोबार · उत्कृष्ट ${bestK} वर्ष` : `FIN-2 — 10-Year Turnover (VAT-exclusive × NRB WPI Factor) · Best ${bestK} years`}</p>
+        <p className="text-sm font-semibold text-slate-200 mb-1">{np ? `औसत वार्षिक कारोबार (AACT) — FIN-2 · १० वर्षको कारोबार · उत्कृष्ट ${bestK} वर्ष` : `FIN-2 — 10-Year Turnover (VAT-exclusive × NRB WPI Factor) · Best ${bestK} years`}</p>
         <HelperText np={EQC_HELPERS.aactNp} en={EQC_HELPERS.aactEn} />
         <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
           {partner.fin2.map((y, i) => (
-            <div key={i} className="rounded-lg border border-slate-200 p-2 space-y-1">
-              <Input className="h-7 text-xs font-semibold" value={y.fy} onChange={(e) => setFin2(i, "fy", e.target.value)} />
+            <div key={i} className="rounded-lg border border-slate-700 bg-slate-800/60 p-2 space-y-1">
+              <Input className={cn(inputCls, "h-7 text-xs font-semibold")} value={y.fy} onChange={(e) => setFin2(i, "fy", e.target.value)} />
               {money(y.turnover, (v) => setFin2(i, "turnover", v), np ? "कारोबार (रु.)" : "Turnover (NRs.)")}
-              <div className="space-y-1"><Label className="text-xs">{np ? "NRB सूचकांक" : "NRB Factor"}</Label>
-                <Input type="number" step="0.01" className="h-7 text-xs text-right" value={y.factor} onChange={(e) => setFin2(i, "factor", e.target.value)} /></div>
-              <p className="text-[11px] text-slate-500">{np ? "समायोजित:" : "Escalated:"} <span className="font-mono font-medium text-slate-900">{fmt(calc.escalated[i] || 0)}</span></p>
+              <div className="space-y-1"><Label className="text-xs text-slate-300">{np ? "NRB सूचकांक" : "NRB Factor"}</Label>
+                <Input type="number" step="0.01" className={cn(inputCls, "h-7 text-xs text-right")} value={y.factor} onChange={(e) => setFin2(i, "factor", e.target.value)} /></div>
+              <p className="text-[11px] text-slate-400">{np ? "समायोजित:" : "Escalated:"} <span className="font-mono font-medium text-slate-200">{fmt(calc.escalated[i] || 0)}</span></p>
             </div>
           ))}
         </div>
@@ -124,7 +136,7 @@ export function PartnerEditor({
 
       {/* FIN-3 */}
       <div>
-        <p className="text-sm font-semibold text-slate-900 mb-1">{np ? "नगद प्रवाह / बैंक क्रेडिट (Cash Flow - FIN-3)" : "FIN-3 — Financial Resources (excl. advance payments)"}</p>
+        <p className="text-sm font-semibold text-slate-200 mb-1">{np ? "नगद प्रवाह / बैंक क्रेडिट (Cash Flow - FIN-3)" : "FIN-3 — Financial Resources (excl. advance payments)"}</p>
         <div className="space-y-1.5 mb-2">
           <HelperText np={EQC_HELPERS.liquidNp} en={EQC_HELPERS.liquidEn} />
           <HelperText np={EQC_HELPERS.unencumberedNp} en={EQC_HELPERS.unencumberedEn} />
@@ -140,30 +152,30 @@ export function PartnerEditor({
       {/* FIN-5 */}
       <div>
         <div className="flex items-center justify-between mb-1">
-          <p className="text-sm font-semibold text-slate-900">{np ? "बोलपत्र क्षमता (Bid Capacity) — FIN-5 · बाँकी काम (B)" : "FIN-5 — Outstanding Works (B) · effective f = 12 if f < 12 or period run out"}</p>
+          <p className="text-sm font-semibold text-slate-200">{np ? "बोलपत्र क्षमता (Bid Capacity) — FIN-5 · बाँकी काम (B)" : "FIN-5 — Outstanding Works (B) · effective f = 12 if f < 12 or period run out"}</p>
           <Button type="button" variant="outline" size="sm" onClick={() => set({ fin5: [...partner.fin5, { contractName: "", contractor: "", employerContact: "", sharePct: "", contractAmountM: "", contractDate: "", durationMonths: "", outstandingM: "", remainingMonths: "" }] })}><Plus className="w-3 h-3 mr-1" /> {np ? "FIN-5 पङ्क्ति थप्नुहोस्" : "Add FIN-5 Row"}</Button>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-xs border-collapse min-w-[1000px]">
-            <thead><tr className="text-left text-slate-500 border-b">
+            <thead><tr className={tableHeaderCls}>
               <th className="py-1 pr-2">{np ? "ठेक्काको नाम" : "Contract Name"}</th><th className="py-1 pr-2">{np ? "ठेकेदार" : "Contractor"}</th><th className="py-1 pr-2">{np ? "नियोक्ता सम्पर्क" : "Employer Contact"}</th>
               <th className="py-1 pr-2">{np ? "सेयर % (a)" : "Share % (a)"}</th><th className="py-1 pr-2">{np ? "रकम M (b)" : "Amount M (b)"}</th><th className="py-1 pr-2">{np ? "मिति (c)" : "Date (c)"}</th>
               <th className="py-1 pr-2">{np ? "अवधि (d)" : "Duration (d)"}</th><th className="py-1 pr-2">{np ? "बाँकी रकम M (e)" : "Outstanding M (e)"}</th><th className="py-1 pr-2">{np ? "बाँकी महिना (f)" : "Remaining (f)"}</th><th className="py-1 pr-2">{np ? "B मा योगदान" : "B Contribution"}</th><th></th>
             </tr></thead>
             <tbody>
               {partner.fin5.map((r, i) => (
-                <tr key={i} className="border-b border-slate-100">
-                  <td className="py-1 pr-2"><Input className="h-7 text-xs" value={r.contractName} onChange={(e) => setFin5(i, "contractName", e.target.value)} /></td>
-                  <td className="py-1 pr-2"><Input className="h-7 text-xs" value={r.contractor} onChange={(e) => setFin5(i, "contractor", e.target.value)} /></td>
-                  <td className="py-1 pr-2"><Input className="h-7 text-xs" value={r.employerContact} onChange={(e) => setFin5(i, "employerContact", e.target.value)} /></td>
-                  <td className="py-1 pr-2">{money(r.sharePct, (v) => setFin5(i, "sharePct", v), "")}</td>
-                  <td className="py-1 pr-2">{money(r.contractAmountM, (v) => setFin5(i, "contractAmountM", v), "")}</td>
-                  <td className="py-1 pr-2"><Input type="date" className="h-7 text-xs" value={r.contractDate} onChange={(e) => setFin5(i, "contractDate", e.target.value)} /></td>
-                  <td className="py-1 pr-2">{money(r.durationMonths, (v) => setFin5(i, "durationMonths", v), "")}</td>
-                  <td className="py-1 pr-2">{money(r.outstandingM, (v) => setFin5(i, "outstandingM", v), "")}</td>
-                  <td className="py-1 pr-2">{money(r.remainingMonths, (v) => setFin5(i, "remainingMonths", v), "")}</td>
-                  <td className="py-1 pr-2 font-mono">{fmt(fin5EffectiveB(r, settings.invitationDate))}</td>
-                  <td className="py-1"><Button type="button" variant="ghost" size="sm" onClick={() => set({ fin5: partner.fin5.filter((_, j) => j !== i) })}><Trash2 className="w-3 h-3" /></Button></td>
+                <tr key={i} className={tableRowCls}>
+                  <td className={tableCellCls}><Input className={cn(inputCls, "h-7 text-xs")} value={r.contractName} onChange={(e) => setFin5(i, "contractName", e.target.value)} /></td>
+                  <td className={tableCellCls}><Input className={cn(inputCls, "h-7 text-xs")} value={r.contractor} onChange={(e) => setFin5(i, "contractor", e.target.value)} /></td>
+                  <td className={tableCellCls}><Input className={cn(inputCls, "h-7 text-xs")} value={r.employerContact} onChange={(e) => setFin5(i, "employerContact", e.target.value)} /></td>
+                  <td className={tableCellCls}>{money(r.sharePct, (v) => setFin5(i, "sharePct", v), "")}</td>
+                  <td className={tableCellCls}>{money(r.contractAmountM, (v) => setFin5(i, "contractAmountM", v), "")}</td>
+                  <td className={tableCellCls}><Input type="date" className={cn(inputCls, "h-7 text-xs")} value={r.contractDate} onChange={(e) => setFin5(i, "contractDate", e.target.value)} /></td>
+                  <td className={tableCellCls}>{money(r.durationMonths, (v) => setFin5(i, "durationMonths", v), "")}</td>
+                  <td className={tableCellCls}>{money(r.outstandingM, (v) => setFin5(i, "outstandingM", v), "")}</td>
+                  <td className={tableCellCls}>{money(r.remainingMonths, (v) => setFin5(i, "remainingMonths", v), "")}</td>
+                  <td className={cn(tableCellCls, "font-mono")}>{fmt(fin5EffectiveB(r, settings.invitationDate))}</td>
+                  <td className={tableCellCls}><Button type="button" variant="ghost" size="sm" onClick={() => set({ fin5: partner.fin5.filter((_, j) => j !== i) })}><Trash2 className="w-3 h-3" /></Button></td>
                 </tr>
               ))}
             </tbody>
@@ -176,12 +188,12 @@ export function PartnerEditor({
       {/* EXP */}
       <div>
         <div className="flex items-center justify-between mb-1">
-          <p className="text-sm font-semibold text-slate-900">{np ? "समान प्रकृतिको कामको अनुभव (Specific Experience - EXP-1)" : "EXP-1 / EXP-2(a)/(b) — Completed Contracts (last 10 years)"}</p>
+          <p className="text-sm font-semibold text-slate-200">{np ? "समान प्रकृतिको कामको अनुभव (Specific Experience - EXP-1)" : "EXP-1 / EXP-2(a)/(b) — Completed Contracts (last 10 years)"}</p>
           <Button type="button" variant="outline" size="sm" onClick={() => set({ exp: [...partner.exp, { contractName: "", employer: "", completionDate: "", totalAmountExclVat: "", participationPct: "100", escalationFactor: "1.0", keyActivity: "", requiredRate: "", achievedRate: "", status: "Completed" }] })}><Plus className="w-3 h-3 mr-1" /> {np ? "अनुभव पङ्क्ति थप्नुहोस्" : "Add EXP Row"}</Button>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-xs border-collapse min-w-[1000px]">
-            <thead><tr className="text-left text-slate-500 border-b">
+            <thead><tr className={tableHeaderCls}>
               <th className="py-1 pr-2">{np ? "ठेक्काको नाम" : "Contract Name"}</th><th className="py-1 pr-2">{np ? "नियोक्ता" : "Employer"}</th><th className="py-1 pr-2">{np ? "सम्पन्न मिति" : "Completion"}</th>
               <th className="py-1 pr-2">{np ? "VAT बाहेक जम्मा रकम" : "Total Amount excl. VAT"}</th><th className="py-1 pr-2">{np ? "सहभागिता %" : "Participation %"}</th><th className="py-1 pr-2">{np ? "NRB सूचकांक" : "NRB Factor"}</th>
               <th className="py-1 pr-2">{np ? "मुख्य काम (Key Activity)" : "Key Activity"}</th><th className="py-1 pr-2">{np ? "चाहिने दर" : "Required Rate"}</th><th className="py-1 pr-2">{np ? "पुगेको दर" : "Achieved Rate"}</th><th className="py-1 pr-2">{np ? "८०% जाँच" : "80% Check"}</th><th></th>
@@ -190,18 +202,18 @@ export function PartnerEditor({
               {partner.exp.map((r, i) => {
                 const ok = parseMoney(r.requiredRate) <= 0 || parseMoney(r.achievedRate) >= 0.8 * parseMoney(r.requiredRate);
                 return (
-                  <tr key={i} className="border-b border-slate-100">
-                    <td className="py-1 pr-2"><Input className="h-7 text-xs" value={r.contractName} onChange={(e) => setExp(i, "contractName", e.target.value)} /></td>
-                    <td className="py-1 pr-2"><Input className="h-7 text-xs" value={r.employer} onChange={(e) => setExp(i, "employer", e.target.value)} /></td>
-                    <td className="py-1 pr-2"><Input type="date" className="h-7 text-xs" value={r.completionDate} onChange={(e) => setExp(i, "completionDate", e.target.value)} /></td>
-                    <td className="py-1 pr-2">{money(r.totalAmountExclVat, (v) => setExp(i, "totalAmountExclVat", v), "")}</td>
-                    <td className="py-1 pr-2">{money(r.participationPct, (v) => setExp(i, "participationPct", v), "")}</td>
-                    <td className="py-1 pr-2"><Input type="number" step="0.01" className="h-7 text-xs text-right" value={r.escalationFactor} onChange={(e) => setExp(i, "escalationFactor", e.target.value)} /></td>
-                    <td className="py-1 pr-2"><Input className="h-7 text-xs" value={r.keyActivity} onChange={(e) => setExp(i, "keyActivity", e.target.value)} placeholder={np ? "जस्तै माटो काम cum/वर्ष" : "e.g. Earthwork cum/yr"} /></td>
-                    <td className="py-1 pr-2">{money(r.requiredRate, (v) => setExp(i, "requiredRate", v), "")}</td>
-                    <td className="py-1 pr-2">{money(r.achievedRate, (v) => setExp(i, "achievedRate", v), "")}</td>
-                    <td className="py-1 pr-2">{ok ? <Badge variant="success">{np ? "पुग्यो >=८०%" : "PASS >=80%"}</Badge> : <Badge variant="destructive">{np ? "अपुग <८०%" : "FAIL <80%"}</Badge>}</td>
-                    <td className="py-1"><Button type="button" variant="ghost" size="sm" onClick={() => set({ exp: partner.exp.filter((_, j) => j !== i) })}><Trash2 className="w-3 h-3" /></Button></td>
+                  <tr key={i} className={tableRowCls}>
+                    <td className={tableCellCls}><Input className={cn(inputCls, "h-7 text-xs")} value={r.contractName} onChange={(e) => setExp(i, "contractName", e.target.value)} /></td>
+                    <td className={tableCellCls}><Input className={cn(inputCls, "h-7 text-xs")} value={r.employer} onChange={(e) => setExp(i, "employer", e.target.value)} /></td>
+                    <td className={tableCellCls}><Input type="date" className={cn(inputCls, "h-7 text-xs")} value={r.completionDate} onChange={(e) => setExp(i, "completionDate", e.target.value)} /></td>
+                    <td className={tableCellCls}>{money(r.totalAmountExclVat, (v) => setExp(i, "totalAmountExclVat", v), "")}</td>
+                    <td className={tableCellCls}>{money(r.participationPct, (v) => setExp(i, "participationPct", v), "")}</td>
+                    <td className={tableCellCls}><Input type="number" step="0.01" className={cn(inputCls, "h-7 text-xs text-right")} value={r.escalationFactor} onChange={(e) => setExp(i, "escalationFactor", e.target.value)} /></td>
+                    <td className={tableCellCls}><Input className={cn(inputCls, "h-7 text-xs")} value={r.keyActivity} onChange={(e) => setExp(i, "keyActivity", e.target.value)} placeholder={np ? "जस्तै माटो काम cum/वर्ष" : "e.g. Earthwork cum/yr"} /></td>
+                    <td className={tableCellCls}>{money(r.requiredRate, (v) => setExp(i, "requiredRate", v), "")}</td>
+                    <td className={tableCellCls}>{money(r.achievedRate, (v) => setExp(i, "achievedRate", v), "")}</td>
+                    <td className={tableCellCls}>{ok ? <Badge className={passBadgeCls}>{np ? "पुग्यो >=८०%" : "PASS >=80%"}</Badge> : <Badge className={failBadgeCls}>{np ? "अपुग <८०%" : "FAIL <80%"}</Badge>}</td>
+                    <td className={tableCellCls}><Button type="button" variant="ghost" size="sm" onClick={() => set({ exp: partner.exp.filter((_, j) => j !== i) })}><Trash2 className="w-3 h-3" /></Button></td>
                   </tr>
                 );
               })}
@@ -214,12 +226,12 @@ export function PartnerEditor({
       {/* ELI-3 Running */}
       <div>
         <div className="flex items-center justify-between mb-1">
-          <p className="text-sm font-semibold text-slate-900">{np ? "चलिरहेका सरकारी ठेक्का (ELI-3)" : "ELI-3 — Running Contracts (exclude pre-2078-12-03, Rule 117 approved, DP-funded)"}</p>
+          <p className="text-sm font-semibold text-slate-200">{np ? "चलिरहेका सरकारी ठेक्का (ELI-3)" : "ELI-3 — Running Contracts (exclude pre-2078-12-03, Rule 117 approved, DP-funded)"}</p>
           <Button type="button" variant="outline" size="sm" onClick={() => set({ running: [...partner.running, { officeName: "", contractId: "", sourceFund: "GoN", loaDate: "", status: "Running", takingOverDate: "", rule117Approved: false }] })}><Plus className="w-3 h-3 mr-1" /> {np ? "चलिरहेको ठेक्का थप्नुहोस्" : "Add Running Contract"}</Button>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-xs border-collapse min-w-[1000px]">
-            <thead><tr className="text-left text-slate-500 border-b">
+            <thead><tr className={tableHeaderCls}>
               <th className="py-1 pr-2">{np ? "कार्यालयको नाम" : "Office Name"}</th><th className="py-1 pr-2">{np ? "ठेक्का ID" : "Contract ID"}</th><th className="py-1 pr-2">{np ? "कोषको स्रोत" : "Source of Fund"}</th>
               <th className="py-1 pr-2">{np ? "LoA मिति" : "LoA Date"}</th><th className="py-1 pr-2">{np ? "स्थिति" : "Status"}</th><th className="py-1 pr-2">{np ? "बुझाइ मिति" : "Taking-Over Date"}</th>
               <th className="py-1 pr-2">{np ? "Rule 117 स्वीकृत" : "Rule 117 Approved"}</th><th className="py-1 pr-2">{np ? "गणना हुन्छ?" : "Counted?"}</th><th></th>
@@ -228,37 +240,37 @@ export function PartnerEditor({
               {partner.running.map((r, i) => {
                 const excluded = r.sourceFund === "DP" || r.rule117Approved || (r.loaDate !== "" && r.loaDate < "2022-03-17") || r.status === "Substantially completed";
                 return (
-                  <tr key={i} className="border-b border-slate-100">
-                    <td className="py-1 pr-2"><Input className="h-7 text-xs" value={r.officeName} onChange={(e) => setRun(i, "officeName", e.target.value)} /></td>
-                    <td className="py-1 pr-2"><Input className="h-7 text-xs" value={r.contractId} onChange={(e) => setRun(i, "contractId", e.target.value)} /></td>
-                    <td className="py-1 pr-2">
+                  <tr key={i} className={tableRowCls}>
+                    <td className={tableCellCls}><Input className={cn(inputCls, "h-7 text-xs")} value={r.officeName} onChange={(e) => setRun(i, "officeName", e.target.value)} /></td>
+                    <td className={tableCellCls}><Input className={cn(inputCls, "h-7 text-xs")} value={r.contractId} onChange={(e) => setRun(i, "contractId", e.target.value)} /></td>
+                    <td className={tableCellCls}>
                       <Select value={r.sourceFund} onValueChange={(v) => setRun(i, "sourceFund", v)}>
-                        <SelectTrigger className="h-7 text-xs w-[110px]"><SelectValue /></SelectTrigger>
+                        <SelectTrigger className={selectTriggerCls}><SelectValue /></SelectTrigger>
                         <SelectContent><SelectItem value="GoN">GoN</SelectItem><SelectItem value="DP">DP (Foreign)</SelectItem><SelectItem value="PE">PE</SelectItem></SelectContent>
                       </Select>
                     </td>
-                    <td className="py-1 pr-2"><Input type="date" className="h-7 text-xs" value={r.loaDate} onChange={(e) => setRun(i, "loaDate", e.target.value)} /></td>
-                    <td className="py-1 pr-2">
+                    <td className={tableCellCls}><Input type="date" className={cn(inputCls, "h-7 text-xs")} value={r.loaDate} onChange={(e) => setRun(i, "loaDate", e.target.value)} /></td>
+                    <td className={tableCellCls}>
                       <Select value={r.status} onValueChange={(v) => setRun(i, "status", v)}>
-                        <SelectTrigger className="h-7 text-xs w-[150px]"><SelectValue /></SelectTrigger>
+                        <SelectTrigger className={cn(selectTriggerCls, "w-[150px]")}><SelectValue /></SelectTrigger>
                         <SelectContent><SelectItem value="Yet to sign">{np ? "सम्झौता हुन बाँकी" : "Yet to sign"}</SelectItem><SelectItem value="Running">{np ? "चलिरहेको" : "Running"}</SelectItem><SelectItem value="Substantially completed">{np ? "धेरैजसो सम्पन्न" : "Substantially completed"}</SelectItem></SelectContent>
                       </Select>
                     </td>
-                    <td className="py-1 pr-2"><Input type="date" className="h-7 text-xs" value={r.takingOverDate} onChange={(e) => setRun(i, "takingOverDate", e.target.value)} /></td>
-                    <td className="py-1 pr-2">
-                      <label className="flex items-center gap-1 text-xs cursor-pointer">
-                        <input type="checkbox" checked={r.rule117Approved} onChange={(e) => setRun(i, "rule117Approved", e.target.checked)} className="h-3.5 w-3.5 accent-emerald-600" /> {np ? "स्वीकृत" : "Approved"}
+                    <td className={tableCellCls}><Input type="date" className={cn(inputCls, "h-7 text-xs")} value={r.takingOverDate} onChange={(e) => setRun(i, "takingOverDate", e.target.value)} /></td>
+                    <td className={tableCellCls}>
+                      <label className="flex items-center gap-1 text-xs cursor-pointer text-slate-300">
+                        <input type="checkbox" checked={r.rule117Approved} onChange={(e) => setRun(i, "rule117Approved", e.target.checked)} className="h-3.5 w-3.5 accent-emerald-500" /> {np ? "स्वीकृत" : "Approved"}
                       </label>
                     </td>
-                    <td className="py-1 pr-2">{excluded ? <Badge variant="secondary">{np ? "गणना हुँदैन" : "EXCLUDED"}</Badge> : <Badge className="bg-amber-500 text-white">{np ? "गणना हुन्छ" : "ACTIVE"}</Badge>}</td>
-                    <td className="py-1"><Button type="button" variant="ghost" size="sm" onClick={() => set({ running: partner.running.filter((_, j) => j !== i) })}><Trash2 className="w-3 h-3" /></Button></td>
+                    <td className={tableCellCls}>{excluded ? <Badge variant="outline" className={badgeInactiveCls}>{np ? "गणना हुँदैन" : "EXCLUDED"}</Badge> : <Badge className={badgeActiveCls}>{np ? "गणना हुन्छ" : "ACTIVE"}</Badge>}</td>
+                    <td className={tableCellCls}><Button type="button" variant="ghost" size="sm" onClick={() => set({ running: partner.running.filter((_, j) => j !== i) })}><Trash2 className="w-3 h-3" /></Button></td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
         </div>
-        <p className={cn("text-xs mt-1 font-semibold", calc.runningPass ? "text-emerald-700" : "text-red-700")}>
+        <p className={cn("text-xs mt-1 font-semibold", calc.runningPass ? "text-emerald-400" : "text-red-400")}>
           {np ? <>चलिरहेको सरकारी ठेक्का: {calc.activeRunning} — {calc.runningPass ? "पुग्यो (< ५)" : "अयोग्य (≥ ५)"}</> : <>Active GoN Running: {calc.activeRunning} — {calc.runningPass ? "PASS (< 5)" : "DISQUALIFIED (>= 5)"}</>}
         </p>
         <HelperText np={EQC_HELPERS.runningNp} en={EQC_HELPERS.runningEn} />
@@ -267,33 +279,33 @@ export function PartnerEditor({
       {/* LIT-1 */}
       <div>
         <div className="flex items-center justify-between mb-1">
-          <p className="text-sm font-semibold text-slate-900">{np ? "LIT-1 — बाँकी मुद्दा (Pending Litigation)" : "LIT-1 — Pending Litigation"}</p>
+          <p className="text-sm font-semibold text-slate-200">{np ? "LIT-1 — बाँकी मुद्दा (Pending Litigation)" : "LIT-1 — Pending Litigation"}</p>
           <Button type="button" variant="outline" size="sm" onClick={() => set({ lit: [...partner.lit, { caseRef: "", description: "", claimAmount: "", status: "Pending" }] })}><Plus className="w-3 h-3 mr-1" /> {np ? "मुद्दा थप्नुहोस्" : "Add Litigation"}</Button>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-xs border-collapse min-w-[700px]">
-            <thead><tr className="text-left text-slate-500 border-b">
+            <thead><tr className={tableHeaderCls}>
               <th className="py-1 pr-2">{np ? "मुद्दा नं." : "Case Ref"}</th><th className="py-1 pr-2">{np ? "विवरण" : "Description"}</th><th className="py-1 pr-2">{np ? "दाबी रकम (रु.)" : "Claim Amount (NRs.)"}</th><th className="py-1 pr-2">{np ? "स्थिति" : "Status"}</th><th></th>
             </tr></thead>
             <tbody>
               {partner.lit.map((r, i) => (
-                <tr key={i} className="border-b border-slate-100">
-                  <td className="py-1 pr-2"><Input className="h-7 text-xs" value={r.caseRef} onChange={(e) => setLit(i, "caseRef", e.target.value)} /></td>
-                  <td className="py-1 pr-2"><Input className="h-7 text-xs" value={r.description} onChange={(e) => setLit(i, "description", e.target.value)} /></td>
-                  <td className="py-1 pr-2">{money(r.claimAmount, (v) => setLit(i, "claimAmount", v), "")}</td>
-                  <td className="py-1 pr-2">
+                <tr key={i} className={tableRowCls}>
+                  <td className={tableCellCls}><Input className={cn(inputCls, "h-7 text-xs")} value={r.caseRef} onChange={(e) => setLit(i, "caseRef", e.target.value)} /></td>
+                  <td className={tableCellCls}><Input className={cn(inputCls, "h-7 text-xs")} value={r.description} onChange={(e) => setLit(i, "description", e.target.value)} /></td>
+                  <td className={tableCellCls}>{money(r.claimAmount, (v) => setLit(i, "claimAmount", v), "")}</td>
+                  <td className={tableCellCls}>
                     <Select value={r.status} onValueChange={(v) => setLit(i, "status", v)}>
-                      <SelectTrigger className="h-7 text-xs w-[130px]"><SelectValue /></SelectTrigger>
+                      <SelectTrigger className={cn(selectTriggerCls, "w-[130px]")}><SelectValue /></SelectTrigger>
                       <SelectContent><SelectItem value="Pending">{np ? "बाँकी" : "Pending"}</SelectItem><SelectItem value="Decided">{np ? "फैसला भएको" : "Decided"}</SelectItem><SelectItem value="Settled">{np ? "मिलिसकेको" : "Settled"}</SelectItem></SelectContent>
                     </Select>
                   </td>
-                  <td className="py-1"><Button type="button" variant="ghost" size="sm" onClick={() => set({ lit: partner.lit.filter((_, j) => j !== i) })}><Trash2 className="w-3 h-3" /></Button></td>
+                  <td className={tableCellCls}><Button type="button" variant="ghost" size="sm" onClick={() => set({ lit: partner.lit.filter((_, j) => j !== i) })}><Trash2 className="w-3 h-3" /></Button></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="text-xs mt-1">{np ? <>जम्मा बाँकी दाबी: <strong>रु. {fmt(calc.litTotal)}</strong> · खुद सम्पत्तिको %: <strong className={calc.litPass ? "text-emerald-700" : "text-red-700"}>{calc.litPct.toFixed(2)}%</strong> (सीमा {settings.litThresholdPct || "50"}%) {passBadge(calc.litPass, "पुग्यो", "अपुग")}</> : <>Total Pending: <strong>NRs. {fmt(calc.litTotal)}</strong> · Pending % of Net Worth: <strong className={calc.litPass ? "text-emerald-700" : "text-red-700"}>{calc.litPct.toFixed(2)}%</strong> (threshold {settings.litThresholdPct || "50"}%) {passBadge(calc.litPass)}</>}</p>
+        <p className="text-xs mt-1">{np ? <>जम्मा बाँकी दाबी: <strong>रु. {fmt(calc.litTotal)}</strong> · खुद सम्पत्तिको %: <strong className={calc.litPass ? "text-emerald-400" : "text-red-400"}>{calc.litPct.toFixed(2)}%</strong> (सीमा {settings.litThresholdPct || "50"}%) {passBadge(calc.litPass, "पुग्यो", "अपुग")}</> : <>Total Pending: <strong>NRs. {fmt(calc.litTotal)}</strong> · Pending % of Net Worth: <strong className={calc.litPass ? "text-emerald-400" : "text-red-400"}>{calc.litPct.toFixed(2)}%</strong> (threshold {settings.litThresholdPct || "50"}%) {passBadge(calc.litPass)}</>}</p>
       </div>
     </div>
   );
