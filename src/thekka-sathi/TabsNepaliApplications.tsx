@@ -474,36 +474,24 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
                         <div className="rounded-2xl border border-slate-700 bg-slate-950/70 p-3 sm:p-5 overflow-x-auto">
                           <div
                             className="mx-auto w-full max-w-[794px] bg-white shadow-md px-6 py-8 sm:px-10 sm:py-10 text-black"
-                            style={{ fontFamily: "'Noto Sans Devanagari', 'Inter', sans-serif" }}
+                            style={{
+                              fontFamily: "'Noto Sans Devanagari', 'Inter', sans-serif",
+                              ...(letterheadOn && letterpadPreviewUrl
+                                ? {
+                                    backgroundImage: `url('${letterpadPreviewUrl}')`,
+                                    backgroundSize: "100% 100%",
+                                    backgroundRepeat: "no-repeat",
+                                    minHeight: "297mm",
+                                    paddingTop: "44mm",
+                                    paddingBottom: "34mm",
+                                    paddingLeft: "16mm",
+                                    paddingRight: "16mm",
+                                  }
+                                : {}),
+                            }}
                           >
                   {letterheadOn && letterpadPreviewUrl ? (
-                                                        <div
-                                                          style={{
-                                                            position: "relative",
-                                                            width: "100%",
-                                                            minHeight: "297mm",
-                                                            backgroundSize: "cover",
-                                                            backgroundPosition: "center",
-                                                            backgroundImage: `url('${letterpadPreviewUrl}')`,
-                                                            padding: "44mm 16mm 34mm 16mm",
-                                                            margin: "0 -6px -8px -6px",
-                                                            boxSizing: "border-box",
-                                                          }}
-                                                        >
-                                                          <div style={{ position: "relative", zIndex: 1 }}>
-                                                            <div style={{ display: "none" }}>{contractor.firmNameNp}</div>
-                                                            <div style={{ display: "none" }}>{contractor.firmNameEn}</div>
-                                                            <div style={{ display: "none" }}>{contractor.address}</div>
-                                                            <div style={{ display: "none" }}>
-                                                              {[
-                                                                contractor.phone.trim(),
-                                                                contractor.email.trim(),
-                                                                contractor.panVatNo.trim() ? `PAN/VAT: ${contractor.panVatNo.trim()}` : "",
-                                                                contractor.registrationNo.trim() ? `Reg: ${contractor.registrationNo.trim()}` : "",
-                                                              ].filter(Boolean).join(" | ")}
-                                                            </div>
-                                                          </div>
-                                                        </div>
+                                                    null
                                     ) : letterheadOn ? (
                                       <div className="text-center border-b-2 border-black pb-3 mb-5">
                                         {contractor.firmNameNp.trim() && (

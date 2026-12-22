@@ -419,15 +419,7 @@ export function buildApplicationPrintHtml(input: ApplicationPrintInput): string 
 
   const letterhead = input.letterheadOn
       ? input.letterpadDataUrl
-        ? `<div class="letterpad-content">
-            <!-- Letterpad background image (full A4) -->
-            <div class="letterpad-bg" style="background-image: url('${input.letterpadDataUrl}');"></div>
-            <!-- Conditional header: hidden when letterpad background is active -->
-            ${firmNp ? `<div class="lh-np-suppressed" style="display:none;">${esc(firmNp)}</div>` : ""}
-            ${firmEn ? `<div class="lh-en-suppressed" style="display:none;">${esc(firmEn)}</div>` : ""}
-            ${address ? `<div class="lh-addr-suppressed" style="display:none;">${esc(address)}</div>` : ""}
-            ${contactParts.length ? `<div class="lh-contact-suppressed" style="display:none;">${esc(contactParts.join(" | "))}</div>` : ""}
-          </div>`
+        ? `<div class="letterpad-bg" style="background-image: url('${input.letterpadDataUrl}');"></div>`
         : `<div class="lh">
           ${firmNp ? `<div class="lh-np">${esc(firmNp)}</div>` : ""}
           ${firmEn ? `<div class="lh-en">${esc(firmEn)}</div>` : ""}
@@ -487,41 +479,44 @@ export function buildApplicationPrintHtml(input: ApplicationPrintInput): string 
   .sign-rule { border-bottom: 1px solid #000; margin-top: 1mm; }
   .sign-name { font-weight: 700; margin-top: 1.5mm; line-height: 1.5; }
   .sign-desig, .sign-firm { line-height: 1.5; }
-  /* Suppressed letterhead classes when letterpad background is active */
-  .lh-np-suppressed, .lh-en-suppressed, .lh-addr-suppressed, .lh-contact-suppressed { display: none !important; }
   /* Letterpad full-page A4 background when active */
+  .page-wrap {
+    position: relative;
+    width: 210mm;
+    min-height: 297mm;
+    padding: 44mm 16mm 34mm 16mm;
+    box-sizing: border-box;
+    margin: 0 auto;
+  }
   .letterpad-bg {
-    position: fixed;
-    top: 0; left: 0; width: 100%; height: 297mm;
-    background-size: cover;
-    background-position: center;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
     pointer-events: none;
     z-index: -1;
-    padding: 44mm 16mm 34mm 16mm;
-  }
-  .letterpad-content {
-    position: relative;
-    margin: 0 auto;
-    max-width: 210mm;
-    padding-bottom: 44mm;
   }
 </style>
 </head>
 <body>
-  ${letterhead}
-  <div class="meta">
-    <div class="meta-left">
-      <div>${esc(input.salutation)}</div>
-      <div class="meta-office">${esc(input.officeName.trim() || BLANK)}</div>
-      ${input.officeAddress.trim() ? `<div>${esc(input.officeAddress.trim())}</div>` : ""}
+  <div class="page-wrap">
+    ${letterhead}
+    <div class="meta">
+      <div class="meta-left">
+        <div>${esc(input.salutation)}</div>
+        <div class="meta-office">${esc(input.officeName.trim() || BLANK)}</div>
+        ${input.officeAddress.trim() ? `<div>${esc(input.officeAddress.trim())}</div>` : ""}
+      </div>
+      <div class="meta-right">मिति: ${esc(input.dateBs.trim() || BLANK)}</div>
     </div>
-    <div class="meta-right">मिति: ${esc(input.dateBs.trim() || BLANK)}</div>
+    <h1 class="subject">विषय:- ${esc(input.subject)}</h1>
+    <div class="body">
+      ${paragraphs}
+    </div>
+    ${signBlock}
   </div>
-  <h1 class="subject">विषय:- ${esc(input.subject)}</h1>
-  <div class="body">
-    ${paragraphs}
-  </div>
-  ${signBlock}
 </body>
 </html>`;
 }
