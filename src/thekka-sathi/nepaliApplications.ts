@@ -418,13 +418,23 @@ export function buildApplicationPrintHtml(input: ApplicationPrintInput): string 
     .join("\n");
 
   const letterhead = input.letterheadOn
-    ? `<div class="lh">
-        ${firmNp ? `<div class="lh-np">${esc(firmNp)}</div>` : ""}
-        ${firmEn ? `<div class="lh-en">${esc(firmEn)}</div>` : ""}
-        ${address ? `<div class="lh-addr">${esc(address)}</div>` : ""}
-        ${contactParts.length ? `<div class="lh-contact">${esc(contactParts.join(" | "))}</div>` : ""}
-      </div>`
-    : `<div class="lh lh-blank">&nbsp;</div>`;
+      ? input.letterpadDataUrl
+        ? `<div class="letterpad-content">
+            <!-- Letterpad background image (full A4) -->
+            <div class="letterpad-bg" style="background-image: url('${input.letterpadDataUrl}');"></div>
+            <!-- Conditional header: hidden when letterpad background is active -->
+            ${firmNp ? `<div class="lh-np-suppressed" style="display:none;">${esc(firmNp)}</div>` : ""}
+            ${firmEn ? `<div class="lh-en-suppressed" style="display:none;">${esc(firmEn)}</div>` : ""}
+            ${address ? `<div class="lh-addr-suppressed" style="display:none;">${esc(address)}</div>` : ""}
+            ${contactParts.length ? `<div class="lh-contact-suppressed" style="display:none;">${esc(contactParts.join(" | "))}</div>` : ""}
+          </div>`
+        : `<div class="lh">
+          ${firmNp ? `<div class="lh-np">${esc(firmNp)}</div>` : ""}
+          ${firmEn ? `<div class="lh-en">${esc(firmEn)}</div>` : ""}
+          ${address ? `<div class="lh-addr">${esc(address)}</div>` : ""}
+          ${contactParts.length ? `<div class="lh-contact">${esc(contactParts.join(" | "))}</div>` : ""}
+        </div>`
+      : `<div class="lh lh-blank">&nbsp;</div>`;
 
   const signBlock = input.showSignStamp
     ? `<div class="sign">
@@ -451,7 +461,7 @@ export function buildApplicationPrintHtml(input: ApplicationPrintInput): string 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="crossorigin" />
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700;800&amp;display=swap" rel="stylesheet" />
 <style>
-  @page { size: A4 portrait; margin: 12mm 14mm; }
+  @page { size: A4 portrait; margin: 0; }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; background: #fff; }
   body { font-family: 'Noto Sans Devanagari', 'Inter', sans-serif; color: #000; font-size: 12pt; line-height: 1.85; }
@@ -477,6 +487,24 @@ export function buildApplicationPrintHtml(input: ApplicationPrintInput): string 
   .sign-rule { border-bottom: 1px solid #000; margin-top: 1mm; }
   .sign-name { font-weight: 700; margin-top: 1.5mm; line-height: 1.5; }
   .sign-desig, .sign-firm { line-height: 1.5; }
+  /* Suppressed letterhead classes when letterpad background is active */
+  .lh-np-suppressed, .lh-en-suppressed, .lh-addr-suppressed, .lh-contact-suppressed { display: none !important; }
+  /* Letterpad full-page A4 background when active */
+  .letterpad-bg {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 297mm;
+    background-size: cover;
+    background-position: center;
+    pointer-events: none;
+    z-index: -1;
+    padding: 44mm 16mm 34mm 16mm;
+  }
+  .letterpad-content {
+    position: relative;
+    margin: 0 auto;
+    max-width: 210mm;
+    padding-bottom: 44mm;
+  }
 </style>
 </head>
 <body>

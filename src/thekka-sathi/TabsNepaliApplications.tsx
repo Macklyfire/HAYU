@@ -83,26 +83,33 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [sigPreviewUrl, setSigPreviewUrl] = useState<string | null>(null);
   const [stampPreviewUrl, setStampPreviewUrl] = useState<string | null>(null);
+  const [letterpadPreviewUrl, setLetterpadPreviewUrl] = useState<string | null>(null);
 
   // Resolve VaultDoc URLs for display/print
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      if (contractor.signatureDoc) {
-        const url = await resolveDocUrl(contractor.signatureDoc);
-        if (!cancelled) setSigPreviewUrl(url);
-      } else {
-        setSigPreviewUrl(null);
-      }
-      if (contractor.stampDoc) {
-        const url = await resolveDocUrl(contractor.stampDoc);
-        if (!cancelled) setStampPreviewUrl(url);
-      } else {
-        setStampPreviewUrl(null);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [contractor.signatureDoc, contractor.stampDoc]);
+    useEffect(() => {
+      let cancelled = false;
+      (async () => {
+        if (contractor.signatureDoc) {
+          const url = await resolveDocUrl(contractor.signatureDoc);
+          if (!cancelled) setSigPreviewUrl(url);
+        } else {
+          setSigPreviewUrl(null);
+        }
+        if (contractor.stampDoc) {
+          const url = await resolveDocUrl(contractor.stampDoc);
+          if (!cancelled) setStampPreviewUrl(url);
+        } else {
+          setStampPreviewUrl(null);
+        }
+        if (contractor.letterpadDoc) {
+          const url = await resolveDocUrl(contractor.letterpadDoc);
+          if (!cancelled) setLetterpadPreviewUrl(url);
+        } else {
+          setLetterpadPreviewUrl(null);
+        }
+      })();
+      return () => { cancelled = true; };
+    }, [contractor.signatureDoc, contractor.stampDoc, contractor.letterpadDoc]);
 
   const template = getTemplate(templateId);
   const salutationLabel = SALUTATIONS.find((s) => s.id === salutation)?.label || SALUTATIONS[0].label;
@@ -196,31 +203,32 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
   };
 
   const handlePrint = () => {
-    if (isLocked) {
-      onLockedPrint();
-      return;
-    }
-    const html = buildApplicationPrintHtml({
-      letterheadOn,
-      firmNp: contractor.firmNameNp,
-      firmEn: contractor.firmNameEn,
-      address: contractor.address,
-      phone: contractor.phone,
-      email: contractor.email,
-      panVat: contractor.panVatNo,
-      regNo: contractor.registrationNo,
-      dateBs,
-      salutation: salutationLabel,
-      officeName,
-      officeAddress,
-      subject,
-      body: bodyText,
-      proprietor: contractor.proprietorName,
-      designation: contractor.proprietorDesignation,
-      signatureDataUrl: sigPreviewUrl,
-      stampDataUrl: stampPreviewUrl,
-      showSignStamp,
-    });
+      if (isLocked) {
+        onLockedPrint();
+        return;
+      }
+      const html = buildApplicationPrintHtml({
+        letterheadOn,
+        firmNp: contractor.firmNameNp,
+        firmEn: contractor.firmNameEn,
+        address: contractor.address,
+        phone: contractor.phone,
+        email: contractor.email,
+        panVat: contractor.panVatNo,
+        regNo: contractor.registrationNo,
+        dateBs,
+        salutation: salutationLabel,
+        officeName,
+        officeAddress,
+        subject,
+        body: bodyText,
+        proprietor: contractor.proprietorName,
+        designation: contractor.proprietorDesignation,
+        signatureDataUrl: sigPreviewUrl,
+        stampDataUrl: stampPreviewUrl,
+        showSignStamp,
+        letterpadDataUrl: letterpadPreviewUrl,
+      });
     const win = window.open("", "_blank", "width=900,height=1100");
     if (!win) {
       toast.error(np ? "पप-अप ब्लक भयो — ब्राउजर सेटिङमा पप-अप अनुमति दिनुहोस्।" : "Popup blocked — allow popups for this site, then try again.");
@@ -442,57 +450,85 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
           </div>
 
           {/* Live editable preview */}
-          <Card className="rounded-2xl border-slate-700 bg-[#1e293b] text-slate-100 shadow-sm">
-            <CardHeader className="pb-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <CardTitle className="flex items-center gap-2 text-base text-slate-100">
-                  <FileText className="h-5 w-5 text-sky-400" />
-                  {np ? "लाइभ पूर्वावलोकन — A4 आधिकारिक ढाँचा" : "Live Preview — Official A4 Layout"}
-                </CardTitle>
-                {bodyDirty && (
-                  <span className="rounded-full bg-amber-100 border border-amber-200 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">
-                    {np ? "सम्पादन गरिएको" : "EDITED"}
-                  </span>
-                )}
-              </div>
-              <CardDescription>
-                {np
-                  ? "मुख्य भाग सिधै सम्पादन गर्न सकिन्छ। विवरण परिवर्तन गर्दा पाठ आफैं अपडेट हुन्छ — हातले सम्पादन गरेपछि पुनः बनाउन तलको बटन थिच्नुहोस्।"
-                  : "Edit the body text directly. Changing any field regenerates the text automatically — after a manual edit, use the button below to regenerate."}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {/* A4 sheet preview */}
-              <div className="rounded-2xl border border-slate-700 bg-slate-950/70 p-3 sm:p-5 overflow-x-auto">
-                <div
-                  className="mx-auto w-full max-w-[794px] bg-white shadow-md px-6 py-8 sm:px-10 sm:py-10 text-black"
-                  style={{ fontFamily: "'Noto Sans Devanagari', 'Inter', sans-serif" }}
-                >
-                  {letterheadOn ? (
-                    <div className="text-center border-b-2 border-black pb-3 mb-5">
-                      {contractor.firmNameNp.trim() && (
-                        <div className="text-[20px] font-extrabold leading-snug">{contractor.firmNameNp}</div>
-                      )}
-                      {contractor.firmNameEn.trim() && (
-                        <div className="text-[14px] font-bold text-slate-800 leading-snug">{contractor.firmNameEn}</div>
-                      )}
-                      {contractor.address.trim() && (
-                        <div className="text-[12px] text-slate-200">{contractor.address}</div>
-                      )}
-                      {(contractor.phone.trim() || contractor.email.trim() || contractor.panVatNo.trim() || contractor.registrationNo.trim()) && (
-                        <div className="text-[11px] text-slate-600 mt-1">
-                          {[
-                            contractor.phone.trim(),
-                            contractor.email.trim(),
-                            contractor.panVatNo.trim() ? `PAN/VAT: ${contractor.panVatNo.trim()}` : "",
-                            contractor.registrationNo.trim() ? `Reg: ${contractor.registrationNo.trim()}` : "",
-                          ].filter(Boolean).join(" | ")}
+                    <Card className="rounded-2xl border-slate-700 bg-[#1e293b] text-slate-100 shadow-sm">
+                      <CardHeader className="pb-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <CardTitle className="flex items-center gap-2 text-base text-slate-100">
+                            <FileText className="h-5 w-5 text-sky-400" />
+                            {np ? "लाइभ पूर्वावलोकन — A4 आधिकारिक ढाँचा" : "Live Preview — Official A4 Layout"}
+                          </CardTitle>
+                          {bodyDirty && (
+                            <span className="rounded-full bg-amber-100 border border-amber-200 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">
+                              {np ? "सम्पादन गरिएको" : "EDITED"}
+                            </span>
+                          )}
                         </div>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="mb-5">&nbsp;</div>
-                  )}
+                        <CardDescription>
+                          {np
+                            ? "मुख्य भाग सिधै सम्पादन गर्न सकिन्छ। विवरण परिवर्तन गर्दा पाठ आफैं अपडेट हुन्छ — हातले सम्पादन गरेपछि पुनः बनाउन तलको बटन थिच्नुहोस्।"
+                            : "Edit the body text directly. Changing any field regenerates the text automatically — after a manual edit, use the button below to regenerate."}
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        {/* A4 sheet preview */}
+                        <div className="rounded-2xl border border-slate-700 bg-slate-950/70 p-3 sm:p-5 overflow-x-auto">
+                          <div
+                            className="mx-auto w-full max-w-[794px] bg-white shadow-md px-6 py-8 sm:px-10 sm:py-10 text-black"
+                            style={{ fontFamily: "'Noto Sans Devanagari', 'Inter', sans-serif" }}
+                          >
+                  {letterheadOn && letterpadPreviewUrl ? (
+                                                        <div
+                                                          style={{
+                                                            position: "relative",
+                                                            width: "100%",
+                                                            minHeight: "297mm",
+                                                            backgroundSize: "cover",
+                                                            backgroundPosition: "center",
+                                                            backgroundImage: `url('${letterpadPreviewUrl}')`,
+                                                            padding: "44mm 16mm 34mm 16mm",
+                                                            margin: "0 -6px -8px -6px",
+                                                            boxSizing: "border-box",
+                                                          }}
+                                                        >
+                                                          <div style={{ position: "relative", zIndex: 1 }}>
+                                                            <div style={{ display: "none" }}>{contractor.firmNameNp}</div>
+                                                            <div style={{ display: "none" }}>{contractor.firmNameEn}</div>
+                                                            <div style={{ display: "none" }}>{contractor.address}</div>
+                                                            <div style={{ display: "none" }}>
+                                                              {[
+                                                                contractor.phone.trim(),
+                                                                contractor.email.trim(),
+                                                                contractor.panVatNo.trim() ? `PAN/VAT: ${contractor.panVatNo.trim()}` : "",
+                                                                contractor.registrationNo.trim() ? `Reg: ${contractor.registrationNo.trim()}` : "",
+                                                              ].filter(Boolean).join(" | ")}
+                                                            </div>
+                                                          </div>
+                                                        </div>
+                                    ) : letterheadOn ? (
+                                      <div className="text-center border-b-2 border-black pb-3 mb-5">
+                                        {contractor.firmNameNp.trim() && (
+                                          <div className="text-[20px] font-extrabold leading-snug">{contractor.firmNameNp}</div>
+                                        )}
+                                        {contractor.firmNameEn.trim() && (
+                                          <div className="text-[14px] font-bold text-slate-800 leading-snug">{contractor.firmNameEn}</div>
+                                        )}
+                                        {contractor.address.trim() && (
+                                          <div className="text-[12px] text-slate-200">{contractor.address}</div>
+                                        )}
+                                        {(contractor.phone.trim() || contractor.email.trim() || contractor.panVatNo.trim() || contractor.registrationNo.trim()) && (
+                                          <div className="text-[11px] text-slate-600 mt-1">
+                                            {[
+                                              contractor.phone.trim(),
+                                              contractor.email.trim(),
+                                              contractor.panVatNo.trim() ? `PAN/VAT: ${contractor.panVatNo.trim()}` : "",
+                                              contractor.registrationNo.trim() ? `Reg: ${contractor.registrationNo.trim()}` : "",
+                                            ].filter(Boolean).join(" | ")}
+                                          </div>
+                                        )}
+                                      </div>
+                                    ) : (
+                                      <div className="mb-5">&nbsp;</div>
+                                    )}
 
                   <div className="flex items-start justify-between gap-6 mb-5">
                     <div className="font-semibold leading-relaxed">
@@ -592,16 +628,17 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
                                     className="flex-1 rounded-full h-11 font-bold text-sm bg-slate-900 border-slate-700 text-slate-100 hover:bg-slate-800"
                                   >
                                     <Copy className="h-4 w-4 mr-2" />
-                                    {copied
-                                      ? (np ? "प्रतिलिपि भयो ✓" : "Copied ✓")
-                                      : (np ? "पाठ प्रतिलिपि गर्नुहोस्" : "Copy Text")
-                                    }
-                                  </Button>
-                                </div>
-                                                            </CardContent>
-                                                          </Card>
-                                            );
-                                  }
+                                                                        {copied
+                                                                          ? (np ? "प्रतिलिपि भयो ✓" : "Copied ✓")
+                                                                          : (np ? "पाठ प्रतिलिपि गर्नुहोस्" : "Copy Text")
+                                                                        }
+                                                                      </Button>
+                                                                    </div>
+                                                                  </CardContent>
+                                                                </Card>
+                                                              </div>
+                                                            );
+                                                          }
 
 
 
