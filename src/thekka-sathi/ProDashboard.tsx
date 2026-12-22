@@ -180,11 +180,11 @@ export function ProDashboard({
       {/* Header Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 p-4 bg-slate-900/50">
         <div className="bg-slate-800/40 rounded-lg p-3">
-          <div className="text-xs text-slate-400 mb-1">{np ? "जम्मा ठेक्का" : "Total Tenders"}</div>
-          <div className="text-2xl font-bold text-white">{tenders.length}</div>
+          <div className="text-xs text-slate-300 mb-1">{np ? "जम्मा ठेक्का" : "Total Tenders"}</div>
+          <div className="text-2xl font-bold text-slate-100">{tenders.length}</div>
         </div>
         <div className="bg-slate-800/40 rounded-lg p-3">
-          <div className="text-xs text-slate-400 mb-1">{np ? "सक्रिय ठेक्का" : "Active Tender"}</div>
+          <div className="text-xs text-slate-300 mb-1">{np ? "सक्रिय ठेक्का" : "Active Tender"}</div>
           <div className="text-sm text-slate-300 truncate">
             {activeTenderId
               ? tenders.find((t) => t.id === activeTenderId)?.projectName || "—"
@@ -192,39 +192,49 @@ export function ProDashboard({
           </div>
         </div>
         <div className="bg-slate-800/40 rounded-lg p-3">
-          <div className="text-xs text-slate-400 mb-1">{np ? "अवस्था" : "Status"}</div>
+          <div className="text-xs text-slate-300 mb-1">{np ? "अवस्था" : "Status"}</div>
           <div className="flex flex-wrap gap-1 text-xs">
-                        <Button
-                          key="all"
-                          variant={statusFilter === "all" ? "default" : "ghost"}
-                          size="sm"
-                          className="h-6 px-2 text-xs"
-                          onClick={() => setStatusFilter("all")}
-                        >
-                          {np ? "सबै" : "All"}
-                        </Button>
-                        {[...TENDER_STATUSES].map((s) => (
-                          <Button
-                            key={s}
-                            variant={statusFilter === s ? "default" : "ghost"}
-                            size="sm"
-                            className="h-6 px-2 text-xs"
-                            onClick={() => setStatusFilter(s)}
-                          >
-                            {statusLabels[s]}
-                          </Button>
-                        ))}
-                      </div>
+            <Button
+              key="all"
+              variant={statusFilter === "all" ? "default" : "outline"}
+              size="sm"
+              className={cn(
+                "h-6 px-2 text-xs font-medium transition-all",
+                statusFilter === "all"
+                  ? "bg-emerald-500 hover:bg-emerald-400 text-slate-950 border-0 shadow-sm"
+                  : "bg-slate-800/60 hover:bg-slate-700/60 text-slate-200 border-slate-600 hover:border-slate-500"
+              )}
+              onClick={() => setStatusFilter("all")}
+            >
+              {np ? "सबै" : "All"}
+            </Button>
+            {[...TENDER_STATUSES].map((s) => (
+              <Button
+                key={s}
+                variant={statusFilter === s ? "default" : "outline"}
+                size="sm"
+                className={cn(
+                  "h-6 px-2 text-xs font-medium transition-all",
+                  statusFilter === s
+                    ? "bg-emerald-500 hover:bg-emerald-400 text-slate-950 border-0 shadow-sm"
+                    : "bg-slate-800/60 hover:bg-slate-700/60 text-slate-200 border-slate-600 hover:border-slate-500"
+                )}
+                onClick={() => setStatusFilter(s)}
+              >
+                {statusLabels[s]}
+              </Button>
+            ))}
+          </div>
         </div>
         <div className="bg-slate-800/40 rounded-lg p-3">
-          <div className="text-xs text-slate-400 mb-1">{np ? "खोजी" : "Search"}</div>
+          <div className="text-xs text-slate-300 mb-1">{np ? "खोजी" : "Search"}</div>
           <div className="relative">
             <Input
               type="text"
               placeholder={np ? "ठेक्काको नाम, अनुबंध आईडि, निकाय..." : "Search by name, Contract ID, employer..."}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="bg-slate-800/40 border-slate-700 text-white placeholder:text-slate-400"
+              className="bg-slate-800/40 border-slate-700 text-slate-100 placeholder:text-slate-400"
             />
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           </div>
@@ -318,7 +328,7 @@ export function ProDashboard({
                       </Badge>
                       <span className="text-xs text-slate-400">ID: {t.contractId || "—"}</span>
                     </div>
-                    <h3 className="font-semibold text-lg text-white mb-1">{t.projectName || "—"}</h3>
+                    <h3 className="font-semibold text-lg text-slate-100 mb-1">{t.projectName || "—"}</h3>
                     <p className="text-sm text-slate-300 line-clamp-2 mb-2">{t.employerName || "—"}</p>
                     <div className="flex items-center gap-4 text-xs text-slate-400">
                       {t.submissionDeadline && (
@@ -328,7 +338,7 @@ export function ProDashboard({
                         </span>
                       )}
                       {t.estimatedCost && (
-                        <span className="font-mono">₨ {formatNumber(parseFloat(t.estimatedCost))}</span>
+                        <span className="font-mono text-slate-200">₨ {formatNumber(parseFloat(t.estimatedCost))}</span>
                       )}
                     </div>
                   </div>
@@ -337,7 +347,7 @@ export function ProDashboard({
                       size="sm"
                       variant="ghost"
                       title={np ? "देखाउनुहोस्" : "View"}
-                      className="rounded-full h-8 w-8 p-0"
+                      className="rounded-full h-8 w-8 p-0 text-slate-200 hover:text-white hover:bg-slate-700/70 border border-slate-700/80 transition-colors"
                       onClick={() => onOpenTender(t.id)}
                     >
                       <LayoutDashboard className="h-4 w-4" />
@@ -346,7 +356,7 @@ export function ProDashboard({
                       size="sm"
                       variant="ghost"
                       title={np ? "एडिट गर्नुहोस्" : "Edit"}
-                      className="rounded-full h-8 w-8 p-0"
+                      className="rounded-full h-8 w-8 p-0 text-slate-200 hover:text-white hover:bg-slate-700/70 border border-slate-700/80 transition-colors"
                       onClick={() => onUpdateTenderMeta(t.id, {})}
                     >
                       <Edit className="h-4 w-4" />
@@ -355,7 +365,7 @@ export function ProDashboard({
                       size="sm"
                       variant="ghost"
                       title={np ? "ठेक्का छाप्नुहोस्" : "Print this tender"}
-                      className="rounded-full h-8 px-2 text-slate-300 hover:text-white border-slate-700 hover:bg-slate-800/50"
+                      className="rounded-full h-8 px-2 text-slate-200 hover:text-white hover:bg-slate-700/70 border border-slate-700/80 transition-colors"
                       onClick={() => onPrintTender(t.id)}
                     >
                       <Printer className="h-4 w-4" />
@@ -364,7 +374,7 @@ export function ProDashboard({
                       size="sm"
                       variant="ghost"
                       title={np ? "ठेक्का मेट्नुहोस्" : "Delete tender"}
-                      className="rounded-full h-8 px-2 text-red-500 hover:bg-red-50"
+                      className="rounded-full h-8 px-2 text-red-400 hover:text-red-200 hover:bg-red-500/10 border border-red-500/30 transition-colors"
                       onClick={() => handleDelete(t.id)}
                     >
                       <Trash2 className="h-4 w-4" />
