@@ -623,6 +623,8 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
                                                                       </Button>
                                                                     </div>
                                                                   </CardContent>
+                                                                    </Card>
+                                                                  </CardContent>
                                                                 </Card>
                                                               </div>
                                                             );
