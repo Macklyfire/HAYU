@@ -41,11 +41,14 @@ export function createSyncQueue(userId: string) {
   }
 
   function clearStuckQueue() {
-    const queue = read();
-    const pending = queue.filter((entry) => entry.status === "pending");
-    write(pending);
-    return queue.length - pending.length;
-  }
+        const queue = read();
+        // Keep pending entries, preserve error entries, reset syncing to pending for retry
+        const result: Entry[] = queue.map((entry) => entry.status === "syncing"
+          ? { ...entry, status: "pending" }
+          : entry);
+        write(result);
+        return 0;
+      }
 
   async function flushSyncQueue() {
     const signal = controller?.signal;
@@ -63,12 +66,24 @@ export function createSyncQueue(userId: string) {
         let failed = true;
         try {
           const { entity, target, payload } = item;
-          const result = entity === "contractor_profile"
-            ? await supabase.from("contractor_profiles").upsert(payload, { onConflict: "user_id" }).abortSignal(signal)
-            : entity === "contractor_partners"
-              ? await supabase.from("contractor_partners").upsert(payload, { onConflict: "profile_id,sort_order" }).abortSignal(signal)
-              : await supabase.from("contractor_tenders").upsert({ ...payload, id: target }, { onConflict: "id" }).abortSignal(signal);
-          failed = !!result.error;
+          
+          // Reject invalid UUID targets (legacy t_* IDs) to prevent 22P02 errors.
+          // Legacy targets are preserved in the queue for manual reconciliation.
+          const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+          let uuidValid = true;
+          if (entity === "contractor_tender" && !UUID_RE.test(target)) {
+            uuidValid = false;
+            failed = true;
+          }
+          
+          if (uuidValid) {
+            const result = entity === "contractor_profile"
+              ? await supabase.from("contractor_profiles").upsert(payload, { onConflict: "user_id" }).abortSignal(signal)
+              : entity === "contractor_partners"
+                ? await supabase.from("contractor_partners").upsert(payload, { onConflict: "profile_id,sort_order" }).abortSignal(signal)
+                : await supabase.from("contractor_tenders").upsert({ ...payload, id: target }, { onConflict: "id" }).abortSignal(signal);
+            failed = !!result.error;
+          }
         } finally {
           const queue = read();
           write(signal.aborted || failed
