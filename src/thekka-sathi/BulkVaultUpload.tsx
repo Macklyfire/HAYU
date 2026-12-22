@@ -1,9 +1,12 @@
-import { useState, useCallback } from "react";
+import React from "react";
+import { useState } from "react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useUiLang } from "./i18n";
 import { uploadVaultDoc } from "./docStore";
-import type { ContractorProfile, VaultDocKey } from "./proTypes";
+import type { ContractorProfile } from "./proTypes";
+import type { VaultDocKey } from "./docStore";
 
 export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: {
   profile: ContractorProfile;
@@ -13,8 +16,8 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: {
 }) {
   const lang = useUiLang();
   const np = lang === "np";
-  const [selectedFiles, setSelectedFiles] = React.useState<File[]>([]);
-  const [uploadStatus, setUploadStatus] = React.useState<Record<VaultDocKey, { status: "pending" | "uploading" | "success" | "error"; error?: string }>>({} as any);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [uploadStatus, setUploadStatus] = useState<Record<VaultDocKey, { status: "pending" | "uploading" | "success" | "error"; error?: string }>>({} as any);
   const docKeys: VaultDocKey[] = ["companyRegDoc", "vatPanDoc", "licenseRenewalDoc", "taxDoc", "auditDoc", "signatoryDoc"];
 
   const keywordMap: Record<string, VaultDocKey> = {
@@ -33,15 +36,15 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: {
     sign: "signatoryDoc",
   };
 
-  const matchDocKey = useCallback((filename: string): VaultDocKey => {
+  const matchDocKey = (filename: string): VaultDocKey | null => {
     const lower = filename.toLowerCase();
     for (const [keyword, key] of Object.entries(keywordMap)) {
       if (lower.includes(keyword)) return key;
     }
     return null;
-  }, []);
+  };
 
-  const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
     setSelectedFiles(files);
     const newStatus: Record<VaultDocKey, { status: "pending" | "uploading" | "success" | "error"; error?: string }> = {} as any;
@@ -52,9 +55,9 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: {
       }
     });
     setUploadStatus(newStatus);
-  }, [matchDocKey]);
+  };
 
-  const processBulkUpload = useCallback(async () => {
+  const processBulkUpload = async () => {
     setUploadStatus({} as any);
     const updates: Partial<ContractorProfile> = {};
 
@@ -72,6 +75,7 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: {
           ...prev,
           [key]: { status: "success", doc },
         }));
+        // Merge doc into updates
         ;(updates as any)[key as keyof ContractorProfile] = doc;
       } catch (err: any) {
         setUploadStatus(prev => ({
@@ -86,40 +90,72 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: {
     }
 
     toast.success(
-      np ? `\${Object.keys(uploadStatus).length} कागजात अपलोड भयो` : `\${Object.keys(uploadStatus).length} documents uploaded`
+      np ? `${Object.keys(uploadStatus).length} कागजात अपलोड भयो` : `${Object.keys(uploadStatus).length} documents uploaded`
     );
-  }, [matchDocKey]);
+  };
 
   return (
-    <div className="bulk-vault-upload space-y-4" role="dialog" aria-label="Bulk Vault Upload">
-      <h3 className="font-bold text-lg text-[--taupe-700]">
+    <div className="space-y-4" role="dialog" aria-label="Bulk Vault Upload">
+      <h3 className="font-bold text-lg text-[#0B1F3A]">
         {np ? "एकैपटक धेरै कागजात अपलोड (Bulk Vault Upload)" : "Bulk Vault Upload"}
       </h3>
-      <p className="text-[--taupe-500] text-sm">
+      <p className="text-slate-500 text-sm">
         {np ? "फाइलहरू चुनें र स्वचालित रूपले सम्बन्धित स्लॉटमा भर्नुहोस्।" : "Select files and they will automatically be matched to corresponding slots."}
       </p>
 
-      <div className="p-4 mb-4 rounded-lg border border-slate-300 max-h-64 overflow-y-auto">
+      <div className="border rounded-lg border-slate-300 p-4 mb-4" style={{ maxHeight: "200px", overflowY: "auto" }}>
         {selectedFiles.length === 0 ? (
-          <p className="text-[--taupe-400] text-sm">{np ? "काही फाइलहरू चयन गर्नुहोस्" : "Select some files"}</p>
+          <p className="text-slate-400 text-sm">{np ? "काही फाइलहरू चयन गर्नुहोस्" : "Select some files"}</p>
         ) : (
-          <div className="space-y-2 max-h-48 overflow-y-auto">
+          <div className="space-y-2" style={{ maxHeight: "180px", overflowY: "auto" }}>
             {selectedFiles.map((file, idx) => {
               const key = matchDocKey(file.name) || "unmatched";
               const status = uploadStatus[key as keyof Record<string, any>] ?? { status: "pending" };
-              const statusClass = {
-                success: "border-emerald-500 bg-emerald-50",
-                uploading: "border-amber-500 bg-amber-50",
-                error: "border-red-500 bg-red-50",
-                pending: "border-slate-300 bg-slate-100",
-              }[status.status] || "border-slate-300 bg-slate-100";
               return (
-                <div key={idx} className={statusClass} className="flex items-center gap-3 p-2">
-                  <span className="w-8 h-8 rounded flex items-center justify-center font-medium" style={{ color: status.status === "success" ? "emerald-600" : status.status === "uploading" ? "amber-600" : "red-600" }}>
+                <div
+                  key={idx}
+                  className="flex items-center gap-3 p-2 rounded"
+                  style={{
+                    border:
+                      status.status === "success"
+                        ? "border-emerald-500"
+                        : status.status === "uploading"
+                          ? "border-amber-500"
+                          : "border-red-500",
+                    backgroundColor:
+                      status.status === "success"
+                        ? "#ecfdf5"
+                        : status.status === "uploading"
+                          ? "#fffbeb"
+                          : "#fef2f2",
+                  }}
+                >
+                  <span
+                    className="w-10 h-10 rounded flex items-center justify-center font-medium"
+                    style={{
+                      color:
+                        status.status === "success"
+                          ? "#059669"
+                          : status.status === "uploading"
+                            ? "#d97706"
+                            : "#dc2626",
+                      fontWeight: "500",
+                    }}
+                  >
                     {idx + 1}
                   </span>
                   <span className="truncate max-w-xs">{file.name}</span>
-                  <span className="text-xs capitalize" style={{ color: status.status === "success" ? "emerald-600" : status.status === "uploading" ? "amber-600" : "red-600" }}>
+                  <span
+                    className="text-xs capitalize"
+                    style={{
+                      color:
+                        status.status === "success"
+                          ? "#059669"
+                          : status.status === "uploading"
+                            ? "#d97706"
+                            : "#dc2626",
+                    }}
+                  >
                     {status.status ?? "pending"}
                   </span>
                   {status.status === "error" && (
@@ -132,36 +168,36 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: {
             })}
           </div>
         )}
+
+        {selectedFiles.length > 0 && (
+          <Button
+            onClick={processBulkUpload}
+            className="w-full rounded-xl bg-[#0B1F3A] hover:bg-[#12305c] text-white font-medium py-2.5 mt-4"
+            disabled={
+              uploadStatus &&
+              Object.values(uploadStatus).some((s: any) => s.status === "uploading")
+            }
+          >
+            {np ? "सबै अपलोड गर्नुहोस्" : "Upload All"}
+            {uploadStatus &&
+              Object.values(uploadStatus).some((s: any) => s.status === "uploading") && (
+                <span className="ml-2">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                </span>
+              )}
+          </Button>
+        )}
+
+        {selectedFiles.length > 0 && !uploadStatus && (
+          <Button
+            variant="outline"
+            onClick={() => setSelectedFiles([])}
+            className="w-full rounded-xl text-slate-400 hover:text-slate-600 py-2.5 mt-4"
+          >
+            {np ? "चुना reverted गर्नुहोस्" : "Revert Selection"}
+          </Button>
+        )}
       </div>
-
-      {selectedFiles.length > 0 && (
-        <Button
-          onClick={processBulkUpload}
-          className="w-full rounded-xl bg-[--indigo-600] hover:bg-[--indigo-700] text-white font-medium py-2.5"
-          disabled={
-            uploadStatus &&
-            Object.values(uploadStatus).some((s: any) => s.status === "uploading")
-          }
-        >
-          {np ? "सबै अपलोड गर्नुहोस्" : "Upload All"}
-          {uploadStatus &&
-            Object.values(uploadStatus).some((s: any) => s.status === "uploading") && (
-              <span className="ml-2">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              </span>
-            )}
-        </Button>
-      )}
-
-      {selectedFiles.length > 0 && !uploadStatus && (
-        <Button
-          variant="outline"
-          onClick={() => setSelectedFiles([])}
-          className="w-full rounded-xl text-slate-400 hover:text-slate-600 py-2.5"
-        >
-          {np ? "चुना reverted गर्नुहोस्" : "Revert Selection"}
-        </Button>
-      )}
     </div>
   );
 }

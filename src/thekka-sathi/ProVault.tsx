@@ -18,7 +18,6 @@ import { PartnerFinEditor, PartnerExpEditor, PartnerRunningEditor, PartnerLitEdi
 import { removeWhiteBackground, DEFAULT_PERSONNEL, DEFAULT_EQUIPMENT, type PersonnelRow, type EquipmentRow } from "./state";
 import { VaultDocUpload, uploadSignature, uploadStamp, removeVaultDoc, type VaultDoc } from "./docStore";
 import { BulkVaultUpload } from "./BulkVaultUpload";
-import { BulkVaultUpload } from "./BulkVaultUpload";
 import { useUiLang, HelperText, EQC_HELPERS } from "./i18n";
 import { ExpiryAlertStrip, ReminderActions } from "./ExpiryAlertStrip";
 
@@ -150,41 +149,51 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
   );
 
   return (
-    <div className="space-y-5" onFocus={onInputFocus} onBlur={onInputBlur}>
-      {/* Stepper - clean with short labels */}
-      <div className="flex flex-wrap gap-2">
-        {STEPS.map((s) => {
-          const Icon = s.icon;
-          const active = step === s.id;
-          return (
-            <button
-              key={s.id}
-              onClick={() => setStep(s.id)}
-              className={cn(
-                "flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold border transition-all",
-                active ? "bg-[#0B1F3A] text-white border-[#0B1F3A] shadow-md" : "bg-slate-800 text-slate-300 border-slate-700 hover:border-slate-800"
-              )}
+      <div className="space-y-5" onFocus={onInputFocus} onBlur={onInputBlur}>
+        {/* Stepper - clean with short labels */}
+        <div className="flex flex-wrap gap-2">
+          {STEPS.map((s) => {
+            const Icon = s.icon;
+            const active = step === s.id;
+            return (
+              <button
+                key={s.id}
+                onClick={() => setStep(s.id)}
+                className={cn(
+                  "flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold border transition-all",
+                  active ? "bg-[#0B1F3A] text-white border-[#0B1F3A] shadow-md" : "bg-slate-800 text-slate-300 border-slate-700 hover:border-slate-800"
+                )}
+              >
+                <Icon className="h-4 w-4" />
+                <span className="hidden sm:inline">{s.id}. {np ? s.label.np : s.label.en}</span>
+                <span className="sm:hidden">{s.id}</span>
+              </button>
+            );
+          })}
+          <div className="ml-auto flex items-center gap-2">
+            {syncState === "syncing" && <span className="text-xs font-semibold text-slate-500 flex items-center gap-1"><Loader2 className="h-3.5 w-3.5 animate-spin" /> {np ? "सेभ हुँदैछ…" : "Auto-syncing…"}</span>}
+            {syncState === "synced" && <span className="text-xs font-semibold text-emerald-600 flex items-center gap-1"><CloudUpload className="h-3.5 w-3.5" /> {np ? "क्लाउडमा सेभ भयो" : "Synced to cloud"}</span>}
+            {syncState === "error" && <span className="text-xs font-semibold text-red-600">{np ? "सेभ भएन — यहीँ सुरक्षित छ" : "Sync failed — saved locally"}</span>}
+            <Button
+              className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+              onClick={async () => { await onSave(); }}
+              disabled={saving}
             >
-              <Icon className="h-4 w-4" />
-              <span className="hidden sm:inline">{s.id}. {np ? s.label.np : s.label.en}</span>
-              <span className="sm:hidden">{s.id}</span>
-            </button>
-          );
-        })}
-        <div className="ml-auto flex items-center gap-2">
-          {syncState === "syncing" && <span className="text-xs font-semibold text-slate-500 flex items-center gap-1"><Loader2 className="h-3.5 w-3.5 animate-spin" /> {np ? "सेभ हुँदैछ…" : "Auto-syncing…"}</span>}
-          {syncState === "synced" && <span className="text-xs font-semibold text-emerald-600 flex items-center gap-1"><CloudUpload className="h-3.5 w-3.5" /> {np ? "क्लाउडमा सेभ भयो" : "Synced to cloud"}</span>}
-          {syncState === "error" && <span className="text-xs font-semibold text-red-600">{np ? "सेभ भएन — यहीँ सुरक्षित छ" : "Sync failed — saved locally"}</span>}
-          <Button
-            className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
-            onClick={async () => { await onSave(); }}
-            disabled={saving}
-          >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
-            {np ? "भल्ट सेभ गर्नुहोस्" : "Save Vault"}
-          </Button>
+              {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
+              {np ? "भल्ट सेभ गर्नुहोस्" : "Save Vault"}
+            </Button>
+          </div>
         </div>
-      </div>\n\n      {/* ── Bulk Vault Upload Bar ─────────────────────────────────────── */}\n      <BulkVaultUpload\n        profile={profile}\n        onProfileChange={onProfileChange}\n        userId={userId}\n        isDemo={isDemo}\n      />\n\n      {/* ── STEP 1: Company Info ─────────────────────────────────── */}
+  
+        {/* ── Bulk Vault Upload Bar ─────────────────────────────────────── */}
+        <BulkVaultUpload
+          profile={profile}
+          onProfileChange={onProfileChange}
+          userId={userId}
+          isDemo={isDemo}
+        />
+  
+        {/* ── STEP 1: Company Info ─────────────────────────────────── */}
       {step === 1 && (
         <Card className="rounded-2xl border-slate-200 shadow-sm">
           <CardHeader>
