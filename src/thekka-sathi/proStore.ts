@@ -48,15 +48,20 @@ export function saveLocalPartners(scope: string, partners: PartnerEqc[]) {
   lsSet(scopedKey(scope, LS_PARTNERS), partners);
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function loadLocalTenders(scope: string): TenderRecord[] {
   const raw = lsGet<TenderRecord[]>(scopedKey(scope, LS_TENDERS)) || [];
-  return raw.map((t) => ({
-    ...t,
-    submissionDeadline: t.submissionDeadline ?? null,
-    status: t.status || "draft",
-    quotedAmount: t.quotedAmount || "",
-    resultNote: t.resultNote || "",
-  }));
+  return raw.map((t) => {
+    const migrated = !UUID_RE.test(t.id) ? { ...t, id: crypto.randomUUID() } : t;
+    return {
+      ...migrated,
+      submissionDeadline: migrated.submissionDeadline ?? null,
+      status: migrated.status || "draft",
+      quotedAmount: migrated.quotedAmount || "",
+      resultNote: migrated.resultNote || "",
+    };
+  });
 }
 
 export function saveLocalTenders(scope: string, tenders: TenderRecord[]) {
@@ -402,23 +407,11 @@ export async function fetchTenders(profileId: string | null, userId: string | nu
   return (data as Record<string, unknown>[]).map(rowToTender);
 }
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 export async function upsertTender(t: TenderRecord): Promise<TenderRecord> {
   const row = tenderToRow(t);
-  if (t.id && UUID_RE.test(t.id)) {
-    const { data, error } = await supabase
-      .from("contractor_tenders")
-      .update({ ...row, updated_at: new Date().toISOString() })
-      .eq("id", t.id)
-      .select("*")
-      .single();
-    if (error) throw error;
-    return rowToTender(data as Record<string, unknown>);
-  }
   const { data, error } = await supabase
     .from("contractor_tenders")
-    .insert(row)
+    .upsert({ ...row, id: t.id }, { onConflict: "id" })
     .select("*")
     .single();
   if (error) throw error;
@@ -430,7 +423,7 @@ export async function deleteTender(id: string): Promise<void> {
 }
 
 export function newTenderId(): string {
-  return `t_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  return crypto.randomUUID();
 }
 
 export function blankTender(profileId: string | null, userId: string | null): TenderRecord {

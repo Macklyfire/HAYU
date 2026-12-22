@@ -67,9 +67,7 @@ export function createSyncQueue(userId: string) {
             ? await supabase.from("contractor_profiles").upsert(payload, { onConflict: "user_id" }).abortSignal(signal)
             : entity === "contractor_partners"
               ? await supabase.from("contractor_partners").upsert(payload, { onConflict: "profile_id,sort_order" }).abortSignal(signal)
-              : /^[\da-f-]{36}$/i.test(target)
-                ? await supabase.from("contractor_tenders").update(payload).eq("id", target).eq("user_id", userId).abortSignal(signal)
-                : await supabase.from("contractor_tenders").insert(payload).abortSignal(signal);
+              : await supabase.from("contractor_tenders").upsert({ ...payload, id: target }, { onConflict: "id" }).abortSignal(signal);
           failed = !!result.error;
         } finally {
           const queue = read();

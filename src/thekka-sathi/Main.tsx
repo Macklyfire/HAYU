@@ -697,6 +697,7 @@ function ContractorWorkspace({ scope, session, onLogout }: { scope: string; sess
         if (!session.isDemo) {
           // Enqueue to offline sync queue for idempotent upsert
           const tenderRow = {
+            id: updated.id,
             profile_id: updated.profileId,
             user_id: updated.userId,
             contract_id: updated.contractId,
