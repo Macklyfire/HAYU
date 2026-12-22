@@ -100,19 +100,20 @@ export function ChecklistTab(props: ChecklistTabProps) {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-3 text-sm leading-relaxed text-sky-200">
+      <div className="rounded-xl border border-sky-500/40 bg-sky-950/60 px-4 py-3 text-sm leading-relaxed text-sky-200">
         <span className="font-semibold">{np ? tierUiLabel.np : tierUiLabel.en}</span> — {TIER_LABELS[procurementTier]}
         {withoutQualification && (
           <p className="mt-1 text-[12.5px] font-semibold text-sky-100">
             {np
               ? "PPMO SBD (डिसेम्बर २०२६): रु. २ करोडसम्मका NCB कार्यका लागि योग्यता मापदण्ड (FIN-1, AACT, Cash Flow, Bid Capacity, EXP-1) लागू हुँदैन — मात्र अनिवार्य कानुनी जाँचहरू तल देखिन्छन्।"
-              : "PPMO SBD (Dec 2026): qualification criteria (FIN-1, AACT, Cash Flow, Bid Capacity, EXP-1) do NOT apply to NCB Works up to NRs. 20M — only the statutory checks below."}
+              : "PPMO SBD (Dec 2026): qualification criteria (FIN-1, AACT, Cash Flow, Bid Capacity, EXP-1) do NOT apply to NCB Works up to NRs. 20M — only the statutory checks below."
+            }
           </p>
         )}
       </div>
 
       {estimateMissing && (
-        <div className="rounded-xl border border-slate-700/80 bg-[#1e293b]/90 px-4 py-3 text-sm leading-relaxed text-slate-200 flex items-start gap-2">
+        <div className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-sm leading-relaxed text-slate-200 flex items-start gap-2">
           <Calculator className="h-5 w-5 shrink-0 mt-0.5 text-sky-400" />
           <span className="font-semibold">
             {np
@@ -123,7 +124,7 @@ export function ChecklistTab(props: ChecklistTabProps) {
       )}
 
       {isLowBidDisqualified && (
-        <div className="rounded-xl border-2 border-red-500/60 bg-red-500/10 px-4 py-3 text-sm leading-relaxed text-red-200">
+        <div className="rounded-xl border-2 border-red-500 bg-red-900/50 px-4 py-3 text-sm leading-relaxed text-red-200">
           <span className="flex items-center gap-2 font-bold text-red-300"><AlertTriangle className="w-5 h-5 shrink-0" /> {np ? "अनुमानित लागतभन्दा ३०% तल — कानुनी अयोग्यता चेतावनी (ITB 32.2 / 35.2)" : "30% BELOW ESTIMATE — LEGAL DISQUALIFICATION ALERT (ITB 32.2 / 35.2)"}</span>
           <p className="mt-1 font-semibold">{np ? `तपाईंको कबोल रकम स्वीकृत अनुमानित लागतभन्दा ${belowPct.toFixed(2)}% तल छ — ३०% भन्दा बढी तल (ITB 32.2 / 35.2).` : `Quoted bid is ${belowPct.toFixed(2)}% below the Approved Estimated Cost — more than 30% below estimate (ITB 32.2 / 35.2).`}</p>
         </div>
@@ -136,21 +137,20 @@ export function ChecklistTab(props: ChecklistTabProps) {
 
       <div className="space-y-2">
         {visibleItems.map((item) => (
-          <div key={item.id} className={cn("flex items-center justify-between p-3 rounded-lg border", item.pass ? "border-emerald-500/40 bg-emerald-500/10" : "border-red-500/40 bg-red-500/10")}>
+          <div key={item.id} className={cn("flex items-center justify-between p-3 rounded-lg border", item.pass ? "border-emerald-500/40 bg-emerald-900/50" : "border-red-500/40 bg-red-900/50")}>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2"><span className="font-medium text-slate-100">{item.label}</span>{item.pass ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <XCircle className="w-4 h-4 text-red-400" />}</div>
               <p className="text-xs text-slate-400 mt-1">{item.detail}</p>
             </div>
             {statusBadge(item.pass)}
           </div>
-        ))}
-      </div>
+        ))}</div>
 
       {!allPass && (
-        <Card className="rounded-2xl border-amber-500/40 bg-[#1e293b]/90"><CardHeader><CardTitle className="text-slate-100">{np ? "यो गर्न बाँकी छ" : "Action Required"}</CardTitle><CardDescription className="text-slate-300">{np ? "e-GP मा पेस गर्नुअघि माथिका अपुग सबै कुराहरू मिलाउनुहोस्। \"लेटरहेड र छापसहित\" छाप्ने तरिका खुला छ र सही/छाप अपलोड भएको सुनिश्चित गर्नुहोस्।" : "Complete all failing items above before submitting through e-GP. Ensure \"Print With Sign & Stamp\" is enabled and signature/stamp are uploaded."}</CardDescription></CardHeader></Card>
+        <Card className="rounded-2xl border-amber-500/40 bg-slate-900/90"><CardHeader><CardTitle className="text-slate-100">{np ? "यो गर्न बाँकी छ" : "Action Required"}</CardTitle><CardDescription className="text-slate-300">{np ? "e-GP मा पेस गर्नुअघि माथिका अपुग सबै कुराहरू मिलाउनुहोस्। \"लेटरहेड र छापसहित\" छाप्ने तरिका खुला छ र सही/छाप अपलोड भएको सुनिश्चित गर्नुहोस्।" : "Complete all failing items above before submitting through e-GP. Ensure \"Print With Sign & Stamp\" is enabled and signature/stamp are uploaded."}</CardDescription></CardHeader></Card>
       )}
       {allPass && (
-        <Card className="rounded-2xl border-emerald-500/40 bg-[#1e293b]/90"><CardHeader><CardTitle className="text-emerald-300">{np ? "सबै तयार छ ✓" : "All Clear ✓"}</CardTitle><CardDescription className="text-slate-300">{np ? "PPMO Dec 2026 का सबै जाँच पास भए — लेटरहेड, Section IV फारमहरू, चलिरहेका ठेक्का, बैंक ग्यारेन्टी र म्याद। अब छापेर e-GP मा पेस गर्नुहोस्।" : "All PPMO Dec 2026 checks pass — letterhead, Section IV forms, saturation, BG verification and validity. You may now print and submit via e-GP."}</CardDescription></CardHeader></Card>
+        <Card className="rounded-2xl border-emerald-500/40 bg-slate-900/90"><CardHeader><CardTitle className="text-emerald-300">{np ? "सबै तयार छ ✓" : "All Clear ✓"}</CardTitle><CardDescription className="text-slate-300">{np ? "PPMO Dec 2026 का सबै जाँच पास भए — लेटरहेड, Section IV फारमहरू, चलिरहेका ठेक्का, बैंक ग्यारेन्टी र म्याद। अब छापेर e-GP मा पेस गर्नुहोस्।" : "All PPMO Dec 2026 checks pass — letterhead, Section IV forms, saturation, BG verification and validity. You may now print and submit via e-GP."}</CardDescription></CardHeader></Card>
       )}
     </div>
   );

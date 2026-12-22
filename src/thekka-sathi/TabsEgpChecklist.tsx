@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { ShieldAlert, EyeOff, FileCheck2, FileText, Users, Calculator, Lock, Printer, Download, Loader2, CheckCircle2, XCircle, Eye, EyeOff as EyeOffIcon, Package, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -153,7 +153,7 @@ export function EgpChecklistTab(props: EgpTabProps) {
     const vaultDoc = docForItem(it.id);
     const isVaultRow = ["firmReg", "vatPan", "businessLicense", "taxClearance", "poa"].includes(it.id);
     return (
-      <div key={it.id} className={cn("flex flex-wrap items-start justify-between gap-3 rounded-xl border px-4 py-3", !it.active ? "border-slate-700/70 bg-slate-900/50 opacity-75" : it.ready ? "border-emerald-700/70 bg-emerald-50" : "border-red-700/70 bg-red-50")}>
+      <div key={it.id} className={cn("flex flex-wrap items-start justify-between gap-3 rounded-xl border px-4 py-3", !it.active ? "border-slate-700/70 bg-slate-900/50 opacity-75" : it.ready ? "border-emerald-700/70 bg-emerald-900/50" : "border-red-700/70 bg-red-900/50")}>
         <div className="flex items-start gap-3 min-w-[260px] flex-1">
           <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-300 mt-1 h-5 w-5 accent-emerald-600 shrink-0" type="checkbox" checked={checked} disabled={!it.active || isVaultRow} onChange={(e) => field && setEgpReady(field, e.target.checked)} aria-label={`${part}${it.no} ${it.title} ready`} />
           <div>
@@ -168,7 +168,7 @@ export function EgpChecklistTab(props: EgpTabProps) {
                 : <Badge className="bg-red-600 text-white border-0">{np ? "⚠️ भल्ट PDF छैन" : "⚠️ Vault PDF Missing"}</Badge>)}
             </div>
             {isVaultRow && it.active && !vaultDoc && (
-              <p className="text-[11px] font-bold text-red-700 mt-1.5 flex items-center gap-1">
+              <p className="text-[11px] font-bold text-red-400 mt-1.5 flex items-center gap-1">
                 <AlertTriangle className="h-3 w-3 shrink-0" />
                 {np ? "Master Vault (Steps 1–2) मा असली PDF अपलोड गर्नुहोस् — फाइल रेकर्डमा भएपछि मात्र यो पङ्क्ति ✅ हुन्छ।" : "Upload the actual PDF in Master Vault (Steps 1–2) — this row auto-marks ✅ only when the file is on record."}
               </p>
@@ -182,7 +182,7 @@ export function EgpChecklistTab(props: EgpTabProps) {
               <Button size="sm" variant="outline" className="rounded-full h-7 text-[11px] font-bold bg-slate-900/70 text-slate-100" onClick={() => handleViewDoc(vaultDoc)}>
                 <Eye className="h-3 w-3 mr-1" /> {np ? "PDF हेर्नुहोस् / डाउनलोड गर्नुहोस्" : "View / Download PDF"}
               </Button>
-              <Button size="sm" variant="ghost" data-testid={`egp-preview-${it.id}`} className="rounded-full h-7 text-[11px] font-bold text-violet-700 hover:bg-violet-50" onClick={() => togglePreview(it.id, vaultDoc)} disabled={!!previewBusy[it.id]}>
+              <Button size="sm" variant="ghost" data-testid={`egp-preview-${it.id}`} className="rounded-full h-7 text-[11px] font-bold text-violet-400 hover:bg-violet-900/30" onClick={() => togglePreview(it.id, vaultDoc)} disabled={!!previewBusy[it.id]}>
                 {previewBusy[it.id] ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : previewOpen[it.id] ? <EyeOffIcon className="h-3 w-3 mr-1" /> : <Eye className="h-3 w-3 mr-1" />}
                 {previewOpen[it.id] ? (np ? "प्रिभ्यू लुकाउनुहोस्" : "Hide Preview") : (np ? "PDF प्रिभ्यू" : "Preview PDF")}
               </Button>
@@ -190,10 +190,10 @@ export function EgpChecklistTab(props: EgpTabProps) {
           )}
         </div>
         {isVaultRow && vaultDoc && previewOpen[it.id] && previewUrls[it.id] && (
-          <div data-testid={`egp-preview-panel-${it.id}`} className="w-full mt-3 rounded-xl border border-violet-200 bg-slate-900/70 text-slate-100 overflow-hidden">
-            <div className="flex items-center justify-between px-3 py-1.5 bg-violet-50 border-b border-violet-200">
-              <span className="text-[11px] font-bold text-violet-900 truncate">{vaultDoc.fileName}</span>
-              <span className="text-[10px] font-medium text-violet-600 shrink-0 ml-2">
+          <div data-testid={`egp-preview-panel-${it.id}`} className="w-full mt-3 rounded-xl border border-violet-500/40 bg-slate-900/70 text-slate-100 overflow-hidden">
+            <div className="flex items-center justify-between px-3 py-1.5 bg-violet-500/20 border-b border-violet-500/40">
+              <span className="text-[11px] font-bold text-violet-300 truncate">{vaultDoc.fileName}</span>
+              <span className="text-[10px] font-medium text-violet-400 shrink-0 ml-2">
                 {vaultDoc.source === "storage" ? (np ? "Signed URL · १ घण्टा" : "Signed URL · 1h") : (np ? "Demo स्थानीय प्रतिलिपि" : "Demo local copy")}
               </span>
             </div>
@@ -210,14 +210,12 @@ export function EgpChecklistTab(props: EgpTabProps) {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm leading-relaxed text-violet-950">
-        {np ? <><span className="font-semibold">PPMO e-GP अनिवार्य कागजात जाँच सूची र Non-Responsive जोखिम जाँच</span> — <strong>ITB 21.1(b) (Works 1S2E) / ITB 23.1(b) (Goods 1S2E)</strong> मा आधारित। दुई खाम पेस: Technical Bid (भाग A, १० वटा) र Price Bid (भाग B, ४ वटा)। कुनै <strong>अनिवार्य</strong> (वा सक्रिय सशर्त अनिवार्य) कागजात छुटेमा Note (a) non-responsive जोखिम हुन्छ।</> : <><span className="font-semibold">PPMO e-GP Mandatory Document Checklist &amp; Non-Responsive Risk Gatekeeper</span> — based on <strong>ITB 21.1(b) (Works 1S2E) / ITB 23.1(b) (Goods 1S2E)</strong>. Two-envelope submission: Technical Bid (Part A, 10 items) and Price Bid (Part B, 4 items). Any missing <strong>Mandatory</strong> (or active Conditional Mandatory) document triggers the Note (a) non-responsive risk.</>}
-      </div>
+      <div className="rounded-xl border border-violet-500/40 bg-violet-950/60 px-4 py-3 text-sm leading-relaxed text-violet-200">
+        {np ? <><span className="font-semibold">PPMO e-GP अनिवार्य कागजात जाँच सूची र Non-Responsive जोखिम जाँच</span> — <strong>ITB 21.1(b) (Works 1S2E) / ITB 23.1(b) (Goods 1S2E)</strong> मा आधारित। दुई खाम पेस: Technical Bid (भाग A, १० वटा) र Price Bid (भाग B, ४ वटा)। कुनै <strong>अनिवार्य</strong> (वा सक्रिय सशर्त अनिवार्य) कागजात छुटेमा Note (a) non-responsive जोखिम हुन्छ।</> : <><span className="font-semibold">PPMO e-GP Mandatory Document Checklist &amp; Non-Responsive Risk Gatekeeper</span> — based on <strong>ITB 21.1(b) (Works 1S2E) / ITB 23.1(b) (Goods 1S2E)</strong>. Two-envelope submission: Technical Bid (Part A, 10 items) and Price Bid (Part B, 4 items). Any missing <strong>Mandatory</strong> (or active Conditional Mandatory) document triggers the Note (a) non-responsive risk.</>}</div>
 
-      <div className={cn("rounded-xl border-2 px-4 py-3 text-sm leading-relaxed", nonResponsiveRisk ? "border-red-600 bg-red-50 text-red-950" : "border-emerald-600 bg-emerald-50 text-emerald-950")}>
+      <div className={cn("rounded-xl border-2 px-4 py-3 text-sm leading-relaxed", nonResponsiveRisk ? "border-red-600 bg-red-900/50 text-red-200" : "border-emerald-600 bg-emerald-900/50 text-emerald-200")}>
         <span className="flex items-center gap-2 font-bold text-base">
-          {nonResponsiveRisk ? <><ShieldAlert className="w-5 h-5 shrink-0 text-red-700" /> {np ? "⚠️ NON-RESPONSIVE जोखिम (Note a)" : "⚠️ NON-RESPONSIVE RISK (Note a)"}</> : <><CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-700" /> {np ? "e-GP तयार — NON-RESPONSIVE जोखिम छैन" : "e-GP READY — NO NON-RESPONSIVE RISK"}</>}
-        </span>
+          {nonResponsiveRisk ? <><ShieldAlert className="w-5 h-5 shrink-0 text-red-400" /> {np ? "⚠️ NON-RESPONSIVE जोखिम (Note a)" : "⚠️ NON-RESPONSIVE RISK (Note a)"}</> : <><CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-400" /> {np ? "e-GP तयार — NON-RESPONSIVE जोखिम छैन" : "e-GP READY — NO NON-RESPONSIVE RISK"}</>}</span>
         {nonResponsiveRisk ? (
           <p className="mt-1 font-semibold">{np ? <>⚠️ NON-RESPONSIVE जोखिम (Note a): अनिवार्य कागजात छुटेमा Technical मूल्याङ्कनमा बोलपत्र स्वतः रद्ध हुन्छ। {missingItems.length > 0 && <>छुटेको: {missingItems.map((i) => i.titleNp || i.title).join("; ")}।</>} {jvMissingLabels.length > 0 && <>JV पार्टनर कागजात छुटेको: {(jvMissingLabelsNp.length ? jvMissingLabelsNp : jvMissingLabels).join("; ")}।</>} {isJV && !jvShareValid && <>JV सेयर जम्मा {jvShareTotal.toFixed(1)}% छ (१००% हुनुपर्छ)।</>}</> : <>⚠️ NON-RESPONSIVE RISK (Note a): Missing mandatory document(s) will cause automatic bid rejection during Technical Evaluation. {missingItems.length > 0 && <>Missing: {missingItems.map((i) => i.title).join("; ")}.</>} {jvMissingLabels.length > 0 && <>JV partner documents missing: {jvMissingLabels.join("; ")}.</>} {isJV && !jvShareValid && <>JV shares sum to {jvShareTotal.toFixed(1)}% (must be 100%).</>}</>}</p>
         ) : (
@@ -238,7 +236,7 @@ export function EgpChecklistTab(props: EgpTabProps) {
       )}
 
       {isTaxExtension && taxDaysLeft !== null && (
-        <div className={cn("rounded-xl border-2 px-4 py-3 text-sm leading-relaxed", taxDaysLeft < 0 ? "border-red-600 bg-red-600 text-white shadow-lg" : taxDaysLeft <= 30 ? "border-amber-500 bg-amber-50 text-amber-950" : "border-emerald-600 bg-emerald-50 text-emerald-950")}>
+        <div className={cn("rounded-xl border-2 px-4 py-3 text-sm leading-relaxed", taxDaysLeft < 0 ? "border-red-600 bg-red-600 text-white shadow-lg" : taxDaysLeft <= 30 ? "border-amber-500 bg-amber-900/50 text-amber-200" : "border-emerald-600 bg-emerald-900/50 text-emerald-200")}>
           <span className="flex items-center gap-2 font-extrabold text-base">
             <AlertTriangle className="w-5 h-5 shrink-0" />
             {taxDaysLeft < 0
@@ -255,20 +253,20 @@ export function EgpChecklistTab(props: EgpTabProps) {
         </div>
       )}
 
-      <div className="rounded-xl border-2 border-amber-500 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-950">
+      <div className="rounded-xl border-2 border-amber-500 bg-amber-900/50 px-4 py-3 text-sm leading-relaxed text-amber-200">
         <span className="flex items-center gap-2 font-bold text-amber-300"><EyeOff className="w-5 h-5 shrink-0" /> {np ? "गोपनीयता चेतावनी (ITB 11.5 / 12.5)" : "Confidentiality Guard (ITB 11.5 / 12.5)"}</span>
         <p className="mt-1 font-semibold">{np ? "Technical Bid खाम वा त्यसका PDF भित्र दररेट/BoQ विवरण झुक्किएर पनि अपलोड नगर्नुहोस्। Technical Bid मा पैसाको कुनै जानकारी हुनु हुँदैन — दररेट Price Bid खाममा मात्र (Letter of Price Bid + BoQ)। Technical खाममा दररेट अपलोड गरे बोलपत्र रद्ध हुन सक्छ।" : "Do NOT upload any price / BoQ details inside the Technical Bid envelope or its PDFs. The Technical Bid must contain no price information whatsoever — price belongs only in the Price Bid envelope (Letter of Price Bid + BoQ). Uploading price details in the Technical envelope can cause rejection."}</p>
       </div>
 
-      <Card className="rounded-2xl border-slate-700 bg-[#1e293b] text-slate-100 shadow-sm">
+      <Card className="rounded-2xl border-slate-700 bg-slate-900 text-slate-100 shadow-sm">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><FileCheck2 className="w-5 h-5" /> {np ? "e-GP तयारी स्कोर र भाग लिने तरिका" : "e-GP Readiness Score & Bidding Mode"}</CardTitle>
-          <CardDescription>{np ? "सबै सक्रिय अनिवार्य कागजातहरूको लाइभ स्कोर (JV मोडमा Note (b) पार्टनर अनुसारका पङ्क्तिहरू समेत)।" : "Live score across all active mandatory documents (including JV partner-wise Note (b) rows when JV mode is active)."}</CardDescription>
+          <CardTitle className="flex items-center gap-2"><FileCheck2 className="w-5 h-5 text-emerald-400" /> {np ? "e-GP तयारी स्कोर र भाग लिने तरिका" : "e-GP Readiness Score & Bidding Mode"}</CardTitle>
+          <CardDescription className="text-slate-300">{np ? "सबै सक्रिय अनिवार्य कागजातहरूको लाइभ स्कोर (JV मोडमा Note (b) पार्टनर अनुसारका पङ्क्तिहरू समेत)।" : "Live score across all active mandatory documents (including JV partner-wise Note (b) rows when JV mode is active)."}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap items-center gap-4">
             <div className="text-center">
-              <p className={cn("text-4xl font-extrabold", score === 100 ? "text-emerald-700" : score >= 50 ? "text-amber-700" : "text-red-700")}>{score}%</p>
+              <p className={cn("text-4xl font-extrabold", score === 100 ? "text-emerald-400" : score >= 50 ? "text-amber-400" : "text-red-400")}>{score}%</p>
               <p className="text-xs text-slate-300 font-medium">{np ? "e-GP तयारी स्कोर" : "e-GP Readiness Score"}</p>
               <p className="text-xs text-slate-300">{np ? `${readyForScore} / ${totalForScore} जाँच तयार` : `${readyForScore} / ${totalForScore} checks ready`}</p>
             </div>
@@ -282,31 +280,31 @@ export function EgpChecklistTab(props: EgpTabProps) {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="space-y-1">
-              <Label>{np ? "भाग लिने तरिका" : "Bidding Mode"}</Label>
-              <div className="flex bg-slate-800 rounded-lg border border-slate-700 overflow-hidden">
-                <Button type="button" variant={egp.biddingMode === "single" ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, biddingMode: "single" }))} className={cn("flex-1 px-2 text-xs font-medium", egp.biddingMode === "single" && "bg-slate-900 hover:bg-slate-800 text-white")}>{np ? "एक्लै फर्म" : "Single Entity"}</Button>
-                <Button type="button" variant={egp.biddingMode === "jv" ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, biddingMode: "jv" }))} className={cn("flex-1 px-2 text-xs font-medium", egp.biddingMode === "jv" && "bg-violet-600 hover:bg-violet-700 text-white")}>{np ? "JV (बढीमा ३ पार्टनर)" : "Joint Venture (JV — Up to 3 Partners)"}</Button>
+              <Label className="text-sm font-semibold text-slate-200">{np ? "भाग लिने तरिका" : "Bidding Mode"}</Label>
+              <div className="flex bg-slate-900 rounded-lg border border-slate-700 overflow-hidden">
+                <Button type="button" variant={egp.biddingMode === "single" ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, biddingMode: "single" }))} className={cn("flex-1 px-2 text-xs font-medium", egp.biddingMode === "single" && "bg-emerald-500 hover:bg-emerald-400 text-slate-950 border-emerald-400 shadow-sm", !egp.biddingMode === "single" && "bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white")}>{np ? "एक्लै फर्म" : "Single Entity"}</Button>
+                <Button type="button" variant={egp.biddingMode === "jv" ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, biddingMode: "jv" }))} className={cn("flex-1 px-2 text-xs font-medium", egp.biddingMode === "jv" && "bg-emerald-500 hover:bg-emerald-400 text-slate-950 border-emerald-400 shadow-sm", !egp.biddingMode === "jv" && "bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white")}>{np ? "JV (बढीमा ३ पार्टनर)" : "Joint Venture (JV — Up to 3 Partners)"}</Button>
               </div>
             </div>
             <div className="space-y-1">
-              <Label>{np ? "बोलपत्रदाताको प्रकार (स्वदेशीका लागि मात्र कागजात)" : "Bidder Type (domestic-only documents)"}</Label>
-              <div className="flex bg-slate-800 rounded-lg border border-slate-700 overflow-hidden">
-                <Button type="button" variant={egp.domesticBidder ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, domesticBidder: true }))} className={cn("flex-1 px-2 text-xs font-medium", egp.domesticBidder && "bg-emerald-600 hover:bg-emerald-700 text-white")}>{np ? "स्वदेशी फर्म" : "Domestic Bidder"}</Button>
-                <Button type="button" variant={!egp.domesticBidder ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, domesticBidder: false }))} className={cn("flex-1 px-2 text-xs font-medium", !egp.domesticBidder && "bg-slate-900 hover:bg-slate-800 text-white")}>{np ? "विदेशी फर्म" : "Foreign Bidder"}</Button>
+              <Label className="text-sm font-semibold text-slate-200">{np ? "बोलपत्रदाताको प्रकार (स्वदेशीका लागि मात्र कागजात)" : "Bidder Type (domestic-only documents)"}</Label>
+              <div className="flex bg-slate-900 rounded-lg border border-slate-700 overflow-hidden">
+                <Button type="button" variant={egp.domesticBidder ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, domesticBidder: true }))} className={cn("flex-1 px-2 text-xs font-medium", egp.domesticBidder && "bg-emerald-500 hover:bg-emerald-400 text-slate-950 border-emerald-400 shadow-sm", !egp.domesticBidder && "bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white")}>{np ? "स्वदेशी फर्म" : "Domestic Bidder"}</Button>
+                <Button type="button" variant={!egp.domesticBidder ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, domesticBidder: false }))} className={cn("flex-1 px-2 text-xs font-medium", !egp.domesticBidder && "bg-emerald-500 hover:bg-emerald-400 text-slate-950 border-emerald-400 shadow-sm", egp.domesticBidder && "bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white")}>{np ? "विदेशी फर्म" : "Foreign Bidder"}</Button>
               </div>
             </div>
             <div className="space-y-1">
-              <Label>{np ? "मूल्य समायोजन (BDS ITB 14.6 / 15.4)" : "Price Adjustment (BDS ITB 14.6 / 15.4)"}</Label>
-              <div className="flex bg-slate-800 rounded-lg border border-slate-700 overflow-hidden">
-                <Button type="button" variant={!egp.priceAdjustmentApplicable ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, priceAdjustmentApplicable: false }))} className={cn("flex-1 px-2 text-xs font-medium", !egp.priceAdjustmentApplicable && "bg-slate-900 hover:bg-slate-800 text-white")}>{np ? "लागू हुँदैन" : "Not Applicable"}</Button>
-                <Button type="button" variant={egp.priceAdjustmentApplicable ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, priceAdjustmentApplicable: true }))} className={cn("flex-1 px-2 text-xs font-medium", egp.priceAdjustmentApplicable && "bg-amber-600 hover:bg-amber-700 text-white")}>{np ? "लागू हुन्छ — अनिवार्य" : "Applicable — Mandatory"}</Button>
+              <Label className="text-sm font-semibold text-slate-200">{np ? "मूल्य समायोजन (BDS ITB 14.6 / 15.4)" : "Price Adjustment (BDS ITB 14.6 / 15.4)"}</Label>
+              <div className="flex bg-slate-900 rounded-lg border border-slate-700 overflow-hidden">
+                <Button type="button" variant={!egp.priceAdjustmentApplicable ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, priceAdjustmentApplicable: false }))} className={cn("flex-1 px-2 text-xs font-medium", !egp.priceAdjustmentApplicable && "bg-emerald-500 hover:bg-emerald-400 text-slate-950 border-emerald-400 shadow-sm", egp.priceAdjustmentApplicable && "bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white")}>{np ? "लागू हुँदैन" : "Not Applicable"}</Button>
+                <Button type="button" variant={egp.priceAdjustmentApplicable ? "default" : "outline"} size="sm" onClick={() => setEgp((p) => ({ ...p, priceAdjustmentApplicable: true }))} className={cn("flex-1 px-2 text-xs font-medium", egp.priceAdjustmentApplicable && "bg-emerald-500 hover:bg-emerald-400 text-slate-950 border-emerald-400 shadow-sm", !egp.priceAdjustmentApplicable && "bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white")}>{np ? "लागू हुन्छ — अनिवार्य" : "Applicable — Mandatory"}</Button>
               </div>
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div className="space-y-1"><Label>{np ? "व्यवसाय दर्ता इजाजतपत्र — नवीकरण आर्थिक वर्ष" : "Business Registration Licence — Renewal Fiscal Year"}</Label>
+            <div className="space-y-1"><Label className="text-sm font-semibold text-slate-200">{np ? "व्यवसाय दर्ता इजाजतपत्र — नवीकरण आर्थिक वर्ष" : "Business Registration Licence — Renewal Fiscal Year"}</Label>
               <Select value={egp.businessLicenseRenewalFY} onValueChange={(v) => setEgp((p) => ({ ...p, businessLicenseRenewalFY: v }))}>
-                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-full bg-slate-900 border-slate-700 text-slate-100"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="2080/81">2080/81</SelectItem>
                   <SelectItem value="2081/82">2081/82</SelectItem>
@@ -315,9 +313,9 @@ export function EgpChecklistTab(props: EgpTabProps) {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1"><Label>{np ? "कर चुक्ता प्रमाणपत्र — आर्थिक वर्ष" : "Tax Clearance Certificate — Fiscal Year"}</Label>
+            <div className="space-y-1"><Label className="text-sm font-semibold text-slate-200">{np ? "कर चुक्ता प्रमाणपत्र — आर्थिक वर्ष" : "Tax Clearance Certificate — Fiscal Year"}</Label>
               <Select value={egp.taxClearanceFY} onValueChange={(v) => setEgp((p) => ({ ...p, taxClearanceFY: v }))}>
-                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-full bg-slate-900 border-slate-700 text-slate-100"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="2080/81">2080/81</SelectItem>
                   <SelectItem value="2081/82">2081/82</SelectItem>
@@ -330,10 +328,10 @@ export function EgpChecklistTab(props: EgpTabProps) {
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl border-slate-700 bg-[#1e293b] text-slate-100 shadow-sm">
+      <Card className="rounded-2xl border-slate-700 bg-slate-900 text-slate-100 shadow-sm">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><FileText className="w-5 h-5" /> {np ? "भाग A — Technical Bid कागजातहरू (१० वटा)" : "Part A — Technical Bid Documents (10 Items)"}</CardTitle>
-          <CardDescription>{np ? "ITB 21.1(b) Works 1S2E / ITB 23.1(b) Goods 1S2E — Technical खाम। दररेट/पैसा खुलाउने कुरा निषेध छ (ITB 11.5 / 12.5)।" : "ITB 21.1(b) Works 1S2E / ITB 23.1(b) Goods 1S2E — Technical envelope. No price information permitted (ITB 11.5 / 12.5)."}</CardDescription>
+          <CardTitle className="flex items-center gap-2"><FileText className="w-5 h-5 text-emerald-400" /> {np ? "भाग A — Technical Bid कागजातहरू (१० वटा)" : "Part A — Technical Bid Documents (10 Items)"}</CardTitle>
+          <CardDescription className="text-slate-300">{np ? "ITB 21.1(b) Works 1S2E / ITB 23.1(b) Goods 1S2E — Technical खाम। दररेट/पैसा खुलाउने कुरा निषेध छ (ITB 11.5 / 12.5)।" : "ITB 21.1(b) Works 1S2E / ITB 23.1(b) Goods 1S2E — Technical envelope. No price information permitted (ITB 11.5 / 12.5)."}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2">
           {techItems.map((it) => renderItemRow(it, "A"))}
@@ -341,27 +339,27 @@ export function EgpChecklistTab(props: EgpTabProps) {
       </Card>
 
       {isJV && (
-        <Card className="rounded-2xl border-slate-700 bg-[#1e293b] text-slate-100 shadow-sm">
+        <Card className="rounded-2xl border-slate-700 bg-slate-900 text-slate-100 shadow-sm">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Users className="w-5 h-5" /> {np ? "Note (b) — JV पार्टनर अनुसार कागजात जाँच (प्रत्येक पार्टनर)" : "Note (b) — JV Partner-wise Document Verification (per partner)"}</CardTitle>
-            <CardDescription>{np ? "प्रत्येक JV पार्टनरले छुट्टै दिनुपर्छ: कम्पनी दर्ता, VAT/PAN, व्यवसाय इजाजतपत्र, कर चुक्ता, Bolpatra ID र इमेल सहमति। पार्टनरको नाम र सेयर Section IV → ELI-2 (Form 2) मा मिलाउनुहोस्।" : "Each JV partner must separately furnish: Company Registration, VAT/PAN, Business Licence, Tax Clearance, Bolpatra ID and Email Consent confirmation. Partner names & shares are edited in Section IV → ELI-2 (Form 2)."}</CardDescription>
+            <CardTitle className="flex items-center gap-2"><Users className="w-5 h-5 text-emerald-400" /> {np ? "Note (b) — JV पार्टनर अनुसार कागजात जाँच (प्रत्येक पार्टनर)" : "Note (b) — JV Partner-wise Document Verification (per partner)"}</CardTitle>
+            <CardDescription className="text-slate-300">{np ? "प्रत्येक JV पार्टनरले छुट्टै दिनुपर्छ: कम्पनी दर्ता, VAT/PAN, व्यवसाय इजाजतपत्र, कर चुक्ता, Bolpatra ID र इमेल सहमति। पार्टनरको नाम र सेयर Section IV → ELI-2 (Form 2) मा मिलाउनुहोस्।" : "Each JV partner must separately furnish: Company Registration, VAT/PAN, Business Licence, Tax Clearance, Bolpatra ID and Email Consent confirmation. Partner names & shares are edited in Section IV → ELI-2 (Form 2)."}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className={cn("rounded-lg border px-3 py-2 text-sm font-semibold", jvShareValid ? "border-emerald-700/70 bg-emerald-50 text-emerald-200" : "border-red-700/70 bg-red-50 text-red-200")}>
+            <div className={cn("rounded-lg border px-3 py-2 text-sm font-semibold", jvShareValid ? "border-emerald-700/70 bg-emerald-900/50 text-emerald-200" : "border-red-700/70 bg-red-900/50 text-red-200")}>
               {np ? `JV सेयर जम्मा: ${jvShareTotal.toFixed(1)}% — ${jvShareValid ? "पुग्यो (१००% हुन्छ)" : "अपुग — पार्टनर सेयर १००% हुनुपर्छ (Section IV → ELI-2 मा मिलाउनुहोस्)"}` : `JV share total: ${jvShareTotal.toFixed(1)}% — ${jvShareValid ? "PASS (sums to 100%)" : "FAIL — partner shares must sum to 100% (edit shares in Section IV → ELI-2)"}`}
             </div>
             {jvPartnerIndices.map((pi) => (
-              <div key={pi} className="rounded-xl border border-slate-700 bg-[#1e293b] text-slate-100 p-4 space-y-2">
-                <p className="text-sm font-bold text-slate-100">{jvPartnerLabel(pi)}: <span className="font-semibold text-violet-800">{(partnerNames[pi] || "").trim() || (np ? `${jvPartnerLabel(pi)} (Section IV → ELI-2 मा नाम भर्नुहोस्)` : `${jvPartnerLabel(pi)} (enter name in Section IV → ELI-2)`)}</span> <span className="text-xs font-medium text-slate-300">{np ? `· सेयर: ${partnerShares[pi] || "—"}%${pi === 0 ? " · Lead Partner" : ""}` : `· Share: ${partnerShares[pi] || "—"}%${pi === 0 ? " · Lead Partner" : ""}`}</span></p>
+              <div key={pi} className="rounded-xl border border-slate-700 bg-slate-900 text-slate-100 p-4 space-y-2">
+                <p className="text-sm font-bold text-slate-100">{jvPartnerLabel(pi)}: <span className="font-semibold text-violet-300">{(partnerNames[pi] || "").trim() || (np ? `${jvPartnerLabel(pi)} (Section IV → ELI-2 मा नाम भर्नुहोस्)` : `${jvPartnerLabel(pi)} (enter name in Section IV → ELI-2)`)}</span> <span className="text-xs font-medium text-slate-300">{np ? `· सेयर: ${partnerShares[pi] || "—"}%${pi === 0 ? " · Lead Partner" : ""}` : `· Share: ${partnerShares[pi] || "—"}%${pi === 0 ? " · Lead Partner" : ""}`}</span></p>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
                   {JV_DOC_DEFS.map((d) => {
                     const k = `p${pi}-${d.key}`;
                     const checked = !!egp.jvPartnerDocs[k];
                     return (
-                      <label key={d.key} className={cn("flex items-center gap-2 rounded-lg border px-3 py-2 text-sm cursor-pointer", checked ? "border-emerald-700/70 bg-emerald-50" : "border-red-700/70 bg-red-950/50 text-red-100")}>
+                      <label key={d.key} className={cn("flex items-center gap-2 rounded-lg border px-3 py-2 text-sm cursor-pointer", checked ? "border-emerald-700/70 bg-emerald-900/50" : "border-red-700/70 bg-red-900/50 text-red-100")}>
                         <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-300 h-4 w-4 accent-emerald-600 shrink-0" type="checkbox" checked={checked} onChange={(e) => setEgp((p) => ({ ...p, jvPartnerDocs: { ...p.jvPartnerDocs, [k]: e.target.checked } }))} />
                         <span className="flex-1">{np ? d.labelNp : d.label}</span>
-                        {checked ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> : <XCircle className="w-4 h-4 text-red-600 shrink-0" />}
+                        {checked ? <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" /> : <XCircle className="w-4 h-4 text-red-400 shrink-0" />}
                       </label>
                     );
                   })}
@@ -373,20 +371,20 @@ export function EgpChecklistTab(props: EgpTabProps) {
         </Card>
       )}
 
-      <Card className="rounded-2xl border-slate-700 bg-[#1e293b] text-slate-100 shadow-sm">
+      <Card className="rounded-2xl border-slate-700 bg-slate-900 text-slate-100 shadow-sm">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Calculator className="w-5 h-5" /> {np ? "भाग B — Price Bid कागजातहरू (४ वटा)" : "Part B — Price Bid Documents (4 Items)"}</CardTitle>
-          <CardDescription>{np ? "ITB 21.1(b) Works 1S2E / ITB 23.1(b) Goods 1S2E — Price खामका लागि मात्र।" : "ITB 21.1(b) Works 1S2E / ITB 23.1(b) Goods 1S2E — Price envelope only."}</CardDescription>
+          <CardTitle className="flex items-center gap-2"><Calculator className="w-5 h-5 text-emerald-400" /> {np ? "भाग B — Price Bid कागजातहरू (४ वटा)" : "Part B — Price Bid Documents (4 Items)"}</CardTitle>
+          <CardDescription className="text-slate-300">{np ? "ITB 21.1(b) Works 1S2E / ITB 23.1(b) Goods 1S2E — Price खामका लागि मात्र।" : "ITB 21.1(b) Works 1S2E / ITB 23.1(b) Goods 1S2E — Price envelope only."}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2">
           {priceItems.map((it) => renderItemRow(it, "B"))}
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl border-slate-700 bg-[#1e293b] text-slate-100 shadow-sm">
+      <Card className="rounded-2xl border-slate-700 bg-slate-900 text-slate-100 shadow-sm">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Lock className="w-5 h-5" /> {np ? "BDS मा तोकिएका थप कागजातहरू (सशर्त)" : "Additional Documents Specified in BDS (Conditional)"}</CardTitle>
-          <CardDescription>{np ? "Bid Data Sheet ले थप कागजात तोकेको भए मात्र खुला गर्नुहोस्। खुला गरेपछि यो अनिवार्य हुन्छ र तयारी स्कोर र Note (a) जोखिममा गनिन्छ।" : "Toggle ON only if the Bid Data Sheet specifies extra documents. When ON, the item becomes Conditional Mandatory and counts toward the readiness score & Note (a) risk."}</CardDescription>
+          <CardTitle className="flex items-center gap-2"><Lock className="w-5 h-5 text-emerald-400" /> {np ? "BDS मा तोकिएका थप कागजातहरू (सशर्त)" : "Additional Documents Specified in BDS (Conditional)"}</CardTitle>
+          <CardDescription className="text-slate-300">{np ? "Bid Data Sheet ले थप कागजात तोकेको भए मात्र खुला गर्नुहोस्। खुला गरेपछि यो अनिवार्य हुन्छ र तयारी स्कोर र Note (a) जोखिममा गनिन्छ।" : "Toggle ON only if the Bid Data Sheet specifies extra documents. When ON, the item becomes Conditional Mandatory and counts toward the readiness score & Note (a) risk."}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -410,14 +408,14 @@ export function EgpChecklistTab(props: EgpTabProps) {
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl border-slate-700 bg-[#1e293b] text-slate-100 shadow-sm">
+      <Card className="rounded-2xl border-slate-700 bg-slate-900 text-slate-100 shadow-sm">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Printer className="w-5 h-5" /> {np ? "e-GP पेस गर्नुअघिको अडिट जाँच सूची निकाल्नुहोस्" : "Export e-GP Pre-Submission Audit Checklist"}</CardTitle>
-          <CardDescription>{np ? <>पूर्ण अडिट सारांश छाप्नुहोस् (यो ट्याब Print / Save PDF मा समावेश छ), वा सूत्र-जोडिएको Excel निकाल्नुहोस् — यसमा अब <strong>EQC_Gap_Summary</strong> सिट छ जसमा हरेक Part A / Part B आइटम, JV पार्टनर पङ्क्तिहरू, तयारी स्कोर र Note (a) जोखिम स्थिति हुन्छ।</> : <>Print the complete audit summary (this tab is included in Print / Save PDF), or export the formula-linked Excel workbook — it now includes an <strong>EQC_Gap_Summary</strong> sheet with every Part A / Part B item, JV partner rows, readiness score and Note (a) risk status.</>}</CardDescription>
+          <CardTitle className="flex items-center gap-2"><Printer className="w-5 h-5 text-emerald-400" /> {np ? "e-GP पेस गर्नुअघिको अडिट जाँच सूची निकाल्नुहोस्" : "Export e-GP Pre-Submission Audit Checklist"}</CardTitle>
+          <CardDescription className="text-slate-300">{np ? <>पूर्ण अडिट सारांश छाप्नुहोस् (यो ट्याब Print / Save PDF मा समावेश छ), वा सूत्र-जोडिएको Excel निकाल्नुहोस् — यसमा अब <strong>EQC_Gap_Summary</strong> सिट छ जसमा हरेक Part A / Part B आइटम, JV पार्टनर पङ्क्तिहरू, तयारी स्कोर र Note (a) जोखिम स्थिति हुन्छ।</> : <>Print the complete audit summary (this tab is included in Print / Save PDF), or export the formula-linked Excel workbook — it now includes an <strong>EQC_Gap_Summary</strong> sheet with every Part A / Part B item, JV partner rows, readiness score and Note (a) risk status.</>}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
           <Button onClick={onPrint} disabled={isPrinting} className="flex items-center gap-2 bg-slate-900 text-white hover:bg-slate-800 text-sm font-medium px-4 py-2">{isPrinting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Printer className="w-4 h-4" />} {np ? "अडिट जाँच सूची छाप्नुहोस्" : "Print Audit Checklist"}</Button>
-          <Button onClick={onExport} disabled={isExporting} className="flex items-center gap-2 bg-green-600 text-white hover:bg-green-700 text-sm font-medium px-4 py-2">{isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} {np ? "Excel निकाल्नुहोस् (EQC_Gap_Summary सहित)" : "Export Excel (incl. EQC_Gap_Summary)"}</Button>
+          <Button onClick={onExport} disabled={isExporting} className="flex items-center gap-2 bg-emerald-600 text-white hover:bg-emerald-700 text-sm font-medium px-4 py-2">{isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} {np ? "Excel निकाल्नुहोस् (EQC_Gap_Summary सहित)" : "Export Excel (incl. EQC_Gap_Summary)"}</Button>
           <Button onClick={handleDownloadPack} className="flex items-center gap-2 bg-violet-600 text-white hover:bg-violet-700 text-sm font-bold px-4 py-2">
             <Package className="w-4 h-4" /> {np ? "ठेक्का कागजात प्याक डाउनलोड गर्नुहोस् (ZIP)" : "Download Tender Document Pack (ZIP)"}
           </Button>
@@ -427,6 +425,3 @@ export function EgpChecklistTab(props: EgpTabProps) {
     </div>
   );
 }
-
-
-

@@ -67,7 +67,10 @@ export function FormsTab({
           variant={activeSection === "section4" ? "default" : "outline"}
           aria-pressed={activeSection === "section4"}
           onClick={() => setActiveSection("section4")}
-          className="flex-1"
+          className={cn(
+            "flex-1",
+            activeSection === "section4" ? "bg-emerald-500 text-slate-950 border-emerald-400 shadow-sm" : "bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white"
+          )}
         >
           {np
             ? "Section IV: बोलपत्र फारमहरू (Letter of Bid / ELI / PER / EQU)"
@@ -79,7 +82,10 @@ export function FormsTab({
           variant={activeSection === "section6" ? "default" : "outline"}
           aria-pressed={activeSection === "section6"}
           onClick={() => setActiveSection("section6")}
-          className="flex-1"
+          className={cn(
+            "flex-1",
+            activeSection === "section6" ? "bg-emerald-500 text-slate-950 border-emerald-400 shadow-sm" : "bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white"
+          )}
         >
           {np
             ? "Section VI: दररेट तालिका (BOQ)"
@@ -99,21 +105,21 @@ export function FormsTab({
 
           <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <Label>{np ? "कबोल रकम (रु.)" : "Quoted Bid (NRs.)"}</Label>
+              <Label className="text-sm font-semibold text-slate-200">{np ? "कबोल रकम (रु.)" : "Quoted Bid (NRs.)"}</Label>
               <Input
-                className="border-slate-700 bg-slate-900"
+                className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-400 rounded-xl h-10"
                 value={bidForm.quotedBidAmount}
                 onChange={(event) => setB({ quotedBidAmount: event.target.value })}
               />
             </div>
 
             <div>
-                          <Label>{np ? "बोलपत्र मान्य अवधि (दिन)" : "Bid Validity (Days)"}</Label>
+                          <Label className="text-sm font-semibold text-slate-200">{np ? "बोलपत्र मान्य अवधि (दिन)" : "Bid Validity (Days)"}</Label>
                           <Select
                             value={bidForm.bidValidityDays || "90"}
                             onValueChange={(val) => setB({ bidValidityDays: val })}
                           >
-                            <SelectTrigger className="border-slate-700 bg-slate-900 text-slate-100">
+                            <SelectTrigger className="rounded-xl h-10 bg-slate-900 border-slate-700 text-slate-100">
                               <SelectValue placeholder={np ? "९० दिन (90 Days)" : "90 Days"} />
                             </SelectTrigger>
                             <SelectContent>
@@ -129,18 +135,18 @@ export function FormsTab({
                         </div>
 
             <div>
-              <Label>{np ? "बोलपत्र जमानत (रु.)" : "Bid Security (NRs.)"}</Label>
+              <Label className="text-sm font-semibold text-slate-200">{np ? "बोलपत्र जमानत (रु.)" : "Bid Security (NRs.)"}</Label>
               <Input
-                className="border-slate-700 bg-slate-900"
+                className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-400 rounded-xl h-10"
                 value={bidForm.bidSecurityAmount}
                 onChange={(event) => setB({ bidSecurityAmount: event.target.value })}
               />
             </div>
 
             <div>
-              <Label>{np ? "बैंकको नाम" : "Bank Name"}</Label>
+              <Label className="text-sm font-semibold text-slate-200">{np ? "बैंकको नाम" : "Bank Name"}</Label>
               <Input
-                className="border-slate-700 bg-slate-900"
+                className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-400 rounded-xl h-10"
                 value={bankGuarantee.bankName}
                 onChange={(event) =>
                   setBankGuarantee((previous) => ({
@@ -152,9 +158,9 @@ export function FormsTab({
             </div>
 
             <div>
-              <Label>{np ? "ग्यारेन्टी नं." : "Guarantee No."}</Label>
+              <Label className="text-sm font-semibold text-slate-200">{np ? "ग्यारेन्टी नं." : "Guarantee No."}</Label>
               <Input
-                className="border-slate-700 bg-slate-900"
+                className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-400 rounded-xl h-10"
                 value={bankGuarantee.guaranteeNo}
                 onChange={(event) =>
                   setBankGuarantee((previous) => ({
@@ -166,11 +172,11 @@ export function FormsTab({
             </div>
 
             <div>
-                          <Label>
+                          <Label className="text-sm font-semibold text-slate-200">
                             {np ? "चालु ठेक्का संख्या (ELI-3)" : "Running Contracts (ELI-3)"}
                           </Label>
                           <Input
-                            className="border-slate-700 bg-slate-900"
+                            className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-400 rounded-xl h-10"
                             value={declaration.runningContracts}
                             onChange={(event) =>
                               setDeclaration((previous) => ({
@@ -193,7 +199,7 @@ export function FormsTab({
           <CardContent className="space-y-4 overflow-x-auto pt-6">
             <table className="w-full min-w-[640px] border-collapse text-sm">
               <thead>
-                <tr className="border-b border-border text-left text-muted-foreground">
+                <tr className="border-b border-slate-700 text-left text-slate-400">
                   <th className="break-words pb-2 leading-relaxed">{np ? "आइटम नं." : "Item No."}</th>
                   <th className="break-words pb-2 leading-relaxed">{np ? "विवरण" : "Description"}</th>
                   <th className="break-words pb-2 leading-relaxed">{np ? "एकाइ" : "Unit"}</th>
@@ -206,10 +212,10 @@ export function FormsTab({
 
               <tbody>
                 {boqRows.map((row, index) => (
-                  <tr key={index} className="border-b border-border/50">
+                  <tr key={index} className="border-b border-slate-700/50">
                     <td className="py-2 pr-2">
                       <Input
-                        className="h-8 text-sm"
+                        className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-400 h-8 text-sm"
                         value={row.no}
                         onChange={(event) =>
                           setBoqRows((previous) =>
@@ -222,7 +228,7 @@ export function FormsTab({
                     </td>
                     <td className="py-2 pr-2">
                       <Input
-                        className="h-8 text-sm"
+                        className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-400 h-8 text-sm"
                         value={row.desc}
                         onChange={(event) =>
                           setBoqRows((previous) =>
@@ -235,7 +241,7 @@ export function FormsTab({
                     </td>
                     <td className="py-2 pr-2">
                       <Input
-                        className="h-8 text-sm"
+                        className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-400 h-8 text-sm"
                         value={row.unit}
                         onChange={(event) =>
                           setBoqRows((previous) =>
@@ -248,7 +254,7 @@ export function FormsTab({
                     </td>
                     <td className="py-2 pr-2">
                       <Input
-                        className="h-8 text-right text-sm"
+                        className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-400 h-8 text-right text-sm"
                         type="number"
                         value={row.qty}
                         placeholder="0"
@@ -263,7 +269,7 @@ export function FormsTab({
                     </td>
                     <td className="py-2 pr-2">
                       <Input
-                        className="h-8 text-right text-sm"
+                        className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-400 h-8 text-right text-sm"
                         type="number"
                         value={row.rate}
                         placeholder="0"
@@ -303,7 +309,7 @@ export function FormsTab({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="border-slate-600 text-slate-100"
+                className="bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800 hover:text-white"
                 onClick={() =>
                   setBoqRows((previous) => [
                     ...previous,

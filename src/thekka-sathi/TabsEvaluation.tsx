@@ -63,14 +63,14 @@ export function EvaluationTab(props: EvaluationTabProps) {
   const gapRow = (label: string, required: number, calculated: number, pass: boolean, helper?: { np: string; en: string }) => {
       const gap = calculated - required;
       return (
-        <div key={label} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-700 bg-[#0f172a] px-3 py-2">
+        <div key={label} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2">
           <div className="min-w-[240px] break-words leading-relaxed">
             <p className="text-sm font-semibold text-slate-100 break-words leading-relaxed">{label}</p>
-            <p className="text-xs text-slate-500">Required: NRs. {fmt(required)} · Bidder: NRs. {fmt(calculated)}</p>
+            <p className="text-xs text-slate-400">Required: NRs. {fmt(required)} · Bidder: NRs. {fmt(calculated)}</p>
             {helper && <HelperText np={helper.np} en={helper.en} />}
           </div>
           <div className="text-right">
-            <p className={cn("text-sm font-bold", gap >= 0 ? "text-emerald-700" : "text-red-700")}>
+            <p className={cn("text-sm font-bold", gap >= 0 ? "text-emerald-400" : "text-red-400")}>
               {gap >= 0 ? `पुग (Surplus): NRs. ${fmt(gap)}` : `अपुग (Shortfall): NRs. ${fmt(Math.abs(gap))}`}
             </p>
           </div>
@@ -81,7 +81,7 @@ export function EvaluationTab(props: EvaluationTabProps) {
 
   return (
     <div className="space-y-6">
-      <div className={cn("rounded-xl border px-4 py-3 text-sm leading-relaxed", procurementTier === "tierB-1s1e" ? "bg-[#1e293b] border-slate-700 text-slate-100" : isTierA ? "border-emerald-800 bg-emerald-900/30 text-emerald-100" : isTierB ? "border-indigo-800 bg-indigo-900/30 text-indigo-100" : "border-violet-800 bg-violet-900/30 text-violet-100")}>
+      <div className={cn("rounded-xl border px-4 py-3 text-sm leading-relaxed", procurementTier === "tierB-1s1e" ? "bg-slate-900 border-slate-700 text-slate-100" : isTierA ? "bg-sky-950/60 border-sky-500/40 text-sky-200" : isTierB ? "bg-sky-950/60 border-sky-500/40 text-sky-200" : "bg-sky-950/60 border-sky-500/40 text-sky-200")}>
         <span className="font-semibold">{TIER_LABELS[procurementTier]}: </span>
         {np ? (
           withoutQualification ? (
@@ -111,20 +111,20 @@ export function EvaluationTab(props: EvaluationTabProps) {
       </div>
 
       {isLowBidDisqualified && (
-        <div className="rounded-xl border-2 border-red-500 bg-red-950/50 px-4 py-3 text-sm leading-relaxed text-red-300">
-          <span className="flex items-center gap-2 font-bold text-red-700"><AlertTriangle className="w-5 h-5 shrink-0" /> {np ? "अनुमानित लागतभन्दा ३०% तल — कानुनी अयोग्यता चेतावनी (ITB 32.2 / 35.2)" : "30% BELOW ESTIMATE — LEGAL DISQUALIFICATION ALERT (ITB 32.2 / 35.2)"}</span>
+        <div className="rounded-xl border-2 border-red-500 bg-red-900/50 px-4 py-3 text-sm leading-relaxed text-red-200">
+          <span className="flex items-center gap-2 font-bold text-red-300"><AlertTriangle className="w-5 h-5 shrink-0" /> {np ? "अनुमानित लागतभन्दा ३०% तल — कानुनी अयोग्यता चेतावनी (ITB 32.2 / 35.2)" : "30% BELOW ESTIMATE — LEGAL DISQUALIFICATION ALERT (ITB 32.2 / 35.2)"}</span>
           <p className="mt-1 font-semibold">{np ? "तपाईंको कबोल रकम स्वीकृत अनुमानित लागतभन्दा {belowPct.toFixed(2)}% तल छ — ३०% भन्दा बढी तल (ITB 32.2 / 35.2)।" : "Quoted bid is {belowPct.toFixed(2)}% below the Approved Estimated Cost — more than 30% below estimate (ITB 32.2 / 35.2)."}</p>
         </div>
       )}
 
       {withoutQualification ? (
         // NCB 1S1E Without Qualification: hide EQC gap-analyzer cards, show notice card
-        <Card className="border-emerald-700 bg-emerald-950/40 text-emerald-100">
+        <Card className="border-emerald-700 bg-sky-950/60 border-sky-500/40 text-sky-200">
           <CardHeader>
                       <CardTitle className="flex items-center gap-2"><Scale className="w-5 h-5" /> {np ? "NCB 1S1E — योग्यता नचाहिने बोलपत्र (Without Qualification)" : "NCB 1S1E — Without Qualification (No Qualification Required)"}</CardTitle>
                       <CardDescription className="text-sm">{np ? "आधिकारिक PPMO SBD (रु. २ करोडसम्मको सामान्य निर्माण कार्य) अनुसार यस ठेक्कामा AACT, Cash Flow, Bid Capacity र कार्य अनुभव (EXP) आवश्यक पर्दैन।" : "Official PPMO SBD (up to NRs. 20M): AACT, Cash Flow, Bid Capacity and EXP are required per the standard construction work."}</CardDescription>
                     </CardHeader>
-          <CardContent className="space-y-2 p-4 text-emerald-100">
+          <CardContent className="space-y-2 p-4 text-sky-200">
             <p className="font-medium">{np ? "NCB 1S1E (Without Qualification) को लागि आवश्यक कागजात:" : "Required documents for NCB 1S1E (Without Qualification):"}</p>
             <ul className="list-disc list-inside space-y-1 max-w-xs">
                           <li>{np ? "ELI-3: चलिरहेको सरकारी ठेक्का ५ भन्दा कम" : "ELI-3: Active GoN running contracts fewer than 5" } </li>
@@ -137,10 +137,10 @@ export function EvaluationTab(props: EvaluationTabProps) {
           </CardContent>
         </Card>
       ) : (
-        <Card className="border-slate-700 bg-[#1e293b] text-slate-100">
+        <Card className="border-slate-700 bg-slate-900 text-slate-100">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Scale className="w-5 h-5" /> {np ? "नियोक्ताको माग र तपाईंको स्थिति — EQC अपुग जाँच (पुग / अपुग)" : "Employer Requirement vs Bidder Status — EQC Gap Analyzer (पुग / अपुग)"}</CardTitle>
-            <CardDescription className="text-sm">{np ? "चाहिने रकम · तपाईंको हिसाब · पुग्यो (पुग) वा अपुग · Combined (१००%), हरेक पार्टनर ({eachPct}%) र एक पार्टनर ({onePct}%) का लागि पुग्यो / अपुग।" : "Required · Bidder Calculated · Surplus (पुग) or Shortfall (अपुग) · PASS / SHORTFALL for Combined (100%), Each Partner ({eachPct}%) and One Partner ({onePct}%)."}</CardDescription>
+            <CardTitle className="flex items-center gap-2"><Scale className="w-5 h-5 text-emerald-400" /> {np ? "नियोक्ताको माग र तपाईंको स्थिति — EQC अपुग जाँच (पुग / अपुग)" : "Employer Requirement vs Bidder Status — EQC Gap Analyzer (पुग / अपुग)"}</CardTitle>
+            <CardDescription className="text-sm text-slate-300">{np ? "चाहिने रकम · तपाईंको हिसाब · पुग्यो (पुग) वा अपुग · Combined (१००%), हरेक पार्टनर ({eachPct}%) र एक पार्टनर ({onePct}%) का लागि पुग्यो / अपुग।" : "Required · Bidder Calculated · Surplus (पुग) or Shortfall (अपुग) · PASS / SHORTFALL for Combined (100%), Each Partner ({eachPct}%) and One Partner ({onePct}%)."}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
             {gapRow(np ? "औसत वार्षिक कारोबार (AACT) — Combined (100%)" : "2.3.2 AACT — Combined (100%)", combined.requiredAact, combined.combinedAact, combined.combinedAact >= combined.requiredAact, { np: EQC_HELPERS.aactNp, en: EQC_HELPERS.aactEn })}

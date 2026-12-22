@@ -201,8 +201,8 @@ export function ProDashboard({
               className={cn(
                 "h-6 px-2 text-xs font-medium transition-all",
                 statusFilter === "all"
-                  ? "bg-emerald-500 hover:bg-emerald-400 text-slate-950 border-0 shadow-sm"
-                  : "bg-slate-800/60 hover:bg-slate-700/60 text-slate-200 border-slate-600 hover:border-slate-500"
+                  ? "bg-emerald-500 hover:bg-emerald-400 text-slate-950 border-emerald-400 shadow-sm"
+                  : "bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white"
               )}
               onClick={() => setStatusFilter("all")}
             >
@@ -216,8 +216,8 @@ export function ProDashboard({
                 className={cn(
                   "h-6 px-2 text-xs font-medium transition-all",
                   statusFilter === s
-                    ? "bg-emerald-500 hover:bg-emerald-400 text-slate-950 border-0 shadow-sm"
-                    : "bg-slate-800/60 hover:bg-slate-700/60 text-slate-200 border-slate-600 hover:border-slate-500"
+                    ? "bg-emerald-500 hover:bg-emerald-400 text-slate-950 border-emerald-400 shadow-sm"
+                    : "bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white"
                 )}
                 onClick={() => setStatusFilter(s)}
               >
@@ -234,7 +234,7 @@ export function ProDashboard({
               placeholder={np ? "ठेक्काको नाम, अनुबंध आईडि, निकाय..." : "Search by name, Contract ID, employer..."}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="bg-slate-800/40 border-slate-700 text-slate-100 placeholder:text-slate-400"
+              className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-400"
             />
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           </div>
@@ -246,8 +246,8 @@ export function ProDashboard({
         <div className={cn(
           "rounded-xl border px-3.5 py-2.5 text-xs font-medium",
           urgentDeadlines.length > 0
-            ? "bg-amber-500/10 border-amber-500/40 text-amber-200"
-            : "bg-slate-800/50 border-slate-700/70 text-slate-300"
+            ? "bg-amber-500/10 border-amber-700/40 text-amber-200"
+            : "bg-slate-900/50 border-slate-700 text-slate-300"
         )}>
           {guidanceText}
         </div>
@@ -261,7 +261,7 @@ export function ProDashboard({
             {np ? "नयाँ ठेक्का तयार गर्ने" : "Create New Tender"}
           </Button>
           <Button
-            className="rounded-xl bg-slate-800/60 hover:bg-slate-700/60 text-slate-200 font-bold h-12 text-sm border border-slate-600"
+            className="rounded-xl bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white font-bold h-12 text-sm"
             onClick={() => activeTenderId && onOpenTender(activeTenderId)}
             disabled={!activeTenderId}
           >
@@ -269,14 +269,14 @@ export function ProDashboard({
             {np ? "मेरो चालु ठेक्का" : "My Active Tender"}
           </Button>
           <Button
-            className="rounded-xl bg-slate-800/60 hover:bg-slate-700/60 text-slate-200 font-bold h-12 text-sm border border-slate-600"
+            className="rounded-xl bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white font-bold h-12 text-sm"
             onClick={onGoVault}
           >
             <FileText className="h-4 w-4 mr-1.5" />
             {np ? "मेरो कागजात" : "My Documents"}
           </Button>
           <Button
-            className="rounded-xl bg-slate-800/60 hover:bg-slate-700/60 text-slate-200 font-bold h-12 text-sm border border-slate-600"
+            className="rounded-xl bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white font-bold h-12 text-sm"
             onClick={onGoNepaliApplications}
           >
             <FileText className="h-4 w-4 mr-1.5" />
@@ -286,8 +286,8 @@ export function ProDashboard({
             className={cn(
               "rounded-xl font-bold h-12 text-sm border",
               urgentDeadlines.length > 0
-                ? "bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border-amber-500/50"
-                : "bg-slate-800/60 hover:bg-slate-700/60 text-slate-200 border-slate-600"
+                ? "bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border-amber-700"
+                : "bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white"
             )}
             onClick={() => nearestDeadline && onOpenTender(nearestDeadline.t.id)}
             disabled={!nearestDeadline}
@@ -347,7 +347,7 @@ export function ProDashboard({
                       size="sm"
                       variant="ghost"
                       title={np ? "देखाउनुहोस्" : "View"}
-                      className="rounded-full h-8 w-8 p-0 text-slate-200 hover:text-white hover:bg-slate-700/70 border border-slate-700/80 transition-colors"
+                      className="rounded-full h-8 w-8 p-0 bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white transition-colors"
                       onClick={() => onOpenTender(t.id)}
                     >
                       <LayoutDashboard className="h-4 w-4" />
@@ -356,7 +356,7 @@ export function ProDashboard({
                       size="sm"
                       variant="ghost"
                       title={np ? "एडिट गर्नुहोस्" : "Edit"}
-                      className="rounded-full h-8 w-8 p-0 text-slate-200 hover:text-white hover:bg-slate-700/70 border border-slate-700/80 transition-colors"
+                      className="rounded-full h-8 w-8 p-0 bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white transition-colors"
                       onClick={() => onUpdateTenderMeta(t.id, {})}
                     >
                       <Edit className="h-4 w-4" />
@@ -365,7 +365,7 @@ export function ProDashboard({
                       size="sm"
                       variant="ghost"
                       title={np ? "ठेक्का छाप्नुहोस्" : "Print this tender"}
-                      className="rounded-full h-8 px-2 text-slate-200 hover:text-white hover:bg-slate-700/70 border border-slate-700/80 transition-colors"
+                      className="rounded-full h-8 px-2 bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white transition-colors"
                       onClick={() => onPrintTender(t.id)}
                     >
                       <Printer className="h-4 w-4" />
@@ -374,7 +374,7 @@ export function ProDashboard({
                       size="sm"
                       variant="ghost"
                       title={np ? "ठेक्का मेट्नुहोस्" : "Delete tender"}
-                      className="rounded-full h-8 px-2 text-red-400 hover:text-red-200 hover:bg-red-500/10 border border-red-500/30 transition-colors"
+                      className="rounded-full h-8 px-2 bg-slate-900 text-red-400 border border-red-700 hover:bg-red-900/30 hover:text-red-300 transition-colors"
                       onClick={() => handleDelete(t.id)}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -398,10 +398,10 @@ export function ProDashboard({
           </DialogHeader>
           {deletePendingTender && (
             <div className="py-4">
-              <div className="bg-slate-100 dark:bg-slate-800 rounded-lg p-3">
-                <div className="font-medium text-base text-slate-900 dark:text-slate-100">{deletePendingTender.projectName || "—"}</div>
+              <div className="bg-slate-900 rounded-lg border border-slate-700 p-3">
+                <div className="font-medium text-base text-slate-100">{deletePendingTender.projectName || "—"}</div>
                 {deletePendingTender.contractId && (
-                  <div className="text-sm text-slate-600 dark:text-slate-400 mt-1">ID: {deletePendingTender.contractId}</div>
+                  <div className="text-sm text-slate-400 mt-1">ID: {deletePendingTender.contractId}</div>
                 )}
               </div>
             </div>
@@ -437,137 +437,137 @@ export function ProDashboard({
           </DialogHeader>
 
           <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleCreateTender();
-            }}
-            className="space-y-4"
-          >
-            <div>
-              <label className="block text-sm font-medium text-slate-200 mb-1">
-                {np ? "कामको नाम" : "Project Name"} <span className="text-red-400">*</span>
-              </label>
-              <Input
-                value={newTenderForm.projectName}
-                onChange={(e) => {
-                  setNewTenderForm({ ...newTenderForm, projectName: e.target.value });
-                  if (newTenderError && e.target.value.trim()) setNewTenderError("");
-                }}
-                placeholder={np ? "जस्तै: वडा नं. ३ सडक स्तरोन्नति कार्य" : "e.g., Ward No. 3 Road Upgrading Work"}
-                className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-500"
-              />
-              {newTenderError && (
-                <p className="text-xs text-red-400 mt-1">{newTenderError}</p>
-              )}
-            </div>
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleCreateTender();
+          }}
+          className="space-y-4"
+        >
+          <div>
+            <label className="block text-sm font-medium text-slate-200 mb-1">
+              {np ? "कामको नाम" : "Project Name"} <span className="text-red-400">*</span>
+            </label>
+            <Input
+              value={newTenderForm.projectName}
+              onChange={(e) => {
+                setNewTenderForm({ ...newTenderForm, projectName: e.target.value });
+                if (newTenderError && e.target.value.trim()) setNewTenderError("");
+              }}
+              placeholder={np ? "जस्तै: वडा नं. ३ सडक स्तरोन्नति कार्य" : "e.g., Ward No. 3 Road Upgrading Work"}
+              className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-400"
+            />
+            {newTenderError && (
+              <p className="text-xs text-red-400 mt-1">{newTenderError}</p>
+            )}
+          </div>
 
-            <div>
-              <label className="block text-sm font-medium text-slate-200 mb-1">
-                {np ? "ठेक्का नम्बर (IFB / Contract ID)" : "Contract ID (IFB No.)"}
-              </label>
-              <Input
-                value={newTenderForm.contractId}
-                onChange={(e) => setNewTenderForm({ ...newTenderForm, contractId: e.target.value })}
-                placeholder={np ? "जस्तै: W-01/2082-83" : "e.g., W-01/2082-83"}
-                className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-500"
-              />
-            </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-200 mb-1">
+              {np ? "ठेक्का नम्बर (IFB / Contract ID)" : "Contract ID (IFB No.)"}
+            </label>
+            <Input
+              value={newTenderForm.contractId}
+              onChange={(e) => setNewTenderForm({ ...newTenderForm, contractId: e.target.value })}
+              placeholder={np ? "जस्तै: W-01/2082-83" : "e.g., W-01/2082-83"}
+              className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-400"
+            />
+          </div>
 
-            <div>
-              <label className="block text-sm font-medium text-slate-200 mb-1">
-                {np ? "कार्यालयको नाम" : "Procuring Entity (Employer)"}
-              </label>
-              <Input
-                value={newTenderForm.employerName}
-                onChange={(e) => setNewTenderForm({ ...newTenderForm, employerName: e.target.value })}
-                placeholder={np ? "सम्बन्धित कार्यालय वा पालिकाको नाम" : "Office or municipality name"}
-                className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-500"
-              />
-            </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-200 mb-1">
+              {np ? "कार्यालयको नाम" : "Procuring Entity (Employer)"}
+            </label>
+            <Input
+              value={newTenderForm.employerName}
+              onChange={(e) => setNewTenderForm({ ...newTenderForm, employerName: e.target.value })}
+              placeholder={np ? "सम्बन्धित कार्यालय वा पालिकाको नाम" : "Office or municipality name"}
+              className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-400"
+            />
+          </div>
 
-            <div>
-              <label className="block text-sm font-medium text-slate-200 mb-1">
-                {np ? "अनुमानित लागत (रु., वैकल्पिक)" : "Estimated Cost (NRs., optional)"}
-              </label>
-              <Input
-                type="text"
-                inputMode="decimal"
-                value={newTenderForm.estimatedCost}
-                onChange={(e) => setNewTenderForm({ ...newTenderForm, estimatedCost: e.target.value })}
-                placeholder={np ? "वैकल्पिक — पछि पनि राख्न सकिन्छ" : "Optional — can be added later"}
-                className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-500"
-              />
-            </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-200 mb-1">
+              {np ? "अनुमानित लागत (रु., वैकल्पिक)" : "Estimated Cost (NRs., optional)"}
+            </label>
+            <Input
+              type="text"
+              inputMode="decimal"
+              value={newTenderForm.estimatedCost}
+              onChange={(e) => setNewTenderForm({ ...newTenderForm, estimatedCost: e.target.value })}
+              placeholder={np ? "वैकल्पिक — पछि पनि राख्न सकिन्छ" : "Optional — can be added later"}
+              className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-400"
+            />
+          </div>
 
-            <div className="space-y-1.5">
-              <label className="block text-sm font-medium text-slate-200">
-                {np ? "बोलपत्र प्रकार" : "Bidding Mode"}
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  type="button"
-                  variant={newTenderForm.mode === "single" ? "default" : "outline"}
-                  className={cn(
-                    "font-semibold",
-                    newTenderForm.mode === "single"
-                      ? "bg-emerald-500 hover:bg-emerald-400 text-slate-950"
-                      : "bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white",
-                  )}
-                  onClick={() => setNewTenderForm({ ...newTenderForm, mode: "single" })}
-                >
-                  {np ? "एकल (Single)" : "Single"}
-                </Button>
-                <Button
-                  type="button"
-                  variant={newTenderForm.mode === "jv" ? "default" : "outline"}
-                  className={cn(
-                    "font-semibold",
-                    newTenderForm.mode === "jv"
-                      ? "bg-emerald-500 hover:bg-emerald-400 text-slate-950"
-                      : "bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white",
-                  )}
-                  onClick={() => setNewTenderForm({ ...newTenderForm, mode: "jv" })}
-                >
-                  {np ? "संयुक्त उपक्रम (JV)" : "JV"}
-                </Button>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-slate-200 mb-1">
-                {np ? "पेश गर्ने अन्तिम मिति (वैकल्पिक)" : "Submission Deadline (optional)"}
-              </label>
-              <Input
-                type="date"
-                value={newTenderForm.submissionDeadline}
-                onChange={(e) => setNewTenderForm({ ...newTenderForm, submissionDeadline: e.target.value })}
-                className="bg-slate-900 border-slate-700 text-slate-100"
-              />
-            </div>
-
-            <p className="text-[11px] leading-relaxed text-slate-400 rounded-lg border border-slate-700/70 bg-slate-900/60 px-3 py-2">
-              {np
-                ? "ठेक्काको प्रकार र योग्यता सर्त आधिकारिक SBD/BDS अनुसार ठेक्का भित्र मिलाउन सकिनेछ।"
-                : "Tender type and qualification requirements should be aligned with the official SBD/BDS inside the workspace."}
-            </p>
-
-            <DialogFooter className="gap-2 sm:gap-2">
+          <div className="space-y-1.5">
+            <label className="block text-sm font-medium text-slate-200">
+              {np ? "बोलपत्र प्रकार" : "Bidding Mode"}
+            </label>
+            <div className="grid grid-cols-2 gap-2">
               <Button
                 type="button"
-                variant="outline"
-                onClick={handleCloseNewTender}
-                className="bg-slate-900 border-slate-600 text-slate-200 hover:bg-slate-800 hover:text-white"
+                variant={newTenderForm.mode === "single" ? "default" : "outline"}
+                className={cn(
+                  "font-semibold",
+                  newTenderForm.mode === "single"
+                    ? "bg-emerald-500 hover:bg-emerald-400 text-slate-950 border-emerald-400 shadow-sm"
+                    : "bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white",
+                )}
+                onClick={() => setNewTenderForm({ ...newTenderForm, mode: "single" })}
               >
-                {np ? "रद्द गर्नुहोस्" : "Cancel"}
+                {np ? "एकल (Single)" : "Single"}
               </Button>
               <Button
-                type="submit"
-                className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold"
+                type="button"
+                variant={newTenderForm.mode === "jv" ? "default" : "outline"}
+                className={cn(
+                  "font-semibold",
+                  newTenderForm.mode === "jv"
+                    ? "bg-emerald-500 hover:bg-emerald-400 text-slate-950 border-emerald-400 shadow-sm"
+                    : "bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white",
+                )}
+                onClick={() => setNewTenderForm({ ...newTenderForm, mode: "jv" })}
               >
-                {np ? "ठेक्का तयार गर्नुहोस्" : "Create Tender"}
+                {np ? "संयुक्त उपक्रम (JV)" : "JV"}
               </Button>
-            </DialogFooter>
-          </form>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-200 mb-1">
+              {np ? "पेश गर्ने अन्तिम मिति (वैकल्पिक)" : "Submission Deadline (optional)"}
+            </label>
+            <Input
+              type="date"
+              value={newTenderForm.submissionDeadline}
+              onChange={(e) => setNewTenderForm({ ...newTenderForm, submissionDeadline: e.target.value })}
+              className="bg-slate-900 border-slate-700 text-slate-100"
+            />
+          </div>
+
+          <p className="text-[11px] leading-relaxed text-slate-400 rounded-lg border border-slate-700 bg-slate-900/60 px-3 py-2">
+            {np
+              ? "ठेक्काको प्रकार र योग्यता सर्त आधिकारिक SBD/BDS अनुसार ठेक्का भित्र मिलाउन सकिनेछ।"
+              : "Tender type and qualification requirements should be aligned with the official SBD/BDS inside the workspace."}
+          </p>
+
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleCloseNewTender}
+              className="bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800 hover:text-white"
+            >
+              {np ? "रद्द गर्नुहोस्" : "Cancel"}
+            </Button>
+            <Button
+              type="submit"
+              className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold border-emerald-400 shadow-sm"
+            >
+              {np ? "ठेक्का तयार गर्नुहोस्" : "Create Tender"}
+            </Button>
+          </DialogFooter>
+        </form>
         </DialogContent>
       </Dialog>
     </div>

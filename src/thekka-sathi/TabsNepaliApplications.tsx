@@ -1,4 +1,4 @@
-﻿import { scopedKey } from "./browserStorage";
+import { scopedKey } from "./browserStorage";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Copy, FileText, Printer, RefreshCw, Stamp,
@@ -245,7 +245,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
 
   const segBtn = (active: boolean) => cn(
     "flex-1 rounded-xl border px-3 py-2 text-xs font-bold transition-colors",
-    active ? "bg-emerald-500 text-slate-950 border-emerald-500" : "bg-slate-900/70 text-slate-300 border-slate-700 hover:border-slate-500",
+    active ? "bg-emerald-500 text-slate-950 border-emerald-500" : "bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white",
   );
 
   const firmDisplay = contractor.firmNameNp || contractor.firmNameEn || "—";
@@ -254,13 +254,13 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
   return (
     <div className="space-y-5">
       {/* ── Header ─────────────────────────────────────────────────── */}
-      <Card className="rounded-2xl border-slate-700 bg-[#1e293b] text-slate-100 shadow-sm">
+      <Card className="rounded-2xl border-slate-700 bg-slate-900 text-slate-100 shadow-sm">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-base text-slate-100">
-            <FileText className="h-5 w-5 text-sky-400" />
+            <FileText className="h-5 w-5 text-emerald-400" />
             {np ? "नेपाली निवेदन जेनेरेटर" : "Nepali Application Generator"}
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="text-slate-300">
             {np
               ? "सम्झौता, रनिङ/फाइनल बिल, पेस्की, धरौटी/रिटेन्सन फुकुवा, म्याद थप र कार्यसम्पन्न प्रमाणपत्र — १२ वटा आधिकारिक नेपाली निवेदनहरू सक्रिय ठेक्का र फर्म प्रोफाइलबाट आफैं भरिन्छन्। मुख्य भाग छाप्नुअघि सिधै सम्पादन गर्न सकिन्छ।"
               : "12 official Nepali contractor applications — agreement, running/final bill, mobilization advance, bid bond/retention release, time extension, work completion and experience certificate — auto-filled from the active tender and your firm profile. Edit the body directly before printing."}
@@ -281,7 +281,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
               <p><span className="font-bold text-slate-400">{np ? "सही गर्ने व्यक्ति:" : "Signatory:"}</span> {contractor.proprietorName.trim() || "—"}</p>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={reseedFromTender} className="rounded-full text-[11px] font-bold">
+              <Button type="button" variant="outline" size="sm" onClick={reseedFromTender} className="rounded-full text-[11px] font-bold bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800 hover:text-white">
                 <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
                 {np ? "सक्रिय ठेक्काबाट पुनः भर्नुहोस्" : "Re-fill from active tender"}
               </Button>
@@ -296,7 +296,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
           {/* Salutation + office + date */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="space-y-1">
-              <Label>{np ? "सम्बोधन (Salutation)" : "Salutation"}</Label>
+              <Label className="text-sm font-semibold text-slate-200">{np ? "सम्बोधन (Salutation)" : "Salutation"}</Label>
               <Select value={salutation} onValueChange={(v) => setSalutation(v as SalutationId)}>
                 <SelectTrigger data-testid="nepali-salutation-select" className="w-full bg-slate-900 border-slate-700 text-slate-100">
                   <SelectValue />
@@ -314,20 +314,20 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
               </p>
             </div>
             <div className="space-y-1">
-              <Label>{np ? "कार्यालयको नाम (Employer)" : "Office Name (Employer)"}</Label>
-              <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-500" value={officeName} onChange={(e) => setOfficeName(e.target.value)} placeholder={np ? "जस्तै गोलन्जोर गाउँपालिका" : "e.g. Golanjor Rural Municipality"} />
+              <Label className="text-sm font-semibold text-slate-200">{np ? "कार्यालयको नाम (Employer)" : "Office Name (Employer)"}</Label>
+              <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-400 rounded-xl h-10" value={officeName} onChange={(e) => setOfficeName(e.target.value)} placeholder={np ? "जस्तै गोलन्जोर गाउँपालिका" : "e.g. Golanjor Rural Municipality"} />
             </div>
             <div className="space-y-1">
-              <Label>{np ? "कार्यालयको ठेगाना" : "Office Address"}</Label>
-              <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-500" value={officeAddress} onChange={(e) => setOfficeAddress(e.target.value)} placeholder={np ? "जस्तै वडा नं. ३, सिन्धुली" : "e.g. Ward No. 3, Sindhuli"} />
+              <Label className="text-sm font-semibold text-slate-200">{np ? "कार्यालयको ठेगाना" : "Office Address"}</Label>
+              <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-400 rounded-xl h-10" value={officeAddress} onChange={(e) => setOfficeAddress(e.target.value)} placeholder={np ? "जस्तै वडा नं. ३, सिन्धुली" : "e.g. Ward No. 3, Sindhuli"} />
             </div>
             <div className="space-y-1">
-              <Label>{np ? "आर्थिक वर्ष (आ.व.)" : "Fiscal Year (आ.व.)"}</Label>
-              <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-500" value={fiscalYear} onChange={(e) => setFiscalYear(e.target.value)} placeholder="२०८२/८३" />
+              <Label className="text-sm font-semibold text-slate-200">{np ? "आर्थिक वर्ष (आ.व.)" : "Fiscal Year (आ.व.)"}</Label>
+              <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-400 rounded-xl h-10" value={fiscalYear} onChange={(e) => setFiscalYear(e.target.value)} placeholder="२०८२/८३" />
             </div>
             <div className="space-y-1">
-              <Label>{np ? "मिति (नेपाली मिति)" : "Date (BS)"}</Label>
-              <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-500" value={dateBs} onChange={(e) => setDateBs(e.target.value)} placeholder="२०८२/०९/१५" />
+              <Label className="text-sm font-semibold text-slate-200">{np ? "मिति (नेपाली मिति)" : "Date (BS)"}</Label>
+              <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-400 rounded-xl h-10" value={dateBs} onChange={(e) => setDateBs(e.target.value)} placeholder="२०८२/०९/१५" />
               <p className="text-[11px] font-medium text-slate-400">
                 {np ? "पूर्वनिर्धारित: आजको नेपाली मिति" : "Default: today's Nepali (BS) date"}
               </p>
@@ -336,7 +336,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
 
           {/* Template selector */}
           <div className="space-y-2">
-            <Label>{np ? "निवेदनको प्रकार छान्नुहोस् (१२ वटा)" : "Select Application Type (12 templates)"}</Label>
+            <Label className="text-sm font-semibold text-slate-200">{np ? "निवेदनको प्रकार छान्नुहोस् (१२ वटा)" : "Select Application Type (12 templates)"}</Label>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
               {APPLICATION_TEMPLATES.map((t, i) => {
                 const active = t.id === templateId;
@@ -348,18 +348,18 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
                     aria-pressed={active}
                     onClick={() => selectTemplate(t.id)}
                     className={cn(
-                      "text-left rounded-xl border-2 px-3 py-2.5 transition bg-slate-900/70",
-                      active ? "border-emerald-500 ring-2 ring-emerald-500/30 bg-slate-900" : "border-slate-700 hover:border-slate-500",
+                      "text-left rounded-xl border-2 px-3 py-2.5 transition bg-slate-900",
+                      active ? "border-emerald-500 ring-2 ring-emerald-500/30 bg-emerald-500 text-slate-950 font-bold" : "border-slate-700 hover:border-slate-500 text-slate-100",
                     )}
                   >
                     <span className="flex items-center gap-2">
                       <span className={cn(
                         "flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[10px] font-extrabold",
-                        active ? "bg-indigo-600 text-white" : "bg-slate-800 text-slate-300",
+                        active ? "bg-emerald-400 text-slate-950" : "bg-slate-800 text-slate-300",
                       )}>
                         {i + 1}
                       </span>
-                      <span className="text-[12.5px] font-bold leading-snug text-slate-100">{t.titleNp}</span>
+                      <span className="text-[12.5px] font-bold leading-snug">{t.titleNp}</span>
                     </span>
                     <span className="block text-[11px] font-medium text-slate-400 mt-1 pl-7">{t.titleEn}</span>
                   </button>
@@ -368,22 +368,19 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
             </div>
           </div>
 
-
           {/* Template-specific fields */}
           {template.fields.length > 0 && (
             <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-4 space-y-3">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
                 {np ? "यस निवेदनका लागि विवरण" : "Details for this application"} — {template.titleNp}
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {template.fields.map((f) => (
                   <div key={f.key} className={cn("space-y-1", f.kind === "textarea" && "md:col-span-2 lg:col-span-3")}>
-                    <Label>{f.labelNp} <span className="font-medium text-slate-400">({f.labelEn})</span></Label>
+                    <Label className="text-sm font-semibold text-slate-200">{f.labelNp} <span className="font-medium text-slate-400">({f.labelEn})</span></Label>
                     {f.kind === "select" ? (
                       <Select value={fields[f.key] || f.defaultValue || ""} onValueChange={(v) => setField(f.key, v)}>
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
+                        <SelectTrigger className="w-full bg-slate-900 border-slate-700 text-slate-100"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           {(f.options || []).map((o) => (
                             <SelectItem key={o} value={o}>
@@ -398,6 +395,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
                         onChange={(e) => setField(f.key, e.target.value)}
                         placeholder={f.placeholder}
                         rows={3}
+                        className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-400 rounded-xl"
                       />
                     ) : (
                       <Input
@@ -405,6 +403,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
                         value={fields[f.key] || ""}
                         onChange={(e) => setField(f.key, e.target.value)}
                         placeholder={f.placeholder}
+                        className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-400 rounded-xl h-10"
                       />
                     )}
                     {f.amount && (
@@ -435,7 +434,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
             </div>
             <div className="space-y-2">
               <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400 flex items-center gap-1.5">
-                <Stamp className="h-3.5 w-3.5 text-sky-400" />
+                <Stamp className="h-3.5 w-3.5 text-emerald-400" />
                 {np ? "सही र छाप" : "Signature & Stamp"}
               </p>
               <div className="flex gap-2">
@@ -450,20 +449,20 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
           </div>
 
           {/* Live editable preview */}
-                    <Card className="rounded-2xl border-slate-700 bg-[#1e293b] text-slate-100 shadow-sm">
+                    <Card className="rounded-2xl border-slate-700 bg-slate-900 text-slate-100 shadow-sm">
                       <CardHeader className="pb-3">
                         <div className="flex flex-wrap items-center gap-2">
                           <CardTitle className="flex items-center gap-2 text-base text-slate-100">
-                            <FileText className="h-5 w-5 text-sky-400" />
+                            <FileText className="h-5 w-5 text-emerald-400" />
                             {np ? "लाइभ पूर्वावलोकन — A4 आधिकारिक ढाँचा" : "Live Preview — Official A4 Layout"}
                           </CardTitle>
                           {bodyDirty && (
-                            <span className="rounded-full bg-amber-100 border border-amber-200 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">
+                            <span className="rounded-full bg-amber-900/50 border border-amber-700/50 px-2 py-0.5 text-[10px] font-extrabold text-amber-300">
                               {np ? "सम्पादन गरिएको" : "EDITED"}
                             </span>
                           )}
                         </div>
-                        <CardDescription>
+                        <CardDescription className="text-slate-300">
                           {np
                             ? "मुख्य भाग सिधै सम्पादन गर्न सकिन्छ। विवरण परिवर्तन गर्दा पाठ आफैं अपडेट हुन्छ — हातले सम्पादन गरेपछि पुनः बनाउन तलको बटन थिच्नुहोस्।"
                             : "Edit the body text directly. Changing any field regenerates the text automatically — after a manual edit, use the button below to regenerate."}
@@ -568,8 +567,8 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
               {/* Editable body */}
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Label htmlFor="nepali-application-body">{np ? "निवेदनको मुख्य भाग (सम्पादन गर्न मिल्ने)" : "Application Body (editable)"}</Label>
-                  <Button type="button" variant="outline" size="sm" onClick={regenerate} className="rounded-full text-[11px] font-bold">
+                  <Label htmlFor="nepali-application-body" className="text-sm font-semibold text-slate-200">{np ? "निवेदनको मुख्य भाग (सम्पादन गर्न मिल्ने)" : "Application Body (editable)"}</Label>
+                  <Button type="button" variant="outline" size="sm" onClick={regenerate} className="rounded-full text-[11px] font-bold bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800 hover:text-white">
                     <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
                     {np ? "पुनः बनाउनुहोस्" : "Regenerate"}
                   </Button>
@@ -583,7 +582,7 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
                     setBodyDirty(true);
                   }}
                   rows={12}
-                  className="text-[13px] leading-relaxed bg-slate-900 border-slate-700 text-slate-100"
+                  className="text-[13px] leading-relaxed bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-400 rounded-xl"
                   style={{ fontFamily: "'Noto Sans Devanagari', 'Inter', sans-serif" }}
                 />
                 <p className="text-[11px] font-medium text-slate-400">
@@ -600,25 +599,25 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
                   onClick={handlePrint}
                   className={cn(
                     "flex-1 rounded-full h-11 font-bold text-sm",
-                    isLocked ? "bg-red-600 text-white hover:bg-red-700" : "bg-[#0B1F3A] text-white hover:bg-[#12305c]",
+                    isLocked ? "bg-red-600 text-white hover:bg-red-700" : "bg-emerald-500 text-slate-950 hover:bg-emerald-400 border-emerald-400 shadow-sm",
                   )}
                 >
                   <Printer className="h-4 w-4 mr-2" />
                                     {isLocked
                                       ? (np ? "छाप्न बन्द छ — नवीकरण गर्नुहोस्" : "Print Locked — Renew")
-                                      : (np ? "A4 छाप्नुहोस् / PDF सेभ गर्नुहोस्" : "Print A4 / Save PDF")
+                                      : (np ? "A4 छाप्नुहोस् / PDF सेभ गर्नुहोस्" : "Print A4 / Save PDF")}
                                     }
                                   </Button>
                                   <Button
                                     type="button"
                                     variant="outline"
                                     onClick={handleCopy}
-                                    className="flex-1 rounded-full h-11 font-bold text-sm bg-slate-900 border-slate-700 text-slate-100 hover:bg-slate-800"
+                                    className="flex-1 rounded-full h-11 font-bold text-sm bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800 hover:text-white"
                                   >
                                     <Copy className="h-4 w-4 mr-2" />
                                                                         {copied
                                                                           ? (np ? "प्रतिलिपि भयो ✓" : "Copied ✓")
-                                                                          : (np ? "पाठ प्रतिलिपि गर्नुहोस्" : "Copy Text")
+                                                                          : (np ? "पाठ प्रतिलिपि गर्नुहोस्" : "Copy Text")}
                                                                         }
                                                                       </Button>
                                                                     </div>
@@ -629,8 +628,3 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
                                                               </div>
                                                             );
                                                           }
-
-
-
-
-

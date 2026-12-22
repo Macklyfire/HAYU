@@ -127,19 +127,19 @@ export function ProSidebar({
 
   const plan = profile ? planStatus(profile) : null;
   const subPill = !plan
-    ? { label: np ? "निःशुल्क अभ्यास योजना" : "Trial Plan", cls: "bg-slate-800 text-slate-300 border-slate-700" }
+    ? { label: np ? "निःशुल्क अभ्यास योजना" : "Trial Plan", cls: "bg-slate-900 text-slate-300 border-slate-700" }
     : plan.suspended
-      ? { label: np ? "बन्द गरिएको" : "Suspended", cls: "bg-red-900/50 text-red-300 border-red-900" }
+      ? { label: np ? "बन्द गरिएको" : "Suspended", cls: "bg-red-900/50 text-red-300 border-red-700" }
       : plan.expired
-        ? { label: np ? "Pro म्याद सकियो" : "Pro Expired", cls: "bg-red-900/50 text-red-300 border-red-900" }
+        ? { label: np ? "Pro म्याद सकियो" : "Pro Expired", cls: "bg-red-900/50 text-red-300 border-red-700" }
         : profile && (profile.plan === "annual_pro" || profile.plan === "pro")
-          ? { label: np ? "Pro सक्रिय छ" : "Pro Active", cls: "bg-emerald-900/50 text-emerald-300 border-emerald-900" }
-          : { label: np ? "अभ्यास योजना सक्रिय" : "Trial Active", cls: "bg-amber-900/50 text-amber-300 border-amber-900" };
+          ? { label: np ? "Pro सक्रिय छ" : "Pro Active", cls: "bg-emerald-900/50 text-emerald-300 border-emerald-700" }
+          : { label: np ? "अभ्यास योजना सक्रिय" : "Trial Active", cls: "bg-amber-900/50 text-amber-300 border-amber-700" };
 
   const navBtn = (active: boolean) =>
     cn(
       "w-full flex items-center gap-3 rounded-xl px-3 py-3 text-[13px] font-semibold transition-colors",
-      active ? "bg-slate-800 text-white shadow-sm" : "text-slate-300 hover:bg-slate-800 hover:text-white",
+      active ? "bg-emerald-500 text-slate-950 font-bold border-emerald-400 shadow-sm" : "bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white",
       collapsed && "lg:justify-center lg:px-0",
     );
 
@@ -284,7 +284,7 @@ export function ProSidebar({
                     "flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-colors",
                     collapsed && "lg:justify-center lg:px-0",
                     isClickableSection ? "hover:bg-slate-800/50" : "",
-                    isSectionActive ? "bg-slate-800/50" : ""
+                    isSectionActive ? "bg-emerald-500/20 text-white border border-emerald-400" : "bg-slate-900 text-slate-300 border border-slate-700"
                   )}
                   disabled={!isClickableSection}
                 >
@@ -328,7 +328,7 @@ export function ProSidebar({
                         title={np ? "नयाँ ठेक्का" : "New Tender"}
                         onClick={() => { onNewTender(); onCloseMobile(); }}
                         className={cn(
-                          "mt-1.5 w-full flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-emerald-900 bg-emerald-900/20 px-3 py-2.5 text-[12px] font-bold text-emerald-300 hover:bg-emerald-900/30 transition-colors",
+                          "mt-1.5 w-full flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-emerald-700 bg-emerald-900/30 px-3 py-2.5 text-[12px] font-bold text-emerald-300 hover:bg-emerald-900/40 transition-colors",
                           collapsed && "lg:px-0",
                         )}
                       >
@@ -373,7 +373,7 @@ export function ProSidebar({
                     <>
                       {/* Active Tender Context */}
                       {showLabels && (
-                        <p className="px-3 pb-2 text-[11px] font-medium text-slate-500 truncate" title={activeTender?.projectName || ""}>
+                        <p className="px-3 pb-2 text-[11px] font-medium text-slate-400 truncate" title={activeTender?.projectName || ""}>
                           {activeTender
                             ? `${activeTender.projectName || "Untitled Tender"} · ${activeTender.contractId}`
                             : (np ? "ठेक्का छानिएको छैन — माथिबाट एउटा खोल्नुहोस्" : "No tender selected — open one from Dashboard")
@@ -391,14 +391,14 @@ export function ProSidebar({
                             onClick={() => { onSelectTab(t.id); onCloseMobile(); }}
                             className={cn(
                               "w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-[12.5px] font-semibold transition-colors",
-                              active ? "bg-indigo-600/20 text-indigo-300 shadow-sm border border-indigo-900/30" : "text-slate-300 hover:bg-slate-800 hover:text-white",
+                              active ? "bg-emerald-500 text-slate-950 font-bold border-emerald-400 shadow-sm" : "bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white",
                               collapsed && "lg:justify-center lg:px-0",
                             )}
                           >
                             <Icon className="h-5 w-5 shrink-0" />
                             {showLabels && (
                               <>
-                                <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[10px] font-extrabold", active ? "bg-indigo-600 text-white" : "bg-slate-800 text-slate-500")}>{t.num}</span>
+                                <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[10px] font-extrabold", active ? "bg-emerald-400 text-slate-950" : "bg-slate-800 text-slate-500")}>{t.num}</span>
                                 <span className="truncate">{np ? t.labelNp : t.label}</span>
                               </>
                             )}
@@ -512,7 +512,7 @@ export function ProSidebar({
               variant="outline"
               onClick={onLogout}
               title={np ? "बाहिर निस्कनुहोस्" : "Sign Out"}
-              className={cn("flex-1 rounded-xl text-[12px] font-bold bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white border border-slate-700", collapsed && "lg:px-0")}
+              className={cn("flex-1 rounded-xl text-[12px] font-bold bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white", collapsed && "lg:px-0")}
             >
               <LogOut className="h-3.5 w-3.5 mr-1.5" />
               {showLabels && <span>{np ? "बाहिर निस्कनुहोस्" : "Sign Out"}</span>}
@@ -522,7 +522,7 @@ export function ProSidebar({
               variant="ghost"
               onClick={onToggleCollapse}
               title={collapsed ? (np ? "साइडबार खोल्नुहोस्" : "Expand sidebar") : (np ? "साइडबार बन्द गर्नुहोस्" : "Collapse sidebar")}
-              className="hidden lg:inline-flex rounded-xl px-2 text-slate-500 hover:bg-slate-800/50 hover:text-white"
+              className="hidden lg:inline-flex rounded-xl px-2 text-slate-500 hover:bg-slate-900 hover:text-white"
             >
               {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
             </Button>
@@ -531,7 +531,7 @@ export function ProSidebar({
               variant="ghost"
               onClick={onCloseMobile}
               title={np ? "मेनु बन्द गर्नुहोस्" : "Close menu"}
-              className="lg:hidden rounded-xl px-2 text-slate-500 hover:bg-slate-800/50 hover:text-white"
+              className="lg:hidden rounded-xl px-2 text-slate-500 hover:bg-slate-900 hover:text-white"
             >
               <Menu className="h-4 w-4" />
             </Button>

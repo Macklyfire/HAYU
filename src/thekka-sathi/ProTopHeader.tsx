@@ -50,22 +50,22 @@ export function ProTopHeader({
 
   // Clean sync status - just icon + subtle text
   const syncIndicator = isDemo ? (
-    <Badge variant="outline" className="rounded-full text-amber-300 border-amber-900 bg-amber-900/30 text-[11px] font-medium whitespace-nowrap flex items-center gap-1">
+    <Badge variant="outline" className="rounded-full text-amber-300 border-amber-700 bg-amber-900/50 text-[11px] font-medium whitespace-nowrap flex items-center gap-1">
       <CloudOff className="h-3 w-3" />
       {np ? "डेमो" : "Demo"}
     </Badge>
   ) : syncState === "syncing" ? (
-    <Badge variant="outline" className="rounded-full text-slate-300 border-slate-700 bg-slate-800/50 text-[11px] font-medium whitespace-nowrap flex items-center gap-1">
+    <Badge variant="outline" className="rounded-full text-slate-300 border-slate-700 bg-slate-900 text-[11px] font-medium whitespace-nowrap flex items-center gap-1">
       <Loader2 className="h-3 w-3 animate-spin" />
       {np ? "सिङ्क हुँदैछ" : "Syncing"}
     </Badge>
   ) : syncState === "error" ? (
-    <Badge variant="outline" className="rounded-full text-red-300 border-red-900 bg-red-900/30 text-[11px] font-medium whitespace-nowrap flex items-center gap-1">
+    <Badge variant="outline" className="rounded-full text-red-300 border-red-700 bg-red-900/50 text-[11px] font-medium whitespace-nowrap flex items-center gap-1">
       <CloudOff className="h-3 w-3" />
       {np ? "अफल" : "Offline"}
     </Badge>
   ) : (
-    <Badge variant="outline" className="rounded-full text-emerald-300 border-emerald-900 bg-emerald-900/30 text-[11px] font-medium whitespace-nowrap flex items-center gap-1">
+    <Badge variant="outline" className="rounded-full text-emerald-300 border-emerald-700 bg-emerald-900/50 text-[11px] font-medium whitespace-nowrap flex items-center gap-1">
       <Cloud className="h-3 w-3" />
       {np ? "सिङ्क भयो" : "Synced"}
     </Badge>
@@ -73,14 +73,14 @@ export function ProTopHeader({
 
   // Simple language toggle
   const langToggle = (
-    <div className="flex items-center rounded-full border border-slate-700 bg-slate-800/50 p-0.5" role="group" aria-label={np ? "भाषा" : "Language"}>
+    <div className="flex items-center rounded-full border border-slate-700 bg-slate-900 p-0.5" role="group" aria-label={np ? "भाषा" : "Language"}>
       <button
         type="button"
         onClick={() => onUiLangChange("np")}
         aria-pressed={np}
         className={cn(
           "rounded-full px-3 py-1.5 text-[12px] font-semibold whitespace-nowrap transition-colors",
-          np ? "bg-white/10 text-white shadow-sm" : "text-slate-400 hover:text-white hover:bg-slate-700/50",
+          np ? "bg-emerald-500 text-slate-950 font-bold border-emerald-400 shadow-sm" : "bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white",
         )}
       >
         नेपाली
@@ -91,7 +91,7 @@ export function ProTopHeader({
         aria-pressed={!np}
         className={cn(
           "rounded-full px-3 py-1.5 text-[12px] font-semibold whitespace-nowrap transition-colors",
-          !np ? "bg-white/10 text-white shadow-sm" : "text-slate-400 hover:text-white hover:bg-slate-700/50",
+          !np ? "bg-emerald-500 text-slate-950 font-bold border-emerald-400 shadow-sm" : "bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white",
         )}
       >
         English
@@ -108,7 +108,7 @@ export function ProTopHeader({
       title={isLocked ? (np ? "सदस्यता बन्द — नवीकरण गर्नुहोस्" : "Subscription locked — renew") : (np ? "छाप्नुहोस् / PDF सेभ गर्नुहोस्" : "Print / Save PDF")}
       className={cn(
         "h-9 rounded-full px-4 text-[12px] font-bold whitespace-nowrap",
-        isLocked ? "bg-red-600/80 text-white hover:bg-red-600" : "bg-white/10 text-white hover:bg-white/20 border border-white/10",
+        isLocked ? "bg-red-600/80 text-white hover:bg-red-600" : "bg-emerald-500 text-slate-950 hover:bg-emerald-400 border-emerald-400 shadow-sm",
       )}
     >
       {isPrinting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Printer className="h-4 w-4 mr-2" />}
@@ -147,7 +147,7 @@ export function ProTopHeader({
                 value={activeTenderId || ""}
                 onChange={(e) => { if (e.target.value) onSelectTender(e.target.value); }}
                 aria-label={np ? "चलिरहेको ठेक्का छान्नुहोस्" : "Select active tender"}
-                className="h-9 w-full max-w-[260px] rounded-full border border-slate-600 bg-slate-800/90 px-3 py-0 pl-8 pr-8 text-[12px] font-semibold text-slate-100 outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-900/30 appearance-none truncate hover:border-sky-400 transition-colors"
+                className="h-9 w-full max-w-[260px] rounded-full border border-slate-700 bg-slate-900 text-slate-100 placeholder:text-slate-400 px-3 py-0 pl-8 pr-8 text-[12px] font-semibold outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-900/30 appearance-none truncate hover:border-emerald-400 transition-colors"
               >
                 {tenders.length === 0 && <option value="">{np ? "अहिलेसम्म ठेक्का छैन" : "No tenders yet"}</option>}
                 {tenders.map((t) => (
@@ -181,7 +181,7 @@ export function ProTopHeader({
               onClick={() => setMoreOpen(!moreOpen)}
               aria-expanded={moreOpen}
               aria-haspopup="true"
-              className="h-9 w-9 rounded-full text-slate-400 hover:text-white hover:bg-slate-800/50 shrink-0"
+              className="h-9 w-9 rounded-full text-slate-400 hover:text-white hover:bg-slate-900 shrink-0"
             >
               <MoreHorizontal className="h-5 w-5" />
             </Button>
@@ -199,7 +199,7 @@ export function ProTopHeader({
                       title={isLocked ? (np ? "सदस्यता बन्द — नवीकरण गर्नुहोस्" : "Subscription locked — renew") : (np ? "Excel फाइल निकाल्नुहोस्" : "Export .xlsx")}
                       className={cn(
                         "w-full flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium text-left transition-colors",
-                        isLocked ? "text-red-400 hover:bg-red-900/20" : "text-slate-200 hover:bg-slate-800"
+                        isLocked ? "text-red-400 hover:bg-red-900/20" : "bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white"
                       )}
                     >
                       {isExporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
@@ -214,10 +214,9 @@ export function ProTopHeader({
                       onClick={() => { onPrintModeChange("with-sign-stamp"); setMoreOpen(false); }}
                       className={cn(
                         "w-full flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium text-left transition-colors",
-                        printMode === "with-sign-stamp" ? "bg-indigo-900/30 text-indigo-300" : "text-slate-200 hover:bg-slate-800"
+                        printMode === "with-sign-stamp" ? "bg-emerald-500 text-slate-950 font-bold border-emerald-400 shadow-sm" : "bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white"
                       )}
                     >
-                      {printMode === "with-sign-stamp" && <span className="w-4 h-4 flex items-center justify-center"><CheckCircle2 className="h-3.5 w-3.5 text-indigo-400" /></span>}
                       <span>{np ? "लेटरहेड र छापसहित" : "With Letterhead & Stamp"}</span>
                     </button>
                     <button
@@ -225,10 +224,9 @@ export function ProTopHeader({
                       onClick={() => { onPrintModeChange("without-sign-stamp"); setMoreOpen(false); }}
                       className={cn(
                         "w-full flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium text-left transition-colors",
-                        printMode === "without-sign-stamp" ? "bg-indigo-900/30 text-indigo-300" : "text-slate-200 hover:bg-slate-800"
+                        printMode === "without-sign-stamp" ? "bg-emerald-500 text-slate-950 font-bold border-emerald-400 shadow-sm" : "bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white"
                       )}
                     >
-                      {printMode === "without-sign-stamp" && <span className="w-4 h-4 flex items-center justify-center"><CheckCircle2 className="h-3.5 w-3.5 text-indigo-400" /></span>}
                       <span>{np ? "सादा (बिना लेटरहेड)" : "Plain (No Letterhead)"}</span>
                     </button>
 
@@ -244,10 +242,9 @@ export function ProTopHeader({
                         onClick={() => { onSelectTier(t.id); setMoreOpen(false); }}
                         className={cn(
                           "w-full flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium text-left transition-colors",
-                          procurementTier === t.id ? "bg-indigo-900/30 text-indigo-300" : "text-slate-200 hover:bg-slate-800"
+                          procurementTier === t.id ? "bg-emerald-500 text-slate-950 font-bold border-emerald-400 shadow-sm" : "bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white"
                         )}
                       >
-                        {procurementTier === t.id && <span className="w-4 h-4 flex items-center justify-center"><CheckCircle2 className="h-3.5 w-3.5 text-indigo-400" /></span>}
                         <span className="truncate">{t.short}</span>
                       </button>
                     ))}
@@ -257,7 +254,7 @@ export function ProTopHeader({
                       aria-expanded={advancedTierOpen}
                       className={cn(
                         "w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-[12px] font-bold text-left transition-colors",
-                        advancedTierOpen || procurementTier === "tierC-1s2e" ? "bg-slate-800/70 text-sky-300" : "text-slate-400 hover:bg-slate-800 hover:text-slate-200",
+                        advancedTierOpen || procurementTier === "tierC-1s2e" ? "bg-slate-900 text-sky-300 border border-slate-700" : "bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white"
                       )}
                     >
                       <span>{np ? "उन्नत — २ करोडभन्दा माथि" : "Advanced — Above NRs. 20M"}</span>
@@ -271,10 +268,9 @@ export function ProTopHeader({
                         onClick={() => { onSelectTier(t.id); setMoreOpen(false); }}
                         className={cn(
                           "w-full flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium text-left transition-colors",
-                          procurementTier === t.id ? "bg-indigo-900/30 text-indigo-300" : "text-slate-200 hover:bg-slate-800"
+                          procurementTier === t.id ? "bg-emerald-500 text-slate-950 font-bold border-emerald-400 shadow-sm" : "bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white"
                         )}
                       >
-                        {procurementTier === t.id && <span className="w-4 h-4 flex items-center justify-center"><CheckCircle2 className="h-3.5 w-3.5 text-indigo-400" /></span>}
                         <span className="truncate">{t.short}</span>
                       </button>
                     ))}
@@ -284,11 +280,10 @@ export function ProTopHeader({
                     <button
                       type="button"
                       onClick={() => { onLetterheadModeChange(letterheadMode === "letterhead" ? "blank" : "letterhead"); setMoreOpen(false); }}
-                      className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium text-slate-200 hover:bg-slate-800 text-left transition-colors"
+                      className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white text-left transition-colors"
                     >
                       <FileText className="h-4 w-4" />
                       <span>{np ? (letterheadMode === "letterhead" ? "सादा मोडमा जानुहोस्" : "लेटरहेड मोडमा जानुहोस्") : (letterheadMode === "letterhead" ? "Switch to Plain Mode" : "Switch to Letterhead Mode")}</span>
-                      <CheckCircle2 className="ml-auto h-4 w-4 text-slate-600" />
                     </button>
 
                     {/* Install App */}
@@ -296,7 +291,7 @@ export function ProTopHeader({
                     <button
                       type="button"
                       onClick={() => { onInstallApp(); setMoreOpen(false); }}
-                      className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium text-slate-200 hover:bg-slate-800 text-left transition-colors"
+                      className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white text-left transition-colors"
                     >
                       <Smartphone className="h-4 w-4" />
                       <span>{np ? "मोबाइल एप इन्स्टल गर्नुहोस्" : "Install Mobile App"}</span>
@@ -312,7 +307,7 @@ export function ProTopHeader({
       {/* Mobile second row: language + sync + tier (hidden on md+) */}
       <div className="flex md:hidden flex-wrap items-center gap-2 px-4 pb-3 border-t border-slate-800 min-w-0">
         <div className="flex items-center gap-2 flex-1 min-w-0">{langToggle}{syncIndicator}</div>
-        <div className="flex items-center rounded-full border border-slate-700 bg-slate-800/50 p-0.5 shrink-0" role="group" aria-label="Procurement Tier">
+        <div className="flex items-center rounded-full border border-slate-700 bg-slate-900 p-0.5 shrink-0" role="group" aria-label="Procurement Tier">
           {TIER_PILL.filter((t) => t.id !== "tierC-1s2e" || advancedTierOpen).map((t) => (
             <button
               key={t.id}
@@ -321,7 +316,7 @@ export function ProTopHeader({
               onClick={() => onSelectTier(t.id)}
               className={cn(
                 "rounded-full px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition-colors",
-                procurementTier === t.id ? "bg-white/10 text-white shadow-sm" : "text-slate-400 hover:text-white hover:bg-slate-700/50",
+                procurementTier === t.id ? "bg-emerald-500 text-slate-950 font-bold border-emerald-400 shadow-sm" : "bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white",
               )}
             >
               {t.short}
@@ -333,7 +328,7 @@ export function ProTopHeader({
             aria-expanded={advancedTierOpen}
             className={cn(
               "rounded-full px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition-colors",
-              advancedTierOpen || procurementTier === "tierC-1s2e" ? "bg-sky-500/20 text-sky-300" : "text-slate-400 hover:text-white hover:bg-slate-700/50",
+              advancedTierOpen || procurementTier === "tierC-1s2e" ? "bg-slate-900 text-sky-300 border border-slate-700" : "bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white",
             )}
           >
             {np ? "उन्नत" : "Advanced"}
