@@ -138,17 +138,16 @@ export function ProTopHeader({
 
           {/* Active Tender Selector - clearly labeled */}
           <div className="relative hidden sm:block min-w-0 flex-1">
-            <label htmlFor="active-tender-select" className="sr-only">{np ? "चलिरहेको ठेक्का" : "Active Tender"}</label>
-            <span className="absolute -top-2 left-2 text-[10px] font-bold uppercase tracking-wide text-slate-500 whitespace-nowrap">
-              {np ? "चलिरहेको ठेक्का:" : "Active Tender:"}
-            </span>
+            <label htmlFor="active-tender-select" className="block text-[11px] font-semibold text-slate-300 mb-1 whitespace-nowrap">
+              {np ? "सक्रिय ठेक्का" : "Active Tender"}
+            </label>
             <div className="relative min-w-0">
               <select
                 id="active-tender-select"
                 value={activeTenderId || ""}
                 onChange={(e) => { if (e.target.value) onSelectTender(e.target.value); }}
                 aria-label={np ? "चलिरहेको ठेक्का छान्नुहोस्" : "Select active tender"}
-                className="h-9 w-full max-w-[260px] rounded-full border border-slate-700 bg-slate-800/50 px-3 py-0 pl-8 pr-8 text-[12px] font-semibold text-white outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-900/30 appearance-none truncate"
+                className="h-9 w-full max-w-[260px] rounded-full border border-slate-600 bg-slate-800/90 px-3 py-0 pl-8 pr-8 text-[12px] font-semibold text-slate-100 outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-900/30 appearance-none truncate hover:border-sky-400 transition-colors"
               >
                 {tenders.length === 0 && <option value="">{np ? "अहिलेसम्म ठेक्का छैन" : "No tenders yet"}</option>}
                 {tenders.map((t) => (
@@ -157,7 +156,7 @@ export function ProTopHeader({
                   </option>
                 ))}
               </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
             </div>
           </div>
         </div>

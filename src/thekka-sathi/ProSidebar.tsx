@@ -218,27 +218,27 @@ export function ProSidebar({
               {monogram(firmName)}
             </div>
             {showLabels && (
-              <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-extrabold leading-snug text-white truncate" title={firmName}>{firmName}</p>
-                <p className="text-[11px] font-medium leading-snug text-slate-400 truncate" title={address}>{address}</p>
-                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                  <Badge variant="outline" className={cn("rounded-full text-[10px] font-bold px-2 py-0", panVat ? "border-indigo-900 bg-indigo-900/30 text-indigo-300" : "border-amber-900 bg-amber-900/30 text-amber-300")}>
-                    {panVat ? `PAN/VAT ${panVat}` : "PAN/VAT not set"}
-                  </Badge>
-                  {profile?.licenseClass && (
-                    <Badge variant="outline" className="rounded-full text-[10px] font-bold px-2 py-0 border-slate-700 bg-slate-800/50 text-slate-400">
-                      {`Class ${profile.licenseClass}`}
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px] font-bold leading-snug text-slate-100 truncate" title={firmName}>{firmName}</p>
+                  <p className="text-xs font-medium leading-snug text-slate-300 truncate" title={address}>{address}</p>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <Badge variant="outline" className={cn("rounded-full text-[10px] font-bold px-2 py-0", panVat ? "border-emerald-500/40 bg-emerald-500/20 text-emerald-200" : "border-amber-500/40 bg-amber-500/20 text-amber-200")}>
+                      {panVat ? `PAN/VAT ${panVat}` : "PAN/VAT not set"}
                     </Badge>
-                  )}
+                    {profile?.licenseClass && (
+                      <Badge variant="outline" className="rounded-full text-[10px] font-bold px-2 py-0 border-slate-600 bg-slate-700/50 text-slate-200">
+                        {`Class ${profile.licenseClass}`}
+                      </Badge>
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
           </button>
           {showLabels && (
             <button
               type="button"
               onClick={() => { onGoVault(); onCloseMobile(); }}
-              className="mt-3 w-full flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-700 px-3 py-1.5 text-[11px] font-bold text-slate-400 hover:border-indigo-900 hover:bg-indigo-900/20 hover:text-indigo-300 transition-colors"
+              className="mt-3 w-full flex items-center justify-center gap-1.5 rounded-lg border border-slate-600 bg-slate-800/80 px-3 py-1.5 text-xs font-semibold text-slate-100 hover:bg-slate-700 hover:border-sky-400 transition-colors"
             >
               <Building2 className="h-3.5 w-3.5" /> {np ? "फर्मको नाम/छाप मिलाउनुहोस्" : "Customize Firm Branding"}
             </button>
