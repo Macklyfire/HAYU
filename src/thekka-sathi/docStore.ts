@@ -23,7 +23,8 @@ export type VaultDocKey =
   | "signatoryDoc"
   | "logo"
   | "signature"
-  | "stamp";
+  | "stamp"
+  | "letterpad";
 
 export interface VaultDoc {
   /** Supabase Storage object path (empty in demo mode). */
@@ -220,6 +221,23 @@ export async function uploadStamp(
     ...opts,
     docKey: "stamp",
     docCategory: "stamp",
+  });
+}
+
+/**
+ * Upload ready-made A4 letterpad image to contractor-docs bucket.
+ * Accepts PNG/JPG/WEBP images up to 5MB.
+ * Compresses to maxWidth: 1400px, JPEG quality 0.82.
+ * No white background removal — preserves full-page design.
+ */
+export async function uploadLetterpad(
+  file: File,
+  opts: { userId: string | null; isDemo: boolean },
+): Promise<VaultDoc> {
+  return uploadVaultDoc(file, {
+    ...opts,
+    docKey: "letterpad",
+    docCategory: "letterpad",
   });
 }
 

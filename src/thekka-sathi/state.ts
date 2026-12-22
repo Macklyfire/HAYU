@@ -13,7 +13,7 @@ export interface ContractorData {
   phone: string; email: string; panVatNo: string; registrationNo: string;
   employerName: string; contractId: string; projectName: string; estimatedCost: string;
   yearOfConstitution: string; employerSsfNo: string;
-  signatureDoc: VaultDoc | null; stampDoc: VaultDoc | null; logoDoc: VaultDoc | null;
+  signatureDoc: VaultDoc | null; stampDoc: VaultDoc | null; logoDoc: VaultDoc | null; letterpadDoc: VaultDoc | null;
   letterheadHeader: string; letterheadFooter: string;
   /** @deprecated Use signatureDoc via resolveDocUrl() for printing. */
   signatureDataUrl?: string | null;
@@ -108,7 +108,7 @@ export const DEFAULT_CONTRACTOR: ContractorData = {
   firmNameEn: "", firmNameNp: "", address: "", proprietorName: "", proprietorDesignation: "",
   phone: "", email: "", panVatNo: "", registrationNo: "", employerName: "", contractId: "",
   projectName: "", estimatedCost: "", yearOfConstitution: "", employerSsfNo: "",
-  signatureDoc: null, stampDoc: null, logoDoc: null,
+  signatureDoc: null, stampDoc: null, logoDoc: null, letterpadDoc: null,
   letterheadHeader: "", letterheadFooter: "",
   signatureDataUrl: null, stampDataUrl: null,
 };

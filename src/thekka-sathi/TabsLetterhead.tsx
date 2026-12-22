@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { TIER_LABELS, type BidFormData, type ContractorData, type EgpChecklistData, type ProcurementTier } from "./state";
 import { useUiLang, HelperText, EQC_HELPERS } from "./i18n";
 import { removeWhiteBackground } from "./state";
-import { uploadLogo, uploadSignature, uploadStamp, removeVaultDoc, resolveDocUrl, type VaultDoc } from "./docStore";
+import { uploadLogo, uploadSignature, uploadStamp, uploadLetterpad, removeVaultDoc, resolveDocUrl, type VaultDoc } from "./docStore";
 import { supabase } from "@/integrations/supabase/client";
 import { DOC_BUCKET } from "./docStore";
 
@@ -27,12 +27,13 @@ export interface LetterheadTabProps {
   egp: EgpChecklistData;
   setEgp: (updater: (p: EgpChecklistData) => EgpChecklistData) => void;
   isJV: boolean;
-  uploadingSig: boolean; uploadingStamp: boolean; uploadingLogo: boolean;
+  uploadingSig: boolean; uploadingStamp: boolean; uploadingLogo: boolean; uploadingLetterpad: boolean;
   userId: string | null;
   isDemo: boolean;
   onLogoUpload: (e: ChangeEvent<HTMLInputElement>) => void;
   onSignatureUpload: (e: ChangeEvent<HTMLInputElement>) => void;
   onStampUpload: (e: ChangeEvent<HTMLInputElement>) => void;
+  onLetterpadUpload: (e: ChangeEvent<HTMLInputElement>) => void;
   flushLocalSave: () => void;
   isTypingRef: { current: boolean };
 }
@@ -44,7 +45,7 @@ const TIER_PILL: { id: ProcurementTier; short: string; full: string; color: stri
 ];
 
 export function LetterheadTab(props: LetterheadTabProps) {
-  const { contractor, setContractor, bidForm, setBidForm, procurementTier, selectTier, isTierA, isTierB, isTierC, egp, setEgp, isJV, uploadingSig, uploadingStamp, uploadingLogo, userId, isDemo, onLogoUpload, onSignatureUpload, onStampUpload, flushLocalSave, isTypingRef } = props;
+  const { contractor, setContractor, bidForm, setBidForm, procurementTier, selectTier, isTierA, isTierB, isTierC, egp, setEgp, isJV, uploadingSig, uploadingStamp, uploadingLogo, uploadingLetterpad, userId, isDemo, onLogoUpload, onSignatureUpload, onStampUpload, onLetterpadUpload, flushLocalSave, isTypingRef } = props;
   const lang = useUiLang();
   const np = lang === "np";
   const setC = (patch: Partial<ContractorData>) => setContractor((p) => ({ ...p, ...patch }));
@@ -54,6 +55,7 @@ export function LetterheadTab(props: LetterheadTabProps) {
   const [logoPreviewUrl, setLogoPreviewUrl] = useState<string | null>(null);
   const [sigPreviewUrl, setSigPreviewUrl] = useState<string | null>(null);
   const [stampPreviewUrl, setStampPreviewUrl] = useState<string | null>(null);
+  const [letterpadPreviewUrl, setLetterpadPreviewUrl] = useState<string | null>(null);
 
   // Resolve VaultDoc URLs for display
   useEffect(() => {
@@ -77,14 +79,20 @@ export function LetterheadTab(props: LetterheadTabProps) {
       } else {
         setStampPreviewUrl(null);
       }
+      if (contractor.letterpadDoc) {
+        const url = await resolveDocUrl(contractor.letterpadDoc);
+        if (!cancelled) setLetterpadPreviewUrl(url);
+      } else {
+        setLetterpadPreviewUrl(null);
+      }
     })();
     return () => { cancelled = true; };
-  }, [contractor.logoDoc, contractor.signatureDoc, contractor.stampDoc]);
+  }, [contractor.logoDoc, contractor.signatureDoc, contractor.stampDoc, contractor.letterpadDoc]);
 
   const field = (label: string, value: string, onChange: (v: string) => void, placeholder = "", type = "text", helperNp?: string, helperEn?: string) => (
     <div className="space-y-1.5">
       <Label className="text-sm font-semibold text-slate-200">{label}</Label>
-      <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-500" type={type} value={value} onChange={(e) => onChange(e.target.value)} onFocus={onInputFocus} onBlur={onInputBlur} placeholder={placeholder} className="rounded-xl h-10" />
+      <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-500 rounded-xl h-10" type={type} value={value} onChange={(e) => onChange(e.target.value)} onFocus={onInputFocus} onBlur={onInputBlur} placeholder={placeholder} />
       {(helperNp || helperEn) && <HelperText np={helperNp || ""} en={helperEn || ""} />}
     </div>
   );
@@ -318,14 +326,14 @@ export function LetterheadTab(props: LetterheadTabProps) {
         </CardContent>
       </Card>
 
-      {/* ── Signature, Stamp & Logo ────────────────────────────────────── */}
+      {/* ── Signature, Stamp, Logo & Letterpad ─────────────────────────── */}
       <Card className="rounded-2xl border-slate-700 bg-[#1e293b] text-slate-100 shadow-sm">
         <CardHeader className="pb-4">
-          <CardTitle className="flex items-center gap-2 text-lg"><Signature className="w-5 h-5 text-[#0B1F3A]" /> {np ? "हस्ताक्षर, छाप र लोगो (Signature, Stamp & Logo)" : "Signature, Stamp & Logo"}</CardTitle>
-          <CardDescription className="text-base">{np ? "सही, कम्पनी छाप र लोगो अपलोड गर्नुहोस्। सेतो पृष्ठभूमि आफैं हट्छ। contractor-docs भल्टमा सुरक्षित सेभ हुन्छ।" : "Upload transparent PNG signature, company stamp and logo. White paper background is auto-removed. Saved securely in contractor-docs vault."}</CardDescription>
+          <CardTitle className="flex items-center gap-2 text-lg"><Signature className="w-5 h-5 text-[#0B1F3A]" /> {np ? "हस्ताक्षर, छाप, लोगो र रेडिमेड लेटरप्याड" : "Signature, Stamp, Logo & Ready-Made Letterpad"}</CardTitle>
+          <CardDescription className="text-base">{np ? "सही, कम्पनी छाप, लोगो र पूर्ण-पृष्ठ रेडिमेड A4 लेटरप्याड अपलोड गर्नुहोस्। सेतो पृष्ठभूमि (सही/छाप/लोगोको लागि) आफैं हट्छ। contractor-docs भल्टमा सुरक्षित सेभ हुन्छ।" : "Upload transparent PNG signature, company stamp, logo, and full-page Ready-Made A4 Letterpad. White paper background (for sig/stamp/logo) is auto-removed. Saved securely in contractor-docs vault."}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6 p-6 pt-0">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
             {/* Logo */}
                         <div className="space-y-4">
                           <div className="flex items-center justify-between">
@@ -405,6 +413,33 @@ export function LetterheadTab(props: LetterheadTabProps) {
                             )}
                           </div>
                           <HelperText np="कम्पनीको आधिकारिक छापको तस्बिर अपलोड गर्नुहोस् — सेतो पृष्ठभूमि आफैं हटिनेछ।" en="Upload company official stamp image — white background is auto-removed." />
+                        </div>
+
+            {/* Ready-Made A4 Letterpad */}
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between">
+                            <Label className="text-sm font-semibold text-slate-200">{np ? "रेडिमेड A4 लेटरप्याड (Ready-Made A4 Letterpad — PNG/JPG)" : "Ready-Made A4 Letterpad (PNG/JPG)"}</Label>
+                            {contractor.letterpadDoc && <Button variant="outline" size="sm" onClick={() => setC({ letterpadDoc: null })} className="text-xs"><Trash2 className="w-3 h-3 mr-1" /> {np ? "हटाउनुहोस्" : "Clear"}</Button>}
+                          </div>
+                          <div className="border border-slate-700 rounded-xl p-4 relative group">
+                            {letterpadPreviewUrl ? (
+                              <div className="relative">
+                                <img src={letterpadPreviewUrl} alt="Letterpad" className="max-w-full max-h-48 object-contain rounded border border-slate-700/50" />
+                                <button type="button" onClick={() => setC({ letterpadDoc: null })} className="absolute top-1 right-1 bg-red-950/400/90 text-white rounded-full p-1 hover:bg-red-600 transition" aria-label={np ? "लेटरप्याड हटाउनुहोस्" : "Remove letterpad"}><span className="text-xs px-1">✕</span></button>
+                              </div>
+                            ) : (
+                              <div className="flex flex-col items-center justify-center h-48 bg-slate-900/60 rounded border border-dashed border-slate-600">
+                                <ImageIcon className="w-8 h-8 text-slate-400 mb-2" />
+                                <p className="text-xs text-slate-400">{np ? "लेटरप्याड अपलोड भएको छैन" : "No letterpad uploaded"}</p>
+                                <label className="cursor-pointer flex items-center gap-2 px-4 py-2 bg-[#0B1F3A] text-white rounded hover:bg-[#12305c] transition text-sm font-medium mt-2">
+                                  <Upload className="w-3 h-3" /> {np ? "लेटरप्याड छान्नुहोस् (PNG/JPG/WEBP ≤ 5MB)" : "Choose Letterpad (PNG/JPG/WEBP ≤ 5MB)"}
+                                  <Input className="bg-slate-900 border-slate-700 text-slate-100 placeholder:text-slate-500" type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={onLetterpadUpload} disabled={uploadingLetterpad} />
+                                </label>
+                                {uploadingLetterpad && <p className="text-xs text-indigo-600 mt-2 flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> {np ? "तयार हुँदैछ…" : "Processing…"}</p>}
+                              </div>
+                            )}
+                          </div>
+                          <HelperText np="पूर्ण-पृष्ठ A4 लेटरप्याड डिजाइन अपलोड गर्नुहोस् — यसलाई प्रिन्ट/PDF मा कम्पनी विवरणबाट जनरेट भएको लेटरहेडको सट्टामा प्रयोग हुन्छ। PNG/JPG/WEBP, अधिकतम ५ MB।" en="Upload full-page A4 letterpad design — used instead of auto-generated letterhead in print/PDF. PNG/JPG/WEBP, max 5 MB." />
                         </div>
           </div>
         </CardContent>
