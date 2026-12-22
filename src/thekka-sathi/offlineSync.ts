@@ -1,6 +1,8 @@
 import { supabase } from "@/integrations/supabase/client";
 import { accountScope, scopedKey } from "./browserStorage";
 
+const inFlightIds = new Set<string>();
+
 type Entity = "contractor_profile" | "contractor_partners" | "contractor_tender";
 type Entry = {
   id: string;
@@ -43,9 +45,12 @@ export function createSyncQueue(userId: string) {
   function clearStuckQueue() {
         const queue = read();
         // Keep pending entries, preserve error entries, reset syncing to pending for retry
-        const result: Entry[] = queue.map((entry) => entry.status === "syncing"
-          ? { ...entry, status: "pending" }
-          : entry);
+        // Only reset syncing entries that are not currently in-flight in this runtime
+        const result: Entry[] = queue.map((entry) =>
+          entry.status === "syncing" && !inFlightIds.has(entry.id)
+            ? { ...entry, status: "pending" }
+            : entry
+        );
         write(result);
         return 0;
       }
@@ -62,6 +67,7 @@ export function createSyncQueue(userId: string) {
         if (signal.aborted || session?.user.id !== userId) break;
         const queue = read();
         if (item.payload.user_id !== userId || !queue.some((entry) => entry.id === item.id)) continue;
+        inFlightIds.add(item.id);
         write(queue.map((entry) => entry.id === item.id ? { ...entry, status: "syncing" } : entry));
         let failed = true;
         try {
@@ -92,16 +98,19 @@ export function createSyncQueue(userId: string) {
                   // than overriding it. This prevents unsafe status transitions when
                   // multiple createSyncQueue() instances access the same localStorage queue.
                   if (entryIdx === -1) {
+                    inFlightIds.delete(item.id);
                     write(queue);
                     return;
                   }
                   if (queue[entryIdx].status !== "syncing") {
+                    inFlightIds.delete(item.id);
                     write(queue);
                     return;
                   }
                   write(signal.aborted || failed
                     ? queue.map((entry) => entry.id === item.id ? { ...entry, status: signal.aborted ? "pending" : "error" } : entry)
                     : queue.filter((entry) => entry.id !== item.id));
+                  inFlightIds.delete(item.id);
                 }
       }
     } finally {
