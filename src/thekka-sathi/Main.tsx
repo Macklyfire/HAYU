@@ -53,7 +53,7 @@ import { VerdictBanner } from "./VerdictBanner";
 import { createBidReference } from "./verify";
 import { QrCodeSvg } from "./QrCodeSvg";
 import { accountScope, DEMO_SCOPE, removeUnscopedData, scopedKey, clearAccountScopeData } from "./browserStorage";
-import { uploadLogo, uploadSignature, uploadStamp, compressImageForUpload, type VaultDoc, DOC_BUCKET } from "./docStore";
+import { uploadLogo, uploadSignature, uploadStamp, uploadLetterpad, compressImageForUpload, type VaultDoc, DOC_BUCKET } from "./docStore";
 import { createSyncQueue } from "./offlineSync";
 
 const ACTIVE_SCOPE_KEY = "thekka:active-workspace";
@@ -159,6 +159,7 @@ function ContractorWorkspace({ scope, session, onLogout }: { scope: string; sess
   const [uploadingSig, setUploadingSig] = useState(false);
   const [uploadingStamp, setUploadingStamp] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [uploadingLetterpad, setUploadingLetterpad] = useState(false);
   const [renewalModalOpen, setRenewalModalOpen] = useState(false);
   const [contractor, setContractor] = useState<ContractorData>(DEFAULT_CONTRACTOR);
   const [partners, setPartners] = useState<PartnerEqc[]>(() => [blankPartner("p1")]);
@@ -917,8 +918,32 @@ function ContractorWorkspace({ scope, session, onLogout }: { scope: string; sess
                                     : (uiLang === "np" ? `छाप यस उपकरणमा मात्र सुरक्षित भयो। क्लाउडमा अपलोड भएको छैन। (${result.sizeKB} KB)` : `Stamp saved only on this device. Not uploaded to cloud. (${result.sizeKB} KB)`)
                                 );
                               } catch { toast.error(uiLang === "np" ? "छापको तस्बिर प्रशोधन वा अपलोड गर्न असफल भयो" : "Failed to process or upload stamp image"); }
-              finally { setUploadingStamp(false); e.currentTarget.value = ""; }
-            };
+                              finally { setUploadingStamp(false); e.currentTarget.value = ""; }
+                            };
+                
+                            const handleLetterpadUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+                              const file = e.target.files?.[0]; if (!file) return;
+                              // 5 MB max file size validation
+                              const maxBytes = 5 * 1024 * 1024;
+                              if (file.size > maxBytes) {
+                                toast.error(uiLang === "np" ? "लेटरप्याड फाइल 5MB बाट बड़ी छ — अधिकतम 5MB मात्र अनुमत छ।" : "Letterpad file exceeds 5MB — maximum 5MB allowed.");
+                                setUploadingLetterpad(false); e.currentTarget.value = "";
+                                return;
+                              }
+                              setUploadingLetterpad(true);
+                              try {
+                                const doc = await uploadLetterpad(file, { userId: session.userId ?? null, isDemo: session.isDemo });
+                                setContractor((prev) => ({ ...prev, letterpadDoc: doc }));
+                                toast.success(
+                                  doc.source === "storage"
+                                    ? (uiLang === "np" ? "लेटरप्याड सुरक्षित भल्टमा अपलोड भयो।" : "Letterpad safely stored in cloud vault.")
+                                    : session.isDemo
+                                    ? (uiLang === "np" ? "लेटरप्याड डेमोमा स्थानीय रूपमा सुरक्षित भयो।" : "Letterpad saved locally in demo mode.")
+                                    : (uiLang === "np" ? "लेटरप्याड यस उपकरणमा मात्र सुरक्षित भयो। क्लाउडमा अपलोड भएको छैन।" : "Letterpad saved only on this device. Not uploaded to cloud.")
+                                );
+                              } catch { toast.error(uiLang === "np" ? "लेटरप्याड अपलोड गर्न असफल भयो" : "Failed to upload letterpad"); }
+                              finally { setUploadingLetterpad(false); e.currentTarget.value = ""; }
+                            };
           
             const plan = profile ? planStatus(profile) : null;
             const isLocked = plan ? (plan.expired || plan.suspended) : false;
@@ -1278,10 +1303,10 @@ function ContractorWorkspace({ scope, session, onLogout }: { scope: string; sess
                 procurementTier={procurementTier} selectTier={selectTier}
                 isTierA={isTierA} isTierB={isTierB} isTierC={isTierC}
                 egp={egp} setEgp={setEgp} isJV={isJV}
-                uploadingSig={uploadingSig} uploadingStamp={uploadingStamp} uploadingLogo={uploadingLogo}
+                uploadingSig={uploadingSig} uploadingStamp={uploadingStamp} uploadingLogo={uploadingLogo} uploadingLetterpad={uploadingLetterpad}
                 userId={session.userId} isDemo={session.isDemo}
                 onLogoUpload={handleLogoUpload}
-                onSignatureUpload={handleSignatureUpload} onStampUpload={handleStampUpload}
+                onSignatureUpload={handleSignatureUpload} onStampUpload={handleStampUpload} onLetterpadUpload={handleLetterpadUpload}
                 flushLocalSave={flushLocalSave}
                 isTypingRef={isTypingRef}
               />
