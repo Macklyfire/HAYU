@@ -85,11 +85,24 @@ export function createSyncQueue(userId: string) {
             failed = !!result.error;
           }
         } finally {
-          const queue = read();
-          write(signal.aborted || failed
-            ? queue.map((entry) => entry.id === item.id ? { ...entry, status: signal.aborted ? "pending" : "error" } : entry)
-            : queue.filter((entry) => entry.id !== item.id));
-        }
+                  const queue = read();
+                  const entryIdx = queue.findIndex((entry) => entry.id === item.id);
+                  // If another instance (e.g. clearStuckQueue) has already changed the
+                  // entry's status from 'syncing' to 'pending', respect that change rather
+                  // than overriding it. This prevents unsafe status transitions when
+                  // multiple createSyncQueue() instances access the same localStorage queue.
+                  if (entryIdx === -1) {
+                    write(queue);
+                    return;
+                  }
+                  if (queue[entryIdx].status !== "syncing") {
+                    write(queue);
+                    return;
+                  }
+                  write(signal.aborted || failed
+                    ? queue.map((entry) => entry.id === item.id ? { ...entry, status: signal.aborted ? "pending" : "error" } : entry)
+                    : queue.filter((entry) => entry.id !== item.id));
+                }
       }
     } finally {
       flushing = false;
