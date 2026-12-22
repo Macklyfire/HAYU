@@ -45,6 +45,10 @@ export interface ChecklistTabProps {
   estimateMissing?: boolean;
 }
 
+// Dark-mode badge styles
+const badgePassCls = "rounded-full bg-emerald-500 text-slate-950 font-bold shadow-sm border-emerald-400";
+const badgeFailCls = "rounded-full bg-red-500 text-white font-bold shadow-sm border-red-400";
+
 interface Item { id: string; label: string; detail: string; pass: boolean }
 
 export function ChecklistTab(props: ChecklistTabProps) {
@@ -94,9 +98,9 @@ export function ChecklistTab(props: ChecklistTabProps) {
       ];
 
   const allPass = visibleItems.every((i) => i.pass);
-  const tierUiLabel = TIER_UI_LABELS[procurementTier];
-  const statusBadge = (pass: boolean) =>
-    pass ? <Badge className="rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold">{np ? "पुग्यो" : "PASS"}</Badge> : <Badge className="rounded-full bg-red-500/15 border border-red-500/40 text-red-300 text-[10px] font-bold">{np ? "अपुग" : "SHORTFALL"}</Badge>;
+    const tierUiLabel = TIER_UI_LABELS[procurementTier];
+    const statusBadge = (pass: boolean) =>
+      pass ? <Badge className={badgePassCls}>{np ? "पुग्यो" : "PASS"}</Badge> : <Badge className={badgeFailCls}>{np ? "अपुग" : "SHORTFALL"}</Badge>;
 
   return (
     <div className="space-y-4">

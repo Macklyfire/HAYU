@@ -187,10 +187,10 @@ function parseBolpatraText(text: string): ParsedBolpatraData {
 }
 
 const STATUS_OPTIONS: { value: TrackedTenderStatus; icon: typeof FileEdit; selectCls: string; badgeCls: string }[] = [
-  { value: "preparing", icon: FileEdit, selectCls: "border-amber-600 bg-slate-900 text-amber-200", badgeCls: "bg-slate-800 text-amber-200 border-amber-600" },
-  { value: "bid_security_ready", icon: ShieldCheck, selectCls: "border-indigo-600 bg-slate-900 text-indigo-200", badgeCls: "bg-slate-800 text-indigo-200 border-indigo-600" },
-  { value: "jv_agreement_done", icon: Users, selectCls: "border-violet-600 bg-slate-900 text-violet-200", badgeCls: "bg-slate-800 text-violet-200 border-violet-600" },
-  { value: "submitted", icon: Send, selectCls: "border-emerald-600 bg-slate-900 text-emerald-200", badgeCls: "bg-slate-800 text-emerald-200 border-emerald-600" },
+  { value: "preparing", icon: FileEdit, selectCls: "border border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800", badgeCls: "border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white" },
+  { value: "bid_security_ready", icon: ShieldCheck, selectCls: "border border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800", badgeCls: "border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white" },
+  { value: "jv_agreement_done", icon: Users, selectCls: "border border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800", badgeCls: "border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white" },
+  { value: "submitted", icon: Send, selectCls: badgeActiveCls, badgeCls: badgeActiveCls },
 ];
 
 function statusMeta(status: TrackedTenderStatus) {

@@ -55,6 +55,11 @@ export interface EgpTabProps {
   packName?: string;
 }
 
+// Dark-mode badge styles
+const badgePassCls = "rounded-full bg-emerald-500 text-slate-950 font-bold shadow-sm border-emerald-400";
+const badgeFailCls = "rounded-full bg-red-500 text-white font-bold shadow-sm border-red-400";
+const badgeWarnCls = "rounded-full bg-amber-500 text-white font-bold shadow-sm border-amber-400";
+
 export function EgpChecklistTab(props: EgpTabProps) {
   const {
     egp, setEgp, isJV, techItems, priceItems, score, readyForScore, totalForScore,
@@ -137,10 +142,10 @@ export function EgpChecklistTab(props: EgpTabProps) {
   };
 
   const reqBadge = (it: EgpItem) => {
-    if (!it.active) return <Badge variant="secondary">{np ? "लागू हुँदैन" : "N/A"}</Badge>;
-    if (it.requirement.startsWith("Mandatory") && !it.requirement.includes("Conditional")) return <Badge className="bg-red-600 text-white">{np ? "अनिवार्य" : "Mandatory"}</Badge>;
-    return <Badge className="bg-amber-500 text-white">{np ? "सशर्त अनिवार्य" : "Conditional Mandatory"}</Badge>;
-  };
+      if (!it.active) return <Badge variant="secondary">{np ? "लागू हुँदैन" : "N/A"}</Badge>;
+      if (it.requirement.startsWith("Mandatory") && !it.requirement.includes("Conditional")) return <Badge className={badgeFailCls}>{np ? "अनिवार्य" : "Mandatory"}</Badge>;
+      return <Badge className={badgeWarnCls}>{np ? "सशर्त अनिवार्य" : "Conditional Mandatory"}</Badge>;
+    };
   const renderItemRow = (it: EgpItem, part: "A" | "B") => {
     const fieldMap: Record<string, keyof EgpChecklistData> = {
       techLetter: "techLetterReady", bidSecurity: "bidSecurityReady", firmReg: "firmRegReady", vatPan: "vatPanReady",

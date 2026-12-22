@@ -38,8 +38,12 @@ export interface EvaluationTabProps {
   withoutQualification: boolean;
 }
 
+// Dark-mode badge styles
+const badgePassCls = "rounded-full bg-emerald-500 text-slate-950 font-bold shadow-sm border-emerald-400";
+const badgeFailCls = "rounded-full bg-red-500 text-white font-bold shadow-sm border-red-400";
+
 function statusBadge(pass: boolean) {
-  return pass ? <Badge variant="success">PASS</Badge> : <Badge variant="destructive">SHORTFALL</Badge>;
+  return pass ? <Badge className={badgePassCls}>PASS</Badge> : <Badge className={badgeFailCls}>SHORTFALL</Badge>;
 }
 
 export function EvaluationTab(props: EvaluationTabProps) {

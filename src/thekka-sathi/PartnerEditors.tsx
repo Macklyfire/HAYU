@@ -19,8 +19,8 @@ const tableRowCls = "border-b border-slate-700";
 const tableCellCls = "py-1 pr-2";
 const badgeActiveCls = "rounded-full border-emerald-500 bg-emerald-500 text-slate-950 font-bold shadow-sm";
 const badgeInactiveCls = "rounded-full border border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white";
-const passBadgeCls = "rounded-full border-emerald-500 bg-emerald-500 text-slate-950 font-bold";
-const failBadgeCls = "rounded-full border-red-500 bg-red-500 text-white font-bold";
+const passBadgeCls = "rounded-full border-emerald-500 bg-emerald-500 text-slate-950 font-bold shadow-sm";
+const failBadgeCls = "rounded-full border-red-500 bg-red-500 text-slate-950 font-bold shadow-sm";
 
 function money(v: string, onChange: (x: string) => void, label: string, ph = "0") {
   return (
