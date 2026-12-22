@@ -394,6 +394,7 @@ export interface ApplicationPrintInput {
   signatureDataUrl: string | null;
   stampDataUrl: string | null;
   showSignStamp: boolean;
+  letterpadDataUrl: string | null;
 }
 
 /** Standalone clean-A4 print document for one Nepali application. */

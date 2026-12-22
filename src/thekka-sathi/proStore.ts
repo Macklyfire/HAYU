@@ -113,7 +113,8 @@ function rowToProfile(r: Record<string, unknown>): ContractorProfile {
     logoDoc: (r.logo_doc as ContractorProfile["logoDoc"]) || null,
     signatureDoc: (r.signature_doc as ContractorProfile["signatureDoc"]) || null,
     stampDoc: (r.stamp_doc as ContractorProfile["stampDoc"]) || null,
-    licenseRenewalFy: (r.license_renewal_fy as string) || "",
+        letterpadDoc: (r.letterpad_doc as ContractorProfile["letterpadDoc"]) || null,
+        licenseRenewalFy: (r.license_renewal_fy as string) || "",
     licenseRenewalStatus: (r.license_renewal_status as ContractorProfile["licenseRenewalStatus"]) || "Renewed",
     licenseExpiryDate: (r.license_expiry_date as string) || "",
     licenseRenewalDoc: (r.license_renewal_doc as ContractorProfile["licenseRenewalDoc"]) || null,
@@ -220,6 +221,7 @@ export function profileToRow(p: ContractorProfile) {
       logoDoc: docForDbImage(p.logoDoc),
       signatureDoc: docForDbImage(p.signatureDoc),
       stampDoc: docForDbImage(p.stampDoc),
+      letterpadDoc: docForDbImage(p.letterpadDoc),
     },
     financials_json: {
       auditAssets: p.auditAssets, auditLiabilities: p.auditLiabilities,
