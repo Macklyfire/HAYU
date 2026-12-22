@@ -18,6 +18,7 @@ import { PartnerFinEditor, PartnerExpEditor, PartnerRunningEditor, PartnerLitEdi
 import { removeWhiteBackground, DEFAULT_PERSONNEL, DEFAULT_EQUIPMENT, type PersonnelRow, type EquipmentRow } from "./state";
 import { VaultDocUpload, uploadSignature, uploadStamp, removeVaultDoc, type VaultDoc } from "./docStore";
 import { BulkVaultUpload } from "./BulkVaultUpload";
+import { BulkVaultUpload } from "./BulkVaultUpload";
 import { useUiLang, HelperText, EQC_HELPERS } from "./i18n";
 import { ExpiryAlertStrip, ReminderActions } from "./ExpiryAlertStrip";
 
