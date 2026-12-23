@@ -603,11 +603,10 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
                   )}
                 >
                   <Printer className="h-4 w-4 mr-2" />
-                                    {isLocked
-                                      ? (np ? "छाप्न बन्द छ — नवीकरण गर्नुहोस्" : "Print Locked — Renew")
-                                      : (np ? "A4 छाप्नुहोस् / PDF सेभ गर्नुहोस्" : "Print A4 / Save PDF")}
-                                    }
-                                  </Button>
+                  {isLocked
+                    ? (np ? "छाप्न बन्द छ — नवीकरण गर्नुहोस्" : "Print Locked — Renew")
+                    : (np ? "A4 छाप्नुहोस् / PDF सेभ गर्नुहोस्" : "Print A4 / Save PDF")}
+                </Button>
                                   <Button
                                     type="button"
                                     variant="outline"
@@ -615,11 +614,10 @@ export function NepaliApplicationsTab({ contractor, storageScope, isLocked, onLo
                                     className="flex-1 rounded-full h-11 font-bold text-sm bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800 hover:text-white"
                                   >
                                     <Copy className="h-4 w-4 mr-2" />
-                                                                        {copied
-                                                                          ? (np ? "प्रतिलिपि भयो ✓" : "Copied ✓")
-                                                                          : (np ? "पाठ प्रतिलिपि गर्नुहोस्" : "Copy Text")}
-                                                                        }
-                                                                      </Button>
+                                    {copied
+                                      ? (np ? "प्रतिलिपि भयो ✓" : "Copied ✓")
+                                      : (np ? "पाठ प्रतिलिपि गर्नुहोस्" : "Copy Text")}
+                                  </Button>
                                                                     </div>
                                                                   </CardContent>
                                                                     </Card>
