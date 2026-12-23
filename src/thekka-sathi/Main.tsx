@@ -1458,6 +1458,7 @@ function ContractorWorkspace({ scope, session, onLogout }: { scope: string; sess
                 userId={session.userId}
                 isDemo={session.isDemo}
                 onCreateBidDocs={handleCreateBidDocs}
+                onCreateTender={handleCreateTender}
               />
             )}
 

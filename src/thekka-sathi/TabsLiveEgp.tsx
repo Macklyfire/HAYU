@@ -256,9 +256,12 @@ interface Props {
   /** Pre-fill the document generator (Contract ID / Project / Entity) and
    *  jump to the Section IV forms tab. Wired in Main.tsx. */
   onCreateBidDocs?: (t: TrackedTender) => void;
+  /** One-click import: create a new workspace tender pre-filled with the
+   *  tracked tender's details (or open existing if duplicate contractId). */
+  onCreateTender?: (contractId: string, projectName: string, employerName: string, estimatedCost: string, mode: "single" | "jv", submissionDeadline?: string | null) => void;
 }
 
-export function LiveEgpTab({ profileId, userId, isDemo, onCreateBidDocs }: Props) {
+export function LiveEgpTab({ profileId, userId, isDemo, onCreateBidDocs, onCreateTender }: Props) {
   const lang = useUiLang();
   const [items, setItems] = useState<TrackedTender[]>([]);
   const [loading, setLoading] = useState(true);
@@ -905,6 +908,22 @@ export function LiveEgpTab({ profileId, userId, isDemo, onCreateBidDocs }: Props
                     >
                       <FilePlus2 className="h-3.5 w-3.5 mr-1.5" />
                       {bi(lang, "बिड कागजात बनाउनुहोस्", "Create Bid Docs")}
+                    </Button>
+                    <Button
+                      type="button"
+                      data-testid="tracked-open-workspace-btn"
+                      onClick={() => onCreateTender?.(
+                        t.contractId,
+                        t.projectTitle,
+                        t.procuringEntity,
+                        "", // estimatedCost not tracked in Live e-GP tracker
+                        "single", // mode not tracked; default to single
+                        t.submissionDeadline || null
+                      )}
+                      className="rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-[12px] font-bold px-3 py-1.5 h-8"
+                    >
+                      <FolderOpen className="h-3.5 w-3.5 mr-1.5" />
+                      {bi(lang, "बोलपत्र तयार गर्नुहोस्", "Open in Workspace")}
                     </Button>
                     <label className="sr-only" htmlFor={`tt-status-${t.id}`}>
                       {bi(lang, "स्थिति बदल्नुहोस्", "Change status")}
