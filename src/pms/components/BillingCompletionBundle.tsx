@@ -1,7 +1,8 @@
-    vatableShare: props.vatableShare,
-    executionMode: execMode,
-    publicContributionPct: props.publicContributionPct,
-  });
+    {
+      vatableShare: props.vatableShare,
+      executionMode: execMode,
+      publicContributionPct: props.publicContributionPct,
+    });
   const totalPrevAmt = calcs.reduce((s, c) => s + (c.previousAmount ?? 0), 0);
   const totalCurrAmt = calcs.reduce((s, c) => s + (c.currentAmount ?? 0), 0);
   const totalCumAmt = calcs.reduce((s, c) => s + (c.upToDateAmount ?? 0), 0);
