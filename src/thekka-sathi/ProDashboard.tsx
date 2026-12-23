@@ -686,10 +686,9 @@ export function ProDashboard({
             >
               {np ? "ठेक्का तयार गर्नुहोस्" : "Create Tender"}
             </Button>
-          </DialogFooter>
-                  </form>
-                </DialogContent>
-              </Dialog>
-            );
-          }
-          }
+                      </DialogFooter>
+                    </form>
+                  </DialogContent>
+                </Dialog>
+              );
+            }
