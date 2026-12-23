@@ -70,9 +70,9 @@ export function PartnerFinEditor({ partner, onChange, settings = DEFAULT_EQC_SET
             </tr></thead>
             <tbody>
               {partner.fin1.map((y, i) => {
-                const nw = parseMoney(y.totalAssets) - parseMoney(y.totalLiabilities);
-                return (
-                  <tr key={i} className="border-b border-slate-100">
+                              const nw = parseMoney(y.totalAssets) - parseMoney(y.totalLiabilities);
+                              return (
+                                <tr key={i} className="border-b border-slate-700">
                     <td className="py-1 pr-2"><Input className="h-7 text-xs" value={y.fy} onChange={(e) => setFin1(i, "fy", e.target.value)} /></td>
                     <td className="py-1 pr-2">{money(y.totalAssets, (v) => setFin1(i, "totalAssets", v), "")}</td>
                     <td className="py-1 pr-2">{money(y.totalLiabilities, (v) => setFin1(i, "totalLiabilities", v), "")}</td>
@@ -139,8 +139,8 @@ export function PartnerFinEditor({ partner, onChange, settings = DEFAULT_EQC_SET
             </tr></thead>
             <tbody>
               {partner.fin5.map((r, i) => (
-                <tr key={i} className="border-b border-slate-100">
-                  <td className="py-1 pr-2"><Input className="h-7 text-xs" value={r.contractName} onChange={(e) => setFin5(i, "contractName", e.target.value)} /></td>
+                              <tr key={i} className="border-b border-slate-700">
+                                <td className="py-1 pr-2"><Input className="h-7 text-xs" value={r.contractName} onChange={(e) => setFin5(i, "contractName", e.target.value)} /></td>
                   <td className="py-1 pr-2"><Input className="h-7 text-xs" value={r.contractor} onChange={(e) => setFin5(i, "contractor", e.target.value)} /></td>
                   <td className="py-1 pr-2"><Input className="h-7 text-xs" value={r.employerContact} onChange={(e) => setFin5(i, "employerContact", e.target.value)} /></td>
                   <td className="py-1 pr-2">{money(r.sharePct, (v) => setFin5(i, "sharePct", v), "")}</td>
@@ -187,10 +187,10 @@ export function PartnerExpEditor({ partner, onChange, settings = DEFAULT_EQC_SET
           </tr></thead>
           <tbody>
             {partner.exp.map((r, i) => {
-              const ok = parseMoney(r.requiredRate) <= 0 || parseMoney(r.achievedRate) >= 0.8 * parseMoney(r.requiredRate);
-              return (
-                <tr key={i} className="border-b border-slate-100">
-                  <td className="py-1 pr-2"><Input className="h-7 text-xs" value={r.contractName} onChange={(e) => setExp(i, "contractName", e.target.value)} /></td>
+                          const ok = parseMoney(r.requiredRate) <= 0 || parseMoney(r.achievedRate) >= 0.8 * parseMoney(r.requiredRate);
+                          return (
+                            <tr key={i} className="border-b border-slate-700">
+                              <td className="py-1 pr-2"><Input className="h-7 text-xs" value={r.contractName} onChange={(e) => setExp(i, "contractName", e.target.value)} /></td>
                   <td className="py-1 pr-2"><Input className="h-7 text-xs" value={r.employer} onChange={(e) => setExp(i, "employer", e.target.value)} /></td>
                   <td className="py-1 pr-2"><Input type="date" className="h-7 text-xs" value={r.completionDate} onChange={(e) => setExp(i, "completionDate", e.target.value)} /></td>
                   <td className="py-1 pr-2">{money(r.totalAmountExclVat, (v) => setExp(i, "totalAmountExclVat", v), "")}</td>
@@ -236,10 +236,10 @@ export function PartnerRunningEditor({ partner, onChange, settings = DEFAULT_EQC
           </tr></thead>
           <tbody>
             {partner.running.map((r, i) => {
-              const excluded = r.sourceFund === "DP" || r.rule117Approved || (r.loaDate !== "" && r.loaDate < "2022-03-17") || r.status === "Substantially completed";
-              return (
-                <tr key={i} className="border-b border-slate-100">
-                  <td className="py-1 pr-2"><Input className="h-7 text-xs" value={r.officeName} onChange={(e) => setRun(i, "officeName", e.target.value)} /></td>
+                          const excluded = r.sourceFund === "DP" || r.rule117Approved || (r.loaDate !== "" && r.loaDate < "2022-03-17") || r.status === "Substantially completed";
+                          return (
+                            <tr key={i} className="border-b border-slate-700">
+                              <td className="py-1 pr-2"><Input className="h-7 text-xs" value={r.officeName} onChange={(e) => setRun(i, "officeName", e.target.value)} /></td>
                   <td className="py-1 pr-2"><Input className="h-7 text-xs" value={r.contractId} onChange={(e) => setRun(i, "contractId", e.target.value)} /></td>
                   <td className="py-1 pr-2">
                     <Select value={r.sourceFund} onValueChange={(v) => setRun(i, "sourceFund", v)}>
@@ -298,8 +298,8 @@ export function PartnerLitEditor({ partner, onChange, settings = DEFAULT_EQC_SET
           </tr></thead>
           <tbody>
             {partner.lit.map((r, i) => (
-              <tr key={i} className="border-b border-slate-100">
-                <td className="py-1 pr-2"><Input className="h-7 text-xs" value={r.caseRef} onChange={(e) => setLit(i, "caseRef", e.target.value)} /></td>
+                          <tr key={i} className="border-b border-slate-700">
+                            <td className="py-1 pr-2"><Input className="h-7 text-xs" value={r.caseRef} onChange={(e) => setLit(i, "caseRef", e.target.value)} /></td>
                 <td className="py-1 pr-2"><Input className="h-7 text-xs" value={r.description} onChange={(e) => setLit(i, "description", e.target.value)} /></td>
                 <td className="py-1 pr-2">{money(r.claimAmount, (v) => setLit(i, "claimAmount", v), "")}</td>
                 <td className="py-1 pr-2">
