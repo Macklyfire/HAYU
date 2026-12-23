@@ -184,21 +184,64 @@ export function ProDashboard({
         return;
       }
       const updatedFields = {
-        projectName: editForm.projectName.trim(),
         contractId: editForm.contractId.trim(),
+        projectName: editForm.projectName.trim(),
         employerName: editForm.employerName.trim(),
         estimatedCost: editForm.estimatedCost.trim(),
         status: editForm.status,
-        submissionDeadline: editForm.submissionDeadline || null,
+        submissionDeadline: editForm.submissionDeadline || undefined,
       };
       onUpdateTenderMeta(editingTender!.id, updatedFields);
+      setToast({ show: true, message: np ? "ठेक्का विवरण अपडेट भयो / Tender details updated" : "Tender details updated / ठेक्का विवरण अपडेट भयो", lang: lang });
       setEditingTender(null);
       setEditForm({ contractId: "", projectName: "", employerName: "", estimatedCost: "", status: "draft", submissionDeadline: "" });
-      setToast({ show: true, message: np ? "ठेक्का विवरण अपडेट भयो / Tender details updated", lang: "en" });
     };
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
+      {/* Edit Tender Dialog */}
+      <Dialog open={!!editingTender} onOpenChange={(open) => { if (!open) setEditingTender(null); }}>
+        <DialogContent className="sm:max-w-[500px] bg-[#1e293b] border border-slate-700 text-slate-100">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-bold text-slate-100">{np ? "ठेक्का विवरण सच्याउनुहोस्" : "Edit Tender Details"}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label className="text-slate-300">{np ? "कामको नाम" : "Project Name"}</Label>
+              <Input value={editForm.projectName} onChange={(e) => setEditForm({...editForm, projectName: e.target.value})} className="bg-slate-900 border-slate-700" />
+            </div>
+            <div>
+              <Label className="text-slate-300">{np ? "ठेक्का नम्बर" : "Contract ID"}</Label>
+              <Input value={editForm.contractId} onChange={(e) => setEditForm({...editForm, contractId: e.target.value})} className="bg-slate-900 border-slate-700" />
+            </div>
+            <div>
+              <Label className="text-slate-300">{np ? "कार्यालयको नाम" : "Employer Name"}</Label>
+              <Input value={editForm.employerName} onChange={(e) => setEditForm({...editForm, employerName: e.target.value})} className="bg-slate-900 border-slate-700" />
+            </div>
+            <div>
+              <Label className="text-slate-300">{np ? "अनुमानित लागत" : "Estimated Cost"}</Label>
+              <Input value={editForm.estimatedCost} onChange={(e) => setEditForm({...editForm, estimatedCost: e.target.value})} className="bg-slate-900 border-slate-700" />
+            </div>
+            <div>
+              <Label className="text-slate-300">{np ? "अवस्था" : "Status"}</Label>
+              <Select value={editForm.status} onValueChange={(v: TenderStatus) => setEditForm({...editForm, status: v})}>
+                <SelectTrigger className="bg-slate-900 border-slate-700"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {TENDER_STATUSES.map(s => <SelectItem key={s} value={s}>{statusLabels[s]}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-slate-300">{np ? "अन्तिम मिति" : "Submission Deadline"}</Label>
+              <Input type="date" value={editForm.submissionDeadline} onChange={(e) => setEditForm({...editForm, submissionDeadline: e.target.value})} className="bg-slate-900 border-slate-700" />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditingTender(null)}>{np ? "रद्द" : "Cancel"}</Button>
+            <Button onClick={handleSaveEdit} className="bg-emerald-500">{np ? "सेभ गर्नुहोस्" : "Save"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       {/* Header Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 p-4 bg-slate-900/50">
         <div className="bg-slate-800/40 rounded-lg p-3">
@@ -379,7 +422,17 @@ export function ProDashboard({
                       variant="ghost"
                       title="विवरण सच्याउनुहोस् / Edit Details"
                       className="rounded-full h-8 w-8 p-0 bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white transition-colors"
-                      onClick={() => setEditingTender(t)}
+                      onClick={() => {
+                        setEditForm({
+                          contractId: t.contractId || "",
+                          projectName: t.projectName || "",
+                          employerName: t.employerName || "",
+                          estimatedCost: t.estimatedCost || "",
+                          status: t.status,
+                          submissionDeadline: t.submissionDeadline || "",
+                        });
+                        setEditingTender(t);
+                      }}
                     >
                       <Edit className="h-4 w-4" />
                     </Button>
@@ -592,6 +645,154 @@ export function ProDashboard({
         </form>
         </DialogContent>
       </Dialog>
-    </div>
-  );
-}
+      
+          {/* Edit Tender Details Modal */}
+          <Dialog open={!!editingTender} onOpenChange={setEditingTender}>
+            <DialogContent className="max-w-2xl bg-[#1e293b] border-slate-700 text-slate-100">
+              <DialogHeader>
+                <DialogTitle className="text-xl font-semibold">विवरण सच्याउनुहोस् / Edit Tender Details</DialogTitle>
+                <DialogDescription className="text-slate-400">
+                  ठेक्का विवरण सम्पादन गर्नुहोस् / Edit tender information
+                </DialogDescription>
+              </DialogHeader>
+              {editingTender && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const updatedFields = {
+                      contractId: contractIdInput.value,
+                      projectName: projectNameInput.value,
+                      employerName: employerNameInput.value,
+                      estimatedCost: estimatedCostInput.value,
+                      status: statusSelect.value,
+                      submissionDeadline: submissionDeadlineInput.value,
+                    };
+                    onUpdateTenderMeta(editingTender.id, updatedFields);
+                    setEditingTender(null);
+                    toast({
+                      title: { en: "Tender details updated", ne: "ठेक्का विवरण अपडेट भयो" },
+                      description: { en: "Tender details have been updated successfully", ne: "ठेक्का विवरण सफलतापूर्वक अपडेट भयो" },
+                      variant: "default",
+                    });
+                  }}
+                >
+                  <DialogHeader className="pb-2">
+                    <DialogTitle className="text-xl font-semibold">विवरण सच्याउनुहोस् / Edit Tender Details</DialogTitle>
+                    <DialogDescription className="text-slate-400">
+                      ठेक्का विवरण सम्पादन गर्नुहोस् / Edit tender information
+                    </DialogDescription>
+                  </DialogHeader>
+      
+                  <div className="grid gap-4 md:grid-cols-2 space-y-4">
+                    <div>
+                      <Label className="block text-sm font-medium text-slate-300 mb-1">
+                        ठेक्का नम्बर / Contract ID
+                      </Label>
+                      <Input
+                        ref={(c) => (contractIdInput = c)}
+                        id="contractId"
+                        name="contractId"
+                        defaultValue={editingTender?.contractId ?? ""}
+                        className="bg-slate-900 border-slate-700 text-slate-100 placeholder-slate-500 focus:border-blue-500 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <Label className="block text-sm font-medium text-slate-300 mb-1">
+                        परियोजनाको नाम / Project Name
+                      </Label>
+                      <Input
+                        ref={(c) => (projectNameInput = c)}
+                        id="projectName"
+                        name="projectName"
+                        defaultValue={editingTender?.projectName ?? ""}
+                        className="bg-slate-900 border-slate-700 text-slate-100 placeholder-slate-500 focus:border-blue-500 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <Label className="block text-sm font-medium text-slate-300 mb-1">
+                        नियोक्ताको नाम / Employer Name
+                      </Label>
+                      <Input
+                        ref={(c) => (employerNameInput = c)}
+                        id="employerName"
+                        name="employerName"
+                        defaultValue={editingTender?.employerName ?? ""}
+                        className="bg-slate-900 border-slate-700 text-slate-100 placeholder-slate-500 focus:border-blue-500 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <Label className="block text-sm font-medium text-slate-300 mb-1">
+                        अनुमानित खर्च / Estimated Cost
+                      </Label>
+                      <Input
+                        ref={(c) => (estimatedCostInput = c)}
+                        id="estimatedCost"
+                        name="estimatedCost"
+                        type="text"
+                        inputMode="decimal"
+                        defaultValue={editingTender?.estimatedCost ?? ""}
+                        className="bg-slate-900 border-slate-700 text-slate-100 placeholder-slate-500 focus:border-blue-500 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <Label className="block text-sm font-medium text-slate-300 mb-1">
+                        स्थिती / Status
+                      </Label>
+                      <Select
+                        ref={(c) => (statusSelect = c)}
+                        name="status"
+                        value={editingTender?.status ?? ""}
+                        onValueChange={(v) => {
+                          setEditingTender({ ...editingTender!, status: v as any });
+                        }}
+                      >
+                        <SelectTrigger
+                          className="bg-slate-900 border-slate-700 text-slate-100 focus:border-blue-500 focus:ring-blue-500"
+                        >
+                          <SelectValue placeholder="छान्नुहोस् / Select" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-slate-800 border-slate-700 text-slate-100">
+                          {TENDER_STATUSES.map((s) => (
+                            <SelectItem key={s} value={s}>
+                              {s}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label className="block text-sm font-medium text-slate-300 mb-1">
+                        पेश गर्ने अन्तिम मिति / Submission Deadline
+                      </Label>
+                      <Input
+                        ref={(c) => (submissionDeadlineInput = c)}
+                        id="submissionDeadline"
+                        name="submissionDeadline"
+                        type="date"
+                        defaultValue={editingTender?.submissionDeadline ?? ""}
+                        className="bg-slate-900 border-slate-700 text-slate-100 placeholder-slate-500 focus:border-blue-500 focus:ring-blue-500"
+                      />
+                    </div>
+                  </div>
+      
+                  <DialogFooter className="flex justify-end gap-2 border-t border-slate-700 pt-4">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setEditingTender(null)}
+                      className="bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700"
+                    >
+                      {np ? "रद्द गर्नुहोस्" : "Cancel"}
+                    </Button>
+                    <Button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white">
+                      {np ? "सेभ गर्नुहोस्" : "Save Changes"}
+                    </Button>
+                  </DialogFooter>
+                </form>
+              )}
+            </DialogContent>
+          </Dialog>
+      
+          </div>
+        );
+      }

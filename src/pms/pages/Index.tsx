@@ -20,9 +20,59 @@ import { useBodyScrollLock } from "@/lib/bodyScrollLock";
 import NormsManager from "@/pms/components/NormsManager";
 import { IMPORT_NORMS_EVENT, type ImportedNormRow } from "@/pms/components/NormsImporter";
 import WorkflowBar from "@/pms/components/WorkflowBar";
-import { ROLE_META, ROLE_ORDER, canEditMasterRates, isProjectLocked, makeWorkflowEvent, normalizeStaffDirectory, normalizeUserProfile, normalizeWorkflow, readStaffDirectory, writeStaffDirectory, workflowAuditTrail, workflowStatusLabel, MASTER_LOCK_TOOLTIP, supabaseRoleToAppRole, APP_ROLE_TO_SUPABASE, staffProfileFromUserProfile, isSuperAdminProfile, isAdminProfile, formatRoleLabel, formatRoleLabelNe, type RoleId, type StaffDirectory, type WorkflowState, type UserProfile, type SupabaseRole } from "@/lib/auth";
+import {
+  ROLE_META,
+  ROLE_ORDER,
+  canEditMasterRates,
+  isProjectLocked,
+  makeWorkflowEvent,
+  normalizeStaffDirectory,
+  normalizeUserProfile,
+  normalizeWorkflow,
+  readStaffDirectory,
+  writeStaffDirectory,
+  workflowAuditTrail,
+  workflowStatusLabel,
+  MASTER_LOCK_TOOLTIP,
+  supabaseRoleToAppRole,
+  APP_ROLE_TO_SUPABASE,
+  staffProfileFromUserProfile,
+  isSuperAdminProfile,
+  isAdminProfile,
+  formatRoleLabel,
+  formatRoleLabelNe,
+  type RoleId,
+  type StaffDirectory,
+  type WorkflowState,
+  type UserProfile,
+  type SupabaseRole,
+} from "@/lib/auth";
 import { supabase, isSupabaseConfigured, createSecondarySupabaseClient } from "@/lib/supabase";
-import { fetchUserProfileDetailed, ensureUserProfile, fetchAllUserProfiles, fetchCloudProjects, fetchMasterSettings, pushCloudProject, pushMasterSettings, pushMasterSettingsPatch, pushDorEquipmentInputs, deleteCloudProject, subscribeToCloud, updateUserProfile, deleteUserProfile, sendPasswordResetEmail, updatePassword, adminResetUserPassword, proposePendingNorm, approvePendingNorm, rejectPendingNorm, patchApprovedNormSpecLink, patchPendingNormSpecLink, type CloudSyncStatus, type MasterSettingsPatch } from "@/lib/cloudSync";
+import {
+  fetchUserProfileDetailed,
+  ensureUserProfile,
+  fetchAllUserProfiles,
+  fetchCloudProjects,
+  fetchMasterSettings,
+  pushCloudProject,
+  pushMasterSettings,
+  pushMasterSettingsPatch,
+  pushDorEquipmentInputs,
+  deleteCloudProject,
+  subscribeToCloud,
+  updateUserProfile,
+  deleteUserProfile,
+  sendPasswordResetEmail,
+  updatePassword,
+  adminResetUserPassword,
+  proposePendingNorm,
+  approvePendingNorm,
+  rejectPendingNorm,
+  patchApprovedNormSpecLink,
+  patchPendingNormSpecLink,
+  type CloudSyncStatus,
+  type MasterSettingsPatch,
+} from "@/lib/cloudSync";
 import { LanguageToggle } from "@/pms/components/LanguageToggle";
 import EstimateSheet, { PrintMeasurementSheet, type EstimateItem } from "@/pms/components/EstimateSheet";
 import FullEstimateBundle, { BundleSectionSelector, type BundleSectionId } from "@/pms/components/FullEstimateBundle";
@@ -42,40 +92,32 @@ import RateAnalysisPanel from "@/pms/components/RateAnalysisPanel";
 import CostEstimatePanel from "@/pms/components/CostEstimatePanel";
 import ProjectRibbon from "@/pms/components/ProjectRibbon";
 import {
-  State,
-  defaultRates,
-  applyExactCoefficients,
-  N,
-  DEFAULT_AOC,
-  DEFAULT_COMPLETION,
-  DEFAULT_FINAL_BILL,
-  DEFAULT_PROJECT_DETAIL,
-  Norm,
-  RateItem,
-  defaultIsVatable,
-  Signature,
-  ExecutionMode,
-  normalizeExecutionMode,
-  clampContingencyPct,
-  clampPublicContributionPct,
-  normalizeProjectDetail,
-  normalizeMasterSpecifications,
-  executionModeConfig,
+  splitState,
+  mergeState,
+  deriveStatus,
+  workflowStatusOf,
+  buildWardOptions,
+  normalizeTotalWards,
+  normalizeWardLocation,
+  UNASSIGNED_WARD_VALUE,
+  DEFAULT_TOTAL_WARDS,
+  normalizePortfolioData,
+  normalizeProjectRecord,
+  normalizeWorkspaceState,
+  normalizeGlobalData,
+  flattenDistrictRates,
+  resolveResourceRate,
+  formatDisplayProjectCode,
+  generateSequentialProjectCode,
+  formatWardLabel,
+  DISTRICT_RATE_GROUPS,
+  DISTRICT_GROUP_CATEGORY,
   type GlobalData,
   type ProjectRecord,
   type PortfolioData,
   type WorkspaceState,
   type DistrictRatesPayload,
   type DistrictRateGroup,
-  type State as StateType,
-  type ExecutionMode as ExecutionModeType,
-  type RateItem as RateItemType,
-  type Norm as NormType,
-  type Signature as SignatureType,
-  type DefaultAoc,
-  type DefaultCompletion,
-  type DefaultFinalBill,
-  type DefaultProjectDetail,
 } from "@/lib/projects";
 import { DEFAULT_LETTERHEAD, normalizeLetterhead, isAcceptedLogoFile, LETTERHEAD_LOGO_ACCEPT, LETTERHEAD_LOGO_MAX_BYTES, LETTERHEAD_BANNER_MAX_BYTES, LETTERHEAD_BANNER_MAX_DIMENSION, type LetterheadSettings } from "@/lib/letterhead";
 import { DEFAULT_MUNICIPALITY, MUNICIPALITY_TYPES, districtRatesLabel, documentTitleFor, fiscalYearLongFor, hasMunicipalityBlock, letterheadLinesFromMunicipality, municipalityNameFor, municipalitySlug, normalizeMunicipality, type MunicipalityProfile, type MunicipalityType } from "@/lib/municipality";
@@ -84,6 +126,25 @@ import OfficialLetterhead from "@/pms/components/OfficialLetterhead";
 import PrintHeaderModeToggle, { readStoredPrintHeaderMode, storePrintHeaderMode, type PrintHeaderMode } from "@/pms/components/PrintHeaderModeToggle";
 import SignModeToggle, { readStoredSignMode, storeSignMode, type SignMode } from "@/pms/components/SignModeToggle";
 import { useCallback } from "react";
+import {
+  DEFAULT_AOC,
+  DEFAULT_COMPLETION,
+  DEFAULT_FINAL_BILL,
+  DEFAULT_PROJECT_DETAIL,
+  normalizeProjectDetail,
+  normalizeMasterSpecifications,
+} from "@/lib/estimate";
+import {
+  ExecutionMode,
+  executionModeConfig,
+  normalizeExecutionMode,
+} from "@/lib/constants";
+import {
+  type State,
+  type Norm,
+  type RateItem,
+  type Signature,
+} from "@/lib/projects";
 
 const DEFAULT_WORKBOOK_TITLE = DEFAULT_MUNICIPALITY.nameEn + " Cost Estimate & Rate Analysis System";
 const LEGACY_WORKBOOK_TITLES = new Set(["Material Breakdown", "सामग्री विवरण"]);
@@ -99,7 +160,7 @@ const readSaved = (): State => {
       const savedNorms = Array.isArray(parsed.norms) && parsed.norms.length ? parsed.norms.filter((n: any) => n && typeof n === "object") : initial.norms;
       const have = new Set(savedNorms.map((n: Norm) => n.desc));
       const mergedNorms = [...savedNorms, ...initial.norms.filter(n => !have.has(n.desc))];
-      const savedCustomRates: RateItem[] = (Array.isArray(parsed.customRates) ? parsed.customRates : []).filter((r: any) => r && typeof r === "object" && typeof r.key === "string").map((r: RateItem) => ({ ...r, rate: safeNumber(r.rate), isVatable: typeof r.isVatable === "boolean" ? r.isVatable : defaultIsVatable(r.key) }));
+      const savedCustomRates: RateItem[] = (Array.isArray(parsed.customRates) ? parsed.customRates : []).filter((r: any) => r && typeof r === "object" && typeof r.key === "string").map((r: RateItem) => ({ ...r, rate: safeNumber(r.rate), isVatable: typeof r.isVatable === "boolean" ? r.isVatable : true }));
       const savedRemoved: string[] = Array.isArray(parsed.removedRateKeys) ? parsed.removedRateKeys.filter((k: any) => typeof k === "string") : [];
       const mergedRates: Record<string, number> = { ...defaultRates };
       Object.entries((parsed.rates && typeof parsed.rates === "object") ? parsed.rates : {}).forEach(([k, v]) => { mergedRates[k] = safeNumber(v); });
@@ -126,14 +187,14 @@ const readSaved = (): State => {
         },
         norms: applyExactCoefficients(mergedNorms),
         custom: Array.isArray(parsed.custom) ? parsed.custom.filter((n: any) => n && typeof n === "object").map((n: any) => ({ ...n, resources: (n.resources && typeof n.resources === "object") ? Object.fromEntries(Object.entries(n.resources).map(([k, v]) => [k, safeNumber(v)])) : {} })) : initial.custom,
-        fees: { ...initial.fees, ...((parsed.fees && typeof parsed.fees === "object") ? parsed.fees : {}) },
+        fees: { ...initial.fees, ...((parsed.fees && typeof parsed.fees === "object") ? parsed.fees : {} ) },
         precision: ([2, 3, 4] as Precision[]).includes(parsed.precision) ? parsed.precision : DEFAULT_PRECISION,
         totalWards: normalizeTotalWards(parsed.totalWards),
         letterhead: normalizeLetterhead(parsed.letterhead),
         municipality: normalizeMunicipality({ ...(parsed.municipality && typeof parsed.municipality === "object" ? parsed.municipality : {}), totalWards: normalizeTotalWards(parsed.municipality?.totalWards ?? parsed.totalWards) }),
         measurements: (parsed.measurements && typeof parsed.measurements === "object" && !Array.isArray(parsed.measurements)) ? parsed.measurements : {},
         crossSections: (parsed.crossSections && typeof parsed.crossSections === "object" && !Array.isArray(parsed.crossSections)) ? parsed.crossSections : {},
-        aoc: { ...DEFAULT_AOC, ...(parsed.aoc && typeof parsed.aoc === "object" ? parsed.aoc : {}) },
+        aoc: { ...DEFAULT_AOC, ...(parsed.aoc && typeof parsed.aoc === "object" ? parsed.aoc : {} ) },
         ipcBills: Array.isArray(parsed.ipcBills) ? parsed.ipcBills.filter((b: any) => b && typeof b === "object").map((b: any) => ({
           ...b,
           retentionPct: safeNumber(b.retentionPct),
@@ -151,7 +212,7 @@ const readSaved = (): State => {
           variationRates: (parsed.completion?.variationRates && typeof parsed.completion.variationRates === "object") ? Object.fromEntries(Object.entries(parsed.completion.variationRates).map(([k, v]) => [k, safeNumber(v)])) : {},
           voAbove25Rates: (parsed.completion?.voAbove25Rates && typeof parsed.completion.voAbove25Rates === "object") ? Object.fromEntries(Object.entries(parsed.completion.voAbove25Rates).map(([k, v]) => [k, safeNumber(v)])) : {},
           variationRemarks: (parsed.completion?.variationRemarks && typeof parsed.completion.variationRemarks === "object") ? Object.fromEntries(Object.entries(parsed.completion.variationRemarks).map(([k, v]) => [k, String(v ?? "")])) : {},
-          finalBill: { ...DEFAULT_FINAL_BILL, ...(parsed.finalBill && typeof parsed.finalBill === "object" ? parsed.finalBill : {}) }
+          finalBill: { ...DEFAULT_FINAL_BILL, ...(parsed.finalBill && typeof parsed.finalBill === "object" ? parsed.finalBill : {} ) }
         },
         quotedRates: (parsed.quotedRates && typeof parsed.quotedRates === "object" && !Array.isArray(parsed.quotedRates)) ? Object.fromEntries(Object.entries(parsed.quotedRates).map(([k, v]) => [k, safeNumber(v)])) : {},
         executionMode: parsed.executionMode === "user_committee" ? "user_committee" : "contract",
