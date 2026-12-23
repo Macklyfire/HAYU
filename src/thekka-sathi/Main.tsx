@@ -1568,7 +1568,7 @@ function ContractorWorkspace({ scope, session, onLogout }: { scope: string; sess
       <div id="print-root" className="print-root">
               <div className="print-layout" ref={printRef}>
                 {renderAllPrintPages({ mode: printMode, ctx: printCtx })}
-                 {showVerifyQr && <div className="flex items-center gap-3 border-t border-slate-300 p-3 text-xs">
+                 {showVerifyQr && <div className="flex items-center gap-3 border-t border-slate-700 p-3 text-xs">
                    <QrCodeSvg value={verificationUrl} size={72} />
                    <span>Document reference: {bidReference}<br />A QR reference alone does not authenticate this bid.</span>
                  </div>}

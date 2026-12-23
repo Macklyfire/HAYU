@@ -32,16 +32,16 @@ export function QrCodeSvg({ value, size = 72 }: { value: string; size?: number }
   }, [value, size]);
 
   if (!svg) {
-    return (
-      <div
-        style={{ width: `${size}px`, height: `${size}px` }}
-        className="flex items-center justify-center border border-slate-300 bg-white text-[8px] font-bold text-slate-400"
-        aria-label="QR code loading"
-      >
-        QR
-      </div>
-    );
-  }
+      return (
+        <div
+          style={{ width: `${size}px`, height: `${size}px` }}
+          className="flex items-center justify-center border border-slate-700 bg-slate-900 text-[8px] font-bold text-slate-400"
+          aria-label="QR code loading"
+        >
+          QR
+        </div>
+      );
+    }
 
   return (
     <div

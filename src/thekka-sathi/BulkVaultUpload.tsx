@@ -598,16 +598,16 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: Bu
                   <span
                     className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
                       state.status === "success"
-                        ? "bg-emerald-100 text-emerald-700"
-                        : state.status === "uploading"
-                          ? "bg-amber-100 text-amber-700"
-                          : state.status === "error"
-                            ? "bg-red-100 text-red-700"
-                            : state.validationError
-                              ? "bg-red-100 text-red-700"
-                              : isUnmatched
-                                ? "bg-amber-100 text-amber-700"
-                                : "bg-slate-100 text-slate-600"
+                                              ? "bg-emerald-900/50 text-emerald-300"
+                                              : state.status === "uploading"
+                                                ? "bg-amber-900/50 text-amber-300"
+                                                : state.status === "error"
+                                                  ? "bg-red-900/50 text-red-300"
+                                                  : state.validationError
+                                                    ? "bg-red-900/50 text-red-300"
+                                                    : isUnmatched
+                                                      ? "bg-amber-900/50 text-amber-300"
+                                                      : "bg-slate-800 text-slate-300"
                     }`}
                   >
                     {state.status === "success"
