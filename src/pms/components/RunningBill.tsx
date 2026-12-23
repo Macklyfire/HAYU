@@ -822,8 +822,8 @@ export default function RunningBill({
                       <>
                         <tr
                           key={c.item.rowId}
-                          className(`${(c.remainingQty ?? 0) < -1e-9 ? "ipc-over-row" : ""} ipc-item-row`)
-                          onClick={(e) => {
+                          className={`${(c.remainingQty ?? 0) < -1e-9 ? "ipc-over-row" : ""} ipc-item-row`}
+                                                    onClick={(e) => {
                             /* Clicking anywhere on the item row (except an
                                interactive control) expands/collapses its
                                sub-measurement table. */
@@ -1053,8 +1053,6 @@ export default function RunningBill({
                                           </tr>
                                         )),
                                       )}
-                                    {/* Total in <tbody> (not <tfoot>) so it prints
-                                        exactly ONCE — a <tfoot> repeats on every page. */}
                                     <tr>
                                       <td colSpan={5}>{isUserCommittee ? "यो बिलको परिमाण (Σ पङ्क्तिहरू)" : "This Bill Qty (Σ rows)"}</td>
                                       <td className="num strong">{fmt(measuredTotal(subRows))}</td>
