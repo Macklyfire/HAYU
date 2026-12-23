@@ -195,6 +195,8 @@ function ContractorWorkspace({ scope, session, onLogout }: { scope: string; sess
     const profileSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const isTypingRef = useRef(false);
     const createBidDocsInProgressRef = useRef<string | null>(null);
+    /** Always points to the latest profile for immediate flush without closure staleness. */
+    const latestProfileRef = useRef<ContractorProfile | null>(null);
   
     /* Dynamic browser tab title from the logged-in contractor's firm name
        (contractor_profiles) + active Pro tab; generic fallback when
@@ -332,6 +334,7 @@ function ContractorWorkspace({ scope, session, onLogout }: { scope: string; sess
           }
           if (cancelled) return;
           setProfile(prof);
+          latestProfileRef.current = prof;
           saveLocalProfile(scope, prof);
       // Subscription lock: expired or suspended → lock print/export, show modal.
       // Guarded by a ref so the modal auto-opens once per login (not on every
@@ -403,6 +406,7 @@ function ContractorWorkspace({ scope, session, onLogout }: { scope: string; sess
 
   const persistProfileLocal = useCallback((p: ContractorProfile) => {
     setProfile(p);
+    latestProfileRef.current = p;
     if (profileSaveTimerRef.current) clearTimeout(profileSaveTimerRef.current);
     profileSaveTimerRef.current = setTimeout(() => {
       saveLocalProfile(scope, p);
@@ -415,15 +419,30 @@ function ContractorWorkspace({ scope, session, onLogout }: { scope: string; sess
     if (printTimer.current) clearTimeout(printTimer.current);
   }, []);
 
-  const flushProfileSave = useCallback(() => {
+  const flushProfileSave = useCallback((profileToSave?: ContractorProfile) => {
     if (profileSaveTimerRef.current) {
       clearTimeout(profileSaveTimerRef.current);
       profileSaveTimerRef.current = null;
     }
-    if (profile) {
-      saveLocalProfile(scope, profile);
+    const p = profileToSave ?? latestProfileRef.current ?? profile;
+    if (!p) return false;
+    try {
+      saveLocalProfile(scope, p);
+      // Verify the write by reading back
+      const saved = loadLocalProfile(scope);
+      if (!saved) return false;
+      // Compare a stable fingerprint (updatedAt or JSON length) to ensure our write landed
+      const fingerprint = JSON.stringify(saved).length;
+      const expectedFingerprint = JSON.stringify(p).length;
+      if (fingerprint !== expectedFingerprint) {
+        console.warn("[flushProfileSave] Write verification failed: fingerprint mismatch");
+        return false;
+      }
+      return true;
+    } catch {
+      return false;
     }
-  }, [profile]);
+  }, [profile, scope]);
 
   // Letterhead identity edits flow back into the vault profile (debounced)
     // so the Master Vault never shows stale identity after a workspace edit.
@@ -439,6 +458,7 @@ function ContractorWorkspace({ scope, session, onLogout }: { scope: string; sess
         setProfile((prev) => {
           if (!prev) return prev;
           const next = { ...prev, ...patch };
+          latestProfileRef.current = next;
           saveLocalProfile(scope, next);
           return next;
         });
@@ -500,53 +520,61 @@ function ContractorWorkspace({ scope, session, onLogout }: { scope: string; sess
         }, [profile, partners, session?.userId, queue]);
   
     const handleSaveVault = useCallback(async () => {
-          if (!profile || !session) return;
-          const normalizedPartners = normalizePartners(partners);
-          setSavingVault(true);
-          try {
-            saveLocalProfile(scope, profile);
-            saveLocalPartners(scope, normalizedPartners);
-            if (!session.isDemo) {
-              // Enqueue to offline sync queue for immediate processing
-              const profileRow = profileToRow(profile);
-              queue?.enqueueSync("contractor_profile", profile.id || "new", "upsert", profileRow);
-    
-              // Enqueue partners sync
-              normalizedPartners.forEach((p, i) => {
-                const partnerRow = {
-                  profile_id: profile.id,
-                  user_id: session.userId,
-                  sort_order: i,
-                  name: p.name,
-                  share: p.share,
-                  fin1: p.fin1,
-                  fin2: p.fin2,
-                  fin3: p.fin3,
-                  fin5: p.fin5,
-                  exp: p.exp,
-                  running: p.running,
-                  lit: p.lit,
-                  a_override: p.aOverride,
-                };
-                queue?.enqueueSync("contractor_partners", `${profile.id}:${i}`, "upsert", partnerRow);
-              });
-    
-              // Trigger immediate flush if online
-              if (navigator.onLine) {
-                void queue?.flushSyncQueue();
+            if (!profile || !session) return;
+            const normalizedPartners = normalizePartners(partners);
+            setSavingVault(true);
+            try {
+              const flushOk = flushProfileSave(profile);
+              saveLocalPartners(scope, normalizedPartners);
+              if (!session.isDemo) {
+                // Enqueue to offline sync queue for immediate processing
+                const profileRow = profileToRow(profile);
+                queue?.enqueueSync("contractor_profile", profile.id || "new", "upsert", profileRow);
+     
+                // Enqueue partners sync
+                normalizedPartners.forEach((p, i) => {
+                  const partnerRow = {
+                    profile_id: profile.id,
+                    user_id: session.userId,
+                    sort_order: i,
+                    name: p.name,
+                    share: p.share,
+                    fin1: p.fin1,
+                    fin2: p.fin2,
+                    fin3: p.fin3,
+                    fin5: p.fin5,
+                    exp: p.exp,
+                    running: p.running,
+                    lit: p.lit,
+                    a_override: p.aOverride,
+                  };
+                  queue?.enqueueSync("contractor_partners", `${profile.id}:${i}`, "upsert", partnerRow);
+                });
+     
+                // Trigger immediate flush if online
+                if (navigator.onLine) {
+                  void queue?.flushSyncQueue();
+                }
+     
+                toast.success(
+                  flushOk
+                    ? (uiLang === "np" ? "भल्ट क्लाउडमा सिङ्क भयो ☁️" : "Vault synced to cloud ☁️")
+                    : (uiLang === "np" ? "भल्ट स्थानीय रूपमा सेभ भयो (स्थानीय लेखन सत्यापन असफल)" : "Vault saved locally (local write verification failed)")
+                );
+              } else {
+                toast.success(
+                  flushOk
+                    ? (uiLang === "np" ? "भल्ट स्थानीय रूपमा सेभ भयो (Demo Sandbox) 💾" : "Vault saved locally (Demo Sandbox) 💾")
+                    : (uiLang === "np" ? "भल्ट स्थानीय रूपमा सेभ भयो (स्थानीय लेखन सत्यापन असफल)" : "Vault saved locally (local write verification failed)")
+                );
               }
-    
-              toast.success(uiLang === "np" ? "भल्ट क्लाउडमा सिङ्क भयो ☁️" : "Vault synced to cloud ☁️");
-            } else {
-              toast.success(uiLang === "np" ? "भल्ट स्थानीय रूपमा सेभ भयो (Demo Sandbox) 💾" : "Vault saved locally (Demo Sandbox) 💾");
+            } catch {
+              toast.error(uiLang === "np" ? "क्लाउड सिङ्क असफल — डाटा स्थानीय रूपमा राखिएको छ। जडान जाँचेर फेरि प्रयास गर्नुहोस्।" : "Cloud sync failed — data kept locally. Check connection and retry.");
+            } finally {
+              setSavingVault(false);
+              if (queue) setSyncQueueStats(queue.getQueueStats());
             }
-          } catch {
-            toast.error(uiLang === "np" ? "क्लाउड सिङ्क असफल — डाटा स्थानीय रूपमा राखिएको छ। जडान जाँचेर फेरि प्रयास गर्नुहोस्।" : "Cloud sync failed — data kept locally. Check connection and retry.");
-          } finally {
-            setSavingVault(false);
-            if (queue) setSyncQueueStats(queue.getQueueStats());
-          }
-        }, [profile, partners, session, uiLang]);
+          }, [profile, partners, session, uiLang, flushProfileSave]);
 
   const applyTenderToWorkspace = useCallback((t: TenderRecord) => {
     setContractor((prev) => ({

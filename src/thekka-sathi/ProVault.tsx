@@ -17,6 +17,7 @@ import { blankPartner, type PartnerEqc } from "./types";
 import { PartnerFinEditor, PartnerExpEditor, PartnerRunningEditor, PartnerLitEditor } from "./ProPartnerEditors";
 import { removeWhiteBackground, DEFAULT_PERSONNEL, DEFAULT_EQUIPMENT, type PersonnelRow, type EquipmentRow } from "./state";
 import { VaultDocUpload, uploadSignature, uploadStamp, removeVaultDoc, type VaultDoc } from "./docStore";
+import { BulkVaultUpload } from "./BulkVaultUpload";
 import { useUiLang, HelperText, EQC_HELPERS } from "./i18n";
 import { ExpiryAlertStrip, ReminderActions } from "./ExpiryAlertStrip";
 
@@ -304,6 +305,16 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
                 onChange={(doc) => set({ signatoryDoc: doc })}
                 missingWarning="Signatory Citizenship/ID & Board Resolution PDF Missing — e-GP Item A7 blocked"
               />
+              {/* Bulk Vault Upload — all 6 compliance slots */}
+              <div className="pt-4 border-t border-slate-700/50">
+                <BulkVaultUpload
+                  profile={profile}
+                  onProfileChange={onProfileChange}
+                  userId={userId}
+                  isDemo={isDemo}
+                  onFlush={flushProfileSave}
+                />
+              </div>
             </div>
 
             {/* Signature & Stamp */}

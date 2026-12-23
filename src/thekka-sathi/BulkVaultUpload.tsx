@@ -97,9 +97,12 @@ export interface BulkVaultUploadProps {
   onProfileChange: (p: ContractorProfile) => void;
   userId: string | null;
   isDemo: boolean;
+  /** Optional callback to force immediate localStorage persistence and verify the write.
+   *  Called with the updated profile after successful uploads. Returns true if write verified, false otherwise. */
+  onFlush?: (updatedProfile: ContractorProfile) => boolean;
 }
 
-export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: BulkVaultUploadProps) {
+export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo, onFlush }: BulkVaultUploadProps) {
   const lang = useUiLang();
   const np = lang === "np";
 
@@ -371,19 +374,49 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: Bu
 
       // Apply profile updates using existing onProfileChange contract (local state merge only)
       // This does NOT persist to the database — the parent component handles persistence.
+      let flushVerified = false;
       if (Object.keys(updates).length > 0) {
-        onProfileChange({ ...profile, ...updates });
+        const updatedProfile = { ...profile, ...updates };
+        onProfileChange(updatedProfile);
+        // Force immediate localStorage persistence and verify the write
+        if (onFlush) {
+          flushVerified = onFlush(updatedProfile);
+        }
       }
 
-      // Show single summary toast
+      // Show single summary toast with persistence status
+      const storageLabel = np ? "स्थानीय" : "local";
+      const cloudLabel = np ? "क्लाउड" : "cloud";
       if (successCount > 0 && failCount === 0) {
-        toast.success(np ? `${successCount} कागजात सफलतापूर्वक अपलोड भयो ☁️` : `${successCount} document(s) uploaded successfully ☁️`);
+        if (flushVerified) {
+          toast.success(np ? `${successCount} कागजात सफलतापूर्वक अपलोड भयो ☁️ — ${storageLabel} सत्यापन ✅` : `${successCount} document(s) uploaded successfully ☁️ — ${storageLabel} verified ✅`);
+        } else if (onFlush) {
+          // onFlush was provided but verification failed
+          toast.warning(np ? `${successCount} कागजात अपलोड भयो ☁️ — ${storageLabel} लेखन सत्यापन असफल ⚠️` : `${successCount} uploaded ☁️ — ${storageLabel} write verification failed ⚠️`);
+        } else {
+          // No onFlush provided (should not happen in ProVault integration)
+          toast.success(np ? `${successCount} कागजात सफलतापूर्वक अपलोड भयो ☁️` : `${successCount} document(s) uploaded successfully ☁️`);
+        }
       } else if (successCount > 0 && failCount > 0) {
-        toast.warning(
-          np
-            ? `${successCount} सफल, ${failCount} असफल — विवरण तल हेर्नुहोस्`
-            : `${successCount} succeeded, ${failCount} failed — see details below`,
-        );
+        if (flushVerified) {
+          toast.warning(
+            np
+              ? `${successCount} सफल, ${failCount} असफल — ${storageLabel} सत्यापन ✅`
+              : `${successCount} succeeded, ${failCount} failed — ${storageLabel} verified ✅`,
+          );
+        } else if (onFlush) {
+          toast.warning(
+            np
+              ? `${successCount} सफल, ${failCount} असफल — ${storageLabel} लेखन सत्यापन असफल ⚠️`
+              : `${successCount} succeeded, ${failCount} failed — ${storageLabel} write verification failed ⚠️`,
+          );
+        } else {
+          toast.warning(
+            np
+              ? `${successCount} सफल, ${failCount} असफल — विवरण तल हेर्नुहोस्`
+              : `${successCount} succeeded, ${failCount} failed — see details below`,
+          );
+        }
       } else if (failCount > 0) {
         toast.error(np ? `सबै ${failCount} अपलोड असफल भयो` : `All ${failCount} upload(s) failed`);
       }
@@ -409,7 +442,7 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: Bu
       setIsUploading(false);
       uploadLockRef.current = false;
     }
-  }, [canUpload, fileStates, onProfileChange, profile, uploadSingleFile, np]);
+  }, [canUpload, fileStates, onProfileChange, profile, uploadSingleFile, np, onFlush]);
 
   /** Get display label for a vault key. */
   const getLabel = useCallback(
