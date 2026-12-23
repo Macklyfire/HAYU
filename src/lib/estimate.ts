@@ -259,7 +259,7 @@ export interface ProjectDetail {
   startDate?: string;
   completionDate?: string;
   scope?: string;
-  photos?: { pre: string; mid: string; final: string };
+  photos: { pre: string; mid: string; final: string };
   /** Additional fields used in components */
   contractorName?: string;
   contractAgreementNo?: string;
@@ -490,7 +490,7 @@ export const groupAoc = (
 /* ------------------------------------------------------------------ */
 
 /** Compute linked volume from cross-section (average end area). */
-export const crossSectionLinkedQty = (cs: CrossSectionData): number => {
+export const crossSectionLinkedQty = (cs: CrossSectionData | undefined): number => {
   if (!cs || !Array.isArray(cs.rows) || cs.rows.length < 2) return 0;
   let volume = 0;
   for (let i = 1; i < cs.rows.length; i++) {
