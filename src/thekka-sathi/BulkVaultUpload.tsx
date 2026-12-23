@@ -506,17 +506,17 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: Bu
                 {/* File icon & name */}
                 <div className="flex items-center gap-3 flex-1 min-w-0">
                   <div
-                    className={`w-10 h-10 rounded flex items-center justify-center font-bold flex-shrink-0 ${
-                      state.status === "success"
-                        ? "bg-emerald-500 text-white"
-                        : state.status === "uploading"
-                          ? "bg-amber-500 text-white animate-pulse"
-                          : state.status === "error"
-                            ? "bg-red-500 text-white"
-                            : state.validationError
-                              ? "bg-red-100 text-red-600"
-                              : "bg-slate-200 text-slate-600"
-                    }`}
+                                      className={`w-10 h-10 rounded flex items-center justify-center font-bold flex-shrink-0 ${
+                                        state.status === "success"
+                                          ? "bg-emerald-500 text-slate-950"
+                                          : state.status === "uploading"
+                                            ? "bg-amber-500 text-slate-950 animate-pulse"
+                                            : state.status === "error"
+                                              ? "bg-red-500 text-slate-950"
+                                              : state.validationError
+                                                ? "bg-red-500 text-slate-950"
+                                                : "bg-slate-700 text-slate-300"
+                                      }`}
                   >
                     {state.status === "success" ? (
                       <CheckCircle2 className="h-5 w-5" />
@@ -531,17 +531,17 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: Bu
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium text-sm truncate" title={state.file.name}>
-                      {state.file.name}
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      {(state.file.size / 1024).toFixed(1)} KB · {state.file.type || "unknown"}
-                    </p>
-                    {state.validationError && (
-                      <p className="text-xs text-red-600 flex items-center gap-1">
-                        <AlertCircle className="h-3 w-3" /> {state.validationError}
-                      </p>
-                    )}
+                    <p className="font-medium text-sm truncate text-slate-300" title={state.file.name}>
+                                          {state.file.name}
+                                        </p>
+                                        <p className="text-xs text-slate-400">
+                                          {(state.file.size / 1024).toFixed(1)} KB · {state.file.type || "unknown"}
+                                        </p>
+                                        {state.validationError && (
+                                          <p className="text-xs text-red-400 flex items-center gap-1">
+                                            <AlertCircle className="h-3 w-3" /> {state.validationError}
+                                          </p>
+                                        )}
                     {isReplacement && state.existingDoc && (
                       <p className="text-xs text-amber-700 flex items-center gap-1 mt-0.5">
                         <RotateCcw className="h-3 w-3" />
@@ -567,7 +567,7 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: Bu
                       onValueChange={(v) => handleTargetChange(fileId, v as BulkVaultDocKey | null)}
                       disabled={isUploading}
                     >
-                      <SelectTrigger className={`w-full sm:w-[220px] h-9 text-sm ${isUnmatched ? "border-amber-400 bg-amber-50" : isDuplicate ? "border-red-400 bg-red-50" : state.validationError ? "border-red-400 bg-red-50" : ""}`}>
+                      <SelectTrigger className={`w-full sm:w-[220px] h-9 text-sm bg-slate-900 border-slate-700 text-slate-100 ${isUnmatched ? "border-amber-500" : isDuplicate ? "border-red-500" : state.validationError ? "border-red-500" : "border-slate-700"}`}>
                         <SelectValue placeholder={np ? "लक्ष्य स्लॉट छान्नुहोस्" : "Select target slot"} />
                       </SelectTrigger>
                       <SelectContent>
@@ -660,63 +660,63 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: Bu
           })}
 
           {/* Global validation warnings */}
-          {(duplicateTargets.length > 0 || unmatchedFiles.length > 0 || validationErrorFiles.length > 0) && (
-            <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 space-y-2">
-              {duplicateTargets.length > 0 && (
-                <p className="text-sm text-amber-800 flex items-center gap-1.5">
-                  <AlertCircle className="h-4 w-4" />
-                  {np
-                    ? `दुई वा बढी फाइलहरू एउटै स्लॉटमा नियुक्त: ${duplicateTargets.map(getLabel).join(", ")}`
-                    : `Multiple files assigned to the same slot: ${duplicateTargets.map(getLabel).join(", ")}`}
-                </p>
-              )}
-              {unmatchedFiles.length > 0 && (
-                <p className="text-sm text-amber-800 flex items-center gap-1.5">
-                  <AlertCircle className="h-4 w-4" />
-                  {np ? `${unmatchedFiles.length} फाइलका लागि लक्ष्य स्लॉट छान्न बाँकी` : `${unmatchedFiles.length} file(s) missing target slot`}
-                </p>
-              )}
-              {validationErrorFiles.length > 0 && (
-                <p className="text-sm text-amber-800 flex items-center gap-1.5">
-                  <AlertCircle className="h-4 w-4" />
-                  {np ? `${validationErrorFiles.length} फाइल(हरू)मा प्रमाणीकरण त्रुटि छ — कृपया हटाउनुहोस् वा मान्य फाइल बदल्नुहोस्` : `${validationErrorFiles.length} file(s) have validation errors — please remove or replace with valid files`}
-                </p>
-              )}
-              <p className="text-xs text-amber-700">
-                {np ? "अपलोड सक्षम गर्न कृपया सबै समस्याहरू समाधान गर्नुहोस्।" : "Please resolve all issues to enable upload."}
-              </p>
-            </div>
-          )}
+                    {(duplicateTargets.length > 0 || unmatchedFiles.length > 0 || validationErrorFiles.length > 0) && (
+                      <div className="p-3 rounded-xl bg-amber-900/50 border border-amber-700 space-y-2">
+                        {duplicateTargets.length > 0 && (
+                          <p className="text-sm text-amber-300 flex items-center gap-1.5">
+                            <AlertCircle className="h-4 w-4" />
+                            {np
+                              ? `दुई वा बढी फाइलहरू एउटै स्लॉटमा नियुक्त: ${duplicateTargets.map(getLabel).join(", ")}`
+                              : `Multiple files assigned to the same slot: ${duplicateTargets.map(getLabel).join(", ")}`}
+                          </p>
+                        )}
+                        {unmatchedFiles.length > 0 && (
+                          <p className="text-sm text-amber-300 flex items-center gap-1.5">
+                            <AlertCircle className="h-4 w-4" />
+                            {np ? `${unmatchedFiles.length} फाइलका लागि लक्ष्य स्लॉट छान्न बाँकी` : `${unmatchedFiles.length} file(s) missing target slot`}
+                          </p>
+                        )}
+                        {validationErrorFiles.length > 0 && (
+                          <p className="text-sm text-amber-300 flex items-center gap-1.5">
+                            <AlertCircle className="h-4 w-4" />
+                            {np ? `${validationErrorFiles.length} फाइल(हरू)मा प्रमाणीकरण त्रुटि छ — कृपया हटाउनुहोस् वा मान्य फाइल बदल्नुहोस्` : `${validationErrorFiles.length} file(s) have validation errors — please remove or replace with valid files`}
+                          </p>
+                        )}
+                        <p className="text-xs text-amber-400">
+                          {np ? "अपलोड सक्षम गर्न कृपया सबै समस्याहरू समाधान गर्नुहोस्।" : "Please resolve all issues to enable upload."}
+                        </p>
+                      </div>
+                    )}
 
           {/* Replacement confirmation */}
-          {replacements.length > 0 && (
-            <div className="p-3 rounded-xl bg-blue-50 border border-blue-300 space-y-2">
-              <p className="text-sm text-blue-800 font-medium flex items-center gap-1.5">
-                <AlertCircle className="h-4 w-4" />
-                {np ? "खालको कागजातहरू बदलिनेछन्:" : "The following existing documents will be replaced:"}
-              </p>
-              <ul className="text-xs text-blue-700 space-y-1 pl-4">
-                {replacements.map((fileId) => {
-                  const state = fileStates[fileId];
-                  return (
-                    <li key={fileId} className="flex items-center gap-1.5">
-                      <span>• {state.file.name}</span>
-                      {state.targetKey && state.existingDoc && (
-                        <span className="text-blue-600">
-                          → {np ? "बदलिनेछ" : "replaces"} {state.existingDoc.fileName}
-                        </span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-              <p className="text-xs text-blue-600">
-                {np
-                  ? "पुरानो स्टोरेज वस्तुहरू स्वचालित रूपमा हटाइन *छैनन्* — उनीहरू सुरक्षित रहन्छन् जबसम्म हस्तचालित वा पुष्ट सफाई प्रक्रिया चलाउन सकिँदैन।"
-                  : "Old storage objects are NOT automatically removed — they remain intact until a separate manual or verified cleanup process runs."}
-              </p>
-            </div>
-          )}
+                    {replacements.length > 0 && (
+                      <div className="p-3 rounded-xl bg-slate-800/50 border border-slate-700 space-y-2">
+                        <p className="text-sm text-slate-300 font-medium flex items-center gap-1.5">
+                          <AlertCircle className="h-4 w-4 text-emerald-500" />
+                          {np ? "खालको कागजातहरू बदलिनेछन्:" : "The following existing documents will be replaced:"}
+                        </p>
+                        <ul className="text-xs text-slate-400 space-y-1 pl-4">
+                          {replacements.map((fileId) => {
+                            const state = fileStates[fileId];
+                            return (
+                              <li key={fileId} className="flex items-center gap-1.5">
+                                <span>• {state.file.name}</span>
+                                {state.targetKey && state.existingDoc && (
+                                  <span className="text-emerald-400">
+                                    → {np ? "बदलिनेछ" : "replaces"} {state.existingDoc.fileName}
+                                  </span>
+                                )}
+                              </li>
+                            );
+                          })}
+                        </ul>
+                        <p className="text-xs text-emerald-400">
+                          {np
+                            ? "पुरानो स्टोरेज वस्तुहरू स्वचालित रूपमा हटाइन *छैनन्* — उनीहरू सुरक्षित रहन्छन् जबसम्म हस्तचालित वा पुष्ट सफाई प्रक्रिया चलाउन सकिँदैन।"
+                            : "Old storage objects are NOT automatically removed — they remain intact until a separate manual or verified cleanup process runs."}
+                        </p>
+                      </div>
+                    )}
 
           {/* Review confirmation checkbox */}
           {hasAnyValidFile && !isUploading && (
