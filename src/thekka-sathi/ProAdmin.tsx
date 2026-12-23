@@ -215,8 +215,8 @@ export function ProAdminDrawer({ open, onOpenChange, className }: Props) {
           <DailyCronCard tenants={tenants} onAfterRun={load} />
 
           {tenants.length === 0 && !loading && (
-            <div className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
-              {np ? "अहिलेसम्म कुनै ठेकेदार कम्पनी दर्ता भएको छैन। Demo Sandbox प्रयोगकर्ताहरू आफ्नो उपकरणमा स्थानीय रूपमा सेभ हुन्छन्।" : "No contractor tenants registered yet. Demo Sandbox users are stored locally on their device."}
+                      <div className="rounded-2xl border border-dashed border-slate-700 bg-[#1e293b] p-6 text-center text-sm text-slate-400">
+                        {np ? "अहिलेसम्म कुनै ठेकेदार कम्पनी दर्ता भएको छैन। Demo Sandbox प्रयोगकर्ताहरू आफ्नो उपकरणमा स्थानीय रूपमा सेभ हुन्छन्।" : "No contractor tenants registered yet. Demo Sandbox users are stored locally on their device."}
             </div>
           )}
 

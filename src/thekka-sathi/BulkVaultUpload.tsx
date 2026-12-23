@@ -1,203 +1,681 @@
-import React from "react";
-import { useState } from "react";
-import { Loader2 } from "lucide-react";
+import React, { useState, useCallback, useMemo } from "react";
+import { Loader2, X, AlertCircle, CheckCircle2, Upload, FileText, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useUiLang } from "./i18n";
-import { uploadVaultDoc } from "./docStore";
+import { uploadVaultDoc, validateDocFile, type VaultDoc, type VaultDocKey } from "./docStore";
 import type { ContractorProfile } from "./proTypes";
-import type { VaultDocKey } from "./docStore";
 
-export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: {
+/** The six annual compliance vault slots that support bulk upload. */
+const BULK_UPLOAD_KEYS: VaultDocKey[] = [
+  "companyRegDoc",
+  "vatPanDoc",
+  "signatoryDoc",
+  "licenseRenewalDoc",
+  "taxDoc",
+  "auditDoc",
+];
+
+/** Human-readable labels for each slot (used in UI). */
+const DOC_LABELS: Record<VaultDocKey, { np: string; en: string }> = {
+  companyRegDoc: { np: "कम्पनी/फर्म दर्ता प्रमाणपत्र", en: "Company / Firm Registration Certificate" },
+  vatPanDoc: { np: "मूल्य अभिवृद्धि कर तथा प्यान दर्ता प्रमाणपत्र", en: "VAT & PAN Registration Certificate" },
+  signatoryDoc: { np: "अधिकृत हस्ताक्षरकर्ताको नागरिकता/परिचयपत्र र बोर्ड निर्णय", en: "Authorized Signatory Citizenship / ID & Board Resolution" },
+  licenseRenewalDoc: { np: "नवीकरण गरिएको इजाजतपत्र र नवीकरण रसिद", en: "Renewed License & Renewal Receipt" },
+  taxDoc: { np: "कर चुक्ता प्रमाणपत्र / आय विवरण प्रमाण / म्याद थप पत्र", en: "Tax Clearance / Return Evidence / Time Extension" },
+  auditDoc: { np: "अडिट गरिएको बैलेंस शीट र आम्दानी विवरण", en: "Audited Balance Sheet & Income Statement" },
+  // Not used in bulk upload but kept for type completeness
+  logo: { np: "कम्पनी लोगो", en: "Company Logo" },
+  signature: { np: "हस्ताक्षर", en: "Signature" },
+  stamp: { np: "छाप", en: "Stamp" },
+  letterpad: { np: "लेटरप्याड", en: "Letterpad" },
+};
+
+/** Storage category names used in object paths (must match ProVault single-slot uploads). */
+const DOC_CATEGORIES: Record<VaultDocKey, string> = {
+  companyRegDoc: "company_registration",
+  vatPanDoc: "vat_pan",
+  signatoryDoc: "signatory_id",
+  licenseRenewalDoc: "license_renewal",
+  taxDoc: "tax_clearance",
+  auditDoc: "audited_balance_sheet",
+  logo: "logo",
+  signature: "signature",
+  stamp: "stamp",
+  letterpad: "letterpad",
+};
+
+/** Keywords for automatic filename matching (case-insensitive). */
+const KEYWORD_MAP: Array<{ keywords: string[]; key: VaultDocKey }> = [
+  { keywords: ["reg", "दर्ता", "registration", "company", "firm", "कम्पनी", "फर्म"], key: "companyRegDoc" },
+  { keywords: ["vat", "pan", "मूल्य", "अभिवृद्धि", "प्यान", "taxreg"], key: "vatPanDoc" },
+  { keywords: ["citizen", "नागरिकता", "signatory", "sign", "हस्ताक्षरकर्ता", "board", "बोर्ड", "resolution", "power", "attorney", "अटर्नी"], key: "signatoryDoc" },
+  { keywords: ["license", "इजाजत", "renewal", "नवीकरण", "licence"], key: "licenseRenewalDoc" },
+  { keywords: ["tax", "कर", "clearance", "चुक्ता", "return", "आय", "विवरण", "extension", "म्याद", "थप", "ird", "time"], key: "taxDoc" },
+  { keywords: ["audit", "अडिट", "balance", "sheet", "बैलेंस", "income", "statement", "आम्दानी", "financial", "आर्थिक", "audited"], key: "auditDoc" },
+];
+
+/** Match a filename to a vault slot using keyword heuristics. */
+function matchDocKey(filename: string): VaultDocKey | null {
+  const lower = filename.toLowerCase();
+  for (const { keywords, key } of KEYWORD_MAP) {
+    if (keywords.some((k) => lower.includes(k.toLowerCase()))) {
+      return key;
+    }
+  }
+  return null;
+}
+
+/** Per-file upload state. */
+interface FileUploadState {
+  file: File;
+  matchedKey: VaultDocKey | null;        // Auto-matched key (can be null)
+  targetKey: VaultDocKey | null;         // User-selected target (starts as matchedKey)
+  validationError: string | null;        // File-level validation error
+  status: "pending" | "uploading" | "success" | "error";
+  error?: string;
+  doc?: VaultDoc;                        // Successful upload result
+  existingDoc?: VaultDoc | null;         // Current profile document for this slot
+  fiscalYear?: string;                   // Fiscal year for this slot (if applicable)
+}
+
+/** Props for the bulk upload component. */
+export interface BulkVaultUploadProps {
   profile: ContractorProfile;
   onProfileChange: (p: ContractorProfile) => void;
   userId: string | null;
   isDemo: boolean;
-}) {
+}
+
+export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: BulkVaultUploadProps) {
   const lang = useUiLang();
   const np = lang === "np";
-  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
-  const [uploadStatus, setUploadStatus] = useState<Record<VaultDocKey, { status: "pending" | "uploading" | "success" | "error"; error?: string }>>({} as any);
-  const docKeys: VaultDocKey[] = ["companyRegDoc", "vatPanDoc", "licenseRenewalDoc", "taxDoc", "auditDoc", "signatoryDoc"];
 
-  const keywordMap: Record<string, VaultDocKey> = {
-    tax: "taxDoc",
-    कर: "taxDoc",
-    audit: "auditDoc",
-    अडिट: "auditDoc",
-    license: "licenseRenewalDoc",
-    इजाजत: "licenseRenewalDoc",
-    pan: "vatPanDoc",
-    vat: "vatPanDoc",
-    reg: "companyRegDoc",
-    दर्ता: "companyRegDoc",
-    citizen: "signatoryDoc",
-    नागरिकता: "signatoryDoc",
-    sign: "signatoryDoc",
-  };
+  // Per-file state keyed by a stable ID (we use file.name + lastModified + index)
+  const [fileStates, setFileStates] = useState<Record<string, FileUploadState>>({});
+  const [isUploading, setIsUploading] = useState(false);
+  const [reviewConfirmed, setReviewConfirmed] = useState(false);
 
-  const matchDocKey = (filename: string): VaultDocKey | null => {
-    const lower = filename.toLowerCase();
-    for (const [keyword, key] of Object.entries(keywordMap)) {
-      if (lower.includes(keyword)) return key;
+  /** Get the current document from profile for a given vault key. */
+  const getExistingDoc = useCallback((key: VaultDocKey): VaultDoc | null => {
+    return profile[key as keyof ContractorProfile] as VaultDoc | null;
+  }, [profile]);
+
+  /** Get the fiscal year for a given vault key from the profile. */
+  const getFiscalYear = useCallback((key: VaultDocKey): string | undefined => {
+    switch (key) {
+      case "licenseRenewalDoc":
+        return profile.licenseRenewalFy || undefined;
+      case "taxDoc":
+        return profile.taxClearanceFy || undefined;
+      case "auditDoc":
+        return profile.auditFy || undefined;
+      default:
+        return undefined;
     }
-    return null;
-  };
+  }, [profile]);
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  /** Validate a single file and return error message or null. */
+  const validateFile = useCallback((file: File): string | null => {
+    return validateDocFile(file);
+  }, []);
+
+  /** Handle file input change — create per-file state entries. */
+  const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
-    setSelectedFiles(files);
-    const newStatus: Record<VaultDocKey, { status: "pending" | "uploading" | "success" | "error"; error?: string }> = {} as any;
-    files.forEach(file => {
-      const key = matchDocKey(file.name);
-      if (key) {
-        if (!newStatus[key]) newStatus[key] = { status: "pending" };
+    if (files.length === 0) return;
+
+    const newStates: Record<string, FileUploadState> = {};
+
+    for (const file of files) {
+      const fileId = `${file.name}-${file.lastModified}-${file.size}`;
+      const validationError = validateFile(file);
+      const matchedKey = validationError ? null : matchDocKey(file.name);
+      const existingDoc = matchedKey ? getExistingDoc(matchedKey) : null;
+      const fiscalYear = matchedKey ? getFiscalYear(matchedKey) : undefined;
+
+      newStates[fileId] = {
+        file,
+        matchedKey,
+        targetKey: matchedKey,
+        validationError,
+        status: validationError ? "error" : "pending",
+        existingDoc,
+        fiscalYear,
+      };
+    }
+
+    setFileStates(newStates);
+    setReviewConfirmed(false);
+    // Clear the input so the same file can be re-selected if needed
+    e.target.value = "";
+  }, [validateFile, getExistingDoc, getFiscalYear]);
+
+  /** Update the target key for a specific file (user dropdown change). */
+  const handleTargetChange = useCallback((fileId: string, newKey: VaultDocKey | null) => {
+    setFileStates((prev) => {
+      const state = prev[fileId];
+      if (!state) return prev;
+      const existingDoc = newKey ? getExistingDoc(newKey) : null;
+      const fiscalYear = newKey ? getFiscalYear(newKey) : undefined;
+      return {
+        ...prev,
+        [fileId]: {
+          ...state,
+          targetKey: newKey,
+          existingDoc,
+          fiscalYear,
+          status: newKey && !state.validationError ? "pending" : state.status,
+        },
+      };
+    });
+    setReviewConfirmed(false);
+  }, [getExistingDoc, getFiscalYear]);
+
+  /** Remove a file from the selection. */
+  const handleRemoveFile = useCallback((fileId: string) => {
+    setFileStates((prev) => {
+      const next = { ...prev };
+      delete next[fileId];
+      return next;
+    });
+    setReviewConfirmed(false);
+  }, []);
+
+  /** Clear all selected files. */
+  const handleClearAll = useCallback(() => {
+    setFileStates({});
+    setReviewConfirmed(false);
+  }, []);
+
+  /** Check for duplicate target assignments among valid files. */
+  const getDuplicateTargets = useCallback((): VaultDocKey[] => {
+    const counts: Record<VaultDocKey, number> = {} as any;
+    Object.values(fileStates).forEach((state) => {
+      if (state.targetKey && !state.validationError) {
+        counts[state.targetKey] = (counts[state.targetKey] || 0) + 1;
       }
     });
-    setUploadStatus(newStatus);
-  };
+    return Object.entries(counts)
+      .filter(([, count]) => count > 1)
+      .map(([key]) => key as VaultDocKey);
+  }, [fileStates]);
 
-  const processBulkUpload = async () => {
-    setUploadStatus({} as any);
-    const updates: Partial<ContractorProfile> = {};
+  /** Check for files that have no target assigned (unmatched and user didn't pick one). */
+  const getUnmatchedFiles = useCallback((): string[] => {
+    return Object.entries(fileStates)
+      .filter(([, state]) => !state.validationError && !state.targetKey)
+      .map(([fileId]) => fileId);
+  }, [fileStates]);
 
-    for (const file of selectedFiles) {
-      const key = matchDocKey(file.name) || "signatoryDoc";
-      setUploadStatus(prev => ({ ...prev, [key]: { status: "uploading" } }));
+  /** Check if any file would overwrite an existing document. */
+  const getReplacements = useCallback((): string[] => {
+    return Object.entries(fileStates)
+      .filter(([, state]) => state.targetKey && state.existingDoc && !state.validationError)
+      .map(([fileId]) => fileId);
+  }, [fileStates]);
+
+  /** Determine if the "Upload All" button should be enabled. */
+  const canUpload = useMemo(() => {
+    if (isUploading) return false;
+    if (Object.keys(fileStates).length === 0) return false;
+    if (!reviewConfirmed) return false;
+    if (getUnmatchedFiles().length > 0) return false;
+    if (getDuplicateTargets().length > 0) return false;
+    // At least one file must be valid and ready
+    return Object.values(fileStates).some((s) => !s.validationError && s.targetKey && s.status !== "uploading");
+  }, [fileStates, isUploading, reviewConfirmed, getUnmatchedFiles, getDuplicateTargets]);
+
+  /** Upload a single file to its target slot. */
+  const uploadSingleFile = useCallback(
+    async (fileId: string, state: FileUploadState): Promise<{ fileId: string; success: boolean; doc?: VaultDoc; error?: string }> => {
+      if (!state.targetKey || state.validationError) {
+        return { fileId, success: false, error: state.validationError || "No target slot assigned" };
+      }
+
+      const { targetKey, file, fiscalYear, existingDoc } = state;
+      const docCategory = DOC_CATEGORIES[targetKey];
+
       try {
         const doc = await uploadVaultDoc(file, {
           userId,
           isDemo,
-          docKey: key as VaultDocKey,
-          docCategory: key,
+          docKey: targetKey,
+          docCategory,
+          fiscalYear,
         });
-        setUploadStatus(prev => ({
-          ...prev,
-          [key]: { status: "success", doc },
-        }));
-        // Merge doc into updates
-        ;(updates as any)[key as keyof ContractorProfile] = doc;
-      } catch (err: any) {
-        setUploadStatus(prev => ({
-          ...prev,
-          [key]: { status: "error", error: err.message },
-        }));
+
+        // If upload succeeded and there was an existing document, remove the old storage object
+        if (existingDoc) {
+          await import("./docStore").then(({ removeVaultDoc }) => removeVaultDoc(existingDoc));
+        }
+
+        return { fileId, success: true, doc };
+      } catch (err) {
+        const message = err instanceof Error ? err.message : (np ? "अपलोड असफल भयो" : "Upload failed");
+        return { fileId, success: false, error: message };
+      }
+    },
+    [userId, isDemo, np],
+  );
+
+  /** Process all files sequentially with per-file status updates. */
+  const processBulkUpload = useCallback(async () => {
+    if (!canUpload) return;
+
+    setIsUploading(true);
+    const fileIds = Object.keys(fileStates);
+    const results: Array<{ fileId: string; success: boolean; doc?: VaultDoc; error?: string }> = [];
+
+    // Upload files one by one
+    for (const fileId of fileIds) {
+      const state = fileStates[fileId];
+      if (state.validationError || !state.targetKey) continue;
+
+      // Mark as uploading
+      setFileStates((prev) => ({
+        ...prev,
+        [fileId]: { ...prev[fileId], status: "uploading" },
+      }));
+
+      const result = await uploadSingleFile(fileId, state);
+      results.push(result);
+
+      // Update per-file status
+      setFileStates((prev) => ({
+        ...prev,
+        [fileId]: {
+          ...prev[fileId],
+          status: result.success ? "success" : "error",
+          error: result.error,
+          doc: result.doc,
+        },
+      }));
+
+      // Small delay to let UI breathe
+      await new Promise((r) => setTimeout(r, 100));
+    }
+
+    // Build profile updates ONLY from successful uploads
+    const updates: Partial<ContractorProfile> = {};
+    let successCount = 0;
+    let failCount = 0;
+
+    for (const result of results) {
+      if (result.success && result.doc) {
+        const state = fileStates[result.fileId];
+        if (state.targetKey) {
+          updates[state.targetKey as keyof ContractorProfile] = result.doc;
+          successCount++;
+        }
+      } else {
+        failCount++;
       }
     }
 
+    // Apply profile updates atomically
     if (Object.keys(updates).length > 0) {
       onProfileChange({ ...profile, ...updates });
     }
 
-    toast.success(
-      np ? `${Object.keys(uploadStatus).length} कागजात अपलोड भयो` : `${Object.keys(uploadStatus).length} documents uploaded`
-    );
-  };
+    setIsUploading(false);
+
+    // Show single summary toast
+    if (successCount > 0 && failCount === 0) {
+      toast.success(np ? `${successCount} कागजात सफलतापूर्वक अपलोड भयो ☁️` : `${successCount} document(s) uploaded successfully ☁️`);
+    } else if (successCount > 0 && failCount > 0) {
+      toast.warning(
+        np
+          ? `${successCount} सफल, ${failCount} असफल — विवरण तल हेर्नुहोस्`
+          : `${successCount} succeeded, ${failCount} failed — see details below`,
+      );
+    } else if (failCount > 0) {
+      toast.error(np ? `सबै ${failCount} अपलोड असफल भयो` : `All ${failCount} upload(s) failed`);
+    }
+
+    // Reset review confirmation but keep file states for review
+    setReviewConfirmed(false);
+  }, [canUpload, fileStates, onProfileChange, profile, uploadSingleFile, np]);
+
+  /** Get display label for a vault key. */
+  const getLabel = useCallback(
+    (key: VaultDocKey) => (np ? DOC_LABELS[key].np : DOC_LABELS[key].en),
+    [np],
+  );
+
+  /** Get available target options for dropdown (only the 6 bulk keys). */
+  const targetOptions = useMemo(() => BULK_UPLOAD_KEYS, []);
+
+  const duplicateTargets = getDuplicateTargets();
+  const unmatchedFiles = getUnmatchedFiles();
+  const replacements = getReplacements();
+  const hasAnyValidFile = Object.values(fileStates).some((s) => !s.validationError);
 
   return (
-    <div className="space-y-4" role="dialog" aria-label="Bulk Vault Upload">
-      <h3 className="font-bold text-lg text-[#0B1F3A]">
-        {np ? "एकैपटक धेरै कागजात अपलोड (Bulk Vault Upload)" : "Bulk Vault Upload"}
-      </h3>
-      <p className="text-slate-500 text-sm">
-        {np ? "फाइलहरू चुनें र स्वचालित रूपले सम्बन्धित स्लॉटमा भर्नुहोस्।" : "Select files and they will automatically be matched to corresponding slots."}
-      </p>
-
-      <div className="border rounded-lg border-slate-300 p-4 mb-4" style={{ maxHeight: "200px", overflowY: "auto" }}>
-        {selectedFiles.length === 0 ? (
-          <p className="text-slate-400 text-sm">{np ? "काही फाइलहरू चयन गर्नुहोस्" : "Select some files"}</p>
-        ) : (
-          <div className="space-y-2" style={{ maxHeight: "180px", overflowY: "auto" }}>
-            {selectedFiles.map((file, idx) => {
-              const key = matchDocKey(file.name) || "unmatched";
-              const status = uploadStatus[key as keyof Record<string, any>] ?? { status: "pending" };
-              return (
-                <div
-                  key={idx}
-                  className="flex items-center gap-3 p-2 rounded"
-                  style={{
-                    border:
-                      status.status === "success"
-                        ? "border-emerald-500"
-                        : status.status === "uploading"
-                          ? "border-amber-500"
-                          : "border-red-500",
-                    backgroundColor:
-                      status.status === "success"
-                        ? "#ecfdf5"
-                        : status.status === "uploading"
-                          ? "#fffbeb"
-                          : "#fef2f2",
-                  }}
-                >
-                  <span
-                    className="w-10 h-10 rounded flex items-center justify-center font-medium"
-                    style={{
-                      color:
-                        status.status === "success"
-                          ? "#059669"
-                          : status.status === "uploading"
-                            ? "#d97706"
-                            : "#dc2626",
-                      fontWeight: "500",
-                    }}
-                  >
-                    {idx + 1}
-                  </span>
-                  <span className="truncate max-w-xs">{file.name}</span>
-                  <span
-                    className="text-xs capitalize"
-                    style={{
-                      color:
-                        status.status === "success"
-                          ? "#059669"
-                          : status.status === "uploading"
-                            ? "#d97706"
-                            : "#dc2626",
-                    }}
-                  >
-                    {status.status ?? "pending"}
-                  </span>
-                  {status.status === "error" && (
-                    <span className="text-caption text-xs text-red-500">
-                      {status.error ?? "Unknown error"}
-                    </span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {selectedFiles.length > 0 && (
+    <div className="space-y-4" role="dialog" aria-label={np ? "एकमुश्त भल्ट अपलोड" : "Bulk Vault Upload"}>
+      <div className="flex items-center justify-between">
+        <h3 className="font-bold text-lg text-[#0B1F3A]">
+          {np ? "एकमुश्त भल्ट अपलोड (Bulk Vault Upload)" : "Bulk Vault Upload"}
+        </h3>
+        {hasAnyValidFile && (
           <Button
-            onClick={processBulkUpload}
-            className="w-full rounded-xl bg-[#0B1F3A] hover:bg-[#12305c] text-white font-medium py-2.5 mt-4"
-            disabled={
-              uploadStatus &&
-              Object.values(uploadStatus).some((s: any) => s.status === "uploading")
-            }
+            variant="ghost"
+            size="sm"
+            onClick={handleClearAll}
+            className="text-slate-500 hover:text-slate-700"
           >
-            {np ? "सबै अपलोड गर्नुहोस्" : "Upload All"}
-            {uploadStatus &&
-              Object.values(uploadStatus).some((s: any) => s.status === "uploading") && (
-                <span className="ml-2">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                </span>
-              )}
-          </Button>
-        )}
-
-        {selectedFiles.length > 0 && !uploadStatus && (
-          <Button
-            variant="outline"
-            onClick={() => setSelectedFiles([])}
-            className="w-full rounded-xl text-slate-400 hover:text-slate-600 py-2.5 mt-4"
-          >
-            {np ? "चुना reverted गर्नुहोस्" : "Revert Selection"}
+            {np ? "सबै हटाउनुहोस्" : "Clear All"}
           </Button>
         )}
       </div>
+
+      <p className="text-slate-500 text-sm">
+        {np
+          ? "फाइलहरू चुन्नुहोस् — स्वचालित मिलान भएपछि, हरेक फाइलको लागि लक्ष्य स्लॉट पुष्टि गर्नुहोस् र \"अपलोड पुष्टि गर्नुहोस्\" चाप्नुहोस्।"
+          : "Select files — after auto-match, confirm the target slot for each file, then click \"Confirm Upload\"."}
+      </p>
+
+      {/* File drop zone / input */}
+      <div className="border-2 border-dashed rounded-xl p-6 text-center bg-slate-50/50">
+        <input
+          type="file"
+          id="bulk-vault-upload"
+          accept="application/pdf,image/jpeg,image/png,image/jpg,.pdf,.jpg,.jpeg,.png"
+          multiple
+          onChange={handleFileSelect}
+          className="hidden"
+          disabled={isUploading}
+        />
+        <label
+          htmlFor="bulk-vault-upload"
+          className="cursor-pointer flex flex-col items-center gap-2"
+        >
+          <Upload className="h-10 w-10 text-slate-400" />
+          <span className="font-medium text-slate-700">
+            {np ? "फाइलहरू यहाँ तान्नुहोस् वा क्लिक गरी छान्नुहोस्" : "Drag files here or click to browse"}
+          </span>
+          <span className="text-xs text-slate-500">
+            {np ? "PDF, JPG, PNG · बढीमा ५ MB प्रति फाइल · ६ स्लॉटहरू मात्र" : "PDF, JPG, PNG · max 5 MB per file · 6 slots only"}
+          </span>
+        </label>
+      </div>
+
+      {/* Selected files list */}
+      {Object.keys(fileStates).length > 0 && (
+        <div className="space-y-3" style={{ maxHeight: "400px", overflowY: "auto" }}>
+          {Object.entries(fileStates).map(([fileId, state]) => {
+            const isDuplicate = duplicateTargets.includes(state.targetKey as VaultDocKey);
+            const isUnmatched = !state.targetKey && !state.validationError;
+            const isReplacement = replacements.includes(fileId);
+            const showTargetSelector = !state.validationError && state.status !== "uploading" && state.status !== "success";
+
+            return (
+              <div
+                key={fileId}
+                className={`flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-xl border transition-colors ${
+                  state.status === "success"
+                    ? "border-emerald-400 bg-emerald-50"
+                    : state.status === "uploading"
+                      ? "border-amber-400 bg-amber-50"
+                      : state.status === "error"
+                        ? "border-red-400 bg-red-50"
+                        : isUnmatched
+                          ? "border-amber-300 bg-amber-50"
+                          : "border-slate-300 bg-white"
+                }`}
+              >
+                {/* File icon & name */}
+                <div className="flex items-center gap-3 flex-1 min-w-0">
+                  <div
+                    className={`w-10 h-10 rounded flex items-center justify-center font-bold flex-shrink-0 ${
+                      state.status === "success"
+                        ? "bg-emerald-500 text-white"
+                        : state.status === "uploading"
+                          ? "bg-amber-500 text-white animate-pulse"
+                          : state.status === "error"
+                            ? "bg-red-500 text-white"
+                            : "bg-slate-200 text-slate-600"
+                    }`}
+                  >
+                    {state.status === "success" ? (
+                      <CheckCircle2 className="h-5 w-5" />
+                    ) : state.status === "uploading" ? (
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                    ) : state.status === "error" ? (
+                      <AlertCircle className="h-5 w-5" />
+                    ) : (
+                      <FileText className="h-5 w-5" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-sm truncate" title={state.file.name}>
+                      {state.file.name}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {(state.file.size / 1024).toFixed(1)} KB · {state.file.type || "unknown"}
+                    </p>
+                    {state.validationError && (
+                      <p className="text-xs text-red-600 flex items-center gap-1">
+                        <AlertCircle className="h-3 w-3" /> {state.validationError}
+                      </p>
+                    )}
+                    {isReplacement && state.existingDoc && (
+                      <p className="text-xs text-amber-700 flex items-center gap-1 mt-0.5">
+                        <RotateCcw className="h-3 w-3" />
+                        {np
+                          ? `मौजूदा कागजात बदलिनेछ: ${state.existingDoc.fileName} (${new Date(state.existingDoc.uploadedAt).toLocaleDateString("en-GB")})`
+                          : `Will replace existing: ${state.existingDoc.fileName} (${new Date(state.existingDoc.uploadedAt).toLocaleDateString("en-GB")})`}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Target selector / status */}
+                <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                  {showTargetSelector && (
+                    <Select
+                      value={state.targetKey ?? ""}
+                      onValueChange={(v) => handleTargetChange(fileId, v as VaultDocKey | null)}
+                      disabled={isUploading}
+                    >
+                      <SelectTrigger className={`w-full sm:w-[220px] h-9 text-sm ${isUnmatched ? "border-amber-400 bg-amber-50" : isDuplicate ? "border-red-400 bg-red-50" : ""}`}>
+                        <SelectValue placeholder={np ? "लक्ष्य स्लॉट छान्नुहोस्" : "Select target slot"} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {targetOptions.map((key) => (
+                          <SelectItem key={key} value={key}>
+                            <div className="flex items-center gap-2">
+                              {isDuplicate && state.targetKey === key && (
+                                <AlertCircle className="h-3.5 w-3.5 text-red-500" />
+                              )}
+                              <span>{getLabel(key)}</span>
+                              {profile[key as keyof ContractorProfile] && (
+                                <span className="text-xs text-slate-400">✓ uploaded</span>
+                              )}
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+
+                  {state.targetKey && !showTargetSelector && (
+                    <span className="text-sm font-medium text-emerald-700 px-2 py-1 rounded bg-emerald-100">
+                      {getLabel(state.targetKey)}
+                    </span>
+                  )}
+
+                  {/* Status badge */}
+                  <span
+                    className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
+                      state.status === "success"
+                        ? "bg-emerald-100 text-emerald-700"
+                        : state.status === "uploading"
+                          ? "bg-amber-100 text-amber-700"
+                          : state.status === "error"
+                            ? "bg-red-100 text-red-700"
+                            : isUnmatched
+                              ? "bg-amber-100 text-amber-700"
+                              : "bg-slate-100 text-slate-600"
+                    }`}
+                  >
+                    {state.status === "success"
+                      ? np
+                        ? "सफल"
+                        : "Success"
+                      : state.status === "uploading"
+                        ? np
+                          ? "अपलोड हुँदै…"
+                          : "Uploading…"
+                        : state.status === "error"
+                          ? np
+                            ? "असफल"
+                            : "Error"
+                          : isUnmatched
+                            ? np
+                              ? "स्लॉट छान्न बाँकी"
+                              : "Select slot"
+                            : np
+                              ? "तयार"
+                              : "Ready"}
+                  </span>
+
+                  {/* Remove file button */}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-slate-400 hover:text-red-500"
+                    onClick={() => handleRemoveFile(fileId)}
+                    disabled={isUploading}
+                    aria-label={np ? "फाइल हटाउनुहोस्" : "Remove file"}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+
+                {/* Error message */}
+                {state.status === "error" && state.error && (
+                  <div className="sm:pl-13 mt-1 text-xs text-red-600 flex items-center gap-1">
+                    <AlertCircle className="h-3.5 w-3.5" /> {state.error}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+
+          {/* Global validation warnings */}
+          {(duplicateTargets.length > 0 || unmatchedFiles.length > 0) && (
+            <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 space-y-2">
+              {duplicateTargets.length > 0 && (
+                <p className="text-sm text-amber-800 flex items-center gap-1.5">
+                  <AlertCircle className="h-4 w-4" />
+                  {np
+                    ? `दुई वा बढी फाइलहरू एउटै स्लॉटमा नियुक्त: ${duplicateTargets.map(getLabel).join(", ")}`
+                    : `Multiple files assigned to the same slot: ${duplicateTargets.map(getLabel).join(", ")}`}
+                </p>
+              )}
+              {unmatchedFiles.length > 0 && (
+                <p className="text-sm text-amber-800 flex items-center gap-1.5">
+                  <AlertCircle className="h-4 w-4" />
+                  {np
+                    ? `${unmatchedFiles.length} फाइलका लागि लक्ष्य स्लॉट छान्न बाँकी`
+                    : `${unmatchedFiles.length} file(s) missing target slot`}
+                </p>
+              )}
+              <p className="text-xs text-amber-700">
+                {np ? "अपलोड सक्षम गर्न कृपया सबै समस्याहरू समाधान गर्नुहोस्।" : "Please resolve all issues to enable upload."}
+              </p>
+            </div>
+          )}
+
+          {/* Replacement confirmation */}
+          {replacements.length > 0 && (
+            <div className="p-3 rounded-xl bg-blue-50 border border-blue-300 space-y-2">
+              <p className="text-sm text-blue-800 font-medium flex items-center gap-1.5">
+                <AlertCircle className="h-4 w-4" />
+                {np ? "खालको कागजातहरू बदलिनेछन्:" : "The following existing documents will be replaced:"}
+              </p>
+              <ul className="text-xs text-blue-700 space-y-1 pl-4">
+                {replacements.map((fileId) => {
+                  const state = fileStates[fileId];
+                  return (
+                    <li key={fileId} className="flex items-center gap-1.5">
+                      <span>• {state.file.name}</span>
+                      {state.targetKey && state.existingDoc && (
+                        <span className="text-blue-600">
+                          → {np ? "बदलिनेछ" : "replaces"} {state.existingDoc.fileName}
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="text-xs text-blue-600">
+                {np ? "पुरानो स्टोरेज वस्तुहरू अपलोड सफल भएपछि हटाइनेछन्।" : "Old storage objects will be removed after successful upload."}
+              </p>
+            </div>
+          )}
+
+          {/* Review confirmation checkbox */}
+          {hasAnyValidFile && !isUploading && (
+            <div className="flex items-start gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <input
+                type="checkbox"
+                id="review-confirmed"
+                checked={reviewConfirmed}
+                onChange={(e) => setReviewConfirmed(e.target.checked)}
+                className="mt-1 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+              />
+              <label htmlFor="review-confirmed" className="text-sm text-slate-700 leading-relaxed">
+                <strong>{np ? "म मैले सबै फाइलहरू र तिनका लक्ष्य स्लॉटहरू जाँचेँ।" : "I have reviewed all files and their target slots."}</strong>
+                {replacements.length > 0 && (
+                  <span className="ml-2 text-amber-700">
+                    {np ? " (कागजातहरू बदलिनेछन्)" : " (documents will be replaced)"}
+                  </span>
+                )}
+              </label>
+            </div>
+          )}
+
+          {/* Upload button */}
+          <Button
+            onClick={processBulkUpload}
+            className="w-full rounded-xl bg-[#0B1F3A] hover:bg-[#12305c] text-white font-medium py-3 mt-4"
+            disabled={!canUpload || isUploading}
+          >
+            {isUploading ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                {np ? "अपलोड हुँदै…" : "Uploading…"}
+              </>
+            ) : (
+              <>
+                {reviewConfirmed ? (
+                  <>
+                    <Upload className="h-4 w-4 mr-2" />
+                    {np ? "अब अपलोड गर्नुहोस्" : "Upload Now"}
+                  </>
+                ) : (
+                  <>
+                    <AlertCircle className="h-4 w-4 mr-2" />
+                    {np ? "माथि पुष्टि गर्नुहोस्" : "Confirm above"}
+                  </>
+                )}
+              </>
+            )}
+          </Button>
+        </div>
+      )}
+
+      {/* Empty state */}
+      {Object.keys(fileStates).length === 0 && (
+        <div className="text-center py-8 text-slate-400">
+          <FileText className="h-12 w-12 mx-auto mb-2 opacity-50" />
+          <p>{np ? "अपलोड गर्न फाइलहरू छान्नुहोस्" : "Select files to upload"}</p>
+        </div>
+      )}
     </div>
   );
 }
