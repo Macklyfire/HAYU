@@ -684,16 +684,6 @@ export function ProDashboard({
       </Dialog>
       
       
-                    <div>
-                      <Label className="block text-sm font-medium text-slate-300 mb-1">
-                        ठेक्का नम्बर / Contract ID
-                      </Label>
-                          className="bg-slate-900 border-slate-700 text-slate-100 focus:border-blue-500 focus:ring-blue-500"
-                        >
-                          <SelectValue placeholder="छान्नुहोस् / Select" />
-                        </SelectTrigger>
-                    </div>
-                  </div>
       
                   <DialogFooter className="flex justify-end gap-2 border-t border-slate-700 pt-4">
                     <Button
