@@ -371,9 +371,9 @@ function BillingIpcSection(props: BillingBundleProps, ctx: Ctx) {
     executionMode: execMode,
     publicContributionPct: props.publicContributionPct,
   });
-  const totalPrevAmt = calcs.reduce((s, c) => s + c.previousAmount, 0);
-  const totalCurrAmt = calcs.reduce((s, c) => s + c.currentAmount, 0);
-  const totalCumAmt = calcs.reduce((s, c) => s + c.upToDateAmount, 0);
+  const totalPrevAmt = calcs.reduce((s, c) => s + (c.previousAmount ?? 0), 0);
+  const totalCurrAmt = calcs.reduce((s, c) => s + (c.currentAmount ?? 0), 0);
+  const totalCumAmt = calcs.reduce((s, c) => s + (c.upToDateAmount ?? 0), 0);
   const extraLine = bill
     ? `${bill.label}${bill.date ? ` — ${bill.date}` : ""}${bill.note ? ` · ${bill.note}` : ""}`
     : undefined;
@@ -405,10 +405,10 @@ function BillingIpcSection(props: BillingBundleProps, ctx: Ctx) {
           </thead>
         <tbody>
           {calcs.map((c, i) => (
-            <tr key={c.item.rowId}>
+                      <tr key={c.rowId}>
               <td>{i + 1}</td>
-              <td>{c.item.desc}</td>
-              <td>{c.item.unit}</td>
+              <td>{c.item?.desc || ""}</td>
+              <td>{c.item?.unit || ""}</td>
               <td className="num">{fmt(c.agreementQty)}</td>
               <td className="num">{fmt(c.previousQty)}</td>
               <td className="num">{fmt(c.currentQty)}</td>

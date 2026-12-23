@@ -788,10 +788,10 @@ export const computeFinalBill = (_args: {
   executionMode: ExecutionMode;
   publicContributionPct: number;
 }): FinalBillSummary => ({
-  retentionRelease: Number.isFinite(_args.settings.retentionRelease) ? _args.settings.retentionRelease : 0,
-  retentionHeld: Number.isFinite(_args.settings.retentionHeld) ? _args.settings.retentionHeld : 0,
-  dlpMonths: Number.isFinite(_args.settings.dlpMonths) ? _args.settings.dlpMonths : STATUTORY.DLP_MONTHS,
-  otherAdjustments: Number.isFinite(_args.settings.otherAdjustments) ? _args.settings.otherAdjustments : 0,
+  retentionRelease: _args.settings.retentionRelease ?? 0,
+  retentionHeld: _args.settings.retentionHeld ?? 0,
+  dlpMonths: _args.settings.dlpMonths ?? STATUTORY.DLP_MONTHS,
+  otherAdjustments: _args.settings.otherAdjustments ?? 0,
   finalBillDate: _args.settings.finalBillDate ?? "",
   finalBillRemarks: _args.settings.finalBillRemarks ?? "",
   grandTotal: 0,

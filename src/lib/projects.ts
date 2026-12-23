@@ -1646,7 +1646,7 @@ export const emptyWorkspace = (base: State, meta: { name: string; location: stri
     quotedRates: {},
     executionMode: safeBase.executionMode,
     workflow: { ...DEFAULT_WORKFLOW },
-    detail: { ...DEFAULT_PROJECT_DETAIL, photos: { ...DEFAULT_PROJECT_DETAIL.photos } },
+    detail: { ...DEFAULT_PROJECT_DETAIL, photos: { pre: "", mid: "", final: "" } },
     rateOverrides: {},
     customDescriptions: {},
     manualDescriptions: {},

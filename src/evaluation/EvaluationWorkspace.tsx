@@ -529,16 +529,16 @@ const Step6ContractForms = ({ state, setState, onNext }: { state: any; setState:
           <div className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {formTypes.map((form) => (
-                <div
-                  key={form.value}
-                  onClick={() => {
-                    const current = state.contractForms || [];
-                    if (current.includes(form.value)) {
-                      setState({ ...state, contractForms: current.filter(f => f !== form.value) });
-                    } else {
-                      setState({ ...state, contractForms: [...current, form.value] });
-                    }
-                  }}
+                              <div
+                                key={form.value}
+                                onClick={() => {
+                                  const current = (state.contractForms || []) as string[];
+                                  if (current.includes(form.value)) {
+                                    setState({ ...state, contractForms: current.filter((f: string) => f !== form.value) });
+                                  } else {
+                                    setState({ ...state, contractForms: [...current, form.value] });
+                                  }
+                                }}
                   className={`p-4 rounded border cursor-pointer transition-all ${state.contractForms?.includes(form.value) ? "bg-blue-50 border-blue-500" : "border-slate-300 hover:bg-slate-50"}`}
                 >
                   <div className="flex justify-between items-center">
