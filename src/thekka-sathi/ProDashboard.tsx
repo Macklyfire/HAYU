@@ -70,12 +70,15 @@ export function ProDashboard({
   const np = lang === "np";
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<TenderStatus | "all">("all");
-  const [editingMetaId, setEditingMetaId] = useState<string | null>(null);
-  const [metaDraft, setMetaDraft] = useState<{ deadline: string; quoted: string; note: string }>({ deadline: "", quoted: "", note: "" });
-  const [deletePendingId, setDeletePendingId] = useState<string | null>(null);
-  const [deletePendingTender, setDeletePendingTender] = useState<TenderRecord | null>(null);
-  const [newTenderOpen, setNewTenderOpen] = useState(false);
+    const [statusFilter, setStatusFilter] = useState<TenderStatus | "all">("all");
+    const [editingMetaId, setEditingMetaId] = useState<string | null>(null);
+    const [metaDraft, setMetaDraft] = useState<{ deadline: string; quoted: string; note: string }>({ deadline: "", quoted: "", note: "" });
+    const [deletePendingId, setDeletePendingId] = useState<string | null>(null);
+    const [deletePendingTender, setDeletePendingTender] = useState<TenderRecord | null>(null);
+    const [newTenderOpen, setNewTenderOpen] = useState(false);
+    const [editingTender, setEditingTender] = useState<TenderRecord | null>(null);
+    const [editForm, setEditForm] = useState<{ contractId: string; projectName: string; employerName: string; estimatedCost: string; status: TenderStatus; submissionDeadline: string }>({ contractId: "", projectName: "", employerName: "", estimatedCost: "", status: "draft", submissionDeadline: "" });
+    const [toast, setToast] = useState<{ show: boolean; message: string; lang: "np" | "en" }>({ show: false, message: "", lang: "np" });
   const [newTenderError, setNewTenderError] = useState("");
   const [newTenderForm, setNewTenderForm] = useState<{ contractId: string; projectName: string; employerName: string; estimatedCost: string; mode: "single" | "jv"; submissionDeadline: string }>({ contractId: "", projectName: "", employerName: "", estimatedCost: "", mode: "single", submissionDeadline: "" });
 
@@ -171,9 +174,28 @@ export function ProDashboard({
   };
 
   const handleCloseNewTender = () => {
-    setNewTenderError("");
-    setNewTenderOpen(false);
-  };
+      setNewTenderError("");
+      setNewTenderOpen(false);
+    };
+  
+    const handleSaveEdit = () => {
+      if (!editForm.projectName.trim()) {
+        setToast({ show: true, message: np ? "कृपया कामको नाम लिख्नुहोस्" : "Please enter the project name", lang: lang });
+        return;
+      }
+      const updatedFields = {
+        projectName: editForm.projectName.trim(),
+        contractId: editForm.contractId.trim(),
+        employerName: editForm.employerName.trim(),
+        estimatedCost: editForm.estimatedCost.trim(),
+        status: editForm.status,
+        submissionDeadline: editForm.submissionDeadline || null,
+      };
+      onUpdateTenderMeta(editingTender!.id, updatedFields);
+      setEditingTender(null);
+      setEditForm({ contractId: "", projectName: "", employerName: "", estimatedCost: "", status: "draft", submissionDeadline: "" });
+      setToast({ show: true, message: np ? "ठेक्का विवरण अपडेट भयो / Tender details updated", lang: "en" });
+    };
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
@@ -346,7 +368,7 @@ export function ProDashboard({
                     <Button
                       size="sm"
                       variant="ghost"
-                      title={np ? "देखाउनुहोस्" : "View"}
+                      title="देखाउनुहोस् / View"
                       className="rounded-full h-8 w-8 p-0 bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white transition-colors"
                       onClick={() => onOpenTender(t.id)}
                     >
@@ -355,16 +377,16 @@ export function ProDashboard({
                     <Button
                       size="sm"
                       variant="ghost"
-                      title={np ? "एडिट गर्नुहोस्" : "Edit"}
+                      title="विवरण सच्याउनुहोस् / Edit Details"
                       className="rounded-full h-8 w-8 p-0 bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white transition-colors"
-                      onClick={() => onUpdateTenderMeta(t.id, {})}
+                      onClick={() => setEditingTender(t)}
                     >
                       <Edit className="h-4 w-4" />
                     </Button>
                     <Button
                       size="sm"
                       variant="ghost"
-                      title={np ? "ठेक्का छाप्नुहोस्" : "Print this tender"}
+                      title="ठेक्का छाप्नुहोस् / Print"
                       className="rounded-full h-8 px-2 bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white transition-colors"
                       onClick={() => onPrintTender(t.id)}
                     >
@@ -373,7 +395,7 @@ export function ProDashboard({
                     <Button
                       size="sm"
                       variant="ghost"
-                      title={np ? "ठेक्का मेट्नुहोस्" : "Delete tender"}
+                      title="मेट्नुहोस् / Delete"
                       className="rounded-full h-8 px-2 bg-slate-900 text-red-400 border border-red-700 hover:bg-red-900/30 hover:text-red-300 transition-colors"
                       onClick={() => handleDelete(t.id)}
                     >
