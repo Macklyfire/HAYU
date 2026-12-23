@@ -39,6 +39,9 @@ interface Props {
   onOpenChecklist: () => void;
 }
 
+const badgeActiveCls = "rounded-full border-emerald-500 bg-emerald-500 text-slate-950 font-bold shadow-sm";
+const badgeInactiveCls = "rounded-full border border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white";
+
 export function ProPrintExport({
   printMode, onPrintModeChange, letterheadMode, onLetterheadModeChange,
   includeFullEqc, onIncludeFullEqcChange, showVerifyQr, onShowVerifyQrChange, verificationCode, isTierA, isTierB, isTierC,

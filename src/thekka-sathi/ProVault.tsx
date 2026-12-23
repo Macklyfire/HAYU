@@ -45,6 +45,9 @@ const STEPS = [
   { id: 6, label: { np: "कर्मचारी र मेसिन", en: "Team & Equipment" }, labelFull: { np: "कर्मचारी र मेसिन", en: "Personnel & Equipment" }, icon: Users },
 ];
 
+const badgeActiveCls = "rounded-full border-emerald-500 bg-emerald-500 text-slate-950 font-bold shadow-sm";
+const badgeInactiveCls = "rounded-full border border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white";
+
 export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingRef, partners, onPartnersChange, onSave, saving, syncState = "idle", userId = null, isDemo = false, latestProfileRef }: Props) {
   const lang = useUiLang();
   const np = lang === "np";
@@ -135,8 +138,6 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
   const inputCls = "w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-400 h-10 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-900/40";
   const labelCls = "block text-sm font-semibold text-slate-300 mb-1";
   const selectCls = "w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-slate-100 h-10 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-900/40";
-  const badgeActiveCls = "rounded-full border-emerald-500 bg-emerald-500 text-slate-950 font-bold shadow-sm";
-  const badgeInactiveCls = "rounded-full border border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white";
   const stepActiveCls = "bg-emerald-500 text-slate-950 font-bold border-emerald-400 shadow-sm";
   const stepInactiveCls = "bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white";
   const toggleActiveCls = "bg-emerald-500 text-slate-950 font-bold border-emerald-400 shadow-sm";

@@ -53,6 +53,9 @@ const MONTHS: Record<string, string> = {
   jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12",
 };
 
+const badgeActiveCls = "rounded-full border-emerald-500 bg-emerald-500 text-slate-950 font-bold shadow-sm";
+const badgeInactiveCls = "rounded-full border border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white";
+
 /** Parse a Nepali e-GP date string into YYYY-MM-DD. Handles YYYY-MM-DD,
  *  DD/MM/YYYY, Month DD YYYY, and DD Month YYYY (incl. Nepali digits). */
 function parseNepaliDate(raw: string): string | null {
@@ -511,8 +514,6 @@ export function LiveEgpTab({ profileId, userId, isDemo, onCreateBidDocs, onCreat
   const inputCls = "w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-400 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-900/40";
   const labelCls = "block text-[11px] font-bold uppercase tracking-wide text-slate-400 mb-1";
   const selectCls = "w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-400 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-900/40 font-semibold";
-  const badgeActiveCls = "rounded-full border-emerald-500 bg-emerald-500 text-slate-950 font-bold shadow-sm";
-  const badgeInactiveCls = "rounded-full border border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white";
 
   return (
     <div data-testid="live-egp-tab" className="space-y-5">
