@@ -30,7 +30,7 @@ interface Props {
   onPartnersChange: (partners: PartnerEqc[]) => void;
   onSave: () => Promise<void>;
   saving: boolean;
-  syncState?: "idle" | "syncing" | "queued" | "synced" | "error";
+  syncState?: "idle" | "syncing" | "queued" | "error";
   userId?: string | null;
   isDemo?: boolean;
   latestProfileRef: React.MutableRefObject<ContractorProfile | null>;
@@ -170,9 +170,8 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
           })}
           <div className="ml-auto flex items-center gap-2">
             {syncState === "syncing" && <span className="text-xs font-semibold text-slate-400 flex items-center gap-1"><Loader2 className="h-3.5 w-3.5 animate-spin" /> {np ? "सेभ हुँदैछ…" : "Auto-syncing…"}</span>}
-            {syncState === "queued" && <span className="text-xs font-semibold text-sky-400 flex items-center gap-1"><CloudUpload className="h-3.5 w-3.5" /> {np ? "क्लाउड सिङ्क कतारमा" : "Cloud sync queued"}</span>}
-            {syncState === "synced" && <span className="text-xs font-semibold text-emerald-400 flex items-center gap-1"><CloudUpload className="h-3.5 w-3.5" /> {np ? "क्लाउडमा सिङ्क भयो" : "Synced to cloud"}</span>}
-            {syncState === "error" && <span className="text-xs font-semibold text-red-400">{np ? "सेभ भएन — यहीँ सुरक्षित छ" : "Sync failed — saved locally"}</span>}
+            {syncState === "queued" && <span className="text-xs font-semibold text-sky-400 flex items-center gap-1"><CloudUpload className="h-3.5 w-3.5" /> {np ? "क्लाउड सिङ्क कतारमा (पुष्टि बाँकी)" : "Cloud sync queued (confirmation pending)"}</span>}
+            {syncState === "error" && <span className="text-xs font-semibold text-red-400">{np ? "सेभ भएन — स्थानीय मात्र" : "Sync failed — local only"}</span>}
             <Button
               className="rounded-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold"
               onClick={async () => { await onSave(); }}

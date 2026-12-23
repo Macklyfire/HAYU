@@ -139,7 +139,7 @@ function ContractorWorkspace({ scope, session, onLogout }: { scope: string; sess
   });
   const [adminOpen, setAdminOpen] = useState(false);
   const [savingVault, setSavingVault] = useState(false);
-  const [vaultSyncState, setVaultSyncState] = useState<"idle" | "syncing" | "queued" | "synced" | "error">("idle");
+  const [vaultSyncState, setVaultSyncState] = useState<"idle" | "syncing" | "queued" | "error">("idle");
   const [syncQueueStats, setSyncQueueStats] = useState<{ pending: number; syncing: number; error: number; total: number }>({ pending: 0, syncing: 0, error: 0, total: 0 });
   const [letterheadMode, setLetterheadMode] = useState<LetterheadMode>("letterhead");
   const [printMode, setPrintMode] = useState<StampPrintMode>("with-sign-stamp");
@@ -519,74 +519,97 @@ function ContractorWorkspace({ scope, session, onLogout }: { scope: string; sess
         }, [profile, partners, session?.userId, queue]);
   
     const handleSaveVault = useCallback(async () => {
-              if (!profile || !session) return;
-              const normalizedPartners = normalizePartners(partners);
-              setSavingVault(true);
-              try {
-                const flushOk = flushProfileSave(profile);
-                saveLocalPartners(scope, normalizedPartners);
-                let cloudQueued = false;
-                if (!session.isDemo) {
-                  // Enqueue to offline sync queue for immediate processing
-                  const profileRow = profileToRow(profile);
-                  queue?.enqueueSync("contractor_profile", profile.id || "new", "upsert", profileRow);
+                if (!session) return;
+                // Synchronous re-entry guard: prevent duplicate concurrent Save Vault operations
+                if (savingVault) return;
+                
+                // Use the newest profile snapshot from latestProfileRef to avoid closure staleness
+                const profileSnapshot = latestProfileRef.current;
+                if (!profileSnapshot) return;
+                
+                const normalizedPartners = normalizePartners(partners);
+                setSavingVault(true);
+                try {
+                  // Use the SAME snapshot for local persistence, profileToRow(), and queue target ID
+                  const flushOk = flushProfileSave(profileSnapshot);
+                  saveLocalPartners(scope, normalizedPartners);
+                  
+                  let cloudQueued = false;
+                  let queueAccepted = false;
+                  if (!session.isDemo && profileSnapshot.id) {
+                    // Check queue availability before enqueueing
+                    if (queue) {
+                      // Enqueue to offline sync queue for immediate processing
+                      const profileRow = profileToRow(profileSnapshot);
+                      queue.enqueueSync("contractor_profile", profileSnapshot.id, "upsert", profileRow);
       
-                  // Enqueue partners sync
-                  normalizedPartners.forEach((p, i) => {
-                    const partnerRow = {
-                      profile_id: profile.id,
-                      user_id: session.userId,
-                      sort_order: i,
-                      name: p.name,
-                      share: p.share,
-                      fin1: p.fin1,
-                      fin2: p.fin2,
-                      fin3: p.fin3,
-                      fin5: p.fin5,
-                      exp: p.exp,
-                      running: p.running,
-                      lit: p.lit,
-                      a_override: p.aOverride,
-                    };
-                    queue?.enqueueSync("contractor_partners", `${profile.id}:${i}`, "upsert", partnerRow);
-                  });
+                      // Enqueue partners sync
+                      normalizedPartners.forEach((p, i) => {
+                        const partnerRow = {
+                          profile_id: profileSnapshot.id,
+                          user_id: session.userId,
+                          sort_order: i,
+                          name: p.name,
+                          share: p.share,
+                          fin1: p.fin1,
+                          fin2: p.fin2,
+                          fin3: p.fin3,
+                          fin5: p.fin5,
+                          exp: p.exp,
+                          running: p.running,
+                          lit: p.lit,
+                          a_override: p.aOverride,
+                        };
+                        queue.enqueueSync("contractor_partners", `${profileSnapshot.id}:${i}`, "upsert", partnerRow);
+                      });
       
-                  cloudQueued = true;
-                  // Trigger immediate flush if online (best-effort; actual cloud persistence not verifiable here)
-                  if (navigator.onLine) {
-                    void queue?.flushSyncQueue();
+                      // Verify queue actually accepted the entries by checking stats
+                      const stats = queue.getQueueStats();
+                      queueAccepted = stats.total > 0;
+                      cloudQueued = queueAccepted;
+                      
+                      // Trigger immediate flush if online (best-effort; actual cloud persistence not verifiable here)
+                      if (navigator.onLine) {
+                        void queue.flushSyncQueue();
+                      }
+                    }
                   }
-                }
       
-                // Report accurately: local write verified vs cloud queued (not confirmed)
-                if (flushOk) {
-                  if (cloudQueued) {
-                    toast.success(
-                      uiLang === "np"
-                        ? "भल्ट स्थानीय रूपमा सेभ भयो ✅ — क्लाउड सिङ्क कतारमा ☁️"
-                        : "Vault saved locally ✅ — cloud sync queued ☁️"
-                    );
+                  // Report accurately: distinguish local verified / cloud pending / local failed
+                  if (flushOk) {
+                    if (cloudQueued) {
+                      toast.success(
+                        uiLang === "np"
+                          ? "भल्ट स्थानीय रूपमा सत्यापित ✅ — क्लाउड सिङ्क कतारमा ☁️ (पुष्टि बाँकी)"
+                          : "Vault locally verified ✅ — cloud sync queued ☁️ (confirmation pending)"
+                      );
+                    } else if (!session.isDemo) {
+                      toast.warning(
+                        uiLang === "np"
+                          ? "भल्ट स्थानीय रूपमा सत्यापित ✅ — क्लाउड सिङ्क कतारमा थप्न सकिएन ⚠️"
+                          : "Vault locally verified ✅ — cloud sync queue unavailable ⚠️"
+                      );
+                    } else {
+                      toast.success(
+                        uiLang === "np"
+                          ? "भल्ट स्थानीय रूपमा सत्यापित ✅ (Demo Sandbox) 💾"
+                          : "Vault locally verified ✅ (Demo Sandbox) 💾"
+                      );
+                    }
                   } else {
-                    toast.success(
+                    toast.error(
                       uiLang === "np"
-                        ? "भल्ट स्थानीय रूपमा सेभ भयो ✅ (Demo Sandbox) 💾"
-                        : "Vault saved locally ✅ (Demo Sandbox) 💾"
+                        ? "भल्ट स्थानीय रूपमा सेभ भएन ❌ — स्थानीय लेखन सत्यापन असफल। कृपया फेरि प्रयास गर्नुहोस्।"
+                        : "Vault NOT saved locally ❌ — local write verification failed. Please retry."
                     );
                   }
-                } else {
-                  toast.warning(
-                    uiLang === "np"
-                      ? "भल्ट स्थानीय रूपमा सेभ भयो ⚠️ — स्थानीय लेखन सत्यापन असफल"
-                      : "Vault saved locally ⚠️ — local write verification failed"
-                  );
+                } catch {
+                  toast.error(uiLang === "np" ? "क्लाउड सिङ्क असफल — डाटा स्थानीय रूपमा राखिएको छ। जडान जाँचेर फेरि प्रयास गर्नुहोस्।" : "Cloud sync failed — data kept locally. Check connection and retry.");
+                } finally {
+                  setSavingVault(false);
+                  if (queue) setSyncQueueStats(queue.getQueueStats());
                 }
-              } catch {
-                toast.error(uiLang === "np" ? "क्लाउड सिङ्क असफल — डाटा स्थानीय रूपमा राखिएको छ। जडान जाँचेर फेरि प्रयास गर्नुहोस्।" : "Cloud sync failed — data kept locally. Check connection and retry.");
-              } finally {
-                setSavingVault(false);
-                if (queue) setSyncQueueStats(queue.getQueueStats());
-              }
-            }, [profile, partners, session, uiLang, flushProfileSave]);
+              }, [partners, session, uiLang, flushProfileSave, scope, queue]);
 
   const applyTenderToWorkspace = useCallback((t: TenderRecord) => {
     setContractor((prev) => ({

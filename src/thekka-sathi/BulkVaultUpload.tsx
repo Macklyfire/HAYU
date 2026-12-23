@@ -388,18 +388,17 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo, onFl
         }
       }
 
-      // Show single summary toast with persistence status
+      // Show single summary toast with persistence status - distinguish local verified vs cloud
       const storageLabel = np ? "स्थानीय" : "local";
-      const cloudLabel = np ? "क्लाउड" : "cloud";
       if (successCount > 0 && failCount === 0) {
         if (flushVerified) {
-          toast.success(np ? `${successCount} कागजात सफलतापूर्वक अपलोड भयो ☁️ — ${storageLabel} सत्यापन ✅` : `${successCount} document(s) uploaded successfully ☁️ — ${storageLabel} verified ✅`);
+          toast.success(np ? `${successCount} कागजात सफलतापूर्वक अपलोड भयो ✅ — ${storageLabel} सत्यापन ✅` : `${successCount} document(s) uploaded successfully ✅ — ${storageLabel} verified ✅`);
         } else if (onFlush) {
           // onFlush was provided but verification failed
-          toast.warning(np ? `${successCount} कागजात अपलोड भयो ☁️ — ${storageLabel} लेखन सत्यापन असफल ⚠️` : `${successCount} uploaded ☁️ — ${storageLabel} write verification failed ⚠️`);
+          toast.warning(np ? `${successCount} कागजात अपलोड भयो ⚠️ — ${storageLabel} लेखन सत्यापन असफल` : `${successCount} uploaded ⚠️ — ${storageLabel} write verification failed`);
         } else {
           // No onFlush provided (should not happen in ProVault integration)
-          toast.success(np ? `${successCount} कागजात सफलतापूर्वक अपलोड भयो ☁️` : `${successCount} document(s) uploaded successfully ☁️`);
+          toast.success(np ? `${successCount} कागजात सफलतापूर्वक अपलोड भयो ✅` : `${successCount} document(s) uploaded successfully ✅`);
         }
       } else if (successCount > 0 && failCount > 0) {
         if (flushVerified) {
@@ -422,7 +421,7 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo, onFl
           );
         }
       } else if (failCount > 0) {
-        toast.error(np ? `सबै ${failCount} अपलोड असफल भयो` : `All ${failCount} upload(s) failed`);
+        toast.error(np ? `सबै ${failCount} अपलोड असफल भयो ❌` : `All ${failCount} upload(s) failed ❌`);
       }
 
       // Reset review confirmation but keep file states for review/retry
@@ -446,7 +445,7 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo, onFl
       setIsUploading(false);
       uploadLockRef.current = false;
     }
-  }, [canUpload, fileStates, onProfileChange, profile, uploadSingleFile, np, onFlush]);
+  }, [canUpload, fileStates, onProfileChange, onFlush, np, uploadSingleFile]);
 
   /** Get display label for a vault key. */
   const getLabel = useCallback(
