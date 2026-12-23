@@ -7,17 +7,17 @@ import { useUiLang } from "./i18n";
 import { uploadVaultDoc, validateDocFile, type VaultDoc, type VaultDocKey } from "./docStore";
 import type { ContractorProfile } from "./proTypes";
 
-/** The six annual compliance vault slots that support bulk upload. */
-const BULK_UPLOAD_KEYS: VaultDocKey[] = [
+/** The six annual compliance vault slots that support bulk upload — readonly literal tuple with satisfies validation. */
+const BULK_UPLOAD_KEYS = [
   "companyRegDoc",
   "vatPanDoc",
   "signatoryDoc",
   "licenseRenewalDoc",
   "taxDoc",
   "auditDoc",
-] as const;
+] as const satisfies readonly VaultDocKey[];
 
-/** Strict six-slot union for type-safe bulk targets. */
+/** Strict six-slot union for type-safe bulk targets, derived from the literal tuple. */
 type BulkVaultDocKey = (typeof BULK_UPLOAD_KEYS)[number];
 
 /** Human-readable labels for each slot (used in UI). */
@@ -113,11 +113,6 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: Bu
 
   // Track which files have been successfully uploaded in this session
   const completedFileIdsRef = useRef<Set<string>>(new Set());
-
-  // Reset review confirmation when file selection changes
-  useEffect(() => {
-    setReviewConfirmed(false);
-  }, [fileStates]);
 
   /** Get the current document from profile for a given vault key. */
   const getExistingDoc = useCallback((key: VaultDocKey): VaultDoc | null => {
@@ -237,6 +232,13 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: Bu
       .map(([fileId]) => fileId);
   }, [fileStates]);
 
+  /** Check for files that have validation errors. */
+  const getValidationErrors = useCallback((): string[] => {
+    return Object.entries(fileStates)
+      .filter(([, state]) => state.validationError)
+      .map(([fileId]) => fileId);
+  }, [fileStates]);
+
   /** Check for files that would overwrite an existing document. */
   const getReplacements = useCallback((): string[] => {
     return Object.entries(fileStates)
@@ -244,18 +246,29 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: Bu
       .map(([fileId]) => fileId);
   }, [fileStates]);
 
-  /** Determine if the "Upload All" button should be enabled. */
+  /** Determine if the "Upload All" button should be enabled.
+   *  STRICT VALIDATION: Block upload if ANY selected file has validationError, missing target, or duplicate target.
+   *  Never silently skip invalid selected files. */
   const canUpload = useMemo(() => {
     if (isUploading) return false;
     if (Object.keys(fileStates).length === 0) return false;
     if (!reviewConfirmed) return false;
-    if (getUnmatchedFiles().length > 0) return false;
-    if (getDuplicateTargets().length > 0) return false;
+
+    // Strict validation: any invalid file blocks the entire upload
+    const validationErrors = getValidationErrors();
+    if (validationErrors.length > 0) return false;
+
+    const unmatchedFiles = getUnmatchedFiles();
+    if (unmatchedFiles.length > 0) return false;
+
+    const duplicateTargets = getDuplicateTargets();
+    if (duplicateTargets.length > 0) return false;
+
     // At least one file must be valid, have a target, and not already completed
     return Object.values(fileStates).some(
-      (s) => !s.validationError && s.targetKey && s.status !== "uploading" && s.status !== "success"
+      (s) => !s.validationError && s.targetKey && !completedFileIdsRef.current.has(s.fileId) && s.status !== "uploading"
     );
-  }, [fileStates, isUploading, reviewConfirmed, getUnmatchedFiles, getDuplicateTargets]);
+  }, [fileStates, isUploading, reviewConfirmed, getValidationErrors, getUnmatchedFiles, getDuplicateTargets]);
 
   /** Upload a single file to its target slot. Does NOT remove old storage objects. */
   const uploadSingleFile = useCallback(
@@ -276,10 +289,11 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: Bu
           fiscalYear,
         });
 
-        // NOTE: Old storage object removal is DEFERRED until persistence can be verified.
-        // Do NOT call removeVaultDoc here. The old document remains in storage until
-        // a separate verified cleanup process runs (or user manually removes it).
+        // NOTE: Old storage object removal is DEFERRED and NOT AUTOMATIC.
+        // Do NOT call removeVaultDoc here. The old document remains in storage indefinitely
+        // until a separate manual or verified cleanup process runs.
         // This prevents data loss if profile persistence fails after upload.
+        // The UI must NOT suggest cleanup has already happened.
 
         return { fileId, success: true, doc };
       } catch (err) {
@@ -307,7 +321,7 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: Bu
       for (const fileId of fileIds) {
         const state = fileStates[fileId];
         // Skip files with validation errors, no target, or already completed successfully
-        if (state.validationError || !state.targetKey || state.status === "success") continue;
+        if (state.validationError || !state.targetKey || completedFileIdsRef.current.has(fileId) || state.status === "success") continue;
 
         // Mark as uploading
         setFileStates((prev) => ({
@@ -355,7 +369,8 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: Bu
         }
       }
 
-      // Apply profile updates atomically using existing onProfileChange contract
+      // Apply profile updates using existing onProfileChange contract (local state merge only)
+      // This does NOT persist to the database — the parent component handles persistence.
       if (Object.keys(updates).length > 0) {
         onProfileChange({ ...profile, ...updates });
       }
@@ -375,6 +390,21 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: Bu
 
       // Reset review confirmation but keep file states for review/retry
       setReviewConfirmed(false);
+    } catch (batchError) {
+      // Handle unexpected batch-level errors
+      const message = batchError instanceof Error ? batchError.message : (np ? "ब्याक अपलोडमा अप्रत्याशित त्रुटि" : "Unexpected batch upload error");
+      toast.error(message);
+      // Ensure all pending uploads are marked as error
+      setFileStates((prev) => {
+        const next = { ...prev };
+        for (const fileId of fileIds) {
+          const state = next[fileId];
+          if (state && state.status === "uploading") {
+            next[fileId] = { ...state, status: "error", error: message };
+          }
+        }
+        return next;
+      });
     } finally {
       setIsUploading(false);
       uploadLockRef.current = false;
@@ -392,15 +422,16 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: Bu
 
   const duplicateTargets = getDuplicateTargets();
   const unmatchedFiles = getUnmatchedFiles();
+  const validationErrorFiles = getValidationErrors();
   const replacements = getReplacements();
   const hasAnyValidFile = Object.values(fileStates).some((s) => !s.validationError);
 
   return (
     <div className="space-y-4" role="dialog" aria-label={np ? "एकमुश्त भल्ट अपलोड" : "Bulk Vault Upload"}>
       <div className="flex items-center justify-between">
-        <h3 className="font-bold text-lg text-[#0B1F3A]">
-          {np ? "एकमुश्त भल्ट अपलोड (Bulk Vault Upload)" : "Bulk Vault Upload"}
-        </h3>
+        <h3 className="font-bold text-lg text-emerald-500">
+                  {np ? "एकमुश्त भल्ट अपलोड (Bulk Vault Upload)" : "Bulk Vault Upload"}
+                </h3>
         {hasAnyValidFile && (
           <Button
             variant="ghost"
@@ -421,29 +452,29 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: Bu
       </p>
 
       {/* File drop zone / input — click to browse only; drag-and-drop not implemented */}
-      <div className="border-2 border-dashed rounded-xl p-6 text-center bg-slate-50/50">
-        <input
-          type="file"
-          id="bulk-vault-upload"
-          accept="application/pdf,image/jpeg,image/png,image/jpg,.pdf,.jpg,.jpeg,.png"
-          multiple
-          onChange={handleFileSelect}
-          className="hidden"
-          disabled={isUploading}
-        />
-        <label
-          htmlFor="bulk-vault-upload"
-          className="cursor-pointer flex flex-col items-center gap-2"
-        >
-          <Upload className="h-10 w-10 text-slate-400" />
-          <span className="font-medium text-slate-700">
-            {np ? "फाइलहरू यहाँ क्लिक गरी छान्नुहोस्" : "Click to browse files"}
-          </span>
-          <span className="text-xs text-slate-500">
-            {np ? "PDF, JPG, PNG · बढीमा ५ MB प्रति फाइल · ६ स्लॉटहरू मात्र" : "PDF, JPG, PNG · max 5 MB per file · 6 slots only"}
-          </span>
-        </label>
-      </div>
+            <div className="border-2 border-dashed rounded-xl p-6 text-center bg-slate-900 border-slate-700">
+              <input
+                type="file"
+                id="bulk-vault-upload"
+                accept="application/pdf,image/jpeg,image/png,image/jpg,.pdf,.jpg,.jpeg,.png"
+                multiple
+                onChange={handleFileSelect}
+                className="hidden"
+                disabled={isUploading}
+              />
+              <label
+                htmlFor="bulk-vault-upload"
+                className="cursor-pointer flex flex-col items-center gap-2"
+              >
+                <Upload className="h-10 w-10 text-emerald-500" />
+                <span className="font-medium text-slate-300">
+                  {np ? "फाइलहरू यहाँ क्लिक गरी छान्नुहोस्" : "Click to browse files"}
+                </span>
+                <span className="text-xs text-slate-400">
+                  {np ? "PDF, JPG, PNG · बढीमा ५ MB प्रति फाइल · ६ स्लॉटहरू मात्र" : "PDF, JPG, PNG · max 5 MB per file · 6 slots only"}
+                </span>
+              </label>
+            </div>
 
       {/* Selected files list */}
       {Object.keys(fileStates).length > 0 && (
@@ -452,23 +483,25 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: Bu
             const isDuplicate = duplicateTargets.includes(state.targetKey as BulkVaultDocKey);
             const isUnmatched = !state.targetKey && !state.validationError;
             const isReplacement = replacements.includes(fileId);
-            const isCompleted = state.status === "success";
+            const isCompleted = completedFileIdsRef.current.has(fileId) || state.status === "success";
             const showTargetSelector = !state.validationError && !isCompleted && !isUploading;
 
             return (
               <div
-                key={fileId}
-                className={`flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-xl border transition-colors ${
-                  state.status === "success"
-                    ? "border-emerald-400 bg-emerald-50"
-                    : state.status === "uploading"
-                      ? "border-amber-400 bg-amber-50"
-                      : state.status === "error"
-                        ? "border-red-400 bg-red-50"
-                        : isUnmatched
-                          ? "border-amber-300 bg-amber-50"
-                          : "border-slate-300 bg-white"
-                }`}
+                              key={fileId}
+                              className={`flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-xl border transition-colors ${
+                                state.status === "success"
+                                  ? "border-emerald-500 bg-emerald-900/50"
+                                  : state.status === "uploading"
+                                    ? "border-amber-500 bg-amber-900/50"
+                                    : state.status === "error"
+                                      ? "border-red-500 bg-red-900/50"
+                                      : isUnmatched
+                                        ? "border-amber-500 bg-amber-900/50"
+                                        : state.validationError
+                                          ? "border-red-500 bg-red-900/50"
+                                          : "border-slate-700 bg-slate-900"
+                              }`}
               >
                 {/* File icon & name */}
                 <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -480,7 +513,9 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: Bu
                           ? "bg-amber-500 text-white animate-pulse"
                           : state.status === "error"
                             ? "bg-red-500 text-white"
-                            : "bg-slate-200 text-slate-600"
+                            : state.validationError
+                              ? "bg-red-100 text-red-600"
+                              : "bg-slate-200 text-slate-600"
                     }`}
                   >
                     {state.status === "success" ? (
@@ -488,6 +523,8 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: Bu
                     ) : state.status === "uploading" ? (
                       <Loader2 className="h-5 w-5 animate-spin" />
                     ) : state.status === "error" ? (
+                      <AlertCircle className="h-5 w-5" />
+                    ) : state.validationError ? (
                       <AlertCircle className="h-5 w-5" />
                     ) : (
                       <FileText className="h-5 w-5" />
@@ -530,7 +567,7 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: Bu
                       onValueChange={(v) => handleTargetChange(fileId, v as BulkVaultDocKey | null)}
                       disabled={isUploading}
                     >
-                      <SelectTrigger className={`w-full sm:w-[220px] h-9 text-sm ${isUnmatched ? "border-amber-400 bg-amber-50" : isDuplicate ? "border-red-400 bg-red-50" : ""}`}>
+                      <SelectTrigger className={`w-full sm:w-[220px] h-9 text-sm ${isUnmatched ? "border-amber-400 bg-amber-50" : isDuplicate ? "border-red-400 bg-red-50" : state.validationError ? "border-red-400 bg-red-50" : ""}`}>
                         <SelectValue placeholder={np ? "लक्ष्य स्लॉट छान्नुहोस्" : "Select target slot"} />
                       </SelectTrigger>
                       <SelectContent>
@@ -566,9 +603,11 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: Bu
                           ? "bg-amber-100 text-amber-700"
                           : state.status === "error"
                             ? "bg-red-100 text-red-700"
-                            : isUnmatched
-                              ? "bg-amber-100 text-amber-700"
-                              : "bg-slate-100 text-slate-600"
+                            : state.validationError
+                              ? "bg-red-100 text-red-700"
+                              : isUnmatched
+                                ? "bg-amber-100 text-amber-700"
+                                : "bg-slate-100 text-slate-600"
                     }`}
                   >
                     {state.status === "success"
@@ -583,13 +622,17 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: Bu
                           ? np
                             ? "असफल"
                             : "Error"
-                          : isUnmatched
+                          : state.validationError
                             ? np
-                              ? "स्लॉट छान्न बाँकी"
-                              : "Select slot"
-                            : np
-                              ? "तयार"
-                              : "Ready"}
+                              ? "अमान्य फाइल"
+                              : "Invalid file"
+                            : isUnmatched
+                              ? np
+                                ? "स्लॉट छान्न बाँकी"
+                                : "Select slot"
+                              : np
+                                ? "तयार"
+                                : "Ready"}
                   </span>
 
                   {/* Remove file button — disabled for completed files during upload */}
@@ -617,7 +660,7 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: Bu
           })}
 
           {/* Global validation warnings */}
-          {(duplicateTargets.length > 0 || unmatchedFiles.length > 0) && (
+          {(duplicateTargets.length > 0 || unmatchedFiles.length > 0 || validationErrorFiles.length > 0) && (
             <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 space-y-2">
               {duplicateTargets.length > 0 && (
                 <p className="text-sm text-amber-800 flex items-center gap-1.5">
@@ -631,6 +674,12 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: Bu
                 <p className="text-sm text-amber-800 flex items-center gap-1.5">
                   <AlertCircle className="h-4 w-4" />
                   {np ? `${unmatchedFiles.length} फाइलका लागि लक्ष्य स्लॉट छान्न बाँकी` : `${unmatchedFiles.length} file(s) missing target slot`}
+                </p>
+              )}
+              {validationErrorFiles.length > 0 && (
+                <p className="text-sm text-amber-800 flex items-center gap-1.5">
+                  <AlertCircle className="h-4 w-4" />
+                  {np ? `${validationErrorFiles.length} फाइल(हरू)मा प्रमाणीकरण त्रुटि छ — कृपया हटाउनुहोस् वा मान्य फाइल बदल्नुहोस्` : `${validationErrorFiles.length} file(s) have validation errors — please remove or replace with valid files`}
                 </p>
               )}
               <p className="text-xs text-amber-700">
@@ -663,8 +712,8 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: Bu
               </ul>
               <p className="text-xs text-blue-600">
                 {np
-                  ? "पुरानो स्टोरेज वस्तुहरू अपलोड सफल भएपछि हटाइनेछन् — दृढ़ता पुष्टि भएपछि मात्र।"
-                  : "Old storage objects will be removed after successful upload — only after persistence verified."}
+                  ? "पुरानो स्टोरेज वस्तुहरू स्वचालित रूपमा हटाइन *छैनन्* — उनीहरू सुरक्षित रहन्छन् जबसम्म हस्तचालित वा पुष्ट सफाई प्रक्रिया चलाउन सकिँदैन।"
+                  : "Old storage objects are NOT automatically removed — they remain intact until a separate manual or verified cleanup process runs."}
               </p>
             </div>
           )}
@@ -692,10 +741,10 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: Bu
 
           {/* Upload button */}
           <Button
-            onClick={processBulkUpload}
-            className="w-full rounded-xl bg-[#0B1F3A] hover:bg-[#12305c] text-white font-medium py-3 mt-4"
-            disabled={!canUpload || isUploading}
-          >
+                      onClick={processBulkUpload}
+                      className="w-full rounded-xl bg-emerald-500 text-slate-950 font-bold border-emerald-400 shadow-sm hover:bg-emerald-600 py-3 mt-4"
+                      disabled={!canUpload || isUploading}
+                    >
             {isUploading ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin mr-2" />

@@ -230,54 +230,54 @@ export function SystemHealthCard({ np }: { np: boolean }) {
   };
 
   return (
-    <Card className="rounded-2xl border-l-4 border-[#0B1F3A] shadow-sm bg-[#0B1F3A]/5">
+    <Card className="rounded-2xl border-l-4 border-emerald-500 shadow-sm bg-emerald-500/10">
       <CardHeader className="flex flex-row items-center justify-between p-4 space-y-0 pb-2">
-        <CardTitle className="text-sm font-bold text-[#0B1F3A] flex items-center gap-2">
-          <ShieldAlert className="h-4 w-4 text-[#0B1F3A]" />
-          {np ? "सिस्टम स्वास्थ्य र फिचर सेल्फ-चेक" : "System Health & Feature Self-Check"}
-        </CardTitle>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={runSystemCheck}
-          disabled={running}
-          className="rounded-full h-8 px-3 text-xs font-bold text-[#0B1F3A] border-[#0B1F3A]/40 hover:border-[#0B1F3A]"
-        >
+        <CardTitle className="text-sm font-bold text-emerald-500 flex items-center gap-2">
+                  <ShieldAlert className="h-4 w-4 text-emerald-500" />
+                  {np ? "सिस्टम स्वास्थ्य र फिचर सेल्फ-चेक" : "System Health & Feature Self-Check"}
+                </CardTitle>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={runSystemCheck}
+                  disabled={running}
+                  className="rounded-full h-8 px-3 text-xs font-bold text-emerald-500 border-emerald-700 hover:bg-emerald-800"
+                >
           {running ? <RefreshCw className="h-3.5 w-3.5 animate-spin mr-1.5" /> : <Play className="h-3.5 w-3.5 mr-1.5" />}
           {np ? "पूर्ण जाँच गर्नुहोस्" : "Run Full System Check"}
         </Button>
       </CardHeader>
       <CardContent className="p-4 space-y-2">
-        <CardDescription className="text-[11px] text-slate-500">
-          {np
-            ? "स्वचालित लाइभ जाँचहरू चलाउनुहोस् — प्रत्येक मद्दतको लागि हरी PASS वा रातो FAIL बजहरू देखिन्छन्।"
-            : "Runs live automated checks — each item shows a green PASS or red FAIL badge with the exact error message."}
+        <CardDescription className="text-[11px] text-slate-400">
+                  {np
+                    ? "स्वचालित लाइभ जाँचहरू चलाउनुहोस् — प्रत्येक मद्दतको लागि हरी PASS वा रातो FAIL बजहरू देखिन्छन्।"
+                    : "Runs live automated checks — each item shows a green PASS or red FAIL badge with the exact error message."}
         </CardDescription>
         <div className="space-y-1.5">
                   {checks.map((c) => (
                     <div
-                      key={c.id}
-                      className="flex items-center justify-between px-2 py-2 rounded-xl border border-slate-100 bg-white/50 transition-colors"
-                    >
-                      <span className="text-xs font-medium text-slate-700 truncate flex-1">{c.label}</span>
-                      {badgeFor(c.status)}
-                      <span className="text-[10px] text-slate-400 ml-2 break-words whitespace-normal text-xs leading-relaxed flex-1 min-w-0">
-                        {c.message}
-                      </span>
+                                          key={c.id}
+                                          className="flex items-center justify-between px-2 py-2 rounded-xl border border-slate-700 bg-slate-900 transition-colors"
+                                        >
+                                          <span className="text-xs font-medium text-slate-300 truncate flex-1">{c.label}</span>
+                                          {badgeFor(c.status)}
+                                          <span className="text-[10px] text-slate-400 ml-2 break-words whitespace-normal text-xs leading-relaxed flex-1 min-w-0">
+                                            {c.message}
+                                          </span>
                       {c.id === "pwa-offline" && c.status === "fail" && c.message.includes("stuck") && (
                                       <Button
-                                        size="sm"
-                                        variant="outline"
-                                        onClick={async () => {
-                                          const { data: { user } } = await supabase.auth.getUser();
-                                          if (!user) return;
-                                          const cleared = createSyncQueue(user.id).clearStuckQueue();
-                                          // Re-run the check after clearing
-                                          void runSystemCheck();
-                                        }}
-                                        className="rounded-full h-7 px-2.5 text-[10px] font-medium text-slate-600 border-slate-300 hover:border-red-500 hover:text-red-600 hover:bg-red-50 ml-2 flex-shrink-0"
-                                        title={np ? "अड्किएको अफ्लाइन क्यू सफा गर्नुहोस्" : "Clear stuck offline queue"}
-                                      >
+                                                                              size="sm"
+                                                                              variant="outline"
+                                                                              onClick={async () => {
+                                                                                const { data: { user } } = await supabase.auth.getUser();
+                                                                                if (!user) return;
+                                                                                const cleared = createSyncQueue(user.id).clearStuckQueue();
+                                                                                // Re-run the check after clearing
+                                                                                void runSystemCheck();
+                                                                              }}
+                                                                              className="rounded-full h-7 px-2.5 text-[10px] font-medium text-slate-400 border-slate-700 hover:border-red-500 hover:text-red-400 hover:bg-red-900/50 ml-2 flex-shrink-0"
+                                                                              title={np ? "अड्किएको अफ्लाइन क्यू सफा गर्नुहोस्" : "Clear stuck offline queue"}
+                                                                            >
                                         <Trash2 className="h-3 w-3 mr-1" />
                                         {np ? "अड्किएको क्यू सफा गर्नुहोस्" : "Clear Stuck Queue"}
                                       </Button>

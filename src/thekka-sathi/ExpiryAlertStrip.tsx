@@ -85,11 +85,11 @@ export function ExpiryAlertStrip({ profile, onReminded, compact = false }: Props
           )}
         </div>
         <button
-          type="button"
-          aria-label={np ? "बन्द गर्नुहोस्" : "Dismiss"}
-          onClick={() => setDismissed(true)}
-          className="shrink-0 rounded-full p-1 hover:bg-white/20"
-        >
+                  type="button"
+                  aria-label={np ? "बन्द गर्नुहोस्" : "Dismiss"}
+                  onClick={() => setDismissed(true)}
+                  className="shrink-0 rounded-full p-1 hover:bg-slate-800"
+                >
           <X className="h-4 w-4" />
         </button>
       </div>
@@ -121,36 +121,36 @@ export function ReminderActions({ profile, onReminded }: { profile: ContractorPr
   };
 
   return (
-    <div className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-3 space-y-2">
-      <p className="text-xs font-extrabold text-indigo-900">
-        {np ? "रिमाइन्डर पठाउनुहोस् (Remind Accountant / Self)" : "Remind Accountant / Self"}
-      </p>
-      <p className="text-[11px] text-indigo-700">
-        {np ? "तपाईंको लेखापाल वा आफैंलाई WhatsApp / SMS / Email बाट म्याद सम्झाउनुहोस् — १ क्लिक।" : "Notify your accountant or yourself via WhatsApp / SMS / Email — 1 click."}
-      </p>
-      <div className="flex flex-wrap gap-1.5">
-        <a href={wa} target="_blank" rel="noreferrer" onClick={() => onReminded?.("whatsapp")}>
-          <Button size="sm" className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-8 text-[11px]">
-            <MessageCircle className="h-3.5 w-3.5 mr-1" /> 💬 WhatsApp मा पठाउनुहोस्
-          </Button>
-        </a>
-        <a href={sms} onClick={() => onReminded?.("sms")}>
-          <Button size="sm" variant="outline" className="rounded-full bg-white font-bold h-8 text-[11px] border-indigo-200 text-indigo-700 hover:bg-indigo-50">
-            <Smartphone className="h-3.5 w-3.5 mr-1" /> 📱 SMS पठाउनुहोस्
-          </Button>
-        </a>
-        <a href={mail} onClick={() => onReminded?.("email")}>
-          <Button size="sm" variant="outline" className="rounded-full bg-white font-bold h-8 text-[11px] border-indigo-200 text-indigo-700 hover:bg-indigo-50">
-            <Mail className="h-3.5 w-3.5 mr-1" /> ✉️ Email मा पठाउनुहोस्
-          </Button>
-        </a>
-        <Button size="sm" variant="outline" onClick={copyMsg} className="rounded-full bg-white font-bold h-8 text-[11px] border-indigo-200 text-indigo-700 hover:bg-indigo-50">
-          <Copy className="h-3.5 w-3.5 mr-1" /> 📋 सन्देश कपी गर्नुहोस् (Copy Reminder)
-        </Button>
-      </div>
-      <p className="text-[11px] text-slate-500 break-words">
-        {phone ? `${np ? "फोन" : "Phone"}: ${phone} → ${normalizeNepaliPhone(phone)}` : (np ? "फोन नम्बर भल्ट चरण १ मा भर्नुहोस् — WhatsApp/SMS का लागि।" : "Add phone in Vault Step 1 for WhatsApp/SMS.")}
-        {email ? ` · ${email}` : ""}
+    <div className="rounded-2xl border border-slate-700 bg-[#1e293b] p-3 space-y-2">
+          <p className="text-xs font-extrabold text-slate-100">
+            {np ? "रिमाइन्डर पठाउनुहोस् (Remind Accountant / Self)" : "Remind Accountant / Self"}
+          </p>
+          <p className="text-[11px] text-slate-300">
+            {np ? "तपाईंको लेखापाल वा आफैंलाई WhatsApp / SMS / Email बाट म्याद सम्झाउनुहोस् — १ क्लिक।" : "Notify your accountant or yourself via WhatsApp / SMS / Email — 1 click."}
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            <a href={wa} target="_blank" rel="noreferrer" onClick={() => onReminded?.("whatsapp")}>
+              <Button size="sm" className="rounded-full bg-emerald-500 text-slate-950 font-bold border-emerald-400 shadow-sm hover:bg-emerald-600 h-7 text-[11px]">
+                <MessageCircle className="h-3.5 w-3.5 mr-1" /> 💬 WhatsApp मा पठाउनुहोस्
+              </Button>
+            </a>
+            <a href={sms} onClick={() => onReminded?.("sms")}>
+              <Button size="sm" variant="default" className="rounded-full bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white font-bold h-7 text-[11px]">
+                <Smartphone className="h-3.5 w-3.5 mr-1" /> 📱 SMS पठाउनुहोस्
+              </Button>
+            </a>
+            <a href={mail} onClick={() => onReminded?.("email")}>
+              <Button size="sm" variant="default" className="rounded-full bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white font-bold h-7 text-[11px]">
+                <Mail className="h-3.5 w-3.5 mr-1" /> ✉️ Email मा पठाउनुहोस्
+              </Button>
+            </a>
+            <Button size="sm" variant="default" onClick={copyMsg} className="rounded-full bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white font-bold h-7 text-[11px]">
+              <Copy className="h-3.5 w-3.5 mr-1" /> 📋 सन्देश कपी गर्नुहोस् (Copy Reminder)
+            </Button>
+          </div>
+          <p className="text-[11px] text-slate-400 break-words">
+            {phone ? `${np ? "फोन" : "Phone"}: ${phone} → ${normalizeNepaliPhone(phone)}` : (np ? "फोन नम्बर भल्ट चरण १ मा भर्नुहोस् — WhatsApp/SMS का लागि।" : "Add phone in Vault Step 1 for WhatsApp/SMS.")}
+            {email ? ` · ${email}` : ""}
       </p>
     </div>
   );

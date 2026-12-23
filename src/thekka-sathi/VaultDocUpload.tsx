@@ -89,7 +89,7 @@ export function VaultDocUpload({ label, hint, doc, userId, isDemo, docKey, docCa
 
   return (
     <div className="space-y-1.5">
-      <span className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+      <span className="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
         {label}
         {mandatory && <Badge className="bg-red-600 text-white border-0 rounded-full text-[9px] px-1.5 py-0">{np ? "अनिवार्य PDF" : "MANDATORY PDF"}</Badge>}
       </span>
@@ -103,60 +103,60 @@ export function VaultDocUpload({ label, hint, doc, userId, isDemo, docKey, docCa
         aria-label={label}
       />
       {doc ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2">
-          {isImage ? <ImageIcon className="h-4 w-4 text-emerald-700 shrink-0" /> : <FileText className="h-4 w-4 text-emerald-700 shrink-0" />}
-          <div className="flex-1 min-w-[140px]">
-            <p className="text-xs font-bold text-emerald-900 truncate max-w-[260px]" title={doc.fileName}>{doc.fileName}</p>
-            <p className="text-[10px] text-emerald-700 font-medium">
-              {formatDocSize(doc.sizeBytes)} · {doc.source === "storage" ? "☁️ Supabase Storage" : (np ? "💾 Demo (स्थानीय)" : "💾 Demo (local)")} · {new Date(doc.uploadedAt).toLocaleDateString("en-GB")}
-            </p>
-          </div>
-          <Badge className="bg-emerald-600 text-white border-0 rounded-full text-[10px]">{np ? "✅ अपलोड भयो र तयार छ" : "✅ Uploaded & Ready"}</Badge>
-          <Button size="sm" variant="outline" className="rounded-full h-7 text-[11px] font-bold bg-white" onClick={openPreview} disabled={previewLoading || busy}>
-            {previewLoading ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Eye className="h-3 w-3 mr-1" />} {np ? "PDF हेर्नुहोस्" : "View PDF"}
-          </Button>
-          <Button size="sm" variant="outline" className="rounded-full h-7 text-[11px] font-bold bg-white" onClick={() => inputRef.current?.click()} disabled={busy}>
-            <Replace className="h-3 w-3 mr-1" /> {np ? "फाइल बदल्नुहोस्" : "Replace File"}
-          </Button>
-          <Button size="sm" variant="ghost" className="rounded-full h-7 text-red-500 hover:bg-red-50 px-2" onClick={handleRemove} disabled={busy} title={np ? "कागजात हटाउनुहोस्" : "Remove document"}>
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-500 bg-emerald-900/50 px-3 py-2">
+                  {isImage ? <ImageIcon className="h-4 w-4 text-emerald-400 shrink-0" /> : <FileText className="h-4 w-4 text-emerald-400 shrink-0" />}
+                  <div className="flex-1 min-w-[140px]">
+                    <p className="text-xs font-bold text-emerald-300 truncate max-w-[260px]" title={doc.fileName}>{doc.fileName}</p>
+                    <p className="text-[10px] text-emerald-400 font-medium">
+                      {formatDocSize(doc.sizeBytes)} · {doc.source === "storage" ? "☁️ Supabase Storage" : (np ? "💾 Demo (स्थानीय)" : "💾 Demo (local)")} · {new Date(doc.uploadedAt).toLocaleDateString("en-GB")}
+                    </p>
+                  </div>
+                  <Badge className="bg-emerald-500 text-slate-950 border-0 rounded-full text-[10px]">{np ? "✅ अपलोड भयो र तयार छ" : "✅ Uploaded & Ready"}</Badge>
+                  <Button size="sm" variant="outline" className="rounded-full h-7 text-[11px] font-bold bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800" onClick={openPreview} disabled={previewLoading || busy}>
+                    {previewLoading ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Eye className="h-3 w-3 mr-1" />} {np ? "PDF हेर्नुहोस्" : "View PDF"}
+                  </Button>
+                  <Button size="sm" variant="outline" className="rounded-full h-7 text-[11px] font-bold bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800" onClick={() => inputRef.current?.click()} disabled={busy}>
+                    <Replace className="h-3 w-3 mr-1" /> {np ? "फाइल बदल्नुहोस्" : "Replace File"}
+                  </Button>
+                  <Button size="sm" variant="ghost" className="rounded-full h-7 text-red-400 hover:bg-red-900/50 px-2" onClick={handleRemove} disabled={busy} title={np ? "कागजात हटाउनुहोस्" : "Remove document"}>
             <Trash2 className="h-3.5 w-3.5" />
           </Button>
         </div>
       ) : (
-        <div className={cn("rounded-xl border-2 border-dashed px-3 py-3", mandatory ? "border-red-300 bg-red-50/60" : "border-slate-300 bg-white")}>
+        <div className={cn("rounded-xl border-2 border-dashed px-3 py-3", mandatory ? "border-red-700 bg-red-900/30" : "border-slate-700 bg-[#1e293b]")}>
           <div className="flex flex-wrap items-center gap-2">
             <Button
-              size="sm"
-              className={cn("rounded-full h-8 text-xs font-bold", mandatory ? "bg-red-600 hover:bg-red-700 text-white" : "bg-[#0B1F3A] hover:bg-[#12305c] text-white")}
-              onClick={() => inputRef.current?.click()}
-              disabled={busy}
-            >
-              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" /> : <Upload className="h-3.5 w-3.5 mr-1.5" />}
-              {np ? "PDF / तस्बिर अपलोड गर्नुहोस्" : "Upload PDF / Image"}
-            </Button>
-            <span className="text-[11px] text-slate-500 font-medium">{np ? "PDF, JPG वा PNG · बढीमा 5 MB" : "PDF, JPG or PNG · max 5 MB"}</span>
-          </div>
-          {mandatory && missingWarning && (
-            <p className="mt-2 text-xs font-bold text-red-700 flex items-center gap-1.5">
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {missingWarning}
-            </p>
-          )}
+                          size="sm"
+                          className={cn("rounded-full h-8 text-xs font-bold", mandatory ? "bg-red-600 hover:bg-red-700 text-white" : "bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold border-emerald-400 shadow-sm")}
+                          onClick={() => inputRef.current?.click()}
+                          disabled={busy}
+                        >
+                          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" /> : <Upload className="h-3.5 w-3.5 mr-1.5" />}
+                          {np ? "PDF / तस्बिर अपलोड गर्नुहोस्" : "Upload PDF / Image"}
+                        </Button>
+                        <span className="text-[11px] text-slate-400 font-medium">{np ? "PDF, JPG वा PNG · बढीमा 5 MB" : "PDF, JPG or PNG · max 5 MB"}</span>
+                      </div>
+                      {mandatory && missingWarning && (
+                        <p className="mt-2 text-xs font-bold text-red-400 flex items-center gap-1.5">
+                          <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {missingWarning}
+                        </p>
+                      )}
         </div>
       )}
 
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
         <DialogContent className="rounded-3xl max-w-3xl max-h-[90vh] flex flex-col">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base">
-              <FileText className="h-5 w-5 text-[#0B1F3A]" />
-              <span className="truncate">{doc?.fileName}</span>
-            </DialogTitle>
-            <DialogDescription className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-              {label} · {doc ? formatDocSize(doc.sizeBytes) : ""} · {doc?.source === "storage" ? "Supabase Storage (contractor-docs)" : (np ? "Demo स्थानीय प्रतिलिपि" : "Demo local copy")}
-            </DialogDescription>
+            <DialogTitle className="flex items-center gap-2 text-base text-slate-100">
+                          <FileText className="h-5 w-5 text-emerald-500" />
+                          <span className="truncate text-slate-100">{doc?.fileName}</span>
+                        </DialogTitle>
+                        <DialogDescription className="flex items-center gap-1.5 text-slate-400">
+                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                          {label} · {doc ? formatDocSize(doc.sizeBytes) : ""} · {doc?.source === "storage" ? "Supabase Storage (contractor-docs)" : (np ? "Demo स्थानीय प्रतिलिपि" : "Demo local copy")}
+                        </DialogDescription>
           </DialogHeader>
-          <div className="flex-1 min-h-[320px] rounded-2xl border border-slate-200 overflow-hidden bg-slate-50">
+          <div className="flex-1 min-h-[320px] rounded-2xl border border-slate-700 overflow-hidden bg-slate-900">
             {previewUrl && (isImage ? (
               <img src={previewUrl} alt={doc?.fileName} className="w-full h-full object-contain max-h-[60vh]" />
             ) : (
@@ -167,9 +167,9 @@ export function VaultDocUpload({ label, hint, doc, userId, isDemo, docKey, docCa
             <Button variant="outline" className="rounded-full" onClick={() => setPreviewOpen(false)}>{np ? "बन्द गर्नुहोस्" : "Close"}</Button>
             {previewUrl && (
               <a href={previewUrl} download={doc?.fileName} target="_blank" rel="noopener noreferrer">
-                <Button className="rounded-full bg-[#0B1F3A] hover:bg-[#12305c] text-white font-bold">
-                  <Download className="h-4 w-4 mr-1.5" /> {np ? "PDF डाउनलोड गर्नुहोस्" : "Download PDF"}
-                </Button>
+                <Button className="rounded-full bg-emerald-500 text-slate-950 font-bold border-emerald-400 shadow-sm hover:bg-emerald-600">
+                                  <Download className="h-4 w-4 mr-1.5" /> {np ? "PDF डाउनलोड गर्नुहोस्" : "Download PDF"}
+                                </Button>
               </a>
             )}
           </div>

@@ -94,14 +94,14 @@ export function DailyCronCard({ tenants, onAfterRun }: Props) {
   };
 
   return (
-    <section className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 space-y-3 shadow-sm">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h3 className="flex items-center gap-2 text-sm font-extrabold text-[#0B1F3A]">
-            <CalendarClock className="h-4 w-4 shrink-0 text-emerald-700" />
-            स्वचालित दैनिक इमेल Cron (Daily Auto-Email)
-          </h3>
-          <p className="mt-1 text-xs leading-relaxed text-slate-600">
+    <section className="rounded-2xl border border-slate-700 bg-[#1e293b] p-4 space-y-3 shadow-sm">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0">
+              <h3 className="flex items-center gap-2 text-sm font-extrabold text-emerald-500">
+                <CalendarClock className="h-4 w-4 shrink-0 text-emerald-500" />
+                स्वचालित दैनिक इमेल Cron (Daily Auto-Email)
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-slate-400">
             {np ? "इजाजतपत्र · कर · सदस्यता म्याद सम्झाउने इमेल Resend बाट — ३० / १५ / ७ / ३ / १ / ० दिन र म्याद सकिएको ७ दिनसम्म ट्रिगर हुन्छ।" : "License · Tax · Subscription expiry reminders via Resend — trigger at 30 / 15 / 7 / 3 / 1 / 0 days and up to 7 days after expiry."}
           </p>
         </div>
@@ -112,84 +112,84 @@ export function DailyCronCard({ tenants, onAfterRun }: Props) {
       </div>
 
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="rounded-full bg-emerald-900/50 border border-emerald-600 px-2.5 py-1 font-bold text-emerald-300">
-          {np ? `${tenants.length} ठेकेदार हरेक दिन जाँच हुन्छ` : `${tenants.length} contractor(s) checked daily`}
-        </span>
-        <span className="rounded-full bg-emerald-900/50 border border-emerald-600 px-2.5 py-1 font-bold text-emerald-300">
-          {np ? `${remindedCount} लाई कहिल्यै स्वचालित सम्झाइयो` : `${remindedCount} ever auto-reminded`}
-        </span>
-        <span className="rounded-full bg-amber-900/50 border border-amber-600 px-2.5 py-1 font-bold text-amber-300">
-          {np ? `${triggerTodayCount} आज ट्रिगर हुन्छ` : `${triggerTodayCount} trigger today`}
-        </span>
-        <span className="rounded-full bg-slate-800 border border-slate-700 px-2.5 py-1 font-mono text-[11px] text-slate-400">
-          cron: 15 2 * * * UTC
-        </span>
-      </div>
-
-      <div className="rounded-xl border border-emerald-900/30 bg-slate-800/50 divide-y divide-slate-700 max-h-56 overflow-y-auto">
-        {tenants.length === 0 ? (
-          <p className="px-3 py-3 text-xs text-slate-500">{np ? "अहिलेसम्म कुनै ठेकेदार लोड भएको छैन।" : "No contractors loaded yet."}</p>
-        ) : (
-          tenants.map((t) => (
-            <div key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-xs">
-              <span className="font-bold text-slate-800 truncate max-w-[220px]" title={t.firmNameEn || t.email}>
-                {t.firmNameEn || t.email}
+              <span className="rounded-full bg-slate-800 border border-slate-700 px-2.5 py-1 font-bold text-slate-300">
+                {np ? `${tenants.length} ठेकेदार हरेक दिन जाँच हुन्छ` : `${tenants.length} contractor(s) checked daily`}
               </span>
-              <span className="text-slate-500 truncate max-w-[200px]" title={t.email}>{t.email}</span>
-              <span className="ml-auto flex items-center gap-1.5 shrink-0">
-                <Mail className="h-3.5 w-3.5 text-slate-400" />
-                {t.lastAutoRemindedOn ? (
-                  <span className="font-bold text-emerald-700">{np ? `अन्तिम पटक सम्झाइयो: ${t.lastAutoRemindedOn}` : `Last reminded: ${t.lastAutoRemindedOn}`}</span>
-                ) : (
-                  <span className="font-medium text-slate-400">{np ? "कहिल्यै स्वचालित सम्झाइएको छैन" : "Never auto-reminded"}</span>
-                )}
-                <span className="text-slate-300">·</span>
-                <span className={nextTriggerLabel(t, np) === (np ? "आज कुनै ट्रिगर छैन" : "No trigger today") ? "text-slate-400" : "font-bold text-amber-700"}>
-                  {nextTriggerLabel(t, np)}
-                </span>
+              <span className="rounded-full bg-slate-800 border border-slate-700 px-2.5 py-1 font-bold text-slate-300">
+                {np ? `${remindedCount} लाई कहिल्यै स्वचालित सम्झाइयो` : `${remindedCount} ever auto-reminded`}
+              </span>
+              <span className="rounded-full bg-amber-900/50 border border-amber-600 px-2.5 py-1 font-bold text-amber-300">
+                {np ? `${triggerTodayCount} आज ट्रिगर हुन्छ` : `${triggerTodayCount} trigger today`}
+              </span>
+              <span className="rounded-full bg-slate-800 border border-slate-700 px-2.5 py-1 font-mono text-[11px] text-slate-400">
+                cron: 15 2 * * * UTC
               </span>
             </div>
-          ))
-        )}
+
+      <div className="rounded-xl border border-slate-700 bg-[#1e293b] divide-y divide-slate-700 max-h-56 overflow-y-auto">
+              {tenants.length === 0 ? (
+                <p className="px-3 py-3 text-xs text-slate-400">{np ? "अहिलेसम्म कुनै ठेकेदार लोड भएको छैन।" : "No contractors loaded yet."}</p>
+              ) : (
+                tenants.map((t) => (
+                  <div key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-xs">
+                    <span className="font-bold text-slate-300 truncate max-w-[220px]" title={t.firmNameEn || t.email}>
+                      {t.firmNameEn || t.email}
+                    </span>
+                    <span className="text-slate-500 truncate max-w-[200px]" title={t.email}>{t.email}</span>
+                    <span className="ml-auto flex items-center gap-1.5 shrink-0">
+                      <Mail className="h-3.5 w-3.5 text-slate-400" />
+                      {t.lastAutoRemindedOn ? (
+                        <span className="font-bold text-emerald-500">{np ? `अन्तिम पटक सम्झाइयो: ${t.lastAutoRemindedOn}` : `Last reminded: ${t.lastAutoRemindedOn}`}</span>
+                      ) : (
+                        <span className="font-medium text-slate-400">{np ? "कहिल्यै स्वचालित सम्झाइएको छैन" : "Never auto-reminded"}</span>
+                      )}
+                      <span className="text-slate-300">·</span>
+                      <span className={nextTriggerLabel(t, np) === (np ? "आज कुनै ट्रिगर छैन" : "No trigger today") ? "text-slate-400" : "font-bold text-amber-500"}>
+                        {nextTriggerLabel(t, np)}
+                      </span>
+                    </span>
+                  </div>
+                ))
+              )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <Button
-          type="button"
-          size="sm"
-          className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
-          onClick={runNow}
-          disabled={running}
-        >
+                  type="button"
+                  size="sm"
+                  className="rounded-full bg-emerald-500 text-slate-950 font-bold border-emerald-400 shadow-sm hover:bg-emerald-600"
+                  onClick={runNow}
+                  disabled={running}
+                >
           {running ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Play className="h-3.5 w-3.5 mr-1.5" />}
           {running ? (np ? "Cron चल्दैछ…" : "Running cron…") : (np ? "अहिले चलाउनुहोस् / Cron परीक्षण" : "Run Now / Test Cron")}
         </Button>
-        <span className="text-[11px] text-slate-500">
-          {np ? <>Super Admin का रूपमा <span className="font-mono">daily-expiry-reminders</span> Edge Function चलाउँछ।</> : <>Invokes <span className="font-mono">daily-expiry-reminders</span> Edge Function as Super Admin.</>}
+        <span className="text-[11px] text-slate-400">
+                  {np ? <>Super Admin का रूपमा <span className="font-mono">daily-expiry-reminders</span> Edge Function चलाउँछ।</> : <>Invokes <span className="font-mono">daily-expiry-reminders</span> Edge Function as Super Admin.</>}
         </span>
       </div>
 
       {resultError && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700 flex items-start gap-2">
-          <XCircle className="h-4 w-4 shrink-0 mt-0.5" />
-          <span className="break-words">{resultError}</span>
-        </div>
-      )}
+              <div className="rounded-xl border border-red-700 bg-red-900/30 px-3 py-2.5 text-xs text-red-300 flex items-start gap-2">
+                <XCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                <span className="break-words">{resultError}</span>
+              </div>
+            )}
 
       {result && (
-        <div className="rounded-xl border border-emerald-600 bg-emerald-900/30 px-3 py-2.5 text-xs text-emerald-200 space-y-1.5">
-          <p className="flex items-center gap-1.5 font-bold text-emerald-300">
-            <CheckCircle2 className="h-4 w-4" />
-            {np ? `Cron नतिजा — जाँच: ${result.checked ?? 0} · सम्झाइयो: ${result.reminded ?? 0} · विवरण: ${(result.details || []).length}` : `Cron result — checked: ${result.checked ?? 0} · reminded: ${result.reminded ?? 0} · details: ${(result.details || []).length}`}
-          </p>
-          {(result.warnings || []).map((w) => (
-            <p key={w} className="text-amber-700 break-words">{w}</p>
-          ))}
-          <pre className="max-h-44 overflow-auto rounded-lg bg-slate-50 border border-slate-200 p-2 text-[11px] leading-relaxed text-slate-600 whitespace-pre-wrap break-words">
-            {JSON.stringify(result, null, 2)}
-          </pre>
-        </div>
-      )}
+              <div className="rounded-xl border border-emerald-500 bg-emerald-900/50 px-3 py-2.5 text-xs text-emerald-300 space-y-1.5">
+                <p className="flex items-center gap-1.5 font-bold text-emerald-400">
+                  <CheckCircle2 className="h-4 w-4" />
+                  {np ? `Cron नतिजा — जाँच: ${result.checked ?? 0} · सम्झाइयो: ${result.reminded ?? 0} · विवरण: ${(result.details || []).length}` : `Cron result — checked: ${result.checked ?? 0} · reminded: ${result.reminded ?? 0} · details: ${(result.details || []).length}`}
+                </p>
+                {(result.warnings || []).map((w) => (
+                  <p key={w} className="text-amber-500 break-words">{w}</p>
+                ))}
+                <pre className="max-h-44 overflow-auto rounded-lg bg-slate-900 border border-slate-700 p-2 text-[11px] leading-relaxed text-slate-400 whitespace-pre-wrap break-words">
+                  {JSON.stringify(result, null, 2)}
+                </pre>
+              </div>
+            )}
     </section>
   );
 }
