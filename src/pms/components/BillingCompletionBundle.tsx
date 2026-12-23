@@ -1,6 +1,7 @@
 import { L } from "@/lib/translations";
 import type { BillingSectionId, BillingSectionSelector } from "@/lib/types";
 import BillingDocHead from "./BillingDocHead";
+import { formatNum as fmt, formatMoney as money } from "@/lib/format";
 
 type BillingCompletionBundleProps = {
   props: any;

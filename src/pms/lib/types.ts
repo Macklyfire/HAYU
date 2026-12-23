@@ -1,1 +1,1 @@
-export type { BillingSectionId, BillingSectionSelector } from "./components/BillingCompletionBundle";
+export type { BillingSectionId, BillingSectionSelector } from "./BillingCompletionBundle";

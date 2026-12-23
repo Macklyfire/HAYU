@@ -333,6 +333,10 @@ export function translateTextTree(root:ParentNode,language:Language="ne"){
   const elements=root instanceof Element?[root,...root.querySelectorAll("*")]:root.querySelectorAll("*");
   elements.forEach(element=>{if(element.closest("[data-no-translate]"))return;["placeholder","title","aria-label"].forEach(attribute=>{const current=element.getAttribute(attribute);if(!current)return;const states=sourceByAttribute.get(element)||new Map<string,{source:string;rendered:string}>();const prior=states.get(attribute);const source=prior&&current===prior.rendered?prior.source:current;const rendered=translateText(source,language);if(current!==rendered)element.setAttribute(attribute,rendered);states.set(attribute,{source,rendered});sourceByAttribute.set(element,states);});});
 }
+/** Bilingual translation helper: returns the appropriate language variant. */
+export function L(nepali: string, english: string, language: Language = "ne") {
+  return language === "en" ? english : nepali;
+}
 export function t(key:string,language:Language){return (translations[language]??translations.ne)[key]??key;}
 /** Interface language matching an execution mode: Contract (ठेक्का) → English, User Committee (उपभोक्ता समिति) → Nepali. */
 export function languageForExecutionMode(mode:ExecutionMode):Language{
