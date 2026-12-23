@@ -112,13 +112,13 @@ export default function CompletionSheet({
   const voRows = computeVariationOrderRows({ items: safeItems, completion: safeCompletion });
   const reportRows = computeCompletionReportRows({ items: safeItems, bills: safeBills, completion: safeCompletion });
   const voExceedsCount = voRows.filter((r) => r.exceeds25).length;
-  const voTotalAmount = voRows.reduce((s, r) => s + r.variationAmount, 0);
+  const voTotalAmount = voRows.reduce((s, r) => s + (r.variationAmount ?? 0), 0);
   const reportTotals = {
-    agreementAmount: reportRows.reduce((s, r) => s + r.agreementAmount, 0),
-    variationAmount: reportRows.reduce((s, r) => s + r.variationAmount, 0),
-    actualAmount: reportRows.reduce((s, r) => s + r.actualAmount, 0),
-    diffInitialAmount: reportRows.reduce((s, r) => s + r.diffInitialAmount, 0),
-    diffVariationAmount: reportRows.reduce((s, r) => s + r.diffVariationAmount, 0),
+    agreementAmount: reportRows.reduce((s, r) => s + (r.agreementAmount ?? 0), 0),
+    variationAmount: reportRows.reduce((s, r) => s + (r.variationAmount ?? 0), 0),
+    actualAmount: reportRows.reduce((s, r) => s + (r.actualAmount ?? 0), 0),
+    diffInitialAmount: reportRows.reduce((s, r) => s + (r.diffInitialAmount ?? 0), 0),
+    diffVariationAmount: reportRows.reduce((s, r) => s + (r.diffVariationAmount ?? 0), 0),
   };
   /* Consolidated lines: variation entries stay keyed by the original Tab 2
      source ids. Quantity edits distribute across sources (first source takes
@@ -173,10 +173,13 @@ export default function CompletionSheet({
   const reportScheduledDate = safeCompletion.scheduledCompletionDate || lastBill?.scheduledCompletionDate || "";
   const reportTimeExtDate = safeCompletion.timeExtensionVoDate || lastBill?.timeExtensionDate || safeCompletion.variationOrderDate || "";
   const reportActualDate = safeCompletion.actualCompletionDate || lastBill?.actualCompletionDate || safeCompletion.completionDate || "";
-  const pctVsInitialEstimate = reportTotals.agreementAmount !== 0
-    ? ((reportTotals.actualAmount - reportTotals.agreementAmount) / reportTotals.agreementAmount) * 100 : 0;
-  const pctVsRevisedEstimate = reportTotals.variationAmount !== 0
-    ? ((reportTotals.actualAmount - reportTotals.variationAmount) / reportTotals.variationAmount) * 100 : 0;
+  const agreementAmount = reportTotals.agreementAmount ?? 0;
+  const variationAmount = reportTotals.variationAmount ?? 0;
+  const actualAmount = reportTotals.actualAmount ?? 0;
+  const pctVsInitialEstimate = agreementAmount !== 0
+    ? ((actualAmount - agreementAmount) / agreementAmount) * 100 : 0;
+  const pctVsRevisedEstimate = variationAmount !== 0
+    ? ((actualAmount - variationAmount) / variationAmount) * 100 : 0;
   const exec = computeExecutiveSummary({ items: safeItems, bills: safeBills, vatMode: effectiveVatMode, vatableShare, executionMode: execMode, publicContributionPct });
   const fb = computeFinalBill({ items: safeItems, bills: safeBills, vatMode: effectiveVatMode, vatableShare, settings: safeFinalBill, executionMode: execMode, publicContributionPct });
   /* Two-stage sub-tabs inside Tab 8 (contract mode) — Rules 117 & 118:
@@ -216,12 +219,12 @@ export default function CompletionSheet({
     const xl = (neText: string, enText: string) => (isUserCommittee ? neText : enText);
     const voHeader1 = ["S.N.", "BOQ Item Description", "Unit", "Initial BoQ Qty (Q_boq)", "Initial Contract Rate (R_contract) (NRs.)", "Revised Qty (Q_rev)", "% Qty Change", "Qty upto +25% (NRs. @ R_contract)", "Amount (NRs.)", "VO Qty above 25% in original BoQ", "New Analyzed Rate (R_new) (NRs.)", "Amount (NRs.)", "Contract Amount After Variation (NRs.)", "Remarks"];
     const voData = voRows.map((r) => [
-      r.sn, r.item.desc, r.item.unit, r.initialQty, r.initialRate, r.revisedQty,
-      r.initialQty !== 0 ? Number(r.increasePct.toFixed(2)) : "",
-      r.upto125Qty, r.upto125Amount, r.above25Qty > 0 ? r.above25Qty : "",
-      r.above25Qty > 0 ? r.above25Rate : "", r.above25Qty > 0 ? r.above25Amount : "",
-      r.variationAmount, r.remarks,
-    ]);
+        r.sn, r.item?.desc || "", r.item?.unit || "", r.initialQty, r.initialRate, r.revisedQty,
+        r.initialQty !== 0 ? Number((r.increasePct ?? 0).toFixed(2)) : "",
+        r.upto125Qty, r.upto125Amount, r.above25Qty > 0 ? (r.above25Qty ?? 0) : "",
+        r.above25Qty > 0 ? (r.above25Rate ?? 0) : "", r.above25Qty > 0 ? (r.above25Amount ?? 0) : "",
+        r.variationAmount ?? 0, r.remarks,
+      ]);
     const voSheet = XLSX.utils.aoa_to_sheet([
       [xl("भेरिएसन आदेश (अनुसूची ७.१) — PPMO +२५% नियम", "Variation Order (Schedule 7.1) — PPMO +25% Rule")],
       [xl("भेरिएसन आदेश नं.", "Variation Order No."), safeCompletion.variationOrderNo ?? ""],

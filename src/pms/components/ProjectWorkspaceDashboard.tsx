@@ -104,7 +104,7 @@ export default function ProjectWorkspaceDashboard({
     vatMode: effectiveVatMode,
     vatableShare: safeVatableShare,
     executionMode: execMode,
-    publicContributionPct: isUserCommittee ? publicContributionPct : undefined,
+    publicContributionPct: isUserCommittee ? (publicContributionPct ?? 0) : undefined,
   });
   const completionRows = computeCompletionItems(safeItems, safeBills);
   const completionTotals = computeCompletionTotals(completionRows);
@@ -208,7 +208,7 @@ export default function ProjectWorkspaceDashboard({
               <i style={{ width: `${financialPct}%` }} />
             </div>
             <small>
-              {L("कार्यान्वयन", "Executed")} NRs. {money(completionTotals.executedTotal)} / NRs. {money(completionTotals.agreementTotal)}
+              {L("कार्यान्वयन", "Executed")} NRs. {money(completionTotals.executedTotal ?? 0)} / NRs. {money(completionTotals.agreementTotal ?? 0)}
             </small>
           </div>
           <div className="dash-progress">

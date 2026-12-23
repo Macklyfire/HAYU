@@ -101,7 +101,7 @@ export default function ProjectDetailPanel({
         folder: `projects/${projectId || "unassigned"}/photos`,
         baseName: `${slot}-photo`,
       });
-      onChange({ photos: { ...safeDetail.photos, [slot]: res.src } });
+      onChange({ photos: { ...(safeDetail.photos || {}), [slot]: res.src } });
       setPhotoSizes((s) => ({ ...s, [slot]: res.sizeBytes }));
       onNotify(
         res.uploaded
@@ -329,7 +329,7 @@ export default function ProjectDetailPanel({
         </h3>
         <div className="gov-photo-grid">
           {PHOTO_SLOTS.map((slot) => {
-            const src = safeDetail.photos[slot.key];
+            const src = safeDetail.photos?.[slot.key];
             const busy = uploadingSlot === slot.key;
             const sizeBytes = photoSizes[slot.key] ?? dataUrlByteSize(src);
             return (
@@ -367,7 +367,7 @@ export default function ProjectDetailPanel({
                         type="button"
                         className="btn btn-outline gov-photo-remove"
                         onClick={() => {
-                          onChange({ photos: { ...safeDetail.photos, [slot.key]: "" } });
+                          onChange({ photos: { ...(safeDetail.photos || {}), [slot.key]: "" } });
                           setPhotoSizes((s) => ({ ...s, [slot.key]: 0 }));
                         }}
                       >

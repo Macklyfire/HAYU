@@ -496,7 +496,7 @@ export default function EstimateSheet({
         })),
       );
       const resolved = local.byMeasureId?.get(r.id);
-      const ev = resolved ? Number(resolved[field]) || 0 : 0;
+            const ev = resolved != null ? Number(resolved[field]) || 0 : 0;
       onUpdateRow(item.sheet, item.rowId, r.id, { [field]: ev, [formulaKey]: trimmed, [exprKey]: undefined } as Partial<MeasureRow>);
       return;
     }

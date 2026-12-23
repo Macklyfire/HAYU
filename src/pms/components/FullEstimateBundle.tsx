@@ -518,10 +518,10 @@ function BundleDetailSection(props: BundleProps) {
         ["Total Estimated Cost", `NRs. ${money(props.totalCost)}`],
       ];
   const photos = [
-    { src: d.photos.pre, label: isUC ? "काम सुरु हुनु अघि" : "Pre-Project" },
-    { src: d.photos.mid, label: isUC ? "काम चलिरहेको" : "Mid-Project" },
-    { src: d.photos.final, label: isUC ? "सम्पन्न पछि" : "Final" },
-  ].filter((p) => !!p.src);
+      { src: d.photos?.pre || "", label: isUC ? "काम सुरु हुनु अघि" : "Pre-Project" },
+      { src: d.photos?.mid || "", label: isUC ? "काम चलिरहेको" : "Mid-Project" },
+      { src: d.photos?.final || "", label: isUC ? "सम्पन्न पछि" : "Final" },
+    ].filter((p) => !!p.src);
   return (
     <section className="bundle-section" aria-label={isUC ? "योजनाको विवरण" : "Project Details"}>
       <div className="bundle-section-head">

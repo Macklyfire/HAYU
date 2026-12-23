@@ -808,7 +808,7 @@ export default function RateAnalysisPanel({ items, itemResources, materials, lab
                 )}
           </p>
 
-          <EstimateSignatureBlock directory={staffDirectory} workflow={workflow} signatures={signatures} executionMode={execMode} />
+          <EstimateSignatureBlock directory={staffDirectory ?? {}} workflow={workflow} signatures={signatures} executionMode={execMode} />
         </div>
       </div>
       )}

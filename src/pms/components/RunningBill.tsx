@@ -170,7 +170,7 @@ export default function RunningBill({
     ...calc,
     item: { ...calc, ...calc.item },
   }));
-  const summary = computeIpcSummary({ items: calcs, bills: safeBills, billIndex: safeActiveIndex, vatMode: effectiveVatMode, vatableShare, executionMode: execMode, publicContributionPct });
+  const summary = computeIpcSummary({ items: calcs, bills: safeBills, billIndex: safeActiveIndex, vatMode: effectiveVatMode, vatableShare, executionMode: execMode, publicContributionPct: publicContributionPct ?? 0 });
   /* Official contract-mode figures (16-col table + Summary of IPC). Computed
      unconditionally but only RENDERED when executionMode === 'contract' —
      the user_committee UI below is completely untouched. */
