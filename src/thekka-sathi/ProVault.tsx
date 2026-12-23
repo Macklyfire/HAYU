@@ -24,15 +24,16 @@ import { ExpiryAlertStrip, ReminderActions } from "./ExpiryAlertStrip";
 interface Props {
   profile: ContractorProfile;
   onProfileChange: (p: ContractorProfile) => void;
-  flushProfileSave: () => void;
+  flushProfileSave: (profileToSave?: ContractorProfile) => boolean;
   isTypingRef: { current: boolean };
   partners: PartnerEqc[];
   onPartnersChange: (partners: PartnerEqc[]) => void;
   onSave: () => Promise<void>;
   saving: boolean;
-  syncState?: "idle" | "syncing" | "synced" | "error";
+  syncState?: "idle" | "syncing" | "queued" | "synced" | "error";
   userId?: string | null;
   isDemo?: boolean;
+  latestProfileRef: React.MutableRefObject<ContractorProfile | null>;
 }
 
 const STEPS = [
@@ -44,7 +45,7 @@ const STEPS = [
   { id: 6, label: { np: "कर्मचारी र मेसिन", en: "Team & Equipment" }, labelFull: { np: "कर्मचारी र मेसिन", en: "Personnel & Equipment" }, icon: Users },
 ];
 
-export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingRef, partners, onPartnersChange, onSave, saving, syncState = "idle", userId = null, isDemo = false }: Props) {
+export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingRef, partners, onPartnersChange, onSave, saving, syncState = "idle", userId = null, isDemo = false, latestProfileRef }: Props) {
   const lang = useUiLang();
   const np = lang === "np";
   const [step, setStep] = useState(1);
@@ -169,7 +170,8 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
           })}
           <div className="ml-auto flex items-center gap-2">
             {syncState === "syncing" && <span className="text-xs font-semibold text-slate-400 flex items-center gap-1"><Loader2 className="h-3.5 w-3.5 animate-spin" /> {np ? "सेभ हुँदैछ…" : "Auto-syncing…"}</span>}
-            {syncState === "synced" && <span className="text-xs font-semibold text-emerald-400 flex items-center gap-1"><CloudUpload className="h-3.5 w-3.5" /> {np ? "क्लाउडमा सेभ भयो" : "Synced to cloud"}</span>}
+            {syncState === "queued" && <span className="text-xs font-semibold text-sky-400 flex items-center gap-1"><CloudUpload className="h-3.5 w-3.5" /> {np ? "क्लाउड सिङ्क कतारमा" : "Cloud sync queued"}</span>}
+            {syncState === "synced" && <span className="text-xs font-semibold text-emerald-400 flex items-center gap-1"><CloudUpload className="h-3.5 w-3.5" /> {np ? "क्लाउडमा सिङ्क भयो" : "Synced to cloud"}</span>}
             {syncState === "error" && <span className="text-xs font-semibold text-red-400">{np ? "सेभ भएन — यहीँ सुरक्षित छ" : "Sync failed — saved locally"}</span>}
             <Button
               className="rounded-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold"
@@ -313,6 +315,7 @@ export function ProVault({ profile, onProfileChange, flushProfileSave, isTypingR
                   userId={userId}
                   isDemo={isDemo}
                   onFlush={flushProfileSave}
+                  latestProfileRef={latestProfileRef}
                 />
               </div>
             </div>

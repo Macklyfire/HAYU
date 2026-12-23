@@ -100,9 +100,11 @@ export interface BulkVaultUploadProps {
   /** Optional callback to force immediate localStorage persistence and verify the write.
    *  Called with the updated profile after successful uploads. Returns true if write verified, false otherwise. */
   onFlush?: (updatedProfile: ContractorProfile) => boolean;
+  /** Ref to the latest profile snapshot to avoid stale closure captures. */
+  latestProfileRef?: React.MutableRefObject<ContractorProfile | null>;
 }
 
-export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo, onFlush }: BulkVaultUploadProps) {
+export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo, onFlush, latestProfileRef }: BulkVaultUploadProps) {
   const lang = useUiLang();
   const np = lang === "np";
 
@@ -376,7 +378,9 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo, onFl
       // This does NOT persist to the database — the parent component handles persistence.
       let flushVerified = false;
       if (Object.keys(updates).length > 0) {
-        const updatedProfile = { ...profile, ...updates };
+        // Use latestProfileRef to avoid stale profile prop from concurrent edits
+        const baseProfile = latestProfileRef?.current ?? profile;
+        const updatedProfile = { ...baseProfile, ...updates };
         onProfileChange(updatedProfile);
         // Force immediate localStorage persistence and verify the write
         if (onFlush) {

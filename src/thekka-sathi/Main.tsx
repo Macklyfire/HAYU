@@ -139,7 +139,7 @@ function ContractorWorkspace({ scope, session, onLogout }: { scope: string; sess
   });
   const [adminOpen, setAdminOpen] = useState(false);
   const [savingVault, setSavingVault] = useState(false);
-  const [vaultSyncState, setVaultSyncState] = useState<"idle" | "syncing" | "synced" | "error">("idle");
+  const [vaultSyncState, setVaultSyncState] = useState<"idle" | "syncing" | "queued" | "synced" | "error">("idle");
   const [syncQueueStats, setSyncQueueStats] = useState<{ pending: number; syncing: number; error: number; total: number }>({ pending: 0, syncing: 0, error: 0, total: 0 });
   const [letterheadMode, setLetterheadMode] = useState<LetterheadMode>("letterhead");
   const [printMode, setPrintMode] = useState<StampPrintMode>("with-sign-stamp");
@@ -428,21 +428,20 @@ function ContractorWorkspace({ scope, session, onLogout }: { scope: string; sess
     if (!p) return false;
     try {
       saveLocalProfile(scope, p);
-      // Verify the write by reading back
+      // Verify the write by reading back and comparing EXACT serialized data
       const saved = loadLocalProfile(scope);
       if (!saved) return false;
-      // Compare a stable fingerprint (updatedAt or JSON length) to ensure our write landed
-      const fingerprint = JSON.stringify(saved).length;
-      const expectedFingerprint = JSON.stringify(p).length;
-      if (fingerprint !== expectedFingerprint) {
-        console.warn("[flushProfileSave] Write verification failed: fingerprint mismatch");
+      const savedJson = JSON.stringify(saved);
+      const expectedJson = JSON.stringify(p);
+      if (savedJson !== expectedJson) {
+        console.warn("[flushProfileSave] Write verification failed: serialized data mismatch");
         return false;
       }
       return true;
     } catch {
       return false;
     }
-  }, [profile, scope]);
+  }, [scope]);
 
   // Letterhead identity edits flow back into the vault profile (debounced)
     // so the Master Vault never shows stale identity after a workspace edit.
@@ -478,41 +477,41 @@ function ContractorWorkspace({ scope, session, onLogout }: { scope: string; sess
           if (vaultSyncTimerRef.current) clearTimeout(vaultSyncTimerRef.current);
           setVaultSyncState("syncing");
           vaultSyncTimerRef.current = setTimeout(() => {
-                      try {
-                        // Enqueue profile upsert
-                        const profileRow = profileToRow(profile);
-                        queue?.enqueueSync("contractor_profile", profile.id || "new", "upsert", profileRow);
-                
-                        // Enqueue partners sync (each partner as individual upsert)
-                        normalizedPartners.forEach((p, i) => {
-                          const partnerRow = {
-                            profile_id: profile.id,
-                            user_id: session.userId,
-                            sort_order: i,
-                            name: p.name,
-                            share: p.share,
-                            fin1: p.fin1,
-                            fin2: p.fin2,
-                            fin3: p.fin3,
-                            fin5: p.fin5,
-                            exp: p.exp,
-                            running: p.running,
-                            lit: p.lit,
-                            a_override: p.aOverride,
-                          };
-                          queue?.enqueueSync("contractor_partners", `${profile.id}:${i}`, "upsert", partnerRow);
-                        });
-                
-                        vaultSyncedSigRef.current = sig;
-                        setVaultSyncState("synced");
-                        // Update queue stats
-                        if (queue) setSyncQueueStats(queue.getQueueStats());
-                      } catch (err) {
-                        setVaultSyncState("error");
-                        toast.error(uiLang === "np" ? "सिङ्क विफल भयो — कृपया पुनःकोशा प्रयास गर्नुहोस्।" : "Sync failed — please try again.");
-                        console.error("Vault sync error:", err);
-                      }
-                    }, 1500);
+            try {
+              // Enqueue profile upsert
+              const profileRow = profileToRow(profile);
+              queue?.enqueueSync("contractor_profile", profile.id || "new", "upsert", profileRow);
+     
+              // Enqueue partners sync (each partner as individual upsert)
+              normalizedPartners.forEach((p, i) => {
+                const partnerRow = {
+                  profile_id: profile.id,
+                  user_id: session.userId,
+                  sort_order: i,
+                  name: p.name,
+                  share: p.share,
+                  fin1: p.fin1,
+                  fin2: p.fin2,
+                  fin3: p.fin3,
+                  fin5: p.fin5,
+                  exp: p.exp,
+                  running: p.running,
+                  lit: p.lit,
+                  a_override: p.aOverride,
+                };
+                queue?.enqueueSync("contractor_partners", `${profile.id}:${i}`, "upsert", partnerRow);
+              });
+     
+              vaultSyncedSigRef.current = sig;
+              setVaultSyncState("queued");
+              // Update queue stats
+              if (queue) setSyncQueueStats(queue.getQueueStats());
+            } catch (err) {
+              setVaultSyncState("error");
+              toast.error(uiLang === "np" ? "सिङ्क विफल भयो — कृपया पुनःकोशा प्रयास गर्नुहोस्।" : "Sync failed — please try again.");
+              console.error("Vault sync error:", err);
+            }
+          }, 1500);
           return () => {
             if (vaultSyncTimerRef.current) clearTimeout(vaultSyncTimerRef.current);
           };
@@ -520,61 +519,74 @@ function ContractorWorkspace({ scope, session, onLogout }: { scope: string; sess
         }, [profile, partners, session?.userId, queue]);
   
     const handleSaveVault = useCallback(async () => {
-            if (!profile || !session) return;
-            const normalizedPartners = normalizePartners(partners);
-            setSavingVault(true);
-            try {
-              const flushOk = flushProfileSave(profile);
-              saveLocalPartners(scope, normalizedPartners);
-              if (!session.isDemo) {
-                // Enqueue to offline sync queue for immediate processing
-                const profileRow = profileToRow(profile);
-                queue?.enqueueSync("contractor_profile", profile.id || "new", "upsert", profileRow);
-     
-                // Enqueue partners sync
-                normalizedPartners.forEach((p, i) => {
-                  const partnerRow = {
-                    profile_id: profile.id,
-                    user_id: session.userId,
-                    sort_order: i,
-                    name: p.name,
-                    share: p.share,
-                    fin1: p.fin1,
-                    fin2: p.fin2,
-                    fin3: p.fin3,
-                    fin5: p.fin5,
-                    exp: p.exp,
-                    running: p.running,
-                    lit: p.lit,
-                    a_override: p.aOverride,
-                  };
-                  queue?.enqueueSync("contractor_partners", `${profile.id}:${i}`, "upsert", partnerRow);
-                });
-     
-                // Trigger immediate flush if online
-                if (navigator.onLine) {
-                  void queue?.flushSyncQueue();
+              if (!profile || !session) return;
+              const normalizedPartners = normalizePartners(partners);
+              setSavingVault(true);
+              try {
+                const flushOk = flushProfileSave(profile);
+                saveLocalPartners(scope, normalizedPartners);
+                let cloudQueued = false;
+                if (!session.isDemo) {
+                  // Enqueue to offline sync queue for immediate processing
+                  const profileRow = profileToRow(profile);
+                  queue?.enqueueSync("contractor_profile", profile.id || "new", "upsert", profileRow);
+      
+                  // Enqueue partners sync
+                  normalizedPartners.forEach((p, i) => {
+                    const partnerRow = {
+                      profile_id: profile.id,
+                      user_id: session.userId,
+                      sort_order: i,
+                      name: p.name,
+                      share: p.share,
+                      fin1: p.fin1,
+                      fin2: p.fin2,
+                      fin3: p.fin3,
+                      fin5: p.fin5,
+                      exp: p.exp,
+                      running: p.running,
+                      lit: p.lit,
+                      a_override: p.aOverride,
+                    };
+                    queue?.enqueueSync("contractor_partners", `${profile.id}:${i}`, "upsert", partnerRow);
+                  });
+      
+                  cloudQueued = true;
+                  // Trigger immediate flush if online (best-effort; actual cloud persistence not verifiable here)
+                  if (navigator.onLine) {
+                    void queue?.flushSyncQueue();
+                  }
                 }
-     
-                toast.success(
-                  flushOk
-                    ? (uiLang === "np" ? "भल्ट क्लाउडमा सिङ्क भयो ☁️" : "Vault synced to cloud ☁️")
-                    : (uiLang === "np" ? "भल्ट स्थानीय रूपमा सेभ भयो (स्थानीय लेखन सत्यापन असफल)" : "Vault saved locally (local write verification failed)")
-                );
-              } else {
-                toast.success(
-                  flushOk
-                    ? (uiLang === "np" ? "भल्ट स्थानीय रूपमा सेभ भयो (Demo Sandbox) 💾" : "Vault saved locally (Demo Sandbox) 💾")
-                    : (uiLang === "np" ? "भल्ट स्थानीय रूपमा सेभ भयो (स्थानीय लेखन सत्यापन असफल)" : "Vault saved locally (local write verification failed)")
-                );
+      
+                // Report accurately: local write verified vs cloud queued (not confirmed)
+                if (flushOk) {
+                  if (cloudQueued) {
+                    toast.success(
+                      uiLang === "np"
+                        ? "भल्ट स्थानीय रूपमा सेभ भयो ✅ — क्लाउड सिङ्क कतारमा ☁️"
+                        : "Vault saved locally ✅ — cloud sync queued ☁️"
+                    );
+                  } else {
+                    toast.success(
+                      uiLang === "np"
+                        ? "भल्ट स्थानीय रूपमा सेभ भयो ✅ (Demo Sandbox) 💾"
+                        : "Vault saved locally ✅ (Demo Sandbox) 💾"
+                    );
+                  }
+                } else {
+                  toast.warning(
+                    uiLang === "np"
+                      ? "भल्ट स्थानीय रूपमा सेभ भयो ⚠️ — स्थानीय लेखन सत्यापन असफल"
+                      : "Vault saved locally ⚠️ — local write verification failed"
+                  );
+                }
+              } catch {
+                toast.error(uiLang === "np" ? "क्लाउड सिङ्क असफल — डाटा स्थानीय रूपमा राखिएको छ। जडान जाँचेर फेरि प्रयास गर्नुहोस्।" : "Cloud sync failed — data kept locally. Check connection and retry.");
+              } finally {
+                setSavingVault(false);
+                if (queue) setSyncQueueStats(queue.getQueueStats());
               }
-            } catch {
-              toast.error(uiLang === "np" ? "क्लाउड सिङ्क असफल — डाटा स्थानीय रूपमा राखिएको छ। जडान जाँचेर फेरि प्रयास गर्नुहोस्।" : "Cloud sync failed — data kept locally. Check connection and retry.");
-            } finally {
-              setSavingVault(false);
-              if (queue) setSyncQueueStats(queue.getQueueStats());
-            }
-          }, [profile, partners, session, uiLang, flushProfileSave]);
+            }, [profile, partners, session, uiLang, flushProfileSave]);
 
   const applyTenderToWorkspace = useCallback((t: TenderRecord) => {
     setContractor((prev) => ({
@@ -1332,6 +1344,7 @@ function ContractorWorkspace({ scope, session, onLogout }: { scope: string; sess
                   syncState={vaultSyncState}
                   userId={session.userId}
                   isDemo={session.isDemo}
+                  latestProfileRef={latestProfileRef}
                 />
               ) : (
                 <div className="flex items-center justify-center py-16 text-slate-500"><Loader2 className="h-5 w-5 animate-spin mr-2" /> Loading your vault…</div>
