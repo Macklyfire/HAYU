@@ -63,8 +63,6 @@ export function ProPrintExport({
   const alertBannerCls = "rounded-xl border-2 border-red-600 bg-red-950/60 text-red-200";
   const warnBannerCls = "rounded-xl border-2 border-amber-500 bg-amber-950/60 text-amber-200";
   const okBannerCls = "rounded-xl border border-emerald-500/40 bg-emerald-950/60 text-emerald-200";
-  const badgeActiveCls = "rounded-full border-emerald-500 bg-emerald-500 text-slate-950 font-bold shadow-sm";
-  const badgeInactiveCls = "rounded-full border border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white";
 
   const segBtn = (active: boolean) =>
     active ? segBtnActive : segBtnInactive;
