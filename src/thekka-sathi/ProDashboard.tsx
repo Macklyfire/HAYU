@@ -118,12 +118,12 @@ export function ProDashboard({
           : (np ? "काम सुरु गर्न तलको सूचीबाट कुनै ठेक्का खोल्नुहोस्।" : "Open a tender from the list below to continue.");
 
   const statusColors: Record<TenderStatus, string> = {
-    "draft": "bg-slate-100 text-slate-800",
-    "submitted": "bg-blue-100 text-blue-800",
-    "won": "bg-emerald-100 text-emerald-800",
-    "lost": "bg-red-100 text-red-800",
-    "cancelled": "bg-amber-100 text-amber-800",
-  };
+      "draft": "bg-slate-800 text-slate-300",
+      "submitted": "bg-blue-900/50 text-blue-300",
+      "won": "bg-emerald-900/50 text-emerald-300",
+      "lost": "bg-red-900/50 text-red-300",
+      "cancelled": "bg-amber-900/50 text-amber-300",
+    };
   
   const statusLabels: Record<TenderStatus, string> = {
     "draft": np ? "मस्यौदा" : "Draft",

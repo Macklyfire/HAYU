@@ -60,7 +60,7 @@ export function PartnerFinEditor({ partner, onChange, settings = DEFAULT_EQC_SET
 
       {/* FIN-1 */}
       <div>
-        <p className="text-sm font-semibold text-slate-900 mb-1">{np ? "FIN-1 — विगतको आर्थिक विवरण (३–५ वर्ष) · खुद सम्पत्ति = सम्पत्ति − दायित्व" : "FIN-1 — Historical Financial Performance (3–5 years) · Net Worth = Assets − Liabilities"}</p>
+        <p className="text-sm font-semibold text-slate-300 mb-1">{np ? "FIN-1 — विगतको आर्थिक विवरण (३–५ वर्ष) · खुद सम्पत्ति = सम्पत्ति − दायित्व" : "FIN-1 — Historical Financial Performance (3–5 years) · Net Worth = Assets − Liabilities"}</p>
         <div className="overflow-x-auto">
           <table className="w-full text-xs border-collapse min-w-[900px]">
             <thead><tr className="text-left text-slate-500 border-b">
@@ -93,16 +93,16 @@ export function PartnerFinEditor({ partner, onChange, settings = DEFAULT_EQC_SET
 
       {/* FIN-2 */}
       <div>
-        <p className="text-sm font-semibold text-slate-900 mb-1">{np ? `औसत वार्षिक कारोबार (AACT) — FIN-2 · १० वर्षको कारोबार · उत्कृष्ट ${bestK} वर्ष` : `FIN-2 — 10-Year Turnover (VAT-exclusive × NRB WPI Factor) · Best ${bestK} years`}</p>
+        <p className="text-sm font-semibold text-slate-300 mb-1">{np ? `औसत वार्षिक कारोबार (AACT) — FIN-2 · १० वर्षको कारोबार · उत्कृष्ट ${bestK} वर्ष` : `FIN-2 — 10-Year Turnover (VAT-exclusive × NRB WPI Factor) · Best ${bestK} years`}</p>
         <HelperText np={EQC_HELPERS.aactNp} en={EQC_HELPERS.aactEn} />
         <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
           {partner.fin2.map((y, i) => (
-            <div key={i} className="rounded-lg border border-slate-200 p-2 space-y-1">
-              <Input className="h-7 text-xs font-semibold" value={y.fy} onChange={(e) => setFin2(i, "fy", e.target.value)} />
-              {money(y.turnover, (v) => setFin2(i, "turnover", v), np ? "कारोबार (रु.)" : "Turnover (NRs.)")}
-              <div className="space-y-1"><Label className="text-xs">{np ? "NRB सूचकांक" : "NRB Factor"}</Label>
-                <Input type="number" step="0.01" className="h-7 text-xs text-right" value={y.factor} onChange={(e) => setFin2(i, "factor", e.target.value)} /></div>
-              <p className="text-[11px] text-slate-500">{np ? "समायोजित:" : "Escalated:"} <span className="font-mono font-medium text-slate-900">{fmt(calc.escalated[i] || 0)}</span></p>
+            <div key={i} className="rounded-lg border border-slate-700 bg-slate-900 p-2 space-y-1">
+                          <Input className="h-7 text-xs font-semibold text-slate-300" value={y.fy} onChange={(e) => setFin2(i, "fy", e.target.value)} />
+                          {money(y.turnover, (v) => setFin2(i, "turnover", v), np ? "कारोबार (रु.)" : "Turnover (NRs.)")}
+                          <div className="space-y-1"><Label className="text-xs text-slate-400">{np ? "NRB सूचकांक" : "NRB Factor"}</Label>
+                            <Input type="number" step="0.01" className="h-7 text-xs text-right bg-slate-900 border-slate-700 text-slate-100" value={y.factor} onChange={(e) => setFin2(i, "factor", e.target.value)} /></div>
+                          <p className="text-[11px] text-slate-400">{np ? "समायोजित:" : "Escalated:"} <span className="font-mono font-medium text-slate-300">{fmt(calc.escalated[i] || 0)}</span></p>
             </div>
           ))}
         </div>
@@ -111,7 +111,7 @@ export function PartnerFinEditor({ partner, onChange, settings = DEFAULT_EQC_SET
 
       {/* FIN-3 */}
       <div>
-        <p className="text-sm font-semibold text-slate-900 mb-1">{np ? "नगद प्रवाह / बैंक क्रेडिट (Cash Flow - FIN-3)" : "FIN-3 — Financial Resources (excl. advance payments)"}</p>
+        <p className="text-sm font-semibold text-slate-300 mb-1">{np ? "नगद प्रवाह / बैंक क्रेडिट (Cash Flow - FIN-3)" : "FIN-3 — Financial Resources (excl. advance payments)"}</p>
         <div className="space-y-1.5 mb-2">
           <HelperText np={EQC_HELPERS.liquidNp} en={EQC_HELPERS.liquidEn} />
           <HelperText np={EQC_HELPERS.unencumberedNp} en={EQC_HELPERS.unencumberedEn} />
@@ -127,7 +127,7 @@ export function PartnerFinEditor({ partner, onChange, settings = DEFAULT_EQC_SET
       {/* FIN-5 */}
       <div>
         <div className="flex items-center justify-between mb-1">
-          <p className="text-sm font-semibold text-slate-900">{np ? "बोलपत्र क्षमता (Bid Capacity) — FIN-5 · बाँकी काम (B)" : "FIN-5 — Outstanding Works (B) · effective f = 12 if f < 12 or period run out"}</p>
+          <p className="text-sm font-semibold text-slate-300">{np ? "बोलपत्र क्षमता (Bid Capacity) — FIN-5 · बाँकी काम (B)" : "FIN-5 — Outstanding Works (B) · effective f = 12 if f < 12 or period run out"}</p>
           <Button type="button" variant="outline" size="sm" onClick={() => set({ fin5: [...partner.fin5, { contractName: "", contractor: "", employerContact: "", sharePct: "", contractAmountM: "", contractDate: "", durationMonths: "", outstandingM: "", remainingMonths: "" }] })}><Plus className="w-3 h-3 mr-1" /> {np ? "FIN-5 पङ्क्ति थप्नुहोस्" : "Add FIN-5 Row"}</Button>
         </div>
         <div className="overflow-x-auto">
@@ -175,7 +175,7 @@ export function PartnerExpEditor({ partner, onChange, settings = DEFAULT_EQC_SET
   return (
     <div>
       <div className="flex items-center justify-between mb-1">
-        <p className="text-sm font-semibold text-slate-900">{np ? "समान प्रकृतिको कामको अनुभव (Specific Experience - EXP-1)" : "EXP-1 / EXP-2(a)/(b) — Completed Contracts (last 10 years)"}</p>
+        <p className="text-sm font-semibold text-slate-300">{np ? "समान प्रकृतिको कामको अनुभव (Specific Experience - EXP-1)" : "EXP-1 / EXP-2(a)/(b) — Completed Contracts (last 10 years)"}</p>
         <Button type="button" variant="outline" size="sm" onClick={() => set({ exp: [...partner.exp, { contractName: "", employer: "", completionDate: "", totalAmountExclVat: "", participationPct: "100", escalationFactor: "1.0", keyActivity: "", requiredRate: "", achievedRate: "", status: "Completed" }] })}><Plus className="w-3 h-3 mr-1" /> {np ? "अनुभव पङ्क्ति थप्नुहोस्" : "Add EXP Row"}</Button>
       </div>
       <div className="overflow-x-auto">
@@ -224,7 +224,7 @@ export function PartnerRunningEditor({ partner, onChange, settings = DEFAULT_EQC
   return (
     <div>
       <div className="flex items-center justify-between mb-1">
-        <p className="text-sm font-semibold text-slate-900">{np ? "चलिरहेका सरकारी ठेक्का (ELI-3)" : "ELI-3 — Running Contracts (exclude pre-2078-12-03, Rule 117 approved, DP-funded)"}</p>
+        <p className="text-sm font-semibold text-slate-300">{np ? "चलिरहेका सरकारी ठेक्का (ELI-3)" : "ELI-3 — Running Contracts (exclude pre-2078-12-03, Rule 117 approved, DP-funded)"}</p>
         <Button type="button" variant="outline" size="sm" onClick={() => set({ running: [...partner.running, { officeName: "", contractId: "", sourceFund: "GoN", loaDate: "", status: "Running", takingOverDate: "", rule117Approved: false }] })}><Plus className="w-3 h-3 mr-1" /> {np ? "चलिरहेको ठेक्का थप्नुहोस्" : "Add Running Contract"}</Button>
       </div>
       <div className="overflow-x-auto">
@@ -288,7 +288,7 @@ export function PartnerLitEditor({ partner, onChange, settings = DEFAULT_EQC_SET
   return (
     <div>
       <div className="flex items-center justify-between mb-1">
-        <p className="text-sm font-semibold text-slate-900">{np ? "LIT-1 — बाँकी मुद्दा (Pending Litigation)" : "LIT-1 — Pending Litigation"}</p>
+        <p className="text-sm font-semibold text-slate-300">{np ? "LIT-1 — बाँकी मुद्दा (Pending Litigation)" : "LIT-1 — Pending Litigation"}</p>
         <Button type="button" variant="outline" size="sm" onClick={() => set({ lit: [...partner.lit, { caseRef: "", description: "", claimAmount: "", status: "Pending" }] })}><Plus className="w-3 h-3 mr-1" /> {np ? "मुद्दा थप्नुहोस्" : "Add Litigation"}</Button>
       </div>
       <div className="overflow-x-auto">

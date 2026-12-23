@@ -719,22 +719,22 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo }: Bu
                     )}
 
           {/* Review confirmation checkbox */}
-          {hasAnyValidFile && !isUploading && (
-            <div className="flex items-start gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
-              <input
-                type="checkbox"
-                id="review-confirmed"
-                checked={reviewConfirmed}
-                onChange={(e) => setReviewConfirmed(e.target.checked)}
-                className="mt-1 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
-              />
-              <label htmlFor="review-confirmed" className="text-sm text-slate-700 leading-relaxed">
-                <strong>{np ? "म मैले सबै फाइलहरू र तिनका लक्ष्य स्लॉटहरू जाँचेँ।" : "I have reviewed all files and their target slots."}</strong>
-                {replacements.length > 0 && (
-                  <span className="ml-2 text-amber-700">
-                    {np ? " (कागजातहरू बदलिनेछन्)" : " (documents will be replaced)"}
-                  </span>
-                )}
+                    {hasAnyValidFile && !isUploading && (
+                      <div className="flex items-start gap-2 p-3 rounded-xl bg-slate-900 border border-slate-700">
+                        <input
+                          type="checkbox"
+                          id="review-confirmed"
+                          checked={reviewConfirmed}
+                          onChange={(e) => setReviewConfirmed(e.target.checked)}
+                          className="mt-1 h-4 w-4 rounded border-slate-700 text-emerald-500 focus:ring-emerald-500"
+                        />
+                        <label htmlFor="review-confirmed" className="text-sm text-slate-300 leading-relaxed">
+                          <strong>{np ? "म मैले सबै फाइलहरू र तिनका लक्ष्य स्लॉटहरू जाँचेँ।" : "I have reviewed all files and their target slots."}</strong>
+                          {replacements.length > 0 && (
+                            <span className="ml-2 text-amber-400">
+                              {np ? " (कागजातहरू बदलिनेछन्)" : " (documents will be replaced)"}
+                            </span>
+                          )}
               </label>
             </div>
           )}
