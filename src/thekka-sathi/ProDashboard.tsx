@@ -684,7 +684,6 @@ export function ProDashboard({
       </Dialog>
       
       
-                  <div className="grid gap-4 md:grid-cols-2 space-y-4">
                     <div>
                       <Label className="block text-sm font-medium text-slate-300 mb-1">
                         ठेक्का नम्बर / Contract ID
@@ -708,7 +707,6 @@ export function ProDashboard({
                     <Button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white">
                       {np ? "सेभ गर्नुहोस्" : "Save Changes"}
                     </Button>
-                  </DialogFooter>
                 </form>
               )}
             </DialogContent>
