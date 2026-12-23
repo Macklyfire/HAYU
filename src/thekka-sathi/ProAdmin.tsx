@@ -195,10 +195,10 @@ export function ProAdminDrawer({ open, onOpenChange, className }: Props) {
       <SheetContent className={cn("w-full sm:max-w-2xl overflow-y-auto", className)}>
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-[#0B1F3A]" /> {np ? "Super Admin — SaaS कम्पनीहरू" : "Super Admin — SaaS Tenants"}
-          </SheetTitle>
-          <SheetDescription>
-            {np ? "प्लेटफर्म मालिकका लागि मात्र। ठेकेदार कम्पनीहरू, PAN/VAT अनुपालन, सदस्यता र खाता स्थिति मिलाउनुहोस्।" : "Platform owner only. Manage contractor companies, PAN/VAT compliance, subscriptions and account status."}
+            <ShieldCheck className="h-5 w-5 text-emerald-500" /> {np ? "Super Admin — SaaS कम्पनीहरू" : "Super Admin — SaaS Tenants"}
+                      </SheetTitle>
+                      <SheetDescription className="text-slate-400">
+                        {np ? "प्लेटफर्म मालिकका लागि मात्र। ठेकेदार कम्पनीहरू, PAN/VAT अनुपालन, सदस्यता र खाता स्थिति मिलाउनुहोस्।" : "Platform owner only. Manage contractor companies, PAN/VAT compliance, subscriptions and account status."}
           </SheetDescription>
         </SheetHeader>
 
@@ -206,7 +206,7 @@ export function ProAdminDrawer({ open, onOpenChange, className }: Props) {
 
         <div className="mt-5 space-y-4">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold text-slate-600">{np ? `${tenants.length} दर्ता भएका ठेकेदार` : `${tenants.length} registered contractor(s)`}</span>
+            <span className="text-sm font-semibold text-slate-400">{np ? `${tenants.length} दर्ता भएका ठेकेदार` : `${tenants.length} registered contractor(s)`}</span>
             <Button size="sm" variant="outline" className="rounded-full" onClick={load} disabled={loading}>
               <RefreshCw className={loading ? "h-3.5 w-3.5 animate-spin mr-1.5" : "h-3.5 w-3.5 mr-1.5"} /> {np ? "रिफ्रेस" : "Refresh"}
             </Button>
@@ -270,25 +270,25 @@ export function ProAdminDrawer({ open, onOpenChange, className }: Props) {
 
                 <div className="grid sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-slate-600">{np ? "सदस्यता म्याद" : "Subscription Expiry"}</Label>
-                    <Input
-                      type="date"
-                      value={expiryDraft[t.id] || ""}
-                      onChange={(e) => setExpiryDraft({ ...expiryDraft, [t.id]: e.target.value })}
-                      className="rounded-xl h-9 text-sm"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-slate-600">{np ? "स्थिति" : "Status"}</Label>
+                                      <Label className="text-xs font-semibold text-slate-400">{np ? "सदस्यता म्याद" : "Subscription Expiry"}</Label>
+                                      <Input
+                                        type="date"
+                                        value={expiryDraft[t.id] || ""}
+                                        onChange={(e) => setExpiryDraft({ ...expiryDraft, [t.id]: e.target.value })}
+                                        className="rounded-xl h-9 text-sm bg-slate-900 border-slate-700 text-slate-100"
+                                      />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                      <Label className="text-xs font-semibold text-slate-400">{np ? "स्थिति" : "Status"}</Label>
                     <select
-                      value={statusDraft[t.id] || t.subscriptionStatus}
-                      onChange={(e) => setStatusDraft({ ...statusDraft, [t.id]: e.target.value as SubscriptionStatus })}
-                      className="rounded-xl h-9 text-sm border border-slate-200 bg-white px-3"
-                    >
-                      <option value="active">{np ? "सक्रिय" : "Active"}</option>
-                      <option value="expired">{np ? "म्याद सकियो" : "Expired"}</option>
-                      <option value="suspended">{np ? "निलम्बित" : "Suspended"}</option>
-                    </select>
+                                          value={statusDraft[t.id] || t.subscriptionStatus}
+                                          onChange={(e) => setStatusDraft({ ...statusDraft, [t.id]: e.target.value as SubscriptionStatus })}
+                                          className="rounded-xl h-9 text-sm border border-slate-700 bg-slate-900 px-3 text-slate-100 placeholder:text-slate-400"
+                                        >
+                                          <option value="active">{np ? "सक्रिय" : "Active"}</option>
+                                          <option value="expired">{np ? "म्याद सकियो" : "Expired"}</option>
+                                          <option value="suspended">{np ? "निलम्बित" : "Suspended"}</option>
+                                        </select>
                   </div>
                 </div>
 
@@ -314,14 +314,14 @@ export function ProAdminDrawer({ open, onOpenChange, className }: Props) {
                   <Button size="sm" variant={suspended ? "default" : "outline"} className="rounded-full text-red-600 border-red-200 hover:bg-red-50" onClick={() => setSuspended(t, !suspended)}>
                     {suspended ? (np ? "निलम्बन हटाउनुहोस्" : "Unsuspend") : (np ? "निलम्बन गर्नुहोस्" : "Suspend")}
                   </Button>
-                  <Button size="sm" className="rounded-full bg-[#0B1F3A] hover:bg-[#12305c] text-white font-bold" onClick={() => applyExpiryAndStatus(t)}>
+                  <Button size="sm" className="rounded-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold border-emerald-400 shadow-sm" onClick={() => applyExpiryAndStatus(t)}>
                     {np ? "म्याद र स्थिति सेभ गर्नुहोस्" : "Save Expiry & Status"}
                   </Button>
                   {/* isApproved toggle for Super Admin */}
                   <Button
-                    size="sm"
-                    className={t.isApproved ? "rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold" : "rounded-full bg-emerald-300 hover:bg-emerald-400 text-emerald-900 font-bold"}
-                    onClick={() => toggleApproval(t)}
+                                      size="sm"
+                                      className={t.isApproved ? "rounded-full bg-emerald-500 text-slate-950 font-bold border-emerald-400 shadow-sm hover:bg-emerald-600" : "rounded-full bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white"}
+                                      onClick={() => toggleApproval(t)}
                   >
                     <BadgeCheck className="h-3.5 w-3.5 mr-1" />
                     {t.isApproved ? (np ? "स्वीकृतिको हटाउनुहोस्" : "Revoke Approval") : (np ? "स्वीकृति दिनुहोस्" : "Approve")}
@@ -329,40 +329,40 @@ export function ProAdminDrawer({ open, onOpenChange, className }: Props) {
                 </div>
 
                 {/* 1-click expiry reminders — WhatsApp / SMS / Email */}
-                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 space-y-2">
-                  <p className="text-xs font-extrabold text-emerald-900">
-                    {np ? "१-क्लिक म्याद रिमाइन्डर — ठेकेदारलाई सूचित गर्नुहोस्" : "1-Click Expiry Reminder — notify contractor"}
-                  </p>
-                  <p className="text-[11px] text-emerald-800 break-words">
-                    {t.phone ? `${np ? "फोन" : "Phone"}: ${t.phone} → ${normalizeNepaliPhone(t.phone)}` : (np ? "फोन छैन — WhatsApp/SMS उपलब्ध छैन" : "No phone — WhatsApp/SMS unavailable")}
+                                <div className="rounded-2xl border border-slate-700 bg-[#1e293b] p-3 space-y-2">
+                                  <p className="text-xs font-extrabold text-slate-100">
+                                    {np ? "१-क्लिक म्याद रिमाइन्डर — ठेकेदारलाई सूचित गर्नुहोस्" : "1-Click Expiry Reminder — notify contractor"}
+                                  </p>
+                                  <p className="text-[11px] text-slate-300 break-words">
+                                    {t.phone ? `${np ? "फोन" : "Phone"}: ${t.phone} → ${normalizeNepaliPhone(t.phone)}` : (np ? "फोन छैन — WhatsApp/SMS उपलब्ध छैन" : "No phone — WhatsApp/SMS unavailable")}
                     {` · ${t.emailContact || t.email}`}
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     <a href={whatsappUrl(t.phone, buildReminderMessage(t))} target="_blank" rel="noreferrer" onClick={() => recordReminder(t, "whatsapp")}>
-                      <Button size="sm" className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-8 text-[11px]">
-                        💬 WhatsApp
-                      </Button>
-                    </a>
-                    <a href={smsUrl(t.phone, buildReminderMessage(t))} onClick={() => recordReminder(t, "sms")}>
-                      <Button size="sm" variant="outline" className="rounded-full bg-emerald-900/50 border border-emerald-600 text-emerald-300 font-bold h-8 text-[11px] hover:bg-emerald-900/60">
-                        📱 SMS
-                      </Button>
-                    </a>
-                    <a href={mailtoUrl(t.emailContact || t.email, buildReminderSubject(t), buildReminderMessage(t))} onClick={() => recordReminder(t, "email")}>
-                      <Button size="sm" variant="outline" className="rounded-full bg-emerald-900/50 border border-emerald-600 text-emerald-300 font-bold h-8 text-[11px] hover:bg-emerald-900/60">
-                        ✉️ Email
-                      </Button>
-                    </a>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="rounded-full bg-emerald-900/50 border border-emerald-600 text-emerald-300 font-bold h-8 text-[11px] hover:bg-emerald-900/60"
-                      onClick={async () => {
-                        try { await navigator.clipboard.writeText(buildReminderMessage(t)); toast.success(np ? "सन्देश कपी भयो 📋" : "Message copied 📋"); recordReminder(t, "copy"); } catch { toast.error(np ? "कपी गर्न सकिएन" : "Copy failed"); }
-                      }}
-                    >
-                      📋 Copy
-                    </Button>
+                                          <Button size="sm" className="rounded-full bg-emerald-500 text-slate-950 font-bold border-emerald-400 shadow-sm hover:bg-emerald-600 h-8 text-[11px]">
+                                            💬 WhatsApp
+                                          </Button>
+                                        </a>
+                                        <a href={smsUrl(t.phone, buildReminderMessage(t))} onClick={() => recordReminder(t, "sms")}>
+                                          <Button size="sm" variant="default" className="rounded-full bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white font-bold h-8 text-[11px]">
+                                            📱 SMS
+                                          </Button>
+                                        </a>
+                                        <a href={mailtoUrl(t.emailContact || t.email, buildReminderSubject(t), buildReminderMessage(t))} onClick={() => recordReminder(t, "email")}>
+                                          <Button size="sm" variant="default" className="rounded-full bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white font-bold h-8 text-[11px]">
+                                            ✉️ Email
+                                          </Button>
+                                        </a>
+                                        <Button
+                                          size="sm"
+                                          variant="default"
+                                          className="rounded-full bg-slate-900 text-slate-200 border border-slate-700 hover:bg-slate-800 hover:text-white font-bold h-8 text-[11px]"
+                                          onClick={async () => {
+                                            try { await navigator.clipboard.writeText(buildReminderMessage(t)); toast.success(np ? "सन्देश कपी भयो 📋" : "Message copied 📋"); recordReminder(t, "copy"); } catch { toast.error(np ? "कपी गर्न सकिएन" : "Copy failed"); }
+                                          }}
+                                        >
+                                          📋 Copy
+                                        </Button>
                   </div>
                 </div>
                 {!t.isActive && <p className="text-xs font-semibold text-red-600 flex items-center gap-1"><X className="h-3 w-3" /> {np ? "कम्पनी निष्क्रिय छ" : "Tenant is deactivated"}</p>}
