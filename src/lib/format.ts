@@ -12,7 +12,7 @@ export const safeNumber = (v: unknown): number => {
 export const formatNum = (n: number, precision: Precision = DEFAULT_PRECISION): string => {
   const v = Number(n);
   const p: Precision = [2, 3, 4].includes(precision as number) ? precision : DEFAULT_PRECISION;
-  return (Number.isFinite(v) ? v : 0).toLocaleString("en-US", {
+  return (Number.isFinite(v) ? v : 0).toLocaleString("en-NP", {
     minimumFractionDigits: p,
     maximumFractionDigits: p,
   });
