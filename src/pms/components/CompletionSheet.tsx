@@ -180,8 +180,8 @@ export default function CompletionSheet({
     ? ((actualAmount - agreementAmount) / agreementAmount) * 100 : 0;
   const pctVsRevisedEstimate = variationAmount !== 0
     ? ((actualAmount - variationAmount) / variationAmount) * 100 : 0;
-  const exec = computeExecutiveSummary({ items: safeItems, bills: safeBills, vatMode: effectiveVatMode, vatableShare, executionMode: execMode, publicContributionPct });
-  const fb = computeFinalBill({ items: safeItems, bills: safeBills, vatMode: effectiveVatMode, vatableShare, settings: safeFinalBill, executionMode: execMode, publicContributionPct });
+  const exec = computeExecutiveSummary({ items: safeItems, bills: safeBills, vatMode: effectiveVatMode, vatableShare, executionMode: execMode, publicContributionPct: publicContributionPct ?? 0 });
+    const fb = computeFinalBill({ items: safeItems, bills: safeBills, vatMode: effectiveVatMode, vatableShare, settings: safeFinalBill, executionMode: execMode, publicContributionPct: publicContributionPct ?? 0 });
   /* Two-stage sub-tabs inside Tab 8 (contract mode) — Rules 117 & 118:
      1. Work Acceptance Report (post-construction) · 2. Work Completion
      Certificate (post-DLP) · 3. Variation Order & Site Photos.
@@ -266,18 +266,18 @@ export default function CompletionSheet({
         }
       };
       voData.forEach((_, i) => {
-        const r = firstVoRow + i;
-        const row = voRows[i];
-        if (!row) return;
-        if (row.initialQty !== 0) setVoF(`G${r}`, `IF(D${r}=0,"",ROUND((F${r}-D${r})/D${r}*100,2))`, Number(row.increasePct.toFixed(2)));
-        setVoF(`H${r}`, `MIN(F${r},D${r}*1.25)`, row.upto125Qty);
-        setVoF(`I${r}`, `ROUND(H${r}*E${r},2)`, row.upto125Amount);
-        if (row.above25Qty > 0) {
-          setVoF(`J${r}`, `MAX(0,F${r}-D${r}*1.25)`, row.above25Qty);
-          setVoF(`L${r}`, `ROUND(J${r}*K${r},2)`, row.above25Amount);
-        }
-        setVoF(`M${r}`, `ROUND(SUM(I${r},L${r}),2)`, row.variationAmount);
-      });
+              const r = firstVoRow + i;
+              const row = voRows[i];
+              if (!row) return;
+              if (row.initialQty !== 0) setVoF(`G${r}`, `IF(D${r}=0,"",ROUND((F${r}-D${r})/D${r}*100,2))`, Number((row.increasePct ?? 0).toFixed(2)));
+              setVoF(`H${r}`, `MIN(F${r},D${r}*1.25)`, row.upto125Qty ?? 0);
+              setVoF(`I${r}`, `ROUND(H${r}*E${r},2)`, row.upto125Amount ?? 0);
+              if ((row.above25Qty ?? 0) > 0) {
+                setVoF(`J${r}`, `MAX(0,F${r}-D${r}*1.25)`, row.above25Qty ?? 0);
+                setVoF(`L${r}`, `ROUND(J${r}*K${r},2)`, row.above25Amount ?? 0);
+              }
+              setVoF(`M${r}`, `ROUND(SUM(I${r},L${r}),2)`, row.variationAmount ?? 0);
+            });
       if (voData.length > 0) {
         setVoF(`B${rInitial}`, `SUMPRODUCT(D${firstVoRow}:D${lastVoRow},E${firstVoRow}:E${lastVoRow})`, voSummary.initialContractAmount);
         setVoF(`B${rAfterVar}`, `SUM(M${firstVoRow}:M${lastVoRow})`, voSummary.variationContractAmount);
@@ -290,13 +290,13 @@ export default function CompletionSheet({
     XLSX.utils.book_append_sheet(wb, voSheet, "Variation Order");
     const repHeader1 = [xl("क्र.सं.", "SN"), xl("कार्य विवरण", "Description of Work"), xl("एकाइ", "Unit"), xl("सम्झौता बमोजिम — परिमाण", "As per Agreement — Qty"), xl("दर (रु.)", "Rate (NRs.)"), xl("रकम (रु.)", "Amount (NRs.)"), xl("भेरिएसन बमोजिम — परिमाण", "As per Variation — Qty"), xl("दर (रु.)", "Rate (NRs.)"), xl("रकम (रु.)", "Amount (NRs.)"), xl("खुद भएको काम — परिमाण", "Actual Work Done — Qty"), xl("दर (रु.)", "Rate (NRs.)"), xl("रकम (रु.)", "Amount (NRs.)"), xl("फरक (प्रारम्भिक विरुद्ध वास्तविक) — परिमाण", "Difference (Initial vs Actual) — Qty"), xl("रकम (रु.)", "Amount (NRs.)"), xl("फरक (भेरिएसन विरुद्ध वास्तविक) — परिमाण", "Difference (Variation vs Actual) — Qty"), xl("रकम (रु.)", "Amount (NRs.)")];
     const repData = reportRows.map((r) => [
-      r.sn, r.item.desc, r.item.unit,
-      r.agreementQty, r.agreementRate, r.agreementAmount,
-      r.variationQty, r.variationRate, r.variationAmount,
-      r.actualQty, r.actualRate, r.actualAmount,
-      r.diffInitialQty, r.diffInitialAmount,
-      r.diffVariationQty, r.diffVariationAmount,
-    ]);
+          r.sn, r.item?.desc ?? "", r.item?.unit ?? "",
+          r.agreementQty ?? 0, r.agreementRate ?? 0, r.agreementAmount ?? 0,
+          r.variationQty ?? 0, r.variationRate ?? 0, r.variationAmount ?? 0,
+          r.actualQty ?? 0, r.actualRate ?? 0, r.actualAmount ?? 0,
+          r.diffInitialQty ?? 0, r.diffInitialAmount ?? 0,
+          r.diffVariationQty ?? 0, r.diffVariationAmount ?? 0,
+        ]);
     const repSheet = XLSX.utils.aoa_to_sheet([
       [xl("कार्य स्वीकार प्रतिवेदन — चरण १: निर्माण पछि (नियम ११७)", "Work Acceptance Report — Stage 1: Post Construction (Rule 117)")],
       [xl("प्रतिवेदन मिति (वि.सं.)", "Report Date (BS)"), safeCompletion.reportDate ?? ""],
@@ -334,17 +334,17 @@ export default function CompletionSheet({
         }
       };
       repData.forEach((_, i) => {
-        const r = firstRepRow + i;
-        const row = reportRows[i];
-        if (!row) return;
-        setF(`F${r}`, `ROUND(D${r}*E${r},2)`, row.agreementAmount);
-        setF(`I${r}`, `ROUND(G${r}*H${r},2)`, row.variationAmount);
-        setF(`L${r}`, `ROUND(J${r}*K${r},2)`, row.actualAmount);
-        setF(`M${r}`, `J${r}-D${r}`, row.diffInitialQty);
-        setF(`N${r}`, `L${r}-F${r}`, row.diffInitialAmount);
-        setF(`O${r}`, `J${r}-G${r}`, row.diffVariationQty);
-        setF(`P${r}`, `L${r}-I${r}`, row.diffVariationAmount);
-      });
+              const r = firstRepRow + i;
+              const row = reportRows[i];
+              if (!row) return;
+              setF(`F${r}`, `ROUND(D${r}*E${r},2)`, row.agreementAmount ?? 0);
+              setF(`I${r}`, `ROUND(G${r}*H${r},2)`, row.variationAmount ?? 0);
+              setF(`L${r}`, `ROUND(J${r}*K${r},2)`, row.actualAmount ?? 0);
+              setF(`M${r}`, `J${r}-D${r}`, row.diffInitialQty ?? 0);
+              setF(`N${r}`, `L${r}-F${r}`, row.diffInitialAmount ?? 0);
+              setF(`O${r}`, `J${r}-G${r}`, row.diffVariationQty ?? 0);
+              setF(`P${r}`, `L${r}-I${r}`, row.diffVariationAmount ?? 0);
+            });
       if (repData.length > 0) {
         setF(`F${totalRepRow}`, `SUM(F${firstRepRow}:F${lastRepRow})`, reportTotals.agreementAmount);
         setF(`I${totalRepRow}`, `SUM(I${firstRepRow}:I${lastRepRow})`, reportTotals.variationAmount);
@@ -558,53 +558,53 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
               </thead>
               <tbody>
                 {voRows.map((r) => (
-                  <tr key={r.item.rowId} className={r.exceeds25 ? "var-excess-row" : ""}>
-                    <td>{r.sn}</td>
-                    <td>
-                      {r.item.desc}
-                      {r.exceeds25 && (
-                        <span className="var-badge var-excess">
-                          <TrendingUp size={11} /> Above +25% — split applied
-                        </span>
-                      )}
-                    </td>
-                    <td>{r.item.unit}</td>
-                    <td className="num">{fmt(r.initialQty)}</td>
-                    <td className="num">{money(r.initialRate)}</td>
-                    <td className="num">
-                      <DecimalInput
-                                              className="measure-input xl-cell vo-qty-input print:hidden"
-                                              value={r.revisedQty || 0}
-                                              placeholder={fmt(r.initialQty)}
-                                              title={isUserCommittee ? "संशोधित परिमाण — खाली = प्रारम्भिक BOQ परिमाण" : "Revised quantity — blank = initial BoQ quantity"}
-                                              onChange={(n) => patchVariationQty(r as unknown as IpcBoqItem, n)}
-                                              aria-label={isUserCommittee ? `संशोधित परिमाण: ${r.item.desc}` : `Revised quantity for ${r.item.desc}`}
-                                            />
-                      <span className="vo-qty-print">{fmt(r.revisedQty)}</span>
-                    </td>
-                    <td className={`num ${r.increasePct > 25 ? "var-excess-text" : ""}`}>{r.initialQty !== 0 ? `${signed(r.increasePct)}%` : "—"}</td>
-                    <td className="num">{fmt(r.upto125Qty)}</td>
-                    <td className="num">{money(r.upto125Amount)}</td>
-                    <td className={`num strong ${r.exceeds25 ? "var-excess-text" : ""}`}>{r.above25Qty > 0 ? fmt(r.above25Qty) : "—"}</td>
-                    <td className="num">
-                      {r.above25Qty > 0 ? (
-                        <>
-                          <DecimalInput
-                                                      className="measure-input xl-cell vo-rate-input print:hidden"
-                                                      value={r.above25Rate || 0}
-                                                      placeholder="—"
-                                                      title={isUserCommittee ? "BOQ को १२५% भन्दा बढी परिमाणको लागि नयाँ विश्लेषित दर" : "New Analyzed Rate for the quantity above 125% of BoQ"}
-                                                      onChange={(n) => patchVoAbove25Rate(r as unknown as IpcBoqItem, n)}
-                                                      aria-label={isUserCommittee ? `नयाँ विश्लेषित दर: ${r.item.desc}` : `New analyzed rate for ${r.item.desc}`}
-                                                    />
-                          <span className="vo-rate-print">{money(r.above25Rate)}</span>
-                        </>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                    <td className="num">{r.above25Qty > 0 ? money(r.above25Amount) : "—"}</td>
-                    <td className="num strong">{money(r.variationAmount)}</td>
+                                  <tr key={r.item?.rowId ?? r.sn} className={r.exceeds25 ? "var-excess-row" : ""}>
+                                    <td>{r.sn}</td>
+                                    <td>
+                                      {r.item?.desc ?? ""}
+                                      {r.exceeds25 && (
+                                        <span className="var-badge var-excess">
+                                          <TrendingUp size={11} /> Above +25% — split applied
+                                        </span>
+                                      )}
+                                    </td>
+                                    <td>{r.item?.unit ?? ""}</td>
+                                    <td className="num">{fmt(r.initialQty ?? 0)}</td>
+                                    <td className="num">{money(r.initialRate ?? 0)}</td>
+                                    <td className="num">
+                                      <DecimalInput
+                                                              className="measure-input xl-cell vo-qty-input print:hidden"
+                                                              value={r.revisedQty ?? 0}
+                                                              placeholder={fmt(r.initialQty ?? 0)}
+                                                              title={isUserCommittee ? "संशोधित परिमाण — खाली = प्रारम्भिक BOQ परिमाण" : "Revised quantity — blank = initial BoQ quantity"}
+                                                              onChange={(n) => patchVariationQty(r as unknown as IpcBoqItem, n)}
+                                                              aria-label={isUserCommittee ? `संशोधित परिमाण: ${r.item?.desc ?? ""}` : `Revised quantity for ${r.item?.desc ?? ""}`}
+                                                            />
+                                      <span className="vo-qty-print">{fmt(r.revisedQty ?? 0)}</span>
+                                    </td>
+                                    <td className={`num ${(r.increasePct ?? 0) > 25 ? "var-excess-text" : ""}`}>{(r.initialQty ?? 0) !== 0 ? `${signed(r.increasePct ?? 0)}%` : "—"}</td>
+                                    <td className="num">{fmt(r.upto125Qty ?? 0)}</td>
+                                    <td className="num">{money(r.upto125Amount ?? 0)}</td>
+                                    <td className={`num strong ${r.exceeds25 ? "var-excess-text" : ""}`}>{(r.above25Qty ?? 0) > 0 ? fmt(r.above25Qty ?? 0) : "—"}</td>
+                                    <td className="num">
+                                      {(r.above25Qty ?? 0) > 0 ? (
+                                        <>
+                                          <DecimalInput
+                                                                      className="measure-input xl-cell vo-rate-input print:hidden"
+                                                                      value={r.above25Rate ?? 0}
+                                                                      placeholder="—"
+                                                                      title={isUserCommittee ? "BOQ को १२५% भन्दा बढी परिमाणको लागि नयाँ विश्लेषित दर" : "New Analyzed Rate for the quantity above 125% of BoQ"}
+                                                                      onChange={(n) => patchVoAbove25Rate(r as unknown as IpcBoqItem, n)}
+                                                                      aria-label={isUserCommittee ? `नयाँ विश्लेषित दर: ${r.item?.desc ?? ""}` : `New analyzed rate for ${r.item?.desc ?? ""}`}
+                                                                    />
+                                          <span className="vo-rate-print">{money(r.above25Rate ?? 0)}</span>
+                                        </>
+                                      ) : (
+                                        "—"
+                                      )}
+                                    </td>
+                                    <td className="num">{(r.above25Qty ?? 0) > 0 ? money(r.above25Amount ?? 0) : "—"}</td>
+                                    <td className="num strong">{money(r.variationAmount ?? 0)}</td>
                     <td>
                                           <input
                                             className="measure-input xl-cell vo-remarks-input print:hidden"
@@ -612,7 +612,7 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
                                             placeholder="Remarks…"
                                             onFocus={(e) => e.currentTarget.select()}
                                             onChange={(e) => patchVariationRemark(r as unknown as IpcBoqItem, e.target.value)}
-                                            aria-label={`Variation remarks for ${r.item.desc}`}
+                                                                                        aria-label={`Variation remarks for ${r.item?.desc ?? ""}`}
                                           />
                                           <span className="vo-remarks-print">{r.remarks}</span>
                                         </td>
@@ -820,41 +820,41 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
               </thead>
               <tbody>
                 {reportRows.map((r) => (
-                  <tr key={r.item.rowId}>
-                    <td>{r.sn}</td>
-                    <td>{r.item.desc}</td>
-                    <td>{r.item.unit}</td>
-                    <td className="num">{fmt(r.agreementQty)}</td>
-                    <td className="num">{money(r.agreementRate)}</td>
-                    <td className="num">{money(r.agreementAmount)}</td>
-                    <td className="num">{fmt(r.variationQty)}</td>
-                    <td className="num">
-                      <DecimalInput
-                                              className="measure-input xl-cell vo-rate-input print:hidden"
-                                              value={r.variationRate || 0}
-                                              placeholder="—"
-                                              title={isUserCommittee ? "स्वीकृत भेरिएसन दर — प्रारम्भिक सम्झौता दर पूर्वनिर्धारित" : "Approved variation rate — defaults to the initial contract rate"}
-                                              onChange={(n) => patchVariationRate(r as unknown as IpcBoqItem, n)}
-                                              aria-label={isUserCommittee ? `स्वीकृत भेरिएसन दर: ${r.item.desc}` : `Approved variation rate for ${r.item.desc}`}
-                                            />
-                      <span className="vo-rate-print">{money(r.variationRate)}</span>
-                    </td>
-                    <td className="num">{money(r.variationAmount)}</td>
-                    <td className="num strong">{fmt(r.actualQty)}</td>
-                    <td className="num strong">{money(r.actualRate)}</td>
-                    <td className="num strong">{money(r.actualAmount)}</td>
-                    <td className={`num ${r.diffInitialQty > 0 ? "var-excess-text" : r.diffInitialQty < 0 ? "var-saving-text" : ""}`}>{signed(r.diffInitialQty)}</td>
-                    <td className={`num ${r.diffInitialAmount > 0 ? "var-excess-text" : r.diffInitialAmount < 0 ? "var-saving-text" : ""}`}>{signedMoney(r.diffInitialAmount)}</td>
-                    <td className={`num ${r.diffVariationQty > 0 ? "var-excess-text" : r.diffVariationQty < 0 ? "var-saving-text" : ""}`}>{signed(r.diffVariationQty)}</td>
-                    <td className={`num ${r.diffVariationAmount > 0 ? "var-excess-text" : r.diffVariationAmount < 0 ? "var-saving-text" : ""}`}>{signedMoney(r.diffVariationAmount)}</td>
-                    <td className={`num ${r.pctVsAgreement > 0 ? "var-excess-text" : r.pctVsAgreement < 0 ? "var-saving-text" : ""}`}>
-                      {r.agreementQty !== 0 ? `${signed(r.pctVsAgreement)}%` : "—"}
-                    </td>
-                    <td className={`num ${r.pctVsVariation > 0 ? "var-excess-text" : r.pctVsVariation < 0 ? "var-saving-text" : ""}`}>
-                      {r.variationQty !== 0 ? `${signed(r.pctVsVariation)}%` : "—"}
-                    </td>
-                  </tr>
-                ))}
+                                  <tr key={r.item?.rowId ?? r.sn}>
+                                    <td>{r.sn}</td>
+                                    <td>{r.item?.desc ?? ""}</td>
+                                    <td>{r.item?.unit ?? ""}</td>
+                                    <td className="num">{fmt(r.agreementQty ?? 0)}</td>
+                                    <td className="num">{money(r.agreementRate ?? 0)}</td>
+                                    <td className="num">{money(r.agreementAmount ?? 0)}</td>
+                                    <td className="num">{fmt(r.variationQty ?? 0)}</td>
+                                    <td className="num">
+                                      <DecimalInput
+                                                              className="measure-input xl-cell vo-rate-input print:hidden"
+                                                              value={r.variationRate ?? 0}
+                                                              placeholder="—"
+                                                              title={isUserCommittee ? "स्वीकृत भेरिएसन दर — प्रारम्भिक सम्झौता दर पूर्वनिर्धारित" : "Approved variation rate — defaults to the initial contract rate"}
+                                                              onChange={(n) => patchVariationRate(r as unknown as IpcBoqItem, n)}
+                                                              aria-label={isUserCommittee ? `स्वीकृत भेरिएसन दर: ${r.item?.desc ?? ""}` : `Approved variation rate for ${r.item?.desc ?? ""}`}
+                                                            />
+                                      <span className="vo-rate-print">{money(r.variationRate ?? 0)}</span>
+                                    </td>
+                                    <td className="num">{money(r.variationAmount ?? 0)}</td>
+                                    <td className="num strong">{fmt(r.actualQty ?? 0)}</td>
+                                    <td className="num strong">{money(r.actualRate ?? 0)}</td>
+                                    <td className="num strong">{money(r.actualAmount ?? 0)}</td>
+                                    <td className={`num ${(r.diffInitialQty ?? 0) > 0 ? "var-excess-text" : (r.diffInitialQty ?? 0) < 0 ? "var-saving-text" : ""}`}>{signed(r.diffInitialQty ?? 0)}</td>
+                                    <td className={`num ${(r.diffInitialAmount ?? 0) > 0 ? "var-excess-text" : (r.diffInitialAmount ?? 0) < 0 ? "var-saving-text" : ""}`}>{signedMoney(r.diffInitialAmount ?? 0)}</td>
+                                    <td className={`num ${(r.diffVariationQty ?? 0) > 0 ? "var-excess-text" : (r.diffVariationQty ?? 0) < 0 ? "var-saving-text" : ""}`}>{signed(r.diffVariationQty ?? 0)}</td>
+                                    <td className={`num ${(r.diffVariationAmount ?? 0) > 0 ? "var-excess-text" : (r.diffVariationAmount ?? 0) < 0 ? "var-saving-text" : ""}`}>{signedMoney(r.diffVariationAmount ?? 0)}</td>
+                                    <td className={`num ${(r.pctVsAgreement ?? 0) > 0 ? "var-excess-text" : (r.pctVsAgreement ?? 0) < 0 ? "var-saving-text" : ""}`}>
+                                      {(r.agreementQty ?? 0) !== 0 ? `${signed(r.pctVsAgreement ?? 0)}%` : "—"}
+                                    </td>
+                                    <td className={`num ${(r.pctVsVariation ?? 0) > 0 ? "var-excess-text" : (r.pctVsVariation ?? 0) < 0 ? "var-saving-text" : ""}`}>
+                                      {(r.variationQty ?? 0) !== 0 ? `${signed(r.pctVsVariation ?? 0)}%` : "—"}
+                                    </td>
+                                  </tr>
+                                ))}
                 {!reportRows.length && (
                   <tr>
                     <td colSpan={18} className="muted-cell">
@@ -1050,43 +1050,43 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
             </thead>
             <tbody>
               {rows.map((r, i) => {
-                const excess = r.variationQty > 1e-9;
-                const saving = r.variationQty < -1e-9;
-                return (
-                  <tr key={r.item.rowId} className={excess ? "var-excess-row" : saving ? "var-saving-row" : ""}>
-                    <td>{i + 1}</td>
-                    <td>
-                      {r.item.desc}
-                      {excess && (
-                        <span className="var-badge var-excess">
-                          <TrendingUp size={11} /> Excess (+)
-                        </span>
-                      )}
-                      {saving && (
-                        <span className="var-badge var-saving">
-                          <TrendingDown size={11} /> Saving (−)
-                        </span>
-                      )}
-                      <SpecButton
-                        isUC={isUserCommittee}
-                        onClick={() => setSpecItem({ desc: r.item.desc, unit: r.item.unit })}
-                      />
-                    </td>
-                    <td>{r.item.unit}</td>
-                    <td className="num">{fmt(r.agreementQty)}</td>
-                    <td className="num strong">{fmt(r.executedQty)}</td>
-                    <td className={`num strong ${excess ? "var-excess-text" : saving ? "var-saving-text" : ""}`}>{signed(r.variationQty)}</td>
-                    <td className="num">{money(r.agreementAmount)}</td>
-                    <td className="num strong">{money(r.executedAmount)}</td>
-                    <td className={`num strong ${r.variationAmount > 0 ? "var-excess-text" : r.variationAmount < 0 ? "var-saving-text" : ""}`}>
-                      {signedMoney(r.variationAmount)}
-                    </td>
-                    <td className={`num ${r.variationPct > 0 ? "var-excess-text" : r.variationPct < 0 ? "var-saving-text" : ""}`}>
-                      {r.agreementQty !== 0 ? `${signed(r.variationPct)}%` : "—"}
-                    </td>
-                  </tr>
-                );
-              })}
+                              const excess = (r.variationQty ?? 0) > 1e-9;
+                              const saving = (r.variationQty ?? 0) < -1e-9;
+                              return (
+                                <tr key={r.item?.rowId ?? `${i}`} className={excess ? "var-excess-row" : saving ? "var-saving-row" : ""}>
+                                  <td>{i + 1}</td>
+                                  <td>
+                                    {r.item?.desc ?? ""}
+                                    {excess && (
+                                      <span className="var-badge var-excess">
+                                        <TrendingUp size={11} /> Excess (+)
+                                      </span>
+                                    )}
+                                    {saving && (
+                                      <span className="var-badge var-saving">
+                                        <TrendingDown size={11} /> Saving (−)
+                                      </span>
+                                    )}
+                                    <SpecButton
+                                      isUC={isUserCommittee}
+                                      onClick={() => setSpecItem({ desc: r.item?.desc ?? "", unit: r.item?.unit ?? "" })}
+                                    />
+                                  </td>
+                                  <td>{r.item?.unit ?? ""}</td>
+                                  <td className="num">{fmt(r.agreementQty ?? 0)}</td>
+                                  <td className="num strong">{fmt(r.executedQty ?? 0)}</td>
+                                  <td className={`num strong ${excess ? "var-excess-text" : saving ? "var-saving-text" : ""}`}>{signed(r.variationQty ?? 0)}</td>
+                                  <td className="num">{money(r.agreementAmount ?? 0)}</td>
+                                  <td className="num strong">{money(r.executedAmount ?? 0)}</td>
+                                  <td className={`num strong ${(r.variationAmount ?? 0) > 0 ? "var-excess-text" : (r.variationAmount ?? 0) < 0 ? "var-saving-text" : ""}`}>
+                                    {signedMoney(r.variationAmount ?? 0)}
+                                  </td>
+                                  <td className={`num ${(r.variationPct ?? 0) > 0 ? "var-excess-text" : (r.variationPct ?? 0) < 0 ? "var-saving-text" : ""}`}>
+                                    {(r.agreementQty ?? 0) !== 0 ? `${signed(r.variationPct ?? 0)}%` : "—"}
+                                  </td>
+                                </tr>
+                              );
+                            })}
               {!rows.length && (
                 <tr>
                   <td colSpan={10} className="muted-cell">
@@ -1097,14 +1097,14 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
             {/* Total in <tbody> (not <tfoot>) so it prints exactly ONCE
                 at the very bottom — a <tfoot> repeats on every page. */}
             <tr>
-              <td colSpan={6}>{isUserCommittee ? "कुल जम्मा" : "TOTAL"}</td>
-              <td className="num strong">{money(totals.agreementTotal)}</td>
-              <td className="num strong">{money(totals.executedTotal)}</td>
-              <td className={`num strong ${totals.variationTotal > 0 ? "var-excess-text" : totals.variationTotal < 0 ? "var-saving-text" : ""}`}>
-                {signedMoney(totals.variationTotal)}
-              </td>
-              <td className="num strong">{signed(totals.variationPct)}%</td>
-            </tr>
+                          <td colSpan={6}>{isUserCommittee ? "कुल जम्मा" : "TOTAL"}</td>
+                          <td className="num strong">{money(totals.agreementTotal ?? 0)}</td>
+                          <td className="num strong">{money(totals.executedTotal ?? 0)}</td>
+                          <td className={`num strong ${(totals.variationTotal ?? 0) > 0 ? "var-excess-text" : (totals.variationTotal ?? 0) < 0 ? "var-saving-text" : ""}`}>
+                            {signedMoney(totals.variationTotal ?? 0)}
+                          </td>
+                          <td className="num strong">{signed(totals.variationPct ?? 0)}%</td>
+                        </tr>
             </tbody>
           </table>
         </div>
@@ -1116,8 +1116,8 @@ XLSX.utils.book_append_sheet(wb, repSheet, "Work Acceptance Report");
             <TrendingDown size={11} /> Saving (−) — executed less than agreement
           </span>
           <span>
-            Total excess: <b>{money(totals.excessTotal)}</b> · Total saving: <b>{money(Math.abs(totals.savingTotal))}</b>
-          </span>
+                      Total excess: <b>{money(totals.excessTotal ?? 0)}</b> · Total saving: <b>{money(Math.abs(totals.savingTotal ?? 0))}</b>
+                    </span>
         </div>
       </div>
 

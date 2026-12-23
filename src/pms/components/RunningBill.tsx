@@ -180,7 +180,7 @@ export default function RunningBill({
   const headerLocked = isApproved;
   const billSequenceValue = bill?.billSequence || (safeActiveIndex === 0 ? "1st Running Bill" : `${safeActiveIndex + 1}th Running Bill`);
   const headerProjectName = bill?.projectName || printHeader?.projectName || "";
-  const headerWardLocation = normalizeWardLocation(bill?.wardLocation || printHeader?.location || "", totalWards);
+  const headerWardLocation = normalizeWardLocation(bill?.wardLocation || printHeader?.location || "", totalWards ?? 5);
   const headerContractorName = bill?.contractorName || completion?.contractorName || printHeader?.completion?.contractorName || "";
 
   /** Export the official Thekka Bill (16-column) + Summary of IPC sheets (.xlsx).
@@ -222,22 +222,22 @@ export default function RunningBill({
       ["", "Part B: Civil Works", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""],
     ];
     const dataRows: (string | number)[][] = officialRows.map((r) => [
-      r.sn,
-      r.item.desc,
-      r.item.unit,
-      r.boqQty,
-      r.boqRate,
-      r.boqAmount,
-      r.variationQty || "",
-      r.variationQty ? r.variationRate : "",
-      r.variationQty ? r.variationAmount : "",
-      r.uptoQty,
-      r.uptoAmount,
-      r.previousQty,
-      r.previousAmount,
-      r.thisQty,
-      r.thisAmount,
-      r.remainingQty,
+          r.sn,
+          r.item?.desc ?? "",
+          r.item?.unit ?? "",
+          r.boqQty ?? 0,
+          r.boqRate ?? 0,
+          r.boqAmount ?? 0,
+          r.variationQty ?? "",
+          r.variationQty ? (r.variationRate ?? 0) : "",
+          r.variationQty ? (r.variationAmount ?? 0) : "",
+          r.uptoQty ?? 0,
+          r.uptoAmount ?? 0,
+          r.previousQty ?? 0,
+          r.previousAmount ?? 0,
+          r.thisQty ?? 0,
+          r.thisAmount ?? 0,
+          r.remainingQty ?? 0,
       r.remarks,
     ]);
     const partBRow: (string | number)[][] = [
@@ -298,15 +298,15 @@ export default function RunningBill({
     };
     const colL = (n: number) => XLSX.utils.encode_col(n);
     dataRows.forEach((_, i) => {
-      const r = firstDataRow + i;
-      const row = officialRows[i];
-      if (!row) return;
-      setCellFormula(`${colL(5)}${r}`, `ROUND(D${r}*E${r},2)`, row.boqAmount);
-      if (row.variationQty) setCellFormula(`${colL(8)}${r}`, `ROUND(G${r}*H${r},2)`, row.variationAmount);
-      setCellFormula(`${colL(10)}${r}`, `ROUND(J${r}*K${r},2)`, row.uptoAmount);
-      setCellFormula(`${colL(12)}${r}`, `ROUND(L${r}*M${r},2)`, row.previousAmount);
-      setCellFormula(`${colL(14)}${r}`, `ROUND(N${r}*O${r},2)`, row.thisAmount);
-    });
+          const r = firstDataRow + i;
+          const row = officialRows[i];
+          if (!row) return;
+          setCellFormula(`${colL(5)}${r}`, `ROUND(D${r}*E${r},2)`, row.boqAmount ?? 0);
+          if (row.variationQty) setCellFormula(`${colL(8)}${r}`, `ROUND(G${r}*H${r},2)`, row.variationAmount ?? 0);
+          setCellFormula(`${colL(10)}${r}`, `ROUND(J${r}*K${r},2)`, row.uptoAmount ?? 0);
+          setCellFormula(`${colL(12)}${r}`, `ROUND(L${r}*M${r},2)`, row.previousAmount ?? 0);
+          setCellFormula(`${colL(14)}${r}`, `ROUND(N${r}*O${r},2)`, row.thisAmount ?? 0);
+        });
     if (dataRows.length > 0) {
       setCellFormula(`${colL(14)}${partBSubtotalRow}`, `SUM(N${firstDataRow}:N${lastDataRow})`, officialSummary.partB);
     }
@@ -632,12 +632,12 @@ export default function RunningBill({
                 <label className="field">
                   <span>{PL("वडा नं.", "Ward No.")}</span>
                   <select
-                    value={normalizeWardLocation(headerWardLocation, totalWards)}
+                    value={normalizeWardLocation(headerWardLocation ?? "", totalWards)}
                     disabled={headerLocked}
                     aria-label={PL("वडा नं.", "Ward No.")}
                     onChange={(e) => onUpdateBill(activeIndex, { wardLocation: e.target.value })}
                   >
-                    {buildWardOptions(normalizeTotalWards(totalWards)).map((w) => (
+                    {buildWardOptions(normalizeTotalWards(totalWards ?? 5)).map((w) => (
                       <option key={w} value={w}>{w}</option>
                     ))}
                     <option value={UNASSIGNED_WARD_VALUE}>{UNASSIGNED_WARD_VALUE}</option>
@@ -822,7 +822,7 @@ export default function RunningBill({
                       <>
                         <tr
                           key={c.item.rowId}
-                          className={`${c.remainingQty < -1e-9 ? "ipc-over-row" : ""} ipc-item-row`}
+                          className(`${(c.remainingQty ?? 0) < -1e-9 ? "ipc-over-row" : ""} ipc-item-row`)
                           onClick={(e) => {
                             /* Clicking anywhere on the item row (except an
                                interactive control) expands/collapses its
@@ -840,7 +840,7 @@ export default function RunningBill({
                           <td>{i + 1}</td>
                           <td>
                             {c.item.desc}
-                            {c.remainingQty < -1e-9 && <span className="ipc-over-badge">{isUserCommittee ? "सम्झौताभन्दा बढी" : "Excess over agreement"}</span>}
+                            {(c.remainingQty ?? 0) < -1e-9 && <span className="ipc-over-badge">{isUserCommittee ? "सम्झौताभन्दा बढी" : "Excess over agreement"}</span>}
                             {synced && (
                               <span className="ipc-sync-badge print:hidden" title={isUserCommittee ? "उप-नापीहरू नापी खाताबाट तानिएका" : "Sub-measurements pulled from the Estimate Sheet"}>
                                 <Link2 size={10} /> {isUserCommittee ? "इस्टिमेटबाट" : "From Estimate"}
@@ -864,10 +864,10 @@ export default function RunningBill({
                           </td>
                           <td>{c.item.unit}</td>
                           <td className="num">
-                            <span className="ipc-qty-badge">{fmt(c.agreementQty)}</span>
+                            <span className="ipc-qty-badge">{fmt(c.agreementQty ?? 0)}</span>
                           </td>
                           <td className="num">
-                            <span className="ipc-qty-badge ipc-qty-badge-prev">{fmt(c.previousQty)}</span>
+                            <span className="ipc-qty-badge ipc-qty-badge-prev">{fmt(c.previousQty ?? 0)}</span>
                           </td>
                           <td className="num">
                             {mode === "lump" && srcIds.length <= 1 ? (
@@ -885,10 +885,10 @@ export default function RunningBill({
                               <span className="ipc-qty-print ipc-qty-print-always">{fmt(thisQty)}</span>
                             )}
                           </td>
-                          <td className="num strong">{fmt(c.upToDateQty)}</td>
-                          <td className={`num ${c.remainingQty < 0 ? "ipc-negative" : ""}`}>{fmt(c.remainingQty)}</td>
+                          <td className="num strong">{fmt(c.upToDateQty ?? 0)}</td>
+                                                    <td className={`num ${(c.remainingQty ?? 0) < 0 ? "ipc-negative" : ""}`}>{fmt(c.remainingQty ?? 0)}</td>
                           <td className="num">{money((c.item as IpcBoqItem).rate)}</td>
-                          <td className="num strong">{money(c.upToDateAmount)}</td>
+                          <td className="num strong">{money(c.upToDateAmount ?? 0)}</td>
                         </tr>
                         {isOpen && (
                           <tr key={`${c.item.rowId}-sub`} className="ipc-sub-row print:hidden">
@@ -1200,26 +1200,26 @@ export default function RunningBill({
                       <td colSpan={17}>Part B: Civil Works</td>
                     </tr>
                     {officialRows.map((r) => (
-                      <tr key={r.item.rowId} className={r.remainingQty < -1e-9 ? "ipc-over-row" : ""}>
-                        <td>{r.sn}</td>
-                        <td>
-                          {r.item.desc}
-                          {r.remainingQty < -1e-9 && <span className="ipc-over-badge">Excess over agreement</span>}
-                        </td>
-                        <td>{r.item.unit}</td>
-                        <td className="num">{fmt(r.boqQty)}</td>
-                        <td className="num">{money(r.boqRate)}</td>
-                        <td className="num">{money(r.boqAmount)}</td>
-                        <td className="num">{r.variationQty ? fmt(r.variationQty) : "—"}</td>
-                        <td className="num">{r.variationQty ? money(r.variationRate) : "—"}</td>
-                        <td className="num">{r.variationQty ? money(r.variationAmount) : "—"}</td>
-                        <td className="num strong">{fmt(r.uptoQty)}</td>
-                        <td className="num strong">{money(r.uptoAmount)}</td>
-                        <td className="num">{fmt(r.previousQty)}</td>
-                        <td className="num">{money(r.previousAmount)}</td>
-                        <td className="num strong">{fmt(r.thisQty)}</td>
-                        <td className="num strong">{money(r.thisAmount)}</td>
-                        <td className={`num ${r.remainingQty < 0 ? "ipc-negative" : ""}`}>{fmt(r.remainingQty)}</td>
+                                          <tr key={r.item?.rowId ?? r.sn} className={(r.remainingQty ?? 0) < -1e-9 ? "ipc-over-row" : ""}>
+                                            <td>{r.sn}</td>
+                                            <td>
+                                              {r.item?.desc ?? ""}
+                                              {(r.remainingQty ?? 0) < -1e-9 && <span className="ipc-over-badge">Excess over agreement</span>}
+                                            </td>
+                                            <td>{r.item?.unit ?? ""}</td>
+                                            <td className="num">{fmt(r.boqQty ?? 0)}</td>
+                                            <td className="num">{money(r.boqRate ?? 0)}</td>
+                                            <td className="num">{money(r.boqAmount ?? 0)}</td>
+                                            <td className="num">{r.variationQty ? fmt(r.variationQty ?? 0) : "—"}</td>
+                                            <td className="num">{r.variationQty ? money(r.variationRate ?? 0) : "—"}</td>
+                                            <td className="num">{r.variationQty ? money(r.variationAmount ?? 0) : "—"}</td>
+                                            <td className="num strong">{fmt(r.uptoQty ?? 0)}</td>
+                                            <td className="num strong">{money(r.uptoAmount ?? 0)}</td>
+                                            <td className="num">{fmt(r.previousQty ?? 0)}</td>
+                                            <td className="num">{money(r.previousAmount ?? 0)}</td>
+                                            <td className="num strong">{fmt(r.thisQty ?? 0)}</td>
+                                            <td className="num strong">{money(r.thisAmount ?? 0)}</td>
+                                            <td className={`num ${(r.remainingQty ?? 0) < 0 ? "ipc-negative" : ""}`}>{fmt(r.remainingQty ?? 0)}</td>
                         <td>
                           <input
                             className="measure-input xl-cell official-ipc-remarks print:hidden"
@@ -1234,8 +1234,8 @@ export default function RunningBill({
                                                             });
                               onUpdateBill(activeIndex, { remarks: nextRemarks });
                             }}
-                            aria-label={`Remarks for ${r.item.desc}`}
-                          />
+                            aria-label={`Remarks for ${r.item?.desc ?? ""}`}
+                            />
                           <span className="official-ipc-remarks-print">{r.remarks}</span>
                         </td>
                       </tr>
