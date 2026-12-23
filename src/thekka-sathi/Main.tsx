@@ -524,63 +524,58 @@ function ContractorWorkspace({ scope, session, onLogout }: { scope: string; sess
                   // Synchronous re-entry guard using useRef lock (not state) to prevent race conditions
                   if (saveVaultLockRef.current) return;
                   saveVaultLockRef.current = true;
-                  
+                 
                   // Use the newest profile snapshot from latestProfileRef to avoid closure staleness
                   const profileSnapshot = latestProfileRef.current;
                   if (!profileSnapshot) {
                     saveVaultLockRef.current = false;
                     return;
                   }
-                  
+                 
                   const normalizedPartners = normalizePartners(partners);
                   setSavingVault(true);
                   try {
                     // Use the SAME snapshot for local persistence, profileToRow(), and queue target ID
                     const flushOk = flushProfileSave(profileSnapshot);
                     saveLocalPartners(scope, normalizedPartners);
-                    
-                    let cloudQueued = false;
-                    if (!session.isDemo && profileSnapshot.id) {
-                      // Check queue availability before enqueueing
-                      if (queue) {
-                        // Enqueue to offline sync queue for immediate processing
-                        const profileRow = profileToRow(profileSnapshot);
-                        queue.enqueueSync("contractor_profile", profileSnapshot.id, "upsert", profileRow);
-        
-                        // Enqueue partners sync
-                        normalizedPartners.forEach((p, i) => {
-                          const partnerRow = {
-                            profile_id: profileSnapshot.id,
-                            user_id: session.userId,
-                            sort_order: i,
-                            name: p.name,
-                            share: p.share,
-                            fin1: p.fin1,
-                            fin2: p.fin2,
-                            fin3: p.fin3,
-                            fin5: p.fin5,
-                            exp: p.exp,
-                            running: p.running,
-                            lit: p.lit,
-                            a_override: p.aOverride,
-                          };
-                          queue.enqueueSync("contractor_partners", `${profileSnapshot.id}:${i}`, "upsert", partnerRow);
-                        });
-        
-                        // Do NOT use stats.total > 0 as proof of enqueue success — queue may have pre-existing items.
-                        // Cloud sync is requested; confirmation is pending actual flush/response.
-                        cloudQueued = true;
-                        
-                        // Trigger immediate flush if online (best-effort; actual cloud persistence not verifiable here)
-                        if (navigator.onLine) {
-                          void queue.flushSyncQueue();
-                        }
+                   
+                    // Check queue availability before enqueueing (do not claim enqueue success without evidence)
+                    const queueAvailable = !session.isDemo && profileSnapshot.id && queue;
+                    if (queueAvailable) {
+                      // Enqueue to offline sync queue for immediate processing
+                      const profileRow = profileToRow(profileSnapshot);
+                      queue.enqueueSync("contractor_profile", profileSnapshot.id, "upsert", profileRow);
+       
+                      // Enqueue partners sync
+                      normalizedPartners.forEach((p, i) => {
+                        const partnerRow = {
+                          profile_id: profileSnapshot.id,
+                          user_id: session.userId,
+                          sort_order: i,
+                          name: p.name,
+                          share: p.share,
+                          fin1: p.fin1,
+                          fin2: p.fin2,
+                          fin3: p.fin3,
+                          fin5: p.fin5,
+                          exp: p.exp,
+                          running: p.running,
+                          lit: p.lit,
+                          a_override: p.aOverride,
+                        };
+                        queue.enqueueSync("contractor_partners", `${profileSnapshot.id}:${i}`, "upsert", partnerRow);
+                      });
+       
+                      // Trigger immediate flush if online (best-effort; actual cloud persistence not verifiable here)
+                      if (navigator.onLine) {
+                        void queue.flushSyncQueue();
                       }
                     }
-        
+       
                     // Report accurately: distinguish local verified / cloud pending / local failed
+                    // cloudQueued flag removed — we only know sync was *requested*, not *confirmed*
                     if (flushOk) {
-                      if (cloudQueued) {
+                      if (queueAvailable) {
                         toast.success(
                           uiLang === "np"
                             ? "भल्ट स्थानीय रूपमा सत्यापित ✅ — क्लाउड सिङ्क अनुरोध गरियो ☁️ (पुष्टि बाँकी)"
@@ -589,7 +584,7 @@ function ContractorWorkspace({ scope, session, onLogout }: { scope: string; sess
                       } else if (!session.isDemo) {
                         toast.warning(
                           uiLang === "np"
-                            ? "भल्ट स्थानीय रूपमा सत्यापित ✅ — क्लाउड सिङ्क कतारमा थप्न सकिएन ⚠️"
+                            ? "भल्ट स्थानीय रूपमा सत्यापित ✅ — क्लाउड सिङ्क कतार अनुपलब्ध ⚠️"
                             : "Vault locally verified ✅ — cloud sync queue unavailable ⚠️"
                         );
                       } else {

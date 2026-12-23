@@ -449,12 +449,12 @@ export function BulkVaultUpload({ profile, onProfileChange, userId, isDemo, onFl
     // canUpload (derived from fileStates, reviewConfirmed, validation helpers)
     // fileStates (read directly in loop and for results)
     // onProfileChange, onFlush, np, uploadSingleFile (called directly)
-    // latestProfileRef (ref, read via .current — stable identity, no dep needed)
+    // latestProfileRef (ref, read via .current — included per dependency correctness)
     // profile (prop, used as fallback for latestProfileRef)
     // completedFileIdsRef, uploadLockRef (refs, stable identity)
     // setFileStates, setIsUploading, setReviewConfirmed (setState functions, stable)
     // toast, np (stable)
-  }, [canUpload, fileStates, onProfileChange, onFlush, np, uploadSingleFile, profile]);
+  }, [canUpload, fileStates, onProfileChange, onFlush, np, uploadSingleFile, profile, latestProfileRef]);
 
   /** Get display label for a vault key. */
   const getLabel = useCallback(
