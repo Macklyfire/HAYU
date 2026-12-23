@@ -10,6 +10,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import {
   LayoutDashboard,
@@ -679,29 +687,9 @@ export function ProDashboard({
               {np ? "ठेक्का तयार गर्नुहोस्" : "Create Tender"}
             </Button>
           </DialogFooter>
-        </form>
-        </DialogContent>
-      </Dialog>
-      
-      
-      
-                  <DialogFooter className="flex justify-end gap-2 border-t border-slate-700 pt-4">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setEditingTender(null)}
-                      className="bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700"
-                    >
-                      {np ? "रद्द गर्नुहोस्" : "Cancel"}
-                    </Button>
-                    <Button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white">
-                      {np ? "सेभ गर्नुहोस्" : "Save Changes"}
-                    </Button>
-                </form>
-              )}
-            </DialogContent>
-          </Dialog>
-      
-          </div>
-        );
-"
+                  </form>
+                </DialogContent>
+              </Dialog>
+            );
+          }
+          }
